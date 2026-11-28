@@ -1,6 +1,7 @@
 //! `kotlin_files`: the Kotlin sources under a rule's folder that detekt is given. No unit-test sibling: it is
 //! `source_files`, which runs git and reads the real filesystem, so tests/detekt.rs covers it.
 
+use super::is_kotlin_source;
 use crate::source_files::source_files;
 use crate::types::Stop;
 use std::path::{Path, PathBuf};
@@ -10,9 +11,4 @@ use std::path::{Path, PathBuf};
 /// never reads it.
 pub(crate) fn kotlin_files(folder: &Path) -> Result<Vec<PathBuf>, Stop> {
     source_files(folder, is_kotlin_source)
-}
-
-/// True when `path`'s extension is exactly `kt` or `kts`.
-fn is_kotlin_source(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext == "kt" || ext == "kts")
 }

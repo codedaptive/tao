@@ -1,11 +1,13 @@
 //! The cargo-audit adapter: its entry (`CARGO_AUDIT`) and the flow it runs for one rule, the refusal of a check that
 //! is not an advisory id or kind, the reader of its JSON report, its command, where its advisory database is, whether
-//! that database holds an id, and the no-file outcome of a folder without a Cargo.lock in the rule's paths.
+//! that database holds an id, the no-file outcome of a folder without a Cargo.lock in the rule's paths, and the name
+//! of the one file it reads (`CARGO_LOCK`).
 
 mod advisory_db;
 mod cargo_audit_cmd;
 mod cargo_audit_entry;
 mod cargo_audit_refusal;
+mod cargo_lock;
 mod has_lock;
 mod known_advisory;
 mod lock_listed;
@@ -29,6 +31,7 @@ pub(crate) use advisory_db::advisory_db;
 pub use cargo_audit_cmd::cargo_audit_cmd;
 pub use cargo_audit_entry::CARGO_AUDIT;
 pub(crate) use cargo_audit_refusal::cargo_audit_refusal;
+pub(crate) use cargo_lock::CARGO_LOCK;
 pub(crate) use has_lock::has_lock;
 pub(crate) use known_advisory::known_advisory;
 pub(crate) use lock_listed::lock_listed;

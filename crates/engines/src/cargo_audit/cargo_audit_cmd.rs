@@ -1,5 +1,6 @@
 //! `cargo_audit_cmd`: the cargo-audit run for one folder, as a command.
 
+use super::CARGO_LOCK;
 use procio::Cmd;
 use std::path::Path;
 
@@ -16,7 +17,7 @@ pub fn cargo_audit_cmd(db: &Path, folder: &Path) -> Cmd {
             "--db".into(),
             db.into(),
             "--file".into(),
-            folder.join("Cargo.lock").into(),
+            folder.join(CARGO_LOCK).into(),
         ],
         cwd: Some(folder.to_path_buf()),
         ..Cmd::new("cargo-audit")

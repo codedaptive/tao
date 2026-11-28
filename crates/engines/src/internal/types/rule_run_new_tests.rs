@@ -1,4 +1,4 @@
-//! ZUT for rule_run_new.rs: `new` gives exactly the fields it was given, and no `no_files` flag.
+//! ZUT for rule_run_new.rs: `new` gives exactly the fields it was given, no `no_files` flag and no files.
 
 use super::RuleRun;
 use rules::{Engine, RuleOutcome};
@@ -31,4 +31,5 @@ fn new_with_no_count_gives_its_fields() {
 fn new_has_no_no_files_flag_even_for_an_empty_run_with_no_count() {
     let got = RuleRun::new("quote".to_string(), Engine::ShellCheck, RuleOutcome::Findings(Vec::new()), None);
     assert_eq!(got.no_files, None);
+    assert_eq!(got.files, None);
 }

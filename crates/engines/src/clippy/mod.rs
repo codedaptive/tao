@@ -1,7 +1,7 @@
 //! The clippy adapter: the clippy entry (its `cargo clippy` command, its `allow` param and its refusal of rustdoc
 //! lints), the flow that finds the Cargo root and the workspace root, the `clippy-driver -W help` and
-//! `cargo locate-project` commands and their readers, the reader of clippy's output, and what tells a lint group and an
-//! unlisted name from one lint. The toolchain's lints and lint groups come from the toolchain itself (`-W help` in the
+//! `cargo locate-project` commands and their readers, the reader of clippy's output, what tells a lint group and an
+//! unlisted name from one lint, and whether a file is a Rust source (`is_rust_source`). The toolchain's lints and lint groups come from the toolchain itself (`-W help` in the
 //! Cargo root), never from a list kept here, so a group a newer toolchain adds is still refused and a lint it adds is
 //! still taken.
 
@@ -10,6 +10,7 @@ mod clippy_entry;
 mod clippy_refusal;
 mod help_names;
 mod hits_clippy;
+mod is_rust_source;
 mod known_lint;
 mod lint_group;
 mod lint_groups_cmd;
@@ -29,6 +30,8 @@ mod help_names_tests;
 mod hits_clippy_tests;
 #[cfg(test)]
 mod integration;
+#[cfg(test)]
+mod is_rust_source_tests;
 #[cfg(test)]
 mod known_lint_tests;
 #[cfg(test)]
@@ -51,6 +54,7 @@ pub use clippy_entry::CLIPPY;
 use clippy_refusal::clippy_refusal;
 pub(crate) use help_names::help_names;
 pub(crate) use hits_clippy::hits_clippy;
+pub(crate) use is_rust_source::is_rust_source;
 pub(crate) use known_lint::known_lint;
 pub(crate) use lint_group::lint_group;
 pub(crate) use lint_groups_cmd::lint_groups_cmd;

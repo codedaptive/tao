@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// lists again and stops with it (dart's flow lists nothing: its own `repo_top` call stops when git cannot give the
 /// top):
 /// 1. a rule with a resolved folder is `NoFiles`, with its why, when `no_file_listed` (ShellCheck listing through
-///    `scripts`; its doc lists each engine's lister) finds no file of its engine's that the rule applies to. Nothing
+///    `scripts`; its doc lists the engines and their order) finds no file of its engine's that the rule applies to. Nothing
 ///    is looked up and the flow never runs;
 /// 1b. a rule with `only_with_base` and no `host.base` is `NotAvailable` with `rules::ONLY_WITH_BASE_WHY`, whatever its
 ///    engine and whatever `folder` is: nothing is looked up on PATH and the flow never runs;

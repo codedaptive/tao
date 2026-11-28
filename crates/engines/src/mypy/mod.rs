@@ -8,6 +8,7 @@
 mod config_suppression;
 mod config_true;
 mod ini_settings;
+mod is_python_source;
 mod mypy_cmd;
 mod mypy_config;
 mod mypy_entry;
@@ -26,6 +27,8 @@ mod config_true_tests;
 #[cfg(test)]
 mod ini_settings_tests;
 #[cfg(test)]
+mod is_python_source_tests;
+#[cfg(test)]
 mod mypy_cmd_tests;
 #[cfg(test)]
 mod mypy_config_tests;
@@ -43,6 +46,7 @@ mod unknown_code_tests;
 pub(crate) use config_suppression::config_suppression;
 pub(crate) use config_true::config_true;
 pub(crate) use ini_settings::ini_settings;
+pub(crate) use is_python_source::is_python_source;
 pub(crate) use mypy_cmd::mypy_cmd;
 pub(crate) use mypy_config::mypy_config;
 pub use mypy_entry::MYPY;

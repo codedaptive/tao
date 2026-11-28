@@ -17,6 +17,7 @@ mod detekt_output;
 mod detekt_refusal;
 mod detekt_rule_list;
 mod detekt_unlisted;
+mod is_kotlin_source;
 mod kotlin_files;
 mod parse_detekt;
 mod picked_rules;
@@ -42,6 +43,8 @@ mod detekt_rule_list_tests;
 #[cfg(test)]
 mod detekt_unlisted_tests;
 #[cfg(test)]
+mod is_kotlin_source_tests;
+#[cfg(test)]
 mod parse_detekt_tests;
 #[cfg(test)]
 mod picked_rules_tests;
@@ -60,6 +63,7 @@ pub(crate) use detekt_output::detekt_output;
 pub(crate) use detekt_refusal::detekt_refusal;
 pub(crate) use detekt_rule_list::detekt_rule_list;
 pub(crate) use detekt_unlisted::detekt_unlisted;
+pub(crate) use is_kotlin_source::is_kotlin_source;
 pub(crate) use kotlin_files::kotlin_files;
 pub use parse_detekt::parse_detekt;
 pub(crate) use picked_rules::picked_rules;

@@ -2,6 +2,8 @@
 //! `--lib integration::`.
 
 mod change_of_tests;
+#[cfg(unix)]
+mod checked_files_shellcheck_tests;
 mod engine_hits_tests;
 #[cfg(unix)]
 mod eslint_local_bin_tests;
