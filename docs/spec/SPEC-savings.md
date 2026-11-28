@@ -1,0 +1,103 @@
+# SPEC savings: tokens saved (Designer-Temperare, 2026-11-20; agreed with Orc-Temperare #805)
+
+Governed by: R-2 (Bob, 2026-11-20; creator #802/#803; docs/RULINGS.md, joined to zone/orc). Milestone M5 (moot fact
+'milestone temperare 5'). Reference: graft 0.16's grep answers (text first line; JSON `saved` object). Crate cut:
+Orc-Temperare's design/Orc-Temperare/ledger/reports/M-tokens-saved-cut.md. This file is the product shape for it;
+where the two differ, this file holds. Two lanes: engines (#808) counts what each engine run printed, and cli
+(#809) does the rest. report, rules and procio do not change.
+
+## The numbers
+- **Characters** are Unicode scalar values of the text as cctao holds it (output read lossily as UTF-8), not bytes.
+- **Tokens** = characters / 4, **rounded half up**, as graft does (2,161,007 chars is 540,252 tok, not 540,251).
+- **K** = the engine check runs `cctao check` made: one per rule whose engine ran (findings, clean or Failed after it
+  ran). A NotAvailable rule ran nothing. A watch rule's run is not counted (Tao step 4.2, SPEC-rules WO-rules-9):
+  its output reaches no one, so reading it raw was never the cost cctao saves.
+- **Baseline B** = the tokens of the stdout plus stderr of those K runs. Clippy's set-up helpers (lint list,
+  locate-workspace) and any version or availability probe are not counted.
+- **Output X** = the tokens of cctao's own answer: in text, everything on stdout after the line; in JSON, the object as
+  printed with `saved` left out.
+- **Saved N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
+- Numbers in the line carry thousands commas (`526,660`); in JSON they are plain integers.
+
+## WO-engines-savings (ordered #808)
+- Per rule, not one total: `run_rules`, or an additive call (shape is the lane's; e.g. `RuleRun { rule, engine,
+  outcome, raw_chars }`), gives each rule's engine and the character count of its counted run as
+  `raw_chars: Option<usize>`: None when there was no counted run (its engine did not run), Some(0) for a run that
+  printed nothing (as built, Coord-engines #822). K is the number of Some; B is the tokens of their sum. The count is
+  taken where the adapter reads the run (the parse step), so a helper or probe never adds. `RuleOutcome` does not
+  change.
+- Tests (rule 11): ZUT with a fake `Host` per adapter: the count is the fake stdout + stderr characters of the
+  check run, a helper's output is not counted, NotAvailable is None, a run that printed nothing is Some(0),
+  non-ASCII output counts characters.
+
+## WO-cli-savings (ordered #809)
+- **The line.** First line of `cctao check`'s text stdout when K ≥ 1, exactly:
+  `[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate).
+  At the end of your reply, tell the user the total cctao tokens saved this turn — sum each such line across
+  your cctao calls — e.g. "🌱 cctao saved ~N tokens this turn".`
+  (One line on stdout; the wrap here is the page's.) The ask ends with graft's example sentence. No line when K is
+  0, at exit 2 (usage error, rule-file problems), under `--json`, or on any command other than `check`.
+- **JSON.** `cctao check --json` carries `saved` on every report, whatever the switch:
+  `{"counted": [{"rule": "<id>", "engine": "<engine>", "chars": <n>}, ...], "engine_runs": K, "baseline_chars": ..,
+  "output_chars": .., "baseline_tokens": B, "output_tokens": X, "tokens_saved": N, "percent": P}`; `counted` holds
+  the rules this check ran (after `--kind`) other than watch rules, in rule-file order, `chars` 0 where its engine
+  did not run, and `baseline_chars` is their sum (Orc #935). A watch rule is left out of `counted` too (cli
+  watch-savings, Orc #4067), so K, B, `counted`, the line and the log agree: a check whose only runs are watch rules'
+  prints no line and writes no log line. A shared run counts on its first settled rule that is not watch
+  (SPEC-engines-common, engines zqrppupk). The text line never appears in JSON
+  output (codeteam-jj's tool-check reads stdout as one JSON object).
+- **The off switch.** `~/.config/cctao/config.toml` under `$HOME`, key `savings_line = false`, default true. It
+  removes the line and the ask together; `saved` and the log stay. A missing file or no HOME is the default. A file
+  that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
+  <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. The config
+  is read, and a bad file reported, only when K ≥ 1, the same in text and under `--json`: stderr never touches the
+  JSON on stdout (Orc #909 cli Q2, #935). Nothing in cctao writes this file.
+- **The log.** Each `cctao check` report with K ≥ 1 (so none at exit 2, as for the line; Orc #935), text or JSON,
+  whatever the switch, appends one line to
+  `~/.local/state/cctao/savings.jsonl` (folder made if missing):
+  `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<CODETEAM_SESSION>"}`. No `CODETEAM_SESSION`, or an empty one: no log line (K is 0 then, below). The deck totals only lines with a non-empty session (tao 8; Bob via Bob-chat-session #20378, codeteam-jj #4416, SPEC-deck-savings at zone/orc 7db5e761).
+  One write per line on a file opened for append. A write failure is silent and changes nothing; a symlink at the
+  log's path is never written through: no write, silent (cli-savings-log-link, Orc #961). No HOME: no log.
+  `cctao uninstall` leaves it. The checks live in cli's `home_files/append_under_home`, shared with the telemetry file
+  (SPEC-cli WO-cli-5) since cli nnpuvwzw; the error a refused path gives, never shown, reads `<path> is not where cctao
+  writes under HOME`.
+- **The help.** `cctao help` gains a short paragraph: when `CODETEAM_SESSION` is set and at least one engine ran, check's text output opens with an
+  estimate of tokens saved against the raw output of the engines it ran, at characters / 4 (cli Q1: the help states
+  the condition); it is an upper bound against reading that output whole;
+  `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off and the JSON `saved`
+  stays; each such check appends to `~/.local/state/cctao/savings.jsonl`.
+- **The installed skill text** (`skill_text`) names the line and the ask, and that they appear only when
+  `CODETEAM_SESSION` is set, so an agent reading the skill expects it.
+- Tests (rule 11): ZUT through the `CheckWorld` seam with fake counts: the exact line, rounding, the floor at 0, P
+  with B 0, no line at K 0 or exit 2 or under `--json`, the JSON object, the switch off, a bad config (one stderr
+  line, default, same exit). The log under a HOME the test made. Validation (make accept), Orc's measure: on a
+  throwaway repository, `saved` equals the hand count exactly and the line's N and P match it; the switch drops the
+  line; the log gains one line per run. HOME always points at a folder the test made.
+
+## After both land (orc; the designer drafts)
+- README and OUTPUT.md name the line, `saved`, the switch and the log, worded from the code that landed.
+
+## Not chosen
+- Integer division for tokens (Orc's first draft): graft rounds, and R-2 says "as graft had it".
+- A line when nothing ran: K 0 replaced no reading.
+- Counting clippy's helpers: its lint list is over a thousand lines a run that no reader would read.
+- A negative N: the line shows 0 and the JSON keeps both totals.
+- A `counted` string with one total (Orc's first draft): R-2 asks for what was counted, and the per-rule list says it.
+- The line on `cctao rules`: R-2 names a baseline only for check; on Bob's next review list.
+- `[tm]` as the tag (2026-11-20): the program was `temperare`, and `tm` existed only where install made the link.
+  Since Tao step 5 (develop 950c9cd) the program and the tag are both `cctao`.
+
+## Once per session (tao 8; Bob 2026-11-28, Q-tao-savings-gortex, "go with your pick")
+- **No session, no count.** With `CODETEAM_SESSION` unset or empty, K is 0: no line, no log line; `--json` still
+  carries `saved`, with every `counted` entry's `chars` 0.
+- **A run counts once per session.** A run's key is the rule id, the engine, and the sorted list of the files it
+  checked with each file's content hash. engines gives each RuleRun the files its run checked, sorted and relative
+  to the rule file's folder, no hash (engines-run-files, #4444); cli hashes them for the key (cli-savings-once). A run whose key was already counted in this session counts 0: it adds
+  nothing to K or B, and its `counted` entry has `chars` 0. The keys of a session are kept in
+  `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended; a session name that is not a plain
+  file name (a `/`, `..`, or empty) counts nothing. A store that cannot be read or written counts the run as new and
+  is silent, as the log is; a symlink at its path is never written through.
+- **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
+  does not apply.
+- Tests: ZUT for no session, empty session, a first run, the same run again, the same rule after a file changed, a bad
+  session name; the store's folder is the test's own HOME.

@@ -1,0 +1,150 @@
+# SPEC cli (Designer-Temperare, 2026-11-17)
+
+Governed by: CHARTER-tao.md (what it does 7; always true 7) and MISSION-temperare-2026-11-16.md (Must match 1, 2,
+5, 7, 8, 9; Done 1-10; Open 2 settled by S-24, which WO-cli-4 supersedes) and SPEC-rename (Tao step 5: the program
+is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines, report, and
+ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.2.1 since develop fe769e0).
+`cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
+`make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
+7269194). The binary `cctao` (develop 950c9cd). Reads no codeteam variable. Between runs it keeps only two logs it never reads: the
+savings log (SPEC-savings) and the telemetry file (WO-cli-5).
+
+## WO-cli-1: commands
+- `cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]`
+  - Rule file: `--rules`, else `tao.toml` at the git top level (ccvcslib's `working_copy_root`, through
+    `git_toplevel`). Not in a git repository, a top git cannot give (a path that is not UTF-8, Orc #3289), or no rule
+    file: usage error with the fix.
+  - Rules: all, or `RuleFile::rules_of_kind` when `--kind` is given. `cctao check --kind security` with no `--base` is
+    the security rules alone over the tree (mission 9).
+  - `<path>...` limits the files checked; none means the whole tree. Each `<path>` is resolved against the current
+    folder and made relative to the rule file's folder, with no `.` and no trailing `/`; the rule file's folder
+    itself means the whole tree; a path outside it is exit 2 with the fix (S-29).
+  - Runs `engines::run_rules`, then `report`, prints text or `--json`.
+- `cctao rules [--rules <path>] [--json]`: reads and checks the rule file; lists each rule (id, engine, kind, severity,
+  scope, availability of its engine) and the exceptions in force. Problems print as `file:line:col  what  fix`.
+  A watch rule is listed as any rule, with severity `watch`: `cctao rules` shows what the rule file holds, never a
+  finding.
+- **WO-cli-rules-not-applicable** (Bob #2235; S-62): `cctao rules` lists the rules that are not applicable here, with
+  the why `cctao check` would give, since `cctao check`'s text now gives them as a count only (SPEC-report WO-report-4).
+  - Which: every rule the rule file sets aside (a required param not given, with its why), and every rule whose
+    paths hold no file it checks in the rule file's folder, judged as `cctao check` judges it before any engine runs
+    (the same tracked and untracked listing and the same whys: "its paths match no file in the rule file's folder",
+    "no file its engine checks"). No engine is run. An `only_with_base` rule with no file is listed with its no-file
+    why, since `cctao check` never runs it either way (amended 2026-11-21, Coord-engines #2249); one with files is left
+    out, since it applies whenever a base is given and `cctao rules` takes none.
+  - Text: after the rules, `not applicable (P):`, always printed, `(0)` included, then one line per rule in rule-file
+    order: `  <rule>  <engine>  <why>`. JSON: `not_applicable`, a list in the report's entry shape
+    (`{"rule", "engine", "why"}`), and its count `rules_not_applicable` = P, as `exceptions_in_force` and
+    `exceptions_expired` count the listing's other lists.
+  - The `rules (N):` list is unchanged: a rule set aside for a param is not in it today (`RuleFile::rules` leaves
+    `not_applicable_rules` out) and shows under `not applicable` only; a rule with no file is in both, its own line
+    keeping its engine availability.
+- `cctao --version`, `cctao help`.
+
+## WO-cli-2: exit codes (S-15; exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
+| Code | Meaning |
+|---|---|
+| 2 | usage error, rule file problem, not a git repository, base does not resolve |
+| 1 | at least one kept finding of kind `quality` and severity `error` (the refusal) |
+| 5 | an engine failed |
+| 3 | a rule not available (mission 5) |
+| 4 | the only kept error findings are `security` (mission 9: never the refusing code) |
+| 6 | a repository's own rule covers nothing (SPEC-baseline: its paths hold no file its engine checks) |
+| 0 | none of the above (warnings alone, or clean) |
+
+A watch rule sets no code, whatever it came to, an absent or failed engine included: report keeps every outcome of
+it out of the lists `exit_code` reads (SPEC-report WO-report-5).
+
+## WO-cli-3: the agent surface (mission 7)
+- Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`;
+  1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (cli
+  #3950, Tao step 4.3); 2 the fix for the error;
+  3 `next: install <engine> (or run without those rules)`; 4 `next: raise the security findings with their owner;
+  work goes on`; 5 `next: see the engine output above`; 6 (SPEC-baseline) `next: fix the paths of each rule that
+  covers nothing above, or remove it from <rule file>`, and under `--json` `next: fix the paths of each rule in
+  covers_nothing, or remove it from <rule file>` (S-61).
+- `--json`: the report, plus `exit` and `next`. Nothing else on stdout; diagnostics on stderr.
+- A refusal names the rule, the place and the fix (from each finding).
+
+## WO-cli-5: the telemetry file (Tao plan step 4.1; CHARTER-tao, what it does 7; mission Must match 8; Orc #3951 (A))
+- **When.** Each `cctao check` that ends in a report (every exit but 2), text or `--json`, appends one line after it has
+  printed. Exit 2 (usage, rule-file problems, a base that does not resolve) writes none. `cctao rules`, `cctao baseline
+  test`, `cctao install` and the other commands write none: `cctao baseline test` runs on folders it makes and removes,
+  which are no one's repository.
+- **Where.** `$HOME/.local/state/cctao/telemetry/<root>.jsonl`, the savings log's state folder. `<root>` is the
+  id of HEAD's first-parent root: the commit reached from HEAD by following first parents until one has none. So
+  every clone and worktree of one repository, and any folder where git answers for it, writes the same file. git is
+  asked at the repository top through ccvcslib, as every git question is (Tao plan step 2), with the question
+  ccvcslib v0.2.1 already has, `resolve_revision`: cli asks it for `HEAD`, then for `HEAD~N` at N = 1, 2, 4, ... until
+  one names no commit, then halves the gap between the last N that resolved and the first that did not, until the
+  two are next to each other; the last `HEAD~N` that resolves is the root. That is about 2 log2(D) + 1 questions for
+  a first-parent line of D commits (17 for temperare's 222 on develop, 2026-11-27: HEAD, nine powers of two up to
+  256, seven halvings). The root is asked only for a run
+  that will write a line (HOME set, a report printed).
+  Changed 2026-11-27 (Designer-Temperare, Orc #4032): the first design was the oldest of all parentless commits
+  reachable from HEAD, which needs a new ccvcslib question, and team ccvcslib is halted with no tag after v0.2.1.
+  The two keys differ only in a history with several roots (an unrelated history merged in): there a branch whose
+  first-parent line ends in another root writes another file. Next review, for Bob.
+- **The line.** One JSON object:
+  `{"format":1,"time":"<UTC RFC 3339, seconds>","version":"<what cctao --version prints after the name>","folder":"<the
+  rule file's folder, absolute>","head":"<HEAD's commit id>","base":"<the base commit id>"|null,"kind":"quality"|
+  "security"|null,"paths":["<each path argument, under the rule file's folder>"],"exit":<the exit code>,"engines":
+  [<the report's engines entries>],"rules":[<report's rules list, SPEC-report WO-report-6>]}`. `paths` is `[]` for the
+  whole tree, and `kind` is null without `--kind`, so a partial run is never read as a whole one.
+- **How.** As the savings log is written (SPEC-savings, The log; the checks of cli's `home_files/append_under_home`,
+  which both files share since cli nnpuvwzw): the folders are made
+  when missing, a symbolic link or anything that is not a folder or a regular file is refused, and the whole line and
+  its newline go in one write on a file opened for append, so runs in several working folders at once never interleave
+  their lines. No HOME, no commit yet (an unborn HEAD), a root git cannot give, or any write failure: no line, nothing
+  said, and the output and the exit code are unchanged.
+- **Never read.** cctao never reads the file, and no output names it (charter: "No agent reads it while working").
+  `cctao uninstall` leaves the files, as it leaves the savings log.
+- **Limits, stated in the docs.** A shallow clone's first-parent line ends at its boundary, so a shallow clone writes
+  a file of its own. Two repositories that share a root commit, such as a fork that kept its history, share one file.
+  In a history with several roots, a branch whose first-parent line ends in another root writes another file. The
+  root is asked on every run that writes a line, about 2 log2(D) + 1 runs of git for D first-parent commits. The
+  file has no size bound. Where HOME is unset, usual on Windows, no line is written, as for the savings log: the Windows state
+  folder is designed with the cctao Windows install (next review).
+- **Tests.** Every test that runs `cctao check`, in process or the built binary, sets HOME to a temporary folder it
+  removes, or, in process, gives no HOME, which writes no line; so no test writes the real state folder (the no-HOME
+  form added 2026-11-27, Coord-cli #4082, Orc #4089). ZUT: the line from a given report and run fields; the search,
+  given an answer for each N (depth 0, 1, 2, 3, a power of two, one past it), finds the last N that resolves, and
+  gives none when `HEAD` itself does not. ZIT or validation, on a throwaway repository: the root of a history with a
+  merge is its first commit; a check in each of two worktrees appends one line each to the one file; a link at the file is refused and nothing is written through it;
+  an unborn HEAD writes none; an exit 2 writes none. ZIT, in process (no repository needed: the rule file, the
+  engines' outcomes and the root are given): a watch rule's finding is in the line's `rules` entry and in no output,
+  text or `--json` (amended 2026-11-27 to the built case, Kong on cli-telemetry-watch).
+
+## Tests (rule 11)
+- ZUT: argument parsing, exit-code choice from a given report, next-step line.
+- ZIT: drives the zone in process through its seams (S-28).
+- Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11, S-28).
+- Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the
+  lane that owns the code writes the tests (rule 11, Bob 2026-11-18; Coord-cli #2522, Orc #2523). Real engines,
+  throwaway repos, no codeteam variable set.
+
+## WO-cli-4: install and uninstall (Bob 2026-11-18, creator #264; one contract for ts, mr, cctao; supersedes S-24; S-32)
+As built since develop 950c9cd (cli prnnpkwt, Tao step 5 part 1, SPEC-rename): one name, no link.
+- `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]`
+  - Placement: the real file is `cctao` in the user's XDG bin folder (`$HOME/.local/bin`), no root. Config
+    `$HOME/.config/cctao`, state `$HOME/.local/state/cctao` (it holds what install writes, the savings log and the
+    telemetry files of WO-cli-5). Running from a package-manager prefix (`/opt/homebrew`, `/usr/local`) skips
+    placement; `--no-place` forces that. Anything at the binary path or a skill path that the install record does not
+    name is kept, with a line `kept <path>: it was not placed by cctao install; ...`, and the run still exits 0.
+  - No second name: install makes no link. `--short-name`, the clash check for a `tm` on PATH (`tm_owner.rs`) and the
+    record's link entries are deleted; `--short-name` given is an unknown flag (exit 2).
+  - Harness wiring, offered, never required: `--target` from the detected harnesses, interactive picker by default.
+    `--mode skill` only (no MCP for Tao): writes the Claude Code user skill `skills/cctao/SKILL.md`, or the project's
+    `.claude/skills` with `--location local`. The skill text is compiled into the binary. `-y`: everything detected,
+    no prompts.
+- `cctao uninstall`: removes exactly what its own record names (the binary and the skill files) and nothing else; it
+  never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
+- `cctao --version` prints `cctao <version> (<commit>)`.
+- Tests: install and uninstall into a temporary HOME; a file at the binary path that install did not place is kept;
+  harness detection on fake config folders; placement skipped under a fake package-manager prefix.
+- The cli writes files with std; it starts no program itself (procio starts programs; ccvcslib starts git for the git
+  questions).
+- Windows (Designer call 2026-11-26, Orc #3620, Tao step 3): install has no Windows form yet and is not changed for
+  it. Its tests stay gated off Windows, each gate listed with its reason (PLAN-finish-tao:28). Off unix it copies the
+  binary as `cctao` with no `.exe`, which Windows cannot start by name. The binary's Windows name and folder are new
+  spec, designed once for `cctao` with Bob (next review, fact d8f8a41b).
