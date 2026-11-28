@@ -1,0 +1,314 @@
+# SPEC baseline: the rules Temperare comes with (Designer-Temperare, 2026-11-20)
+
+Governed by: the mission as of 2026-11-20 (What it must match 4, 5, 6, 7, 8, 12; Done 10); Bob #832; note 17
+sections 2 to 4; note 16 rows 1.2 to 1.17. Milestone M8 (moot 'milestone temperare 8'). Lanes: rules (the sets, the
+rule-file keys), engines (embedded rule text, thresholds), report (new lists), cli (commands, exit codes), orc (docs).
+The linters are SPEC-engines-common.md.
+
+## What the baseline is (note 17, 4.1)
+- **Sets of rules that ship inside `tm`,** each a rule file of its own in the same format, embedded in the binary
+  (the rules lane keeps them under `crates/rules/baseline/`). A rule lives in a rule file and nowhere else; the
+  baseline is rule files too (What it must match 4).
+- **Two sets, versioned** (note 17, two layers): `standard` (what any team would take, per language and for any
+  language) and `house` (ours and not everyone's: small files, booleans as bitmaps, localization, Swift Testing).
+  A set's version is a whole number. A released version is frozen: a later change is the next version, and `tm` keeps
+  every released version, so a repository's results move only when its rule file moves.
+- **A rule file takes sets by name and version:** top-level `baseline = ["standard@1", "house@1"]`. Without the key,
+  nothing changes from today.
+- **Ids:** every baseline rule's id starts `tm-` (`tm-rust-no-unwrap`); a repository's own id may not (a Problem). An
+  id is never reused: a rule taken out of a later version is listed there as retired, and `tm rules` shows it so.
+- **The repository wins, in its own file:** `[[override]]` with `rule = "<baseline id>"` and any of `severity`,
+  `off = true`, `paths`, `exclude`, or `params`. An override of an id the taken sets do not hold is a Problem. An
+  exception names a baseline id like any other.
+- **Params a set needs from the repository** (the entity types for `tm-house-no-stored-bool`) come through the
+  override's `params`. A rule whose required param is not given is not applicable, with that reason.
+- **Each baseline rule carries:** `enforces` (the house-rule line or practice it enforces, with its skill or source),
+  `leaves` (what its stock check does not cover, from note 17's table), and its cases (below). These are rule-file
+  keys a repository's own rules may also use.
+
+## Which rules apply (note 17, 4.2)
+- A baseline rule whose paths match no file in the rule file's folder (tracked, or untracked and not ignored; Orc
+  #1406, as S-54 for ShellCheck; the files of an untracked nested git repository are not counted, since it is another
+  repository, checked through its own rule file, Orc #1432) is **not applicable**: listed in the
+  report's `not_applicable` with its count, never a finding, never "not available", and exit 0 by itself. A
+  repository with no Swift has no Swift rules to fail.
+- A repository's **own** rule whose paths match no file, by the same count, **covers nothing** (note 16, 1.11): listed in
+  `covers_nothing`, and the run's exit is 6 when nothing ranks above it.
+- **No file the engine checks counts the same** (S-52, Orc #1115, Coord-engines #1114): where tm itself hands the
+  engine its files (ShellCheck first), a rule whose paths match files but none the engine checks (no shell script
+  among them) ran nothing. A repository's own such rule covers nothing, as above; a baseline rule is not applicable,
+  with the why "no file its engine checks". Neither is ever plain clean. Where the engine walks the folder itself
+  (ruff, SwiftLint), tm cannot tell, and only the paths test above applies.
+- **Which outcome wins, for every engine** (Orc ruling #1475, Kong #1474): first a refusal, which fails the rule (a
+  malformed check, a param the engine does not take); then no file (covers nothing, or not applicable for a baseline
+  rule); then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
+  with a bad param fails even where its paths match no file, and a rule matching no file is never reported "not
+  available" for an engine that is not installed. Two more consequences (Orc #1568, engines #1567): a refused rule
+  on an absent engine is failed, not not available; and an `only_with_base` rule run without `--base` is not
+  applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions: ast-grep's
+  `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
+  with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
+  its file list comes from git.
+
+## Cases: every baseline rule is shown failing (note 16, 1.3, 1.10)
+- Each baseline rule has a failing case and a passing case, embedded with the set: small files and the exact finding
+  the failing case must give (rule id, path, line).
+- `tm baseline test [--set <name@version>] [--json]` writes each case into a folder it makes and removes, runs the
+  rule, and reports per rule: holds, broken (the failing case gave no finding or another finding, or the passing case
+  gave one), or not available (the engine is absent, which is never a pass), or not applicable (the rule is set
+  aside, for example its required params are not given, and is not run; also never a pass; Orc #1591, ruling
+  #1600). Exit 0 all hold; 1 a case broke; 2 used wrongly, such as a `--set` that names no set tm carries (Coord-cli
+  #1580, Orc #1581); 3 nothing broke but a rule was not available or not applicable.
+- A baseline rule is admitted with its `enforces` line naming a house rule or a stock practice, or the two recorded
+  cases of the mistake it came from (note 16, 1.2).
+
+## Exceptions get an end date (note 17, 4.4; note 16, 1.6)
+- `[[exception]]` gains `expires = "YYYY-MM-DD"`, required. The exception holds through that day in UTC. A missing or
+  malformed `expires` is a Problem.
+- Past the date the exception silences nothing: its findings come back as findings, and the report lists it in
+  `expired`.
+- The report carries `date` (UTC) in JSON, the day expiry was judged. A caller that caches by the code's hash adds the
+  date to its key (What it must match 8 holds: `tm` keeps nothing).
+- Existing exceptions in our repositories get a date in the order that adds the key (Orc finds them; mortar's file is
+  Orc-Mortar's to change).
+- The report counts silenced findings per rule as well as in total (note 16, 1.13).
+
+## A suppression written in the code is reported (note 16, 1.8)
+- Standard rules, one per language, `kind = "quality"`, `severity = "warning"`, via ast-grep on comments and
+  attributes: Rust `#[allow(...)]` and `#![allow(...)]`; Swift `swiftlint:disable`; Python `noqa`, `type: ignore`,
+  `pylint: disable`; JavaScript and TypeScript `eslint-disable`, `@ts-ignore`, `@ts-expect-error`; Go `nolint`;
+  C, C++ and Objective-C `NOLINT`. The fix text says the exception's home is the rule file. The stock checks that
+  find a suppression with no reason (note 17's table) are standard rules too.
+
+## What a change loosened (note 16, 1.7)
+- `tm rules --loosened --base <rev> [--json]` compares the rule file, with its taken sets resolved, at the base and
+  now, and lists each loosening: a rule gone or turned off, a severity lowered, paths narrowed or excludes widened, an
+  exception added or its date moved later, a set dropped or taken at an older version. Exit 0 nothing loosened, 1
+  something was. It reports; whoever calls it decides who must approve. Severities rank error, then warning, then
+  watch (Tao step 4.2, SPEC-rules WO-rules-9), so a rule moved to watch is a severity lowered.
+
+## Rules aim first at what an agent copies (note 17 section 3, row 1.14; Bob #1275; S-55)
+- An agent copies the nearest example, so the rules about what gets copied come first: built first in
+  WO-rules-standard-1 and written first in standard@1's set file, in this order.
+  1. **Dead code:** Rust rustc `dead_code`, `unused_imports` and `unused_variables` (through clippy, as `deprecated`
+     is); Python ruff `F401` and `F841`. `leaves`: Swift (SwiftLint's `unused_declaration` and `unused_import` are
+     analyzer rules that need a build log, which the adapter does not run); a Python function nothing calls (ruff has
+     no such check); an export no other file uses (Tessera's unused-export, S-20). vulture and Periphery, moved to
+     wave 2 right after wave 1 (Bob #2235), add their rules in the next version of the set.
+  2. **A deprecated path still called:** rustc `deprecated`, as below. `leaves`: Swift and Python deprecations, which
+     only a compiler or the runtime reports.
+  3. **A suppression written in the code:** the per-language rules and the stock no-reason checks below.
+  4. **A call into another kit's inside:** which code is inside a kit is Tessera's knowledge (the kit's exports,
+     S-20). It is a tessera rule added to standard in the version after Tessera defines the check (M6), not a rule
+     of standard@1 (Bob #2235, answering Q-temperare-kit-inside (a)). Until then a repository writes it as its own
+     ast-grep rule with `outside_kits` (WO-rules-8).
+- The rest of standard@1 follows, as listed below.
+
+## The sets, version 1 (standard@1, house@1)
+- **standard@1** is what any team would take (note 17 as of Bob #885: our preferences moved to house). First the
+  rules about what gets copied (above), then the rest of note 17's rows marked standard: cyclomatic complexity over 10 (SwiftLint `cyclomatic_complexity`, ruff `C901`, threshold as a
+  param); heavy nesting (clippy `excessive_nesting`, `max_nesting = 6`, S-56); debug output left in (clippy `dbg_macro`,
+  ruff `T201`); bare or blanket except (ruff `E722`, `BLE001`); a deprecated call (rustc `deprecated`); a suppression
+  written in the code (the per-language ast-grep rules above, and the stock no-reason checks: clippy
+  `allow_attributes_without_reason`, SwiftLint `blanket_disable_command`, ruff `PGH004`); commented-out
+  code (ruff `ERA001`, from pstack). Not ruff `RUF100` (Orc #1560, rules #1559): selected alone, ruff counts every
+  code a `noqa` names as not enabled, so it reports every `noqa` and never finds an unused one, which only repeats
+  the suppression rule. `tm-python-suppression`'s `leaves` names it: a `noqa` that suppresses nothing is not found.
+  **Every standard@1 rule is a warning,** dead code and the deprecated call included (Orc #1560): the stock lints
+  warn by default, the spec raised none, and a repository makes any of them an error with an `[[override]]`
+  `severity = "error"`. Plus **what a change adds** (note 17 section 3, last row; note 18 D2 and A2):
+  `tm-change-adds-sleep`, `-retry`, `-skipped-test`, `-weaker-assertion`, `-wider-catch`, each an ast-grep rule per
+  language with `only_with_base = true`, `severity = "warning"`. Its `what` states the fact ("this change adds a
+  sleep") and never a motive; its fix asks the author to state the cause. An added suppression is the suppression rule
+  under `--base`, not a sixth rule. Known forms per language: a sleep (`thread::sleep`, `tokio::time::sleep`,
+  `Thread.sleep`, `Task.sleep`, `time.sleep`, `asyncio.sleep`, `time.Sleep`, `setTimeout`); a retry (a retry
+  attribute or library call, or a loop whose counter or name says retry or attempt); a skipped test (`#[ignore]`,
+  `.disabled`, `XCTSkip`, `pytest.mark.skip`/`skipif`/`xfail`, `unittest.skip`, `it.skip`, `test.skip`, `xit`,
+  `t.Skip`); a weaker assertion (an assertion of a known weak form: `assert!(true)`, `assert!(x.is_ok())`,
+  `assert True`, `#expect(x != nil)`, `XCTAssertNotNil`, `toBeTruthy()`, `toBeDefined()`); a wider catch (`except
+  Exception`, `except BaseException`, Swift `try?` and a pattern-less `catch`, an empty JavaScript `catch`,
+  `catch_unwind`). Each rule's `leaves` names what it cannot see: an assertion deleted or replaced by one not on the
+  list, a retry with no telling name, a wait made some other way.
+  Each adapter order of SPEC-engines-common adds its language's standard rules, in the next version of the set if
+  version 1 is released by then. Each rule's `leaves` says what its stock check misses.
+- **house@1:** our preferences and house rules. From note 17's rows marked house: no unwrap/expect outside tests
+  (clippy `unwrap_used`, `expect_used`, tests excluded by paths); no unsafe (rustc `unsafe_code`); no print for
+  diagnostics in library paths (clippy `print_stdout`); no TODO left (ruff `FIX002`, SwiftLint `todo`, ast-grep for
+  Rust comments); no casts past the type checker (SwiftLint `force_cast`, `force_try`, `force_unwrapping`; clippy
+  `as_conversions`); no variable used once (ruff `RET504`, clippy `let_and_return`); type hints on public functions
+  (ruff `ANN001`, `ANN201`); paths with pathlib (ruff `PTH`). And the small-files and entity rules: one public symbol
+  per file (Rust by ast-grep, from Mortar's rule; Swift `one_declaration_per_file`), file named after its symbol
+  (Swift `file_name`), at most 150 lines (Swift `file_length` at 150, tests and vendored code excluded), no stored
+  Bool on a persisted entity (Swift and Rust, entity types from the repository's override, from moot's rule file v1),
+  bitmaps are Int64 (Orc #1591/#1597: a stored field on an `entity_types` type whose name ends `Bitmap` or `Flags`
+  (Swift) or `_bitmap` or `_flags` (Rust) and whose type is not `Int64` in Swift or `i64` in Rust is a finding,
+  `Int64?` and `Option<i64>` included (a bitmap's column is never optional); static, class and computed Swift
+  properties are not stored and not checked; a bitmap with any other name is in the rule's `leaves`; as built, rules
+  #1623: `tm-house-bitmap-int64-swift` and `tm-house-bitmap-int64-rust`), `.leading`/`.trailing`, no string literal
+  as display text, Swift Testing not XCTest. Severity from the skill's own words (note 17): `error` where the skill
+  says blocking, `warning` for small-files. As built (Orc #1591/#1592, rules #1590, #1623): the stored-Bool rules
+  and the bitmap rules (Swift and Rust), `.leading`/`.trailing` and the display-text literal are `error`; every
+  other house@1 rule is a warning, the four test-economy rules included, as Bob asked (#1414). standard@1 stays
+  all-warning. `entity_types` (stored Bool and bitmaps) and `own_package` (own-kit fakes) are required params: the
+  set gives no value, and a repository that takes house@1 without them gets the rule as not applicable, naming the
+  param.
+- **house@1, tests no larger than the code** (Bob #1414; `25-PLAN-test-economy-2026-11-20.md` section 4; the study
+  `test-bloat-study/HANDOFF-for-planning-model.md`; S-58). Four warnings, `kind = "quality"`, `severity = "warning"`,
+  each with `only_with_base = true`, so only what a change adds is reported and landed tests are never judged. Each
+  carries its cases from the study. Bob, 2026-11-19: they report, they never refuse.
+  1. **`tm-house-test-ratio`:** the change adds more than `max_ratio` lines of test for each line of code, once it
+     adds at least `floor` lines of test. Params `max_ratio = 1.5` and `floor = 40`, both changeable in the
+     repository's override. Engine `git`, a new entry (S-58): the counts come from git's own diff against the base
+     (procio's `added_lines` and `untracked_files`, as `--base` already reads them), so nothing is parsed. A file in
+     the rule's scope that matches its `test_paths` param counts as test, every other file in scope as code. The
+     house set gives `test_paths` per language: Rust `**/tests/**` and `**/*_tests.rs`; Python `**/tests/**`,
+     `**/test_*.py` and `**/*_test.py`; Swift `**/*Tests/**` and `**/*Tests.swift`. One finding per change, placed
+     at the first added line of the test file with the most added lines, so the `--base` filter keeps it and the
+     reader lands on the largest part. Its `what` gives the numbers: "this change adds T lines of test for C lines of
+     code (R to 1; the rule's limit is M past F lines)". Fix: "keep the tests to what the done list names, one table
+     test per function, or say why." (Orc #1592). `leaves`: Rust tests inline in a `#[cfg(test)]` module count as
+     code.
+  2. **`tm-house-test-asserts-sentence`** (F10): a test asserts a string literal of five words or more. An ast-grep
+     rule per language over `test_paths`: an assertion (Rust `assert_eq!`, `assert_ne!`, `assert!` around
+     `.contains(...)`; Python `assert` and `self.assert*`; Swift `#expect`, `XCTAssert*`) whose argument is a string
+     literal matching five or more words. Fix: "Assert what the code decides (a field, a code, a count), not its
+     wording: a pinned sentence turns every rewording into a test change." `leaves`: a sentence built at run time or
+     read from a fixture file, and an assertion made through a helper.
+  3. **`tm-house-unit-test-fakes-own-kit`** (F5): a unit test fakes code of its own kit. An ast-grep rule per language
+     over the unit-test paths (Rust sibling `*_tests.rs` under `src/`; Python `tests/unit/**`). It matches a fake that
+     names the kit's own code: Python `mock.patch("<own>.…")` and `patch.object` on an `<own>` module, with `own` the
+     kit's package from the required param `own_package`; Rust `#[automock]` or `mock!` in the kit's own files, and an
+     `impl crate::…` or `impl super::…` for a type defined in a test file. Fix: "file it as a ZIT and use the kit's
+     own code for real; do not fake it, and do not split the test." `leaves`: a fake through a trait imported by
+     name, a closure seam, and Swift, where a protocol's home cannot be told from the test file (Tessera's graph
+     can, later).
+  4. **`tm-house-test-setup-heavier`** (F9): a file that holds tests holds more lines of setup than of tests, the
+     folder's shared setup file exempt. Engine ast-grep in a count mode (S-58): the adapter runs the language's
+     test-function rule, reads from ast-grep's JSON each match's line range and the file's last line (a match of the
+     root node), and counts as setup every non-blank line outside a test function. A file is reported when the change
+     adds lines to it and, after the change, its setup lines exceed its test lines. The finding is placed at the
+     file's first added line. Param `shared_setup` (globs) exempts the folder's shared setup file; the house set gives
+     Rust `**/tests/common/**`, Python `**/conftest.py` and `**/tests/**/helpers.py`, Swift `**/*Tests/Support/**`.
+     Fix: "move the setup to the folder's shared setup file, or fold the cases into one table test."
+- **`only_with_base`** (a rule key any rule may use): the rule reports only what a change adds. Without `--base` it
+  is not applicable, with the why "reports only what a change adds; run with --base".
+- **Thresholds** reach the engine as params (SPEC-engines-common, WO-engines-entry): tm writes the setting into a
+  temporary configuration and removes it; the repository's own engine configuration is never edited.
+  The names, as built (Coord-engines #1131, Orc #1132): ruff `C901` takes `max_complexity` (1-1000); SwiftLint
+  `cyclomatic_complexity` takes `max_complexity` (1-1000); SwiftLint `file_length` takes `max_lines` (1-100000);
+  clippy `excessive_nesting` takes `max_nesting` (1-1000). The threshold wins over the rule's own `config`. A
+  threshold param on any other check, a value out of range or not an integer, or any other param fails the rule
+  before anything runs. The sets use these names: standard@1's complexity rows
+  `max_complexity = 10`, its `excessive_nesting` row `max_nesting = 6` (S-56, Orc #1284: clippy counts every nested
+  block and item body, so a method in an impl starts two deep and 6 leaves four levels of branches and closures),
+  house@1's `file_length` `max_lines = 150`.
+
+## house@2: the register-citation check (Tao plan step 4.4; 28-PROPOSAL-rules-registers §4.2; Orc #3951 (C))
+- house@1 first shipped in v0.3.0 (`git diff v0.3.0 v0.4.0 -- crates/rules/baseline/house` is empty;
+  house_1_tests.rs:149) and is frozen. house@2 first shipped in v0.5.0, and `house_2_is_frozen_as_released`
+  (house_2_tests.rs:74, rules swulrlpq, develop a7bab18) pins its digest. So the check is a new version: **house@2**
+  is house@1's 36 rules unchanged, in their order, then three more. cctao keeps carrying both released versions.
+- The three: `tm-house-no-register-citation-rust`, `-swift` and `-python`. Each is `engine = "ast-grep"`, `kind =
+  "quality"`, `severity = "warning"`, `only_with_base = true`, with `paths` `**/*.rs`, `**/*.swift` and `**/*.py`.
+  A warning never holds a landing, and `only_with_base` makes the rule report only what a change adds: a plain
+  `tm check` lists it as not applicable, so the citations already in a repository are never reported, and none is
+  cleaned up because of it (§4.2: "No clean-up is ordered, and none happens by side effect").
+- **What it finds.** A comment (line, block or doc comment; in Python a docstring counts as a comment), or a string
+  literal inside test code, whose text holds any of:
+  - an R- or S-number: `\b[RS]-[0-9]+\b` (R-369, S-29);
+  - a D-number, written with or without the hyphen: `\bD-?[0-9]+\b` (D438);
+  - a MOOT fact id after the word fact: `\bfacts? [0-9a-f]{8}\b`. A bare 8-hex id is not matched, since a short
+    commit id looks the same;
+  - a "(Bob, date)" label: `\(Bob,? ([0-9]{4}-)?[0-9]{2}-[0-9]{2}`, a full date or a month and day.
+  Test code is read from the syntax, not from the path: in Rust a function under the attribute `#[test]` or a module
+  under `#[cfg(test)]`, those two exactly; in Python a function named `test_*` or a method of a class named `Test*`;
+  in Swift a function marked `@Test` or a method of a class that names `XCTestCase` in its own inheritance list.
+  Amended to the rules as built (rules squash ukrwkmpk, Orc #4024): the narrower reading can only miss a citation in
+  a test string, never report one wrongly, and the rule reports only added lines as a warning.
+- `what`: "this comment or test string cites a register number, a fact id or a (Bob, date) label". `fix`, as the plan
+  words it: "Say the reason, or delete the comment."
+- `leaves`: a test function's name (an identifier such as `test_r26_measure` is too close to ordinary names to tell
+  apart); a citation in a string outside test code; a message number such as `Orc #3807` and a question id such as
+  `Q-99`; and, since ast-grep places a finding at the first line of its comment or string and `--base` keeps a
+  finding by that line, a citation added inside a multi-line comment or docstring whose first line did not change;
+  in Rust a test under another attribute (`#[tokio::test]`) and a module under another cfg (`#[cfg(all(test,
+  unix))]`); in Swift a method of a class that inherits `XCTestCase` through another class, or a method in an
+  extension of a test class; in Python a string in a decorator's arguments (pytest's `parametrize`), which sits
+  outside the test function. It also reports a word that only looks like a D-number, such as `D3`.
+- **Cases.** Each rule has its failing and passing case, as every built-in rule does (CHARTER-tao, always true 5): the
+  failing case adds a comment citing a register number at the expected line, and the passing case has comments and
+  a test string with none. An old citation in a touched file is shown not reported by a validation case
+  (crates/cli/tests/validation, the built tm on a throwaway repository): a file is committed with a comment citing an
+  R-number; the change adds an unrelated line and a new comment citing an S-number in that file; `tm check --base`
+  reports the new comment's line alone, and `tm check` without `--base` lists the rule as not applicable. A baseline
+  change case cannot show it: the passing case's base is the empty folder, so every line of it counts as added.
+- **Who takes it.** Neither temperare's rule file nor codeteam-jj's takes house@1 today; both take standard@1 only.
+  temperare's (SPEC-selfcheck) takes house@2 for the three citation rules, with house@2's other 36 rules turned off
+  by override for now. codeteam-jj's file is codeteam-jj's. Each can take house@2 only once the tm it runs carries
+  the set, which is the installed tm, not develop's (Orc #4024): the release of Tao plan step 5.
+
+## The work orders
+- **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
+  `[[override]]`, the `enforces`, `leaves` and `only_with_base` keys, required params, and the Problems for each.
+  ZUT per Problem.
+- **WO-rules-expires:** `expires` on exceptions, judged against a date passed in (no clock in the ZUT; report's
+  `build_report` keeps its signature and reads today's UTC day itself, and its inner function takes the date, Orc
+  #855), and the dates
+  added to existing exceptions in our own rule files.
+- **WO-engines-embedded-rules:** an ast-grep rule whose YAML comes from an embedded set (written to a temporary file as
+  today's params path does), and thresholds as params.
+- **WO-report-baseline:** `not_applicable`, `covers_nothing`, `expired`, `date`, silenced per rule, engine versions,
+  in the JSON shapes below.
+
+## The report's new JSON (every key always present; a list is `[]` when empty; lists in rule-file order)
+- `covers_nothing`: `[{"rule": "<id>", "engine": "<engine>"}]` (set by Orc #881 for tool-check #878).
+- `not_applicable`: `[{"rule": "<id>", "engine": "<engine>", "why": "<text>"}]`; `why` is engines' text passed
+  through as given (Coord-report #1689): "its paths match no file in the rule file's folder" (Orc #1405, set when
+  untracked files began to count), "no file its engine checks" (S-52), or the text naming the required param not
+  given.
+- `expired`: `[{"rule": "<id>", "path": "<path>", "what": "<text or null>", "expires": "YYYY-MM-DD", "reason":
+  "<text>", "approved": "<text>"}]`, the exception's own fields, in rule-file order of the exceptions.
+- `date`: `"YYYY-MM-DD"`, the UTC day expiry was judged.
+- `silenced_by_rule`: `[{"rule": "<id>", "count": n}]`, rules with at least one silenced finding.
+- `engines`: `[{"engine": "<engine>", "version": "<text or null>"}]`, one per engine that ran, in first-use order;
+  null when the version could not be read.
+- `counts` gains `not_applicable`, `covers_nothing` and `expired`, each the length of its list.
+- **WO-cli-baseline:** `tm baseline test`, `tm rules --loosened`, exit 6 for covers-nothing (after 3 in precedence,
+  so 1, 5, 3, 4, 6, 0), the help and the JSON shapes. Exit 6 waited on codeteam-jj's tool-check order #6701
+  (Orc-Codeteam-jj #848), since tool-check read an unknown code as "could not run" (Orc #850); that wait is met:
+  tool-check's exit 6 shipped in codeteam-jj main f8e452a1 (fc90a442; Orc-Codeteam-jj PUSHED #1138, 2026-11-20). Done 10 in make accept: a throwaway repository taking the
+  baseline reports a file that breaks a baseline rule; `tm baseline test` holds for every rule; one case each for an
+  expired exception, a suppression in the code, a rule whose paths match no file, a loosened rule file, and two rules
+  sharing one engine run.
+- **WO-engines-change-counts** (S-58, for `tm-house-test-ratio`): a `git` entry (rules gains `Engine::Git`, named
+  `git`, by an expand step as wave 1's engines were). It is available when git is on PATH and is not available
+  without a base, the why being the only_with_base one. cli hands engines the base commit (today only report sees
+  it). The counts come from procio's `added_lines` and `untracked_files`; the params are `max_ratio` (a number from
+  0.1 to 100), `floor` (a whole number from 0 to 100000) and `test_paths` (globs); anything else fails the rule.
+- **WO-engines-ast-grep-count** (S-58, for `tm-house-test-setup-heavier`): the ast-grep entry gains a count mode,
+  set by the rule's params (`count = "setup-vs-tests"`, `shared_setup` globs), that reads match ranges from
+  ast-grep's JSON as described above. It is the adapter's only arithmetic on engine output, and it parses no source.
+- **WO-rules-standard-1 and WO-rules-house-1:** the set contents above, each rule with its cases, `enforces` and
+  `leaves`; they land when `tm baseline test` holds for every rule in them. As built (Orc #1591): both sets land in
+  one rules squash once standard@1 holds in full. house@1 is marked not ready, so a rule file that takes it gets a
+  load Problem, until every house rule holds; then it is marked ready. A case whose rule needs a repository param
+  (`entity_types`, `own_package`) needs params of its own, which is a later rules expand and then cli. Until then
+  `tm baseline test` reports such a rule's cases as not applicable, which is not "holds", so house@1 stays not ready.
+- **Temperare's own rule file** takes `standard@1` once it lands (orc), the first repository to take the baseline
+  (Bob #2235). Its findings in our code are fixed forward in the owning zones. The sets' own cases
+  (`crates/rules/baseline/**`) break their rules on purpose and are frozen (#2200), so they are not code under check:
+  orc's rule file leaves them out with an `[[override]]` `exclude` for each rule that finds one (S-64, Nagatha #2262).
+
+## Later, not in M8: the comments that stay (Bob #1287; decisions index row 13)
+- pstack's four comment rows (note 16, 4.1 to 4.4) go with objective Stage 3, which is Forge's (F9), after slice 1.
+  The list of comments that stay is pstack's, with our UUID and title line added. Temperare holds the rule that
+  enforces it when Forge runs the stage. Nothing is designed or built for it now.
+
+## Not chosen
+- **A baseline file a repository copies in:** copies drift and their ids get reused; a named, versioned set does not.
+- **One unversioned set that grows:** a new rule would change every repository's results on upgrade.
+- **An end date in local time, or a time of day:** a day in UTC is the same for every caller.
+- **Exit 6 above 3:** an engine missing hides a rule's result; a rule covering nothing is a smaller fault in the rule
+  file, so it ranks below.
+- **Reporting every suppression as an error:** the house rules say the exception's home is the rule file, but a
+  suppression with a reason is a finding to move, not a broken build.

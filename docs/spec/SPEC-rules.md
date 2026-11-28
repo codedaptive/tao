@@ -1,0 +1,126 @@
+# SPEC rules (Designer-Temperare, 2026-11-17)
+
+Governed by: MISSION-temperare-2026-11-16.md (What 1, 2, 5; What it must match 3, 4, 5, 6; Done 3, 5) and
+CHARTER-tao.md (what it does 4; always true 7). rules owns
+the rule file and the shared types: Rule, Exception, Finding. It depends on no workspace crate and runs nothing.
+External crates allowed: `serde`, `toml` (with spans), `globset` (S-1).
+
+## WO-rules-1: the rule file
+- Name and place: `temperare.toml` at the root of the repository or kit it governs (S-2). The caller passes the path.
+- Format (S-3), version 1:
+```toml
+version = 1
+
+[kits.core]                      # optional: a named set of paths
+paths = ["Sources/Core/**", "crates/core/**"]
+
+[[rule]]
+id = "no-stored-bool"            # unique, [a-z0-9-]+
+engine = "ast-grep"              # clippy | swiftlint | ruff | ast-grep | tessera | golangci-lint | pylint | clang-tidy | oclint | shellcheck
+check = "rules/no-stored-bool.yml"   # what the engine is asked: a lint name, a code, a rule file
+config = ".swiftlint.yml"        # optional: the engine's own configuration, pointed at, never copied
+paths = ["**/*.swift", "**/*.rs"]   # include globs, relative to the rule file's folder; default all
+exclude = ["**/generated/**"]    # optional
+kits = ["core"]                  # optional: also limited to these kits' paths
+severity = "error"               # error | warning | watch (WO-rules-9)
+fix = "Store a bitmap field; expose the Bool as a computed accessor."   # required: a refusal names the fix
+params = { entity_types = ["Order", "Invoice"] }   # optional: free table handed to the engine adapter
+
+[[exception]]
+rule = "no-stored-bool"
+path = "Sources/Core/Legacy.swift"   # one file, exact
+what = "isArchived"              # optional: matches only findings whose `what` contains this text
+reason = "migration ships in 2.4"
+approved = "who approved it"     # required
+expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao plan step 4.3)
+```
+- No line numbers in an exception: they drift. No rule or exception lives anywhere else (mission 4).
+- Every exception ends (CHARTER-tao, always true 4: "An exception names the rule, the reason, who approved it and
+  the date it ends"). Since rules squash of Orc #3949 (zone/rules 21e5effc) `expires` is required; before, it was
+  optional and an exception without it never ended.
+
+## WO-rules-2: read and check
+- `RuleFile::read(path) -> Result<RuleFile, Vec<Problem>>`; `Problem { line, col, what, fix }` from the toml span.
+- Problems: unknown key; unknown engine; duplicate or malformed id; missing `fix` or `check`; bad glob; a kit named
+  but not defined; an exception for an unknown rule; an exception missing `reason` or `approved`; an exception
+  missing `expires`, one Problem at its `[[exception]]` header (what "[[exception]] is missing `expires`", fix "Add
+  `expires = "YYYY-MM-DD"`, the exception's last day (UTC), to this [[exception]]."), or with one that is not a
+  real date; `version` absent or not 1; a `check`, `config` or `params.allow` string beginning with `-` (S-35). All
+  problems are reported, not the first only. A rule file read at a base (`tm rules --loosened`) is read as strictly
+  as today's: no reader is lenient (Orc #3955).
+- **Globs are literal outside glob syntax** (tao 7, rules-glob-literal). In `paths`, `exclude`, an override's
+  `exclude` and a kit's `paths`, a character with no glob meaning (a trailing `$`, say) matches itself, never every
+  path. A glob that does not compile (an unbalanced `[`) is a Problem naming the pattern and its rule, kit or override,
+  never a rule silently dropped. Each of the four places has a failing case.
+- Paths in the file are relative to its folder; the type exposes that folder.
+
+## WO-rules-3: scope and exceptions
+- `Rule::applies(&self, file: &RelPath) -> bool`: in `paths`, not in `exclude`, and in a listed kit when `kits` is set.
+- `RuleFile::exception_on(&Finding, Date) -> Option<&Exception>`: the first exception in file order with the same
+  rule, the same path and `what` contained if given, that holds on that day (through its `expires` day, UTC); the
+  caller passes the day, so this crate reads no clock. `exception_for`, which did not judge the date, is gone (rules
+  squash ukrwkmpk): no caller was left.
+- `RuleFile::exceptions_in_force()`: every exception, for the report's count (mission 4).
+
+## WO-rules-5: an empty `what` is a Problem (S-6)
+- An exception whose `what` is present but empty, or only whitespace, is reported by WO-rules-2 as a Problem
+  ("empty what; omit the key to match every finding of the rule at this path").
+- Omitting `what` still means every finding of the rule at the path.
+
+## WO-rules-6: rule kind and finding owner (mission Must match 9, Done 7; S-9)
+- Rule key `kind = "quality" | "security"`, default `quality`. `Kind` enum; the finding's `kind` is its rule's kind
+  (replaces the constant `"rule"` in WO-rules-4).
+- Owner: top-level `owner = "<name>"` (the repository's or kit's zone), and optional `owner` on each `[kits.<name>]`.
+  `RuleFile::owner_for(path)`: the owner of the first kit, in file order, whose paths hold it; else the top-level owner.
+  A rule file with a `security` rule and no top-level `owner` is a Problem.
+- `Finding` gains `owner`. Severity and location are already there.
+- `RuleFile::rules_of_kind(Kind)`: the selection a run of the security rules alone uses (the cli asks it).
+- The exit code for a run whose only findings are security is the cli's, not this crate's.
+
+## WO-rules-7: RuleOutcome (S-14)
+- `RuleOutcome`: `Findings(Vec<Finding>)`, `NotAvailable { rule, engine, why }`, `Failed { rule, engine, code:
+  Option<i32>, stderr: String }`. Serde. Built by engines, read by report; here because report must not depend on
+  engines (mission Layout).
+
+## WO-rules-8: outside a kit (mission Must match 10, Done 8; S-25)
+- Rule key `outside_kits = ["<kit>", ...]`: the rule applies only to files in none of those kits. `Rule::applies`
+  gains the test; a kit named here but not defined is a Problem (as for `kits`).
+- With it, "symbol or command X is named only inside kit Y" is one ast-grep rule matching X, `outside_kits = ["Y"]`.
+- "Exported and unused outside the kit" is a `tessera` rule (`check = "unused-export"`, `kits = ["Y"]`): NotAvailable
+  until Tessera defines it (S-20), never clean.
+- Later (mission Must match 11, default kept): "a test filed as a ZUT reaches only pure code" is a tessera rule of
+  the same form; no new rule-file key is needed. Opened after item 10's two rules. Pure code of a kit below the
+  test's own counts, within two limits that are part of the rule: only what that kit exports, and only downward
+  (Bob #235). "Below" will need the kit order stated in the rule file; that key is designed when the rule opens.
+  Changed by Bob #1414 (plan `25-PLAN-test-economy-2026-11-20.md` section 4; objective item 2.6): the rule reports
+  only tests a change adds (`only_with_base = true`), its fix text is "file it as a ZIT; do not fake, and do not
+  split", and it is never run over tests that have landed. The study found that applying a new definition of a test
+  group to landed tests grew the suite by 7,094 lines.
+
+## WO-rules-9: the watch severity (Tao plan step 4.2; CHARTER-tao, always true 7; Orc #3951 (B))
+- `severity = "watch"` is a third severity, `Severity::Watch`, serialized `watch`. A repository's own `[[rule]]` may
+  take it, and an `[[override]]` may put a set's rule on watch, since an override may change a set rule's severity
+  (CHARTER-tao, what it does 4). Anything else in `severity` stays a Problem.
+- A watch rule runs. Its findings go into the telemetry alone: they are reported to no one and never change the exit
+  code (report, SPEC-report WO-report-5; cli, SPEC-cli WO-cli-2 and WO-cli-5).
+- `tm rules --loosened` ranks error above warning above watch, so error or warning moved to watch is "a severity
+  lowered" (SPEC-baseline, What a change loosened), and watch moved up is not a loosening.
+- A watch rule's run is not counted in tokens saved (SPEC-savings): nobody would have read its raw output.
+
+## WO-rules-4: the types
+- `Engine` enum: Clippy, SwiftLint, Ruff, AstGrep, Tessera, and wave 1's GolangciLint, Pylint, ClangTidy, Oclint,
+  ShellCheck (rules-engine-variants, Orc #1206; each not available until its adapter lands, SPEC-engines-common);
+  later waves add theirs the same way; `needs_graph()` true for Tessera only;
+  `name(self) -> &'static str`, the engine's name as the rule file writes it (rules squash lvorlluy, #998; Orc #1013).
+- `Severity`: Error, Warning, Watch (WO-rules-9).
+- `Finding` (mission 6, codeteam's finding fields): `rule` (id; also the `Reason:` tag), `engine`, `kind`
+  (the rule's kind, WO-rules-6), `severity`, `path`, `line`, optional `col`, `what` (the engine's message),
+  `fix` (the rule's fix text). Serde-serializable; field names are the JSON names.
+- `Availability` is not here: "not available" is the engines crate's answer.
+
+## Tests (rule 11)
+- ZUT: parse and check on in-memory text, one case per Problem above; applies() over globs, excludes and kits;
+  exception matching with and without `what`. No filesystem beyond what the code under test reads.
+- ZUT, watch (WO-rules-9): `severity = "watch"` read in a `[[rule]]` and in an `[[override]]`; another word is a
+  Problem; `--loosened` lists error to watch and warning to watch as lowered, and watch to warning as nothing.
+- ZIT: read a rule file from a temp folder and resolve paths against it.
