@@ -69,6 +69,16 @@ fn savings_contract_explains_the_savings_ask() {
 }
 
 #[test]
+fn savings_contract_names_the_session_gate() {
+    for token in [
+        "With `CODETEAM_SESSION` set and not empty",
+        "With `CODETEAM_SESSION` unset or empty there is no line",
+    ] {
+        assert!(SKILL_TEXT.contains(token), "{token}");
+    }
+}
+
+#[test]
 fn savings_contract_names_saved_json_and_the_off_switch() {
     assert!(SKILL_TEXT.lines().any(|line| line == "`saved`. `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off."));
 }

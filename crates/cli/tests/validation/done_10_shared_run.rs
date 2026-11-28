@@ -44,7 +44,9 @@ fn two_ruff_rules_share_one_engine_run() {
     repo.write("a.py", SOURCE);
     repo.commit("two ruff rules");
     let args = ["check", "--json"];
-    let output = run_clean(env!("CARGO_BIN_EXE_cctao"), &args, repo.path(), cctao_env(None, home.path()));
+    let mut env = cctao_env(None, home.path());
+    env.push(("CODETEAM_SESSION".to_string(), "test-session".to_string()));
+    let output = run_clean(env!("CARGO_BIN_EXE_cctao"), &args, repo.path(), env);
     let code = output.code.expect("run_clean returns only runs that exited");
     let stdout = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);

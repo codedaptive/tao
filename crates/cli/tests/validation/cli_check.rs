@@ -104,7 +104,7 @@ impl Drop for Repo {
     }
 }
 
-/// Runs `program` with only the variables set here; HOME is set when `home` is given.
+/// Runs `program` with only the variables set here; HOME and CODETEAM_SESSION are set when `home` is given.
 fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&Path>, git_setup: bool) -> Output {
     let mut env: Vec<(OsString, OsString)> = vec![
         ("PATH".into(), path.into()),
@@ -114,6 +114,7 @@ fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&P
     ];
     if let Some(home) = home {
         env.push(("HOME".into(), home.as_os_str().into()));
+        env.push(("CODETEAM_SESSION".into(), "test-session".into()));
     }
     if git_setup {
         env.extend([
@@ -188,6 +189,7 @@ fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
         env: vec![
             ("PATH".into(), repo.dir.join("stubs").into_os_string()),
             ("HOME".into(), home.as_os_str().into()),
+            ("CODETEAM_SESSION".into(), "test-session".into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), repo.dir.parent().unwrap().as_os_str().into()),
@@ -272,7 +274,11 @@ fn savings_log_appends_one_line_per_check() {
     text(&savings_check(&repo, &home, &[]), 0);
     assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 1);
     text(&savings_check(&repo, &home, &["--json"]), 0);
-    assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 2);
+    let lines = fs::read_to_string(&log).unwrap();
+    assert_eq!(lines.lines().count(), 2);
+    for line in lines.lines() {
+        assert_eq!(serde_json::from_str::<serde_json::Value>(line).unwrap()["session"], "test-session");
+    }
 }
 
 #[test]

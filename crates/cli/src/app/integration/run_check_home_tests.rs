@@ -70,8 +70,8 @@ fn disabled_line_leaves_text_json_and_logging_available() {
     assert_eq!(saved["tokens_saved"], tokens_saved);
     assert_eq!(saved["percent"], tokens_saved);
     assert_eq!(fs::read_to_string(home.log()).unwrap(), format!(concat!(
-        "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100}}\n",
-        "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100}}\n"
+        "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n",
+        "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n"
     ), output_tokens(text.chars().count()), tokens));
 }
 
@@ -206,6 +206,54 @@ fn savings_log_names_rule_file_folder_not_cwd() {
     assert_ne!(rules_dir.0, cwd.0);
     assert_eq!(value["folder"].as_str().unwrap(), rules_dir.0.to_str().unwrap());
     assert_eq!(log.lines().count(), 1);
+}
+
+#[test]
+fn no_session_counts_nothing_and_writes_no_log() {
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
+    let mut baseline = None;
+    for (name, session) in [("set", Some("test-session")), ("unset", None), ("empty", Some(""))] {
+        let home = Home::new();
+        home.config("extra = true\n");
+        let home_path = || Some(home.0.clone());
+        let session_value = || session.map(str::to_string);
+        let w = CheckWorld { home: &home_path, now: &|| 1795680000, session: &session_value, rev_parse: &three_commits, run_rules: &runs, ..world() };
+        let counted = session == Some("test-session");
+        let warning = if counted { "cctao: ignoring ~/.config/cctao/config.toml: unknown key `extra`\n" } else { "" };
+        let mut outputs = Vec::new();
+        for json in [false, true] {
+            let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
+            assert_eq!((code, err.as_str()), (0, warning), "{name}, json={json}");
+            if json {
+                let (body, saved) = printed_body(&out);
+                let chars = body.chars().count(); let tokens = output_tokens(chars);
+                let tokens_saved = if counted { 100usize.saturating_sub(tokens) } else { 0 };
+                assert_eq!(saved, serde_json::json!({
+                    "counted":[{"rule":"q","engine":"ruff","chars":if counted { 400 } else { 0 }}],
+                    "engine_runs":if counted { 1 } else { 0 }, "baseline_chars":if counted { 400 } else { 0 },
+                    "output_chars":chars, "baseline_tokens":if counted { 100 } else { 0 },
+                    "output_tokens":tokens, "tokens_saved":tokens_saved, "percent":tokens_saved
+                }), "{name}");
+            } else if counted {
+                assert!(out.starts_with("[cctao] tokens saved"), "{name}: {out}");
+            } else {
+                assert!(!out.contains("tokens saved"), "{name}: {out}");
+                assert_clean_body(&out);
+            }
+            outputs.push(out);
+        }
+        if counted {
+            assert_eq!(fs::read_to_string(home.log()).unwrap(), format!(concat!(
+                "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n",
+                "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n"
+            ), output_tokens(outputs[0].split_once('\n').unwrap().1.chars().count()), printed_body(&outputs[1]).1["output_tokens"]));
+        } else {
+            assert!(!home.log().exists(), "{name}");
+        }
+        let telemetry = fs::read_to_string(home.0.join(".local/state/cctao/telemetry/3333333333333333333333333333333333333333.jsonl")).unwrap();
+        if let Some(expected) = &baseline { assert_eq!(&telemetry, expected, "{name}");
+        } else { baseline = Some(telemetry); }
+    }
 }
 
 #[test]

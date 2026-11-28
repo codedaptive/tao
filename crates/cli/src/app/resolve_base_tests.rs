@@ -25,6 +25,7 @@ fn world<'a>(
         build_report: &|_, _, _, _| unreachable!("build_report"),
         home: &|| unreachable!("home"),
         now: &|| unreachable!("now"),
+        session: &|| None,
     }
 }
 

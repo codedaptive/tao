@@ -15,8 +15,9 @@
 //! Validation, not a unit or integration test: a run of the shipped binary, written by the cli lane to the
 //! orchestrator's measures (rule 11).
 //! `make accept` runs it.
-//! No codeteam variable reaches `cctao` in any case (Done 6): each case passes only the variables it sets (`env.rs`
-//! for the acceptance cases, `install_temp_home.rs` its own).
+//! Done 6's case (done_6_alone.rs) gives cctao only PATH and HOME; CODETEAM_SESSION reaches cctao only in the cases
+//! that count savings and in cli_check.rs's runs given a HOME, and no other codeteam variable does. Each case passes
+//! only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own).
 //!
 //! The report (SPEC-accept): each acceptance case records what it set up and saw in a `Check`, which writes the
 //! case's part when ACCEPT_PARTS names a folder; `scripts/accept.sh` sets it and assembles the parts into the report,

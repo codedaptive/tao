@@ -7,8 +7,8 @@ What `cctao` prints, as text and as JSON, and what each exit code means. Both fo
 - **stdout:** the result of a check, the `cctao rules` listing, what `cctao rules --loosened` found, the results of
   `cctao baseline test`, the problems of a rule file, the usage text and the version.
 - **stderr:** a usage error, as two lines: `cctao: <what is wrong>` and `next: <what to type instead>`. And, from
-  `cctao check` when an engine ran for a rule other than a `watch` rule, one line when the user configuration cannot
-  be used:
+  `cctao check` when `CODETEAM_SESSION` is set and not empty and an engine ran for a rule other than a `watch` rule,
+  one line when the user configuration cannot be used:
   `cctao: ignoring ~/.config/cctao/config.toml: <why>` (see [Tokens saved](#tokens-saved)).
 
 `cctao install` and `cctao uninstall` print one line per step on stdout. A failure is two lines on stderr,
@@ -38,8 +38,8 @@ next: fix the findings above, or add an approved [[exception]] with its expires 
 
 In order:
 
-0. **The tokens-saved line,** when an engine ran for a rule other than a `watch` rule and the user configuration
-   leaves it on. Its numbers are
+0. **The tokens-saved line,** when `CODETEAM_SESSION` is set and not empty, an engine ran for a rule other than a
+   `watch` rule, and the user configuration leaves it on. Its numbers are
    those of the run; the letters here stand for them. See [Tokens saved](#tokens-saved).
 1. **One block per finding,** three lines and a blank line:
    - `<path>:<line>:<col>`, two spaces, `<severity> <kind> <rule id>`, then `  owner <owner>` when the file has an
@@ -249,8 +249,8 @@ ran. The estimate is an upper bound: it is the saving against reading that outpu
   printed without `saved`. So the same run gives a different X, and a different N and P, as text and as JSON.
 - **N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
 
-**The line.** When an engine ran for a rule other than a `watch` rule (K is at least 1), the text output opens with
-one line. From the README's first run, with
+**The line.** When `CODETEAM_SESSION` is set and not empty and an engine ran for a rule other than a `watch` rule (K
+is at least 1), the text output opens with one line. From the README's first run, with
 its rule file in a longer folder than `/path/to`:
 
 ```
@@ -259,7 +259,12 @@ its rule file in a longer folder than `/path/to`:
 
 N, X, K and B carry thousands commas. The sentence after `(estimate).` is addressed to an AI agent reading the
 output: it asks the agent to tell the user the total for the turn. The `~N` in its example is the letter N. There is
-no line when no engine ran for a rule other than a `watch` rule, under `--json`, when the run stops with exit 2, or on any command but `check`.
+no line when `CODETEAM_SESSION` is unset or empty, when no engine ran for a rule other than a `watch` rule, under
+`--json`, when the run stops with exit 2, or on any command but `check`.
+
+**No session, no count.** With `CODETEAM_SESSION` unset or empty, K is 0: no line, no log line, and the configuration
+file is not read. Under `--json`, `saved` is still there with every `counted` entry's `chars` 0, so `engine_runs`,
+`baseline_chars`, `baseline_tokens`, `tokens_saved` and `percent` are 0.
 
 **`saved`.** Under `--json` the object always carries `saved` when the run produced a report. The run above:
 
@@ -277,7 +282,7 @@ Here the JSON answer is nearly as long as ruff's own output, so little is saved.
 
 | Field | Meaning |
 |---|---|
-| `counted` | One entry per rule this check ran (after `--kind`) other than a `watch` rule, in rule-file order: `rule`, `engine`, and `chars`, the characters its engine run printed; 0 when its engine did not run. A shared run's characters are on the first rule it answered that is not a `watch` rule, and the other rules that shared it show 0 |
+| `counted` | One entry per rule this check ran (after `--kind`) other than a `watch` rule, in rule-file order: `rule`, `engine`, and `chars`, the characters its engine run printed; 0 when its engine did not run. A shared run's characters are on the first rule it answered that is not a `watch` rule, and the other rules that shared it show 0; 0 for every rule when `CODETEAM_SESSION` is unset or empty |
 | `engine_runs` | K |
 | `baseline_chars`, `baseline_tokens` | The sum of `counted`'s `chars`, and B |
 | `output_chars`, `output_tokens` | The JSON object's characters without `saved`, and X |
@@ -292,18 +297,21 @@ savings_line = false
 The line and its ask go; `saved` and the log stay. `savings_line` is the file's only key, and nothing in cctao writes
 the file. A missing file, or no `HOME`, leaves the line on. A file cctao cannot read, that is not TOML, that has another
 key, or whose `savings_line` is not `true` or `false` leaves the line on and prints one line on stderr,
-`cctao: ignoring ~/.config/cctao/config.toml: <why>`. The file is read only when an engine ran for a rule other
-than a `watch` rule, in text and under `--json` alike, and it never changes the exit code.
+`cctao: ignoring ~/.config/cctao/config.toml: <why>`. The file is read only when `CODETEAM_SESSION` is set and not
+empty and an engine ran for a rule other than a `watch` rule, in text and under `--json` alike, and it never changes
+the exit code.
 
-**The log.** Each `cctao check` that produced a report and ran an engine for a rule other than a `watch` rule, as text
-or JSON and whatever the switch says, appends one line to `~/.local/state/cctao/savings.jsonl`, making the folder when it is missing:
+**The log.** Each `cctao check` that produced a report and ran an engine for a rule other than a `watch` rule, with
+`CODETEAM_SESSION` set and not empty, as text or JSON and whatever the switch says, appends one line to
+`~/.local/state/cctao/savings.jsonl`, making the folder when it is missing:
 
 ```json
-{"time":"2026-11-27T14:40:06Z","folder":"/path/to/tao-first-run","verb":"check","output_tokens":124,"baseline_tokens":209}
+{"time":"2026-11-27T14:40:06Z","folder":"/path/to/tao-first-run","verb":"check","output_tokens":124,"baseline_tokens":209,"session":"<CODETEAM_SESSION>"}
 ```
 
-`time` is UTC to the second, and `folder` is the rule file's folder as an absolute path. cctao only appends to the log
-and never reads it. With no `HOME` there is no log, and a log that cannot be written changes nothing in the run.
+`time` is UTC to the second, `folder` is the rule file's folder as an absolute path, and `session` is
+`CODETEAM_SESSION`, JSON-escaped. cctao only appends to the log and never reads it. With no `HOME`, or
+`CODETEAM_SESSION` unset or empty, there is no log, and a log that cannot be written changes nothing in the run.
 `cctao uninstall` does not remove it.
 
 ## The telemetry file

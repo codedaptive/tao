@@ -38,11 +38,13 @@ fn not_applicable_rules_are_a_count_and_cctao_prints_less_than_the_engines() {
     let base = repo.commit("rule file only");
     repo.write("app.py", PYTHON);
     repo.commit("python with ruff findings");
+    let mut env = cctao_env(None, home.path());
+    env.push(("CODETEAM_SESSION".to_string(), "test-session".to_string()));
     let out = run_clean(
         env!("CARGO_BIN_EXE_cctao"),
         &["check", "--base", &base],
         repo.path(),
-        cctao_env(None, home.path()),
+        env,
     );
     let stdout = String::from_utf8(out.stdout).unwrap();
     let shown = format!("stdout:\n{stdout}\nstderr:\n{}", String::from_utf8_lossy(&out.stderr));
