@@ -97,6 +97,10 @@ where the two differ, this file holds. Two lanes: engines (#808) counts what eac
   `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended; a session name that is not a plain
   file name (a `/`, `..`, or empty) counts nothing. A store that cannot be read or written counts the run as new and
   is silent, as the log is; a symlink at its path is never written through.
+- **A shared run** is keyed once, on the rule that carries it (the one it counts on, above): that rule's id and
+  engine, with the union of the files of every rule sharing the run, which engines puts on the carrier's
+  `RuleRun.files`. **A listed file cli cannot read** counts the run as new and writes no key for it. Both err toward
+  counting a run again, never toward hiding one.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
 - Tests: ZUT for no session, empty session, a first run, the same run again, the same rule after a file changed, a bad
