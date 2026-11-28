@@ -192,7 +192,8 @@ next: fix the findings above, or add an approved [[exception]] with its expires 
 ```
 
 The first line estimates the tokens this answer saved against reading ruff's raw output; your numbers will differ
-(see [Tokens saved](#tokens-saved)). Then each finding: where, how severe, which kind, which rule and who owns the
+(see [Tokens saved](#tokens-saved)). It appears only with a non-empty `CODETEAM_SESSION` in the environment; without
+one there is no such line. Then each finding: where, how severe, which kind, which rule and who owns the
 file; ruff's own message; and the fix from the rule file. Change `x == None` to `x is None` and run it again. The
 exit code is 0:
 
@@ -206,16 +207,17 @@ next: nothing to do
 
 ## Tokens saved
 
-When an engine ran for a rule other than a `watch` rule, `cctao check`'s text output opens with an estimate of the
-tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
+When an engine ran for a rule other than a `watch` rule and `CODETEAM_SESSION` is set and not empty, `cctao check`'s
+text output opens with an estimate of the tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
 bound, the saving against reading that output whole, and it is never below 0. The line ends by asking an AI agent
 reading it to tell the user the total for the turn.
 
 - A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
-- `--json` carries the same estimate, and what it counted, as `saved`.
+- `--json` carries the same estimate, and what it counted, as `saved`. With no `CODETEAM_SESSION`, or an empty one,
+  nothing is counted: no line, no log, and `saved` with every count 0.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
-- Each check that ran an engine for a rule other than a `watch` rule appends one line (time, folder, verb, output
-  and baseline tokens) to `~/.local/state/cctao/savings.jsonl`. cctao never reads it back.
+- Each check that ran an engine for a rule other than a `watch` rule, with a non-empty `CODETEAM_SESSION`, appends
+  one line (time, folder, verb, output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`. cctao never reads it back.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
 
