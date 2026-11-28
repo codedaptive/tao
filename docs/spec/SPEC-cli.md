@@ -6,8 +6,10 @@ is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines
 ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.2.1 since develop fe769e0).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
-7269194). The binary `cctao` (develop 950c9cd). Reads no codeteam variable. Between runs it keeps only two logs it never reads: the
-savings log (SPEC-savings) and the telemetry file (WO-cli-5).
+7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
+with it unset, cctao checks exactly as it does with it set and counts no savings. Between runs it keeps two logs it never reads, the
+savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it does read: a session's run keys
+(SPEC-savings, Once per session), written only when `CODETEAM_SESSION` is set.
 
 ## WO-cli-1: commands
 - `cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]`
@@ -94,8 +96,9 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 - **How.** As the savings log is written (SPEC-savings, The log; the checks of cli's `home_files/append_under_home`,
   which both files share since cli nnpuvwzw): the folders are made
   when missing, a symbolic link or anything that is not a folder or a regular file is refused, and the whole line and
-  its newline go in one write on a file opened for append, so runs in several working folders at once never interleave
-  their lines. No HOME, no commit yet (an unborn HEAD), a root git cannot give, or any write failure: no line, nothing
+  its newline go in one `write_all` on a file opened for append, so each write lands at the end of the file. Lines
+  from runs at once are not interleaved unless the system shortens a write, which this spec does not rule out: a
+  shortened write can leave a partial line. No HOME, no commit yet (an unborn HEAD), a root git cannot give, or any write failure: no line, nothing
   said, and the output and the exit code are unchanged.
 - **Never read.** cctao never reads the file, and no output names it (charter: "No agent reads it while working").
   `cctao uninstall` leaves the files, as it leaves the savings log.
