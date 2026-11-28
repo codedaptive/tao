@@ -1,4 +1,4 @@
-//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, HOME and clock.
+//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, HOME, clock and CODETEAM_SESSION.
 
 use super::availability_at::availability_at;
 use super::git_rev_parse::git_rev_parse;
@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 impl CheckWorld<'static> {
     /// The real world: `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through ccvcslib),
-    /// `engines::run_rules_versioned_at`, `availability_at`, `report::build_report_with_no_files`, HOME (`home`)
-    /// and the clock (`now_secs`). Tests pass closures.
+    /// `engines::run_rules_versioned_at`, `availability_at`, `report::build_report_with_no_files`, HOME (`home`),
+    /// the clock (`now_secs`) and CODETEAM_SESSION (`session`). Tests pass closures.
     pub fn real() -> CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
@@ -23,6 +23,7 @@ impl CheckWorld<'static> {
             build_report: &report::build_report_with_no_files,
             home: &home,
             now: &now_secs,
+            session: &session,
         }
     }
 }
@@ -30,4 +31,9 @@ impl CheckWorld<'static> {
 /// HOME from the environment; None when it is unset or empty.
 fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").filter(|home| !home.is_empty()).map(PathBuf::from)
+}
+
+/// CODETEAM_SESSION from the environment (lossy UTF-8); None when it is unset.
+fn session() -> Option<String> {
+    std::env::var_os("CODETEAM_SESSION").map(|v| v.to_string_lossy().into_owned())
 }

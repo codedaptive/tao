@@ -1,5 +1,5 @@
-//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, HOME and the clock, as nine
-//! seams.
+//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, HOME, the clock and the
+//! CODETEAM_SESSION variable, as ten seams.
 
 use ccvcslib::VcsError;
 use engines::{Availability, CheckedRules};
@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 
 /// `CheckWorld::real()` wires `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through
 /// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one), `availability_at`,
-/// `report::build_report_with_no_files`, HOME from the environment and the system clock; a unit test passes closures,
-/// so `cctao check` is tested without running git or an engine, reading the disk or the environment, or looking at
-/// PATH.
+/// `report::build_report_with_no_files`, HOME from the environment, the system clock and CODETEAM_SESSION from the
+/// environment; a unit test passes closures, so `cctao check` is tested without running git or an engine, reading the
+/// disk or the environment, or looking at PATH.
 pub struct CheckWorld<'a> {
     /// The top of the repository holding a folder.
     pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, VcsError>,
@@ -42,4 +42,8 @@ pub struct CheckWorld<'a> {
     pub home: &'a dyn Fn() -> Option<PathBuf>,
     /// Seconds since the Unix epoch, for the savings log line and the telemetry line.
     pub now: &'a dyn Fn() -> u64,
+    /// CODETEAM_SESSION as the environment gives it (lossy UTF-8); None when it is unset. It gates the savings count
+    /// (without one no engine run is counted) as well as naming the session on the log line. An empty value is passed
+    /// through: `run_check` treats it as unset.
+    pub session: &'a dyn Fn() -> Option<String>,
 }

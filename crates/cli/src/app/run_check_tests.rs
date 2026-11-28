@@ -71,6 +71,7 @@ fn world() -> CheckWorld<'static> {
         build_report: &clean,
         home: &|| None,
         now: &|| 0,
+        session: &|| None,
     }
 }
 

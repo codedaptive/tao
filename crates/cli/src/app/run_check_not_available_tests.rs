@@ -52,6 +52,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         build_report: &build_report,
         home: &|| None,
         now: &|| 0,
+        session: &|| None,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_check(

@@ -30,7 +30,8 @@ pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
 /// file under ~/.local/state/cctao/telemetry. PATH still comes from the real HOME (its ~/.cargo/bin first), and
 /// CARGO_HOME and RUSTUP_HOME are pinned to the real ones (the variable if set, else ~/.cargo and ~/.rustup of the real
 /// HOME), so rustup's cargo and clippy still find their toolchain. Git run
-/// by `cctao` here reads no real ~/.gitconfig; `clean_env` keeps the real HOME for the fixture's own commits.
+/// by `cctao` here reads no real ~/.gitconfig; `clean_env` keeps the real HOME for the fixture's own commits. It sets
+/// no CODETEAM_SESSION, so a run with it appends no savings log line unless the caller adds the variable.
 pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     let real = std::env::var("HOME").expect("HOME is set");
     let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| format!("{real}/{dir}"));

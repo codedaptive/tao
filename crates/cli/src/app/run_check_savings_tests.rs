@@ -82,7 +82,7 @@ pub(super) fn world() -> CheckWorld<'static> {
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean,
-        home: &|| None, now: &|| 0,
+        home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()),
     }
 }
 

@@ -22,7 +22,9 @@ fn real_ruff_text_baseline_matches_json_or_reports_unavailable() {
     repo.write("tao.toml", RULES);
     repo.write("a.py", "import os\n");
     repo.commit("unused import");
-    let text = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), cctao_env(None, home.path()));
+    let mut env = cctao_env(None, home.path());
+    env.push(("CODETEAM_SESSION".to_string(), "test-session".to_string()));
+    let text = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), env.clone());
     let stdout = String::from_utf8(text.stdout).unwrap();
     if !on_cctao_path("ruff") {
         assert_eq!(text.code, Some(3), "{stdout}");
@@ -48,7 +50,7 @@ fn real_ruff_text_baseline_matches_json_or_reports_unavailable() {
     assert!(line.contains("1 engine run(s)"), "{line}");
     let baseline: u64 = line.split_once(" tok (estimate)").unwrap().0.rsplit_once('≈').unwrap().1.trim().replace(',', "").parse().unwrap();
     assert!(baseline > 0, "{line}");
-    let json = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), cctao_env(None, home.path()));
+    let json = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), env);
     assert_eq!(json.code, Some(1), "{}", String::from_utf8_lossy(&json.stderr));
     let printed = String::from_utf8(json.stdout.clone()).unwrap();
     assert!(printed.contains(&format!(r#""engines":[{{"engine":"ruff","version":"{version}"}}]"#)), "{printed}");
