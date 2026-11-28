@@ -5,10 +5,12 @@ pub(crate) mod cannot_turn_off;
 pub(crate) mod change_of;
 pub(crate) mod check_host;
 pub(crate) mod check_run;
+pub(crate) mod checked_files;
 pub(crate) mod checked_out;
 pub(crate) mod code_list;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
+pub(crate) mod engine_keep;
 pub(crate) mod engine_listed;
 pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
@@ -64,11 +66,15 @@ pub(crate) mod check_host_tests;
 #[cfg(test)]
 pub(crate) mod check_run_tests;
 #[cfg(test)]
+pub(crate) mod checked_files_tests;
+#[cfg(test)]
 pub(crate) mod checked_out_tests;
 #[cfg(test)]
 pub(crate) mod engine_hits_tests;
 #[cfg(test)]
 pub(crate) mod engine_hits_with_tests;
+#[cfg(test)]
+pub(crate) mod engine_keep_tests;
 #[cfg(test)]
 pub(crate) mod engine_listed_tests;
 #[cfg(test)]

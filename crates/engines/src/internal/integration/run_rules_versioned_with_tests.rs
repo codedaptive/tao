@@ -83,7 +83,8 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
                 },
                 Some(64),
             )
-            .with_cause(NotAvailableCause::UnknownCheck),
+            .with_cause(NotAvailableCause::UnknownCheck)
+            .with_files(vec![]),
             RuleRun::new(
                 "slop".into(),
                 Engine::Tessera,
@@ -94,7 +95,8 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
                 },
                 None,
             )
-            .with_cause(NotAvailableCause::Other),
+            .with_cause(NotAvailableCause::Other)
+            .with_files(vec![]),
         ],
         engines: vec![
             EngineVersion { engine: Engine::Ruff, version: Some("1.2.3".into()) },
@@ -149,7 +151,7 @@ fix = "f"
             rule: "quote".into(),
             engine: Engine::ShellCheck,
             why: "shellcheck 0.11.0: SC9999 is not in cctao's list of shellcheck codes (taken from shellcheck 0.11.0)".into(),
-        }, None).with_cause(NotAvailableCause::Other)],
+        }, None).with_cause(NotAvailableCause::Other).with_files(vec![])],
         engines: vec![EngineVersion { engine: Engine::ShellCheck, version: Some("0.11.0".into()) }],
     });
 }
@@ -177,7 +179,7 @@ fix = "f"
             rule: "base-only".into(),
             engine: Engine::Ruff,
             why: "reports only what a change adds; run with --base".into(),
-        }, None).with_cause(NotAvailableCause::Other)],
+        }, None).with_cause(NotAvailableCause::Other).with_files(vec![])],
         engines: vec![EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }],
     });
     assert_eq!(commands.into_inner(), ["ruff --version"]);

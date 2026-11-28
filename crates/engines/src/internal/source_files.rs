@@ -1,7 +1,7 @@
-//! `source_files`: the sources under a rule's folder that an engine is given, picked by a predicate. It runs git and
+//! `source_files`: the sources under a rule's folder that an engine is given, picked by a predicate (`engine_keep` gives the no-file step's). It runs git and
 //! reads the real filesystem, so it has no unit-test sibling: the zone integration tests tests/clang_tidy.rs (kept by
 //! `is_c_source`, through `run_clang_tidy` and `engine_listed`), tests/detekt.rs (through `kotlin_files`), tests/pmd.rs
-//! (through `java_files`), tests/mypy.rs (through `python_files`), tests/dart.rs (through `dart_files`),
+//! (through `java_files`), tests/mypy.rs (through `python_files`), tests/dart.rs (kept by `is_dart_source`, through `no_file_listed`),
 //! tests/phpstan.rs (kept by `is_php_source`, through `run_phpstan` and `engine_listed`), tests/actionlint.rs (kept by
 //! `is_workflow`, through `run_actionlint` and `engine_listed`), tests/sqlfluff.rs (kept by `is_sql_source`,
 //! through `run_sqlfluff` and `engine_listed`), tests/vale.rs (kept by `is_vale_source`, through `run_vale` and

@@ -13,7 +13,7 @@ use std::path::Path;
 /// `engine_hits_with` listing ShellCheck's scripts with `shell_files` (git): a ShellCheck rule's scripts, a cargo-audit
 /// rule's Cargo.lock, a clang-tidy rule's C-family sources (`source_files` with `is_c_source`, git), a PMD rule's Java
 /// files (`java_files`, git), a mypy rule's Python files (`python_files`, git), a detekt rule's Kotlin sources
-/// (`kotlin_files`, git), a dart rule's .dart files (`dart_files`, git), a phpstan rule's PHP files (`source_files`
+/// (`kotlin_files`, git), a dart rule's .dart files (`source_files` with `is_dart_source`, git), a phpstan rule's PHP files (`source_files`
 /// with `is_php_source`, git), an actionlint rule's workflows (`source_files` with `is_workflow`, git), a sqlfluff
 /// rule's SQL files (`source_files` with `is_sql_source`, git), a hadolint rule's Dockerfiles (`source_files` with
 /// `is_dockerfile`, git), a yamllint rule's YAML files (`source_files` with `is_yaml_source`, git), a vale rule's

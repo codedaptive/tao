@@ -1,6 +1,6 @@
 //! The dart adapter: its entry (`DART`) and the flow it runs for one rule, the refusal of a check that is not one
-//! lower-case code, its no-file outcome before availability, the listing of the Dart sources in a repository
-//! (tracked, and untracked but not ignored; never a symlink), the package root a rule runs in, the not-available case
+//! lower-case code, its no-file outcome before availability, which files are Dart sources (`is_dart_source`), the
+//! package root a rule runs in, the not-available case
 //! of dependencies never fetched, the reader of its machine output, the analysis options (the files that govern a
 //! folder, their includes, and package URIs made native Windows paths by the crate's `windows_path`), read with a
 //! YAML parser (`yaml_entries`) for the suppressions in them and whether they enable a lint, and the probe run that
@@ -8,7 +8,6 @@
 
 mod check_kind;
 mod dart_entry;
-mod dart_files;
 mod dart_refusal;
 mod include_targets;
 mod is_dart_source;
@@ -50,7 +49,6 @@ mod probe_files_tests;
 
 pub(crate) use check_kind::CheckKind;
 pub use dart_entry::DART;
-pub(crate) use dart_files::dart_files;
 pub(crate) use dart_refusal::dart_refusal;
 pub(crate) use include_targets::include_targets;
 pub(crate) use is_dart_source::is_dart_source;

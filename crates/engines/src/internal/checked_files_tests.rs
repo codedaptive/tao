@@ -1,0 +1,80 @@
+//! ZUT for checked_files.rs: the files a run checked, from listings and rules written by hand. The rules come from
+//! `RuleFile::parse` on in-memory text; nothing is read from disk.
+
+use crate::checked_files::checked_files;
+use crate::types::{NotAvailableCause, RuleRun};
+use rules::{Engine, RelPath, Rule, RuleFile, RuleOutcome};
+use std::path::Path;
+
+/// The one rule of a rule file, of `engine` with `check`, carrying `scope` (TOML lines, possibly none).
+fn rule(engine: &str, check: &str, scope: &str) -> Rule {
+    let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\n{scope}\nfix = \"f\"\n");
+    RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0)
+}
+
+fn paths(list: &[&str]) -> Vec<RelPath> {
+    list.iter().map(|path| RelPath::new(path)).collect()
+}
+
+/// A run of `rule` that ran and found nothing.
+fn ran(rule: &Rule) -> RuleRun {
+    RuleRun::new(rule.id.clone(), rule.engine, RuleOutcome::Findings(vec![]), Some(2))
+}
+
+#[test]
+fn checked_files_cases() {
+    let yaml = rule("yamllint", "truthy", "");
+    let docker = rule("hadolint", "DL3008", "");
+    let clippy = rule("clippy", "clippy::bool_comparison", "");
+    let ruff = rule("ruff", "E711", "paths = [\"py/**\"]");
+    let swift = rule("swiftlint", "force_cast", "paths = [\"app/**\"]");
+    let shell = rule("shellcheck", "SC2086", "paths = [\"bin/**\"]");
+    let audit = rule("cargo-audit", "RUSTSEC-2020-0071", "");
+    let absent = RuleRun::new(
+        "r".into(),
+        Engine::Ruff,
+        RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff not found on PATH".into() },
+        None,
+    )
+    .with_cause(NotAvailableCause::EngineNotOnPath);
+    let mixed = paths(&["ci.yml", "a.yaml", "README.md", "src/x.rs"]);
+    let dockers = paths(&["api/Dockerfile.dev", "Dockerfile", "x.sh", "api/web.Dockerfile"]);
+    let rust = paths(&["src/lib.rs", "README.md"]);
+    let python = paths(&["py/b.py", "py/a.py", "py/data.json", "other/c.py"]);
+    let swifts = paths(&["app/b.swift", "app/Info.plist", "lib/c.swift"]);
+    let duplicated = paths(&["py/c.py", "py/a.py", "py/c.py", "py/b.py"]);
+    let scripts = paths(&["bin/deploy", "lib/x.sh"]);
+    let crate_files = paths(&["src/main.rs", "Cargo.toml"]);
+    let cases: [(&str, &Rule, RuleRun, Option<&[RelPath]>, Option<&[RelPath]>, Option<Vec<RelPath>>); 13] = [
+        ("yamllint keeps the YAML", &yaml, ran(&yaml), Some(&mixed), None, Some(paths(&["a.yaml", "ci.yml"]))),
+        (
+            "hadolint keeps the Dockerfiles",
+            &docker,
+            ran(&docker),
+            Some(&dockers),
+            None,
+            Some(paths(&["Dockerfile", "api/web.Dockerfile"])),
+        ),
+        ("clippy keeps the Rust sources", &clippy, ran(&clippy), Some(&rust), None, Some(paths(&["src/lib.rs"]))),
+        ("ruff keeps the Python in scope, sorted", &ruff, ran(&ruff), Some(&python), None, Some(paths(&["py/a.py", "py/b.py"]))),
+        (
+            "swiftlint keeps every file in scope",
+            &swift,
+            ran(&swift),
+            Some(&swifts),
+            None,
+            Some(paths(&["app/Info.plist", "app/b.swift"])),
+        ),
+        ("no files", &ruff, ran(&ruff).with_no_files("none"), Some(&python), None, Some(vec![])),
+        ("not available", &ruff, absent, Some(&python), None, Some(vec![])),
+        ("no listing", &ruff, ran(&ruff), None, Some(&python), None),
+        ("sorted, deduped", &ruff, ran(&ruff), Some(&duplicated), None, Some(paths(&["py/a.py", "py/b.py", "py/c.py"]))),
+        ("shellcheck takes the scripts", &shell, ran(&shell), Some(&mixed), Some(&scripts), Some(paths(&["bin/deploy"]))),
+        ("shellcheck with no scripts", &shell, ran(&shell), Some(&scripts), None, None),
+        ("cargo-audit, its lock ignored", &audit, ran(&audit), Some(&crate_files), None, Some(paths(&["Cargo.lock"]))),
+        ("cargo-audit with no listing", &audit, ran(&audit), None, None, Some(paths(&["Cargo.lock"]))),
+    ];
+    for (label, rule, run, files, scripts, expected) in cases {
+        assert_eq!(checked_files(rule, &run, files, scripts), expected, "{label}");
+    }
+}

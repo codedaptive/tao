@@ -1,5 +1,6 @@
 //! `lock_listed`: cargo-audit's no-file outcome for a rule, its folder's Cargo.lock looked for through a given probe.
 
+use super::CARGO_LOCK;
 use crate::no_script::no_script;
 use crate::types::Stop;
 use rules::{Engine, Rule};
@@ -13,6 +14,6 @@ pub(crate) fn lock_listed(rule: &Rule, folder: Option<&Path>, has_lock: &dyn Fn(
     let (Engine::CargoAudit, Some(folder)) = (rule.engine, folder) else {
         return None;
     };
-    let files = if has_lock(folder) { vec![PathBuf::from("Cargo.lock")] } else { Vec::new() };
+    let files = if has_lock(folder) { vec![PathBuf::from(CARGO_LOCK)] } else { Vec::new() };
     no_script(rule, &files)
 }
