@@ -89,14 +89,18 @@ procio do not change.
 
 ## Once per session (tao 8)
 - **No session, no count.** With `CODETEAM_SESSION` unset or empty, K is 0: no line, no log line; `--json` still
-  carries `saved`, with every `counted` entry's `chars` 0.
+  carries `saved`, with every `counted` entry's `chars` 0. The same holds for a `CODETEAM_SESSION` that is not a
+  plain file name on unix and on Windows, so it cannot name the session's keys file: one holding `/`, `\`, `:`, NUL
+  or `..` anywhere counts nothing.
 - **A run counts once per session.** A run's key is the rule id, the engine, and the sorted list of the files it
   checked with each file's content hash, and the other files it read, also hashed (below). engines gives each RuleRun the files its run checked, sorted and relative
   to the rule file's folder, no hash (engines-run-files); cli hashes them for the key (cli-savings-once). A run whose key was already counted in this session counts 0: it adds
   nothing to K or B, and its `counted` entry has `chars` 0. The keys of a session are kept in
-  `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended; a session name that is not a plain
-  file name (a `/`, `..`, or empty) counts nothing. A store that cannot be read or written counts the run as new and
-  is silent, as the log is; a symlink at its path is never written through.
+  `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended (a session name that is not plain
+  counts nothing, above). A store that cannot be read counts every run as new. A store
+  that can be read but not written still holds keys that were really counted, so a run whose key it holds counts 0;
+  a new run's key that cannot be written is dropped, so that run counts again next time. Both are silent, as the log
+  is, and cctao never probes whether the store can be written. A symlink at its path is never written through.
 - **A shared run** is keyed once, on the rule that carries it (the one it counts on, above): that rule's id and
   engine, with the union of the files of every rule sharing the run, which engines puts on the carrier's
   `RuleRun.files`. **A listed file cli cannot read** counts the run as new and writes no key for it. Both err toward
@@ -119,5 +123,7 @@ procio do not change.
   A shared run's key holds the union of these files too.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
-- Tests: ZUT for no session, empty session, a first run, the same run again, the same rule after a file changed, the
-  same rule after only its config file changed (counts again), a bad session name; the store's folder is the test's own HOME.
+- Tests (rule 11): ZUT for no session, an empty session and a session name that is not plain, where nothing is read
+  or written. ZIT, on a HOME folder the test made, for the store's cases, since they read and write files: a first
+  run, the same run again, the same rule after a file changed, the same rule after only its config file changed
+  (counts again).
