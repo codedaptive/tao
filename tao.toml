@@ -1,6 +1,6 @@
 # Code Chi Tao's own rule file: the repository is checked by itself (mission, How the code is written; Done 8;
-# SPEC-selfcheck WO-orc-selfcheck-1; S-25, S-26). It takes standard@1, the first repository on the baseline (Bob #2235),
-# and house@2 for its three register-citation rules alone (WO-orc-selfcheck-2): house@2's other 36 rules are off.
+# docs/spec/SPEC-selfcheck.md). It takes standard@1, the first repository on the baseline, and house@2 for its three
+# register-citation rules alone: house@2's other 36 rules are off.
 version = 1
 owner = "maintainers"
 baseline = ["standard@1", "house@2"]
@@ -10,7 +10,7 @@ paths = ["crates/procio/**"]
 owner = "procio"
 
 # The baseline sets' cases (crates/rules/baseline/<set>/<version>/cases) are example code that fails on purpose,
-# frozen as released (Orc #2200). Each standard@1 rule that finds one of them leaves them out (S-64).
+# frozen as released. Each standard@1 rule that finds one of them leaves them out (SPEC-baseline).
 
 [[override]]
 rule = "tm-rust-suppression"
