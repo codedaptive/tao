@@ -38,7 +38,8 @@ SPEC-engines-common.md.
   engine its files (ShellCheck first), a rule whose paths match files but none the engine checks (no shell script
   among them) ran nothing. A repository's own such rule covers nothing, as above; a baseline rule is not applicable,
   with the why "no file its engine checks". Neither is ever plain clean. Where the engine walks the folder itself
-  (ruff, SwiftLint), cctao cannot tell, and only the paths test above applies.
+  (ruff, pylint, vulture, SwiftLint; SPEC-engines, The files an engine checks), cctao cannot tell, and only the
+  paths test above applies.
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a
   malformed check, a param the engine does not take); then no file (covers nothing, or not applicable for a baseline
   rule); then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
