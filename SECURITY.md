@@ -105,9 +105,10 @@ These are properties of the code, not of how it is deployed.
   regular-expression syntax) and their support crates, and on Unix `libc`, for the calls that open a file without
   following a symlink: an ast-grep rule file, the first bytes of a file that may be a shell script, the savings
   log and the telemetry file.
-- **A check reads nothing back between runs.** There is no cache and no background process. The files Tao
+- **A check reads back only its session's keys between runs.** There is no cache and no background process. The files Tao
   keeps are the record `cctao install` writes (see [What install touches](#what-install-touches)) and the savings
-  log and the telemetry files above, which it only appends to and never reads. It reads one file of the user's,
+  log and the telemetry files above, which it only appends to and never reads, and each session's keys file under
+  `~/.local/state/cctao/sessions/`, which a check reads and appends to. It reads one file of the user's,
   `~/.config/cctao/config.toml`, for the switch that turns the savings line off, and never writes it.
 - **git is pointed at one repository.** git runs with the variables that could redirect it to another repository,
   index or object store removed, with credential prompts turned off, and without taking the index lock.

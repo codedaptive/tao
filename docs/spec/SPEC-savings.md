@@ -91,7 +91,7 @@ procio do not change.
 - **No session, no count.** With `CODETEAM_SESSION` unset or empty, K is 0: no line, no log line; `--json` still
   carries `saved`, with every `counted` entry's `chars` 0.
 - **A run counts once per session.** A run's key is the rule id, the engine, and the sorted list of the files it
-  checked with each file's content hash. engines gives each RuleRun the files its run checked, sorted and relative
+  checked with each file's content hash, and the other files it read, also hashed (below). engines gives each RuleRun the files its run checked, sorted and relative
   to the rule file's folder, no hash (engines-run-files); cli hashes them for the key (cli-savings-once). A run whose key was already counted in this session counts 0: it adds
   nothing to K or B, and its `counted` entry has `chars` 0. The keys of a session are kept in
   `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended; a session name that is not a plain
@@ -101,7 +101,23 @@ procio do not change.
   engine, with the union of the files of every rule sharing the run, which engines puts on the carrier's
   `RuleRun.files`. **A listed file cli cannot read** counts the run as new and writes no key for it. Both err toward
   counting a run again, never toward hiding one.
+- **The files a run reads join its key, not only the files it checks.** A changed config gives new output, so it
+  must not count as a repeat. engines gives each RuleRun, beside its checked files (the shape is the lane's), the
+  other files its run read that exist, sorted and relative to the rule file's folder (a file outside it by its
+  absolute path), no hash; cli hashes them into the key as it hashes the checked files, and a file cli cannot read
+  counts the run as new, as above. They are:
+  - the rule's `config` file, when the rule names one;
+  - the config files the engine finds by itself for that folder, by the names and places its own documentation gives
+    at the version ENGINES.md names (for example ruff's `ruff.toml`, `.ruff.toml` and `pyproject.toml`; pylint's
+    `.pylintrc`, `pylintrc`, `pyproject.toml` and `setup.cfg`; SwiftLint's `.swiftlint.yml`; clippy's `Cargo.toml`,
+    `clippy.toml` and `.clippy.toml`; ShellCheck's `.shellcheckrc`). The engines lead confirms each engine's list
+    from its documentation, on a throwaway folder where the engine can show it, before coding it, and ENGINES.md
+    names the list;
+  - every file ShellCheck reads for a checked script, whatever its name: a script it checks is keyed even with no
+    extension, and a file a checked script sources that ShellCheck follows is keyed even with no extension or
+    shebang.
+  A shared run's key holds the union of these files too.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
-- Tests: ZUT for no session, empty session, a first run, the same run again, the same rule after a file changed, a bad
-  session name; the store's folder is the test's own HOME.
+- Tests: ZUT for no session, empty session, a first run, the same run again, the same rule after a file changed, the
+  same rule after only its config file changed (counts again), a bad session name; the store's folder is the test's own HOME.
