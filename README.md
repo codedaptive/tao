@@ -81,7 +81,7 @@ cargo build --release --locked
 - It replaces only the files its own record names. Anything else already at one of those paths is kept, and
   install says so.
 - Install records what it placed in `~/.local/state/cctao/installed`, and `uninstall` reads that record.
-  A check reads nothing back between runs.
+  A check reads back only its session's keys between runs (see [Tokens saved](#tokens-saved)).
 
 Install prints one line for each thing it placed or skipped. It exits 0 when it is done, skips included, and 1
 when a step failed, with the cause and what to do next.
