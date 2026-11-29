@@ -4,7 +4,9 @@ use crate::cargo_audit::CARGO_LOCK;
 use crate::clippy::is_rust_source;
 use crate::engine_keep::engine_keep;
 use crate::mypy::is_python_source;
+use crate::ruff::is_ruff_file;
 use crate::types::RuleRun;
+use crate::vulture::is_vulture_file;
 use rules::{Engine, RelPath, Rule, RuleOutcome};
 use std::path::Path;
 
@@ -18,7 +20,8 @@ use std::path::Path;
 ///   tracked and untracked-not-ignored files). No listing gives `None`, not known;
 /// - else the listed files `rule.applies` to that the engine's file type keeps: an engine given files one by one
 ///   keeps those its `engine_keep` predicate does; clippy, which checks its whole crate, the Rust sources; ruff,
-///   pylint and vulture, which walk the folder, the Python sources (`is_python_source`); every other engine
+///   pylint and vulture, which walk the folder, each its own default set: ruff `is_ruff_file`, pylint
+///   `is_python_source`, vulture `is_vulture_file`; every other engine
 ///   (SwiftLint, ast-grep, ESLint, Tessera, golangci-lint, git, Periphery, Gitleaks, RuboCop, and ShellCheck, whose
 ///   scripts are already chosen) every file in scope.
 pub(crate) fn checked_files(
@@ -45,11 +48,13 @@ pub(crate) fn checked_files(
 }
 
 /// The file-type predicate of `engine`'s checked files: `engine_keep`'s, else clippy's Rust sources, ruff's, pylint's
-/// and vulture's Python sources, else every file.
+/// and vulture's default sets, else every file.
 fn keep_of(engine: Engine) -> fn(&Path) -> bool {
     engine_keep(engine).unwrap_or(match engine {
         Engine::Clippy => is_rust_source,
-        Engine::Ruff | Engine::Pylint | Engine::Vulture => is_python_source,
+        Engine::Ruff => is_ruff_file,
+        Engine::Pylint => is_python_source,
+        Engine::Vulture => is_vulture_file,
         _ => |_: &Path| true,
     })
 }

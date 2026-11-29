@@ -38,9 +38,11 @@ use std::path::Path;
 ///
 /// Each run carries the files it checked (`RuleRun::files`): empty for a rule settled by 1 or by `no_file_match`,
 /// and for every rule when `folder` is unresolved, since then nothing ran; for every other rule, `checked_files` of
-/// its own rule and run over `files` and `scripts`, so a rule of a shared group gets its own files, never the group's
-/// union, and a run with no listing keeps `None`, except cargo-audit's, which lists its
-/// Cargo.lock from disk whatever git lists.
+/// its own rule and run over `files` and `scripts`, and a run with no listing keeps `None`, except cargo-audit's,
+/// which lists its Cargo.lock from disk whatever git lists. In a shared group each member gets its own files, but the
+/// carrier, the member its shared run's characters are counted on (`raw_chars` Some), gets the sorted, deduplicated
+/// union of every member's listed files, a superset of what the counted run checked, never narrower
+/// (`carrier_union`); a carrier whose own files are `None` keeps `None`, and a group counted on none has no carrier.
 pub(crate) fn run_rules_listed(
     file: &RuleFile,
     folder: Result<&Path, &Stop>,
@@ -78,8 +80,8 @@ pub(crate) fn run_rules_listed(
         }
         let members: Vec<&Rule> = group.iter().map(|at| &rules[*at]).collect();
         let group_runs = run_group(file, &members, folder, only, host, versions, hits);
-        let checked = members.iter().zip(group_runs).map(|(rule, run)| with_checked(rule, run));
-        runs.extend(group.iter().map(|at| running[*at]).zip(checked));
+        let checked = members.iter().zip(group_runs).map(|(rule, run)| with_checked(rule, run)).collect();
+        runs.extend(group.iter().map(|at| running[*at]).zip(carrier_union(checked)));
     }
     runs.sort_by_key(|(at, _)| *at);
     runs.into_iter().map(|(_, run)| run).collect()
@@ -98,4 +100,17 @@ fn run_alone(
     host.raw_chars.set(None);
     let got = hits(rule, folder, host);
     rule_run_of(file, rule, got, only, versions, host.raw_chars.get())
+}
+
+/// `runs`, one shared group's, with every carrier (`raw_chars` Some, files known) given the sorted, deduplicated union
+/// of the members' files. A rerun after an unknown check makes a second carrier, which gets the same union: a superset
+/// of what that pass checked, never narrower.
+fn carrier_union(mut runs: Vec<RuleRun>) -> Vec<RuleRun> {
+    let mut union: Vec<RelPath> = runs.iter().filter_map(|run| run.files.as_deref()).flatten().cloned().collect();
+    union.sort();
+    union.dedup();
+    for run in runs.iter_mut().filter(|run| run.raw_chars.is_some() && run.files.is_some()) {
+        run.files = Some(union.clone());
+    }
+    runs
 }

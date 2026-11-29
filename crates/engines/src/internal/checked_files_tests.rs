@@ -27,6 +27,8 @@ fn checked_files_cases() {
     let docker = rule("hadolint", "DL3008", "");
     let clippy = rule("clippy", "clippy::bool_comparison", "");
     let ruff = rule("ruff", "E711", "paths = [\"py/**\"]");
+    let pylint = rule("pylint", "C0114", "paths = [\"py/**\"]");
+    let vulture = rule("vulture", "unused-function", "paths = [\"py/**\"]");
     let swift = rule("swiftlint", "force_cast", "paths = [\"app/**\"]");
     let shell = rule("shellcheck", "SC2086", "paths = [\"bin/**\"]");
     let audit = rule("cargo-audit", "RUSTSEC-2020-0071", "");
@@ -41,11 +43,18 @@ fn checked_files_cases() {
     let dockers = paths(&["api/Dockerfile.dev", "Dockerfile", "x.sh", "api/web.Dockerfile"]);
     let rust = paths(&["src/lib.rs", "README.md"]);
     let python = paths(&["py/b.py", "py/a.py", "py/data.json", "other/c.py"]);
+    let engine_files = paths(&["py/d.txt", "py/pyproject.toml", "py/c.ipynb", "py/b.pyi", "py/a.py"]);
     let swifts = paths(&["app/b.swift", "app/Info.plist", "lib/c.swift"]);
     let duplicated = paths(&["py/c.py", "py/a.py", "py/c.py", "py/b.py"]);
     let scripts = paths(&["bin/deploy", "lib/x.sh"]);
     let crate_files = paths(&["src/main.rs", "Cargo.toml"]);
-    let cases: [(&str, &Rule, RuleRun, Option<&[RelPath]>, Option<&[RelPath]>, Option<Vec<RelPath>>); 13] = [
+    // In a throwaway folder, ruff 0.17.4 `ruff check --show-files --no-cache .` reported
+    // a.py, b.pyi, c.ipynb, pyproject.toml and sub/pyproject.toml.
+    // pylint 4.1.4 `pylint --persistent=n --output-format=json2 --disable=all
+    // --enable=unknown-option-value,useless-option-value --enable=C0114 .` reported a.py, b.pyi,
+    // sub/c.py, pkg/__init__.py and pkg/d.py.
+    // vulture 2.16 `vulture .` reported a.py; `vulture --help` says directories contain *.py files.
+    let cases: [(&str, &Rule, RuleRun, Option<&[RelPath]>, Option<&[RelPath]>, Option<Vec<RelPath>>); 16] = [
         ("yamllint keeps the YAML", &yaml, ran(&yaml), Some(&mixed), None, Some(paths(&["a.yaml", "ci.yml"]))),
         (
             "hadolint keeps the Dockerfiles",
@@ -56,7 +65,24 @@ fn checked_files_cases() {
             Some(paths(&["Dockerfile", "api/web.Dockerfile"])),
         ),
         ("clippy keeps the Rust sources", &clippy, ran(&clippy), Some(&rust), None, Some(paths(&["src/lib.rs"]))),
-        ("ruff keeps the Python in scope, sorted", &ruff, ran(&ruff), Some(&python), None, Some(paths(&["py/a.py", "py/b.py"]))),
+        ("ruff keeps scoped Python files, sorted", &ruff, ran(&ruff), Some(&python), None, Some(paths(&["py/a.py", "py/b.py"]))),
+        (
+            "ruff default file set",
+            &ruff,
+            ran(&ruff),
+            Some(&engine_files),
+            None,
+            Some(paths(&["py/a.py", "py/b.pyi", "py/c.ipynb", "py/pyproject.toml"])),
+        ),
+        (
+            "pylint default file set",
+            &pylint,
+            ran(&pylint),
+            Some(&engine_files),
+            None,
+            Some(paths(&["py/a.py", "py/b.pyi"])),
+        ),
+        ("vulture default file set", &vulture, ran(&vulture), Some(&engine_files), None, Some(paths(&["py/a.py"]))),
         (
             "swiftlint keeps every file in scope",
             &swift,

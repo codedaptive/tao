@@ -33,10 +33,11 @@ pub struct RuleRun {
     pub not_available_cause: Option<NotAvailableCause>,
     /// `Some(files)`: the files the rule's check run checked, relative to the rule file's folder, sorted, no
     /// duplicates, as engines chose them (the rule's scope and its engine's file types; for an engine with no per-file
-    /// list, those the scope and the engine's file types select). `Some(empty)` when the rule ran nothing (its paths
-    /// match no file, `no_files` set, not available, refused, or the rule file's folder could not be resolved).
-    /// `None` when not known (from `new`, or git could not list a resolved folder; cargo-audit lists its Cargo.lock from
-    /// disk whatever git lists), so a caller counts the run as
-    /// new. The paths are listed, not hashed.
+    /// list, those the scope and the engine's file types select). In a shared group run, the rule its run is counted
+    /// on (`raw_chars` Some) holds the union of every member's listed files, a superset of what the counted run
+    /// checked; the others hold their own. `Some(empty)` when the rule ran nothing (its paths match no file,
+    /// `no_files` set, not available, refused, or the rule file's folder could not be resolved). `None` when not
+    /// known (from `new`, or git could not list a resolved folder; cargo-audit lists its Cargo.lock from disk whatever
+    /// git lists), so a caller counts the run as new. The paths are listed, not hashed.
     pub files: Option<Vec<RelPath>>,
 }
