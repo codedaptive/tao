@@ -15,8 +15,9 @@ use std::path::Path;
 /// Runs the command `args` names (the program name left out) in `cwd`, printing on `out` and `err`, and returns the
 /// exit code: a usage error is 2, help and version are 0, `cctao rules` (also `cctao rules --loosened`) is `run_rules`
 /// and `cctao check` is `run_check`, both against the real git, disk, PATH and clock (`cctao check` also writes the
-/// telemetry file under HOME and, when an engine ran for a counted rule under a non-empty CODETEAM_SESSION, reads the
-/// savings switch there and writes the savings log; it never reads the telemetry file). `cctao baseline test` is
+/// telemetry file under HOME and, when an engine run was counted under a CODETEAM_SESSION that is a plain file name,
+/// reads the savings switch there and writes the savings log and the session's keys; it never reads the telemetry
+/// file). `cctao baseline test` is
 /// `run_baseline_test` on the sets built into cctao, its cases in folders under the system temp folder run by the
 /// real engines (`BaselineWorld::real`). `install` and `uninstall` are `run_install` and `run_uninstall` on the real
 /// host (`InstallHost::real`), the harness picker reading stdin and asking on stderr; a host that cannot be read (HOME
