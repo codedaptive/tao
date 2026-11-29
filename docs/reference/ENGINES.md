@@ -304,6 +304,17 @@ engine checks among those git lists, runs nothing, whether or not the engine is 
 
 Each is a regular file, never a symlink.
 
+The files a run lists for its key (`RuleRun.files`) are each engine's own default set, never narrower. For the
+engines above it is the set shown. For the engines that walk the rule file's folder themselves:
+
+| Engine | The files its run lists |
+|---|---|
+| `ruff` | `.py`, `.pyi` and `.ipynb`, and every file named `pyproject.toml`, at any depth |
+| `pylint` | `.py` and `.pyi`, at any depth |
+| `vulture` | `.py`, at any depth |
+
+These three have no no-file step: a rule whose paths cover files runs, whatever their kind.
+
 **ESLint and RuboCop are settled after their run.** Their own config decides which files they read, so `cctao` cannot
 list those files beforehand. A rule of theirs that covers none of the files git lists runs nothing, as above. One
 that covers some file needs its engine found (ESLint's as [eslint](#eslint) says) and is run; when none of the files the engine says it read is one
