@@ -338,11 +338,11 @@ fn a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_avai
     }
 }
 
-/// Two ruff rules that share one run, with paths of their own: each run carries its own rule's files.
+/// Two ruff rules that share one run, with paths of their own: the carrier holds both rules' files, the other its own.
 #[test]
-fn each_rule_of_a_shared_group_carries_its_own_files() {
+fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_files() {
     let text = "version = 1\n[[rule]]\nid = \"src\"\nengine = \"ruff\"\ncheck = \"E711\"\npaths = [\"src/**\"]\nfix = \"f\"\n\
-                [[rule]]\nid = \"lib\"\nengine = \"ruff\"\ncheck = \"E501\"\npaths = [\"lib/**\"]\nfix = \"g\"\n";
+                [[rule]]\nid = \"lib\"\nengine = \"ruff\"\ncheck = \"E501\"\npaths = [\"lib/**\", \"src/a.py\"]\nfix = \"g\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
     let ran = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| {
@@ -350,12 +350,19 @@ fn each_rule_of_a_shared_group_carries_its_own_files() {
         ok(0, "[]")
     };
     let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), base: None };
-    let files = [RelPath::new("src/a.py"), RelPath::new("lib/c.py"), RelPath::new("lib/b.py"), RelPath::new("docs/readme.md")];
+    let files = [
+        RelPath::new("src/a.py"),
+        RelPath::new("src/z.py"),
+        RelPath::new("lib/c.py"),
+        RelPath::new("lib/b.py"),
+        RelPath::new("docs/readme.md"),
+    ];
     let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Some(&files), None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
     assert_eq!(ran.into_inner(), vec![vec!["check", "--no-cache", "--output-format", "json", "--select=E711,E501", "."]]);
-    let files: Vec<Option<Vec<RelPath>>> = got.iter().map(|run| run.files.clone()).collect();
+    // `src` is the carrier: the shared run's 2 characters ("[]") are counted on it, so it holds the union.
+    let files: Vec<(Option<usize>, Option<Vec<RelPath>>)> = got.iter().map(|run| (run.raw_chars, run.files.clone())).collect();
     assert_eq!(files, vec![
-        Some(vec![RelPath::new("src/a.py")]),
-        Some(vec![RelPath::new("lib/b.py"), RelPath::new("lib/c.py")]),
+        (Some(2), Some(vec![RelPath::new("lib/b.py"), RelPath::new("lib/c.py"), RelPath::new("src/a.py"), RelPath::new("src/z.py")])),
+        (None, Some(vec![RelPath::new("lib/b.py"), RelPath::new("lib/c.py"), RelPath::new("src/a.py")])),
     ]);
 }

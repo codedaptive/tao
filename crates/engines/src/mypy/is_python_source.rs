@@ -1,4 +1,4 @@
-//! `is_python_source`: whether a file is a Python source: one mypy is given, and one ruff, pylint and vulture check.
+//! `is_python_source`: whether a file is a Python source: one mypy is given, and one pylint checks.
 
 use std::path::Path;
 

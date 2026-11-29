@@ -1,10 +1,12 @@
 //! The vulture adapter: the vulture entry (its command, the checks it refuses), the table of vulture's codes and
 //! their messages, its flow with Python's warnings silenced and what git ignores left out (the ignored Python paths
-//! git lists, and the `--exclude` argument made from them), and the reader of its text output.
+//! git lists, and the `--exclude` argument made from them), the reader of its text output, and the files it checks
+//! when it walks a folder (`is_vulture_file`).
 
 mod exclude_arg;
 mod ignored_entries;
 mod ignored_python;
+mod is_vulture_file;
 mod parse_vulture;
 mod run_vulture;
 mod run_vulture_with;
@@ -17,6 +19,8 @@ mod exclude_arg_tests;
 #[cfg(test)]
 mod ignored_entries_tests;
 #[cfg(test)]
+mod is_vulture_file_tests;
+#[cfg(test)]
 mod parse_vulture_tests;
 #[cfg(test)]
 mod run_vulture_with_tests;
@@ -28,6 +32,7 @@ mod vulture_refusal_tests;
 pub(crate) use exclude_arg::exclude_arg;
 pub(crate) use ignored_entries::ignored_entries;
 pub(crate) use ignored_python::ignored_python;
+pub(crate) use is_vulture_file::is_vulture_file;
 pub use parse_vulture::parse_vulture;
 pub(crate) use run_vulture::run_vulture;
 pub(crate) use run_vulture_with::run_vulture_with;
