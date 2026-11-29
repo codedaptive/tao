@@ -131,8 +131,8 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no link.
 - `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]`
   - Placement: the real file is `cctao` in the user's XDG bin folder (`$HOME/.local/bin`), no root. Config
-    `$HOME/.config/cctao`, state `$HOME/.local/state/cctao` (it holds what install writes, the savings log and the
-    telemetry files of WO-cli-5). Running from a package-manager prefix (`/opt/homebrew`, `/usr/local`) skips
+    `$HOME/.config/cctao`, state `$HOME/.local/state/cctao` (it holds what install writes, the savings log, the
+    telemetry files of WO-cli-5 and each session's run keys, `sessions/<session>.keys`, SPEC-savings). Running from a package-manager prefix (`/opt/homebrew`, `/usr/local`) skips
     placement; `--no-place` forces that. Anything at the binary path or a skill path that the install record does not
     name is kept, with a line `kept <path>: it was not placed by cctao install; ...`, and the run still exits 0.
   - No second name: install makes no link. `--short-name`, the clash check for a `tm` on PATH (`tm_owner.rs`) and the
