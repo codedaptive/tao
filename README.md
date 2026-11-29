@@ -43,9 +43,9 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
   when its `check` or `params` were refused, never clean.
 - **Not a fixer or a formatter.** It never edits the code it checks. There is no `--fix`.
 - **Not a gate.** It reports and sets an exit code. What a finding blocks belongs to whoever calls it.
-- **Not a service.** No daemon, no cache, no network code, nothing read back between runs. A check only appends
-  lines it never reads: one to a savings log (see [Tokens saved](#tokens-saved)) and one to a telemetry file (see
-  [The telemetry file](#the-telemetry-file)).
+- **Not a service.** No daemon, no cache, no network code. The one thing a check reads back is its session's list of
+  the engine runs it already counted (see [Tokens saved](#tokens-saved)). Otherwise it only appends lines it never
+  reads: one to a savings log and one to a telemetry file (see [The telemetry file](#the-telemetry-file)).
 - **Not an installer for the engines.** You install clippy, SwiftLint, ruff and ast-grep yourself.
 
 ## Install
@@ -207,17 +207,21 @@ next: nothing to do
 
 ## Tokens saved
 
-When an engine ran for a rule other than a `watch` rule and `CODETEAM_SESSION` is set and not empty, `cctao check`'s
+When `CODETEAM_SESSION` is a plain file name and an engine run for a rule other than a `watch` rule counted, `cctao check`'s
 text output opens with an estimate of the tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
 bound, the saving against reading that output whole, and it is never below 0. The line ends by asking an AI agent
 reading it to tell the user the total for the turn.
 
 - A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
-- `--json` carries the same estimate, and what it counted, as `saved`. With no `CODETEAM_SESSION`, or an empty one,
-  nothing is counted: no line, no log, and `saved` with every count 0.
+- An engine run counts once per session: run again on the same files, it counts 0; change a file it checked and it
+  counts again. The runs a session counted are kept in `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`.
+- `--json` carries the same estimate, and what it counted, as `saved`. With no `CODETEAM_SESSION`, an empty one, or
+  one that is not a plain file name (it has a `/`, `\`, `:`, NUL or `..`), nothing is counted: no line, no log, and
+  `saved` with every count 0.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
-- Each check that ran an engine for a rule other than a `watch` rule, with a non-empty `CODETEAM_SESSION`, appends
-  one line (time, folder, verb, output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`. cctao never reads it back.
+- Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
+  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, which cctao never reads back. A
+  check whose every run was already counted in the session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
 

@@ -89,10 +89,13 @@ These are properties of the code, not of how it is deployed.
   `.rubocop` file, which RuboCop reads as more options, and `RUBOCOP_OPTS` is set empty for the check and the runs
   after it, so neither can add an option to them, such as one that writes a file. A rule that is refused, or
   that covers no file, writes none either. Besides these, `cctao check` appends one line to its savings log,
-  `~/.local/state/cctao/savings.jsonl`, when an engine ran for a rule other than a `watch` rule, making that
-  folder when it is missing.
-  The line holds the time, the rule file's folder as an absolute path, the verb and two token counts; no code and no
-  finding. And each `cctao check` that ends in a report (every exit but 2) appends one line to its repository's
+  `~/.local/state/cctao/savings.jsonl`, when it counted an engine run for a rule other than a `watch` rule in its
+  `CODETEAM_SESSION` (a run the session counted before is not counted again), making that folder when it is missing.
+  The line holds the time, the rule file's folder as an absolute path, the verb, two token counts and the session; no
+  code and no finding. With it, the check appends the keys of the runs it counted to
+  `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, which the next check in that session reads. A key is a
+  hash of the rule id, the engine and the checked files' paths and contents, and it holds no code. A session name
+  that is not a plain file name is never used as a path, and no link on the store's path is read or written through. And each `cctao check` that ends in a report (every exit but 2) appends one line to its repository's
   telemetry file, `~/.local/state/cctao/telemetry/<root>.jsonl`, making those folders when they are missing
   ([`OUTPUT.md`](docs/reference/OUTPUT.md#the-telemetry-file)). That line does hold findings: the rule file's folder as
   an absolute path, the commit ids of HEAD and the base, and each rule's kept findings with their paths, lines and
