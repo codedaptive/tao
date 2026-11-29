@@ -1,4 +1,4 @@
-# SPEC procio (Designer-Temperare, 2026-11-17)
+# SPEC procio (2026-11-17)
 
 Governed by: MISSION-temperare-2026-11-16.md (Layout: "the one place that runs another program"; Fixed inputs: engines run as programs, git for the base commit; What
 it must match 1, 5, 8). procio is the only crate of this workspace that starts a process. It depends on no workspace
@@ -8,19 +8,17 @@ decision about what an exit code means.
 **Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.2.1 since develop fe769e0: git found
 once on absolute PATH entries and started by that path; `make_repository`, `stage_all` and `commit_index` run no
 hook), which starts git itself. cli's baseline runner moved to it last (develop 7269194). `crates/procio/src/git`
-and its tests (`tests/git.rs`, `tests/git_env.rs`) are deleted (WO-procio-18, procio squash wqnkzmnw), and procio
-keeps only the runner. The mission's Layout line no longer says "git included" (creator #4216, 2026-11-27).
+and its tests (`tests/git.rs`, `tests/git_env.rs`) are deleted (WO-procio-18), and procio
+keeps only the runner. The mission's Layout line no longer says "git included".
 
-**Shared with Tensile** (Bob #1287, 2026-11-20; decisions index `24-DECISIONS-2026-11-20.md` row 7; the small-files
-charter's "When a second kit needs a function, it moves up a level instead of being copied"): Tensile links procio
-for starting programs and does not copy it. Tensile keeps in its own crate only what temperare has no use for: its
-log, the hang watch and stopping a process tree, so procio does not grow them. procio's public API is therefore used
-outside this repository; a change to it is a change for Tensile too. Orc-Temperare and Orc-Tensile approved the
-cut on 2026-11-20 (Orc-Tensile #1305; Orc-Temperare on tensile #9). Tensile depends on procio unchanged, through a
-git dependency pinned to a `main` release tag (v0.2.0 at the time), so it sees a procio change only when it moves
-its pin. Tensile's own requests reach procio as requests to this team. WO-procio-18 removes procio's git exports
-(`added_lines`, `blob_at`, `git_cmd`, `rev_parse`, `toplevel`, `tracked_files`, `untracked_files`, `GitError`,
-`Oid`); Tensile sees that when it moves its pin.
+**Shared with Tensile** (the small-files charter's "When a second kit needs a function, it moves up a level instead
+of being copied"): Tensile links procio for starting programs and does not copy it. Tensile keeps in its own crate
+only what Tao has no use for: its log, the hang watch and stopping a process tree, so procio does not grow them.
+procio's public API is therefore used outside this repository; a change to it is a change for Tensile too. Tensile
+depends on procio unchanged, through a git dependency pinned to a `main` release tag (v0.2.0 at the time), so it
+sees a procio change only when it moves its pin. Tensile's own requests reach procio as requests to this team.
+WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, `rev_parse`, `toplevel`,
+`tracked_files`, `untracked_files`, `GitError`, `Oid`); Tensile sees that when it moves its pin.
 
 ## WO-procio-1: the runner
 - `Cmd`: program (name or path), args as a list, cwd, env to add, env names to remove, stdin bytes, optional
@@ -28,14 +26,14 @@ its pin. Tensile's own requests reach procio as requests to this team. WO-procio
 - `run(&Cmd) -> Result<Output, ProcError>`; `Output { code: Option<i32>, stdout: Vec<u8>, stderr: Vec<u8> }`
   (`code` None when killed by a signal). Stdout and stderr captured in full, read concurrently so neither pipe blocks.
 - A non-zero exit is an answer, not an error: linters exit non-zero when they find something.
-- How `run` finds the program (WO-procio-11, procio squash ksorxskw, develop 98f4f7a): a program name with no path
+- How `run` finds the program (WO-procio-11, develop 98f4f7a): a program name with no path
   separator is resolved once with `which_in` on the Cmd's effective PATH (the last `env` entry named PATH; else none
   when `env_remove` names PATH; else the process PATH; absolute entries only), and the found path is spawned, so the
   OS never searches PATH for it (Windows would search the working folder and append `.exe`). A bare name is resolved
   to a full path on the `Cmd`'s effective PATH (with PATHEXT's extensions on Windows), and only that path is spawned.
-  A name not found is `NotFound` without a spawn on every platform (WO-procio-13, procio squash xrovlkqx, develop
-  f7e397c). On unix argv[0] stays the name as given; elsewhere it is the full path found. A program with a separator
-  is spawned as given. Errors carry `cmd.program`.
+  A name not found is `NotFound` without a spawn on every platform (WO-procio-13, develop f7e397c). On unix argv[0]
+  stays the name as given; elsewhere it is the full path found. A program with a separator is spawned as given.
+  Errors carry `cmd.program`.
 - `ProcError` (one type): `NotFound { program }` (a name in no absolute entry of the effective PATH, on Windows with
   none of the PATHEXT names either, or a path that does not exist), `Spawn { program, io }`, `TimedOut { program,
   after }` (the child is killed and reaped). `NotFound` is distinct because engines turn it into "not available"
@@ -45,20 +43,20 @@ its pin. Tensile's own requests reach procio as requests to this team. WO-procio
   never resolves a program against one. On Windows a bare name is tried in each entry with the extensions in this
   process's PATHEXT, in order (unset or listing none: `.COM;.EXE;.BAT;.CMD`). A name already ending in one of them,
   any case, is tried as given, and a name holding `:` finds nothing. Off Windows PATHEXT is not read. PATHEXT is
-  tm's own, not the `Cmd`'s; PATH is the `Cmd`'s effective PATH (`which_in`). Off unix any regular file counts as
+  cctao's own, not the `Cmd`'s; PATH is the `Cmd`'s effective PATH (`which_in`). Off unix any regular file counts as
   executable. A PATHEXT hit `run` cannot start (`.vbs`, `.js`, a 16-bit `.com`) fails as `Spawn`; `.bat` and `.cmd`
   start through Rust's batch handling, which refuses some arguments as `Spawn`.
-- `which_in_dir(dir: &Path, name: &OsStr) -> Option<PathBuf>` (WO-procio-15, procio squash rprmwxkz, develop
-  e9fcfa9; for engines' local ESLint, engines-eslint-pathext): the first executable regular file `name` names inside
+- `which_in_dir(dir: &Path, name: &OsStr) -> Option<PathBuf>` (WO-procio-15, develop e9fcfa9; for engines' local
+  ESLint, engines-eslint-pathext): the first executable regular file `name` names inside
   the absolute folder `dir`, trying the names `which` would try in one PATH entry (PATHEXT names on Windows, this
   process's own PATHEXT). `which_in` and `which_in_dir` share that one per-folder lookup (`first_in_dir`). None for a
   relative `dir`, an empty `name`, a `name` holding a path separator (each before any disk read), a missing `dir`, or
   a directory named `name`. Looks at files only; runs nothing.
 
-## WO-procio-3: the timeout bounds the whole run (S-5)
+## WO-procio-3: the timeout bounds the whole run
 - `Cmd.timeout` bounds all of `run`: spawn, wait and draining both pipes. A grandchild holding stdout open cannot
   extend it.
-- With a timeout, the child starts in its own process group (S-10); without one it stays in tm's group, so Ctrl-C
+- With a timeout, the child starts in its own process group; without one it stays in cctao's group, so Ctrl-C
   reaches it. Past the deadline: kill the group, stop waiting on the readers, return
   `TimedOut`; output read so far is dropped.
 - With no timeout, `run` waits as long as the pipes stay open.

@@ -1,13 +1,13 @@
-# SPEC rename: Temperare becomes Code Chi Tao, `cctao` (Designer-Temperare, 2026-11-27; Orc #4165)
+# SPEC rename: Temperare becomes Code Chi Tao, `cctao` (2026-11-27)
 
 Governed by: PLAN-finish-tao-2026-11-25.md step 5 ("the same way as Jin": PLAN-finish-jin-2026-11-25.md steps 2 and
-3) and CHARTER-tao.md (the binary `cctao`, the rule file `tao.toml`). Milestone: moot fact `current milestone
-temperare` (step 5). Bob, 2026-11-24, quoted in the Jin plan: one rename, "the tools change as they land"; second names
-"will confuse the agents and the debuging". Tensile's rename, followed here where it applies: tensile 2adbad9c (root),
-7d29ab59 (cli), 6c702792 (receipts).
+3) and CHARTER-tao.md (the binary `cctao`, the rule file `tao.toml`). Milestone: step 5. The Jin plan: one rename,
+"the tools change as they land"; second names "will confuse the agents and the debuging". Tensile's rename, followed
+here where it applies: tensile 2adbad9c (root), 7d29ab59 (cli), 6c702792 (receipts).
 
-From the release on, `tm` and `temperare` in the older specs (SPEC-cli, SPEC-savings and the rest) mean `cctao`, and
-`temperare.toml` means `tao.toml`. Those files keep their history; I amend their names as the lanes' work lands.
+The other specs name `cctao` and `tao.toml` throughout; where one still says `tm`, `temperare` or `temperare.toml`,
+it is history, a literal the code keeps (the `tm-` baseline ids, the mission's file name) or a path that is never
+touched, as the kept list below says.
 
 ## What changes
 | Today | After | Where |
@@ -33,32 +33,33 @@ The JSON of every command, the exit codes, the rule file's format (`version = 1`
 whole switch is the program's name, the rule file's name and the state folder's name.
 
 ## What is kept, and why (the only hits the leftover search may return)
-1. **Baseline rule ids, `tm-…`** (Orc's (1), agreed). An id is the key that every repository's `[[override]]` and
+1. **Baseline rule ids, `tm-…`.** An id is the key that every repository's `[[override]]` and
    `[[exception]]` names (temperare's own file has 18 overrides by id), standard@1 and house@1 are frozen by digest
    (standard_1_tests.rs:134, house_1_tests.rs:146), and an id is never reused (SPEC-baseline, Ids). So the `tm-`
    prefix stays, with everything built from it: the `.yml` and case-folder names under `crates/rules/baseline/`, the
    reservation of `tm-` for baseline ids (rules `read_rule.rs`, `load_set.rs`; report `out_of_play.rs`
    `BASELINE_PREFIX`) and its problem text. Jin kept its hashed header for the same reason, committed data that
    depends on it, though Jin's appears in no output and these ids do. Whether a later set version carries new ids is
-   for Bob (next review).
+   held for Bob.
 2. **Text inside the frozen sets:** `house/1/set.toml:7` and `:10` (comments) and `standard/1/set.toml:173` (a rule's
-   `leaves`) say `tm`, and a change would break their digest. house@2 is not released yet, so its `set.toml:8` and
-   `:11` comments do change.
-3. **"Temperare" naming the repository, its folders and its team** (Orc's (5), agreed; Jin kept `TENSILE_REPO` and
+   `leaves`) say `tm`, and a change would break their digest. house@2 was not released yet at the rename, so its
+   `set.toml:8` and `:11` comments were changed before its digest was pinned.
+3. **"Temperare" naming the repository, its folders and its team** (Jin kept `TENSILE_REPO` and
    "Tensile" naming the repository): `codedaptive/temperare`, `TEMPERARE_REPO` in `scripts/windows_run.sh`, the
    checkout and team folders in paths (`~/devlop/temperare`, `team-temperare`), and the engine output recorded from
    real runs under `crates/engines/src/periphery/fixtures/`, with the capture names recorded from real runs in other
-   engines' fixtures (engines kqvmwstq, Orc #4191). Renaming the repository is not in step 5 (next review).
+   engines' fixtures. Renaming the repository was not in step 5; it is
+   `codedaptive/tao` since.
 4. **The mission's file name**, `MISSION-temperare-2026-11-16.md`, where a comment or document cites it.
 5. **`CHANGELOG.md`'s entries for released versions:** they record what those versions were.
-6. **The workspace crates' names** (`cli`, `rules`, `engines`, `report`, `procio`; Orc's (4), agreed): no caller
+6. **The workspace crates' names** (`cli`, `rules`, `engines`, `report`, `procio`): no caller
    sees them; only the binary's name changes.
 7. **Until the sitting, the repository's own rule file** at the top (`temperare.toml`) and the comments that name it:
-   it is renamed as the sitting's first move (see Order). Done: orc wynlxtzw (develop e2e29c6) renamed it `tao.toml`
-   with only its leading comment changed, and README and CONTRIBUTING now name `tao.toml` (Kong, 2026-11-27 15:08).
+   it is renamed as the sitting's first move (see Order). Done: develop e2e29c6 renamed it `tao.toml` with only its
+   leading comment changed, and README and CONTRIBUTING now name `tao.toml`.
    The old name stays in `CHANGELOG.md:22` (kept 5) and in `discover_rule_file_tests.rs:40`, the test row below that
    proves there is no fallback.
-8. **PMD's suppression marker, `TM-NOPMD-OFF`** (`pmd_entry.rs:9`, `:11`; Orc #4191): an option value passed to PMD
+8. **PMD's suppression marker, `TM-NOPMD-OFF`** (`pmd_entry.rs:9`, `:11`): an option value passed to PMD
    so a `// NOPMD` comment hides nothing. It appears in no output, and the leftover search does not match it.
 
 The search, run by each lead over its walls before its squash and by Orc over the whole repository before the
@@ -66,7 +67,7 @@ batch goes up (Jin step 2: "search the repository … before squashing"), is a s
 `git grep -n -i -P '(?<![-\w])(tm|temperare)(?![-\w])'`, plus `git grep -n -E '"tm[-.]|tm-ci|tm-accept'` for
 the names tm writes. Every hit is in the list above or is fixed. Kong reads the kept hits against this list.
 
-## Install and uninstall (Orc's (3))
+## Install and uninstall
 - `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` copies the
   binary to `~/.local/bin/cctao` and writes its record to `~/.local/state/cctao/installed`, as today under the new
   names. It makes no link. `--short-name` is gone: given, it is an unknown flag (exit 2), as any other.
@@ -82,9 +83,9 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
   holds both skills, and the old one names a program that is off PATH; creator may move the old skill folders aside
   with `tm`.
 - Windows: unchanged. Install has no Windows form; its name, folder and PATH hint for `cctao` stay on Bob's list
-  (fact d8f8a41b; SPEC-cli WO-cli-4, Windows).
+  (SPEC-cli WO-cli-4, Windows).
 
-## The state and config folders (Orc's (2), agreed)
+## The state and config folders
 - `cctao` writes `~/.local/state/cctao/` and reads `~/.config/cctao/config.toml`. It never reads, moves or deletes
   anything under the old `temperare` folders: tm never read the savings log or the telemetry files, so nothing is
   lost to the program, and the old files stay where they are.
@@ -93,7 +94,7 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
   seven days of `<state>/temperare/savings.jsonl` (`deck/read_savings.py`); creator may move that file into
   `~/.local/state/cctao/` at the sitting to keep the deck's history, a move by hand that no code makes.
 
-## Environment and messages (Orc's (6))
+## Environment and messages
 - No `TEMPERARE_*` name is read at run time. The build-time pair and the test-only names are renamed (table).
   `TEMPERARE_REPO` is a setting of `scripts/windows_run.sh` naming the repository, and stays (kept 3).
 - Every printed line that names the default rule file names `tao.toml`: discover_rule_file's problem and fix
@@ -125,11 +126,11 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
 - If codeteam-jj would rather flip everything at once, the alternative is to rename the root file after its switch,
   which leaves `temperare.toml` in the tagged tree until the next release. Orc and codeteam-jj settle which.
 - As run (2026-11-27): codeteam-jj published its S1 first (codeteam main 262bcbf1: tool-check defaults to
-  `tao.toml`, `root_files` names it), then (1) orc wynlxtzw landed alone (develop e2e29c6); (2) v0.5.0 is tagged on
+  `tao.toml`, `root_files` names it), then (1) landed alone (develop e2e29c6); (2) v0.5.0 is tagged on
   main e96376b, from candidate 8aa099a on the Mac's `make accept` (103/0) and Kong's CLEAR, with the Windows run not
-  made (see Done); (3) creator placed `cctao` 0.5.0 (creator, 16:35) with `tm` kept on PATH until codeteam-jj's S3 (`find_tool("cctao")`, the
+  made (see Done); (3) creator placed `cctao` 0.5.0 with `tm` kept on PATH until codeteam-jj's S3 (`find_tool("cctao")`, the
   deck, its docs) has landed, since tool-check runs `tm` until then; (4) is S3. rules pinned house@2's digest
-  (house-2-frozen, Orc #4328; develop a7bab18) before (5): the release freezes the version, so the pin does not wait for `tao.toml`
+  (house-2-frozen, develop a7bab18) before (5): the release freezes the version, so the pin does not wait for `tao.toml`
   to take it. (5) waits for S3, since tool-check must run `cctao`.
 
 ## For codeteam-jj's held switch (plan 5.2; theirs to write, listed so nothing is missed)
@@ -171,11 +172,10 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
 ## Done
 - Part 1, on develop untagged: the batch has landed, `make accept` is green with the Windows run at its commit, and
   the leftover search returns only the kept list (7 included, until the sitting). The Windows run is no longer part
-  of it. Bob (via creator, 2026-11-27 15:59): "the Windows run on gammaAI is a convenience, not a release gate. Do
-  not wait for it. … Run it later when gammaAI answers. Same for every later release." `make accept` still exits 3
-  when the run could not be made (accept.sh:132), and the release step reads a Windows-only NOT RUN as a note
-  (Orc #4330).
-- The step (the milestone fact): `which tm` and `which temperare` find nothing on this Mac; `cctao --version`
+  of it: the Windows run on gammaAI is a convenience, not a release gate; it is not waited for, and is run later
+  when gammaAI answers. The same holds for every later release. `make accept` still exits 3 when the run could not
+  be made (accept.sh:132), and the release step reads a Windows-only NOT RUN as a note.
+- The step: `which tm` and `which temperare` find nothing on this Mac; `cctao --version`
   answers `cctao <the tagged version> (<commit>)`; codeteam-jj's switch has landed and one codeteam-jj landing has
   run its check through `cctao` and `tao.toml`; the repository's own file is `tao.toml`.
 
