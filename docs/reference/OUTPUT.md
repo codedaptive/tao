@@ -276,8 +276,8 @@ rules' files. A run whose key this session already counted counts 0: its `counte
 Change a file it checked and it counts again. The keys are kept in
 `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended after a check that produced a report
 and counted a run; a check that stops with exit 2 writes none. A run whose files are not known, or one of whose files
-cannot be read, counts as new and writes no key. A store that cannot be read or written counts every run as new,
-silently; a symbolic link on the store's path is never read or written through. `cctao uninstall` does not remove the
+cannot be read, counts as new and writes no key. A store that cannot be read counts every run as new; one that can be read but not written
+keeps its keys, so a repeat counts 0, and drops the new keys, silently. A symbolic link on the store's path is never read or written through. `cctao uninstall` does not remove the
 store.
 
 **`saved`.** Under `--json` the object always carries `saved` when the run produced a report. The run above:
