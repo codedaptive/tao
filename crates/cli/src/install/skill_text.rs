@@ -3,8 +3,9 @@
 
 /// The skill file's whole text: YAML front matter (`name`, `description`), then how to run Tao, the tokens-saved
 /// line `cctao check`'s text opens with when an engine ran for a rule other than a watch rule, only with a non-empty
-/// CODETEAM_SESSION (without one, no line and `saved` counts nothing), and its ask (sum the lines, tell the user at
-/// the end of the reply), that `--json` carries the numbers as `saved` instead, that
+/// CODETEAM_SESSION that is a plain file name (without one, no line and `saved` counts nothing), and its ask (sum the
+/// lines, tell the user at the end of the reply), that each engine run counts once per session (its keys in
+/// `~/.local/state/cctao/sessions/`), that `--json` carries the numbers as `saved` instead, that
 /// `savings_line = false` turns line and ask off, and how to read the exit codes. A Rust constant, compiled in: the
 /// repository holds no SKILL.md (S-33). The exit codes are S-15's, as crates/cli/src/output/exit_code.rs gives them.
 pub const SKILL_TEXT: &str = "\
@@ -30,12 +31,14 @@ The rules come from `tao.toml` at the top of the git repository.
 
 ## Tokens saved
 
-With `CODETEAM_SESSION` set and not empty, when an engine ran for a rule other than a watch rule, the first line
-of `cctao check`'s text output estimates the tokens it saved:
+With `CODETEAM_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`), when an engine ran for
+a rule other than a watch rule, the first line of `cctao check`'s text output estimates the tokens it saved:
 `[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate).`
 It is followed by an ask: at the end of your reply, tell the user the total cctao tokens saved this turn, the sum of
-each such line across your cctao calls. With `CODETEAM_SESSION` unset or empty there is no line, and `saved`
-counts nothing. With `--json` there is no line: the object carries the numbers as
+each such line across your cctao calls. Each engine run counts once per session: the same rule and engine on the
+same file contents again counts 0, and a check whose runs all count 0 has no line. The session's keys are kept in
+`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`. With any other `CODETEAM_SESSION`, or none, there is no
+line, and `saved` counts nothing. With `--json` there is no line: the object carries the numbers as
 `saved`. `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off.
 
 ## Exit codes

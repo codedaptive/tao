@@ -43,7 +43,8 @@ pub struct CheckWorld<'a> {
     /// Seconds since the Unix epoch, for the savings log line and the telemetry line.
     pub now: &'a dyn Fn() -> u64,
     /// CODETEAM_SESSION as the environment gives it (lossy UTF-8); None when it is unset. It gates the savings count
-    /// (without one no engine run is counted) as well as naming the session on the log line. An empty value is passed
-    /// through: `run_check` treats it as unset.
+    /// (without one no engine run is counted), names the session's store of counted runs under HOME, and names the
+    /// session on the log line. Any value is passed through: one that is empty or not a plain file name counts nothing
+    /// (`session_counts`).
     pub session: &'a dyn Fn() -> Option<String>,
 }

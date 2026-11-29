@@ -180,7 +180,8 @@ fn savings_repo() -> (Repo, PathBuf) {
     (repo, home)
 }
 
-fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
+/// One check of the savings repository in `session`; a check repeated in one session and HOME counts its run 0.
+fn savings_check(repo: &Repo, home: &Path, session: &str, args: &[&str]) -> Output {
     let mut check_args = vec!["check"];
     check_args.extend_from_slice(args);
     procio::run(&Cmd {
@@ -189,7 +190,7 @@ fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
         env: vec![
             ("PATH".into(), repo.dir.join("stubs").into_os_string()),
             ("HOME".into(), home.as_os_str().into()),
-            ("CODETEAM_SESSION".into(), "test-session".into()),
+            ("CODETEAM_SESSION".into(), session.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), repo.dir.parent().unwrap().as_os_str().into()),
@@ -202,7 +203,7 @@ fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
 #[test]
 fn savings_json_counts_raw_ruff_output_exactly() {
     let (repo, home) = savings_repo();
-    let stdout = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let stdout = text(&savings_check(&repo, &home, "test-session", &["--json"]), 0);
     let (body, saved) = printed_body(&stdout);
     let chars = body.chars().count();
     assert_eq!(saved["output_chars"], chars);
@@ -228,7 +229,7 @@ fn savings_json_counts_unicode_raw_ruff_output_in_characters() {
     assert_eq!(raw.chars().count(), 101);
     assert_eq!(raw.len(), 108);
     repo.stub(&format!("printf '%s' '{raw}'\nexit 0"));
-    let stdout = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let stdout = text(&savings_check(&repo, &home, "test-session", &["--json"]), 0);
     let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(value["saved"]["baseline_chars"], 101);
     assert_eq!(value["saved"]["baseline_tokens"], 25);
@@ -237,13 +238,13 @@ fn savings_json_counts_unicode_raw_ruff_output_in_characters() {
 #[test]
 fn savings_text_line_and_json_savings_each_follow_their_printed_body() {
     let (repo, home) = savings_repo();
-    let json = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let json = text(&savings_check(&repo, &home, "json-session", &["--json"]), 0);
     let (body, saved) = printed_body(&json);
     let chars = body.chars().count();
     assert_eq!(saved["output_chars"], chars);
     let tokens = output_tokens(chars);
     let tokens_saved = 93usize.saturating_sub(tokens);
-    let stdout = text(&savings_check(&repo, &home, &[]), 0);
+    let stdout = text(&savings_check(&repo, &home, "text-session", &[]), 0);
     // Text and JSON have different output sizes; each saving uses its own report size.
     assert_eq!(saved["output_tokens"], tokens);
     assert_eq!(saved["tokens_saved"], tokens_saved);
@@ -261,7 +262,7 @@ fn savings_config_disables_the_text_line() {
     let (repo, home) = savings_repo();
     fs::create_dir_all(home.join(".config/cctao")).unwrap();
     fs::write(home.join(".config/cctao/config.toml"), "savings_line = false\n").unwrap();
-    let stdout = text(&savings_check(&repo, &home, &[]), 0);
+    let stdout = text(&savings_check(&repo, &home, "test-session", &[]), 0);
     assert!(stdout.starts_with("engines: ruff (version unknown)\n0 findings"), "{stdout}");
     assert!(!stdout.contains("tokens saved"), "{stdout}");
 }
@@ -271,14 +272,13 @@ fn savings_log_appends_one_line_per_check() {
     let (repo, home) = savings_repo();
     let log = home.join(".local/state/cctao/savings.jsonl");
     assert!(!log.exists());
-    text(&savings_check(&repo, &home, &[]), 0);
+    text(&savings_check(&repo, &home, "first-session", &[]), 0);
     assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 1);
-    text(&savings_check(&repo, &home, &["--json"]), 0);
+    text(&savings_check(&repo, &home, "second-session", &["--json"]), 0);
     let lines = fs::read_to_string(&log).unwrap();
-    assert_eq!(lines.lines().count(), 2);
-    for line in lines.lines() {
-        assert_eq!(serde_json::from_str::<serde_json::Value>(line).unwrap()["session"], "test-session");
-    }
+    let sessions: Vec<serde_json::Value> =
+        lines.lines().map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap()["session"].clone()).collect();
+    assert_eq!(sessions, ["first-session", "second-session"]);
 }
 
 #[test]

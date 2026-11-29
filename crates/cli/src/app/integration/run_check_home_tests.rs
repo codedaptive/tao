@@ -1,4 +1,4 @@
-//! The check's config, append-only log and telemetry file under a test-owned HOME.
+//! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
 use super::super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, percent, printed_body, run, world};
 use super::super::CheckWorld;
@@ -10,6 +10,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+const ONCE_RULE: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 struct Home(PathBuf);
@@ -33,6 +35,111 @@ impl Home {
 }
 impl Drop for Home {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
+}
+
+#[test]
+fn session_keys_count_each_readable_run_once() {
+    for (name, session, listed, file_exists, blocked, expected, store_lines) in [
+        ("unset", None, true, true, false, 0, 0),
+        ("empty", Some(""), true, true, false, 0, 0),
+        ("slash", Some("a/b"), true, true, false, 0, 0),
+        ("dots", Some(".."), true, true, false, 0, 0),
+        ("backslash", Some("a\\b"), true, true, false, 0, 0),
+        ("colon", Some("a:b"), true, true, false, 0, 0),
+        ("unknown files", Some("s1"), false, true, false, 1, 0),
+        ("missing file", Some("s1"), true, false, false, 1, 0),
+        ("blocked store", Some("s1"), true, true, true, 1, 0),
+    ] {
+        let home = Home::new();
+        let folder = Home::new();
+        if file_exists { fs::write(folder.0.join("a.py"), "first").unwrap(); }
+        let sessions = home.0.join(".local/state/cctao/sessions");
+        if blocked {
+            fs::create_dir_all(sessions.parent().unwrap()).unwrap();
+            fs::write(&sessions, "occupied").unwrap();
+        }
+        let home_path = || Some(home.0.clone());
+        let session_value = || session.map(str::to_string);
+        let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
+        let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            let r = run("q", Engine::Ruff, Some(400));
+            checked(vec![if listed { r.with_files(vec![RelPath::new("a.py")]) } else { r }])
+        };
+        let w = CheckWorld { home: &home_path, session: &session_value, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
+        for _ in 0..2 {
+            let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+            assert_eq!((code, err.as_str()), (0, ""), "{name}");
+            let (_, saved) = printed_body(&out);
+            assert_eq!(saved["engine_runs"], expected, "{name}");
+            assert_eq!(saved["counted"][0]["chars"], expected * 400, "{name}");
+        }
+        let store = sessions.join("s1.keys");
+        assert_eq!(fs::read_to_string(&store).map(|s| s.lines().count()).unwrap_or(0), store_lines, "{name}");
+        if expected == 0 {
+            assert!(!home.log().exists(), "{name}");
+            assert!(!sessions.exists(), "{name}");
+        }
+    }
+}
+
+#[test]
+fn session_store_tracks_first_repeat_and_changed_file() {
+    let home = Home::new();
+    let folder = Home::new();
+    fs::write(folder.0.join("a.py"), "first").unwrap();
+    let home_path = || Some(home.0.clone());
+    let session = || Some("s1".to_string());
+    let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
+    };
+    let w = CheckWorld { home: &home_path, session: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
+    let store = home.0.join(".local/state/cctao/sessions/s1.keys");
+    for (step, expected, lines) in [("first", 1, 1), ("repeat", 0, 1), ("changed", 1, 2)] {
+        if step == "changed" { fs::write(folder.0.join("a.py"), "second").unwrap(); }
+        let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (0, ""), "{step}");
+        let (_, saved) = printed_body(&out);
+        assert_eq!(saved["engine_runs"], expected, "{step}");
+        assert_eq!(saved["counted"][0]["chars"], expected * 400, "{step}");
+        let keys = fs::read_to_string(&store).unwrap();
+        assert_eq!(keys.lines().count(), lines, "{step}");
+        assert!(keys.lines().all(|k| k.len() == 16 && k.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))));
+        assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), lines, "{step}");
+        if step == "repeat" {
+            let (code, text, err) = check(&CheckArgs::default(), &w);
+            assert_eq!((code, err.as_str()), (0, ""));
+            assert!(!text.contains("tokens saved"));
+            assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), 1);
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn session_store_link_is_never_followed() {
+    use std::os::unix::fs::symlink;
+    let home = Home::new();
+    let folder = Home::new();
+    fs::write(folder.0.join("a.py"), "first").unwrap();
+    let sessions = home.0.join(".local/state/cctao/sessions");
+    fs::create_dir_all(&sessions).unwrap();
+    let target = home.0.join("outside");
+    fs::write(&target, "unchanged\n").unwrap();
+    symlink(&target, sessions.join("s1.keys")).unwrap();
+    let home_path = || Some(home.0.clone());
+    let session = || Some("s1".to_string());
+    let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])]);
+    let w = CheckWorld { home: &home_path, session: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
+    for _ in 0..2 {
+        let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (_, saved) = printed_body(&out);
+        assert_eq!(saved["engine_runs"], 1);
+        assert_eq!(saved["counted"][0]["chars"], 400);
+        assert_eq!(fs::read_to_string(&target).unwrap(), "unchanged\n");
+    }
 }
 
 /// A first-parent line of three commits: HEAD, HEAD~1 and HEAD~2 name one; past it, none.
@@ -160,15 +267,18 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
     let home = Home::new();
     let cwd = Home::new();
     let home_path = || Some(home.0.clone());
+    fs::write(cwd.0.join("a.py"), "first").unwrap();
+    let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &cwd.0).unwrap());
+    let session = || Some("s1".to_string());
     let calls = std::cell::Cell::new(0);
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         calls.set(calls.get() + 1);
-        checked(vec![run("q", Engine::Ruff, Some(400))])
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
     };
     let fail = |_: &RuleFile, _: Vec<(String, rules::RuleOutcome)>, _: Option<(&Path, &report::Oid)>, _: Vec<(String, String)>| {
         Err(report::ReportError::Vcs(ccvcslib::VcsError::NotAWorkingCopy))
     };
-    let w = CheckWorld { home: &home_path, now: &|| 1795680000, run_rules: &runs, build_report: &fail, ..world() };
+    let w = CheckWorld { home: &home_path, session: &session, read: &read, now: &|| 1795680000, run_rules: &runs, build_report: &fail, ..world() };
     for json in [false, true] {
         let mut args = CheckArgs::default();
         args.json = json;
@@ -182,6 +292,7 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
             assert!(value.get("saved").is_none(), "{out}");
         }
         assert!(!home.log().exists());
+        assert!(!home.0.join(".local/state/cctao/sessions/s1.keys").exists());
     }
     assert_eq!(calls.get(), 2);
 }

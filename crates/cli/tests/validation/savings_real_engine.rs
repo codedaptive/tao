@@ -22,9 +22,13 @@ fn real_ruff_text_baseline_matches_json_or_reports_unavailable() {
     repo.write("tao.toml", RULES);
     repo.write("a.py", "import os\n");
     repo.commit("unused import");
-    let mut env = cctao_env(None, home.path());
-    env.push(("CODETEAM_SESSION".to_string(), "test-session".to_string()));
-    let text = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), env.clone());
+    // Each session counts a run once, so a check meant to count afresh gets a session of its own.
+    let session_env = |session: &str| {
+        let mut env = cctao_env(None, home.path());
+        env.push(("CODETEAM_SESSION".to_string(), session.to_string()));
+        env
+    };
+    let text = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), session_env("text-session"));
     let stdout = String::from_utf8(text.stdout).unwrap();
     if !on_cctao_path("ruff") {
         assert_eq!(text.code, Some(3), "{stdout}");
@@ -50,11 +54,22 @@ fn real_ruff_text_baseline_matches_json_or_reports_unavailable() {
     assert!(line.contains("1 engine run(s)"), "{line}");
     let baseline: u64 = line.split_once(" tok (estimate)").unwrap().0.rsplit_once('≈').unwrap().1.trim().replace(',', "").parse().unwrap();
     assert!(baseline > 0, "{line}");
-    let json = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), env);
+    let json = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), session_env("json-session"));
     assert_eq!(json.code, Some(1), "{}", String::from_utf8_lossy(&json.stderr));
     let printed = String::from_utf8(json.stdout.clone()).unwrap();
     assert!(printed.contains(&format!(r#""engines":[{{"engine":"ruff","version":"{version}"}}]"#)), "{printed}");
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(value["saved"]["engine_runs"], 1);
     assert_eq!(value["saved"]["baseline_tokens"], baseline);
+    // The same check again in the same session and HOME, on unchanged files, is a repeat: it counts nothing.
+    let log = home.path().join(".local/state/cctao/savings.jsonl");
+    let logged = std::fs::read_to_string(&log).unwrap().lines().count();
+    assert_eq!(logged, 2, "one log line per counted check");
+    let repeat = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), session_env("json-session"));
+    assert_eq!(repeat.code, Some(1), "{}", String::from_utf8_lossy(&repeat.stderr));
+    let again: serde_json::Value = serde_json::from_slice(&repeat.stdout).unwrap();
+    assert_eq!(again["saved"]["engine_runs"], 0);
+    assert_eq!(again["saved"]["counted"], serde_json::json!([{ "rule": "unused-import", "engine": "ruff", "chars": 0 }]));
+    assert_eq!(std::fs::read_to_string(&log).unwrap().lines().count(), 2, "a repeat writes no log line");
+    assert!(home.path().join(".local/state/cctao/sessions/json-session.keys").is_file());
 }

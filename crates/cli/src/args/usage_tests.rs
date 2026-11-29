@@ -74,10 +74,15 @@ fn says_where_the_rule_file_comes_from() {
 
 #[test]
 fn savings_contract_explains_the_savings_estimate() {
-    assert!(has_line("With CODETEAM_SESSION set and not empty, when an engine ran for a rule other than a watch rule, cctao check's text"));
-    assert!(has_line("output opens with an estimate of the tokens saved against the raw output of the engines it ran (characters / 4)."));
+    for token in ["CODETEAM_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..)", "(characters / 4)", "It is an upper bound"] {
+        assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
+    }
     assert!(!USAGE.lines().any(|line| line.starts_with("cctao check opens with")));
-    assert!(has_line("It is an upper bound: the saving against reading that output whole."));
+}
+
+#[test]
+fn savings_contract_names_the_session_keys_store() {
+    assert!(USAGE.contains("~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys"));
 }
 
 #[test]

@@ -14,6 +14,7 @@ mod check_world;
 mod check_world_real;
 mod discover_rule_file;
 mod first_parent_root;
+mod fnv1a_64;
 mod git_rev_parse;
 mod git_toplevel;
 mod judge_case;
@@ -34,16 +35,22 @@ mod run_case;
 mod run_change_case;
 mod run_check;
 mod run_install;
+mod run_key;
 mod run_loosened;
 mod run_rules;
 mod run_uninstall;
 mod select_rules;
+mod session_counts;
 mod unrecorded_next;
 mod write_case_files;
 mod write_failure;
 mod write_problems;
 mod write_usage_error;
 
+#[cfg(test)]
+mod fnv1a_64_tests;
+#[cfg(test)]
+mod run_key_tests;
 #[cfg(test)]
 mod availability_at_tests;
 #[cfg(test)]

@@ -69,10 +69,11 @@ fn savings_contract_explains_the_savings_ask() {
 }
 
 #[test]
-fn savings_contract_names_the_session_gate() {
+fn savings_contract_names_the_session_gate_and_store() {
     for token in [
-        "With `CODETEAM_SESSION` set and not empty",
-        "With `CODETEAM_SESSION` unset or empty there is no line",
+        "`CODETEAM_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`)",
+        "With any other `CODETEAM_SESSION`, or none, there is no",
+        "`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`",
     ] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
