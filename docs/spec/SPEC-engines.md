@@ -40,7 +40,11 @@ exit code: that is report's and cli's.
 | tessera | none yet | slop measure name | none yet: NotAvailable |
 - Non-zero exit with parseable output is an answer (linters exit 1 on findings). Exit with no parseable output is
   `Failed`.
-- `config` is passed where the engine takes one; never copied.
+- `config` is passed where the engine takes one; never copied. A rule that sets `config` for an engine that takes
+  none (PMD, dart, vulture, Periphery, cargo-audit, clippy, ast-grep, git, and any later engine with no config
+  argument) is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config
+  from rule <id>`. It is never silently ignored, as a param the engine does not take is never ignored
+  (SPEC-baseline, Which outcome wins).
 - **params.allow into clippy (WO-engines-8):** `params = { allow = ["<lint>", ...] }`, each passed as
   `--allow=<lint>` after `--warn=<check>`, so it wins.
 - **ast-grep check path:** a `check` path outside the rule file's folder (absolute, `..`, a symlink out)

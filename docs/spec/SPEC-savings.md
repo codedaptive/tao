@@ -117,9 +117,9 @@ procio do not change.
     `clippy.toml` and `.clippy.toml`; ShellCheck's `.shellcheckrc`). The engines lead confirms each engine's list
     from its documentation, on a throwaway folder where the engine can show it, before coding it, and ENGINES.md
     names the list;
-  - every file ShellCheck reads for a checked script, whatever its name: a script it checks is keyed even with no
-    extension, and a file a checked script sources that ShellCheck follows is keyed even with no extension or
-    shebang.
+  - for ShellCheck, every script it is handed, whatever its name, so a script chosen by its shebang is keyed with no
+    extension. cctao runs ShellCheck without `-x`, so it follows a sourced file only when that file is one of its
+    inputs, which is keyed already; nothing else is added.
   A shared run's key holds the union of these files too.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
