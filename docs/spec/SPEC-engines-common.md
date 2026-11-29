@@ -1,22 +1,21 @@
-# SPEC engines-common: the linters of the common languages (Designer-Temperare, 2026-11-20)
+# SPEC engines-common: the linters of the common languages (2026-11-20)
 
 Governed by: the mission as of 2026-11-20 (Fixed inputs, "The linters of the common languages are part of
-Temperare"; What it must match 3, 5, 6, 9, 12; Done 9); Bob #832; note 17 sections 1 and 4; note 16 rows 1.12, 1.17.
-Milestone M7 (moot 'milestone temperare 7'). Lanes: engines (most), rules (two types), report (versions), cli (output),
-orc (docs). The baseline is SPEC-baseline.md.
+Temperare"; What it must match 3, 5, 6, 9, 12; Done 9); note 17 sections 1 and 4; note 16 rows 1.12, 1.17.
+Milestone M7. Lanes: engines (most), rules (two types), report (versions), cli (output), orc (docs). The baseline is
+SPEC-baseline.md.
 
-## The order in which the linters come (designer's call; dead code moved to wave 2 by Bob #2235)
+## The order in which the linters come (designer's call; dead code moved to wave 2)
 Each wave is a group of work orders that can run side by side. A wave does not wait for the one before it to land,
 except that every adapter waits for WO-engines-entry.
 0. **The contract:** WO-engines-entry (the engine entry, the SARIF reader, versions, the "too old" rule),
    WO-engines-shared-runs.
 1. **Bob's table of 2026-11-17:** golangci-lint (Go), Pylint (Python, deeper), Clang-Tidy (C, C++, Objective-C).
    ShellCheck (shell) joins this wave because it is already installed and proves an own-JSON reader beside SARIF.
-   OCLint is dropped (Bob #2360, 2026-11-21, answering Q-temperare-oclint (a)): it cannot be installed on this Mac,
-   and Clang-Tidy checks Objective-C.
-2. **Code nothing uses:** vulture (Python), Periphery (Swift). Right after wave 1 (Bob #2235, answering
-   Q-temperare-dead-code-wave as recommended): dead code is the first thing an agent copies (SPEC-baseline, row 1.14).
-3. **Security,** so `tm check --kind security` has something behind it before anything is published: gitleaks
+   OCLint is dropped: it cannot be installed on this Mac, and Clang-Tidy checks Objective-C.
+2. **Code nothing uses:** vulture (Python), Periphery (Swift). Right after wave 1: dead code is the first thing an
+   agent copies (SPEC-baseline, row 1.14).
+3. **Security,** so `cctao check --kind security` has something behind it before anything is published: gitleaks
    (secrets, any language) and cargo-audit with `--no-fetch` (Rust dependencies, against a local advisory database).
 4. **The most-used languages not yet covered:** ESLint with typescript-eslint (JavaScript, TypeScript, carrying
    pstack's TypeScript rules), mypy (Python types), PMD (Java), detekt (Kotlin), RuboCop (Ruby), PHPStan (PHP), the
@@ -25,11 +24,11 @@ except that every adapter waits for WO-engines-entry.
    Hadolint (Dockerfiles), Vale (prose), Stylelint (CSS), SQLFluff (SQL).
 
 Why this order: Bob's table comes first because it was asked for on 2026-11-17 and never built. Dead code next,
-because it is what agents copy (note 16, 1.14; Bob #2235). Security then, because rule 12 makes publishing the one
+because it is what agents copy (note 16, 1.14). Security then, because rule 12 makes publishing the one
 gate, and nothing behind `--kind security` looks at secrets or dependencies today. Then the languages by how many
 repositories hold them, and prose last.
 
-## Not taken now (each a line in Bob's answer; on the next review list)
+## Not taken now (each a line in Bob's answer; held for Bob)
 - **pip-audit and Semgrep's stock rules:** both reach the network on every run (pip-audit asks an online database;
   Semgrep's stock rules come from its registry). The mission says nothing in daily work reaches the network. ast-grep
   already serves shape rules offline. A Python dependency check returns with an offline database.
@@ -43,24 +42,24 @@ repositories hold them, and prose last.
 ## WO-engines-entry: one entry per engine (engines)
 - **An engine is one entry:** its name in the rule file, the program, the fixed arguments, how `check` picks a rule
   (a code or a list of codes passed as an argument, or a config file of the engine's own), which `params` it accepts
-  and how each reaches the engine (an argument, or a setting in a temporary configuration tm writes and removes),
+  and how each reaches the engine (an argument, or a setting in a temporary configuration cctao writes and removes),
   how the version is read, and its reader. A rule file names an engine, never a command line, and a param is never
-  passed through as an argument the rule file wrote (S-35's `-` check stays).
+  passed through as an argument the rule file wrote (the check for a leading `-` stays, SPEC-rules WO-rules-2).
 - **Readers:** one SARIF 2.1 reader serves every engine that prints SARIF. An engine without SARIF has its own small
   reader. Every reader turns the run's output into the same hits the four adapters make today.
 - **The four engines there today become entries** with their own readers as they are. Behaviour does not change, save the
   unknown check and the unaccepted param below; their other tests stay green. No partial migration: after this order, every engine is an entry.
-- **The version:** each engine's version is read once per `tm check` (a probe; it does not count toward tokens saved)
+- **The version:** each engine's version is read once per `cctao check` (a probe; it does not count toward tokens saved)
   and the report records it per engine (report: `engines: [{engine, version}]` in JSON; one line in text).
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Tessera, below): today clippy's unknown lint is Failed,
-  and swiftlint and ruff are no different; each becomes NotAvailable (Orc #1002).
-- **A param the engine does not take is Failed** (Orc #1002, Coord-engines #997): the rule is Failed, with a why
+  and swiftlint and ruff are no different; each becomes NotAvailable.
+- **A param the engine does not take is Failed:** the rule is Failed, with a why
   naming the param and the params its engine accepts. Today ruff and swiftlint drop such a param silently; that is a
   rule that checks less than it says, so this is the one change in behaviour the four engines take in this order.
-  For ast-grep, a param its rule YAML never names is a param not taken, so Failed (Orc #1006, Kong #1005).
-- **An engine that never says it does not know a check** (S-51, Orc #1103, Coord-engines #1102; ShellCheck first):
+  For ast-grep, a param its rule YAML never names is a param not taken, so Failed.
+- **An engine that never says it does not know a check** (ShellCheck first):
   a well-formed check it does not have would run, match nothing and read clean, so the adapter carries the list of
   the engine's codes, copied once from the engine's source at a stated version when the adapter is written (never
   fetched at run time). A well-formed check outside the list is NotAvailable, and its why says whose list it missed:
@@ -68,24 +67,23 @@ repositories hold them, and prose last.
   so a code newer than cctao's list reads as cctao's gap, not the engine's. Updating the list is a code change in engines.
   A malformed check (for ShellCheck, not `SC` and digits) is Failed, as before. Each later engine that cannot report
   an unknown check takes the same shape; an engine whose check is the repository's own file (ast-grep) does not.
-- **ast-grep has no unknown-check path** (Orc #1006, Kong #1005): its check is the repository's own YAML, not a name
+- **ast-grep has no unknown-check path:** its check is the repository's own YAML, not a name
   the engine knows or not, so there is nothing to call too old; a YAML the engine rejects stays Failed. Tessera is the
   same for now.
-- **New engines arrive with their entry** (engines-entry-total, develop ec9844e; replaces the wildcard-arm wording of
-  Orc #1002): a variant and its entry land in one change; `entry_of` matches every variant, so a variant without one
-  does not compile. An expand stage that lands a variant before its adapter still counts under S-73 (Kong's
-  question, entry-total hand-back): it lands a placeholder entry whose `never` is set, as Tessera's is, with the why
-  `no adapter for <name> in this build`, so a rule naming it is not available, never clean, until the adapter
-  replaces the placeholder (the contract).
-- **A finding with no line:** held out of this order (Orc #846) and done as expand and contract (Orc-Codeteam-jj
-  #847, Orc #850): (a) rules adds a constructor and a `line()` accessor; (b) engines, report and cli move to them;
-  (c) rules makes the field an Option. JSON `"line": null`; text prints the path alone. Only cargo-audit waits on it.
+- **New engines arrive with their entry** (engines-entry-total, develop ec9844e): a variant and its entry land in
+  one change; `entry_of` matches every variant, so a variant without one does not compile. An expand stage that
+  lands a variant before its adapter still lands an entry with it: a placeholder entry whose `never` is set, as
+  Tessera's is, with the why `no adapter for <name> in this build`, so a rule naming it is not available, never
+  clean, until the adapter replaces the placeholder (the contract).
+- **A finding with no line:** held out of this order and done as expand and contract: (a) rules adds a constructor
+  and a `line()` accessor; (b) engines, report and cli move to them; (c) rules makes the field an Option. JSON
+  `"line": null`; text prints the path alone. Only cargo-audit waits on it.
 - **A finding with no line under `--base`** (report, `keep_added`): it is new when its file has at least one added
   line since the base, or the file is untracked or added since the base; otherwise it is not new and is not
   reported. So a cargo-audit finding is new when Cargo.lock gained lines, and a lockfile that only lost lines brings
   none. A finding that was already true at the base with the file unchanged (an advisory published since, against an
   unchanged lock) is old under `--base`, as any other old case is; a run without `--base`, such as the publishing
-  step's `--kind security`, still reports it. tm does not run an engine at the base to tell.
+  step's `--kind security`, still reports it. cctao does not run an engine at the base to tell.
 - Tests (rule 11): ZUT: the SARIF reader on fixed SARIF (results, rule ids, regions, a result with no region, an
   empty run); each entry's command from a rule; params to arguments and to a temporary config; the version parsed
   from fixed output; an unknown check is NotAvailable for each engine that names its checks; an ast-grep YAML the engine rejects is
@@ -103,7 +101,7 @@ repositories hold them, and prose last.
   each engine installed, and the findings per rule are equal.
 - Savings (SPEC-savings): a shared run is one counted run; its characters count once, and each rule in the group
   shows its share in `counted` as the lane finds plainest (whole run on the first rule, 0 on the rest is acceptable).
-  As built (engines zqrppupk, Orc #4087, with Kong's send-back of 2026-11-27 04:53): the characters go on the first
+  As built: the characters go on the first
   rule the run settles whose severity is not watch; every other rule of the group has no count, a run whose settled
   rules are all watch counts on none, and each rerun after an unknown check counts the same way over the rules it
   settles. Why: SPEC-savings K leaves a watch rule's run out of the count, so a count on a watch rule first in a
@@ -117,25 +115,24 @@ cli's validation (WO-cli-done9, below). The order also lists the standard-set ru
 WO-baseline-sets) where note 17 names them.
 - Wave 1: WO-engines-golangci-lint (JSON; it runs Staticcheck), WO-engines-pylint (JSON), WO-engines-clang-tidy (its
   text diagnostics; needs a compile database or flags from config, else NotAvailable with that why),
-  WO-engines-shellcheck (its JSON). No WO-engines-oclint (Bob #2360).
-  - **ShellCheck's files** (S-52, Orc #1115, Coord-engines #1114): tm lists them from the tracked files in the rule's
-    scope (git ls-files, through ccvcslib's `tracked_entries` since engines-ccvcslib, develop ec9844e; procio
-    before, Orc #1116): those ending `.sh`, `.bash`, `.ksh` or `.dash`, and those with
+  WO-engines-shellcheck (its JSON). No WO-engines-oclint (OCLint is dropped, above).
+  - **ShellCheck's files:** cctao lists them from the tracked files in the rule's scope (git ls-files, through
+    ccvcslib's `tracked_entries` since engines-ccvcslib, develop ec9844e; procio before): those ending `.sh`,
+    `.bash`, `.ksh` or `.dash`, and those with
     no extension whose first line is a shell shebang, `#!` then a path whose last part is `sh`, `bash`, `dash` or
     `ksh`, or `env` followed by one of them (`#!/usr/bin/env bash`). Only the first line is read, at most 256 bytes,
     of a regular file opened without following a symlink; a file that cannot be read is left out, not Failed. A hook
     or a `bin/` script is the common case, and leaving it out would let it read clean. Other shells (`zsh`, `fish`)
     are not ShellCheck's and are left out. No such file in scope: SPEC-baseline's "no file the engine checks".
     A file git marks skip-worktree is not handed over, even on disk: the list is git's index (ccvcslib's tracked
-    entries kept only `CheckedOut`; Orc's ruling for Kong #1140, Orc #1143). ENGINES.md states it as a limit.
-    **Untracked files count too** (S-54, Orc #1159, Coord-engines #1156): the list adds the untracked files git does
-    not ignore (ccvcslib's `untracked_entries`, asked at the repository top, S-19), so a new script is checked before it is committed, as ruff and
-    SwiftLint see it. **No symlink is handed over** (S-54): a path that is a symlink, with an extension or without, is
+    entries kept only `CheckedOut`). ENGINES.md states it as a limit.
+    **Untracked files count too:** the list adds the untracked files git does not ignore (ccvcslib's
+    `untracked_entries`, asked at the repository top), so a new script is checked before it is committed, as ruff and
+    SwiftLint see it. **No symlink is handed over:** a path that is a symlink, with an extension or without, is
     left out, as ast-grep's YAML is never read through one; its target, where it is a file in scope, is listed itself.
     A script with merge-conflict markers is listed like any other, so ShellCheck fails the rule on it; it never reads
-    clean (engines-shellcheck-list, engines #1245, Orc #1251). Off Unix the shebang is not read, so an extensionless
-    script is not checked there: ENGINES.md states it as a limit, as status.md records the ast-grep symlink check;
-    temperare has no non-Unix target today (Orc #1251).
+    clean (engines-shellcheck-list). Off Unix the shebang is not read, so an extensionless
+    script is not checked there: ENGINES.md states it as a limit.
 - Wave 2: WO-engines-vulture (its text lines), WO-engines-periphery (its JSON; it builds the project, so NotAvailable
   without a project it can build).
 - Wave 3: WO-engines-gitleaks (SARIF; `kind = "security"` rules; a finding's `what` never carries the secret
@@ -144,48 +141,48 @@ WO-baseline-sets) where note 17 names them.
 - Wave 4: WO-engines-eslint (the repository's own ESLint and config, found on PATH or in the rule file's folder's
   node_modules/.bin; JSON), WO-engines-mypy (JSON), WO-engines-pmd (SARIF), WO-engines-detekt (SARIF),
   WO-engines-rubocop (JSON), WO-engines-phpstan (JSON), WO-engines-dart (the analyzer's machine format).
-  - **Which ESLint** (Orc-Temperare #3194, 2026-11-25, for engines-eslint-local-bin; Coord-engines' recommendation):
+  - **Which ESLint** (engines-eslint-local-bin):
     `<rule file's folder>/node_modules/.bin/eslint` first, PATH as the fallback, and that one program answers
     availability, the version probe and the run, run by its absolute path. It is the repository's own ESLint, beside
-    the plugins its config loads (as npx picks it); this adds no trust beyond S-70, which already runs the
-    repository's config and plugins as installed. markdownlint-cli2 and stylelint stay PATH-only (S-72). Built in
+    the plugins its config loads (as npx picks it); this adds no trust: cctao already runs the repository's config
+    and plugins as installed (ESLint's plugins, below). markdownlint-cli2 and stylelint stay PATH-only. Built in
     engines-eslint-local-bin (develop ec9844e): one `program_for` serves availability, the version probe and the run;
     `node` is in the `needs` of ESLint, stylelint and markdownlint-cli2 and is looked up on PATH, so a missing node is
-    NotOnPath naming node (cause EngineNotOnPath, Orc #3343), never clean. SECURITY.md states the trust (Kong #3297,
-    Orc #3299). `tm rules` and the report's engines line ask `availability_in` for the rule file's folder too (cli
-    vwnwvtrw, develop 0f82d5f; Orc #3236), so a local-only ESLint is available in all three.
-  - **ESLint's plugins** (S-70, Bob #2888): tm sets no NODE_PATH or module path; the repository's config resolves
+    NotOnPath naming node (cause EngineNotOnPath), never clean. SECURITY.md states the trust. `cctao rules` and the
+    report's engines line ask `availability_in` for the rule file's folder too (develop 0f82d5f), so a local-only
+    ESLint is available in all three.
+  - **ESLint's plugins:** cctao sets no NODE_PATH or module path; the repository's config resolves
     its plugins as the repository installed them. A config that does not load is Failed with ESLint's message; a
     check the loaded config does not define is NotAvailable.
-  - **PHPStan's check is a level** (S-71, Orc-Temperare; Coord-engines #2899): `0` to `10` or `max`, passed as
+  - **PHPStan's check is a level:** `0` to `10` or `max`, passed as
     `--level`; the rule reports every finding at that level, narrowed by its paths and exceptions. A numeric level
     the installed PHPStan refuses is NotAvailable (too old); a check neither digits nor `max` is Failed (malformed).
     Not an error identifier: PHPStan cannot list or validate them, so a misspelled one would read clean.
-  - **Dart needs a pubspec.yaml** (S-70): none at or above the rule's folder, up to the git top, is NotAvailable
+  - **Dart needs a pubspec.yaml:** none at or above the rule's folder, up to the git top, is NotAvailable
     with a why naming it, as Periphery's no-Package.swift case is.
 - Wave 5: WO-engines-markdownlint (markdownlint-cli2, JSON), WO-engines-yamllint (parsable), WO-engines-actionlint
   (JSON), WO-engines-hadolint (SARIF), WO-engines-vale (JSON), WO-engines-stylelint (JSON), WO-engines-sqlfluff (JSON).
-  - **Vale** (S-72, S-81, Orc-Temperare): a check is a Vale rule name (`Style.Rule`). No .vale.ini at or above the
+  - **Vale:** a check is a Vale rule name (`Style.Rule`). No .vale.ini at or above the
     rule's folder, up to the git top, is NotAvailable with a why naming it; a `config` named on the rule stands in for
     it, with the same checks (outside the git top is NotAvailable). A check whose style no `BasedOnStyles` in that
     config names is NotAvailable; a config Vale cannot load is Failed with Vale's message.
-  - **Vale's wrapper** (S-81): tm runs Vale with its own ini, written in a temp folder and removed after the run, never
+  - **Vale's wrapper:** cctao runs Vale with its own ini, written in a temp folder and removed after the run, never
     in the repository; it fetches no style. The ini carries the repository's `StylesPath` (absolute),
-    `MinAlertLevel = suggestion`, its `Vocab`, and one `[*]` section with `BasedOnStyles = <the check's style>`. tm
-    passes the rule's git-listed files in formats Vale reads, taken from a real run (S-81 Amendment 1;
-    `is_vale_source`), so the rule file decides scope; with none, the rule is NoFiles before availability. None of the repository's skip keys reaches Vale (`BlockIgnores`, `TokenIgnores`, `IgnoredScopes`,
+    `MinAlertLevel = suggestion`, its `Vocab`, and one `[*]` section with `BasedOnStyles = <the check's style>`. cctao
+    passes the rule's git-listed files in formats Vale reads, taken from a real run
+    (`is_vale_source`), so the rule file decides scope; with none, the rule is NoFiles before availability. None of the repository's skip keys reaches Vale (`BlockIgnores`, `TokenIgnores`, `IgnoredScopes`,
     `SkippedScopes`, `IgnoredClasses`, a section's `Style.Rule = NO`), global or per section: all are off, nothing is
-    refused (S-67 (1)). Inline `<!-- vale off -->` stays on (S-67 (2)). `Vocab` stays on as a stated limit: it
+    refused. Inline `<!-- vale off -->` stays on. `Vocab` stays on as a stated limit: it
     defines what a correct word is, not a finding let through at a place.
-  - **stylelint and markdownlint-cli2** (S-72): as ESLint (S-70), tm sets no module path; they run from PATH.
+  - **stylelint and markdownlint-cli2:** as ESLint, cctao sets no module path; they run from PATH.
 
 ## WO-cli-done9 (cli, validation)
 - One Done 9 check per adapter as it lands, in make accept: a rule naming the engine reports a known violation in a
   file the test made, with its rule, place and fix text; with the engine absent (PATH without it) the rule reports
   "not available". The accept report lists each engine's version.
-- Proven in make accept (S-69): golangci-lint 2.15.0, pylint 4.1.4, clang-tidy 23.1.6, vulture 2.16, Periphery
-  3.8.0, gitleaks 8.30.1 and cargo-audit 0.23.0, each case PASS in Nagatha's record on develop 88d59a4
-  (integration/Nagatha/ledger/reports/archive/accept-2822-wave3.md: 32 PASS, 0 FAIL, 0 NOT RUN). Then waves 4 and
+- Proven in make accept: golangci-lint 2.15.0, pylint 4.1.4, clang-tidy 23.1.6, vulture 2.16, Periphery
+  3.8.0, gitleaks 8.30.1 and cargo-audit 0.23.0, each case PASS on develop 88d59a4
+  (32 PASS, 0 FAIL, 0 NOT RUN). Then waves 4 and
   5, ShellCheck and git (cli-done9-wave45, develop 2cf582e; cli-done9-shellcheck-git, develop f957798): ESLint
   10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8, RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, markdownlint-cli2
   0.24.2 (markdownlint 0.42.2), yamllint 1.38.0, actionlint 1.7.12, hadolint 2.15.1, Vale 3.28.1, stylelint 18.1.0,
