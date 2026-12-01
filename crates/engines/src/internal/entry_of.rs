@@ -31,8 +31,10 @@ use crate::vulture::VULTURE;
 use crate::yamllint::YAMLLINT;
 use rules::Engine;
 
-/// The entry of `engine`. Total: the match has one arm per `Engine`, so every engine has an entry. An adapter for a
-/// new engine is its entry `static` in its own folder plus its one arm here.
+/// The entry of `engine`. Every engine with an adapter has its arm here and its entry `static`. The final wildcard arm
+/// is temporary, so `rules` can add engines before their adapters exist and the build stays green; it panics naming
+/// the engine rather than ever reporting clean. It goes when every `Engine` has its arm, and the match is total again.
+/// An adapter for a new engine is its entry `static` in its own folder plus its one arm here.
 pub fn entry_of(engine: Engine) -> &'static Entry {
     match engine {
         Engine::Clippy => &CLIPPY,
@@ -63,5 +65,7 @@ pub fn entry_of(engine: Engine) -> &'static Entry {
         Engine::Vale => &VALE,
         Engine::Stylelint => &STYLELINT,
         Engine::Markdownlint => &MARKDOWNLINT,
+        #[allow(unreachable_patterns)]
+        other => panic!("entry_of: engine {} has no adapter in this build", other.name()),
     }
 }
