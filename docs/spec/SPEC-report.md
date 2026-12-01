@@ -6,13 +6,21 @@ and ccvcslib (report-ccvcslib, develop 36bca19; pinned at v0.2.1 since develop f
 Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cli; the type lives in rules
 (WO-rules-7), so report needs no dependency on engines.
 
-## Interface: report's own Oid and its error (report-own-oid, develop 7cb9c0b)
+## Interface: report's own Oid, its error, and the base filter (report-own-oid, develop 7cb9c0b)
 - `report::Oid` is report's own type: a git object id of 40 or 64 lowercase hex digits. `Oid::parse(&str) ->
   Option<Oid>` is the only public way to make one; it has `as_str`, `Display`, and derives Debug, Clone, PartialEq,
   Eq, Hash, PartialOrd, Ord.
-- `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines or the untracked entries could
-  not be asked) or `Folder { folder, why }` (the rule file's folder cannot be canonicalized or lies outside the
-  repository). There is no Git variant.
+- `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines, the untracked entries or the
+  paths changed since the base could not be asked) or `Folder { folder, why }` (the rule file's folder cannot be
+  canonicalized or lies outside the repository). There is no Git variant.
+- **The base filter's two parts are public** (WO-report-3), so cli's baseline test judges a change case with the
+  same filter `cctao check --base` uses:
+  - `fold_added_files(&mut added, changes)` inserts each path of `changes` whose kind is added, and which is not
+    already a key, as wholly added (`1..u32::MAX`). `added` is keyed by paths relative to the repository top, and
+    `changes` is the `paths` of ccvcslib's `Vcs::changes` asked at that top from the base, after anything the caller
+    stages, so both answers see the same tree.
+  - `keep_added(findings, &added, &under, folder)` keeps the findings WO-report-3 keeps. `under` holds the
+    untracked nested repositories, and `folder` is the rule file's folder relative to the repository top.
 
 ## WO-report-1: the report
 - Input: the `RuleFile`, the outcomes, and an optional base `Oid` with the repository path.
@@ -27,12 +35,19 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 
 ## WO-report-3: new violations only (Done 2)
 - With a base: ccvcslib's `added_lines(top, base, [])`, plus every untracked, not-ignored file as wholly added
-  (ccvcslib's `untracked_entries`), both asked at the repository top (`working_copy_root`), so a subfolder rule file
-  still covers the whole working copy. A finding is kept when its path (re-rooted to the repository top) is in
-  that map and its line lies in an added range. A finding under an untracked `dir/` entry (a nested repository) counts as
-  wholly added. A finding in an untouched line is dropped, not counted.
+  (ccvcslib's `untracked_entries`), plus every file added since the base as wholly added (ccvcslib's `changes` from
+  the base, the paths whose kind is added; git gives a file added empty or binary no added lines). All three are asked
+  at the repository top (`working_copy_root`), so a subfolder rule file still covers the whole working copy. A
+  finding is kept when its path (re-rooted to the repository top) is in that map and its line lies in an added
+  range. A finding under an untracked `dir/` entry (a nested repository) counts as wholly added. A finding in an
+  untouched line is dropped, not counted.
 - A finding whose engine is `git` is kept whatever its line: its check judged the change itself
   (SPEC-scripted-checks, WO-report-git-findings).
+- A finding with no line, from any other engine, is kept when its file has at least one added line since the base,
+  or is untracked or added since the base; otherwise it is dropped, so a file that only lost lines brings none
+  (SPEC-engines-common, a finding with no line under `--base`;
+  SPEC-scripted-checks, WO-report-no-line). A layer finding on a Cargo.toml and cargo-audit's on `Cargo.lock` are of
+  this kind.
 - A base that does not resolve (`rev_parse` None) is an error for cli to report, never an empty report.
 
 ## WO-report-4: text form
@@ -65,7 +80,7 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   `not_available`, `failed`, `covers_nothing`, `not_applicable` or `counts`, in text or JSON. So no exit code comes
   from a watch rule, an absent or failed engine included, since cli's `exit_code` reads only those lists. Its
   outcomes go into the telemetry record alone (WO-report-6).
-- With `--base` a watch rule's findings are cut to the added lines, as every rule's are.
+- With `--base` a watch rule's findings go through the base filter, as every rule's do (WO-report-3).
 - Exceptions stay counted as the rule file's: `exceptions_in_force` and `expired` count every `[[exception]]`, a watch
   rule's included, because they say what the rule file holds and an exception past its date must show (CHARTER-tao,
   always true 4). A watch rule's finding that an exception covers counts in that rule's `silenced` in the record,
@@ -83,7 +98,7 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   the record's `rules` list; cli adds the run's own fields and writes the line (SPEC-cli WO-cli-5). report reads no
   clock and writes nothing.
 - Built from the rule file and the same outcomes the report is built from, after the exceptions and, with a base,
-  after the added-lines filter. One entry per rule the run selected (after `--kind`), watch rules included, in
+  after the base filter (WO-report-3). One entry per rule the run selected (after `--kind`), watch rules included, in
   rule-file order (`RuleFile::rules_in_order`, so a set's not-applicable rules keep their place). In a run every
   selected rule has an outcome (engines runs every rule it is given); a rule handed in with none fits no state and is
   left out:
@@ -103,11 +118,13 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - The record carries no fix text, owner or column: those belong to the rule and the rule file, which the commit holds.
 
 ## Tests (rule 11)
-- ZUT: exception matching into silenced; the base filter on a given added-lines map; ordering; counts; text form.
+- ZUT: exception matching into silenced; the base filter on a given added-lines map, with a git finding at any line
+  and a finding with no line on a file with and without an added line; ordering; counts; text form.
 - ZUT, watch (WO-report-5): a watch rule's finding, silenced finding, not-available, failed, covers-nothing and
   not-applicable outcome each reach no list and no count, text and JSON; an exception of a watch rule still counts in
   force, and past its date in expired.
 - ZUT, the record (WO-report-6): each state with its why; rule-file order with a set-aside rule in its place; a watch
-  rule's findings and silenced count; with a base, only the added-lines findings.
+  rule's findings and silenced count; with a base, only the findings the base filter keeps.
 - ZIT: the base filter on a throwaway repository with one violation committed at base and one added after (and one
-  in a new untracked file).
+  in a new untracked file); a finding with no line on a file added empty, on a new file with lines, and on a file
+  that only lost lines.

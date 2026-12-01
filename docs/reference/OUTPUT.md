@@ -174,7 +174,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 
 | Field | Meaning |
 |---|---|
-| `findings` | The kept findings: covered by no exception and, with `--base`, on a new line |
+| `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | Each finding an exception covered, with that exception |
 | `silenced_by_rule` | The silenced findings counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
 | `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
@@ -379,7 +379,7 @@ Each entry of `rules`:
 | `severity` | `error`, `warning` or `watch`, after the rule file's overrides |
 | `state` | `ran` (its engine ran, with findings or none), `not_available`, `failed`, `not_applicable` or `covers_nothing` |
 | `why` | Why, for `not_available` and `not_applicable` as the report gives it, and for `covers_nothing` as the engine gave it; `null` for `ran` and `failed` |
-| `findings` | The rule's kept findings, in the report's order, each `{ "path", "line", "what" }`: the path relative to the rule file's folder, the line (`null` when the engine gives none) and the engine's message. With `--base`, only the findings in added lines |
+| `findings` | The rule's kept findings, in the report's order, each `{ "path", "line", "what" }`: the path relative to the rule file's folder, the line (`null` when the engine gives none) and the engine's message. With `--base`, only the findings new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | How many of the rule's findings an exception covered |
 
 A `watch` rule's findings, and what its engine came to, are in this file and nowhere else (see
@@ -492,11 +492,17 @@ For exit 5 the output meant is the `stderr of <rule> (<engine>):` lines of the t
 
 ## New findings only: `--base`
 
-With `--base <rev>`, a finding is kept only when its line was added since that commit:
+With `--base <rev>`, a finding is kept only when it is new since that commit. A finding with a line is new when
+that line was added since the commit:
 
 - a line that differs between the commit and your working tree, committed or not;
-- any line of an untracked file that git does not ignore;
+- any line of an untracked file that git does not ignore, or of a file added since the commit;
 - any line of a file under an untracked nested repository.
+
+A finding with no line, such as cargo-audit's on `Cargo.lock`, is new when its file has at least one added line, is
+untracked, or was added since the commit (an empty or binary one included). A file that only lost lines brings
+none. A finding of a rule with `engine = "git"` is kept whatever its line, or with none, because its check judged
+the change itself.
 
 A finding on an older line is dropped before exceptions are applied, so it is neither kept nor silenced nor
 counted. A `--base` that names no commit is exit 2, never an empty result.
@@ -507,8 +513,8 @@ not applicable (counted on the counts line in text, listed in `not_applicable` i
 
 Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which counts the lines a change adds,
 and an ast-grep rule in count mode, which reports the files a change adds lines to
-([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). Their findings are on added lines, so the
-filter above keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
+([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). The git rule's findings are kept whatever
+their line, as above; the ast-grep rule's findings are on added lines, so the filter keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
 `only_with_base = true` and no `--base` it is not applicable, as above.
 
 ## Errors that stop a run, as JSON
