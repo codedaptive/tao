@@ -89,6 +89,29 @@ fn outcomes(findings: Vec<Finding>) -> Vec<(String, RuleOutcome)> {
 }
 
 #[test]
+fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
+    let (repo, base) = repo("no_line_staged_added", "a.rs");
+    write(&repo.dir, "empty.rs", b"");
+    write(&repo.dir, "new.rs", b"one\ntwo\n");
+    git(&repo.dir, &["add", "empty.rs", "new.rs"]);
+    write(&repo.dir, "a.rs", b"");
+
+    let report = build_report_with_no_files(
+        &rule_file(&repo.dir, vec![]),
+        outcomes(vec![
+            finding("test-rule", "empty.rs", None),
+            finding("test-rule", "new.rs", None),
+            finding("test-rule", "a.rs", None),
+        ]),
+        Some((&repo.dir, &base)),
+        Vec::new(),
+    )
+    .unwrap();
+    let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
+    assert_eq!(locations, vec![("empty.rs", None), ("new.rs", None)]);
+}
+
+#[test]
 fn new_lines_untracked_files_and_nested_repositories_are_kept() {
     let (repo, base) = repo("new_lines_untracked_nested", "a.rs");
     write(&repo.dir, "a.rs", b"base\nadded\n");
