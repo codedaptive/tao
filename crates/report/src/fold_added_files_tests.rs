@@ -16,7 +16,6 @@ fn map(entries: &[(&str, Vec<Range<u32>>)]) -> BTreeMap<PathBuf, Vec<Range<u32>>
 
 #[test]
 fn added_files_are_folded_in_whole_unless_already_keyed() {
-    let renamed = ChangeKind::Renamed { from: "old.rs".to_string() };
     let rows: Vec<(&str, Vec<ChangedPath>, BTreeMap<PathBuf, Vec<Range<u32>>>)> = vec![
         (
             "an added path missing from the map is inserted whole",
@@ -30,7 +29,11 @@ fn added_files_are_folded_in_whole_unless_already_keyed() {
         ),
         (
             "changed, deleted and renamed paths insert nothing",
-            vec![change("b.rs", ChangeKind::Changed), change("c.rs", ChangeKind::Deleted), change("d.rs", renamed)],
+            vec![
+                change("b.rs", ChangeKind::Changed),
+                change("c.rs", ChangeKind::Deleted),
+                change("d.rs", ChangeKind::Renamed { from: "old.rs".to_string() }),
+            ],
             map(&[("a.rs", vec![2..3])]),
         ),
         ("no changes change nothing", Vec::new(), map(&[("a.rs", vec![2..3])])),
