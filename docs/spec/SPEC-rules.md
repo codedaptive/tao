@@ -113,7 +113,8 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   `clang-tidy`, ShellCheck `shellcheck`; and Git `git` and the later waves' Vulture, Periphery, Gitleaks, CargoAudit
   `cargo-audit`, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint, Actionlint, Hadolint,
   Vale, Stylelint, Sqlfluff (each named in lower case) (rules-engine-variants; each not available until its adapter
-  lands, SPEC-engines-common);
+  lands, SPEC-engines-common); CargoMetadata `cargo-metadata` and SwiftPackage `swift-package`, the layer direction
+  (SPEC-scripted-checks, WO-engines-layers);
   later waves add theirs the same way; `needs_graph()` true for Tessera only;
   `name(self) -> &'static str`, the engine's name as the rule file writes it.
 - `Severity`: Error, Warning, Watch (WO-rules-9).

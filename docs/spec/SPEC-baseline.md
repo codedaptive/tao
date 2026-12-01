@@ -284,6 +284,8 @@ SPEC-engines-common.md.
   without a base, the why being the only_with_base one. cli hands engines the base commit (today only report sees
   it). The counts come from the change engines reads through ccvcslib (`change_of`); the params are `max_ratio` (a number from
   0.1 to 100), `floor` (a whole number from 0 to 100000) and `test_paths` (globs); anything else fails the rule.
+  The git entry's second check, `co_change` (a change that touches `changed` must touch `with` too), is
+  SPEC-scripted-checks, WO-engines-co-change.
 - **WO-engines-ast-grep-count** (for `tm-house-test-setup-heavier`): the ast-grep entry gains a count mode,
   set by the rule's params (`count = "setup-vs-tests"`, `shared_setup` globs), that reads match ranges from
   ast-grep's JSON as described above. It is the adapter's only arithmetic on engine output, and it parses no source.

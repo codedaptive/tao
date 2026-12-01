@@ -10,7 +10,10 @@ procio do not change.
 - **Tokens** = characters / 4, **rounded half up**, as graft does (2,161,007 chars is 540,252 tok, not 540,251).
 - **K** = the engine check runs `cctao check` made: one per rule whose engine ran (findings, clean or Failed after it
   ran). A NotAvailable rule ran nothing. A watch rule's run is not counted (Tao step 4.2, SPEC-rules WO-rules-9):
-  its output reaches no one, so reading it raw was never the cost cctao saves.
+  its output reaches no one, so reading it raw was never the cost cctao saves. Nor is a run whose output no agent
+  would read in cctao's place, for the same reason: counting it would inflate the savings. These are the git
+  entry's checks, whose counts come from git's own listings rather than from a diff anyone would read, and the
+  layer engines `cargo-metadata` and `swift-package`, whose JSON answers no agent reads (SPEC-scripted-checks).
 - **Baseline B** = the tokens of the stdout plus stderr of those K runs. Clippy's set-up helpers (lint list,
   locate-workspace) and any version or availability probe are not counted.
 - **Output X** = the tokens of cctao's own answer: in text, everything on stdout after the line; in JSON, the object as
