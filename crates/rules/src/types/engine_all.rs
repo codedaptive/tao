@@ -5,7 +5,7 @@ use super::Engine;
 impl Engine {
     /// Every variant of `Engine`, in declaration order. The rule-file reader builds its "Use one of" hint for an
     /// unknown engine from it, so the hint lists each engine a rule file may name.
-    pub const ALL: [Engine; 28] = [
+    pub const ALL: [Engine; 30] = [
         Engine::Clippy,
         Engine::SwiftLint,
         Engine::Ruff,
@@ -34,5 +34,7 @@ impl Engine {
         Engine::Vale,
         Engine::Stylelint,
         Engine::Sqlfluff,
+        Engine::CargoMetadata,
+        Engine::SwiftPackage,
     ];
 }

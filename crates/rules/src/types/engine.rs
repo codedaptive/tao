@@ -62,4 +62,8 @@ pub enum Engine {
     Stylelint,
     #[serde(rename = "sqlfluff")]
     Sqlfluff,
+    #[serde(rename = "cargo-metadata")]
+    CargoMetadata,
+    #[serde(rename = "swift-package")]
+    SwiftPackage,
 }

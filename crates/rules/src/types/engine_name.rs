@@ -34,6 +34,8 @@ impl Engine {
             Engine::Vale => "vale",
             Engine::Stylelint => "stylelint",
             Engine::Sqlfluff => "sqlfluff",
+            Engine::CargoMetadata => "cargo-metadata",
+            Engine::SwiftPackage => "swift-package",
         }
     }
 }
