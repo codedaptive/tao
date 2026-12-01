@@ -111,7 +111,6 @@ mod utc_date_tests;
 mod utc_day_tests;
 
 use assemble_report::assemble_report;
-use fold_added_files::fold_added_files;
 use fold_untracked::fold_untracked;
 use folder_from_top::folder_from_top;
 use rules_record::rules_record;
@@ -125,6 +124,7 @@ pub use covers_nothing::CoversNothing;
 pub use engine_version::EngineVersion;
 pub use expired::Expired;
 pub use failed::Failed;
+pub use fold_added_files::fold_added_files;
 pub use keep_added::keep_added;
 pub use not_applicable::NotApplicable;
 pub use not_available::NotAvailable;
