@@ -32,6 +32,8 @@ fn a_known_engine_is_read() {
         ("ast-grep", Engine::AstGrep),
         ("shellcheck", Engine::ShellCheck),
         ("sqlfluff", Engine::Sqlfluff),
+        ("cargo-metadata", Engine::CargoMetadata),
+        ("swift-package", Engine::SwiftPackage),
     ] {
         let (engine, out) = read(&format!("engine = \"{name}\"\n"), 0);
         assert_eq!(engine, Some(expected), "{name:?}, {expected:?}");
@@ -54,5 +56,5 @@ fn an_unknown_engine_is_none_with_a_problem_at_the_value() {
         }]
     );
     assert!(out[0].fix.starts_with("Use one of: clippy, swiftlint, "), "{:?}", out[0].fix);
-    assert!(out[0].fix.ends_with(", stylelint, sqlfluff."), "{:?}", out[0].fix);
+    assert!(out[0].fix.ends_with(", sqlfluff, cargo-metadata, swift-package."), "{:?}", out[0].fix);
 }
