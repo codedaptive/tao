@@ -31,6 +31,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   still covers the whole working copy. A finding is kept when its path (re-rooted to the repository top) is in
   that map and its line lies in an added range. A finding under an untracked `dir/` entry (a nested repository) counts as
   wholly added. A finding in an untouched line is dropped, not counted.
+- A finding whose engine is `git` is kept whatever its line: its check judged the change itself
+  (SPEC-scripted-checks, WO-report-git-findings).
 - A base that does not resolve (`rev_parse` None) is an error for cli to report, never an empty report.
 
 ## WO-report-4: text form
