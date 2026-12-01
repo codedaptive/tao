@@ -1,7 +1,7 @@
 //! `build_report_with_no_files`: the report of a check whose engines flagged rules that had no file to check.
 
-use crate::{assemble_report, fold_untracked, folder_from_top, keep_added, utc_date, Report, ReportError};
-use ccvcslib::{AddedLines, GitVcs, Revision, Vcs};
+use crate::{assemble_report, fold_added_files, fold_untracked, folder_from_top, keep_added, utc_date, Report, ReportError};
+use ccvcslib::{AddedLines, ChangesSince, GitVcs, Revision, Vcs};
 use crate::Oid;
 use rules::{Date, RuleFile, RuleOutcome};
 use std::collections::BTreeMap;
@@ -15,13 +15,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// `exceptions_in_force` counts the others. With no base every finding is new, except that an `only_with_base` rule's
 /// outcomes are dropped (see `out_of_play`), and nothing else is run or read. With a base,
 /// `(repository, resolved base id)`, only findings on lines added since the base are new: lines git adds against it in
-/// the work tree, untracked files whole, and every path under an untracked nested repository. The added lines and the
-/// untracked entries are asked of ccvcslib at the repository top as git gave it, so a subfolder `repository` still
-/// covers the whole working copy. Finding paths are relative to the rule file's folder, so the folder (a relative one
-/// against the current directory) and the repository top are both canonicalized, giving one path form to compare
-/// (git prints `C:/...` on Windows where canonicalize gives `\\?\C:\...`), and the folder is taken relative to the
-/// top. A failed ccvcslib question is `ReportError::Vcs`; a folder or top that cannot be canonicalized, or a folder
-/// outside the repository, is `ReportError::Folder`.
+/// the work tree, untracked files whole, files added since the base whole (git gives an empty or binary one no added
+/// lines), and every path under an untracked nested repository. A finding with no line is new when its file gained a
+/// line, so a file that only lost lines brings none; every finding of a git rule is new whatever its line (see
+/// `keep_added`). The added lines, the untracked entries and the changed paths are asked of ccvcslib at the
+/// repository top as git gave it, so a subfolder `repository` still covers the whole working copy. Finding paths are
+/// relative to the rule file's folder, so the folder (a relative one against the current directory) and the repository
+/// top are both canonicalized, giving one path form to compare (git prints `C:/...` on Windows where canonicalize gives
+/// `\\?\C:\...`), and the folder is taken relative to the top. A failed ccvcslib question is `ReportError::Vcs`; a
+/// folder or top that cannot be canonicalized, or a folder outside the repository, is `ReportError::Folder`.
 ///
 /// `no_files` holds the rules the engines found no file for, each as (rule id, the engines' why). A flagged rule of
 /// the repository's own is listed under `covers_nothing`; a flagged baseline rule (its id starts "tm-") is listed under
@@ -59,6 +61,11 @@ pub fn build_report_with_no_files(
     let revision = Revision(oid.as_str().to_string());
     let mut lines = by_path(vcs.added_lines(&top, &revision, &[]).map_err(ReportError::Vcs)?);
     let under = fold_untracked(&mut lines, vcs.untracked_entries(&top).map_err(ReportError::Vcs)?);
+    let since = ChangesSince::Revision(revision);
+    fold_added_files(
+        &mut lines,
+        vcs.changes(&top, &since).map_err(ReportError::Vcs)?.map_or_else(Vec::new, |changes| changes.paths),
+    );
     Ok(assemble_report(rules, outcomes, Some(oid.clone()), day, date, &no_files, |findings| {
         keep_added(findings, &lines, &under, &folder)
     }))

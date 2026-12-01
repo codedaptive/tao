@@ -8,6 +8,7 @@ mod covers_nothing;
 mod engine_version;
 mod expired;
 mod failed;
+mod fold_added_files;
 mod fold_untracked;
 mod folder_from_top;
 mod keep_added;
@@ -50,6 +51,8 @@ mod engine_version_tests;
 mod expired_tests;
 #[cfg(test)]
 mod failed_tests;
+#[cfg(test)]
+mod fold_added_files_tests;
 #[cfg(test)]
 mod fold_untracked_tests;
 #[cfg(test)]
@@ -108,6 +111,7 @@ mod utc_date_tests;
 mod utc_day_tests;
 
 use assemble_report::assemble_report;
+use fold_added_files::fold_added_files;
 use fold_untracked::fold_untracked;
 use folder_from_top::folder_from_top;
 use rules_record::rules_record;

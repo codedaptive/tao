@@ -7,9 +7,13 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 fn finding(path: &str, line: impl Into<Option<u32>>) -> Finding {
+    finding_of(Engine::Clippy, path, line)
+}
+
+fn finding_of(engine: Engine, path: &str, line: impl Into<Option<u32>>) -> Finding {
     Finding::new(
         "no-unwrap",
-        (Engine::Clippy, Kind::Quality, Severity::Error),
+        (engine, Kind::Quality, Severity::Error),
         RelPath::new(path),
         line,
         None,
@@ -155,9 +159,25 @@ fn prefix_and_range_matches_keep_input_order() {
 }
 
 #[test]
-fn a_finding_with_no_line_is_on_no_added_line() {
-    let map = added(&[("src/a.rs", vec![1..u32::MAX])]);
-    assert!(kept(vec![finding("src/a.rs", None)], &map, "").is_empty());
+fn a_finding_with_no_line_is_kept_when_its_file_gained_lines() {
+    let map = added(&[
+        ("src/a.rs", vec![3..5]),
+        ("src/new.rs", vec![1..u32::MAX]),
+        ("src/b.rs", vec![]),
+        ("sub/a.rs", vec![2..3]),
+    ]);
+    let rows: [(&str, &str, &str, bool); 5] = [
+        ("file with an added line", "", "src/a.rs", true),
+        ("new file", "", "src/new.rs", true),
+        ("untouched file", "", "src/c.rs", false),
+        ("file with only removed lines", "", "src/b.rs", false),
+        ("re-rooted through a folder", "sub", "a.rs", true),
+    ];
+    for (row, folder, path, expected) in rows {
+        let got = kept(vec![finding(path, None)], &map, folder);
+        let want = if expected { vec![at(path, None)] } else { Vec::new() };
+        assert_eq!(got, want, "row: {row}");
+    }
 }
 
 #[test]
@@ -165,4 +185,16 @@ fn a_finding_with_no_line_under_a_prefix_entry_is_kept() {
     let none = added(&[]);
     let kept = kept_under(vec![finding("nested/c.rs", None)], &none, &["nested/"], "");
     assert_eq!(kept, vec![("nested/c.rs".to_string(), None)]);
+}
+
+#[test]
+fn a_git_finding_is_kept_whatever_its_line() {
+    let map = added(&[("src/a.rs", vec![1..10])]);
+    let findings = vec![
+        finding_of(Engine::Git, "src/a.rs", 50),
+        finding_of(Engine::Git, "src/gone.rs", None),
+        finding_of(Engine::Clippy, "src/a.rs", 50),
+        finding_of(Engine::Clippy, "src/gone.rs", None),
+    ];
+    assert_eq!(kept(findings, &map, ""), vec![at("src/a.rs", 50), at("src/gone.rs", None)]);
 }
