@@ -7,11 +7,13 @@
 # cases saw), one section per check, and a last line of totals. Every case that crates/cli/tests/validation/checks.txt
 # lists is in the report, in its order: with its part, or NOT RUN when it wrote none (a filtered run, a test target
 # that did not build, a part that could not be written) or when its part was cut short before a whole Result line.
-# Then it runs the suite on Windows at the commit with windows_run.sh (PLAN-finish-tao step 3: "Windows run green at
-# the commit"), and the head says how that went. The script exits with the test run's exit code when it failed; else 1
-# when the Windows run found failing tests; else 3 when any check is NOT RUN, or when the Windows run was not made (no
-# machine, no push, or a commit that is not a plain HEAD the machine could clone), said on stderr, since a check not
-# run has not passed (S-34); else 0. When the report cannot be written it exits non-zero with the reason on stderr.
+# Then it runs the whole suite (unit, integration and validation) at the commit on Windows with windows_run.sh, then
+# on Linux under WSL with linux_run.sh, one after the other since both use the same machine (SPEC-platforms, "Where
+# each platform is proven"), and the head says how each went. The script exits with the test run's exit code when it
+# failed; else 1 when the Windows run or the Linux run found failing tests, each said on stderr; else 3 when any check
+# is NOT RUN, or when either run was not made (no machine, no push, or a commit that is not a plain HEAD the machine
+# could clone), each said on stderr, since a check not run has not passed (S-34); else 0. When the report cannot be
+# written it exits non-zero with the reason on stderr.
 # The commit is HEAD when the current folder is the top of a git checkout, noted when a file there differs from it,
 # a deleted one included. In a jj folder jj answers, comparing only the files the folder holds, so a file a sparse
 # request folder never held is not a change; elsewhere git diff does. ACCEPT_COMMIT, when set, names it instead.
@@ -47,24 +49,34 @@ if [ -z "$commit" ]; then
     fi
 fi
 
-# The Windows run at the commit (windows_run.sh: exit 0 green, 1 tests fail there, 2 run not made). The machine clones
-# the commit from origin, so a commit with uncommitted changes, or one not known, is not run there.
-case "$commit" in
-    "" | *[!0-9a-f]*)
-        windows_rc=2
-        windows="NOT RUN (not a plain commit the machine can clone: $commit)"
-        ;;
-    *)
-        sh "$here/windows_run.sh" "$commit"
-        windows_rc=$?
-        out="target/windows-run/$(printf '%s' "$commit" | cut -c1-12)/out"
-        case "$windows_rc" in
-            0) windows="green at $commit ($out)" ;;
-            1) windows="FAIL at $commit: tests failed there ($out/cargo-test.txt)" ;;
-            *) windows="NOT RUN (the run could not be made; windows_run.sh said why on the terminal)" ;;
-        esac
-        ;;
-esac
+# Runs the whole suite at the commit with scripts/$1 (exit 0 green, 1 tests fail there, 2 run not made), which brings
+# its output back into target/$2/<the commit's first 12 hex digits>/out. Sets run_rc to its exit code and run_said to
+# the head's words for it. The machine clones the commit from origin, so a commit with uncommitted changes, or one not
+# known, is not run there.
+platform_run() {
+    case "$commit" in
+        "" | *[!0-9a-f]*)
+            run_rc=2
+            run_said="NOT RUN (not a plain commit the machine can clone: $commit)"
+            return
+            ;;
+    esac
+    sh "$here/$1" "$commit"
+    run_rc=$?
+    out="target/$2/$(printf '%s' "$commit" | cut -c1-12)/out"
+    case "$run_rc" in
+        0) run_said="green at $commit ($out)" ;;
+        1) run_said="FAIL at $commit: tests failed there ($out/cargo-test.txt, $out/validation.txt)" ;;
+        *) run_said="NOT RUN (the run could not be made; $1 said why on the terminal)" ;;
+    esac
+}
+
+platform_run windows_run.sh windows-run
+windows_rc=$run_rc
+windows=$run_said
+platform_run linux_run.sh linux-run
+linux_rc=$run_rc
+linux=$run_said
 
 # The sections: every case checks.txt lists (order|case|section), each with its part or a NOT RUN entry.
 no_result="no result was recorded: the case did not run (a filtered run, or a test target that did not build),"
@@ -109,7 +121,8 @@ count() {
     echo "- Commit: $commit"
     echo "- Date: $(date '+%Y-%m-%d %H:%M:%S %z')"
     echo "- Test run: crates/cli/tests/validation (these checks and cli's own tests of the built cctao, S-28), exit $rc"
-    echo "- Windows run (scripts/windows_run.sh, unit and integration groups): $windows"
+    echo "- Windows run (scripts/windows_run.sh, the whole suite): $windows"
+    echo "- Linux run (scripts/linux_run.sh, under WSL, the whole suite): $linux"
     if [ -f "$parts/00-head.md" ]; then
         cat "$parts/00-head.md"
     else
@@ -125,13 +138,15 @@ cp "$parts/report.md" "$report" || not_written "could not copy it there"
 echo "accept: report written to $report"
 not_run=$(count 'NOT RUN')
 [ "$rc" -eq 0 ] || exit "$rc"
-if [ "$windows_rc" -eq 1 ]; then
-    echo "accept: the Windows run failed: $windows" >&2
+if [ "$windows_rc" -eq 1 ] || [ "$linux_rc" -eq 1 ]; then
+    [ "$windows_rc" -ne 1 ] || echo "accept: the Windows run failed: $windows" >&2
+    [ "$linux_rc" -ne 1 ] || echo "accept: the Linux run failed: $linux" >&2
     exit 1
 fi
-if [ "$not_run" -ne 0 ] || [ "$windows_rc" -ne 0 ]; then
+if [ "$not_run" -ne 0 ] || [ "$windows_rc" -ne 0 ] || [ "$linux_rc" -ne 0 ]; then
     [ "$not_run" -eq 0 ] || echo "accept: $not_run checks did not run (the report says why)" >&2
     [ "$windows_rc" -eq 0 ] || echo "accept: the Windows run was $windows" >&2
+    [ "$linux_rc" -eq 0 ] || echo "accept: the Linux run was $linux" >&2
     echo "accept: make accept passes only when all ran (S-34)" >&2
     exit 3
 fi
