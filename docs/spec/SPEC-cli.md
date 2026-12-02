@@ -136,6 +136,16 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   `write_all` then sends the rest as another write, and another run's line can land between the two. A write that
   fails partway can leave a partial line. No HOME, no commit yet (an unborn HEAD), a root git cannot give, or any write failure: no line, nothing
   said, and the output and the exit code are unchanged.
+- **A link on Windows is any reparse point** (milestone tao 10, ADR 0018). Wherever cctao refuses a symbolic link
+  under the home folder (at a file or a folder on the way to it, for the savings log, the telemetry files, the
+  session keys, the install record and the state folder's folders), on Windows it refuses a reparse point of any tag:
+  a symbolic link, a junction, a cloud-file placeholder or any other. std cannot tell which tags redirect, so cctao
+  trusts none. The check is made at the look, on the metadata's attributes, and again on the opened handle.
+  - A refused file or folder is handled as any refused path: the savings log, the telemetry files and the session
+    keys are not written, and nothing is said. Install and uninstall fail on a refused install record with its why:
+    `<record> is a reparse point, not the install record cctao install writes`.
+  - So in a home folder synced by OneDrive, where files and folders can carry the attribute, cctao records nothing.
+    `.local` and `.config` under the profile are outside the folders OneDrive moves by default.
 - **Never read while working.** `cctao check` never reads the file, and no check output names it (charter: "No agent
   reads it while working"). Only `cctao state`, which a person runs to see what cctao keeps (WO-cli-state), names it
   and counts its lines and bytes. `cctao uninstall` leaves the files, as it leaves the savings log.

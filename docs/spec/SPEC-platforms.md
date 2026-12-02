@@ -95,6 +95,9 @@ Each is decided in the spec of the part that changes and listed here.
    `~` from USERPROFILE, not HOME. So on Windows sqlfluff gets `USERPROFILE` set to the same folder as well, and still
    reads no config from the user's own home folder.
 3. **The home folder**, above.
+4. **A link under the home folder** (SPEC-cli WO-cli-5, "A link on Windows is any reparse point"; ADR 0018): where
+   cctao refuses a symbolic link at a file or folder under the home folder, on Windows it refuses a reparse point of
+   any tag, cloud-file placeholders included.
 
 ## Release
 - v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit and each
