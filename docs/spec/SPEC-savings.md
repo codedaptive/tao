@@ -66,7 +66,8 @@ USERPROFILE on Windows.
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
   `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<CODETEAM_SESSION>"}`. No `CODETEAM_SESSION`, or an empty one: no log line (K is 0 then, below). The deck totals only lines with a non-empty session (tao 8; SPEC-deck-savings at zone/orc 7db5e761).
   One write per line on a file opened for append. A write failure is silent and changes nothing; a symlink at the
-  log's path is never written through: no write, silent (cli-savings-log-link). No HOME: no log.
+  log's path is never written through: no write, silent (cli-savings-log-link). On Windows any reparse point counts
+  as a symlink (SPEC-cli WO-cli-5, "A link on Windows is any reparse point"). No HOME: no log.
   `cctao uninstall` leaves it. The checks live in cli's `home_files/append_under_home`, shared with the telemetry file
   (SPEC-cli WO-cli-5); the error a refused path gives, never shown, reads `<path> is not where cctao
   writes under HOME`. With `state = false` no line is written, and the session keys below are neither read nor
@@ -114,7 +115,8 @@ USERPROFILE on Windows.
   counts nothing, above). A store that cannot be read counts every run as new. A store
   that can be read but not written still holds keys that were really counted, so a run whose key it holds counts 0;
   a new run's key that cannot be written is dropped, so that run counts again next time. Both are silent, as the log
-  is, and cctao never probes whether the store can be written. A symlink at its path is never written through.
+  is, and cctao never probes whether the store can be written. A symlink at its path is never written through; on Windows
+  any reparse point counts as one.
 - **A shared run** is keyed once, on the rule that carries it (the one it counts on, above): that rule's id and
   engine, with the union of the files of every rule sharing the run, which engines puts on the carrier's
   `RuleRun.files`. **A listed file cli cannot read** counts the run as new and writes no key for it. Both err toward
