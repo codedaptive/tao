@@ -2,7 +2,7 @@
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "vulture"`, `check = "V103"`
 //! (unused function); dead.py defines a function nothing calls on line 1, used.py calls its own. cctao runs with PATH
-//! the folder that gives it vulture (`cctao_path_folder`) then /usr/bin:/bin, so it gets vulture and git and little
+//! the folder that gives it vulture (`cctao_path_for`) then the system folders, so it gets vulture and git and little
 //! else. Only when vulture is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case
 //! NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
@@ -13,7 +13,9 @@ use crate::check::Check;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
-use crate::cctao_path_folder::cctao_path_folder;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
+use crate::cctao_path_for::cctao_path_for;
 
 const FIX: &str = "Remove the function or call it.";
 
@@ -31,9 +33,6 @@ fix = "Remove the function or call it."
 const DEAD: &str = "def dead():\n    pass\n";
 const USED: &str = "def used():\n    pass\n\n\nused()\n";
 
-// git is in /usr/bin; vulture is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
-
 /// A repository holding the rule file, dead.py and used.py, committed.
 fn python_repo() -> Repo {
     let repo = Repo::new();
@@ -49,12 +48,11 @@ fn a_vulture_finding_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_vulture_finding_is_reported_with_its_rule_place_fix_and_version",
         "rule py-dead-function (vulture, V103); dead.py line 1 defines a function nothing calls, used.py calls its \
-         own; PATH is vulture's folder then /usr/bin:/bin",
+         own; PATH is vulture's folder then the system folders (`cctao_path_for`)",
     );
     let repo = python_repo();
     let args = ["check", "--json"];
-    let path = cctao_path_folder("vulture")
-        .map_or(PATH_WITHOUT_ENGINES.to_string(), |dir| format!("{dir}:{PATH_WITHOUT_ENGINES}"));
+    let path = cctao_path_for(&["vulture"]);
     let a = cctao_with_path(&repo, &args, Some(&path));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["vulture"], "py-dead-function") {
@@ -77,12 +75,13 @@ fn a_vulture_finding_is_reported_with_its_rule_place_fix_and_version() {
 fn vulture_off_path_is_not_available() {
     let mut check = Check::new(
         "vulture_off_path_is_not_available",
-        "rule py-dead-function (vulture, V103) over the same files; cctao runs with PATH /usr/bin:/bin, which holds no \
-         vulture",
+        "rule py-dead-function (vulture, V103) over the same files; cctao runs with PATH a folder holding git alone \
+         (`engine_free_path`), which holds no vulture",
     );
     let repo = python_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

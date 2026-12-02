@@ -4,8 +4,8 @@
 //! `savings_real_engine`, `done_10_shared_run` and those cases run the real ruff; `check_text_na_count_real_engines`
 //! runs the real ruff and ast-grep.
 //! `house_2_old_citation_not_reported` and the `house_2_*_test_string_citation_reported` cases run the real ast-grep.
-//! `baseline_test_real_ruff` runs `run_baseline_test` with a const test set in a child of this test binary, with HOME
-//! a folder the test made.
+//! `baseline_test_real_ruff` runs `run_baseline_test` with a const test set in a child of this test binary, with the
+//! home folder's variable (HOME; USERPROFILE on Windows) a folder the test made.
 //!
 //! Acceptance: the mission's Done list (MISSION-temperare-2026-11-16, Done 1-8, SPEC-engines-common's Done 9 for
 //! golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks, cargo-audit, eslint, mypy, PMD, detekt, RuboCop,
@@ -16,9 +16,10 @@
 //! Validation, not a unit or integration test: a run of the shipped binary, written by the cli lane to the
 //! orchestrator's measures (rule 11).
 //! `make accept` runs it.
-//! Done 6's case (done_6_alone.rs) gives cctao only PATH and HOME; CODETEAM_SESSION reaches cctao only in the cases
-//! that count savings and in cli_check.rs's runs given a HOME, and no other codeteam variable does. Each case passes
-//! only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own).
+//! Done 6's case (done_6_alone.rs) gives cctao only PATH and the home folder's variable; CODETEAM_SESSION reaches
+//! cctao only in the cases that count savings and in cli_check.rs's runs given a home folder, and no other codeteam
+//! variable does. Each case
+//! passes only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own).
 //!
 //! The report (SPEC-accept): each acceptance case records what it set up and saw in a `Check`, which writes the
 //! case's part when ACCEPT_PARTS names a folder; `scripts/accept.sh` sets it and assembles the parts into the report,
@@ -49,7 +50,9 @@ mod check_not_run;
 mod check_saw_cctao;
 mod citation_rules;
 mod clean_cmd;
+mod engine_free_path;
 mod env;
+mod home_var;
 mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;
@@ -97,9 +100,7 @@ mod done_9_git_co_change;
 mod done_10_shared_run;
 mod done_10_baseline_test;
 
-// The install on the built binary, into a throwaway HOME.
-// Unix only: it checks the installed binary's file mode.
-#[cfg(unix)]
+// The install on the built binary, into a throwaway home folder.
 mod install_temp_home;
 
 // A clippy check line with allowed lints, on the built cctao.

@@ -1,4 +1,4 @@
-//! Integration test for savings_line_on, on a HOME folder the test made: config reads, defaults, diagnostics and
+//! Integration test for savings_line_on, on a home folder the test made: config reads, defaults, diagnostics and
 //! unchanged files.
 
 use crate::home_files::savings_line_on;

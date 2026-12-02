@@ -5,9 +5,9 @@
 //! `with = ["docs/INTERFACE.md"]`. Each case makes its own repository: the base commit holds the rule file,
 //! src/lib.rs (two lines) and docs/INTERFACE.md; the next commit appends a third line to src/lib.rs, and in the clean
 //! case edits docs/INTERFACE.md too. The finding sits on src/lib.rs at its first added line, 3. Every case runs
-//! `cctao check` with PATH the folder that gives it git (`cctao_path_for`) then /usr/bin:/bin, so cctao runs the first
-//! git on the PATH `probed_version` uses. Only when git is not on the PATH `cctao` gets (`on_cctao_path`, which runs
-//! nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
+//! `cctao check` with PATH the folder that gives it git (`cctao_path_for`) then the system folders, so cctao runs the
+//! first git on the PATH `probed_version` uses. Only when git is not on the PATH `cctao` gets (`on_cctao_path`, which
+//! runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
 
 use serde_json::json;
 
@@ -54,7 +54,8 @@ fn a_co_change_without_its_pair_is_reported_with_its_rule_place_fix_and_version(
     let mut check = Check::new(
         "a_co_change_without_its_pair_is_reported_with_its_rule_place_fix_and_version",
         "rule interface-doc (git, co_change, changed [src/lib.rs], with [docs/INTERFACE.md]); the change past the base \
-         adds line 3 to src/lib.rs only; `--base <base>`; PATH is git's folder then /usr/bin:/bin",
+         adds line 3 to src/lib.rs only; `--base <base>`; PATH is git's folder then the system folders \
+         (`cctao_path_for`)",
     );
     let (repo, base) = change_repo(false);
     let args = ["check", "--base", base.as_str(), "--json"];
@@ -86,7 +87,7 @@ fn a_co_change_with_its_pair_is_clean() {
     let mut check = Check::new(
         "a_co_change_with_its_pair_is_clean",
         "rule interface-doc (git, co_change) as above; the change past the base edits src/lib.rs and \
-         docs/INTERFACE.md; `--base <base>`; PATH is git's folder then /usr/bin:/bin",
+         docs/INTERFACE.md; `--base <base>`; PATH is git's folder then the system folders (`cctao_path_for`)",
     );
     let (repo, base) = change_repo(true);
     let args = ["check", "--base", base.as_str(), "--json"];
@@ -102,7 +103,7 @@ fn co_change_without_base_is_not_available() {
     let mut check = Check::new(
         "co_change_without_base_is_not_available",
         "rule interface-doc (git, co_change) as above; the change edits src/lib.rs only; no `--base`; PATH is git's \
-         folder then /usr/bin:/bin",
+         folder then the system folders (`cctao_path_for`)",
     );
     let (repo, _) = change_repo(false);
     let args = ["check", "--json"];

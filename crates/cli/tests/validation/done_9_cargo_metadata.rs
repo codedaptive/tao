@@ -5,10 +5,11 @@
 //! repository is a virtual workspace whose members are libs/low and apps/high; low depends on high by path, so the
 //! lower layer depends on the higher one: one finding on libs/low/Cargo.toml, with no line (the tool's answer gives
 //! none, and `--json` writes it as null). Path dependencies only, since engines runs `cargo metadata --offline`. The
-//! reported case runs `cctao check` with PATH the folder that gives it cargo (`cctao_path_for`) then /usr/bin:/bin,
-//! so cctao runs the cargo `probed_version` reads. The off-PATH case gives PATH /usr/bin:/bin, which holds git but no
-//! cargo, so cctao still finds the rule file through git. Only when cargo is not on the PATH `cctao` gets
-//! (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
+//! reported case runs `cctao check` with PATH the folder that gives it cargo (`cctao_path_for`) then the system
+//! folders, so cctao runs the cargo `probed_version` reads. The off-PATH case gives the engine-free PATH
+//! (`engine_free_path`), which holds git but no cargo, so cctao still finds the rule file through git. Only when cargo
+//! is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s
+//! reason, never PASS.
 
 use serde_json::{json, Value};
 
@@ -19,6 +20,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "layers-rust";
 const FIX: &str = "Depend only on packages in your own layer or below.";
@@ -58,7 +61,7 @@ fn a_cargo_metadata_layer_breach_is_reported_with_its_rule_place_fix_and_version
     let mut check = Check::new(
         "a_cargo_metadata_layer_breach_is_reported_with_its_rule_place_fix_and_version",
         "rule layers-rust (cargo-metadata, layers, layers [libs, apps]); a virtual workspace whose libs/low depends by \
-         path on apps/high; PATH is cargo's folder then /usr/bin:/bin",
+         path on apps/high; PATH is cargo's folder then the system folders (`cctao_path_for`)",
     );
     let repo = layers_repo();
     let args = ["check", "--json"];
@@ -85,12 +88,13 @@ fn a_cargo_metadata_layer_breach_is_reported_with_its_rule_place_fix_and_version
 fn cargo_metadata_off_path_is_not_available() {
     let mut check = Check::new(
         "cargo_metadata_off_path_is_not_available",
-        "rule layers-rust (cargo-metadata, layers) over the same workspace; cctao runs with PATH /usr/bin:/bin, which \
-         holds git but no cargo",
+        "rule layers-rust (cargo-metadata, layers) over the same workspace; cctao runs with PATH a folder holding git \
+         alone (`engine_free_path`), which holds no cargo",
     );
     let repo = layers_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

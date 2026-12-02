@@ -1,4 +1,5 @@
-//! ZUT for choose_targets.rs: --target, -y, the picker and the no-terminal case, with their notes.
+//! ZUT for choose_targets.rs: --target, -y, the picker and the no-terminal case, with their notes. The notes name the
+//! home folder's variable: HOME, and USERPROFILE on Windows (SPEC-platforms, The home folder).
 
 use super::choose_targets;
 use crate::{Harness, InstallArgs};
@@ -24,7 +25,12 @@ fn an_undetected_target_is_noted_by_name_and_not_wired() {
     let args = InstallArgs { targets: Some(vec![Harness::Codex, Harness::Claude]), ..Default::default() };
     let (chosen, notes) = choose_targets(&args, &BOTH, false, &mut never);
     assert_eq!(chosen, vec![Harness::Claude]);
-    assert_eq!(notes, vec!["codex not found (no .codex folder in HOME); not wired".to_string()]);
+    let want = if cfg!(windows) {
+        "codex not found (no .codex folder in USERPROFILE); not wired"
+    } else {
+        "codex not found (no .codex folder in HOME); not wired"
+    };
+    assert_eq!(notes, vec![want.to_string()]);
 }
 
 #[test]
@@ -62,5 +68,10 @@ fn no_terminal_and_no_yes_wires_nothing_and_says_how() {
 fn nothing_detected_names_the_folders_looked_for_and_asks_no_one() {
     let (chosen, notes) = choose_targets(&InstallArgs::default(), &[], true, &mut never);
     assert!(chosen.is_empty());
-    assert_eq!(notes, vec!["no harness found (looked for .claude, .codex, .cursor in HOME); no skill wired"]);
+    let want = if cfg!(windows) {
+        "no harness found (looked for .claude, .codex, .cursor in USERPROFILE); no skill wired"
+    } else {
+        "no harness found (looked for .claude, .codex, .cursor in HOME); no skill wired"
+    };
+    assert_eq!(notes, vec![want]);
 }

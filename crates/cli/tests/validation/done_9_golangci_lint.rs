@@ -13,6 +13,8 @@ use crate::check::Check;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::{cctao, cctao_with_path};
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const FIX: &str = "Compare two different values; `x == x` is always true.";
 
@@ -31,10 +33,6 @@ const GO_MOD: &str = "module example.com/accept\n\ngo 1.22\n";
 // Line 5 compares x with itself (staticcheck SA4000, identical expressions); no imports, so nothing is fetched.
 const SAME: &str = "package accept\n\n// Same compares x with itself.\nfunc Same(x int) bool {\n\treturn x == x\n}\n";
 const CLEAN: &str = "package accept\n\n// Add returns the sum of a and b.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n";
-
-// git is in /usr/bin; neither golangci-lint nor go is in either folder (both are installed elsewhere, such as
-// /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
 
 /// A repository holding the rule file and the Go module, committed.
 fn module_repo() -> Repo {
@@ -78,12 +76,13 @@ fn a_golangci_lint_finding_is_reported_with_its_rule_place_fix_and_version() {
 fn golangci_lint_off_path_is_not_available() {
     let mut check = Check::new(
         "golangci_lint_off_path_is_not_available",
-        "rule go-staticcheck (golangci-lint, staticcheck) over the same module; cctao runs with PATH /usr/bin:/bin, \
-         which holds neither golangci-lint nor go",
+        "rule go-staticcheck (golangci-lint, staticcheck) over the same module; cctao runs with PATH a folder holding \
+         git alone (`engine_free_path`), which holds neither golangci-lint nor go",
     );
     let repo = module_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

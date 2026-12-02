@@ -1,4 +1,4 @@
-//! `append_session_keys`: adds the keys of the runs a check counted to its session's store under HOME.
+//! `append_session_keys`: adds the keys of the runs a check counted to its session's store under the home folder.
 //! Tested through app/integration/run_check_home_tests.rs: it writes the disk.
 
 use super::{append_under_home, plain_session_name, SESSIONS_FOLDERS};

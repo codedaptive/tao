@@ -1,5 +1,5 @@
-//! The module that reads or writes cctao's files under HOME: the savings switch and log, each session's store of the
-//! runs it counted, and the telemetry file.
+//! The module that reads or writes cctao's files under the home folder: the savings switch and log, each session's
+//! store of the runs it counted, and the telemetry file.
 
 mod append_savings_log;
 mod append_session_keys;

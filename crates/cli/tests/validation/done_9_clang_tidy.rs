@@ -14,6 +14,8 @@ use crate::check::Check;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::{cctao, cctao_with_path};
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const FIX: &str = "Put the statement inside braces.";
 
@@ -30,10 +32,6 @@ fix = "Put the statement inside braces."
 // Line 1 of A_C has an `if` without braces; B_C braces it.
 const A_C: &str = "int f(int a) { if (a) return 1; return 0; }\n";
 const B_C: &str = "int g(int a) { if (a) { return 1; } return 0; }\n";
-
-// git is in /usr/bin; clang-tidy is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin; Apple's
-// /usr/bin holds clang but not clang-tidy).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
 
 /// A repository holding the rule file, compile_flags.txt, a.c and b.c, committed.
 fn c_repo() -> Repo {
@@ -77,12 +75,13 @@ fn a_clang_tidy_warning_is_reported_with_its_rule_place_fix_and_version() {
 fn clang_tidy_off_path_is_not_available() {
     let mut check = Check::new(
         "clang_tidy_off_path_is_not_available",
-        "rule c-braces (clang-tidy, readability-braces-around-statements) over the same files; cctao runs with PATH \
-         /usr/bin:/bin, which holds no clang-tidy",
+        "rule c-braces (clang-tidy, readability-braces-around-statements) over the same files; cctao runs with PATH a \
+         folder holding git alone (`engine_free_path`), which holds no clang-tidy",
     );
     let repo = c_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

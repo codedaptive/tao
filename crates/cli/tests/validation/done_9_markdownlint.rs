@@ -3,7 +3,7 @@
 //! engine off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "markdownlint"` (the
 //! rule file's name for markdownlint-cli2), `check = "MD013"` (line length, 80 by default; the repository has no
 //! markdownlint config); example.md has a 100-character line 3, clean.md none over 80. cctao runs with PATH the folders
-//! that give it markdownlint-cli2 and node (`cctao_path_for`) then /usr/bin:/bin: markdownlint-cli2 is a
+//! that give it markdownlint-cli2 and node (`cctao_path_for`) then the system folders: markdownlint-cli2 is a
 //! `#!/usr/bin/env node` script, and the entry needs both markdownlint-cli2 and node, so cctao looks for each on that
 //! PATH. Only when markdownlint-cli2 is not on the PATH `cctao` gets (`on_cctao_path`, which
 //! runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the
@@ -18,6 +18,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "md-line-length";
 const FIX: &str = "Wrap the line at 80 characters.";
@@ -33,9 +35,6 @@ fix = "Wrap the line at 80 characters."
 "#;
 
 const CLEAN: &str = "# Clean\n\nA clean line.\n";
-
-// git is in /usr/bin; markdownlint-cli2 is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
 
 /// A heading, a blank line, then line 3: nineteen `word ` and `words`, 100 characters.
 fn example() -> String {
@@ -57,8 +56,8 @@ fn a_markdownlint_violation_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_markdownlint_violation_is_reported_with_its_rule_place_fix_and_version",
         "rule md-line-length (markdownlint, MD013), no markdownlint config; example.md line 3 is 100 characters, \
-         clean.md has no line over 80; PATH is markdownlint-cli2's and node's folders then \
-         /usr/bin:/bin",
+         clean.md has no line over 80; PATH is markdownlint-cli2's and node's folders then the system folders \
+         (`cctao_path_for`)",
     );
     let repo = markdown_repo();
     let args = ["check", "--json"];
@@ -85,12 +84,13 @@ fn a_markdownlint_violation_is_reported_with_its_rule_place_fix_and_version() {
 fn markdownlint_off_path_is_not_available() {
     let mut check = Check::new(
         "markdownlint_off_path_is_not_available",
-        "rule md-line-length (markdownlint, MD013) over the same files; cctao runs with PATH /usr/bin:/bin, which holds \
-         no markdownlint-cli2",
+        "rule md-line-length (markdownlint, MD013) over the same files; cctao runs with PATH a folder holding git \
+         alone (`engine_free_path`), which holds no markdownlint-cli2",
     );
     let repo = markdown_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

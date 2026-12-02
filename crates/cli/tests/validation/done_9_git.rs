@@ -5,12 +5,12 @@
 //! next adds src/lib.rs (10 lines of code) and tests/lib_test.rs (60 lines of test): 60 is past the floor and 6 to 1 is
 //! over 2, so the change gets one finding, at the first added line of the test file with the most added lines, which
 //! has no column. The reported case runs `cctao check --base <base>` with PATH the folder that gives it git
-//! (`cctao_path_for`) then /usr/bin:/bin, so cctao runs the first git on the PATH `probed_version` uses. The off-PATH case
-//! gives PATH an empty folder the test made (/usr/bin holds git) and names the rule file with `--rules`, since without
-//! it cctao finds the rule file through git, a usage error with no git (exit 2). It gives no `--base`, so with git present
-//! the rule would be not available too (ONLY_WITH_BASE_WHY); the case therefore asserts the reason, `git not found on
-//! PATH`, which tells an absent git apart. Only when git is not on the PATH `cctao` gets (`on_cctao_path`, which runs
-//! nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
+//! (`cctao_path_for`) then the system folders, so cctao runs the first git on the PATH `probed_version` uses. The
+//! off-PATH case gives PATH an empty folder the test made, which holds no git, and names the rule file with `--rules`,
+//! since without it cctao finds the rule file through git, a usage error with no git (exit 2). It gives no `--base`, so
+//! with git present the rule would be not available too (ONLY_WITH_BASE_WHY); the case therefore asserts the reason,
+//! `git not found on PATH`, which tells an absent git apart. Only when git is not on the PATH `cctao` gets
+//! (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
 
 use serde_json::json;
 
@@ -63,7 +63,8 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version",
         "rule test-ratio (git, test_ratio, max_ratio 2, floor 50, tests/**); the change past the base adds 10 lines \
-         to src/lib.rs and 60 to tests/lib_test.rs; `--base <base>`; PATH is git's folder then /usr/bin:/bin",
+         to src/lib.rs and 60 to tests/lib_test.rs; `--base <base>`; PATH is git's folder then the system folders \
+         (`cctao_path_for`)",
     );
     let (repo, base) = ratio_repo();
     let args = ["check", "--base", base.as_str(), "--json"];

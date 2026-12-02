@@ -10,16 +10,15 @@ mod record_text;
 mod unfit_for_record;
 mod uninstall_order;
 mod unrecordable_path;
+mod windows_names_folder;
 
 #[cfg(test)]
 mod choose_targets_tests;
-// Unix only: these fixtures are unix absolute paths.
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod parse_record_tests;
 #[cfg(test)]
 mod pick_harnesses_tests;
-// Unix only: these fixtures are unix absolute paths.
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod plan_install_tests;
 #[cfg(test)]
 mod record_text_tests;
@@ -29,6 +28,8 @@ mod unfit_for_record_tests;
 mod uninstall_order_tests;
 #[cfg(test)]
 mod unrecordable_path_tests;
+#[cfg(test)]
+mod windows_names_folder_tests;
 
 pub(crate) use choose_targets::choose_targets;
 pub(crate) use parse_record::parse_record;
@@ -37,3 +38,4 @@ pub(crate) use plan_install::plan_install;
 pub(crate) use record_text::record_text;
 pub(crate) use uninstall_order::uninstall_order;
 pub(crate) use unrecordable_path::unrecordable_path;
+pub(crate) use windows_names_folder::windows_names_folder;

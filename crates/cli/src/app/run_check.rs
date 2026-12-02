@@ -34,11 +34,12 @@ use std::path::Path;
 /// counted once per CODETEAM_SESSION that is a plain file name (`session_counts`): unset, empty or not plain, K is 0,
 /// so there is no tokens-saved line, no switch read and no log line, and `saved` has every chars 0; a run the session
 /// counted before counts 0. The text opens with the tokens-saved line when at least one engine run was counted and the
-/// switch under HOME is on; the JSON object always carries `saved`. When at least one was counted, text or JSON, the
-/// switch is read, so a config it cannot use warns once on `err` (under `--json` its value changes nothing), one line
-/// goes to the savings log under HOME, naming the rule file's folder as an absolute path and the session, and the new
-/// runs' keys go to the session's store under HOME. After printing, with HOME set and a HEAD that names a
-/// commit, one line goes to the telemetry file under HOME, named after HEAD's first-parent root. A rule file that
+/// switch under the home folder is on; the JSON object always carries `saved`. When at least one was counted, text or
+/// JSON, the switch is read, so a config it cannot use warns once on `err` (under `--json` its value changes nothing),
+/// one line goes to the savings log under the home folder, naming the rule file's folder as an absolute path and the
+/// session, and the new runs' keys go to the session's store under the home folder. After printing, with the home
+/// folder set and a HEAD that names a commit, one line goes to the telemetry file under the home folder, named after
+/// HEAD's first-parent root. A rule file that
 /// cannot be found, a path outside its folder, a base that does not resolve or a report that cannot be built is a usage
 /// error on `err` (and, under `--json`, an `{"error", "exit", "next"}` object on `out`); a rule file with problems
 /// lists them on `out`. Both exit 2, with no savings line, no log line, no session keys and no telemetry line. Write

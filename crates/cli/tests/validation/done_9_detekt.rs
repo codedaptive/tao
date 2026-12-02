@@ -1,11 +1,11 @@
 //! Done 9 (detekt) (SPEC-engines-common Done 9): a rule naming the engine reports a known violation, in a file the
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "detekt"`, `check =
-//! "MagicNumber"`; src/Demo.kt multiplies by 3.14159 on line 4, src/Clean.kt holds a named constant. cctao runs with PATH
-//! the folder that gives it detekt (`cctao_path_for`) then /usr/bin:/bin: Homebrew's detekt is a bash script that
-//! finds its Java by an absolute JAVA_HOME, so no Java folder is added. detekt starts a JVM, so nothing here is timed.
-//! Only when detekt is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT
-//! RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
+//! "MagicNumber"`; src/Demo.kt multiplies by 3.14159 on line 4, src/Clean.kt holds a named constant. cctao runs with
+//! PATH the folder that gives it detekt (`cctao_path_for`) then the system folders: Homebrew's detekt is a bash script
+//! that finds its Java by an absolute JAVA_HOME, so no Java folder is added. detekt starts a JVM, so nothing here is
+//! timed. Only when detekt is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case
+//! NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "kt-magic-number";
 const FIX: &str = "Replace the magic number with a named constant.";
@@ -49,7 +51,7 @@ fn a_detekt_finding_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_detekt_finding_is_reported_with_its_rule_place_fix_and_version",
         "rule kt-magic-number (detekt, MagicNumber); src/Demo.kt line 4 multiplies by 3.14159, src/Clean.kt holds a \
-         named constant; PATH is detekt's folder then /usr/bin:/bin",
+         named constant; PATH is detekt's folder then the system folders (`cctao_path_for`)",
     );
     let repo = kotlin_repo();
     let args = ["check", "--json"];
@@ -75,12 +77,13 @@ fn a_detekt_finding_is_reported_with_its_rule_place_fix_and_version() {
 fn detekt_off_path_is_not_available() {
     let mut check = Check::new(
         "detekt_off_path_is_not_available",
-        "rule kt-magic-number (detekt, MagicNumber) over the same files; cctao runs with PATH /usr/bin:/bin, which holds \
-         no detekt",
+        "rule kt-magic-number (detekt, MagicNumber) over the same files; cctao runs with PATH a folder holding git \
+         alone (`engine_free_path`), which holds no detekt",
     );
     let repo = kotlin_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

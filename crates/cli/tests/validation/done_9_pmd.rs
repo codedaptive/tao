@@ -3,8 +3,8 @@
 //! PATH, the same rule reports "not available" (exit 3). One rule, `engine = "pmd"`,
 //! `check = "category/java/bestpractices.xml/UnusedPrivateField"`; Foo.java declares a private field it never reads
 //! on line 2, Bar.java a package-private one. cctao runs with PATH the folder that gives it pmd (`cctao_path_for`) then
-//! /usr/bin:/bin; pmd's launcher finds its own Java (JAVA_HOME, an absolute path), so no java need be on the PATH. The
-//! JVM starts slowly: nothing here is timed. Only when pmd is not on the PATH `cctao` gets (`on_cctao_path`, which
+//! the system folders; pmd's launcher runs `java` from the PATH, so a java must be on that PATH.
+//! The JVM starts slowly: nothing here is timed. Only when pmd is not on the PATH `cctao` gets (`on_cctao_path`, which
 //! runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the
 //! rule not available.
 
@@ -17,6 +17,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "java-unused-field";
 const FIX: &str = "Remove the field or read it.";
@@ -35,9 +37,6 @@ fix = "Remove the field or read it."
 const EXAMPLE: &str = "class Foo {\n    private int unused;\n}\n";
 const CLEAN: &str = "class Bar {\n    int value;\n}\n";
 
-// git is in /usr/bin; pmd is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
-
 /// A repository holding the rule file, Foo.java and Bar.java, committed.
 fn java_repo() -> Repo {
     let repo = Repo::new();
@@ -53,8 +52,8 @@ fn a_pmd_violation_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_pmd_violation_is_reported_with_its_rule_place_fix_and_version",
         "rule java-unused-field (pmd, category/java/bestpractices.xml/UnusedPrivateField); Foo.java line 2 is \
-         `private int unused;`, never read; Bar.java's field is package-private; PATH is pmd's folder then \
-         /usr/bin:/bin",
+         `private int unused;`, never read; Bar.java's field is package-private; PATH is pmd's folder then the system \
+         folders (`cctao_path_for`)",
     );
     let repo = java_repo();
     let args = ["check", "--json"];
@@ -81,12 +80,13 @@ fn a_pmd_violation_is_reported_with_its_rule_place_fix_and_version() {
 fn pmd_off_path_is_not_available() {
     let mut check = Check::new(
         "pmd_off_path_is_not_available",
-        "rule java-unused-field (pmd, category/java/bestpractices.xml/UnusedPrivateField) over the same files; cctao runs \
-         with PATH /usr/bin:/bin, which holds no pmd",
+        "rule java-unused-field (pmd, category/java/bestpractices.xml/UnusedPrivateField) over the same files; cctao \
+         runs with PATH a folder holding git alone (`engine_free_path`), which holds no pmd",
     );
     let repo = java_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

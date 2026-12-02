@@ -90,7 +90,8 @@ impl Repo {
         ));
     }
 
-    /// Runs the built cctao with PATH = the stubs folder and HOME = the test's temp home.
+    /// Runs the built cctao with PATH = the stubs folder and the home folder's variable (`HOME_VAR`) = the test's temp
+    /// home.
     fn check(&self, args: &[&str]) -> Output {
         let mut check_args = vec!["check"];
         check_args.extend_from_slice(args);
@@ -104,7 +105,8 @@ impl Drop for Repo {
     }
 }
 
-/// Runs `program` with only the variables set here; HOME and CODETEAM_SESSION are set when `home` is given.
+/// Runs `program` with only the variables set here; the home folder's variable (`HOME_VAR`) and CODETEAM_SESSION are
+/// set when `home` is given.
 fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&Path>, git_setup: bool) -> Output {
     let mut env: Vec<(OsString, OsString)> = vec![
         ("PATH".into(), path.into()),
@@ -113,7 +115,7 @@ fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&P
         ("GIT_CEILING_DIRECTORIES".into(), dir.parent().unwrap().as_os_str().into()),
     ];
     if let Some(home) = home {
-        env.push(("HOME".into(), home.as_os_str().into()));
+        env.push((crate::home_var::HOME_VAR.into(), home.as_os_str().into()));
         env.push(("CODETEAM_SESSION".into(), "test-session".into()));
     }
     if git_setup {
@@ -189,7 +191,7 @@ fn savings_check(repo: &Repo, home: &Path, session: &str, args: &[&str]) -> Outp
         cwd: Some(repo.dir.clone()),
         env: vec![
             ("PATH".into(), repo.dir.join("stubs").into_os_string()),
-            ("HOME".into(), home.as_os_str().into()),
+            (crate::home_var::HOME_VAR.into(), home.as_os_str().into()),
             ("CODETEAM_SESSION".into(), session.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),

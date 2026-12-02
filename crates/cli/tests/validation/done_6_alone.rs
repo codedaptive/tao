@@ -1,12 +1,13 @@
 //! Done 6: alone. "All of the above run with no codeteam variable set." Every case in this suite runs `cctao` with
 //! only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own); this case goes further
-//! and gives `cctao` only PATH and HOME (HOME a folder the test made), in a plain git repository with no Tessera
-//! rule (mission must match 1: useful alone).
+//! and gives `cctao` only PATH and the home folder's variable (HOME; USERPROFILE on Windows, a folder the test made),
+//! in a plain git repository with no Tessera rule (mission must match 1: useful alone).
 
 use serde_json::Value;
 
 use crate::check::Check;
 use crate::env::cctao_env;
+use crate::home_var::HOME_VAR;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
@@ -33,7 +34,7 @@ fn cctao_checks_a_plain_git_repository_with_only_path_and_home() {
     repo.commit("plain");
     let home = TempHome::new();
     let keep: Vec<(String, String)> =
-        cctao_env(None, home.path()).into_iter().filter(|(k, _)| k == "PATH" || k == "HOME").collect();
+        cctao_env(None, home.path()).into_iter().filter(|(k, _)| k == "PATH" || k == HOME_VAR).collect();
     let args = ["check", "--json"];
     let out = run_clean(env!("CARGO_BIN_EXE_cctao"), &args, repo.path(), keep);
     let json: Value = serde_json::from_slice(&out.stdout).expect("cctao --json prints JSON");

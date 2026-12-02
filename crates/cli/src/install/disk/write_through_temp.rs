@@ -1,9 +1,9 @@
 //! `write_through_temp`: puts a whole file at a path through a temporary file beside it, never a partial one.
 //!
 //! No sibling ZUT: it writes to the disk, which a unit test may not (rule 11), so the zone integration target
-//! `tests/install` proves it on a temporary HOME: placement.rs and harnesses.rs for the files install places, record.rs
-//! for the install record `run_install` writes through it, temp_mode.rs for the temporary file's mode, end_modes.rs
-//! for the placed files' modes under umask 002 and 077.
+//! `tests/install` proves it on a temporary home folder: placement.rs and harnesses.rs for the files install places,
+//! record.rs for the install record `run_install` writes through it, and, on unix, temp_mode.rs for the temporary
+//! file's mode and end_modes.rs for the placed files' modes under umask 002 and 077. Off unix no mode is set.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
@@ -19,9 +19,12 @@ const TEMP_MODE: u32 = 0o600;
 /// through that handle, so nothing already there, a symlink included, is followed or overwritten. On unix the
 /// temporary file is created and then set to 0o600 through that handle while it is written; after the copy and
 /// before the rename it is set to 0o755 with `executable`, else 0o644 (S-43). Both modes are set explicitly through
-/// the handle, so the umask does not reduce them. On a failure only the temporary file this call created is removed.
+/// the handle, so the umask does not reduce them. On Windows no mode is set: Windows starts a program by its
+/// extension, and a new file takes its folder's access list (SPEC-platforms). On a failure only the temporary file
+/// this call created is removed, and the error returned is `<dest>: <error>` with the error's kind, so a failed
+/// write names the file (on Windows, a placed `cctao.exe` another cctao runs from cannot be replaced).
 pub(crate) fn write_through_temp(dest: &Path, source: &mut dyn Read, executable: bool) -> io::Result<()> {
-    let (temp, mut file) = create_temp(dest)?;
+    let (temp, mut file) = create_temp(dest).map_err(|e| naming(dest, &e))?;
     let written = set_mode(&file, TEMP_MODE)
         .and_then(|()| io::copy(source, &mut file))
         .and_then(|_| set_mode(&file, final_mode(executable)));
@@ -30,7 +33,12 @@ pub(crate) fn write_through_temp(dest: &Path, source: &mut dyn Read, executable:
     if result.is_err() {
         let _ = fs::remove_file(&temp);
     }
-    result
+    result.map_err(|e| naming(dest, &e))
+}
+
+/// `<dest>: <e>`, of `e`'s kind.
+fn naming(dest: &Path, e: &io::Error) -> io::Error {
+    io::Error::new(e.kind(), format!("{}: {e}", dest.display()))
 }
 
 /// Creates the first free `.<name>.<pid>.<n>.installing` beside `dest`, open for writing. On unix its create mode is
@@ -69,7 +77,8 @@ fn set_mode(file: &File, mode: u32) -> io::Result<()> {
     file.set_permissions(fs::Permissions::from_mode(mode))
 }
 
-/// Off unix there is no mode bit to set.
+/// Off unix no mode is set: Windows starts a program by its extension, and a new file takes its folder's access
+/// list.
 #[cfg(not(unix))]
 fn set_mode(_file: &File, _mode: u32) -> io::Result<()> {
     Ok(())

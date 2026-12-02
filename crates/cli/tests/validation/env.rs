@@ -1,60 +1,62 @@
 //! The environments acceptance runs programs in, built from nothing (Done 6: no tool-specific variable set).
-//! `clean_env` (git and the PATH lookup) passes only HOME, PATH, TMPDIR, LANG and CARGO_NET_OFFLINE; PATH is the
-//! caller's PATH with ~/.cargo/bin moved to the front. `cctao_env` (`cctao` and the report head's version lookups)
-//! is the same with HOME a folder the test made, plus CARGO_HOME and RUSTUP_HOME.
+//! `clean_env` (git and the PATH lookup) passes only the home folder's variable (`HOME_VAR`: HOME, USERPROFILE on
+//! Windows), PATH, LANG and CARGO_NET_OFFLINE, plus, when the parent has them, TMPDIR on unix or SystemRoot, TEMP and
+//! TMP on Windows; PATH is the caller's PATH with the real home's .cargo/bin moved to the front.
+//! `cctao_env` (`cctao` and the report head's version lookups) is the same with the home folder's variable a folder
+//! the test made, plus CARGO_HOME and RUSTUP_HOME.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use crate::home_var::HOME_VAR;
 
 /// The variables for one run. `path` replaces PATH whole (Done 4 runs with a PATH that lacks an engine).
 pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
-    let home = std::env::var("HOME").expect("HOME is set");
+    let home = std::env::var(HOME_VAR).unwrap_or_else(|_| panic!("{HOME_VAR} is set"));
     let path = match path {
         Some(p) => p.to_string(),
-        None => default_path(&home),
+        None => default_path(Path::new(&home)),
     };
     let mut env = vec![
-        ("HOME".to_string(), home),
+        (HOME_VAR.to_string(), home),
         ("PATH".to_string(), path),
         ("LANG".to_string(), "C".to_string()),
         // The throwaway crates have no dependencies, so clippy's cargo needs no network; offline, a fetch fails.
         ("CARGO_NET_OFFLINE".to_string(), "true".to_string()),
     ];
-    if let Ok(tmp) = std::env::var("TMPDIR") {
-        env.push(("TMPDIR".to_string(), tmp));
-    }
+    // Windows programs and git need SystemRoot; std's temp_dir reads TMP and TEMP there, TMPDIR on unix.
+    let passed: &[&str] = if cfg!(windows) { &["SystemRoot", "TEMP", "TMP"] } else { &["TMPDIR"] };
+    env.extend(passed.iter().filter_map(|var| std::env::var(var).ok().map(|value| (var.to_string(), value))));
     env
 }
 
-/// The variables for one run of `cctao`: `clean_env(path)` with HOME replaced by `home`, so the run reads no real
-/// ~/.config/cctao/config.toml and appends to no real ~/.local/state/cctao/savings.jsonl and no real telemetry
-/// file under ~/.local/state/cctao/telemetry. PATH still comes from the real HOME (its ~/.cargo/bin first), and
-/// CARGO_HOME and RUSTUP_HOME are pinned to the real ones (the variable if set, else ~/.cargo and ~/.rustup of the real
-/// HOME), so rustup's cargo and clippy still find their toolchain. Git run
-/// by `cctao` here reads no real ~/.gitconfig; `clean_env` keeps the real HOME for the fixture's own commits. It sets
-/// no CODETEAM_SESSION, so a run with it appends no savings log line unless the caller adds the variable.
+/// The variables for one run of `cctao`: `clean_env(path)` with the home folder's variable replaced by `home`, so
+/// the run reads no real .config/cctao/config.toml and appends to no real .local/state/cctao/savings.jsonl and no
+/// real telemetry file under .local/state/cctao/telemetry. PATH still comes from the real home (its .cargo/bin
+/// first), and CARGO_HOME and RUSTUP_HOME are pinned to the real ones (the variable if set, else .cargo and .rustup of
+/// the real home), so rustup's cargo and clippy still find their toolchain. Git run by `cctao` here reads no real
+/// .gitconfig; `clean_env` keeps the real home for the fixture's own commits. It sets no CODETEAM_SESSION, so a run
+/// with it appends no savings log line unless the caller adds the variable.
 pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
-    let real = std::env::var("HOME").expect("HOME is set");
-    let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| format!("{real}/{dir}"));
+    let real = PathBuf::from(std::env::var(HOME_VAR).unwrap_or_else(|_| panic!("{HOME_VAR} is set")));
+    let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| real.join(dir).display().to_string());
     let cargo_home = pinned("CARGO_HOME", ".cargo");
     let rustup_home = pinned("RUSTUP_HOME", ".rustup");
-    let mut env: Vec<(String, String)> = clean_env(path).into_iter().filter(|(k, _)| k != "HOME").collect();
-    env.push(("HOME".to_string(), home.display().to_string()));
+    let mut env: Vec<(String, String)> = clean_env(path).into_iter().filter(|(k, _)| k != HOME_VAR).collect();
+    env.push((HOME_VAR.to_string(), home.display().to_string()));
     env.push(("CARGO_HOME".to_string(), cargo_home));
     env.push(("RUSTUP_HOME".to_string(), rustup_home));
     env
 }
 
-fn default_path(home: &str) -> String {
-    let cargo_bin = format!("{home}/.cargo/bin");
-    let mut dirs: Vec<String> = std::env::var("PATH")
-        .unwrap_or_default()
-        .split(':')
-        .filter(|d| !d.is_empty())
-        .map(str::to_string)
-        .collect();
+/// The parent's PATH with `home`'s .cargo/bin first and empty entries dropped.
+fn default_path(home: &Path) -> String {
+    let cargo_bin = home.join(".cargo").join("bin");
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|path| std::env::split_paths(&path).filter(|d| !d.as_os_str().is_empty()).collect())
+        .unwrap_or_default();
     // Other folders on PATH can hold a `cargo` wrapper; the real cargo goes first so clippy's build does not queue
     // behind the test run that started it.
     dirs.retain(|d| d != &cargo_bin);
     dirs.insert(0, cargo_bin);
-    dirs.join(":")
+    std::env::join_paths(dirs).expect("no PATH entry holds the separator").to_string_lossy().into_owned()
 }

@@ -115,6 +115,7 @@ fn session_store_tracks_first_repeat_and_changed_file() {
     }
 }
 
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
 #[cfg(unix)]
 #[test]
 fn session_store_link_is_never_followed() {
