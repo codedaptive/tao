@@ -16,13 +16,10 @@ ast-grep) as programs, reads their answers into one report, and never edits the 
 ![platforms](https://img.shields.io/badge/platforms-macOS-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** built from source; `cctao --version` names the version and the commit. There are no release downloads
-> yet. MIT licensed (see [Status](#status) and [License](#license)).
-
 ## What it is
 
-The program is `cctao`, one binary, and the examples here use it. Its repository is `codedaptive/tao`. It is one
-of the Code Chi tools (see [How it fits Code Chi](#how-it-fits-code-chi)) and works alone.
+The program is `cctao`, one binary. It is one of the Code Chi tools (see
+[How it fits Code Chi](#how-it-fits-code-chi)) and works alone.
 
 A repository's rules are scattered: the lints it turned on, the house rules no stock linter can state, the
 exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
@@ -540,27 +537,11 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 Tao runs other programs with your privileges, and the rule file decides what they are asked. Read
 [`SECURITY.md`](SECURITY.md) before you run it on a repository you do not trust, and to report a vulnerability.
 
-## Status
+## Platforms
 
-- **Version:** the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
-- **Proven:** the acceptance checks run the built binary against every engine `cctao` runs, each real: clippy,
-  SwiftLint, ruff, ast-grep, ShellCheck, git, golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks,
-  cargo-audit, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale,
-  stylelint and markdownlint-cli2. They cover a stock lint in Rust, Swift and Python, new findings only against a
-  base commit, a house rule in Swift and Rust, an absent engine, an exception, a run with nothing but `PATH` and
-  `HOME` set, a security rule, a rule that a command is named only inside one kit, clippy's `warnings` with an
-  `allow` list, and, for each engine from ShellCheck to markdownlint-cli2, a finding that is reported with its
-  rule, place and fix, and a rule that is not available when the engine is off `PATH`: among them golangci-lint
-  (Go), clang-tidy (C), vulture (dead Python), Periphery (dead Swift, in a Swift package), gitleaks (a secret, never
-  printed), cargo-audit (an advisory on `Cargo.lock`, from the local database) and git (a change that adds too much
-  test for its code). They also run `cctao baseline test` on the ready sets, `house@1`, `house@2` and `standard@1`;
-  in the last acceptance record all 89 rules of `house@1` and `standard@1` (36 and 53) hold on their own failing
-  and passing cases. The engine versions are listed in [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-050-was-accepted-with).
-- **Platforms:** built and accepted on macOS, where the acceptance checks run every engine for real. At each
-  accepted commit the unit and integration tests also run green on Windows (`make accept`'s Windows run), and the
-  workspace type-checks for Linux and Windows (`make check-cross`). `cctao install` has no Windows form yet: on
-  Windows, run the binary cargo builds, `target\release\cctao.exe`.
-- **Not available today:** rules with `engine = "tessera"` (see [Engines](#engines)).
+Tao runs on macOS. Its acceptance checks run the built binary there against every engine it runs (see
+[Engines](#engines)), each one the real program. The engine versions it is tested with are listed in
+[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-050-was-accepted-with).
 
 ## License
 
