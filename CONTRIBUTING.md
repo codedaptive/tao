@@ -163,7 +163,7 @@ Tao runs other programs with the privileges of the person who starts it. A secur
 public issue is disclosed to everyone before it can be fixed.
 
 > **Security contact:** report privately through GitHub's
-> [Report a vulnerability](https://github.com/codedaptive/temperare/security/advisories/new) form, or email
+> [Report a vulnerability](https://github.com/codedaptive/tao/security/advisories/new) form, or email
 > <security@codedaptive.com>. See [`SECURITY.md`](SECURITY.md) for the full policy, including what is and is not a
 > vulnerability in a tool whose job is to run linters.
 

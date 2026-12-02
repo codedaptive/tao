@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Temperare are recorded here, newest first.
+All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) are recorded here, newest first.
 
 ## 0.1.0
 
