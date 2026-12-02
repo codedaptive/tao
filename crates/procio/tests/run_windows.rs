@@ -4,6 +4,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::Duration;
 
 use procio::{run, Cmd, ProcError};
@@ -122,6 +123,52 @@ fn timeout_kills_cmd() {
         }
         other => panic!("expected TimedOut, got {other:?}"),
     }
+}
+
+/// True when no process runs the image named `image`. CSV output, since the table form cuts long image names.
+fn is_gone(image: &str) -> bool {
+    let filter = format!("IMAGENAME eq {image}");
+    let out = Command::new("tasklist").args(["/FI", &filter, "/NH", "/FO", "CSV"]).output().unwrap();
+    !String::from_utf8_lossy(&out.stdout).to_ascii_lowercase().contains(&image.to_ascii_lowercase())
+}
+
+/// Waits for an event, not a duration: up to 600 polls of 100 ms for no process to run `image`.
+fn wait_gone(image: &str) -> bool {
+    (0..600).any(|_| {
+        if is_gone(image) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        false
+    })
+}
+
+// The Windows twin of tests/run.rs's test of the same name.
+#[test]
+fn timeout_kills_a_grandchild_holding_stdout() {
+    let dir = scratch("timeout-grandchild");
+    // A copy of cmd.exe under an image name only this test runs, so tasklist tells the grandchild apart without a pid.
+    let image = format!("procio-grand-{}.exe", std::process::id());
+    fs::copy(std::env::var_os("ComSpec").unwrap(), dir.join(&image)).unwrap();
+    // The child exits at once; only the grandchild, which inherits stdout, keeps the pipe open. `.\` makes start
+    // take the copy in the cwd. ping -n 300 runs about 300 s, far past the poll window (about 63 s after the spawn),
+    // so only the job kill can make the grandchild go in time.
+    let body = format!("start /b .\\{image} /d /c ping -n 300 127.0.0.1");
+    let result = run(&Cmd { cwd: Some(dir.clone()), timeout: Some(Duration::from_secs(3)), ..cmd(&body) });
+    let gone = wait_gone(&image);
+    if !gone {
+        Command::new("taskkill").args(["/F", "/T", "/IM", &image]).output().unwrap();
+        wait_gone(&image);
+    }
+    fs::remove_dir_all(&dir).unwrap();
+    match result {
+        Err(ProcError::TimedOut { program, after }) => {
+            assert_eq!(program, OsString::from("cmd"));
+            assert_eq!(after, Duration::from_secs(3));
+        }
+        other => panic!("expected TimedOut, got {other:?}"),
+    }
+    assert!(gone, "grandchild {image} still running after TimedOut");
 }
 
 /// Requires this test process's PATHEXT to list .CMD.

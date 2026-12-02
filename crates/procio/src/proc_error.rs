@@ -12,7 +12,8 @@ pub enum ProcError {
     NotFound { program: OsString },
     /// Any other OS failure: to start the program, to write its stdin, to read its stdout or stderr, or to wait on it.
     Spawn { program: OsString, io: std::io::Error },
-    /// The caller's timeout passed; the program was killed and reaped, and on unix its process group was sent a
-    /// kill whose result is not checked. `after` is the caller's timeout.
+    /// The caller's timeout passed; the program was killed and reaped, with its tree: on unix its process group was
+    /// sent a kill, on Windows its job object was terminated; neither result is checked. `after` is the caller's
+    /// timeout.
     TimedOut { program: OsString, after: Duration },
 }

@@ -16,10 +16,17 @@ fn which_finds_cmd() {
 
 /// Requires this test process's PATHEXT to list .CMD.
 #[test]
-fn which_in_dir_finds_the_stub_only_in_an_absolute_dir() {
+fn which_in_dir_cases() {
     let dir = std::env::temp_dir().join(format!("procio-zitw-{}-which-in-dir", std::process::id()));
     fs::create_dir(&dir).unwrap();
     fs::write(dir.join("stub.cmd"), "@echo off\r\n").unwrap();
+    // Without the empty-name guard, PATHEXT would turn "" into `.EXE` and find this file.
+    fs::write(dir.join(".EXE"), "").unwrap();
+    fs::create_dir(dir.join("sub")).unwrap();
+    fs::write(dir.join("sub").join("stub.cmd"), "@echo off\r\n").unwrap();
+    // Holds only a folder named like the target, no file.
+    let folder = dir.join("folder");
+    fs::create_dir_all(folder.join("stub.cmd")).unwrap();
     let rel = PathBuf::from(format!("procio-zitw-{}-rel-dir", std::process::id()));
     fs::create_dir(&rel).unwrap();
     fs::write(rel.join("stub.cmd"), "@echo off\r\n").unwrap();
@@ -27,8 +34,14 @@ fn which_in_dir_finds_the_stub_only_in_an_absolute_dir() {
     // No colon row: names_to_try's "colon with extension rules" case gives no names for a name holding `:` under
     // PATHEXT, and which_in_dir tries only those names (src/names_to_try_tests.rs).
     let cases = [
-        (dir.as_path(), "stub", Some(expected)),
+        (dir.as_path(), "stub", Some(expected.clone())),
         (dir.as_path(), "absent", None),
+        (dir.as_path(), "stub.cmd", Some(expected)),
+        // sub\stub.cmd exists: a name holding a separator is not a file name in dir.
+        (dir.as_path(), "sub\\stub", None),
+        // dir holds `.EXE`: only the empty-name guard gives None.
+        (dir.as_path(), "", None),
+        (folder.as_path(), "stub", None),
         // The folder holds stub.cmd: without the absolute-dir guard, first_in_dir would find it via cwd.
         (rel.as_path(), "stub", None),
     ];
