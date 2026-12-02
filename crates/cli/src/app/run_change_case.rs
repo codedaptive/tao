@@ -12,7 +12,9 @@ use std::path::Path;
 
 /// Runs `rule` alone on its failing case (`failing`) or its passing case as a change against the case's base commit,
 /// and judges what it gave against the expected finding (`judge_case`) after the base filter `cctao check --base`
-/// applies: only findings on lines added since the base are kept (`report::keep_added`). The failing case's base
+/// applies (`report::keep_added`): a finding of the `git` engine is kept whatever its line, or with none; every other
+/// finding is kept only on a line added since the base, and a file added since the base counts as added whole (so a
+/// finding with no line on it is kept). The failing case's base
 /// commits the passing files, then the failing files are written over them; the passing case's base is the empty
 /// folder, then the passing files are written. Files are written only inside the case folder (`write_case_files`). A
 /// file that cannot be placed or written, a base that cannot be committed or added lines that cannot be read is broken,
@@ -41,8 +43,9 @@ pub(crate) fn run_change_case(
 }
 
 /// The case's base committed and its change written in `folder`, then `rule`'s outcome there run with that base, its
-/// findings cut to the lines added since the base, with the run's not-available cause; or the why of the first step
-/// that failed.
+/// findings filtered by `report::keep_added` (a `git` engine finding kept at any line or none, every other finding
+/// only on a line added since the base, a file added since the base counting as added whole so a finding with no line
+/// on it is kept), with the run's not-available cause; or the why of the first step that failed.
 fn change_outcome(
     rule: &Rule,
     failing: bool,

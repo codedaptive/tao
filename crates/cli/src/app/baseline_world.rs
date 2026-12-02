@@ -24,8 +24,9 @@ pub struct BaselineWorld<'a> {
     pub write_file: &'a dyn Fn(&Path, &str) -> std::io::Result<()>,
     /// Stages every file in a case folder and commits it (an empty commit when there is none); the commit's id.
     pub commit_all: &'a dyn Fn(&Path) -> std::io::Result<String>,
-    /// Stages every file in a case folder, then the lines each file gained since the commit given: keys relative to
-    /// the folder, 1-based half-open line ranges (the real world asks ccvcslib's `added_lines`).
+    /// Stages every file in a case folder, then the lines added since the commit given, a file added since it
+    /// counting whole: keys relative to the folder, 1-based half-open line ranges (the real world asks ccvcslib's
+    /// `added_lines` and `changes`).
     pub added_since: &'a dyn Fn(&Path, &str) -> std::io::Result<BTreeMap<PathBuf, Vec<Range<u32>>>>,
     /// Removes a case folder and all in it.
     pub remove_folder: &'a dyn Fn(&Path) -> std::io::Result<()>,
