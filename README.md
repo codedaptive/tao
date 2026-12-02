@@ -1,6 +1,4 @@
-<!-- Hero image slot: docs/assets/tao-hero.png, the Code Chi family cover graphic. Until that file is in the
-     repository this stays a comment, so the page shows no broken image. When it lands, replace this comment with:
-     <img src="docs/assets/tao-hero.png" alt="Code Chi Tao: checks code against the rules a repository chose" width="100%"> -->
+<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules, enforced on every change. No reviewer has to remember them." width="100%">
 
 <div align="center">
 
