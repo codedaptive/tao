@@ -1,3 +1,5 @@
+//! Unix-only: its fixtures set file mode bits, which Windows lacks. Its Windows rows are in
+//! `tests/which_windows.rs`.
 #![cfg(unix)]
 
 use std::ffi::OsStr;

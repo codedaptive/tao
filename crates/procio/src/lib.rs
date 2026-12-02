@@ -7,6 +7,7 @@ mod effective_path;
 mod first_in_dir;
 mod has_path_separator;
 mod is_executable;
+// Windows has no kill(1) taking a negative group id; a timed run there terminates its job object (tree_kill.rs).
 #[cfg(unix)]
 mod kill_group_cmd;
 mod names_to_try;
@@ -19,9 +20,14 @@ mod run;
 mod spawn_error;
 mod spawn_reader;
 mod spawn_writer;
+mod tree;
+mod tree_kill;
+mod tree_start;
 mod wait_deadline;
 mod which;
 mod which_in_dir;
+#[cfg(windows)]
+mod win32;
 
 pub use cmd::Cmd;
 pub use output::Output;
@@ -40,6 +46,7 @@ mod command_from_tests;
 mod effective_path_tests;
 #[cfg(test)]
 mod has_path_separator_tests;
+// Windows has no kill(1) taking a negative group id; a timed run there terminates its job object (tree_kill.rs).
 #[cfg(all(test, unix))]
 mod kill_group_cmd_tests;
 #[cfg(test)]
