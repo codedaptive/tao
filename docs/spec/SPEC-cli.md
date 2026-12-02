@@ -9,7 +9,8 @@ ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.2.1
 7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
 with it unset, cctao checks exactly as it does with it set and counts no savings. Between runs it keeps two logs it never reads, the
 savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it does read: a session's run keys
-(SPEC-savings, Once per session), written only when `CODETEAM_SESSION` is set.
+(SPEC-savings, Once per session), written only when `CODETEAM_SESSION` is set. All three are bounded, `cctao state`
+shows where they live and what they hold, and `cctao state off` stops all three (WO-cli-state).
 
 ## WO-cli-1: commands
 - `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]`
@@ -65,6 +66,8 @@ savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it d
   - The `rules (N):` list is unchanged: a rule set aside for a param is not in it today (`RuleFile::rules` leaves
     `not_applicable_rules` out) and shows under `not applicable` only; a rule with no file is in both, its own line
     keeping its engine availability.
+- `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
+  stops it (WO-cli-state).
 - `cctao --version`, `cctao help`.
 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
@@ -97,7 +100,7 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 - **When.** Each `cctao check` that ends in a report (every exit but 2), text or `--json`, appends one line after it has
   printed. Exit 2 (usage, rule-file problems, a base that does not resolve) writes none. `cctao rules`, `cctao baseline
   test`, `cctao install` and the other commands write none: `cctao baseline test` runs on folders it makes and removes,
-  which are no one's repository.
+  which are no one's repository. With recording off (WO-cli-state) no check writes one.
 - **Where.** `$HOME/.local/state/cctao/telemetry/<root>.jsonl`, the savings log's state folder. `<root>` is the
   id of HEAD's first-parent root: the commit reached from HEAD by following first parents until one has none. So
   every clone and worktree of one repository, and any folder where git answers for it, writes the same file. git is
@@ -130,13 +133,15 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   `write_all` then sends the rest as another write, and another run's line can land between the two. A write that
   fails partway can leave a partial line. No HOME, no commit yet (an unborn HEAD), a root git cannot give, or any write failure: no line, nothing
   said, and the output and the exit code are unchanged.
-- **Never read.** cctao never reads the file, and no output names it (charter: "No agent reads it while working").
-  `cctao uninstall` leaves the files, as it leaves the savings log.
+- **Never read while working.** `cctao check` never reads the file, and no check output names it (charter: "No agent
+  reads it while working"). Only `cctao state`, which a person runs to see what cctao keeps (WO-cli-state), names it
+  and counts its lines and bytes. `cctao uninstall` leaves the files, as it leaves the savings log.
 - **Limits, stated in the docs.** A shallow clone's first-parent line ends at its boundary, so a shallow clone writes
   a file of its own. Two repositories that share a root commit, such as a fork that kept its history, share one file.
   In a history with several roots, a branch whose first-parent line ends in another root writes another file. The
-  root is asked on every run that writes a line, about 2 log2(D) + 1 runs of git for D first-parent commits. The
-  file has no size bound. Where the home folder's variable is unset, no line is written, as for the savings log. On
+  root is asked on every run that writes a line, about 2 log2(D) + 1 runs of git for D first-parent commits. Each
+  repository's file is bounded and rotated (WO-cli-state, The bound). Where the home folder's variable is unset, no
+  line is written, as for the savings log. On
   Windows that variable is USERPROFILE and the file is `%USERPROFILE%\.local\state\cctao\telemetry\<root>.jsonl`
   (SPEC-platforms, The home folder).
 - **Tests.** Every test that runs `cctao check`, in process or the built binary, sets the home folder's variable
@@ -148,6 +153,72 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   an unborn HEAD writes none; an exit 2 writes none. ZIT, in process (no repository needed: the rule file, the
   engines' outcomes and the root are given): a watch rule's finding is in the line's `rules` entry and in no output,
   text or `--json` (amended 2026-11-27 to the built case, cli-telemetry-watch).
+
+## WO-cli-state: what cctao keeps, its bound and its off switch (milestone tao 10, ADR 0013)
+Bob through creator #5012: "The local savings/telemetry file: an obvious off switch, a size bound with rotation, and
+'cctao state' showing where it lives and what it holds."
+- **What cctao keeps,** all in the state folder `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows,
+  SPEC-platforms):
+  - `savings.jsonl`, the savings log (SPEC-savings, The log);
+  - `telemetry/<root>.jsonl`, one per repository (WO-cli-5);
+  - `sessions/<session>.keys`, the run keys of each codeteam session (SPEC-savings, Once per session);
+  - `installed`, the install record, written by `cctao install` and `cctao uninstall` alone (WO-cli-4).
+  `cctao check` writes the first three. They are what "recording" means below.
+- **The off switch:** `state = false` in `~/.config/cctao/config.toml`, the file that holds `savings_line`
+  (SPEC-savings, The off switch). The default is true. Two commands set it, so nobody has to find the file:
+  - `cctao state off` writes `state = false`, and `cctao state on` writes `state = true`. Each makes the file and its
+    folder when missing, and keeps every other key and comment as written. A file that does not parse is left as it
+    is: exit 2, with the why and the fix "fix or remove <file>".
+  - Each prints one line, `recording off: cctao check writes nothing under <state folder>`, or `recording on`.
+  - With recording off, `cctao check` writes nothing in the state folder and reads nothing from it: no savings log
+    line, no telemetry line, no session keys. With no keys a run cannot be counted once per session, so nothing is
+    counted, as with no session (SPEC-savings): no savings line, and `saved` in `--json` has every `chars` 0. The
+    findings, the output and the exit code are the same either way. The install record is not recording; install
+    and uninstall still keep it.
+  - The config is read on every `cctao check` that would record (a home folder set, a report printed), not only
+    when K ≥ 1. A bad file gives SPEC-savings' one stderr line and the defaults, so recording stays on.
+- **The bound:** each log file, `savings.jsonl` and each `telemetry/<root>.jsonl`, holds at most 16 MiB.
+  - A line that would take a file past 16 MiB is written after the file is renamed to `<name>.1`, replacing any
+    `<name>.1` already there; the line then starts a new file. One older file is kept, so each log takes at most
+    32 MiB. The rename is refused, as a write is, when `<name>.1` is a link or not a regular file: then nothing is
+    written.
+  - A session's keys file past 16 MiB is started anew: its old keys are dropped, so those runs count again. That errs
+    toward counting again, as SPEC-savings' store does.
+  - When `cctao check` writes a keys file, it removes each other keys file in `sessions/` that has not changed in 30
+    days. A session idle that long counts its runs again.
+  - Two runs at once can each rotate the same file. Then one older file can be lost; that is a stated limit.
+- **`cctao state [--json]`:** where cctao keeps things and what they hold. It reads file sizes, line counts, and from
+  each log's last line its `time` and `folder`. It prints no other part of any line: findings stay in the file.
+  - Text, in this order:
+    - `state folder: <path>`;
+    - `recording: on|off (turn off: cctao state off)` or `(turn on: cctao state on)`;
+    - `config: <path>` with `(missing: defaults)` when it is;
+    - then one line per kind of file:
+      - `savings log: <path>, <lines> lines, <size>[, older <size>], last <time>`, then `  each line: time,
+        folder, verb, output and baseline tokens, session`;
+      - `telemetry: <folder>, <n> repositories, <size> in all`, then one line per file, `  <root id>  <lines>
+        lines, <size>, last <time>  <the folder of its last line>`, then `  each line: time, version, folder, head,
+        base, base mode, kind, paths, exit, engines, and each rule's state with its findings' path, line and
+        message`;
+      - `session keys: <folder>, <n> files, <size> in all, oldest <date>`, then `  each line: a rule, its engine,
+        and hashes of the files its run read`;
+      - `install record: <path>` with `(none)` when missing;
+    - last, `bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed`.
+  - Sizes are bytes with a unit (`312 KB`, `16.0 MiB`). A file or folder not there says `(none)`.
+  - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "savings", "telemetry",
+    "sessions", "installed", "bound"}`. Each file is `{"path", "bytes", "lines", "last"}`.
+  - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0.
+  - Exit 0; 2 for a usage error. `cctao state` writes nothing and asks git nothing.
+- **Help and docs:** `cctao help` names `cctao state`, `cctao state off` and the bound. README and OUTPUT.md say where
+  the files are, what a line holds, the bound and the switch; the Backporter keeps README's wording.
+- Tests (rule 11): ZUT, given sizes and lines: the text and JSON of `cctao state`; no home folder. ZIT on a temporary
+  home folder:
+  - `cctao state off`, then a check writes nothing in the state folder, and the findings and exit are the same;
+  - `cctao state on` keeps a config's other keys and comments, and a config that does not parse is exit 2,
+    untouched;
+  - with a small bound given through the seam, a log past it rotates to `.1` and a second rotation replaces it;
+  - a `.1` that is a link is refused;
+  - a keys file past the bound starts anew, and one unchanged for 30 days (its time set by the test) is removed.
 
 ## Tests (rule 11)
 - ZUT: argument parsing, exit-code choice from a given report, next-step line.

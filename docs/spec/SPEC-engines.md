@@ -110,8 +110,9 @@ signature in its hand-back. The function runs nothing on the working tree and fi
 - **Removed every time:** when the run ends, whatever it came to, each link is removed as a link, never followed,
   and then the copy. A link must never lead the removal into the head's folders. A copy that cannot be removed is a
   line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
-- **Cost, which ENGINES.md states:** under `--base`, every rule with a finding at head runs a second time. clippy
-  builds the base's changed packages, and Periphery builds the base.
+- **Cost:** under `--base`, each rule with a finding at head runs a second time, except the change rules (the `git`
+  entry and ast-grep's count mode), which never run on the base. clippy builds the base's changed packages, and
+  Periphery builds the base. ENGINES.md gains this cost with the reference update that follows the base run's landing.
 - Tests (rule 11): ZIT on throwaway repositories: the copy holds the base's tracked files; an ignored folder and a
   tracked nested repository are linked, and an entry the base tracks is not; ESLint found through a linked
   `node_modules/.bin`; after the run, the copy is gone and the head's linked folders are whole; a file renamed

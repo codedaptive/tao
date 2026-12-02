@@ -57,7 +57,9 @@ USERPROFILE on Windows.
   that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
   <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. The config
   is read, and a bad file reported, only when K ≥ 1, the same in text and under `--json`: stderr never touches the
-  JSON on stdout. Nothing in cctao writes this file.
+  JSON on stdout. Since milestone tao 10 (ADR 0013) the file also holds `state`, the switch for everything
+  `cctao check` records. It is read on every check that would record, and `cctao state off` and `cctao state on`
+  write it, keeping every other key (SPEC-cli WO-cli-state). Nothing else in cctao writes this file.
 - **The log.** Each `cctao check` report with K ≥ 1 (so none at exit 2, as for the line), text or JSON,
   whatever the switch, appends one line to
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
@@ -66,12 +68,16 @@ USERPROFILE on Windows.
   log's path is never written through: no write, silent (cli-savings-log-link). No HOME: no log.
   `cctao uninstall` leaves it. The checks live in cli's `home_files/append_under_home`, shared with the telemetry file
   (SPEC-cli WO-cli-5); the error a refused path gives, never shown, reads `<path> is not where cctao
-  writes under HOME`.
+  writes under HOME`. With `state = false` no line is written, and the session keys below are neither read nor
+  written, so nothing is counted (SPEC-cli WO-cli-state). The log is bounded at 16 MiB with one older file,
+  `savings.jsonl.1`; a keys file past 16 MiB starts anew, and keys files unchanged for 30 days are removed (SPEC-cli
+  WO-cli-state, The bound).
 - **The help.** `cctao help` gains a short paragraph: when `CODETEAM_SESSION` is set and at least one engine ran, check's text output opens with an
   estimate of tokens saved against the raw output of the engines it ran, at characters / 4 (the help states
   the condition); it is an upper bound against reading that output whole;
   `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off and the JSON `saved`
-  stays; each such check appends to `~/.local/state/cctao/savings.jsonl`.
+  stays; each such check appends to `~/.local/state/cctao/savings.jsonl`; `cctao state` shows what cctao keeps, and
+  `cctao state off` stops it.
 - **The installed skill text** (`skill_text`) names the line and the ask, and that they appear only when
   `CODETEAM_SESSION` is set, so an agent reading the skill expects it.
 - Tests (rule 11): ZUT through the `CheckWorld` seam with fake counts: the exact line, rounding, the floor at 0, P
