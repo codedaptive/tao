@@ -17,6 +17,26 @@ path. Owner: the orchestrator (`Makefile`, `crates/cli/tests/validation`). Both 
 - Exit: a failed test run keeps its own code. When every test passed but any check is NOT RUN, `make accept` exits 3
   after writing the report, with the NOT RUN count on stderr: NOT RUN is never a pass.
 
+## WO-orc-accept-versions: each engine's tested lines (milestone tao 10, ADR 0015)
+- **An engine's acceptance examples** are its Done 9 cases (SPEC-engines-common, WO-cli-done9), and for the git,
+  cargo-metadata and swift-package entries their scripted-checks cases (SPEC-scripted-checks), together with the
+  `cctao baseline test` cases of every built-in rule that names the engine (SPEC-baseline, Cases).
+- **A line is tested** when those examples pass at a version of the line, in `make accept` on the Mac or in the
+  whole suite on gammaAI's Windows or WSL Linux (SPEC-platforms). The engines lane adds a line in a change whose own
+  proof run passes the engine's examples at a version of that line, and the change cites that run's report. A cctao
+  without the line would read the engine as not available and could not run the examples, so the line comes with
+  its proof, never before it. A change whose proof run fails is sent back like any other.
+- **How many versions the run carries:** one per engine per machine, the version installed there. So v0.7.0 lists,
+  for each engine, the line or lines its proof machines hold. A machine holding a version in no listed line fails
+  that engine's examples as not available, never as a pass. A second line is carried only by installing it beside
+  the first and running the examples with PATH pointed at each in turn. An order that wants it adds the install
+  and the run; none is planned for v0.7.0.
+- **The report:** the head of the accept report gives each engine's version, as now, and the line it falls in or
+  `untested`. A section `Tested lines` lists each engine's lines from the code and the version this run proved, if
+  any.
+- **Release:** a cctao release lists only lines its proof runs proved (SPEC-platforms, Release). After an engine
+  ships a new minor version, the lines move by an engines order that adds the new line once a proof run passes it.
+
 ## WO-orc-accept-2: SwiftLint run for real
 - A validation test, in the report as "Done 1 (SwiftLint)": a throwaway repository the test makes, a rule file with
   one rule `engine = "swiftlint"`, `check = "force_cast"`, and a fix text; a Swift file holding `as!`.
