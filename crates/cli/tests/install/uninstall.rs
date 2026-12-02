@@ -65,14 +65,31 @@ fn a_newline_in_home_refuses_install() {
 }
 
 #[test]
-fn a_failed_folder_removal_keeps_the_record() {
-    let f = Fixture::new();
+fn a_failed_file_removal_before_the_running_binary_keeps_it_and_the_record() {
+    let mut f = Fixture::new();
     fs::create_dir(f.host.home.join(".claude")).unwrap();
-    let args = InstallArgs { yes: true, ..Default::default() };
-    assert_eq!(f.install(&args).0, 0);
+    assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
+    f.host.exe = binary(&f.host.home);
+    let parent = f.host.home.join(".claude").join("skills");
+    fs::rename(&parent, f.root.join("saved-skills")).unwrap();
+    fs::write(&parent, b"block").unwrap();
+
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 1);
+    assert!(f.host.exe.is_file(), "running binary was removed before the failed file: {err}");
+    assert!(f.host.home.join(".local").join("state").join("cctao").join("installed").is_file());
+    assert!(err.lines().any(|line| line == "next: Fix the cause above and run cctao uninstall again."), "{err}");
+}
+
+#[test]
+fn a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaining_folders() {
+    let mut f = Fixture::new();
+    fs::create_dir(f.host.home.join(".claude")).unwrap();
+    assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
+    f.host.exe = binary(&f.host.home);
     let parent = f.host.home.join(".claude").join("skills");
     let mut out = RemovalHook {
-        trigger: format!("removed {}", skill(&f.host.home, ".claude").display()),
+        trigger: format!("removed {}", f.host.exe.display()),
         pending: Vec::new(),
         action: || {
             fs::rename(&parent, f.root.join("saved-skills"))?;
@@ -84,10 +101,22 @@ fn a_failed_folder_removal_keeps_the_record() {
     let status = run_uninstall(&f.host, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
-    let record_exists = f.host.home.join(".local").join("state").join("cctao").join("installed").exists();
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
     assert_eq!(status, 1);
-    assert!(record_exists);
-    assert!(err.contains("run cctao uninstall again"), "{err}");
+    assert!(!f.host.exe.exists());
+    assert!(record.is_file());
+    let expected = format!(
+        "next: Fix the cause above, then remove {} by hand, and each of these folders only if it is empty: {}, {}, {}, {}, {}, {}.",
+        record.display(),
+        f.host.home.join(".claude").join("skills").join("cctao").display(),
+        f.host.home.join(".local").join("bin").display(),
+        f.host.home.join(".claude").join("skills").display(),
+        f.host.home.join(".local").join("state").join("cctao").display(),
+        f.host.home.join(".local").join("state").display(),
+        f.host.home.join(".local").display(),
+    );
+    assert!(err.lines().any(|line| line == expected), "{err}");
+    assert!(!err.lines().any(|line| line.contains("run cctao uninstall")), "{err}");
 }
 
 #[test]

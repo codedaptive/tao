@@ -13,8 +13,9 @@ pub(crate) fn same_file(looked: &fs::Metadata, opened: &fs::Metadata) -> bool {
 }
 
 /// Off unix stable std gives no file identity (Windows' volume serial and file index are unstable), so this returns
-/// true. The open itself refuses a link (on Windows `FILE_FLAG_OPEN_REPARSE_POINT`, with the caller's check that the
-/// handle is a regular file); a file swapped for another regular file between the look and the open is not caught.
+/// true. On Windows the caller opens with `FILE_FLAG_OPEN_REPARSE_POINT` and checks that the handle is a regular file
+/// and no reparse point, so every reparse point is refused; a file swapped for another regular file between the look
+/// and the open is not caught.
 #[cfg(not(unix))]
 pub(crate) fn same_file(_looked: &fs::Metadata, _opened: &fs::Metadata) -> bool {
     true

@@ -20,14 +20,14 @@ use super::unrecorded_next::unrecorded_next;
 /// Chooses the harnesses to wire (`pick` asks at a terminal), plans the install, prints the plan's notes on `out` and
 /// carries it out, one line per step on `out`. A path to place or record that is not valid UTF-8 or holds a newline, a
 /// carriage return or a tab (`unrecordable_path`) is refused before any write. The record at
-/// `.local/state/cctao/installed` is read through `read_record_text` before any step, so a symbolic link or
-/// anything else that is not a plain file there refuses the install with nothing placed. The record then gains what
-/// this run placed, merged with what an earlier install recorded, and is written through `write_through_temp` even
-/// when a step fails, so uninstall still finds everything placed; a link made at the record path after the read is
-/// replaced, its target untouched. When that write fails, the record on disk is left as it was, and the `next:` line
-/// names what this run added that it does not (`unrecorded_next`; the error shown is the failed step's, else the
-/// write's). Returns 0, skips included; 1 when the install is refused, the record cannot be read or written, or a
-/// disk step fails, with the `failed` text on `err`. Write errors on `out` and `err` are ignored.
+/// `.local/state/cctao/installed` is read through `read_record_text` before any step, so a symbolic link, on Windows
+/// any reparse point, or anything else that is not a plain file there refuses the install with nothing placed. The
+/// record then gains what this run placed, merged with what an earlier install recorded, and is written through
+/// `write_through_temp` even when a step fails, so uninstall still finds everything placed; a link made at the record
+/// path after the read is replaced, its target untouched. When that write fails, the record on disk is left as it was,
+/// and the `next:` line names what this run added that it does not (`unrecorded_next`; the error shown is the failed
+/// step's, else the write's). Returns 0, skips included; 1 when the install is refused, the record cannot be read or
+/// written, or a disk step fails, with the `failed` text on `err`. Write errors on `out` and `err` are ignored.
 pub fn run_install(
     args: &InstallArgs,
     host: &InstallHost,

@@ -160,3 +160,35 @@ fn a_symlink_at_the_record_path_is_refused_and_its_target_untouched() {
     assert_eq!(fs::read(&victim2).unwrap(), b"keep");
     assert_eq!(fs::read(&victim).unwrap(), victim_contents.as_bytes());
 }
+
+#[cfg(windows)]
+fn folder_link(target: &std::path::Path, link: &std::path::Path) {
+    let native = |path: &std::path::Path| path.components().collect::<PathBuf>().into_os_string();
+    let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
+    let made = procio::run(&procio::Cmd { args, ..procio::Cmd::new("cmd") }).unwrap();
+    assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
+}
+
+#[cfg(windows)]
+#[test]
+fn reparse_record_junction_is_refused_by_install_and_uninstall() {
+    let f = Fixture::new();
+    let target = f.root.join("target");
+    fs::create_dir(&target).unwrap();
+    fs::write(target.join("keep"), b"keep").unwrap();
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    fs::create_dir_all(record.parent().unwrap()).unwrap();
+    folder_link(&target, &record);
+    let why = format!("{} is a reparse point, not the install record cctao install writes", record.display());
+
+    let (status, _, err) = f.install(&InstallArgs::default());
+    assert_eq!(status, 1);
+    assert!(err.contains(&why), "{err}");
+    assert!(!binary(&f.host.home).exists());
+    assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
+
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 1);
+    assert!(err.contains(&why), "{err}");
+    assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
+}
