@@ -1,7 +1,7 @@
 //! `refused`: the `Failed` a rule gets before anything runs, when cctao refuses its check or its params.
 
 use crate::ast_grep::split_count_params;
-use crate::entry::{param_args, param_why, threshold_of};
+use crate::entry::{flow_check, param_args, param_why, threshold_of};
 use crate::entry_of::entry_of;
 use crate::failed::failed;
 use crate::types::Stop;
@@ -11,9 +11,10 @@ use std::path::{Component, Path};
 /// `Failed` with no exit code when the entry of `rule`'s engine (`entry_of`) refuses it, in this order: a check
 /// `entry.refuse` refuses, with the refusal (clippy's is a `rustdoc::` lint, through `CLIPPY.refuse`); an ast-grep rule
 /// with no embedded YAML whose check is an absolute path, or whose `..` climbs above the rule file's folder at any
-/// step, read from the text alone, since a check names a file inside that folder; params `param_args` cannot use, with
-/// `param_why`'s text; an ast-grep rule's count params (`count`, `shared_setup`) `split_count_params` refuses, with its
-/// text; a threshold `threshold_of` refuses, with `param_why`'s text. `None` when none of these refuses it. A refusal
+/// step, read from the text alone, since a check names a file inside that folder; params `param_args` cannot use, then
+/// params the entry's own flow cannot use for the rule's check (`flow_check`, git's), each with `param_why`'s text; an
+/// ast-grep rule's count params (`count`, `shared_setup`) `split_count_params` refuses, with its text; a threshold
+/// `threshold_of` refuses, with `param_why`'s text. `None` when none of these refuses it. A refusal
 /// settles a rule first, whatever its files and whether its engine is available, since no run could make such a rule
 /// clean, so its flow does not reach these checks for the refusal; a flow reads the params again only for their values.
 /// ast-grep's count params are refused here; `hits_ast_grep` only splits them off, which this has already checked. Only
@@ -26,6 +27,9 @@ pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
         return Some(failed(why));
     }
     if let Err(err) = param_args(entry, &rule.params) {
+        return Some(failed(param_why(entry.name, err)));
+    }
+    if let Err(err) = flow_check(entry, &rule.check, &rule.params) {
         return Some(failed(param_why(entry.name, err)));
     }
     if let Some(why) = count_params_refusal(rule) {

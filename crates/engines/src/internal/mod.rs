@@ -18,8 +18,10 @@ pub(crate) mod entry_of;
 pub(crate) mod failed;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
+pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
+pub(crate) mod group_threshold;
 pub(crate) mod host;
 pub(crate) mod is_regular_file;
 pub(crate) mod no_file_listed;
@@ -44,10 +46,12 @@ pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
 pub(crate) mod rule_run_of;
 pub(crate) mod run_group;
+pub(crate) mod run_pass;
 pub(crate) mod run_rules_counted_with;
 pub(crate) mod run_rules_listed;
 pub(crate) mod run_rules_versioned_at;
 pub(crate) mod run_rules_versioned_with;
+pub(crate) mod sets_dir_threshold;
 pub(crate) mod shared_cmd;
 pub(crate) mod shared_groups;
 pub(crate) mod shares_with;
@@ -87,6 +91,8 @@ pub(crate) mod entry_of_tests;
 pub(crate) mod failed_tests;
 #[cfg(test)]
 pub(crate) mod findings_from_tests;
+#[cfg(test)]
+pub(crate) mod flowed_tests;
 #[cfg(test)]
 pub(crate) mod folder_files_tests;
 #[cfg(test)]
@@ -132,9 +138,13 @@ pub(crate) mod rule_run_of_tests;
 #[cfg(test)]
 pub(crate) mod run_group_tests;
 #[cfg(test)]
+pub(crate) mod run_pass_tests;
+#[cfg(test)]
 pub(crate) mod run_rules_listed_tests;
 #[cfg(test)]
 pub(crate) mod run_rules_versioned_at_tests;
+#[cfg(test)]
+pub(crate) mod sets_dir_threshold_tests;
 #[cfg(test)]
 pub(crate) mod shared_cmd_tests;
 #[cfg(test)]

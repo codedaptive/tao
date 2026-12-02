@@ -3,6 +3,7 @@
 use crate::actionlint::ACTIONLINT;
 use crate::ast_grep::AST_GREP;
 use crate::cargo_audit::CARGO_AUDIT;
+use crate::cargo_metadata::CARGO_METADATA;
 use crate::clang_tidy::CLANG_TIDY;
 use crate::clippy::CLIPPY;
 use crate::dart::DART;
@@ -24,6 +25,7 @@ use crate::ruff::RUFF;
 use crate::shellcheck::SHELLCHECK;
 use crate::sqlfluff::SQLFLUFF;
 use crate::stylelint::STYLELINT;
+use crate::swift_package::SWIFT_PACKAGE;
 use crate::swiftlint::SWIFTLINT;
 use crate::tessera::TESSERA;
 use crate::vale::VALE;
@@ -31,10 +33,9 @@ use crate::vulture::VULTURE;
 use crate::yamllint::YAMLLINT;
 use rules::Engine;
 
-/// The entry of `engine`. Every engine with an adapter has its arm here and its entry `static`. The final wildcard arm
-/// is temporary, so `rules` can add engines before their adapters exist and the build stays green; it panics naming
-/// the engine rather than ever reporting clean. It goes when every `Engine` has its arm, and the match is total again.
-/// An adapter for a new engine is its entry `static` in its own folder plus its one arm here.
+/// The entry of `engine`. Every engine has its arm here and its entry `static`. The match is total, so a new `Engine`
+/// variant fails the build until its adapter's arm is added. An adapter is its entry `static` in its own folder plus
+/// its one arm here.
 pub fn entry_of(engine: Engine) -> &'static Entry {
     match engine {
         Engine::Clippy => &CLIPPY,
@@ -65,7 +66,7 @@ pub fn entry_of(engine: Engine) -> &'static Entry {
         Engine::Vale => &VALE,
         Engine::Stylelint => &STYLELINT,
         Engine::Markdownlint => &MARKDOWNLINT,
-        #[allow(unreachable_patterns)]
-        other => panic!("entry_of: engine {} has no adapter in this build", other.name()),
+        Engine::CargoMetadata => &CARGO_METADATA,
+        Engine::SwiftPackage => &SWIFT_PACKAGE,
     }
 }

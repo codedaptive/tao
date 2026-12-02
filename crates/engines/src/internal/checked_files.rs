@@ -19,8 +19,9 @@ use std::path::Path;
 ///   and a run past its no-file step (`lock_listed`) found it there, git-ignored or not; else `files` (the folder's
 ///   tracked and untracked-not-ignored files). No listing gives `None`, not known;
 /// - else the listed files `rule.applies` to that the engine's file type keeps: an engine given files one by one
-///   keeps those its `engine_keep` predicate does; clippy, which checks its whole crate, the Rust sources; ruff,
-///   pylint and vulture, which walk the folder, each its own default set: ruff `is_ruff_file`, pylint
+///   keeps those its `engine_keep` predicate does, and so do cargo-metadata and swift-package, whose checked files
+///   are the manifests in scope (Cargo.toml, Package.swift); clippy, which checks its whole crate, the Rust sources;
+///   ruff, pylint and vulture, which walk the folder, each its own default set: ruff `is_ruff_file`, pylint
 ///   `is_python_source`, vulture `is_vulture_file`; every other engine
 ///   (SwiftLint, ast-grep, ESLint, Tessera, golangci-lint, git, Periphery, Gitleaks, RuboCop, and ShellCheck, whose
 ///   scripts are already chosen) every file in scope.

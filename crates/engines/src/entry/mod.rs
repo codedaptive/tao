@@ -1,10 +1,11 @@
 //! The engine entry: one engine described as data (its program, how a rule's check, params and thresholds reach it,
 //! how its version is read, its reader and its flow), and the machinery every entry shares: the command, the param
-//! arguments, the threshold's arguments and its temporary file or folder, the version word, the too-old why, the list
-//! floor and the standard flow.
+//! arguments, the flow's params check, the threshold's arguments and its temporary file or folder, the version word,
+//! the too-old why, the list floor and the standard flow.
 
 mod entry;
 mod entry_cmd;
+mod flow_check;
 mod list_floor;
 mod list_version;
 mod param_arg;
@@ -34,6 +35,8 @@ mod whole_in;
 #[cfg(test)]
 mod entry_cmd_tests;
 #[cfg(test)]
+mod flow_check_tests;
+#[cfg(test)]
 mod integration;
 #[cfg(test)]
 mod list_floor_tests;
@@ -58,6 +61,7 @@ mod whole_in_tests;
 
 pub use entry::Entry;
 pub use entry_cmd::entry_cmd;
+pub(crate) use flow_check::flow_check;
 pub(crate) use list_floor::list_floor;
 pub(crate) use list_version::list_version;
 pub use param_arg::ParamArg;

@@ -2,11 +2,13 @@
 //! of its folder settled before anything runs.
 
 use crate::checked_files::checked_files;
+use crate::clippy::clippy_conf_free;
 use crate::host::Host;
 use crate::no_file_match::{no_file_match, NO_FILE_MATCH_WHY};
 use crate::refused::refused;
 use crate::rule_run_of::rule_run_of;
 use crate::run_group::run_group;
+use crate::sets_dir_threshold::sets_dir_threshold;
 use crate::shared_groups::shared_groups;
 use crate::types::{EngineVersion, HitsFn, RuleRun, Stop};
 use rules::{RelPath, Rule, RuleFile, RuleOutcome};
@@ -34,7 +36,11 @@ use std::path::Path;
 /// `run_group`'s probe pass stops it before its check run. The other rules are split into groups that
 /// can share one engine run (`shared_groups`): a group of one runs alone through `hits` with `host`, its count read
 /// from `host.raw_chars`, cleared before it runs; a larger group runs through `run_group`, which gives `hits` each
-/// rule's own host. Each rule's flow result becomes its run through `rule_run_of`.
+/// rule's own host. Each rule's flow result becomes its run through `rule_run_of`. A rule whose threshold reaches its
+/// engine through a folder (`sets_dir_threshold`: clippy's `max_nesting`) stays in a larger group only when
+/// `clippy_conf_free` says the repository has no clippy configuration file of its own, since the group's folder
+/// would hide it from every other member; otherwise, or with the folder unresolved, it runs alone. That is asked
+/// once, through `host`, and only when such a rule is in a larger group (`groups_of`).
 ///
 /// Each run carries the files it checked (`RuleRun::files`): empty for a rule settled by 1 or by `no_file_match`,
 /// and for every rule when `folder` is unresolved, since then nothing ran; for every other rule, `checked_files` of
@@ -72,7 +78,7 @@ pub(crate) fn run_rules_listed(
         (Ok(_), Some(checked)) => run.with_files(checked),
         (Ok(_), None) => run,
     };
-    for group in shared_groups(&rules) {
+    for group in groups_of(&rules, folder, host) {
         if let [at] = group[..] {
             let run = run_alone(file, &rules[at], folder, only, host, versions, hits);
             runs.push((running[at], with_checked(&rules[at], run)));
@@ -85,6 +91,17 @@ pub(crate) fn run_rules_listed(
     }
     runs.sort_by_key(|(at, _)| *at);
     runs.into_iter().map(|(_, run)| run).collect()
+}
+
+/// The shared groups of `rules`, a rule that `sets_dir_threshold` running alone unless `clippy_conf_free` holds for
+/// `folder`; asked only when such a rule is in a group of more than one.
+fn groups_of(rules: &[Rule], folder: Result<&Path, &Stop>, host: &Host) -> Vec<Vec<usize>> {
+    let groups = shared_groups(rules, &|_| false);
+    let shared = |group: &Vec<usize>| group.len() > 1 && group.iter().any(|at| sets_dir_threshold(&rules[*at]));
+    if !groups.iter().any(shared) || folder.ok().is_some_and(|folder| clippy_conf_free(folder, host)) {
+        return groups;
+    }
+    shared_groups(rules, &sets_dir_threshold)
 }
 
 /// `rule` run on its own by `hits` through `host`, its count read from `host.raw_chars`, cleared first.

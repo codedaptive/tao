@@ -1,11 +1,14 @@
 //! The clippy adapter: the clippy entry (its `cargo clippy` command, its `allow` param and its refusal of rustdoc
 //! lints), the flow that finds the Cargo root and the workspace root, the `clippy-driver -W help` and
-//! `cargo locate-project` commands and their readers, the reader of clippy's output, what tells a lint group and an
-//! unlisted name from one lint, and whether a file is a Rust source (`is_rust_source`). The toolchain's lints and lint groups come from the toolchain itself (`-W help` in the
-//! Cargo root), never from a list kept here, so a group a newer toolchain adds is still refused and a lint it adds is
-//! still taken.
+//! `cargo locate-project` commands and their readers, whether clippy reads no configuration file of the repository's own
+//! (`clippy_conf_free`, through the cargo-metadata adapter's `cargo metadata` command and reader), the reader of
+//! clippy's output, what tells a lint group and an unlisted name from one lint, and whether a file is a Rust source
+//! (`is_rust_source`). The toolchain's lints and lint groups come from the toolchain itself (`-W help` in the Cargo
+//! root), never from a list kept here, so a group a newer toolchain adds is still refused and a lint it adds is still
+//! taken.
 
 mod cargo_root;
+mod clippy_conf_free;
 mod clippy_entry;
 mod clippy_refusal;
 mod help_names;
@@ -50,6 +53,7 @@ mod parse_lints_tests;
 mod parse_locate_workspace_tests;
 
 pub use cargo_root::cargo_root;
+pub(crate) use clippy_conf_free::clippy_conf_free;
 pub use clippy_entry::CLIPPY;
 use clippy_refusal::clippy_refusal;
 pub(crate) use help_names::help_names;

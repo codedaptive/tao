@@ -1,0 +1,66 @@
+diff --git a/binary.dat b/binary.dat
+index 6cbdb10..5ca55c2 100644
+Binary files a/binary.dat and b/binary.dat differ
+diff --git a/deleted.txt b/deleted.txt
+deleted file mode 100644
+index 286c5f5..0000000
+--- a/deleted.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-gone
+diff --git a/edit_old.txt b/edit_new.txt
+similarity index 90%
+rename from edit_old.txt
+rename to edit_new.txt
+index 691dd36..8d347c6 100644
+--- a/edit_old.txt
++++ b/edit_new.txt
+@@ -5 +5 @@ r4
+-r5
++R5
+diff --git a/modified.txt b/modified.txt
+index a52ef27..5030e93 100644
+--- a/modified.txt
++++ b/modified.txt
+@@ -2,0 +3 @@ l2
++NEW3
+@@ -6,0 +8 @@ l6
++NEW8
+diff --git a/new.txt b/new.txt
+new file mode 100644
+index 0000000..2fe4df4
+--- /dev/null
++++ b/new.txt
+@@ -0,0 +1,2 @@
++n1
++n2
+diff --git a/pure_old.txt b/pure_new.txt
+similarity index 100%
+rename from pure_old.txt
+rename to pure_new.txt
+diff --git "a/quo\"te\tname.txt" "b/quo\"te\tname.txt"
+index ce15069..c6bbedf 100644
+--- "a/quo\"te\tname.txt"
++++ "b/quo\"te\tname.txt"
+@@ -2,0 +3 @@ q2
++q3
+diff --git a/removed.txt b/removed.txt
+index d68dd40..88c5bcc 100644
+--- a/removed.txt
++++ b/removed.txt
+@@ -2,2 +1,0 @@ a
+-b
+-c
+diff --git a/tricky.txt b/tricky.txt
+index ba21892..280efd9 100644
+--- a/tricky.txt
++++ b/tricky.txt
+@@ -1,0 +2,2 @@ t1
++++ x
++@ y
+diff --git a/with space.txt b/with space.txt
+index e0e0758..24e71b7 100644
+--- a/with space.txt	
++++ b/with space.txt	
+@@ -2,0 +3 @@ s2
++s3

@@ -1,5 +1,5 @@
-//! ZUT for engine_keep.rs: each per-file engine's predicate judges a path of its own type and one of another; every
-//! other engine has none.
+//! ZUT for engine_keep.rs: each per-file engine's predicate, and each layers engine's manifest predicate, judges a path
+//! of its own type and one of another; every other engine has none.
 
 use crate::engine_keep::engine_keep;
 use rules::Engine;
@@ -7,7 +7,7 @@ use std::path::Path;
 
 #[test]
 fn engine_keep_cases() {
-    let rows: [(Engine, &str, Option<bool>); 34] = [
+    let rows: [(Engine, &str, Option<bool>); 38] = [
         (Engine::ClangTidy, "src/a.cpp", Some(true)),
         (Engine::ClangTidy, "src/a.h", Some(false)),
         (Engine::Pmd, "src/A.java", Some(true)),
@@ -34,6 +34,10 @@ fn engine_keep_cases() {
         (Engine::Stylelint, "web/a.scss", Some(false)),
         (Engine::Markdownlint, "README.markdown", Some(true)),
         (Engine::Markdownlint, "README.txt", Some(false)),
+        (Engine::CargoMetadata, "crates/a/Cargo.toml", Some(true)),
+        (Engine::CargoMetadata, "Cargo.lock", Some(false)),
+        (Engine::SwiftPackage, "pkg/Package.swift", Some(true)),
+        (Engine::SwiftPackage, "Package.resolved", Some(false)),
         (Engine::Clippy, "src/lib.rs", None),
         (Engine::Ruff, "a.py", None),
         (Engine::Pylint, "a.py", None),

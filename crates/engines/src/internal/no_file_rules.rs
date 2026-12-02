@@ -18,7 +18,8 @@ use std::path::Path;
 /// PMD rule's Java files, a mypy rule's Python sources, a detekt rule's Kotlin sources, a dart rule's .dart files, a
 /// phpstan rule's PHP files, an actionlint rule's workflows, a sqlfluff rule's SQL files, a hadolint rule's
 /// Dockerfiles, a yamllint rule's YAML files, a vale rule's files in a format Vale reads, a stylelint rule's CSS
-/// files and a markdownlint rule's Markdown files, and reads the disk for a cargo-audit rule's Cargo.lock.
+/// files, a markdownlint rule's Markdown files, a cargo-metadata rule's Cargo.toml files and a swift-package rule's
+/// Package.swift files, and reads the disk for a cargo-audit rule's Cargo.lock.
 pub fn no_file_rules(file: &RuleFile, repo: &Path) -> Vec<NoFileRule> {
     let folder = rule_folder(file, repo).ok();
     let files = folder.as_deref().and_then(files_in_folder);

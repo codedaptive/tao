@@ -9,6 +9,7 @@ mod engine_hits_tests;
 mod eslint_local_bin_tests;
 #[cfg(unix)]
 mod files_in_folder_tests;
+mod group_threshold_tests;
 #[cfg(unix)]
 mod is_regular_file_tests;
 #[cfg(unix)]
@@ -17,6 +18,7 @@ mod rule_folder_tests;
 mod ruff_unknown_selector_tests;
 mod run_rules_counted_tests;
 mod run_rules_counted_with_group_tests;
+mod run_rules_listed_conf_tests;
 mod run_rules_tests;
 mod run_rules_versioned_at_tests;
 mod run_rules_versioned_with_tests;

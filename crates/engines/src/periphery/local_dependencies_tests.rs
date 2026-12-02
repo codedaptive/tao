@@ -19,6 +19,8 @@ macro_rules! cases {
 cases! {
     remote_and_local => (include_bytes!("fixtures/dump_package_remote.json"), Some(vec!["/private/var/folders/zc/zl4w__wx2xdfmd5lps9dp2000000gn/T/local-dep"])),
     two_local_in_order => (include_bytes!("fixtures/dump_package_two_local.json"), Some(vec!["/Users/bob/devlop/team-temperare/workcrews/engines/scratchpad/periphery-local-fixture-jd0gvfna/package/First", "/Users/bob/devlop/team-temperare/workcrews/engines/scratchpad/periphery-local-fixture-jd0gvfna/package/Second"])),
+    // Hand-written: older Swift names a path dependency `local`; no older Swift is installed here to capture it.
+    older_swift_local => (br#"{"dependencies":[{"local":[{"path":"/p/Old"}]}]}"#, Some(vec!["/p/Old"])),
     no_local_dependencies => (include_bytes!("fixtures/dump_package_clean.json"), Some(vec![])),
     not_json => (b"not JSON", None),
 }

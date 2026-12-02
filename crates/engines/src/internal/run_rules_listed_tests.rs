@@ -141,7 +141,7 @@ fn the_central_settle_runs_before_every_flow() {
         ("shellcheck", Engine::ShellCheck, "sc2086", "shellcheck check `sc2086` is not one ShellCheck code such as `SC2086`, so cctao cannot tell which findings it selects"),
         ("clippy", Engine::Clippy, "rustdoc::broken_intra_doc_links", "clippy check `rustdoc::broken_intra_doc_links` is a rustdoc lint: clippy never runs rustdoc lints, so cctao cannot report it"),
         ("ast-grep", Engine::AstGrep, ABS, abs_refused.as_str()),
-        ("git", Engine::Git, "other", "git check `other` is not one git counts: the git entry checks only `test_ratio`"),
+        ("git", Engine::Git, "other", "git check `other` is not one git counts: the git entry checks only `test_ratio` and `co_change`"),
     ];
     for (name, engine, check, stderr) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{name}\"\ncheck = \"{check}\"\npaths = [\"src/**\"]\nfix = \"f\"\n");
