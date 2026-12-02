@@ -97,6 +97,7 @@ pub(crate) fn assemble_report(
         not_available,
         failed,
         base,
+        base_mode: None,
         covers_nothing,
         not_applicable,
         expired,

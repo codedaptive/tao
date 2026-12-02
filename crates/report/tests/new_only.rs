@@ -144,6 +144,7 @@ fn new_lines_untracked_files_and_nested_repositories_are_kept() {
     assert_eq!(report.counts.findings, 3);
     assert!(report.silenced.is_empty());
     assert_eq!(report.base, Some(base));
+    assert_eq!(report.base_mode, Some(report::BaseMode::AddedLines));
 }
 
 #[test]

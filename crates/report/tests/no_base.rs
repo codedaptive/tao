@@ -46,6 +46,7 @@ fn no_base_keeps_every_finding_without_touching_the_folder() {
     assert_eq!(places, vec![("a.rs", Some(5)), ("b.rs", Some(1))]);
     assert_eq!((report.counts.findings, report.counts.warnings), (2, 2));
     assert_eq!(report.base, None);
+    assert_eq!(report.base_mode, None);
 }
 
 #[test]
