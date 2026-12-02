@@ -1,0 +1,93 @@
+use crate::support::{binary, snapshot, Fixture};
+use cli::InstallArgs;
+use std::fs;
+
+fn refused_folder(command: &str, folder: &str, record_below: Option<&str>, link: bool) {
+    let f = Fixture::new();
+    let blocked = f.host.home.join(folder);
+    fs::create_dir_all(blocked.parent().unwrap()).unwrap();
+    let target = f.root.join("target");
+    fs::create_dir(&target).unwrap();
+    fs::write(target.join("keep"), b"keep").unwrap();
+    let victim = f.root.join("victim");
+    fs::write(&victim, b"victim").unwrap();
+    if link {
+        if let Some(record_below) = record_below {
+            let record = target.join(record_below);
+            fs::create_dir_all(record.parent().unwrap()).unwrap();
+            fs::write(record, format!("file {}\n", victim.display())).unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&target, &blocked).unwrap();
+        #[cfg(windows)]
+        crate::support::folder_link(&target, &blocked);
+    } else {
+        fs::write(&blocked, b"keep file").unwrap();
+    }
+    let home_before = snapshot(&f.host.home);
+    let target_before = snapshot(&target);
+    let (status, _, err) = match command {
+        "install" => f.install(&InstallArgs::default()),
+        "uninstall" => f.uninstall(),
+        _ => unreachable!(),
+    };
+    let what = if !link {
+        "is not a folder"
+    } else if cfg!(windows) {
+        "is a reparse point"
+    } else {
+        "is a symbolic link"
+    };
+    let why = format!(
+        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under",
+        blocked.display()
+    );
+    let next = if command == "install" {
+        "next: Fix the cause above and run cctao install again; nothing was placed."
+    } else {
+        "next: Fix the cause above and run cctao uninstall again."
+    };
+    assert_eq!(status, 1, "{command} {folder}: {err}");
+    assert!(err.lines().any(|line| line == why), "{command} {folder}: {err}");
+    assert!(err.lines().any(|line| line == next), "{command} {folder}: {err}");
+    assert_eq!(snapshot(&f.host.home), home_before, "{command} {folder}");
+    assert_eq!(snapshot(&target), target_before, "{command} {folder}");
+    assert_eq!(fs::read(&victim).unwrap(), b"victim", "{command} {folder}");
+    assert!(!binary(&f.host.home).exists(), "{command} {folder}");
+}
+
+macro_rules! cases {
+    ($( $(#[$attr:meta])* $name:ident: ($command:expr, $folder:expr, $record:expr, $link:expr); )*) => {
+        $(
+            $(#[$attr])*
+            #[test]
+            fn $name() {
+                refused_folder($command, $folder, $record, $link);
+            }
+        )*
+    };
+}
+
+cases! {
+    #[cfg(unix)] install_local_link: ("install", ".local", Some("state/cctao/installed"), true);
+    #[cfg(unix)] install_state_link: ("install", ".local/state", Some("cctao/installed"), true);
+    #[cfg(unix)] install_cctao_link: ("install", ".local/state/cctao", Some("installed"), true);
+    #[cfg(unix)] uninstall_local_link: ("uninstall", ".local", Some("state/cctao/installed"), true);
+    #[cfg(unix)] uninstall_state_link: ("uninstall", ".local/state", Some("cctao/installed"), true);
+    #[cfg(unix)] uninstall_cctao_link: ("uninstall", ".local/state/cctao", Some("installed"), true);
+    #[cfg(unix)] uninstall_state_link_without_record: ("uninstall", ".local/state", None, true);
+    install_state_file: ("install", ".local/state", None, false);
+    uninstall_state_file: ("uninstall", ".local/state", None, false);
+    #[cfg(windows)] install_state_junction: ("install", ".local/state", Some("cctao/installed"), true);
+    #[cfg(windows)] uninstall_state_junction: ("uninstall", ".local/state", Some("cctao/installed"), true);
+}
+
+#[test]
+fn uninstall_without_local_folder_succeeds() {
+    let f = Fixture::new();
+    let before = snapshot(&f.host.home);
+    let (status, out, _) = f.uninstall();
+    assert_eq!(status, 0);
+    assert!(out.contains("nothing to remove"), "{out}");
+    assert_eq!(snapshot(&f.host.home), before);
+}

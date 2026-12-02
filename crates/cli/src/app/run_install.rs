@@ -9,8 +9,8 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use crate::install::{
-    apply_install, choose_targets, detect_harnesses, make_dirs, parse_record, plan_install, read_record_text,
-    record_text, unrecordable_path, write_through_temp,
+    apply_install, check_state_folders, choose_targets, detect_harnesses, make_dirs, parse_record, plan_install,
+    read_record_text, record_text, unrecordable_path, write_through_temp,
 };
 use crate::home_var::HOME_VAR;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
@@ -19,15 +19,18 @@ use super::unrecorded_next::unrecorded_next;
 
 /// Chooses the harnesses to wire (`pick` asks at a terminal), plans the install, prints the plan's notes on `out` and
 /// carries it out, one line per step on `out`. A path to place or record that is not valid UTF-8 or holds a newline, a
-/// carriage return or a tab (`unrecordable_path`) is refused before any write. The record at
-/// `.local/state/cctao/installed` is read through `read_record_text` before any step, so a symbolic link, on Windows
-/// any reparse point, or anything else that is not a plain file there refuses the install with nothing placed. The
-/// record then gains what this run placed, merged with what an earlier install recorded, and is written through
-/// `write_through_temp` even when a step fails, so uninstall still finds everything placed; a link made at the record
-/// path after the read is replaced, its target untouched. When that write fails, the record on disk is left as it was,
-/// and the `next:` line names what this run added that it does not (`unrecorded_next`; the error shown is the failed
-/// step's, else the write's). Returns 0, skips included; 1 when the install is refused, the record cannot be read or
-/// written, or a disk step fails, with the `failed` text on `err`. Write errors on `out` and `err` are ignored.
+/// carriage return or a tab (`unrecordable_path`) is refused before any write. Then `check_state_folders` looks at
+/// `.local`, `.local/state` and `.local/state/cctao` under the home folder, outermost first, up to the first not there:
+/// a symbolic link, on Windows any reparse point, or anything else that is not a folder refuses the install before
+/// the record is read, with nothing placed. The record at `.local/state/cctao/installed` is read through
+/// `read_record_text` before any step, so a symbolic link, on Windows any reparse point, or anything else that is not
+/// a plain file there refuses the install with nothing placed. The record then gains what this run placed, merged with
+/// what an earlier install recorded, and is written through `write_through_temp` even when a step fails, so uninstall
+/// still finds everything placed; a link made at the record path after the read is replaced, its target untouched.
+/// When that write fails, the record on disk is left as it was, and the `next:` line names what this run added that it
+/// does not (`unrecorded_next`; the error shown is the failed step's, else the write's). Returns 0, skips included; 1
+/// when the install or a state folder is refused, the record cannot be read or written, or a disk step fails, with the
+/// `failed` text on `err`. Write errors on `out` and `err` are ignored.
 pub fn run_install(
     args: &InstallArgs,
     host: &InstallHost,
@@ -55,6 +58,9 @@ pub fn run_install(
     notes.extend(plan.notes.iter().cloned());
     for note in &notes {
         let _ = writeln!(out, "{note}");
+    }
+    if let Err(e) = check_state_folders(&host.home, &paths.state_dir) {
+        return failed(&e.to_string(), UNREAD, err);
     }
     let mut placed = match read_record(&paths.record) {
         Ok(placed) => placed,

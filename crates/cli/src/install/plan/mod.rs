@@ -1,8 +1,9 @@
 //! The install plan, decided before anything is written and with no I/O of its own: which harnesses to wire, what
-//! to place, the picker's dialogue on given streams, the paths the install record cannot hold, and the
-//! install record's text and removal order.
+//! to place, which folder on the way to the state folder is refused, the picker's dialogue on given streams, the
+//! paths the install record cannot hold, and the install record's text and removal order.
 
 mod choose_targets;
+mod first_refused_folder;
 mod parse_record;
 mod pick_harnesses;
 mod plan_install;
@@ -14,6 +15,8 @@ mod windows_names_folder;
 
 #[cfg(test)]
 mod choose_targets_tests;
+#[cfg(test)]
+mod first_refused_folder_tests;
 #[cfg(test)]
 mod parse_record_tests;
 #[cfg(test)]
@@ -32,6 +35,7 @@ mod unrecordable_path_tests;
 mod windows_names_folder_tests;
 
 pub(crate) use choose_targets::choose_targets;
+pub(crate) use first_refused_folder::first_refused_folder;
 pub(crate) use parse_record::parse_record;
 pub(crate) use pick_harnesses::pick_harnesses;
 pub(crate) use plan_install::plan_install;

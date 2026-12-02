@@ -44,8 +44,8 @@ pub use record_entry::RecordEntry;
 pub use skill_text::SKILL_TEXT;
 
 pub(crate) use disk::{
-    apply_install, apply_uninstall, detect_harnesses, make_dirs, read_record_text, remove_running_binary,
-    write_through_temp,
+    apply_install, apply_uninstall, check_state_folders, detect_harnesses, make_dirs, read_record_text,
+    remove_running_binary, write_through_temp,
 };
 pub(crate) use plan::{
     choose_targets, parse_record, pick_harnesses, plan_install, record_text, uninstall_order, unrecordable_path,

@@ -1,4 +1,6 @@
 use crate::support::{binary, skill, snapshot, Fixture};
+#[cfg(windows)]
+use crate::support::folder_link;
 use cli::{run_install, InstallArgs};
 use std::ffi::OsString;
 use std::fs;
@@ -159,14 +161,6 @@ fn a_symlink_at_the_record_path_is_refused_and_its_target_untouched() {
     assert_eq!(f.uninstall().0, 1);
     assert_eq!(fs::read(&victim2).unwrap(), b"keep");
     assert_eq!(fs::read(&victim).unwrap(), victim_contents.as_bytes());
-}
-
-#[cfg(windows)]
-fn folder_link(target: &std::path::Path, link: &std::path::Path) {
-    let native = |path: &std::path::Path| path.components().collect::<PathBuf>().into_os_string();
-    let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
-    let made = procio::run(&procio::Cmd { args, ..procio::Cmd::new("cmd") }).unwrap();
-    assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
 }
 
 #[cfg(windows)]
