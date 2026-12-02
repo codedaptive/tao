@@ -5,6 +5,10 @@
 //! it would mean more sub-folders, churn with no gain.
 
 mod apply_override;
+mod approvals;
+mod approvals_by;
+mod approvals_by_name;
+mod approver_email;
 mod baseline_rules;
 mod baseline_set;
 mod baseline_sets;
@@ -40,6 +44,7 @@ mod override_entry;
 mod override_owner;
 mod param_type;
 mod problem_at;
+mod read_approvals;
 mod read_baseline;
 mod read_case;
 mod read_case_params;
@@ -72,6 +77,14 @@ mod wrong_type;
 
 #[cfg(test)]
 mod apply_override_tests;
+#[cfg(test)]
+mod approvals_by_name_tests;
+#[cfg(test)]
+mod approvals_by_tests;
+#[cfg(test)]
+mod approvals_tests;
+#[cfg(test)]
+mod approver_email_tests;
 #[cfg(test)]
 mod baseline_set_tests;
 #[cfg(test)]
@@ -143,6 +156,8 @@ mod override_owner_tests;
 #[cfg(test)]
 mod problem_at_tests;
 #[cfg(test)]
+mod read_approvals_tests;
+#[cfg(test)]
 mod read_baseline_tests;
 #[cfg(test)]
 mod read_case_params_tests;
@@ -209,6 +224,9 @@ mod rule_file_rules_of_kind_tests;
 #[cfg(test)]
 mod rule_file_tests;
 
+pub use approvals::Approvals;
+pub use approvals_by::ApprovalsBy;
+pub use approver_email::approver_email;
 pub use baseline_rules::baseline_rules;
 pub use baseline_sets::baseline_sets;
 pub use kit::Kit;

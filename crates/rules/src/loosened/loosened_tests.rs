@@ -1,7 +1,8 @@
-//! ZUT for loosened.rs, on rule files built here: tightened and unchanged files give nothing; the groups' order.
+//! ZUT for loosened.rs, on rule files built here: tightened and unchanged files give nothing; the groups' order, kits
+//! and approvals last.
 
 use super::{Loosening, LooseningKind, loosened};
-use crate::{Engine, Exception, Rule, RuleFile, Severity};
+use crate::{Approvals, ApprovalsBy, Engine, Exception, Kit, Kind, Rule, RuleFile, Severity};
 use std::path::PathBuf;
 
 fn rule(id: &str, position: usize) -> Rule {
@@ -45,6 +46,35 @@ fn rules_then_exceptions_then_sets_with_rules_by_position() {
         found(LooseningKind::RuleGone, "x", None, None),
         found(LooseningKind::ExceptionAdded, "y", None, Some("src/y.py")),
         found(LooseningKind::SetDropped, "standard", Some("1"), None),
+    ];
+    assert_eq!(loosened(&base, &now), expected);
+}
+
+#[test]
+fn rule_kinds_then_exceptions_then_sets_then_kits_then_approvals() {
+    let kit = |paths: &[&str]| Kit {
+        name: "core".to_string(),
+        paths: paths.iter().map(|path| path.to_string()).collect(),
+        owner: None,
+        scope: None,
+    };
+    let mut base = file(vec![rule("y", 0)], vec![], "standard@2");
+    base.kits = vec![kit(&["src/**"])];
+    base.approvals = Some(Approvals { by: ApprovalsBy::Signature });
+    let mut now = file(
+        vec![Rule { params: toml::from_str("max_lines = 10").unwrap(), kind: Kind::Security, ..rule("y", 0) }],
+        vec![Exception::new("y", "src/y.py", "legacy", "bob")],
+        "standard@1",
+    );
+    now.kits = vec![kit(&["src/**", "gen/**"])];
+    now.approvals = Some(Approvals { by: ApprovalsBy::Author });
+    let expected = vec![
+        found(LooseningKind::ParamsChanged, "y", None, Some("max_lines = 10")),
+        found(LooseningKind::KindToSecurity, "y", Some("quality"), Some("security")),
+        found(LooseningKind::ExceptionAdded, "y", None, Some("src/y.py")),
+        found(LooseningKind::SetOlder, "standard", Some("2"), Some("1")),
+        found(LooseningKind::KitChanged, "core", Some("src/**"), Some("src/**, gen/**")),
+        found(LooseningKind::ApprovalsWeakened, "approvals", Some("signature"), Some("author")),
     ];
     assert_eq!(loosened(&base, &now), expected);
 }

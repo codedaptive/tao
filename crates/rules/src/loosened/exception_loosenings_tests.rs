@@ -1,6 +1,6 @@
 //! ZUT for exception_loosenings.rs, on rule files built here: added, widened by dropping `what`, narrowed, and an
 //! `expires` moved later, undated now, moved earlier or kept against one or two covering base exceptions, and an
-//! undated base exception (no end).
+//! undated base exception (no end); each loosening is paired with now's exception.
 
 use super::exception_loosenings::exception_loosenings;
 use super::{Loosening, LooseningKind};
@@ -60,6 +60,10 @@ fn exceptions_no_base_exception_covers_are_found() {
         ),
     ];
     for (case, base, now, expected) in rows {
-        assert_eq!(exception_loosenings(&file(base), &file(now)), expected, "{case}");
+        let now = file(now);
+        let pairs = exception_loosenings(&file(base), &now);
+        assert!(pairs.iter().all(|(exception, _)| std::ptr::eq(*exception, &now.exceptions[0])), "{case}: now's exception");
+        let found: Vec<Loosening> = pairs.into_iter().map(|(_, loosening)| loosening).collect();
+        assert_eq!(found, expected, "{case}");
     }
 }

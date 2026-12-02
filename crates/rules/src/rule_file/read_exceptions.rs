@@ -1,5 +1,6 @@
 //! `read_exceptions`: the `[[exception]]` tables of the rule file.
 
+use super::approver_email::approver_email;
 use super::check_keys::check_keys;
 use super::date_value::date_value;
 use super::problem_at::problem_at;
@@ -16,11 +17,13 @@ const EXCEPTION_KEYS: [&str; 6] = ["rule", "path", "what", "reason", "approved",
 const EXPIRES_FIX: &str = "Add `expires = \"YYYY-MM-DD\"`, the exception's last day (UTC), to this [[exception]].";
 
 /// The exceptions of the `[[exception]]` tables without problems; `rule_ids` holds the id of every `[[rule]]` and
-/// every rule id of the taken baseline sets.
+/// every rule id of the taken baseline sets. `approvals` is true when the rule file has an `[approvals]` table: then an
+/// exception whose `approved` names no email (`approver_email`) is a Problem; without one, `approved` is free text.
 pub(crate) fn read_exceptions(
     text: &str,
     root: &DeTable,
     rule_ids: &BTreeSet<String>,
+    approvals: bool,
     out: &mut Vec<Problem>,
 ) -> Vec<Exception> {
     let Some(value) = root.get("exception") else {
@@ -33,7 +36,7 @@ pub(crate) fn read_exceptions(
     tables
         .iter()
         .filter_map(|item| match item.get_ref().as_table() {
-            Some(table) => read_exception(text, item.span().start, table, rule_ids, out),
+            Some(table) => read_exception(text, item.span().start, table, rule_ids, approvals, out),
             None => {
                 out.push(wrong_type(text, "exception", item, "an [[exception]] table"));
                 None
@@ -43,11 +46,13 @@ pub(crate) fn read_exceptions(
 }
 
 /// The exception in `table`, whose header starts at byte `at`; None when it has any Problem (every check still runs).
+/// With `approvals`, an `approved` that names no email is a Problem at its value.
 fn read_exception(
     text: &str,
     at: usize,
     table: &DeTable,
     rule_ids: &BTreeSet<String>,
+    approvals: bool,
     out: &mut Vec<Problem>,
 ) -> Option<Exception> {
     let before = out.len();
@@ -73,6 +78,16 @@ fn read_exception(
     }
     let reason = required_string(text, table, "reason", PLACE, at, out);
     let approved = required_string(text, table, "approved", PLACE, at, out);
+    if let Some((_, approved_at)) =
+        approved.as_ref().filter(|(approved, _)| approvals && approver_email(approved).is_none())
+    {
+        out.push(problem_at(
+            text,
+            *approved_at,
+            "approved names no email".to_string(),
+            "Write the approver as `Name <email>`, the email they commit or sign with.",
+        ));
+    }
     let expires = required_date(text, table, at, out);
     let (Some((rule, _)), Some((path, _)), Some((reason, _)), Some((approved, _)), Some(expires)) =
         (rule, path, reason, approved, expires)
