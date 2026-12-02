@@ -331,3 +331,54 @@ fn run_baseline_test_filters_findings_to_lines_added_since_base() {
         line == "test@1 tm-change-adds-sleep (ast-grep): holds"
     }));
 }
+
+/// ZIT: a no-line finding on an added empty or binary file survives the change-case base filter.
+#[test]
+fn run_baseline_test_keeps_no_line_findings_on_added_files() {
+    let mut failures = Vec::new();
+    for (path, text) in [("empty.txt", ""), ("binary.dat", "\0bin\n")] {
+        let mut rule = Rule::new("tm-change-file", Engine::AstGrep, "file.yml");
+        rule.only_with_base = true;
+        rule.embedded_cases = Some(RuleCases {
+            failing: vec![CaseFile { path: path.into(), text }],
+            passing: vec![CaseFile { path: "other.txt".into(), text: "other\n" }],
+            expected: ExpectedFinding { rule_id: "tm-change-file".into(), path: path.into(), line: 1 },
+        });
+        let rules_of = |_: &str| Ok(vec![rule.clone()]);
+        let real = BaselineWorld::real();
+        let folders = RefCell::new(Vec::new());
+        let make_folder = || {
+            let folder = (real.make_folder)()?;
+            folders.borrow_mut().push(TempFolder(folder.clone()));
+            Ok(folder)
+        };
+        let run_rules = |_: &rules::RuleFile, folder: &std::path::Path, _: &[RelPath], _: Option<&str>| {
+            let findings = if folder.join(path).exists() {
+                vec![Finding::new(
+                    "tm-change-file", (Engine::AstGrep, Kind::Quality, Severity::Error),
+                    RelPath::new(path), None::<u32>, None, "finding", "fix it",
+                )]
+            } else {
+                Vec::new()
+            };
+            CheckedRules {
+                runs: vec![RuleRun::new("tm-change-file".into(), Engine::AstGrep, RuleOutcome::Findings(findings), None)],
+                engines: Vec::new(),
+            }
+        };
+        let world = BaselineWorld { make_folder: &make_folder, rules_of: &rules_of, run_rules: &run_rules, ..real };
+        let args = BaselineArgs { set: Some("test@1".into()), json: false };
+        let mut out = Vec::new();
+        run_baseline_test(&args, &world, &mut out, &mut Vec::new());
+        let folders = folders.borrow();
+        assert_eq!(folders.len(), 2, "{path}");
+        for folder in folders.iter() {
+            assert!(!folder.0.exists(), "case folder remains: {}", folder.0.display());
+        }
+        let out = String::from_utf8(out).unwrap();
+        if !out.lines().any(|line| line.contains(&format!("gave tm-change-file at {path}"))) {
+            failures.push(format!("{path}: {out}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

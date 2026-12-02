@@ -9,9 +9,10 @@
 //!
 //! Acceptance: the mission's Done list (MISSION-temperare-2026-11-16, Done 1-8, SPEC-engines-common's Done 9 for
 //! golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks, cargo-audit, eslint, mypy, PMD, detekt, RuboCop,
-//! PHPStan, dart analyze, markdownlint-cli2, yamllint, actionlint, hadolint, Vale, stylelint, SQLFluff, ShellCheck
-//! and git, and Done 10's shared run and baseline test), run against the built `cctao` with the real engines,
-//! each case in a throwaway folder it makes and removes.
+//! PHPStan, dart analyze, markdownlint-cli2, yamllint, actionlint, hadolint, Vale, stylelint, SQLFluff, ShellCheck and
+//! git's test_ratio, and Done 10's shared run and baseline test), and SPEC-scripted-checks' make accept cases
+//! (WO-cli-scripted-accept) for cargo-metadata, swift-package and git's co_change, run against the built `cctao` with
+//! the real engines, each case in a throwaway folder it makes and removes.
 //! Validation, not a unit or integration test: a run of the shipped binary, written by the cli lane to the
 //! orchestrator's measures (rule 11).
 //! `make accept` runs it.
@@ -52,6 +53,7 @@ mod env;
 mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;
+mod read_version;
 mod repo;
 mod run_clean;
 mod temp_home;
@@ -89,6 +91,9 @@ mod done_9_stylelint;
 mod done_9_sqlfluff;
 mod done_9_shellcheck;
 mod done_9_git;
+mod done_9_cargo_metadata;
+mod done_9_swift_package;
+mod done_9_git_co_change;
 mod done_10_shared_run;
 mod done_10_baseline_test;
 

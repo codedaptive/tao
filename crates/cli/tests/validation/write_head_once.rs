@@ -1,8 +1,9 @@
 //! `write_head_once`: the head lines of the `make accept` report that only the checks can see (S-31): the built
-//! `cctao`'s version, then each engine as that `cctao` sees it, from `cctao rules --json` over one rule per engine: the engine's
-//! version when `cctao` says it is available, else "not available" with `cctao`'s reason. Written once per run, to
-//! `00-head.md` in the parts folder; `scripts/accept.sh` puts the commit, the date and the test run's exit code above
-//! them.
+//! `cctao`'s version word, then each engine as that `cctao` sees it, from `cctao rules --json` over one rule per
+//! engine: the engine's version word (`- swift-package: 6.4.2`) when `cctao` says it is available, else "not
+//! available" with `cctao`'s reason. Written once per run, to `00-head.md` in the parts folder; `scripts/accept.sh`
+//! puts the commit, the date and the test run's exit code above them.
+//! Allowed past 150 lines: it holds one rule file const with one rule per engine.
 
 use std::ffi::OsString;
 use std::fs;
@@ -15,6 +16,7 @@ use serde_json::Value;
 
 use crate::clean_cmd::clean_cmd;
 use crate::env::cctao_env;
+use crate::read_version::read_version;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
@@ -22,7 +24,8 @@ use crate::temp_home::TempHome;
 static HEAD: Once = Once::new();
 
 /// One rule per engine, only so `cctao rules` says whether each engine is available; nothing is checked with them.
-/// head-git gives all three of its params in range, since a git rule without them is refused before anything runs.
+/// head-git gives all three of its params in range, and head-cargo-metadata and head-swift-package their required
+/// `layers`, since a rule without its required params is refused before anything runs.
 const RULES: &str = r#"version = 1
 
 [[rule]]
@@ -193,17 +196,31 @@ floor = 50
 test_paths = ["tests/**"]
 
 [[rule]]
+id = "head-cargo-metadata"
+engine = "cargo-metadata"
+check = "layers"
+fix = "none"
+params = { layers = ["libs"] }
+
+[[rule]]
+id = "head-swift-package"
+engine = "swift-package"
+check = "layers"
+fix = "none"
+params = { layers = ["libs"] }
+
+[[rule]]
 id = "head-tessera"
 engine = "tessera"
 check = "erosion"
 fix = "none"
 "#;
 
-/// For each engine RULES names, by its rule-file name: the program it runs as (engines' `program`) and the
-/// arguments that print its version. `cctao rules` lists only RULES' engines, so an engine it lists must be
-/// here; one added to RULES is added here too. Tessera's is asked only once `cctao` says
-/// Tessera is available, which it does not yet (S-20).
-const VERSIONS: [(&str, &str, &[&str]); 28] = [
+/// For each engine RULES names, by its rule-file name: the program it runs as (engines' `program`, swift-package's
+/// by its full path) and the arguments that print its version. `cctao rules` lists only RULES' engines, so an engine
+/// it lists must be here; one added to RULES is added here too. Tessera's is asked only once `cctao` says Tessera is
+/// available, which it does not yet (S-20).
+const VERSIONS: [(&str, &str, &[&str]); 30] = [
     ("clippy", "cargo", &["clippy", "--version"]),
     ("swiftlint", "swiftlint", &["version"]),
     ("ruff", "ruff", &["--version"]),
@@ -231,6 +248,9 @@ const VERSIONS: [(&str, &str, &[&str]); 28] = [
     ("sqlfluff", "sqlfluff", &["--version"]),
     ("shellcheck", "shellcheck", &["--version"]),
     ("git", "git", &["--version"]),
+    ("cargo-metadata", "cargo", &["--version"]),
+    // The real swift, not the first `swift` on the PATH: on this Mac a codeteam shim sits there first.
+    ("swift-package", "/usr/bin/swift", &["--version"]),
     ("tessera", "ts", &["--version"]),
 ];
 
@@ -273,36 +293,24 @@ fn engine_line(rule: &Value) -> String {
     format!("- {engine}: {}", version(program, args))
 }
 
-/// The first line `program args` prints (stdout, else stderr), run in the temp folder and the environment `cctao`
-/// gets; for pmd, the first line starting `PMD ` (`PMD 7.29.0 (...)`), since an ASCII-art banner comes before it;
-/// for shellcheck, the first line starting `version:` (leading space ignored, `version: 0.11.0`), since its first
-/// line is its name; "no version printed" when it prints no such line; "not installed" when procio finds no such
-/// program; procio's error when it gives no answer otherwise; the exit code when the program fails.
-/// markdownlint-cli2's probe, `--help`, exits 2 after its version line
-/// (`markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)`), so exit 2 is its answer.
+/// What `program args` prints (stdout, else stderr), run in the temp folder and the environment `cctao` gets, read by
+/// `read_version`, so each line carries the version word the acceptance cases' `probed_version` reads; "no version
+/// printed" when it finds none; "not installed" when procio finds no such program; procio's error when it gives no
+/// answer otherwise; the exit code when the program fails. markdownlint-cli2's probe, `--help`, exits 2 after its
+/// version line, so exit 2 is its answer.
 fn version(program: &str, args: &[&str]) -> String {
     let home = TempHome::new();
     let cmd = Cmd {
         timeout: Some(Duration::from_secs(120)),
         ..clean_cmd(OsString::from(program), args, &std::env::temp_dir(), cctao_env(None, home.path()))
     };
+    let name = Path::new(program).file_name().and_then(|name| name.to_str()).unwrap_or(program);
     match run(&cmd) {
         Err(ProcError::NotFound { .. }) => "not installed".to_string(),
         Err(e) => format!("no answer: {e}"),
-        Ok(out) if out.code == Some(0) || (program == "markdownlint-cli2" && out.code == Some(2)) => {
+        Ok(out) if out.code == Some(0) || (name == "markdownlint-cli2" && out.code == Some(2)) => {
             let printed = if out.stdout.is_empty() { &out.stderr } else { &out.stdout };
-            let text = String::from_utf8_lossy(printed);
-            let line = text.lines().find(|line| match program {
-                "pmd" => line.starts_with("PMD "),
-                "shellcheck" => line.trim_start().starts_with("version:"),
-                _ => true,
-            });
-            let first = line.unwrap_or("").trim().to_string();
-            if first.is_empty() {
-                "no version printed".to_string()
-            } else {
-                first
-            }
+            read_version(program, &String::from_utf8_lossy(printed)).unwrap_or_else(|| "no version printed".to_string())
         }
         Ok(out) => format!("`{program} {}` failed with exit {:?}", args.join(" "), out.code),
     }
