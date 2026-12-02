@@ -87,6 +87,39 @@ SPEC-engines-common.md.
   exception added or its date moved later, a set dropped or taken at an older version. Exit 0 nothing loosened, 1
   something was. It reports; whoever calls it decides who must approve. Severities rank error, then warning, then
   watch (Tao step 4.2, SPEC-rules WO-rules-9), so a rule moved to watch is a severity lowered.
+- **Every weakening, with who made it** (milestone tao 10, ADR 0012; Bob through creator #5012: "--loosened lists
+  every weakening with who made it").
+  - **The kinds added,** each for a rule in force at the base and still in force now, matched by id:
+    - `threshold_raised`: a threshold param is higher now (`max_complexity`, `max_lines`, `max_nesting`,
+      `max_ratio`, `floor`). `before` and `after` hold the values.
+    - `allow_added`: a lint in clippy's `params.allow` now that the base's lacks. `after` holds it.
+    - `params_changed`: any other difference in `params` (a key added, removed or given another value, a
+      threshold removed). cctao cannot rank it, so it is listed as a change that may weaken. `before` and `after`
+      hold the key's values, absent where the key is.
+    - `check_changed`, `engine_changed`, `config_changed`: the rule's `check`, `engine` or `config` differs. These
+      are listed for the same reason. `before` and `after` hold the values.
+    - `check_file_changed`, `config_file_changed`: the file a rule's `check` names (an ast-grep YAML) or its
+      `config` names differs in its bytes between the base and now, the path unchanged. Editing it can make the rule
+      match less. `after` holds the path.
+    - `kind_to_security`: `kind` moved from `quality` to `security`. A security finding never refuses (exit 4,
+      never 1), so the rule no longer stops a change.
+    - `only_with_base_added`: the rule now reports only what a change adds.
+  - **Also:** `kit_changed`, when a kit's `paths` differ as written; `about` is the kit, since a kit narrows the rules
+    that name it in `kits` and widens what `outside_kits` leaves out. And `approvals_weakened`, when the base's
+    `[approvals]` is gone or its `by` moved from `signature` to `author` (SPEC-rules WO-rules-10).
+  - **Still not listed:** a change to `fix`, `owner`, an exception's `reason` or `approved` alone. None of them
+    changes what is found or let through.
+  - **Who made it:** each loosening carries `who`, the last commit that made it, found among the commits the head
+    reaches and the base does not, as SPEC-rules WO-rules-10 finds an exception's commit: the last commit, not a
+    merge, whose rule file shows the loosening against its parent's. `who` is `{"commit": "<id>", "author":
+    "<Name <email>> as stored"}`, or null with a `why`: `not committed`, or `made across several commits or in a
+    merge`. Text ends each line with `by <author> (<commit id, 12 digits>)` or `(<why>)`.
+  - **Approval:** where SPEC-rules WO-rules-10 checks an exception, its `exception_added` or `expiry_later` entry
+    carries `approval`: `"verified"` or `"not verified: <why>"`. Where nothing is checked, the key is absent.
+  - Exit stays 0 when nothing loosened and 1 when something did. A caller that admits verified exceptions reads
+    `approval` in `--json`.
+  - cli finds `who` and `approval` and reads the two kinds of file bytes, through ccvcslib. rules compares the rule
+    files and gives every other kind, reading nothing.
 
 ## Rules aim first at what an agent copies (note 17 section 3, row 1.14)
 - An agent copies the nearest example, so the rules about what gets copied come first: built first in

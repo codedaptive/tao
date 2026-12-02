@@ -31,7 +31,7 @@ rule = "no-stored-bool"
 path = "Sources/Core/Legacy.swift"   # one file, exact
 what = "isArchived"              # optional: matches only findings whose `what` contains this text
 reason = "migration ships in 2.4"
-approved = "who approved it"     # required
+approved = "Ana Lima <ana@example.com>"   # required: who approved it; an email, when [approvals] is set (WO-rules-10)
 expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao plan step 4.3)
 ```
 - No line numbers in an exception: they drift. No rule or exception lives anywhere else (mission 4).
@@ -106,6 +106,52 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
 - `cctao rules --loosened` ranks error above warning above watch, so error or warning moved to watch is "a severity
   lowered" (SPEC-baseline, What a change loosened), and watch moved up is not a loosening.
 - A watch rule's run is not counted in tokens saved (SPEC-savings): nobody would have read its raw output.
+
+## WO-rules-10: approvals that can be checked (milestone tao 10, ADR 0012)
+An exception's `approved` names who approved it (CHARTER-tao, always true 4). Where the repository asks for it, cctao
+checks that name against git: the commit that made the exception must be the approver's.
+- **The switch:** a top-level table in the rule file.
+```toml
+[approvals]
+by = "author"        # or "signature"
+```
+  - `by = "author"`: the commit that made the exception has the approver's email as its author's email.
+  - `by = "signature"`: git judges that commit's signature good, and its signer names the approver's email.
+  - Without `[approvals]`, `approved` is text that cctao shows and does not check, as before.
+- **The approver:** the email in `approved`, written `Name <email>` (the text inside the last `<` and `>`) or as the
+  bare email. A bare email has one `@` and no white space. With `[approvals]`, an exception whose `approved` holds no
+  email is a Problem at its `approved`: what "approved names no email", fix "Write the approver as `Name <email>`,
+  the email they commit or sign with." A `by` that is neither word, and any other key in `[approvals]`, are Problems.
+- **Emails are compared** with ASCII case ignored, as git stores them: `.mailmap` is not applied.
+- **Which exceptions are checked:** those a change brings, judged against a base. These are the ones `--loosened`
+  lists as `exception_added` or `expiry_later`. An exception the base already holds, unchanged, came in through
+  an earlier change and is not checked again. Without a base, nothing is checked (SPEC-report WO-report-2).
+- **Whose `[approvals]` governs:** the base's when the base has one, else now's. A change cannot switch off, or
+  soften, the check that judges it. Its own `[approvals]` change is a loosening (`approvals_weakened`, below).
+- **The commit that made an exception:** among the commits the head reaches and the base does not (ccvcslib's
+  `commits_between`), the last one, not a merge, whose rule file holds the exception with every field as now while
+  its parent's does not. The exception is not verified when:
+  - no commit holds it: `not committed`;
+  - no commit that is not a merge made it: `made in a merge`;
+  - under `author`, that commit's author email is not the approver's: `author <email> is not the approver
+    <email>`;
+  - under `signature`, git does not judge its signature good: `no good signature`;
+  - under `signature`, the signer names another email: `signed by <signer>, not the approver <email>`.
+- **Who reads git:** cli, through ccvcslib, as it reads the base rule file for `--loosened` today (SPEC-cli WO-cli-1).
+  It hands report each checked exception's verdict. rules reads no git and runs nothing. It gives the `[approvals]`
+  table, the approver's email, and which exceptions a change brings (the loosened comparison).
+- **What git must answer:**
+  - each commit between the base and the head, and each commit's author, from ccvcslib's `commits_between` and
+    `commit_details` (v0.3.0 and later; Tao's pin moves from v0.2.1);
+  - a commit's signature verdict and its signer, as `git log -1 --format=%G?%n%GS` gives them. No ccvcslib tag asks
+    this yet. It is a new question for the ccvcslib team, and `by = "signature"` waits on its tag. Until then, a
+    rule file with `by = "signature"` reads, and every exception it would check is not verified, with the why
+    `this cctao cannot read signatures`. Its findings come back; none is let through unchecked.
+- **Not decided here:** who may approve. As SPEC-baseline says of `--loosened`, cctao reports and the caller decides.
+  A list of allowed approvers is held for Bob's next review.
+- Tests (rule 11): ZUT: `[approvals]` read with each `by` and refused with another word or key; the approver from
+  `Name <email>`, from a bare email, and none from free text (a Problem only under `[approvals]`); the base's table
+  governs over now's. cli's tests of the git side are in SPEC-cli WO-cli-1.
 
 ## WO-rules-4: the types
 - `Engine` enum, each variant named in the rule file as shown: Clippy `clippy`, SwiftLint `swiftlint`, Ruff `ruff`,

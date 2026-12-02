@@ -31,6 +31,13 @@ savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it d
       head finding of it is new;
     - failed or not available there is `Failed` in the report, with no code and the stderr `on the base <base
       commit id>: <the base outcome's why or stderr>`. So it is exit 5, and never compared against nothing.
+  - **Approvals under `--base`** (milestone tao 10, ADR 0012; SPEC-rules WO-rules-10). When the base's rule file or
+    now's has `[approvals]`, cli reads the base's rule file, as `--loosened` does. For each exception the change
+    brings, it finds the commit that made it and checks its approver. The commits come from ccvcslib's
+    `commits_between(base, HEAD)`, the rule file at each from `file_at_revision`, and authors from `commit_details`;
+    signatures come from the new ccvcslib question that SPEC-rules WO-rules-10 names. Each verdict goes to report
+    (SPEC-report WO-report-2). This holds in both `--base` modes. A git error here is exit 2 with git's words, as a
+    base that cannot be read is.
   - **`--added-lines`**, given with `--base`, runs the added-lines mode instead (SPEC-report WO-report-3, added
     lines). Nothing runs on the base. Given without `--base` it is exit 2, with the fix `--added-lines needs --base
     <rev>`.
@@ -38,6 +45,11 @@ savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it d
   scope, availability of its engine) and the exceptions in force. Problems print as `file:line:col  what  fix`.
   A watch rule is listed as any rule, with severity `watch`: `cctao rules` shows what the rule file holds, never a
   finding.
+- `cctao rules --loosened --base <rev>` (SPEC-baseline, What a change loosened): since milestone tao 10 (ADR 0012)
+  every loosening carries `who`, and a checked exception carries `approval`. cli finds both through ccvcslib, as above
+  for `--base`, and reads the bytes of each file a rule's `check` or `config` names at the base
+  (`file_bytes_at_revision`) and now, for `check_file_changed` and `config_file_changed`. In text `cctao rules`
+  also prints `approvals: by <by>`, or `approvals: not checked (no [approvals])`, after the exceptions in force.
 - **WO-cli-rules-not-applicable:** `cctao rules` lists the rules that are not applicable here, with
   the why `cctao check` would give, since `cctao check`'s text now gives them as a count only (SPEC-report WO-report-4).
   - Which: every rule the rule file sets aside (a required param not given, with its why), and every rule whose
@@ -144,6 +156,15 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   reports ruff `F821` (undefined name) at the unchanged call line, and `--added-lines` does not. A finding that the
   base already had, moved down by an insertion, is reported by neither. A rule that fails on the base gives exit 5 and
   the `--added-lines` next line. `--added-lines` without `--base` is exit 2.
+- ZIT, approvals and `who` (milestone tao 10), on throwaway repositories with real commits and set authors:
+  - an exception committed by its approver is verified, and one committed by another author is not, with the why;
+  - one only in the working tree is `not committed`;
+  - one brought by a merged side branch is found at its own commit;
+  - the base's `[approvals]` governs when the change removes it, and `approvals_weakened` is listed;
+  - each loosening's `who` names the commit that made it;
+  - an ast-grep YAML edited in place is `check_file_changed`.
+  - Signatures: once ccvcslib asks them, a commit signed with a throwaway SSH key and an allowed-signers file the
+    test writes is verified, and an unsigned one is `no good signature`.
 - ZIT: drives the zone in process through its seams.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the
