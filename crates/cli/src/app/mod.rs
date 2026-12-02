@@ -22,6 +22,7 @@ mod leftover_folders_next;
 mod now_secs;
 mod oid_of_revision;
 mod only_paths;
+mod outside_copy_next;
 mod read_base_rule_file;
 mod report_engines;
 mod resolve_base;
@@ -77,6 +78,8 @@ mod now_secs_tests;
 mod oid_of_revision_tests;
 #[cfg(test)]
 mod only_paths_tests;
+#[cfg(test)]
+mod outside_copy_next_tests;
 #[cfg(test)]
 mod read_base_rule_file_tests;
 #[cfg(test)]

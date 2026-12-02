@@ -1,3 +1,4 @@
+use super::folder_link::folder_link;
 use crate::home_files::read_under_home;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,16 +35,23 @@ fn read_regular_and_missing_without_creating() {
     assert!(!home.0.join("state/missing").exists());
 }
 
+#[test]
+fn read_refuses_folder_link() {
+    let home = Home::new();
+    fs::create_dir(home.0.join("real")).unwrap();
+    fs::write(home.0.join("real/keys"), "secret").unwrap();
+    folder_link(&home.0.join("real"), &home.0.join("linked"));
+    assert_eq!(read_under_home(Some(&home.0), &["linked"], "keys"), None);
+}
+
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
 #[cfg(unix)]
 #[test]
-fn read_refuses_links() {
+fn read_refuses_file_link() {
     use std::os::unix::fs::symlink;
     let home = Home::new();
     fs::create_dir(home.0.join("real")).unwrap();
     fs::write(home.0.join("real/keys"), "secret").unwrap();
-    symlink(home.0.join("real"), home.0.join("linked")).unwrap();
     symlink(home.0.join("real/keys"), home.0.join("real/link")).unwrap();
-    for (folder, file) in [("linked", "keys"), ("real", "link")] {
-        assert_eq!(read_under_home(Some(&home.0), &[folder], file), None, "{folder}/{file}");
-    }
+    assert_eq!(read_under_home(Some(&home.0), &["real"], "link"), None);
 }

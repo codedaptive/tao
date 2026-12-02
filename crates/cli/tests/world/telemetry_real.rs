@@ -202,6 +202,7 @@ fn worktrees_append_to_the_same_file() {
     assert_eq!(records[1]["folder"], other.to_str().unwrap());
 }
 
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
 /// ZIT: a link at the telemetry file is refused without changing output or its target.
 #[cfg(unix)]
 #[test]

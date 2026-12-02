@@ -2,8 +2,8 @@
 //!
 //! `failed`, the two lines it writes on a failure, is unit-tested in the sibling run_install_tests.rs, and the `next:`
 //! line for a record that is not written in unrecorded_next_tests.rs; the disk steps it runs are covered by the zone
-//! integration target `tests/install` on a temporary HOME. Its decisions are the pure plan (install/plan/), which has
-//! its own unit tests.
+//! integration target `tests/install` on a temporary home folder. Its decisions are the pure plan (install/plan/),
+//! which has its own unit tests.
 
 use std::io::{self, Write};
 use std::path::Path;
@@ -12,6 +12,7 @@ use crate::install::{
     apply_install, choose_targets, detect_harnesses, make_dirs, parse_record, plan_install, read_record_text,
     record_text, unrecordable_path, write_through_temp,
 };
+use crate::home_var::HOME_VAR;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
 
 use super::unrecorded_next::unrecorded_next;
@@ -44,8 +45,10 @@ pub fn run_install(
                 "the path {path:?} is not valid UTF-8 or holds a newline, carriage return or tab, which the install \
                  record cannot hold"
             ),
-            "Use a HOME, project folder and binary path that are valid UTF-8 with no newline, carriage return or tab; \
-             then run cctao install again.",
+            &format!(
+                "Use a {HOME_VAR}, project folder and binary path that are valid UTF-8 with no newline, carriage \
+                 return or tab; then run cctao install again."
+            ),
             err,
         );
     }

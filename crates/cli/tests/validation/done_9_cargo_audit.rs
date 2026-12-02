@@ -6,7 +6,7 @@
 //! the text prints the path alone. engines runs cargo-audit with `--no-fetch` and `--no-yanked`, which keep it off the
 //! network: `cctao` runs with HOME a folder the test made, whose .cargo/advisory-db links to the real HOME's, and
 //! no CARGO_HOME, so engines finds the database from HOME and the test writes nothing to the real HOME. cctao runs with
-//! PATH the folder that gives it cargo-audit (`cctao_path_folder`) then /usr/bin:/bin. The reported case runs on unix
+//! PATH the folder that gives it cargo-audit (`cctao_path_for`) then the system folders. The reported case runs on unix
 //! only, where it makes that link. It is NOT RUN, with `cctao`'s reason, never PASS, when cargo-audit is not on
 //! the PATH `cctao` gets (`on_cctao_path`, which runs nothing) or the real database has no `crates` folder;
 //! `cctao` must then report the rule not available.
@@ -14,6 +14,8 @@
 use crate::check::Check;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 // Unix only: what the advisory case alone uses (it links the advisory database into HOME with a unix symlink).
 #[cfg(unix)]
@@ -22,9 +24,8 @@ use {
     crate::env::cctao_env,
     crate::probed_version::probed_version,
     crate::run_clean::run_clean,
-    crate::temp_home::TempHome,
     crate::cctao::Answer,
-    crate::cctao_path_folder::cctao_path_folder,
+    crate::cctao_path_for::cctao_path_for,
     serde_json::{json, Value},
     std::path::Path,
 };
@@ -34,9 +35,6 @@ const FIX: &str = "Upgrade smallvec to 1.6.1 or later.";
 
 /// The engines test's lock: a root package depending on smallvec 1.6.0, which RUSTSEC-2021-0003 covers.
 const VULNERABLE: &str = "version = 3\n\n[[package]]\nname = \"probe\"\nversion = \"0.1.0\"\ndependencies = [\"smallvec\"]\n\n[[package]]\nname = \"smallvec\"\nversion = \"1.6.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n";
-
-// git is in /usr/bin; cargo-audit is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
 
 /// The rule file: one security rule of advisory RUSTSEC-2021-0003, owned by the file's top-level owner.
 fn rules(fix: &str) -> String {
@@ -72,15 +70,14 @@ fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
         "a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line",
         "rule no-vulnerable-crate (cargo-audit, RUSTSEC-2021-0003, kind security), rule file owner platform; \
          Cargo.lock names smallvec 1.6.0; HOME's .cargo/advisory-db links to the real one, no CARGO_HOME; PATH is \
-         cargo-audit's folder then /usr/bin:/bin; run with --json, then as text",
+         cargo-audit's folder then the system folders (`cctao_path_for`); run with --json, then as text",
     );
     let repo = lock_repo();
     let real_db = Path::new(&std::env::var("HOME").expect("HOME is set")).join(".cargo/advisory-db");
     let home = TempHome::new();
     std::fs::create_dir(home.path().join(".cargo")).expect("make the test HOME's .cargo");
     std::os::unix::fs::symlink(&real_db, home.path().join(".cargo/advisory-db")).expect("link the advisory database");
-    let path = cctao_path_folder("cargo-audit")
-        .map_or(PATH_WITHOUT_ENGINES.to_string(), |dir| format!("{dir}:{PATH_WITHOUT_ENGINES}"));
+    let path = cctao_path_for(&["cargo-audit"]);
     let args = ["check", "--json"];
     let out = run_cctao(&repo, &args, &path, home.path());
     let code = out.code.expect("cctao ended by a signal");
@@ -133,11 +130,12 @@ fn cargo_audit_off_path_is_not_available() {
     let mut check = Check::new(
         "cargo_audit_off_path_is_not_available",
         "rule no-vulnerable-crate (cargo-audit, RUSTSEC-2021-0003, kind security) over the same files; cctao runs with \
-         PATH /usr/bin:/bin, which holds no cargo-audit",
+         PATH a folder holding git alone (`engine_free_path`), which holds no cargo-audit",
     );
     let repo = lock_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

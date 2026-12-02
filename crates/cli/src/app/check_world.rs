@@ -1,5 +1,5 @@
-//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, HOME, the clock and the
-//! CODETEAM_SESSION variable, as ten seams.
+//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, the home folder, the clock and
+//! the CODETEAM_SESSION variable, as ten seams.
 
 use ccvcslib::VcsError;
 use engines::{Availability, CheckedRules};
@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 
 /// `CheckWorld::real()` wires `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through
 /// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one), `availability_at`,
-/// `report::build_report_with_no_files`, HOME from the environment, the system clock and CODETEAM_SESSION from the
-/// environment; a unit test passes closures, so `cctao check` is tested without running git or an engine, reading the
-/// disk or the environment, or looking at PATH.
+/// `report::build_report_with_no_files`, the home folder from the environment (HOME; USERPROFILE on Windows), the
+/// system clock and CODETEAM_SESSION from the environment; a unit test passes closures, so `cctao check` is tested
+/// without running git or an engine, reading the disk or the environment, or looking at PATH.
 pub struct CheckWorld<'a> {
     /// The top of the repository holding a folder.
     pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, VcsError>,
@@ -37,14 +37,14 @@ pub struct CheckWorld<'a> {
         Option<(&Path, &Oid)>,
         Vec<(String, String)>,
     ) -> Result<Report, ReportError>,
-    /// The user's home folder, where the savings switch and log and the telemetry file live; None when HOME is unset or
-    /// empty.
+    /// The user's home folder, where the savings switch and log and the telemetry file live; None when its variable
+    /// (HOME; USERPROFILE on Windows) is unset or empty.
     pub home: &'a dyn Fn() -> Option<PathBuf>,
     /// Seconds since the Unix epoch, for the savings log line and the telemetry line.
     pub now: &'a dyn Fn() -> u64,
     /// CODETEAM_SESSION as the environment gives it (lossy UTF-8); None when it is unset. It gates the savings count
-    /// (without one no engine run is counted), names the session's store of counted runs under HOME, and names the
-    /// session on the log line. Any value is passed through: one that is empty or not a plain file name counts nothing
-    /// (`session_counts`).
+    /// (without one no engine run is counted), names the session's store of counted runs under the home folder, and
+    /// names the session on the log line. Any value is passed through: one that is empty or not a plain file name
+    /// counts nothing (`session_counts`).
     pub session: &'a dyn Fn() -> Option<String>,
 }

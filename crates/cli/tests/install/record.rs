@@ -1,16 +1,28 @@
-use crate::support::{skill, snapshot, Fixture};
+use crate::support::{binary, skill, snapshot, Fixture};
 use cli::{run_install, InstallArgs};
-use std::ffi::OsStr;
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Write};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
+
+/// A folder name that is not valid UTF-8: a byte 0xff on unix, an unpaired surrogate on Windows.
+#[cfg(unix)]
+fn not_utf8() -> OsString {
+    use std::os::unix::ffi::OsStringExt;
+    OsString::from_vec(b"h\xff".to_vec())
+}
+
+/// A folder name that is not valid UTF-8: a byte 0xff on unix, an unpaired surrogate on Windows.
+#[cfg(windows)]
+fn not_utf8() -> OsString {
+    use std::os::windows::ffi::OsStringExt;
+    OsString::from_wide(&[u16::from(b'h'), 0xd800])
+}
 
 #[test]
 fn a_home_that_is_not_utf8_refuses_install() {
     let mut f = Fixture::new();
-    f.host.home = f.root.join(OsStr::from_bytes(b"h\xff"));
+    f.host.home = f.root.join(not_utf8());
     let before = snapshot(&f.root);
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);
@@ -47,7 +59,7 @@ impl Write for BlockRecord {
 }
 
 fn install_with_blocked_record(f: &Fixture, args: &InstallArgs) -> (String, String) {
-    let state = f.host.home.join(".local/state/cctao");
+    let state = f.host.home.join(".local").join("state").join("cctao");
     let mut out = BlockRecord {
         record: state.join("installed"),
         saved: f.root.join("saved-record"),
@@ -72,15 +84,15 @@ fn install_with_blocked_record(f: &Fixture, args: &InstallArgs) -> (String, Stri
 fn first_install_failed_record_names_every_uncovered_path() {
     let f = Fixture::new();
     let (_, err) = install_with_blocked_record(&f, &InstallArgs::default());
-    let binary = f.host.home.join(".local/bin/cctao");
+    let binary = binary(&f.host.home);
     assert_eq!(f.uninstall().0, 0);
     assert!(binary.exists());
     let expected = format!(
         "next: The install record was not written, so cctao uninstall will not remove what this run placed. Remove these by hand: {}; then remove each of these folders only if it is empty: {}, {}, {}, {}; or fix the cause and run cctao install again.",
         binary.display(),
-        f.host.home.join(".local/bin").display(),
-        f.host.home.join(".local/state/cctao").display(),
-        f.host.home.join(".local/state").display(),
+        f.host.home.join(".local").join("bin").display(),
+        f.host.home.join(".local").join("state").join("cctao").display(),
+        f.host.home.join(".local").join("state").display(),
         f.host.home.join(".local").display(),
     );
     assert_eq!(err.lines().find(|line| line.starts_with("next: ")).unwrap(), expected);
@@ -91,7 +103,7 @@ fn reinstall_failed_record_with_nothing_added_remains_covered() {
     let f = Fixture::new();
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
     let (_, err) = install_with_blocked_record(&f, &InstallArgs::default());
-    let binary = f.host.home.join(".local/bin/cctao");
+    let binary = binary(&f.host.home);
     assert_eq!(f.uninstall().0, 0);
     assert!(!binary.exists());
     assert_eq!(
@@ -110,17 +122,19 @@ fn reinstall_failed_record_names_new_skill_paths_as_uncovered() {
     let file = skill(&f.host.home, ".claude");
     assert!(out.lines().any(|line| line == format!("wired skill {}", file.display())), "{out}");
     assert_eq!(f.uninstall().0, 0);
-    assert!(!f.host.home.join(".local/bin/cctao").exists());
+    assert!(!binary(&f.host.home).exists());
     assert!(file.exists());
     let expected = format!(
         "next: The install record was not written; the earlier record is kept, so cctao uninstall covers what it names but not what this run added. Remove these by hand: {}; then remove each of these folders only if it is empty: {}, {}; or fix the cause and run cctao install again.",
         file.display(),
-        f.host.home.join(".claude/skills/cctao").display(),
-        f.host.home.join(".claude/skills").display(),
+        f.host.home.join(".claude").join("skills").join("cctao").display(),
+        f.host.home.join(".claude").join("skills").display(),
     );
     assert_eq!(err.lines().find(|line| line.starts_with("next: ")).unwrap(), expected);
 }
 
+// Symbolic link: Windows makes one only in Developer Mode or with admin rights.
+#[cfg(unix)]
 #[test]
 fn a_symlink_at_the_record_path_is_refused_and_its_target_untouched() {
     let f = Fixture::new();
@@ -129,16 +143,16 @@ fn a_symlink_at_the_record_path_is_refused_and_its_target_untouched() {
     let victim = f.root.join("victim");
     let victim_contents = format!("file {}\n", victim2.display());
     fs::write(&victim, &victim_contents).unwrap();
-    let record = f.host.home.join(".local/state/cctao/installed");
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
     fs::create_dir_all(record.parent().unwrap()).unwrap();
-    symlink(&victim, &record).unwrap();
+    std::os::unix::fs::symlink(&victim, &record).unwrap();
 
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);
     assert!(err.contains("symbolic link"), "{err}");
     assert_eq!(fs::read(&victim).unwrap(), victim_contents.as_bytes());
     assert_eq!(fs::read(&victim2).unwrap(), b"keep");
-    assert!(!f.host.home.join(".local/bin/cctao").exists());
+    assert!(!binary(&f.host.home).exists());
     assert!(fs::symlink_metadata(&record).unwrap().file_type().is_symlink());
     assert_eq!(fs::read_link(&record).unwrap(), victim);
 

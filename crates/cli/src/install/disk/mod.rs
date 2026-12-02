@@ -7,6 +7,7 @@ mod apply_uninstall;
 mod detect_harnesses;
 mod make_dirs;
 mod read_record_text;
+mod remove_running_binary;
 mod write_through_temp;
 
 pub(crate) use apply_install::apply_install;
@@ -14,4 +15,5 @@ pub(crate) use apply_uninstall::apply_uninstall;
 pub(crate) use detect_harnesses::detect_harnesses;
 pub(crate) use make_dirs::make_dirs;
 pub(crate) use read_record_text::read_record_text;
+pub(crate) use remove_running_binary::remove_running_binary;
 pub(crate) use write_through_temp::write_through_temp;

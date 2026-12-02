@@ -1,4 +1,4 @@
-//! `session_keys`: the keys of the runs a session has counted, from its store under HOME.
+//! `session_keys`: the keys of the runs a session has counted, from its store under the home folder.
 //! Tested through app/integration/run_check_home_tests.rs: it reads the disk.
 
 use super::{plain_session_name, read_under_home, SESSIONS_FOLDERS};

@@ -1,6 +1,7 @@
-//! Integration tests for append_savings_log on a test HOME: creation, append order, silent failures,
+//! Integration tests for append_savings_log on a test home folder: creation, append order, silent failures,
 //! refusal to write through links, and unchanged directory logs or files at the state or cctao paths.
 
+use super::folder_link::folder_link;
 use crate::home_files::append_savings_log;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -91,6 +92,7 @@ fn savings_contract_absent_or_empty_home_does_nothing() {
     assert_eq!(std::fs::read_dir(&home.0).unwrap().count(), 0);
 }
 
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
 #[cfg(unix)]
 #[test]
 fn savings_contract_does_not_follow_log_link_to_existing_file() {
@@ -109,6 +111,7 @@ fn savings_contract_does_not_follow_log_link_to_existing_file() {
     assert_eq!(std::fs::read(&target).unwrap(), b"keep");
 }
 
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
 #[cfg(unix)]
 #[test]
 fn savings_contract_does_not_follow_dangling_log_link() {
@@ -126,16 +129,14 @@ fn savings_contract_does_not_follow_dangling_log_link() {
     assert!(!target.exists());
 }
 
-#[cfg(unix)]
 #[test]
 fn savings_contract_does_not_follow_cctao_folder_link() {
-    use std::os::unix::fs::symlink;
     let home = Home::new();
     std::fs::create_dir_all(home.0.join(".local/state")).unwrap();
     let target = home.0.join("elsewhere");
     std::fs::create_dir(&target).unwrap();
     let link = home.0.join(".local/state/cctao");
-    symlink(&target, &link).unwrap();
+    folder_link(&target, &link);
 
     append_savings_log(Some(&home.0), "line");
 
@@ -143,16 +144,14 @@ fn savings_contract_does_not_follow_cctao_folder_link() {
     assert_eq!(std::fs::read_dir(&target).unwrap().count(), 0);
 }
 
-#[cfg(unix)]
 #[test]
 fn savings_contract_does_not_follow_state_folder_link() {
-    use std::os::unix::fs::symlink;
     let home = Home::new();
     std::fs::create_dir(home.0.join(".local")).unwrap();
     let target = home.0.join("elsewhere");
     std::fs::create_dir(&target).unwrap();
     let link = home.0.join(".local/state");
-    symlink(&target, &link).unwrap();
+    folder_link(&target, &link);
 
     append_savings_log(Some(&home.0), "line");
 
@@ -160,15 +159,13 @@ fn savings_contract_does_not_follow_state_folder_link() {
     assert_eq!(std::fs::read_dir(&target).unwrap().count(), 0);
 }
 
-#[cfg(unix)]
 #[test]
 fn savings_contract_does_not_follow_local_folder_link() {
-    use std::os::unix::fs::symlink;
     let home = Home::new();
     let target = home.0.join("elsewhere");
     std::fs::create_dir(&target).unwrap();
     let link = home.0.join(".local");
-    symlink(&target, &link).unwrap();
+    folder_link(&target, &link);
 
     append_savings_log(Some(&home.0), "line");
 

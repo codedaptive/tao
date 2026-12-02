@@ -1,9 +1,7 @@
-use crate::support::{skill, snapshot, Fixture};
+use crate::support::{binary, skill, snapshot, Fixture};
 use cli::{run_uninstall, InstallArgs};
 use std::fs;
 use std::io::{self, Write};
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
 
 struct RemovalHook<F> {
     trigger: String,
@@ -29,34 +27,40 @@ impl<F: FnMut() -> io::Result<()>> Write for RemovalHook<F> {
     }
 }
 
+// Unix file mode: it restores the mode a_failed_local_folder_removal_names_the_remaining_folder takes away.
+#[cfg(unix)]
 struct RestoreMode {
-    path: PathBuf,
+    path: std::path::PathBuf,
     original: fs::Permissions,
 }
 
+// Unix file mode: RestoreMode exists on unix only.
+#[cfg(unix)]
 impl Drop for RestoreMode {
     fn drop(&mut self) {
         let _ = fs::set_permissions(&self.path, self.original.clone());
     }
 }
 
+// The home is never made: Windows cannot make a folder whose name holds a newline, and install refuses before it
+// writes anything, so nothing appears under f.root.
 #[test]
 fn a_newline_in_home_refuses_install() {
     let mut f = Fixture::new();
     let injected_prefix = f.root.join("victim");
-    let victim = injected_prefix.join(".local/bin/cctao");
+    let victim = binary(&injected_prefix);
     fs::create_dir_all(victim.parent().unwrap()).unwrap();
     fs::write(&victim, b"victim").unwrap();
     f.host.home = f.root.join(format!("h\nfile {}", injected_prefix.display()));
-    fs::create_dir_all(&f.host.home).unwrap();
+    let before = snapshot(&f.root);
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);
     assert!(err.contains("newline"), "{err}");
-    assert!(!f.host.home.join(".local").exists());
-    assert_eq!(fs::read(&victim).unwrap(), b"victim");
-    let before = snapshot(&f.host.home);
-    assert_eq!(f.uninstall().0, 0);
-    assert_eq!(snapshot(&f.host.home), before);
+    assert_eq!(snapshot(&f.root), before);
+    // Its exit code is not asserted: unix finds no record at that home, while Windows refuses to look up a name
+    // holding a newline at all. Either way uninstall removes nothing.
+    f.uninstall();
+    assert_eq!(snapshot(&f.root), before);
     assert_eq!(fs::read(&victim).unwrap(), b"victim");
 }
 
@@ -66,7 +70,7 @@ fn a_failed_folder_removal_keeps_the_record() {
     fs::create_dir(f.host.home.join(".claude")).unwrap();
     let args = InstallArgs { yes: true, ..Default::default() };
     assert_eq!(f.install(&args).0, 0);
-    let parent = f.host.home.join(".claude/skills");
+    let parent = f.host.home.join(".claude").join("skills");
     let mut out = RemovalHook {
         trigger: format!("removed {}", skill(&f.host.home, ".claude").display()),
         pending: Vec::new(),
@@ -80,7 +84,7 @@ fn a_failed_folder_removal_keeps_the_record() {
     let status = run_uninstall(&f.host, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
-    let record_exists = f.host.home.join(".local/state/cctao/installed").exists();
+    let record_exists = f.host.home.join(".local").join("state").join("cctao").join("installed").exists();
     assert_eq!(status, 1);
     assert!(record_exists);
     assert!(err.contains("run cctao uninstall again"), "{err}");
@@ -90,7 +94,7 @@ fn a_failed_folder_removal_keeps_the_record() {
 fn a_failed_state_folder_removal_names_the_state_folder() {
     let f = Fixture::new();
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
-    let parent = f.host.home.join(".local/state");
+    let parent = f.host.home.join(".local").join("state");
     let state = parent.join("cctao");
     let mut out = RemovalHook {
         trigger: format!("removed {}", state.join("installed").display()),
@@ -110,15 +114,18 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
     assert!(!record_exists);
     let expected = format!(
         "next: The record is removed; remove each of these folders by hand only if it is empty: {}, {}, {}.",
-        f.host.home.join(".local/state/cctao").display(),
-        f.host.home.join(".local/state").display(),
+        f.host.home.join(".local").join("state").join("cctao").display(),
+        f.host.home.join(".local").join("state").display(),
         f.host.home.join(".local").display(),
     );
     assert!(err.lines().any(|line| line == expected), "{err}");
 }
 
+// Unix file mode: a home of mode 0o555 is what fails the last folder removal.
+#[cfg(unix)]
 #[test]
 fn a_failed_local_folder_removal_names_the_remaining_folder() {
+    use std::os::unix::fs::PermissionsExt;
     let f = Fixture::new();
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
     let _restore = RestoreMode {
@@ -126,7 +133,7 @@ fn a_failed_local_folder_removal_names_the_remaining_folder() {
         original: fs::metadata(&f.host.home).unwrap().permissions(),
     };
     let mut out = RemovalHook {
-        trigger: format!("removed {}", f.host.home.join(".local/state").display()),
+        trigger: format!("removed {}", f.host.home.join(".local").join("state").display()),
         pending: Vec::new(),
         // ENOTDIR cannot block only the final .local removal; root can bypass this mode and must fail the test.
         action: || fs::set_permissions(&f.host.home, fs::Permissions::from_mode(0o555)),
@@ -137,7 +144,7 @@ fn a_failed_local_folder_removal_names_the_remaining_folder() {
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     assert_eq!(status, 1);
-    assert!(!f.host.home.join(".local/state").exists());
+    assert!(!f.host.home.join(".local").join("state").exists());
     assert!(f.host.home.join(".local").is_dir());
     let expected = format!(
         "next: The record is removed; remove each of these folders by hand only if it is empty: {}.",
@@ -146,29 +153,32 @@ fn a_failed_local_folder_removal_names_the_remaining_folder() {
     assert!(err.lines().any(|line| line == expected), "{err}");
 }
 
+// The home is never made: Windows cannot make a folder whose name holds a carriage return, and install refuses before
+// it writes anything, so nothing appears under f.root.
 #[test]
 fn a_carriage_return_in_home_refuses_install() {
     let mut f = Fixture::new();
     f.host.home = f.root.join("h\rx");
-    fs::create_dir(&f.host.home).unwrap();
+    let before = snapshot(&f.root);
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);
     assert!(err.contains("carriage return"), "{err}");
+    assert_eq!(snapshot(&f.root), before);
 }
 
 #[test]
 fn uninstall_restores_home_snapshot_and_preserves_preexisting_bin() {
     let f = Fixture::new();
-    let bin = f.host.home.join(".local/bin");
+    let bin = f.host.home.join(".local").join("bin");
     fs::create_dir_all(&bin).unwrap();
     fs::write(bin.join("unrelated"), b"other binary").unwrap();
-    let other = f.host.home.join(".claude/skills/other/SKILL.md");
+    let other = f.host.home.join(".claude").join("skills").join("other").join("SKILL.md");
     fs::create_dir_all(other.parent().unwrap()).unwrap();
     fs::write(&other, b"other skill").unwrap();
     let before = snapshot(&f.host.home);
     let args = InstallArgs { yes: true, ..Default::default() };
     assert_eq!(f.install(&args).0, 0);
-    assert!(f.host.home.join(".claude/skills/cctao/SKILL.md").exists());
+    assert!(skill(&f.host.home, ".claude").exists());
     assert_eq!(f.uninstall().0, 0);
     assert!(bin.is_dir());
     assert_eq!(snapshot(&f.host.home), before);
@@ -177,10 +187,10 @@ fn uninstall_restores_home_snapshot_and_preserves_preexisting_bin() {
 #[test]
 fn uninstall_removes_bin_directory_created_by_install() {
     let f = Fixture::new();
-    let bin = f.host.home.join(".local/bin");
+    let bin = f.host.home.join(".local").join("bin");
     assert!(!bin.exists());
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
-    assert!(bin.join("cctao").is_file());
+    assert!(binary(&f.host.home).is_file());
     assert_eq!(f.uninstall().0, 0);
     assert!(!bin.exists());
 }
@@ -188,7 +198,7 @@ fn uninstall_removes_bin_directory_created_by_install() {
 #[test]
 fn uninstall_without_record_succeeds_without_removing_anything() {
     let f = Fixture::new();
-    let file = f.host.home.join(".local/bin/tm");
+    let file = f.host.home.join(".local").join("bin").join("tm");
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(&file, b"user's tm").unwrap();
     let before = snapshot(&f.host.home);
@@ -201,7 +211,7 @@ fn uninstall_without_record_succeeds_without_removing_anything() {
 #[test]
 fn a_user_tm_in_the_bin_folder_survives_install_and_uninstall() {
     let f = Fixture::new();
-    let file = f.host.home.join(".local/bin/tm");
+    let file = f.host.home.join(".local").join("bin").join("tm");
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(&file, b"user's tm").unwrap();
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
@@ -210,4 +220,20 @@ fn a_user_tm_in_the_bin_folder_survives_install_and_uninstall() {
     assert_eq!(f.uninstall().0, 0);
     assert!(fs::symlink_metadata(&file).unwrap().file_type().is_file());
     assert_eq!(fs::read(&file).unwrap(), b"user's tm");
+}
+
+#[test]
+fn uninstall_run_by_the_placed_binary_removes_it_once() {
+    let mut f = Fixture::new();
+    assert_eq!(f.install(&InstallArgs::default()).0, 0);
+    let binary = binary(&f.host.home);
+    // As InstallHost::real names a running placed binary: by its placed path.
+    f.host.exe = binary.clone();
+    let (status, out, err) = f.uninstall();
+    assert_eq!(status, 0, "{out}{err}");
+    let removed = format!("removed {}", binary.display());
+    assert_eq!(out.lines().filter(|line| *line == removed).count(), 1, "{out}");
+    assert!(fs::symlink_metadata(&binary).is_err_and(|e| e.kind() == io::ErrorKind::NotFound));
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    assert!(fs::symlink_metadata(&record).is_err_and(|e| e.kind() == io::ErrorKind::NotFound));
 }

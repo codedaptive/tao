@@ -3,8 +3,8 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One security rule, `engine = "gitleaks"`,
 //! `check = "aws-access-token"`, under a top-level owner; config.py holds an AWS access key on line 1. The key is
 //! built at run time (the engines test's key), so it never sits whole in this source, and no output `cctao`
-//! gives, `--json` or text, holds it. cctao runs with PATH the folder that gives it gitleaks (`cctao_path_folder`) then
-//! /usr/bin:/bin. Only when gitleaks is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the
+//! gives, `--json` or text, holds it. cctao runs with PATH the folder that gives it gitleaks (`cctao_path_for`) then
+//! the system folders. Only when gitleaks is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the
 //! reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
@@ -17,13 +17,11 @@ use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
-use crate::cctao_path_folder::cctao_path_folder;
+use crate::engine_free_path::engine_free_path;
+use crate::cctao_path_for::cctao_path_for;
 
 const RULE: &str = "no-aws-key";
 const FIX: &str = "Remove the key and rotate it.";
-
-// git is in /usr/bin; gitleaks is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
 
 /// The fake AWS access key gitleaks' aws-access-token rule matches, in two parts so the source never holds it whole.
 fn key() -> String {
@@ -52,14 +50,14 @@ fn a_gitleaks_secret_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_gitleaks_secret_is_reported_with_its_rule_place_fix_and_version",
         "rule no-aws-key (gitleaks, aws-access-token, kind security), rule file owner platform; config.py line 1 \
-         assigns an AWS access key; PATH is gitleaks' folder then /usr/bin:/bin; run with --json, then as text",
+         assigns an AWS access key; PATH is gitleaks' folder then the system folders (`cctao_path_for`); run with \
+         --json, then as text",
     );
     let key = key();
     let masked = |text: &str| text.replace(&key, "[key]");
     let repo = secret_repo();
     let args = ["check", "--json"];
-    let path = cctao_path_folder("gitleaks")
-        .map_or(PATH_WITHOUT_ENGINES.to_string(), |dir| format!("{dir}:{PATH_WITHOUT_ENGINES}"));
+    let path = cctao_path_for(&["gitleaks"]);
     let a = cctao_with_path(&repo, &args, Some(&path));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["gitleaks"], RULE) {
@@ -95,12 +93,13 @@ fn a_gitleaks_secret_is_reported_with_its_rule_place_fix_and_version() {
 fn gitleaks_off_path_is_not_available() {
     let mut check = Check::new(
         "gitleaks_off_path_is_not_available",
-        "rule no-aws-key (gitleaks, aws-access-token, kind security) over the same files; cctao runs with PATH \
-         /usr/bin:/bin, which holds no gitleaks",
+        "rule no-aws-key (gitleaks, aws-access-token, kind security) over the same files; cctao runs with PATH a \
+         folder holding git alone (`engine_free_path`), which holds no gitleaks",
     );
     let repo = secret_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

@@ -3,8 +3,8 @@
 use super::Harness;
 
 impl Harness {
-    /// The harness's folder, under HOME (or the project with `--location local`): `.claude`, `.codex` or `.cursor`.
-    /// A harness is detected when this folder exists in HOME.
+    /// The harness's folder, under the home folder (or the project with `--location local`): `.claude`, `.codex` or
+    /// `.cursor`. A harness is detected when this folder exists in the home folder.
     pub fn folder(self) -> &'static str {
         match self {
             Harness::Claude => ".claude",

@@ -95,10 +95,10 @@ impl Drop for TempFolder {
     }
 }
 
-// The child inherits nothing: every parent variable is removed, then only these are set. HOME is the test's temp
-// folder and git reads no system or global config, so no parent variable but PATH shapes the run; git does not look
-// for a repository in the temp folder's parent or above. PATH is the parent's, so `git` resolves, unless `path`
-// replaces it.
+// The child inherits nothing: every parent variable is removed, then only these are set. The home folder's variable
+// (`HOME_VAR`: HOME, USERPROFILE on Windows) is the test's temp folder and git reads no system or global config, so
+// no parent variable but PATH shapes the run; git does not look for a repository in the temp folder's parent or
+// above. PATH is the parent's, so `git` resolves, unless `path` replaces it.
 fn clean_cmd(program: &OsStr, args: &[&str], cwd: &Path, home: &Path, path: Option<&OsStr>) -> Cmd {
     let path = path.map_or_else(|| std::env::var_os("PATH").unwrap(), OsStr::to_os_string);
     Cmd {
@@ -107,7 +107,7 @@ fn clean_cmd(program: &OsStr, args: &[&str], cwd: &Path, home: &Path, path: Opti
         cwd: Some(cwd.to_path_buf()),
         env: vec![
             ("PATH".into(), path),
-            ("HOME".into(), home.into()),
+            (crate::home_var::HOME_VAR.into(), home.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), home.parent().unwrap().into()),

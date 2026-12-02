@@ -2,7 +2,8 @@
 
 use std::path::PathBuf;
 
-/// The places under HOME install uses: `bin_dir` (`.local/bin`), `binary` (`cctao` there), `state_dir`
+/// The places under the home folder install uses: `bin_dir` (`.local/bin`), `binary` (`cctao` there, `cctao.exe` on
+/// Windows), `state_dir`
 /// (`.local/state/cctao`) and `record` (`installed` there, the list of what install placed).
 /// `InstallPaths::under` (install_paths_under.rs) makes them.
 #[derive(Debug, Clone, PartialEq, Eq)]

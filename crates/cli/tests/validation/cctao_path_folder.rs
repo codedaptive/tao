@@ -7,18 +7,19 @@ use std::path::Path;
 use crate::env::clean_env;
 
 /// The first folder on the PATH `clean_env(None)` gives `cctao` that holds an executable file (`executable`)
-/// named `program`; None when no folder does. A `program` given as an absolute path is that file, wherever the PATH
-/// points: its parent folder when it is an executable file, else None.
+/// named `program` (on Windows `program` with the `.exe` suffix); None when no folder does. A `program` given as an
+/// absolute path is that file, wherever the PATH points: its parent folder when it is an executable file, else None.
 pub fn cctao_path_folder(program: &str) -> Option<String> {
     let file = Path::new(program);
     if file.is_absolute() {
         return file.parent().filter(|_| executable(file)).map(|dir| dir.display().to_string());
     }
     let path = clean_env(None).into_iter().find(|(k, _)| k == "PATH").map(|(_, v)| v).unwrap_or_default();
-    path.split(':')
-        .filter(|dir| !dir.is_empty())
-        .find(|dir| executable(&Path::new(dir).join(program)))
-        .map(str::to_string)
+    let name = format!("{program}{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(&path)
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .find(|dir| executable(&dir.join(&name)))
+        .map(|dir| dir.display().to_string())
 }
 
 /// A regular file with an execute bit set for anyone.

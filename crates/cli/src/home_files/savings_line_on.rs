@@ -1,12 +1,12 @@
-//! `savings_line_on`: whether cctao check prints its savings line, from the user's config file under HOME.
+//! `savings_line_on`: whether cctao check prints its savings line, from the user's config file under the home folder.
 
 use super::parse_user_config;
 use std::io::ErrorKind;
 use std::path::Path;
 
 /// Reads `<home>/.config/cctao/config.toml` and returns its `savings_line`. True with nothing written when there
-/// is no HOME or no file; true with one line `cctao: ignoring ~/.config/cctao/config.toml: <why>` on `stderr` when
-/// the file cannot be read or parsed. Never writes the config file; a failed `stderr` write is ignored.
+/// is no home folder or no file; true with one line `cctao: ignoring ~/.config/cctao/config.toml: <why>` on `stderr`
+/// when the file cannot be read or parsed. Never writes the config file; a failed `stderr` write is ignored.
 pub fn savings_line_on(home: Option<&Path>, stderr: &mut dyn std::io::Write) -> bool {
     let Some(home) = home.filter(|home| !home.as_os_str().is_empty()) else {
         return true;

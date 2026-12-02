@@ -1,5 +1,6 @@
-//! `TempHome`: an empty folder made for one run of `cctao` to use as HOME, so no acceptance run reads the real
-//! ~/.config or writes the real ~/.local. Removed when dropped, pass or fail.
+//! `TempHome`: an empty folder made for one run of `cctao` to use as its home folder (`HOME_VAR`: HOME, USERPROFILE
+//! on Windows), so no acceptance run reads the real .config or writes the real .local. Removed when dropped, pass or
+//! fail.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

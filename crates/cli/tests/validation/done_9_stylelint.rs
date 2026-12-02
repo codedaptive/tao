@@ -3,10 +3,10 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "stylelint"`, `check =
 //! "color-no-invalid-hex"`, whose `config` is stylelint.json turning that rule on, with no `extends`, so nothing is
 //! loaded from outside the repository; a.css has an invalid hex colour on line 2, clean.css a valid one. stylelint is
-//! a `#!/usr/bin/env node` script, so cctao runs with PATH the folders that give it stylelint and node (`cctao_path_for`)
-//! then /usr/bin:/bin; cctao itself checks for stylelint only (its entry's `needs`), not for node. Only when stylelint is
-//! not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with
-//! `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
+//! a `#!/usr/bin/env node` script, so cctao runs with PATH the folders that give it stylelint and node
+//! (`cctao_path_for`) then the system folders; cctao itself checks for both (its entry's `needs`: stylelint and
+//! node). Only when stylelint is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported
+//! case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
@@ -17,6 +17,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "css-invalid-hex";
 const FIX: &str = "Write a valid hex colour.";
@@ -53,7 +55,8 @@ fn a_stylelint_warning_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_stylelint_warning_is_reported_with_its_rule_place_fix_and_version",
         "rule css-invalid-hex (stylelint, color-no-invalid-hex, config stylelint.json, no extends); a.css line 2 \
-         holds #12345g, clean.css a valid colour; PATH is stylelint's and node's folders then /usr/bin:/bin",
+         holds #12345g, clean.css a valid colour; PATH is stylelint's and node's folders then the system folders \
+         (`cctao_path_for`)",
     );
     let repo = css_repo();
     let args = ["check", "--json"];
@@ -79,12 +82,13 @@ fn a_stylelint_warning_is_reported_with_its_rule_place_fix_and_version() {
 fn stylelint_off_path_is_not_available() {
     let mut check = Check::new(
         "stylelint_off_path_is_not_available",
-        "rule css-invalid-hex (stylelint, color-no-invalid-hex) over the same files; cctao runs with PATH /usr/bin:/bin, \
-         which holds no stylelint",
+        "rule css-invalid-hex (stylelint, color-no-invalid-hex) over the same files; cctao runs with PATH a folder \
+         holding git alone (`engine_free_path`), which holds no stylelint",
     );
     let repo = css_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

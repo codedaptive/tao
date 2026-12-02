@@ -4,7 +4,7 @@
 //! style the test writes: styles/Local/Simply.yml, an existence rule for the word "simply", under the StylesPath the
 //! repository's .vale.ini names, whose BasedOnStyles names Local. Nothing is fetched (never `vale sync`). doc.md has
 //! "simply" on line 3, clean.md does not. cctao runs with PATH the folder that gives it vale (`cctao_path_for`) then
-//! /usr/bin:/bin. Only when vale is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the
+//! the system folders. Only when vale is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the
 //! reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "prose-no-simply";
 const FIX: &str = "Drop the word simply.";
@@ -53,7 +55,7 @@ fn a_vale_alert_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_vale_alert_is_reported_with_its_rule_place_fix_and_version",
         "rule prose-no-simply (vale, Local.Simply, a style the test writes under .vale.ini's StylesPath); doc.md \
-         line 3 says simply, clean.md does not; PATH is vale's folder then /usr/bin:/bin",
+         line 3 says simply, clean.md does not; PATH is vale's folder then the system folders (`cctao_path_for`)",
     );
     let repo = prose_repo();
     let args = ["check", "--json"];
@@ -79,12 +81,13 @@ fn a_vale_alert_is_reported_with_its_rule_place_fix_and_version() {
 fn vale_off_path_is_not_available() {
     let mut check = Check::new(
         "vale_off_path_is_not_available",
-        "rule prose-no-simply (vale, Local.Simply) over the same files; cctao runs with PATH /usr/bin:/bin, which holds \
-         no vale",
+        "rule prose-no-simply (vale, Local.Simply) over the same files; cctao runs with PATH a folder holding git \
+         alone (`engine_free_path`), which holds no vale",
     );
     let repo = prose_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

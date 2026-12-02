@@ -4,12 +4,13 @@
 //! rule, `engine = "swift-package"`, `check = "layers"`, with `layers = ["libs", "apps"]`, lowest first. The
 //! repository holds two packages, libs/Low and apps/High; Low depends on High by path, so the lower layer depends on
 //! the higher one: one finding on libs/Low/Package.swift, with no line (the tool's answer gives none, and `--json`
-//! writes it as null). The reported case runs `cctao check` with PATH /usr/bin:/bin, so cctao runs the real
-//! /usr/bin/swift that `probed_version` reads: `cctao_path_for(&["swift"])` would put first the folder of the swift
-//! the test's own PATH finds, which on this machine is a codeteam shim, not Swift. The off-PATH case gives PATH an
-//! empty folder the test made (/usr/bin holds swift) and names the rule file with `--rules`, since without it cctao
-//! finds the rule file through git, a usage error with no git (exit 2). Only when /usr/bin/swift does not exist
-//! (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
+//! writes it as null). The reported case runs `cctao check` with PATH the folder of SWIFT then the system folders
+//! (`cctao_path_for(&[SWIFT])`), so cctao runs the real /usr/bin/swift that `probed_version` reads:
+//! `cctao_path_for(&["swift"])` would put first the folder of the swift the test's own PATH finds, which on this
+//! machine is a codeteam shim, not Swift. The off-PATH case gives PATH an empty folder the test made, which holds no
+//! swift, and names the rule file with `--rules`, since without it cctao finds the rule file through git, a usage error
+//! with no git (exit 2). Only when /usr/bin/swift does not exist (`on_cctao_path`, which runs nothing) is the reported
+//! case NOT RUN, with `cctao`'s reason, never PASS.
 
 use serde_json::{json, Value};
 
@@ -20,6 +21,7 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
+use crate::cctao_path_for::cctao_path_for;
 
 const RULE: &str = "layers-swift";
 const FIX: &str = "Depend only on packages in your own layer or below.";
@@ -62,11 +64,11 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     let mut check = Check::new(
         "a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version",
         "rule layers-swift (swift-package, layers, layers [libs, apps]); libs/Low depends by path on apps/High; PATH \
-         is /usr/bin:/bin, so cctao runs /usr/bin/swift",
+         is swift's folder then the system folders (`cctao_path_for`), so cctao runs /usr/bin/swift",
     );
     let repo = layers_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&[SWIFT])));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &[SWIFT], RULE) {
         check.not_run(why);

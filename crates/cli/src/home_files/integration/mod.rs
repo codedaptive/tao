@@ -1,7 +1,10 @@
-//! The home_files tests that touch a disk HOME the test made; run by GROUP=integration.
+//! The home_files tests that touch a disk home folder the test made; run by GROUP=integration.
 
 mod append_savings_log_tests;
+mod folder_link;
 mod read_under_home_tests;
+// It tests the device-and-inode comparison, which exists only on unix: off unix same_file has no identity to compare
+// and returns true.
 #[cfg(unix)]
 mod same_file_tests;
 mod savings_line_on_tests;

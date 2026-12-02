@@ -1,17 +1,20 @@
-//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, HOME, clock and CODETEAM_SESSION.
+//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, home folder, clock and
+//! CODETEAM_SESSION.
 
 use super::availability_at::availability_at;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
 use super::CheckWorld;
+use crate::home_folder::home_folder;
 use rules::RuleFile;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 impl CheckWorld<'static> {
     /// The real world: `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through ccvcslib),
-    /// `engines::run_rules_versioned_at`, `availability_at`, `report::build_report_with_no_files`, HOME (`home`),
-    /// the clock (`now_secs`) and CODETEAM_SESSION (`session`). Tests pass closures.
+    /// `engines::run_rules_versioned_at`, `availability_at`, `report::build_report_with_no_files`, the home folder
+    /// (`home_folder`: HOME; USERPROFILE on Windows), the clock (`now_secs`) and CODETEAM_SESSION (`session`). Tests
+    /// pass closures.
     pub fn real() -> CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
@@ -21,16 +24,11 @@ impl CheckWorld<'static> {
             run_rules: &engines::run_rules_versioned_at,
             availability: &availability_at,
             build_report: &report::build_report_with_no_files,
-            home: &home,
+            home: &home_folder,
             now: &now_secs,
             session: &session,
         }
     }
-}
-
-/// HOME from the environment; None when it is unset or empty.
-fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").filter(|home| !home.is_empty()).map(PathBuf::from)
 }
 
 /// CODETEAM_SESSION from the environment (lossy UTF-8); None when it is unset.

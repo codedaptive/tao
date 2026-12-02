@@ -1,4 +1,5 @@
-//! ZUT for plan_install.rs: placement, skill paths and the PATH note, from a made-up host.
+//! ZUT for plan_install.rs: placement, skill paths and the PATH note, from a made-up host. The fixtures are absolute
+//! on each platform: on Windows each is under `C:` with `\` between names.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -6,45 +7,56 @@ use std::path::PathBuf;
 use super::plan_install;
 use crate::{Harness, InstallArgs, InstallHost, InstallPlan};
 
-fn host() -> InstallHost {
-    InstallHost {
-        home: PathBuf::from("/home/ann"),
-        path_var: Some(OsString::from("/usr/bin:/home/ann/.local/bin")),
-        exe: PathBuf::from("/tmp/dl/cctao"),
-        cwd: PathBuf::from("/work/project"),
-        prefixes: vec![PathBuf::from("/opt/homebrew"), PathBuf::from("/usr/local")],
-        interactive: false,
-    }
+/// The placed binary's file name (SPEC-platforms, "Names and folders").
+const BIN: &str = if cfg!(windows) { "cctao.exe" } else { "cctao" };
+
+/// `path`, written with `/`, as this platform's absolute path text.
+fn native(path: &str) -> String {
+    if cfg!(windows) { format!("C:{}", path.replace('/', "\\")) } else { path.to_string() }
 }
 
 fn p(path: &str) -> PathBuf {
-    PathBuf::from(path)
+    PathBuf::from(native(path))
+}
+
+fn path_var(dirs: &[&str]) -> Option<OsString> {
+    Some(std::env::join_paths(dirs.iter().map(|dir| native(dir))).expect("no separator in a fixture"))
+}
+
+fn host() -> InstallHost {
+    InstallHost {
+        home: p("/home/ann"),
+        path_var: path_var(&["/usr/bin", "/home/ann/.local/bin"]),
+        exe: p(&format!("/tmp/dl/{BIN}")),
+        cwd: p("/work/project"),
+        prefixes: vec![p("/opt/homebrew"), p("/usr/local")],
+        interactive: false,
+    }
 }
 
 #[test]
 fn a_plain_install_places_the_binary() {
     assert_eq!(
         plan_install(&InstallArgs::default(), &host(), &[]),
-        InstallPlan { place: Some(p("/home/ann/.local/bin/cctao")), skills: vec![], notes: vec![] }
+        InstallPlan { place: Some(p(&format!("/home/ann/.local/bin/{BIN}"))), skills: vec![], notes: vec![] }
     );
 }
 
 #[test]
 fn under_a_package_prefix_nothing_is_copied() {
-    let host = InstallHost { exe: p("/opt/homebrew/bin/cctao"), ..host() };
+    let host = InstallHost { exe: p(&format!("/opt/homebrew/bin/{BIN}")), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);
     assert_eq!(plan.place, None);
-    assert_eq!(
-        plan.notes,
-        vec!["cctao not copied: /opt/homebrew/bin/cctao is under /opt/homebrew, which a package manager owns"]
-    );
+    let exe = native(&format!("/opt/homebrew/bin/{BIN}"));
+    let prefix = native("/opt/homebrew");
+    assert_eq!(plan.notes, vec![format!("cctao not copied: {exe} is under {prefix}, which a package manager owns")]);
 }
 
 #[test]
 fn a_prefix_is_matched_by_whole_folders_only() {
-    let host = InstallHost { exe: p("/usr/localtools/cctao"), ..host() };
+    let host = InstallHost { exe: p(&format!("/usr/localtools/{BIN}")), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);
-    assert_eq!(plan.place, Some(p("/home/ann/.local/bin/cctao")));
+    assert_eq!(plan.place, Some(p(&format!("/home/ann/.local/bin/{BIN}"))));
 }
 
 #[test]
@@ -57,7 +69,7 @@ fn no_place_copies_nothing() {
 
 #[test]
 fn running_the_placed_binary_copies_nothing() {
-    let host = InstallHost { exe: p("/home/ann/.local/bin/cctao"), ..host() };
+    let host = InstallHost { exe: p(&format!("/home/ann/.local/bin/{BIN}")), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);
     assert_eq!(plan.place, None);
     assert!(plan.notes.is_empty(), "{:?}", plan.notes);
@@ -78,25 +90,33 @@ fn skills_go_under_home_or_under_the_project_with_local() {
 
 #[test]
 fn a_bin_folder_off_path_is_noted() {
-    let host = InstallHost { path_var: Some(OsString::from("/usr/bin:/bin")), ..host() };
-    let plan = plan_install(&InstallArgs::default(), &host, &[]);
-    assert_eq!(plan.notes, vec!["/home/ann/.local/bin is not on PATH; add it to run cctao by name"]);
+    let note = format!("{} is not on PATH; add it to run cctao by name", native("/home/ann/.local/bin"));
+    let cases = [("PATH without it", path_var(&["/usr/bin", "/bin"])), ("PATH unset", None)];
+    for (case, path_var) in cases {
+        let host = InstallHost { path_var, ..host() };
+        let plan = plan_install(&InstallArgs::default(), &host, &[]);
+        assert_eq!(plan.notes, vec![note.clone()], "{case}");
+    }
 }
 
 #[test]
-fn an_unset_path_notes_the_bin_folder_is_not_on_path() {
-    let host = InstallHost { path_var: None, ..host() };
+fn a_path_entry_in_other_case_with_a_trailing_separator_names_the_bin_folder_on_windows_only() {
+    let host = InstallHost { path_var: path_var(&["/HOME/Ann/.local/BIN/"]), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);
-    assert_eq!(plan.notes, vec!["/home/ann/.local/bin is not on PATH; add it to run cctao by name"]);
+    let expected: Vec<String> = if cfg!(windows) {
+        vec![]
+    } else {
+        vec!["/home/ann/.local/bin is not on PATH; add it to run cctao by name".to_string()]
+    };
+    assert_eq!(plan.notes, expected);
 }
 
 #[test]
 fn nothing_in_the_bin_folder_needs_no_path_note() {
-    let host = InstallHost { exe: p("/usr/local/bin/cctao"), path_var: Some(OsString::new()), ..host() };
+    let exe = native(&format!("/usr/local/bin/{BIN}"));
+    let host = InstallHost { exe: PathBuf::from(&exe), path_var: Some(OsString::new()), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);
     assert_eq!(plan.place, None);
-    assert_eq!(
-        plan.notes,
-        vec!["cctao not copied: /usr/local/bin/cctao is under /usr/local, which a package manager owns"]
-    );
+    let prefix = native("/usr/local");
+    assert_eq!(plan.notes, vec![format!("cctao not copied: {exe} is under {prefix}, which a package manager owns")]);
 }

@@ -3,7 +3,7 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "actionlint"`,
 //! `check = "expression"`; the workflows sit directly in .github/workflows, where the adapter looks: ci.yml reads the
 //! undefined context `unknown` on line 7, ok.yml echoes a plain word. cctao runs with PATH the folder that gives it
-//! actionlint (`cctao_path_for`) then /usr/bin:/bin. Only when actionlint is not on the PATH `cctao` gets
+//! actionlint (`cctao_path_for`) then the system folders. Only when actionlint is not on the PATH `cctao` gets
 //! (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS;
 //! `cctao` must then report the rule not available.
 
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "workflow-expression";
 const FIX: &str = "Read a context the workflow defines.";
@@ -51,7 +53,7 @@ fn an_actionlint_error_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "an_actionlint_error_is_reported_with_its_rule_place_fix_and_version",
         "rule workflow-expression (actionlint, expression); .github/workflows/ci.yml line 7 reads `${{ unknown.x }}`, \
-         ok.yml reads no context; PATH is actionlint's folder then /usr/bin:/bin",
+         ok.yml reads no context; PATH is actionlint's folder then the system folders (`cctao_path_for`)",
     );
     let repo = workflow_repo();
     let args = ["check", "--json"];
@@ -77,12 +79,13 @@ fn an_actionlint_error_is_reported_with_its_rule_place_fix_and_version() {
 fn actionlint_off_path_is_not_available() {
     let mut check = Check::new(
         "actionlint_off_path_is_not_available",
-        "rule workflow-expression (actionlint, expression) over the same files; cctao runs with PATH /usr/bin:/bin, \
-         which holds no actionlint",
+        "rule workflow-expression (actionlint, expression) over the same files; cctao runs with PATH a folder holding \
+         git alone (`engine_free_path`), which holds no actionlint",
     );
     let repo = workflow_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

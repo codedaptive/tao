@@ -1,7 +1,6 @@
 use cli::{run_install, run_uninstall, Harness, InstallArgs, InstallHost};
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -27,7 +26,7 @@ impl Fixture {
         fs::create_dir(&home).unwrap();
         fs::create_dir(&cwd).unwrap();
         fs::create_dir(&path).unwrap();
-        let exe = root.join("source/cctao");
+        let exe = root.join("source").join("cctao");
         executable(&exe, EXE_BYTES);
         let host = InstallHost {
             home,
@@ -64,7 +63,18 @@ impl Drop for Fixture {
 pub fn executable(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, bytes).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    // Unix file mode: Windows starts a program by its extension, so the file needs no mode there.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+/// Where install places the binary under `home`: `.local/bin/cctao`, `cctao.exe` on Windows (SPEC-platforms, Names
+/// and folders).
+pub fn binary(home: &Path) -> PathBuf {
+    home.join(".local").join("bin").join(if cfg!(windows) { "cctao.exe" } else { "cctao" })
 }
 
 pub fn detected(fixture: &Fixture) {
@@ -73,7 +83,7 @@ pub fn detected(fixture: &Fixture) {
 }
 
 pub fn skill(base: &Path, folder: &str) -> PathBuf {
-    base.join(folder).join("skills/cctao/SKILL.md")
+    base.join(folder).join("skills").join("cctao").join("SKILL.md")
 }
 
 #[derive(Debug, PartialEq, Eq)]
