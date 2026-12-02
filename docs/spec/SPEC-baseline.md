@@ -50,6 +50,10 @@ SPEC-engines-common.md.
   `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
   its file list comes from git.
+- **No file under the paths given** (milestone tao 10, SPEC-engines WO-engines-narrow): with `cctao check
+  <path>...`, a rule that has files in the folder but none under the paths sits with the no-file outcome. It is not
+  applicable, whoever's rule it is, with the why "no file of the rule under the paths given". A rule with no file in
+  the folder at all keeps its covers-nothing or not-applicable outcome above.
 
 ## Cases: every baseline rule is shown failing (note 16, 1.3, 1.10)
 - Each baseline rule has a failing case and a passing case, embedded with the set: small files and the exact finding

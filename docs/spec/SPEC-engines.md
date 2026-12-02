@@ -12,9 +12,10 @@ exit code: that is report's and cli's.
   `Failed { rule, engine, code, stderr }` (the engine ran but its exit or output was not an answer: a crash,
   unparseable JSON). Neither of the last two is ever clean (mission 5).
 - `run_rules(file: &RuleFile, repo: &Path, only: &[RelPath]) -> Vec<(rule id, RuleOutcome)>`, in rule-file order.
-  `only` empty means the whole tree. Engines without a file list are run over the tree and their findings cut to
-  `only`. An `only` entry names a file or a folder: a finding is kept when its path equals the entry or lies
-  under it (WO-engines-7).
+  `only` empty means the whole tree. An `only` entry names a file or a folder: a finding is kept when its path
+  equals the entry or lies under it (WO-engines-7). Since milestone tao 10, `only` also cuts the work: each engine
+  that can be given paths is given them (WO-engines-narrow). An engine that cannot is run over the tree, as before,
+  and its findings are cut to `only`.
 - Every finding: `path` relative to the rule file's folder; findings outside `Rule::applies` dropped; `rule`, `kind`,
   `severity`, `fix` from the rule; `owner` from `RuleFile::owner_for`; `what` the engine's message; `line` 1-based.
 - `availability_in(engine: Engine, folder: &Path) -> Availability` (engines-eslint-local-bin, develop ec9844e; the
@@ -79,6 +80,61 @@ exit code: that is report's and cli's.
 - Every engine after these five came in its own WO with a new `Engine` variant in rules, in the waves of
   SPEC-engines-common (Pylint, Clang-Tidy and golangci-lint among them); OCLint was dropped there. No formatter is
   an engine.
+
+## WO-engines-narrow: a narrow check runs a narrow engine (milestone tao 10, ADR 0014)
+Bob through creator #5012: "Narrowing paths must cut the work: pass the paths to each engine that accepts them, so a
+narrow check runs a narrow engine; say per engine which cannot."
+- **The promise:** with `only` given, each engine that can be given paths is run on those paths alone. Its findings
+  are the ones the whole run would give, cut to `only`. An engine that cannot give that same answer when narrowed is
+  run as before, over the folder, its findings cut. ENGINES.md names it with its reason.
+- **The engine's own exclusions hold:** a narrowed run never checks a file the whole run would leave out. Where an
+  engine checks a file it is given by name even when its own settings exclude it, the adapter passes the engine's
+  flag that keeps them (ruff's and SwiftLint's `--force-exclude`, RuboCop's `--force-exclusion`). An engine with no
+  such flag is given only folders, or is not narrowed.
+- **No file under the paths:** a rule none of whose files lies under `only` is not run, whatever its engine. Its
+  outcome is not applicable, with the why "no file of the rule under the paths given". That holds for a repository's
+  own rule too, so it is never "covers nothing" and never exit 6: the rule file is not at fault. It is not clean
+  either, since nothing was checked (SPEC-baseline, Which rules apply). The rule's files are listed as the no-file
+  check lists them: tracked, and untracked but not ignored.
+- **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
+  before coding it, as with the default file sets. A row whose narrowed run does not give the same answer moves to
+  "cannot", and the hand-back names it.
+
+| Engine | Narrowed by |
+|---|---|
+| ruff | the paths as arguments, in place of `.`, with `--force-exclude` |
+| SwiftLint | the paths as arguments, with `--force-exclude` |
+| ast-grep | the paths as arguments to `scan` |
+| pylint | the paths as arguments, in place of `.`, except a rule whose check compares modules (`duplicate-code`, `cyclic-import`): that rule cannot |
+| ESLint | the paths as arguments, in place of `.`; ESLint keeps its ignores for files it is given |
+| mypy | the paths as arguments (it still follows imports, as before) |
+| RuboCop | the paths as arguments, in place of `.`, with `--force-exclusion` |
+| PHPStan | the paths as arguments to `analyse` |
+| PMD | the paths as its input |
+| detekt | the paths as its input |
+| Dart | the paths as arguments, in place of `.` |
+| golangci-lint | the Go packages that hold the paths (`./<folder>` each), in place of `./...`: Go is checked a package at a time |
+| clippy | the Cargo packages that hold the paths (`-p <package>` each): a check finer than a package cannot be narrowed, and cargo still builds what they depend on |
+| gitleaks | each path given to `gitleaks dir`, one run per path |
+| ShellCheck, Clang-Tidy, markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
+| vulture, Periphery | **cannot:** code nothing uses is a question about the whole program; a narrower input shows code used elsewhere as unused |
+| cargo-audit | **cannot:** it reads one `Cargo.lock` |
+| cargo-metadata, swift-package | **cannot:** the layers are a question about the whole package graph |
+| git | **cannot:** `co_change` and `test_ratio` judge the whole change |
+| tessera | never available |
+
+- **With `--base`,** the base run is narrowed the same way (WO-engines-base-run).
+- **Savings:** a narrowed run's key holds the files it checked, as any run's does (SPEC-savings), so a narrow run and a
+  whole run are different keys.
+- Tests (rule 11):
+  - ZIT, for each installed engine that narrows: on files the test makes, the narrowed run's findings equal the whole
+    run's cut to the same paths, with a file inside and a file outside the paths, and a file the engine's own settings
+    exclude given by path;
+  - ZIT, the same for clippy and golangci-lint by package;
+  - ZUT: each adapter's command with and without `only`;
+  - ZUT: a rule with no file under `only` is not applicable with the why above, an own rule included.
+  - Validation: `cctao check <file>` in a throwaway repository with two Python files gives ruff only that file, and
+    the savings line counts its run's characters, fewer than the whole run's.
 
 ## WO-engines-base-run: the same rules run on the base commit (milestone tao 10, ADR 0011)
 `cctao check --base` compares the base's findings with the head's (SPEC-report WO-report-3). engines gives the base's
