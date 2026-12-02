@@ -463,7 +463,7 @@ the folders those paths need and writes nowhere else.
 
 **Do not open a public issue for a security problem.**
 
-Use GitHub's [Report a vulnerability](https://github.com/codedaptive/temperare/security/advisories/new) form under
+Use GitHub's [Report a vulnerability](https://github.com/codedaptive/tao/security/advisories/new) form under
 this repository's Security tab, or email <security@codedaptive.com>.
 
 A useful report gives the output of `cctao --version`, the versions of the engines involved, the smallest rule file

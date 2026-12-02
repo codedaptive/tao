@@ -44,12 +44,11 @@ whole switch is the program's name, the rule file's name and the state folder's 
 2. **Text inside the frozen sets:** `house/1/set.toml:7` and `:10` (comments) and `standard/1/set.toml:173` (a rule's
    `leaves`) say `tm`, and a change would break their digest. house@2 was not released yet at the rename, so its
    `set.toml:8` and `:11` comments were changed before its digest was pinned.
-3. **"Temperare" naming the repository, its folders and its team** (Jin kept `TENSILE_REPO` and
-   "Tensile" naming the repository): `codedaptive/temperare`, `TEMPERARE_REPO` in `scripts/windows_run.sh`, the
-   checkout and team folders in paths (`~/devlop/temperare`, `team-temperare`), and the engine output recorded from
-   real runs under `crates/engines/src/periphery/fixtures/`, with the capture names recorded from real runs in other
-   engines' fixtures. Renaming the repository was not in step 5; it is
-   `codedaptive/tao` since.
+3. **"Temperare" in a script setting and in recorded output** (Jin kept `TENSILE_REPO`): `TEMPERARE_REPO` in
+   `scripts/windows_run.sh`, and the old team folder (`team-temperare`) in the engine output recorded from real runs
+   under `crates/engines/src/periphery/fixtures/` and the test that reads it, with the capture names recorded from
+   real runs in other engines' fixtures. The repository is not kept: renaming it was not in step 5, it has been
+   `codedaptive/tao` since, and every document that names it or clones it says `codedaptive/tao` and `cd tao`.
 4. **The mission's file name**, `MISSION-temperare-2026-11-16.md`, where a comment or document cites it.
 5. **`CHANGELOG.md`'s entries for released versions:** they record what those versions were.
 6. **The workspace crates' names** (`cli`, `rules`, `engines`, `report`, `procio`): no caller
