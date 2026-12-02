@@ -67,7 +67,7 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   `Spawn`: a timed child never runs outside its tree. Without a timeout no job is made, as no group is made on unix.
 - **The kernel32 calls are written out by hand,** since procio depends on nothing (no `windows-sys`). They are
   crate-private `extern "system"` declarations in one `cfg(windows)` file, `src/win32.rs`, which holds all of
-  procio's `unsafe` and gives the rest of the crate only safe `pub(crate)` functions (procio #5114, Orc #5116).
+  procio's `unsafe` and gives the rest of the crate only safe `pub(crate)` functions.
 
 ## git (WO-procio-2, -4, -5, -12, -14): removed
 procio's git operations (`toplevel`, `rev_parse`, `added_lines`, `tracked_files`, `untracked_files`, `blob_at`,

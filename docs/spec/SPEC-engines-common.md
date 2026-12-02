@@ -51,7 +51,7 @@ repositories hold them, and prose last.
   unknown check and the unaccepted param below; their other tests stay green. No partial migration: after this order, every engine is an entry.
 - **The version:** each engine's version is read once per `cctao check` (a probe; it does not count toward tokens saved)
   and the report records it per engine (report: `engines: [{engine, version}]` in JSON; one line in text).
-- **Tested versions only** (milestone tao 10, ADR 0015; Bob through creator #5012: "a pinned, tested version range
+- **Tested versions only** (milestone tao 10, ADR 0015; Bob's outside review, 2026-12-02: "a pinned, tested version range
   per engine, with its acceptance examples run against each supported version; a version outside the range is 'not
   available', never a silent different answer"):
   - **The range:** each entry carries the release lines it is tested on, each a major and minor version (`0.17` for

@@ -158,7 +158,7 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   text or `--json` (amended 2026-11-27 to the built case, cli-telemetry-watch).
 
 ## WO-cli-state: what cctao keeps, its bound and its off switch (milestone tao 10, ADR 0013)
-Bob through creator #5012: "The local savings/telemetry file: an obvious off switch, a size bound with rotation, and
+Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious off switch, a size bound with rotation, and
 'cctao state' showing where it lives and what it holds."
 - **What cctao keeps,** all in the state folder `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows,
   SPEC-platforms):
@@ -262,7 +262,7 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     no prompts.
 - `cctao uninstall`: removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
-  - **Order, and the `next:` line of a failure** (milestone tao 10; Nagatha's rlumzlvs#2, Coord-cli #5162): the
+  - **Order, and the `next:` line of a failure** (milestone tao 10, ADR 0016): the
     recorded files first, then the folders install made that do not hold the record (each only once it is empty,
     deepest first), then the record, then the folders that hold it. The running binary, when the record names it, is
     the last file removed, so a failure on any other file leaves it in place and the `next:` line `Fix the cause

@@ -61,15 +61,3 @@
   allowed signers). Asking git keeps one answer.
 - **A new exit code for unverified approvals.** The findings come back and the existing codes judge them.
   `--loosened` keeps 0 and 1, and its JSON carries `approval`.
-
-## Amended 2026-12-02: a param loosening names its param
-- Decided by: the designer, on Orc #5121, from rules squash uroptoty. Bob is away; it is for his review.
-- Spec change: in `SPEC-baseline.md` (What a change loosened), `before` and `after` of `threshold_raised` and
-  `params_changed` hold `key = value`, as TOML writes the value inline, instead of the bare value. This is how rules
-  built it.
-- Why: a loosening entry has `kind`, `about` (the rule id), `before` and `after`, and no field that names the param.
-  With bare values, a rule with two thresholds, or any `params_changed`, would not say which param moved. The promise
-  is every weakening listed so that a reader can act on it.
-- Not chosen: **a `key` field.** It is one more field in the JSON for what the string already says.
-- Also: Tao's ccvcslib pin moved to v0.4.1 at develop acbec6c. That tag has `commits_between` and `commit_details`,
-  and no signature question, so `by = "signature"` still waits on ccvcslib.

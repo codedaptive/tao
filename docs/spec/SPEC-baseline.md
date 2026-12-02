@@ -91,7 +91,7 @@ SPEC-engines-common.md.
   exception added or its date moved later, a set dropped or taken at an older version. Exit 0 nothing loosened, 1
   something was. It reports; whoever calls it decides who must approve. Severities rank error, then warning, then
   watch (Tao step 4.2, SPEC-rules WO-rules-9), so a rule moved to watch is a severity lowered.
-- **Every weakening, with who made it** (milestone tao 10, ADR 0012; Bob through creator #5012: "--loosened lists
+- **Every weakening, with who made it** (milestone tao 10, ADR 0012; Bob's outside review, 2026-12-02: "--loosened lists
   every weakening with who made it").
   - **The kinds added,** each for a rule in force at the base and still in force now, matched by id:
     - `threshold_raised`: a threshold param is higher now (`max_complexity`, `max_lines`, `max_nesting`,
@@ -101,7 +101,7 @@ SPEC-engines-common.md.
     - `params_changed`: any other difference in `params` (a key added, removed or given another value, a
       threshold removed). cctao cannot rank it, so it is listed as a change that may weaken. `before` and `after`
       hold the key with its value in the same form, e.g. `style = "strict"`, each absent on the side where the key
-      is absent (Orc #5121, as built).
+      is absent (ADR 0017).
     - `check_changed`, `engine_changed`, `config_changed`: the rule's `check`, `engine` or `config` differs. These
       are listed for the same reason. `before` and `after` hold the values.
     - `check_file_changed`, `config_file_changed`: the file a rule's `check` names (an ast-grep YAML) or its
