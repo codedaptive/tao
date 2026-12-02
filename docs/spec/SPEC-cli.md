@@ -19,7 +19,9 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     file: usage error with the fix.
   - Rules: all, or `RuleFile::rules_of_kind` when `--kind` is given. `cctao check --kind security` with no `--base` is
     the security rules alone over the tree (mission 9).
-  - `<path>...` limits the files checked; none means the whole tree. Each `<path>` is resolved against the current
+  - `<path>...` limits the files checked; none means the whole tree. Since milestone tao 10 it limits the work too:
+    each engine that can be given paths runs on them alone, and a rule with no file under them is not applicable
+    (SPEC-engines WO-engines-narrow; ADR 0014). Each `<path>` is resolved against the current
     folder and made relative to the rule file's folder, with no `.` and no trailing `/`; the rule file's folder
     itself means the whole tree; a path outside it is exit 2 with the fix.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
