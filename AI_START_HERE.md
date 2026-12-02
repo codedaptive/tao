@@ -81,8 +81,8 @@ if any, should get the skill.
 Build from source, then let the program place itself:
 
 ```
-git clone https://github.com/codedaptive/temperare
-cd temperare
+git clone https://github.com/codedaptive/tao
+cd tao
 cargo build --release --locked
 ./target/release/cctao install --target claude
 ```

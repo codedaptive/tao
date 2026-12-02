@@ -10,7 +10,7 @@ Code Chi Tao (`cctao`) checks code against the rules a repository has chosen to 
 each finding with the fix the rule's author wrote. It runs the linters you already have (clippy, SwiftLint, ruff,
 ast-grep) as programs, reads their answers into one report, and never edits the code.
 
-The program is `cctao`, and the examples here use it. Its repository is `codedaptive/temperare`.
+The program is `cctao`, and the examples here use it. Its repository is `codedaptive/tao`.
 
 > **Status:** built from source; `cctao --version` names the version and the commit. There are no release downloads
 > yet. MIT licensed (see [Status and license](#status-and-license)).
@@ -55,8 +55,8 @@ Tao is built from source. You need git and a Rust toolchain with cargo.
 **1. Build it.**
 
 ```
-git clone https://github.com/codedaptive/temperare
-cd temperare
+git clone https://github.com/codedaptive/tao
+cd tao
 cargo build --release --locked
 ```
 
