@@ -15,9 +15,9 @@ use crate::is_reparse_point::is_reparse_point;
 
 /// The text of the install record at `record`, or `None` when nothing is there. The path is looked at with
 /// `symlink_metadata`, so a link is never followed, and refused with what `metadata_refusal` says, first that holds: on
-/// Windows a reparse point of any kind (a link, a junction, a cloud placeholder) as "is a reparse point", so a junction
-/// is named as what it is rather than as "is not a file"; a symbolic link as "is a symbolic link"; anything else that
-/// is not a regular file as "is not a file" (each followed by ", not the install record cctao install writes"). A
+/// Windows a reparse point of any kind (a link, a junction, a cloud placeholder) as "is a reparse point"; a symbolic
+/// link as "is a symbolic link"; anything else that is not a regular file as "is not a file" (each followed by ", not
+/// the install record cctao install writes"). A
 /// regular file is then opened read-only and read only when the opened handle passes `opened_as_looked`; else it is
 /// refused as "changed while it was being read". On unix that is the device and inode looked at first, so a link or
 /// another file swapped in between the look and the open is refused. On Windows the file is opened with

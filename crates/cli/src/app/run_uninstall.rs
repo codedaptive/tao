@@ -8,7 +8,9 @@ use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
 
-use crate::install::{apply_uninstall, parse_record, read_record_text, remove_running_binary, uninstall_order};
+use crate::install::{
+    apply_uninstall, check_state_folders, parse_record, read_record_text, remove_running_binary, uninstall_order,
+};
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
 use super::leftover_folders_next::leftover_folders_next;
@@ -28,12 +30,18 @@ use super::record_by_hand_next::record_by_hand_next;
 /// - after the record is gone: `leftover_folders_next`, naming every second-stage folder still there, else the state
 ///   folder.
 /// When the record does not name the running binary, any first-stage failure is `AGAIN`.
+/// Before the record is read, `check_state_folders` looks at `.local`, `.local/state` and `.local/state/cctao` under
+/// the home folder, outermost first, up to the first not there: a symbolic link (on Windows, any reparse point) or
+/// anything else that is not a folder fails the run with `AGAIN`, record or not, and nothing is read or removed.
 /// The record is read through `read_record_text`, so a symbolic link (on Windows, any reparse point) or anything else
 /// that is not a plain file at its path is refused, nothing is removed and nothing it points at is read. Returns 0 when
-/// done; 1 when the record is refused or cannot be read or a removal fails, with the `failed` text on `err`. Write
-/// errors on `out` and `err` are ignored.
+/// done; 1 when a state folder or the record is refused or cannot be read or a removal fails, with the `failed` text
+/// on `err`. Write errors on `out` and `err` are ignored.
 pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let paths = InstallPaths::under(&host.home);
+    if let Err(e) = check_state_folders(&host.home, &paths.state_dir) {
+        return failed(&e.to_string(), AGAIN, err);
+    }
     let text = match read_record_text(&paths.record) {
         Ok(Some(text)) => text,
         Ok(None) => {

@@ -1,7 +1,8 @@
 //! `metadata_refusal`: `look_refusal` applied to what `fs::symlink_metadata` found at a path, with the Windows reparse
 //! point attribute read from it. No sibling ZUT: a Metadata comes only from the disk (rule 11). The decision is
 //! look_refusal, ZUT-ed in look_refusal_tests.rs; this is proven on disk by home_files/integration
-//! (reparse_look_tests.rs on Windows, the link tests everywhere) and by tests/install/record.rs.
+//! (reparse_look_tests.rs on Windows, the link tests everywhere) and by tests/install/record.rs and
+//! tests/install/state_folders.rs.
 
 use crate::look_refusal::look_refusal;
 

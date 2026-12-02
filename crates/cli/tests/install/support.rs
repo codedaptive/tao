@@ -114,6 +114,14 @@ pub fn snapshot(root: &Path) -> BTreeMap<PathBuf, Entry> {
     result
 }
 
+#[cfg(windows)]
+pub fn folder_link(target: &std::path::Path, link: &std::path::Path) {
+    let native = |path: &std::path::Path| path.components().collect::<PathBuf>().into_os_string();
+    let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
+    let made = procio::run(&procio::Cmd { args, ..procio::Cmd::new("cmd") }).unwrap();
+    assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
+}
+
 pub fn interactive_install(
     fixture: &Fixture,
     pick: &mut dyn FnMut(&[Harness]) -> Vec<Harness>,
