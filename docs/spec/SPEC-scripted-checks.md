@@ -11,7 +11,8 @@ The why, and what was not chosen, is in ADR 0008.
 Lanes:
 - rules: two `Engine` variants;
 - engines: two adapters, the git entry's second check, and the clippy pass;
-- report: the base filter keeps a git rule's findings;
+- report: the base filter keeps a git rule's findings, and a finding with no line whose file is new or has an added
+  line;
 - cli: the make accept cases;
 - orc: the docs.
 
@@ -75,7 +76,12 @@ It lands as one batch, then v0.6.0 is released.
 - **Runs and counts:** each rule runs alone, since `shares_with` has no arm for either engine. No check run is
   counted for tokens saved, as SPEC-savings says under K: no agent reads the tools' JSON, so counting it would
   inflate the savings.
-- **Version:** each engine's version is the first version word of `cargo --version` and of `swift --version`.
+- **Version:**
+  - cargo-metadata: the first version word of `cargo --version`.
+  - swift-package: the word after `Swift version` in `swift --version`, which is Swift's own version. On macOS the
+    line opens with the driver's version (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 ...`), so the
+    first version word would be the driver's. On Linux the line opens with `Swift version`. Output with no
+    `Swift version` gives an unknown version, as for any engine whose version cannot be read.
 - An example, moot's layers for Rust:
 
 ```toml
@@ -135,6 +141,16 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
   on. Every other finding is filtered as SPEC-report WO-report-3 says. `test_ratio`'s finding sits on an added line
   already, so its result does not change.
 
+## WO-report-no-line: a finding with no line under `--base` (report)
+- Under `--base`, a finding with no line is kept when its file has at least one added line since the base, or is
+  untracked or added since the base, and dropped otherwise, so a file that only lost lines brings none. This is what
+  SPEC-engines-common says under a finding with no line under `--base`. A layer finding is of this kind, and so is
+  cargo-audit's on `Cargo.lock`.
+- Before this order, `keep_added` dropped every finding with no line except git's and one under an untracked nested
+  repository, so no layer finding was reported under `--base`. git gives a file added empty or binary no added lines,
+  so the base filter takes the files added since the base from ccvcslib's `changes` as wholly added (SPEC-report
+  WO-report-3).
+
 ## WO-engines-clippy-one-pass: every clippy rule in one pass (engines)
 - **Today,** measured on cctao 0.5.0 with standard@1 on a one-crate throwaway repository:
   - The six clippy rules that take no params share one `cargo clippy`, with one `--warn` each, and the findings are
@@ -170,6 +186,8 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
   - co_change's A and B: a rename, a copy, a deletion, an untracked file, and a file outside the folder;
   - the finding's place, with and without an added line;
   - the git-engine findings kept under `--base`;
+  - a finding with no line under `--base`: kept when its file has an added line, is untracked, or was added (empty
+    included); dropped when the file is unchanged or only lost lines;
   - the clippy grouping with and without a threshold.
 - **ZIT:** each on files the test makes in a throwaway repository it removes:
   - a lower package that depends, by path, on a higher one, through real cargo and through real swift (no
@@ -189,4 +207,6 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
 ## Docs (orc; the designer drafts once the batch lands)
 - docs/reference/ENGINES.md gains cargo-metadata, swift-package and git's `co_change`, and the clippy pass.
 - SECURITY.md says that swift-package runs the repository's Package.swift through swift, as `swift build` does.
-- docs/reference/RULE_FILE.md gives the two examples above.
+- docs/reference/RULE_FILE.md gives the two examples above, and names the two engines in its engine list.
+- docs/reference/OUTPUT.md says that under `--base` a git rule's findings are kept at any line or none, and a finding
+  with no line is kept when its file has an added line, is untracked, or was added since the base.
