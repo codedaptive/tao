@@ -46,7 +46,8 @@ In order:
 1. **One block per finding,** three lines and a blank line:
    - `<path>:<line>:<col>`, two spaces, `<severity> <kind> <rule id>`, then `  owner <owner>` when the file has an
      owner. `:<col>` is left out when the engine gives no column. A finding with no line, such as cargo-audit's on
-     `Cargo.lock`, starts with `<path>` alone, with no line and no column.
+     `Cargo.lock` or a layers finding on a `Cargo.toml` or `Package.swift`, starts with `<path>` alone, with no line
+     and no column.
    - the engine's own message;
    - `fix: ` and the rule's fix text.
 2. **One line per rule that was not available:** `not available: <rule id> (<engine>): <why>`.
@@ -181,7 +182,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
 | `not_available` | Each rule that could not be checked: `rule`, `engine`, `why` |
 | `covers_nothing` | Each of the repository's own rules that ran nothing because no file it checks is in its scope: `rule`, `engine`. Always present, `[]` when empty, in rule-file order. Never a finding, "not available" or clean: such a rule makes the exit 6 when nothing ranks above it |
-| `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
+| `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
 | `failed` | Each rule that failed: `rule`, `engine`, `code` (the engine's exit code, or `null` when it had none or was not run), `stderr_tail` (the last 20 lines of what explains the failure: the engine's stderr, or `cctao`'s own reason when the engine printed none or was not run) |
 | `base` | The full id of the commit `--base` named. Present only with `--base` |
 | `date` | The day of the check in UTC, as `YYYY-MM-DD`. Always present |
@@ -206,7 +207,7 @@ in the text; `saved.counted` names it, with `chars` 0 ([`ENGINES.md`](ENGINES.md
 | `severity` | `error` or `warning`, from the rule. A `watch` rule's findings are never listed |
 | `owner` | Who owns the file, from the rule file. Left out when it names none |
 | `path` | The file, relative to the rule file's folder, with `/` between its parts |
-| `line` | The line, counted from 1. Always present: `null` for a finding with no line, such as cargo-audit's on `Cargo.lock` (where earlier versions wrote `0`) |
+| `line` | The line, counted from 1. Always present: `null` for a finding with no line, such as cargo-audit's on `Cargo.lock` (where earlier versions wrote `0`) or a layers finding on a manifest |
 | `col` | The column, counted from 1. Left out when the engine gives none |
 | `what` | The engine's own message |
 | `fix` | The rule's fix text |
@@ -244,9 +245,10 @@ ran. The estimate is an upper bound: it is the saving against reading that outpu
   count it once. A rule whose engine ran and said it does not know the rule's check counts as a run; any other rule
   that was not available ran nothing. A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so
   no reader would have read that output. A run that `watch` rules share with other rules counts once, on one of the
-  others; a run of `watch` rules alone is not counted.
+  others; a run of `watch` rules alone is not counted. Nor is a run of a git, cargo-metadata or swift-package rule:
+  no reader would read what git, cargo or SwiftPM prints for it.
 - **B**, the baseline, is the tokens of everything those runs printed, stdout and stderr together. Set-up runs
-  (clippy's lint list and workspace lookup) and version checks are not counted.
+  (clippy's lint list, workspace lookup and package folders) and version checks are not counted.
 - **X** is the tokens of cctao's own answer: in text, everything after the tokens-saved line; in JSON, the object as
   printed without `saved`. So the same run gives a different X, and a different N and P, as text and as JSON.
 - **N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
@@ -499,7 +501,8 @@ that line was added since the commit:
 - any line of an untracked file that git does not ignore, or of a file added since the commit;
 - any line of a file under an untracked nested repository.
 
-A finding with no line, such as cargo-audit's on `Cargo.lock`, is new when its file has at least one added line, is
+A finding with no line, such as cargo-audit's on `Cargo.lock` or a layers finding on a manifest, is new when its
+file has at least one added line, is
 untracked, or was added since the commit (an empty or binary one included). A file that only lost lines brings
 none. A finding of a rule with `engine = "git"` is kept whatever its line, or with none, because its check judged
 the change itself.
@@ -511,8 +514,8 @@ A rule with `only_with_base = true` reports only what a change adds. Without `--
 not applicable (counted on the counts line in text, listed in `not_applicable` in JSON), with the why
 `reports only what a change adds; run with --base`.
 
-Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which counts the lines a change adds,
-and an ast-grep rule in count mode, which reports the files a change adds lines to
+Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which judges the change since that
+commit (`test_ratio` counts the lines it adds, `co_change` the files it touches), and an ast-grep rule in count mode, which reports the files a change adds lines to
 ([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). The git rule's findings are kept whatever
 their line, as above; the ast-grep rule's findings are on added lines, so the filter keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
 `only_with_base = true` and no `--base` it is not applicable, as above.
@@ -529,7 +532,7 @@ the rule file's folder, a `--base` that names no commit) prints the two lines on
 A rule file with problems prints, with `--json`:
 
 ```json
-{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
+{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
 ```
 
 Without `--json` it prints one line per problem, `file:line:col  what  fix`, then the `next:` line. See
@@ -582,8 +585,9 @@ No engine is run. A rule is listed once, for the first of these that holds:
 - **It covers no file in the rule file's folder,** judged as `cctao check` judges it before any engine runs, from the
   files git lists: the why is `its paths match no file in the rule file's folder`, or `no file its engine checks`
   for a ShellCheck rule with no script, a cargo-audit rule with no `Cargo.lock`, a clang-tidy rule with no
-  C-family source, and a mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint
-  or markdownlint rule with no file of its engine's kind
+  C-family source, a mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint
+  or markdownlint rule with no file of its engine's kind, and a cargo-metadata rule with no `Cargo.toml` or a
+  swift-package rule with no `Package.swift`
   ([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). An ESLint or RuboCop rule is judged by its paths alone
   here, since only a run of the engine says which files it reads. Such a rule keeps its own line under
   `rules (N)` too, with its availability. A rule `cctao` refuses is not judged here, as `cctao check` fails it first. When
@@ -705,7 +709,9 @@ a new git repository under the system temp folder, which is removed when the cas
 removed is a line on stderr, `cctao: cannot remove the case folder <folder>: <why>`, and the result stands. A rule with
 `only_with_base = true` runs each case as a change, as `cctao check --base` would: the failing case's base commit holds
 the passing case's files, and the failing case's files are written over them; the passing case's base is empty, and
-its files are added. Only findings on added lines count.
+its files are added. Only the findings that are new since the case's base count, kept as `cctao check --base` keeps
+them ([New findings only](#new-findings-only---base)): a finding on an added line; a finding with no line on a file
+with an added line or added since the base, an empty or binary one included; and a git rule's finding at any line.
 
 A case runs with the rule's own `params` and the case's `params` over them, the case's value winning for a key both
 give ([`RULE_FILE.md`](RULE_FILE.md#keys-only-a-sets-own-file-has)). A param the rule requires counts as given only when

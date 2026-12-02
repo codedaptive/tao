@@ -49,8 +49,9 @@ exit code: that is report's and cli's.
   `--allow=<lint>` after `--warn=<check>`, so it wins.
 - **One clippy pass (SPEC-scripted-checks, WO-engines-clippy-one-pass):** the clippy rules of a rule file share one
   `cargo clippy`, one `--warn=<check>` per rule, each rule reading back only its own code. A rule with `max_nesting`
-  shares it, the pass run with its `CLIPPY_CONF_DIR`, when every sharer sets the same value and the repository has no
-  clippy.toml of its own for the workspace's packages; otherwise it runs alone. A `warnings` rule, and a rule whose
+  shares it, the pass run with its `CLIPPY_CONF_DIR`, when every sharer that sets it sets the same value, no
+  `clippy::excessive_nesting` sharer leaves it unset, and the repository has no clippy.toml of its own for the
+  workspace's packages; otherwise it runs alone. A `warnings` rule, and a rule whose
   `allow` list differs, run apart (SPEC-engines-common, WO-engines-shared-runs).
 - **ast-grep check path:** a `check` path outside the rule file's folder (absolute, `..`, a symlink out)
   is Failed before reading. On Unix the YAML is opened part by part from `/` down through the rule file's folder

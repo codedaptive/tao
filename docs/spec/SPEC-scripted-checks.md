@@ -6,7 +6,7 @@ the tools that own them, and three of those checks are cctao's:
 2. a change that must touch a second set of files (a public surface and its doc);
 3. every clippy rule in one `cargo clippy` pass.
 
-The why, and what was not chosen, is in ADR 0008.
+The why, and what was not chosen, is in ADR 0008. ADR 0009 records the changes made once the engines were built.
 
 Lanes:
 - rules: two `Engine` variants;
@@ -33,9 +33,12 @@ It lands as one batch, then v0.6.0 is released.
     workspace's answer covers every member. Each entry of a package's `dependencies` that carries `path` is a path
     dependency, of every `kind` (normal, dev, build) and for every `target`. A Cargo.toml with no `[package]` (a
     virtual workspace) gives no package itself.
-  - **swift-package:** `swift package dump-package --package-path <folder>` runs once for each Package.swift in the
-    rule's files. Each entry of `dependencies` that is a `fileSystem` entry (`local` in older Swift) is a path
-    dependency, at its `path`. Swift runs the manifest to answer, as `swift build` does. SECURITY.md says so.
+  - **swift-package:** `swift package --scratch-path <scratch>/build dump-package` runs in the package's folder, once
+    for each Package.swift in the rule's files. `<scratch>` is a new folder Tao makes under the system's temporary
+    folder for the rule's run and removes when the run ends, so SwiftPM writes nothing in the package's `.build`.
+    The Periphery adapter reads a manifest with the same command. Each entry of `dependencies` that is a
+    `fileSystem` entry (`local` in older Swift) is a path dependency, at its `path`. Swift runs the manifest to
+    answer, as `swift build` does; dump-package resolves no dependency, so nothing is fetched. SECURITY.md says so.
   - Both tools print each path as an absolute path. Seen on cargo 1.95 and Swift 6.4.2, with `kind` `dev` for a
     dev-dependency. The lane captures each tool's real output once as fixtures and names the versions.
 - **When it does not run:**
@@ -47,15 +50,19 @@ It lands as one batch, then v0.6.0 is released.
     its stderr, never clean.
 - **The params:**
   - `layers` (required): the layer folders, lowest first, a non-empty list. Each is a folder relative to the rule
-    file's folder, written plainly: no glob character, no `..` part, no empty part, not absolute. A trailing `/` is
-    dropped.
-  - `place` (optional): a table from a folder to one of the `layers` items. The folder and everything under it sit
-    in that layer, whatever folder holds them. moot's is
+    file's folder, written plainly: no glob character, no `..` part, no empty part, not absolute. A trailing `/` and
+    every `.` part are dropped, so `./libs/` is `libs`. A folder of `.` parts alone (`.`, `./`) is then empty, and so
+    is not written plainly.
+  - `place` (optional): a table from a folder to one of the `layers` items. Each key is written plainly, as a
+    `layers` item is. The folder and everything under it sit in that layer, whatever folder holds them. moot's is
     `place = { "packages/libs/LatticeLib/rust-providers" = "packages/kits" }`.
+  - The params are read from the rule alone. A `layers` item or `place` key with no folder on disk is no failure: it
+    holds no package.
   - These make the rule Failed before anything runs, naming the param and the item:
     - `layers` missing;
     - a folder not written plainly;
-    - a folder given twice;
+    - a folder given twice, counting the `layers` items and the `place` keys together, compared once the trailing
+      `/` and the `.` parts are dropped. So a folder that is both a `layers` item and a `place` key is given twice;
     - a `place` value that is not a `layers` item;
     - any other param.
 - **A package's layer:** take the folder that holds its manifest, canonical. Find the deepest of the `layers` items
@@ -75,7 +82,8 @@ It lands as one batch, then v0.6.0 is released.
     folder.
 - **Runs and counts:** each rule runs alone, since `shares_with` has no arm for either engine. No check run is
   counted for tokens saved, as SPEC-savings says under K: no agent reads the tools' JSON, so counting it would
-  inflate the savings.
+  inflate the savings. A run's files (`RuleRun.files`, which feed only the savings key) are the manifests among the
+  rule's files, the ones the tool is asked about. The path-dependency manifests the tool also reads are not listed.
 - **Version:**
   - cargo-metadata: the first version word of `cargo --version`.
   - swift-package: the word after `Swift version` in `swift --version`, which is Swift's own version. On macOS the
@@ -159,11 +167,17 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
     `clippy.toml` in a temporary `CLIPPY_CONF_DIR` for that run.
   - house@2's clippy rules take no params, so they join the first pass.
 - **The change:** a rule that sets `max_nesting` shares the pass too. The shared pass runs with that
-  `CLIPPY_CONF_DIR` set. Two conditions must both hold, or the rule runs alone, as today:
+  `CLIPPY_CONF_DIR` set. Three conditions must all hold, or the rule runs alone, as today:
   - every member of the group that sets `max_nesting` sets the same value;
+  - no `clippy::excessive_nesting` member of the group leaves `max_nesting` unset. Alone such a rule's lint has no
+    threshold, and clippy turns `excessive_nesting` off without one, so the pass's threshold would give it findings
+    it does not get alone;
   - clippy reads no `clippy.toml` or `.clippy.toml` of the repository's own for any package of the workspace,
     meaning none in a package's folder or in any folder above it. `CLIPPY_CONF_DIR` would hide such a file from
-    every other lint of the pass and change their answers.
+    every other lint of the pass and change their answers. Tao asks
+    `cargo metadata --no-deps --format-version 1 --offline`, in the Cargo root, for the packages' folders. When it
+    cannot tell (no Cargo root, the command fails, or its answer cannot be read or names no package), the rule runs
+    alone.
 - **What still runs apart:** with the change, one pass answers every clippy rule of a rule file except these two:
   - a `warnings` rule, which reads every warning, so another rule's `--warn` would add to it;
   - a rule whose `allow` list differs from the others'. The `allow` items are passed after the `--warn` items so
@@ -206,7 +220,9 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
 
 ## Docs (orc; the designer drafts once the batch lands)
 - docs/reference/ENGINES.md gains cargo-metadata, swift-package and git's `co_change`, and the clippy pass.
-- SECURITY.md says that swift-package runs the repository's Package.swift through swift, as `swift build` does.
+- SECURITY.md says that swift-package runs the repository's Package.swift through swift, as `swift build` does, and
+  that SwiftPM writes in Tao's scratch folder, not the package's `.build`.
 - docs/reference/RULE_FILE.md gives the two examples above, and names the two engines in its engine list.
 - docs/reference/OUTPUT.md says that under `--base` a git rule's findings are kept at any line or none, and a finding
-  with no line is kept when its file has an added line, is untracked, or was added since the base.
+  with no line is kept when its file has an added line, is untracked, or was added since the base. It says that
+  `cctao baseline test` keeps a change case's findings the same way.

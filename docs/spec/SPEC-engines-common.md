@@ -97,8 +97,9 @@ repositories hold them, and prose last.
   exceptions apply as now.
 - What cannot share: different `config` or params (clippy's `allow` list is a param), and an ast-grep rule whose YAML
   takes params. The lane groups what is compatible and runs the rest one at a time. One exception for clippy: a rule
-  with `max_nesting` shares the pass of the other clippy rules, under the two conditions of SPEC-scripted-checks,
-  WO-engines-clippy-one-pass (the same value in every sharer, and no clippy.toml of the repository's own).
+  with `max_nesting` shares the pass of the other clippy rules, under the three conditions of SPEC-scripted-checks,
+  WO-engines-clippy-one-pass (the same value in every sharer that sets it, no `excessive_nesting` sharer without
+  it, and no clippy.toml of the repository's own).
 - Proof (note 16, 1.17): a ZIT runs the same rule file grouped and one rule at a time on files the test made, for
   each engine installed, and the findings per rule are equal.
 - Savings (SPEC-savings): a shared run is one counted run; its characters count once, and each rule in the group
