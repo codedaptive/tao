@@ -3,7 +3,8 @@
 Governs the tokens-saved count of `cctao check`: the numbers, the line, the JSON `saved` object, the off switch,
 the log and the once-per-session count. Milestone M5. Reference: graft 0.16's grep answers (text first line; JSON
 `saved` object). Two lanes: engines counts what each engine run printed, and cli does the rest. report, rules and
-procio do not change.
+procio do not change. HOME, `$HOME` and `~` below are the home folder of SPEC-platforms: HOME on macOS and Linux,
+USERPROFILE on Windows.
 
 ## The numbers
 - **Characters** are Unicode scalar values of the text as cctao holds it (output read lossily as UTF-8), not bytes.

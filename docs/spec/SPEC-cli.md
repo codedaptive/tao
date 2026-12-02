@@ -107,12 +107,13 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   a file of its own. Two repositories that share a root commit, such as a fork that kept its history, share one file.
   In a history with several roots, a branch whose first-parent line ends in another root writes another file. The
   root is asked on every run that writes a line, about 2 log2(D) + 1 runs of git for D first-parent commits. The
-  file has no size bound. Where HOME is unset, usual on Windows, no line is written, as for the savings log: the Windows state
-  folder is designed with the cctao Windows install, held for Bob.
-- **Tests.** Every test that runs `cctao check`, in process or the built binary, sets HOME to a temporary folder it
-  removes, or, in process, gives no HOME, which writes no line; so no test writes the real state folder (the no-HOME
-  form added 2026-11-27). ZUT: the line from a given report and run fields; the search,
-  given an answer for each N (depth 0, 1, 2, 3, a power of two, one past it), finds the last N that resolves, and
+  file has no size bound. Where the home folder's variable is unset, no line is written, as for the savings log. On
+  Windows that variable is USERPROFILE and the file is `%USERPROFILE%\.local\state\cctao\telemetry\<root>.jsonl`
+  (SPEC-platforms, The home folder).
+- **Tests.** Every test that runs `cctao check`, in process or the built binary, sets the home folder's variable
+  (HOME; USERPROFILE on Windows, SPEC-platforms) to a temporary folder it removes, or, in process, gives no home,
+  which writes no line; so no test writes the real state folder (the no-HOME form added 2026-11-27). ZUT: the line
+  from a given report and run fields; the search, given an answer for each N (depth 0, 1, 2, 3, a power of two, one past it), finds the last N that resolves, and
   gives none when `HEAD` itself does not. ZIT or validation, on a throwaway repository: the root of a history with a
   merge is its first commit; a check in each of two worktrees appends one line each to the one file; a link at the file is refused and nothing is written through it;
   an unborn HEAD writes none; an exit 2 writes none. ZIT, in process (no repository needed: the rule file, the
@@ -132,9 +133,10 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
 - `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]`
   - Placement: the real file is `cctao` in the user's XDG bin folder (`$HOME/.local/bin`), no root. Config
     `$HOME/.config/cctao`, state `$HOME/.local/state/cctao` (it holds what install writes, the savings log, the
-    telemetry files of WO-cli-5 and each session's run keys, `sessions/<session>.keys`, SPEC-savings). Running from a package-manager prefix (`/opt/homebrew`, `/usr/local`) skips
-    placement; `--no-place` forces that. Anything at the binary path or a skill path that the install record does not
-    name is kept, with a line `kept <path>: it was not placed by cctao install; ...`, and the run still exits 0.
+    telemetry files of WO-cli-5 and each session's run keys, `sessions/<session>.keys`, SPEC-savings). On Windows the
+    file is `cctao.exe` and `$HOME` is `%USERPROFILE%` (SPEC-platforms). Running from a package-manager prefix
+    (`/opt/homebrew`, `/usr/local`; none on Windows) skips placement; `--no-place` forces that. Anything at the
+    binary path or a skill path that the install record does not name is kept, with a line `kept <path>: it was not placed by cctao install; ...`, and the run still exits 0.
   - No second name: install makes no link. `--short-name`, the clash check for a `tm` on PATH (`tm_owner.rs`) and the
     record's link entries are deleted; `--short-name` given is an unknown flag (exit 2).
   - Harness wiring, offered, never required: `--target` from the detected harnesses, interactive picker by default.
@@ -144,11 +146,18 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
 - `cctao uninstall`: removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
 - `cctao --version` prints `cctao <version> (<commit>)`.
-- Tests: install and uninstall into a temporary HOME; a file at the binary path that install did not place is kept;
-  harness detection on fake config folders; placement skipped under a fake package-manager prefix.
+- Tests: install and uninstall into a temporary home folder, on every platform; a file at the binary path that
+  install did not place is kept; harness detection on fake config folders; placement skipped under a fake
+  package-manager prefix; on Windows, uninstall run by the placed `cctao.exe` leaves nothing at its path
+  (SPEC-platforms, Tests).
 - The cli writes files with std; it starts no program itself (procio starts programs; ccvcslib starts git for the git
   questions).
-- Windows (Tao step 3): install has no Windows form yet and is not changed for
-  it. Its tests stay gated off Windows, each gate listed with its reason (PLAN-finish-tao:28). Off unix it copies the
-  binary as `cctao` with no `.exe`, which Windows cannot start by name. The binary's Windows name and folder are new
-  spec, designed once for `cctao` with Bob, held for him.
+- Windows (Tao step 3, milestone tao 10; ADR 0010): install and uninstall work on Windows, as SPEC-platforms
+  "Install and uninstall on Windows" says. In short:
+  - the file is `cctao.exe` in `%USERPROFILE%\.local\bin`, with no file mode;
+  - the PATH note matches entries as Windows compares folder names;
+  - install edits neither PATH nor the registry;
+  - uninstall run by the placed `cctao.exe` moves that running file into the temporary folder when Windows will not
+    delete it.
+
+  Their tests run on Windows; a gate left is listed with its reason (SPEC-platforms, Gates).
