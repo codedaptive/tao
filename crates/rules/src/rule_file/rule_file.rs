@@ -1,9 +1,9 @@
 //! `RuleFile`: a rule file, read and checked or built empty by `RuleFile::new`.
 
-use crate::{Exception, Kit, Rule};
+use crate::{Approvals, Exception, Kit, Rule};
 use std::path::PathBuf;
 
-/// The rule file's kits, rules, exceptions and baseline sets; every path in it is relative to `folder`, the rule file's folder.
+/// The rule file's kits, rules, exceptions, `[approvals]` table and baseline sets; every path in it is relative to `folder`, the rule file's folder.
 #[derive(Debug, Clone)]
 pub struct RuleFile {
     pub folder: PathBuf,
@@ -15,6 +15,8 @@ pub struct RuleFile {
     /// carries its place in the resolved order in `position`; `rules_in_order` merges these with `not_applicable_rules`.
     pub rules: Vec<Rule>,
     pub exceptions: Vec<Exception>,
+    /// The `[approvals]` table; None without one.
+    pub approvals: Option<Approvals>,
     /// The baseline sets the file takes, as "name@version" in file order; empty without a `baseline` key.
     pub baseline: Vec<String>,
     /// The ids the taken sets list as retired, in taken order.

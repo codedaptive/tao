@@ -1,5 +1,5 @@
-//! ZUT for rule_loosenings.rs, on rule files built here: a row for each kind, each severity move, and a rewritten
-//! pattern.
+//! ZUT for rule_loosenings.rs, on rule files built here: a row for each kind, each severity move, a rewritten
+//! pattern, and the scope loosenings before the params and field ones.
 
 use super::rule_loosenings::rule_loosenings;
 use super::{Loosening, LooseningKind};
@@ -110,6 +110,24 @@ fn each_way_a_rule_loosens_is_found() {
             vec![found(LooseningKind::OutsideKitAdded, None, Some("x"))],
         ),
         ("outside kit removed", Rule { outside_kits: strings(&["x"]), ..rule() }, file(vec![rule()], vec![]), vec![]),
+        (
+            "scope, then params, then fields",
+            rule(),
+            file(
+                vec![Rule {
+                    paths: strings(&["src/**"]),
+                    params: toml::from_str("max_lines = 200").unwrap(),
+                    check: "E2".to_string(),
+                    ..rule()
+                }],
+                vec![],
+            ),
+            vec![
+                found(LooseningKind::PathsLimited, None, Some("src/**")),
+                found(LooseningKind::ParamsChanged, None, Some("max_lines = 200")),
+                found(LooseningKind::CheckChanged, Some("E1"), Some("E2")),
+            ],
+        ),
     ];
     for (case, base_rule, now, expected) in rows {
         assert_eq!(rule_loosenings(&file(vec![base_rule], vec![]), &now), expected, "{case}");

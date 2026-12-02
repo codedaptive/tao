@@ -3,8 +3,9 @@
 use super::LooseningKind;
 use serde::Serialize;
 
-/// One loosening: its kind, the rule id or set name it is about, and the values before and after where the kind has
-/// them (`LooseningKind` says which). An absent value is left out of the serialized form.
+/// One loosening: its kind, what it is about (a rule id, a set name, a kit name, or "approvals"; `LooseningKind` says
+/// which), and the values before and after where the kind has them (`LooseningKind` says which). An absent value is
+/// left out of the serialized form.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Loosening {
     pub kind: LooseningKind,

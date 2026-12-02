@@ -5,7 +5,7 @@
 
 use super::baseline_set::BaselineSet;
 use super::rule_file_parse::parse_with_sets;
-use crate::{Date, Engine, Kind, Problem, RelPath, Rule, RuleFile, Severity};
+use crate::{Approvals, ApprovalsBy, Date, Engine, Kind, Problem, RelPath, Rule, RuleFile, Severity};
 use std::path::Path;
 
 /// A valid rule, to which a case adds lines.
@@ -627,4 +627,18 @@ fn baseline_security_copy_dropped_as_a_duplicate_needs_no_owner() {
         fix: "Take only one of the two sets.".to_string(),
     };
     assert_eq!(found, vec![duplicate]);
+}
+
+#[test]
+fn the_approvals_table_is_read_and_none_without_it() {
+    let rows = [
+        ("version = 1\n[approvals]\nby = \"signature\"\n", Some(Approvals { by: ApprovalsBy::Signature })),
+        ("version = 1\n", None),
+    ];
+    for (text, approvals) in rows {
+        assert_eq!(RuleFile::parse(text, Path::new(".")).expect("valid").approvals, approvals, "{text:?}");
+    }
+    let exception = "[[exception]]\nrule = \"r\"\npath = \"a.rs\"\nreason = \"x\"\napproved = \"bob\"\n\
+                     expires = \"2099-12-31\"\n";
+    only(&format!("version = 1\n[approvals]\nby = \"author\"\n{RULE}{exception}"), 13, 12, "approved names no email");
 }

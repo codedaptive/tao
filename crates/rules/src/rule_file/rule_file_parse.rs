@@ -7,6 +7,7 @@ use super::check_override_params::check_override_params;
 use super::check_security_owner::check_security_owner;
 use super::check_version::check_version;
 use super::embedded_sets::EMBEDDED_SETS;
+use super::read_approvals::read_approvals;
 use super::read_baseline::read_baseline;
 use super::read_exceptions::read_exceptions;
 use super::read_kits::read_kits;
@@ -19,7 +20,7 @@ use crate::{Problem, Rule};
 use std::path::Path;
 use toml::de::DeTable;
 
-const TOP_KEYS: [&str; 7] = ["version", "owner", "kits", "baseline", "override", "rule", "exception"];
+const TOP_KEYS: [&str; 8] = ["version", "owner", "kits", "baseline", "override", "rule", "exception", "approvals"];
 
 impl RuleFile {
     /// Parses `text` as the rule file in `folder`, taking its `baseline` sets from the sets built into `cctao`. A TOML
@@ -28,7 +29,8 @@ impl RuleFile {
     /// type-checked against the types the sets declare), then the file's own; a set rule turned off is left out, and
     /// one missing a required param is in `not_applicable_rules` instead. Each rule's `position` is its place in that
     /// order, from 0, with the not-applicable rules counted in their place among the set rules (see
-    /// `RuleFile::rules_in_order`). An exception may name any rule of the taken sets or of the file.
+    /// `RuleFile::rules_in_order`). An exception may name any rule of the taken sets or of the file. `approvals` holds
+    /// the `[approvals]` table; with one, an exception's `approved` must name an email (SPEC-rules WO-rules-10).
     pub fn parse(text: &str, folder: &Path) -> Result<RuleFile, Vec<Problem>> {
         parse_with_sets(text, folder, EMBEDDED_SETS)
     }
@@ -53,7 +55,8 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
     let resolved = resolve_baseline(text, &taken, &overrides, &mut out);
     check_security_owner(text, root, owner.as_deref(), resolved.security_at, &mut out);
     rule_ids.extend(resolved.ids);
-    let exceptions = read_exceptions(text, root, &rule_ids, &mut out);
+    let approvals = read_approvals(text, root, &mut out);
+    let exceptions = read_exceptions(text, root, &rule_ids, root.get("approvals").is_some(), &mut out);
     if out.is_empty() {
         // The file's own rules come after every set rule, the not-applicable ones included.
         let base = resolved.rules.len() + resolved.not_applicable.len();
@@ -65,6 +68,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
             owner,
             rules,
             exceptions,
+            approvals,
             baseline: resolved.taken,
             retired: resolved.retired,
             not_applicable_rules: resolved.not_applicable,
