@@ -4,16 +4,28 @@
 
 mod app;
 mod args;
+#[cfg(windows)]
+mod file_flag_open_reparse_point;
 mod home_files;
 mod home_folder;
 mod home_var;
 mod install;
+// Unix has no FILE_ATTRIBUTE_REPARSE_POINT, so only Windows code calls it (metadata_refusal at the look, and the
+// handle checks); test builds compile it so its ZUT runs on every platform.
+#[cfg(any(windows, test))]
+mod is_reparse_point;
+mod look_refusal;
+mod metadata_refusal;
 mod output;
 
 #[cfg(test)]
 mod home_folder_tests;
 #[cfg(test)]
 mod home_var_tests;
+#[cfg(test)]
+mod is_reparse_point_tests;
+#[cfg(test)]
+mod look_refusal_tests;
 
 pub use app::{
     discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaselineWorld,

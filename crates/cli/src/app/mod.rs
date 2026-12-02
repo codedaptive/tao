@@ -24,6 +24,7 @@ mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
 mod read_base_rule_file;
+mod record_by_hand_next;
 mod report_engines;
 mod resolve_base;
 mod rule_counts;
@@ -82,6 +83,8 @@ mod only_paths_tests;
 mod outside_copy_next_tests;
 #[cfg(test)]
 mod read_base_rule_file_tests;
+#[cfg(test)]
+mod record_by_hand_next_tests;
 #[cfg(test)]
 mod report_engines_tests;
 #[cfg(test)]
