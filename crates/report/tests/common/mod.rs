@@ -1,3 +1,6 @@
+#[allow(dead_code)]
+pub mod git_repo;
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn utc_date(time: SystemTime) -> String {
