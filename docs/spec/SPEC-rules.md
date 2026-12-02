@@ -142,7 +142,7 @@ by = "author"        # or "signature"
   table, the approver's email, and which exceptions a change brings (the loosened comparison).
 - **What git must answer:**
   - each commit between the base and the head, and each commit's author, from ccvcslib's `commits_between` and
-    `commit_details` (v0.3.0 and later; Tao's pin moves from v0.2.1);
+    `commit_details` (v0.3.0 and later; Tao's pin is v0.4.1 since develop acbec6c);
   - a commit's signature verdict and its signer, as `git log -1 --format=%G?%n%GS` gives them. No ccvcslib tag asks
     this yet. It is a new question for the ccvcslib team, and `by = "signature"` waits on its tag. Until then, a
     rule file with `by = "signature"` reads, and every exception it would check is not verified, with the why

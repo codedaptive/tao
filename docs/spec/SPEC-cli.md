@@ -3,7 +3,7 @@
 Governed by: CHARTER-tao.md (what it does 7; always true 7) and MISSION-temperare-2026-11-16.md (Must match 1, 2,
 5, 7, 8, 9; Done 1-10; Open 2, settled by WO-cli-4) and SPEC-rename (Tao step 5: the program
 is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines, report, and
-ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.2.1 since develop fe769e0).
+ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.4.1 since develop acbec6c).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
 7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
@@ -107,14 +107,15 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   id of HEAD's first-parent root: the commit reached from HEAD by following first parents until one has none. So
   every clone and worktree of one repository, and any folder where git answers for it, writes the same file. git is
   asked at the repository top through ccvcslib, as every git question is (Tao plan step 2), with the question
-  ccvcslib v0.2.1 already has, `resolve_revision`: cli asks it for `HEAD`, then for `HEAD~N` at N = 1, 2, 4, ... until
+  ccvcslib has had since v0.2.1, `resolve_revision`: cli asks it for `HEAD`, then for `HEAD~N` at N = 1, 2, 4, ... until
   one names no commit, then halves the gap between the last N that resolved and the first that did not, until the
   two are next to each other; the last `HEAD~N` that resolves is the root. That is about 2 log2(D) + 1 questions for
   a first-parent line of D commits (17 for Tao's 222 on develop, 2026-11-27: HEAD, nine powers of two up to
   256, seven halvings). The root is asked only for a run
   that will write a line (HOME set, a report printed).
   Changed 2026-11-27: the first design was the oldest of all parentless commits
-  reachable from HEAD, which needs a new ccvcslib question, and team ccvcslib is halted with no tag after v0.2.1.
+  reachable from HEAD, which needs a ccvcslib question no tag has (team ccvcslib had none after v0.2.1 then; v0.4.1,
+  the pin since develop acbec6c, has none either).
   The two keys differ only in a history with several roots (an unrelated history merged in): there a branch whose
   first-parent line ends in another root writes another file. Next review, for Bob.
 - **The line.** One JSON object:
@@ -261,6 +262,18 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     no prompts.
 - `cctao uninstall`: removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
+  - **Order, and the `next:` line of a failure** (milestone tao 10; Nagatha's rlumzlvs#2, Coord-cli #5162): the
+    recorded files first, then the folders install made that do not hold the record (each only once it is empty,
+    deepest first), then the record, then the folders that hold it. The running binary, when the record names it, is
+    the last file removed, so a failure on any other file leaves it in place and the `next:` line `Fix the cause
+    above and run cctao uninstall again.` holds. A failure removing it keeps that line; on Windows it is SPEC-platforms'
+    line to run uninstall from a copy outside the bin folder.
+  - Once it is gone (removed, or on Windows moved to the temporary folder), what a failure leaves is folders and
+    perhaps the record, which need no cctao to remove. A failure before the record is removed says `Fix the cause
+    above, then remove <record> by hand, and each of these folders only if it is empty: <folders>.`, naming every
+    recorded folder still there, in the order uninstall removes them; with none left it ends at `by hand.`. A
+    failure after the record is removed says `The record is removed; remove each of these folders by hand only if it
+    is empty: <folders>.`. Neither sends the user to a `cctao uninstall` that is no longer there.
 - `cctao --version` prints `cctao <version> (<commit>)`.
 - Tests: install and uninstall into a temporary home folder, on every platform; a file at the binary path that
   install did not place is kept; harness detection on fake config folders; placement skipped under a fake

@@ -5,9 +5,9 @@ it must match 1, 5, 8). procio is the only crate of this workspace that starts a
 crate; std only (a temp-dir crate in dev-dependencies only). procio holds no policy: no engine names, no rule ids, no
 decision about what an exit code means.
 
-**Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.2.1 since develop fe769e0: git found
-once on absolute PATH entries and started by that path; `make_repository`, `stage_all` and `commit_index` run no
-hook), which starts git itself. cli's baseline runner moved to it last (develop 7269194). `crates/procio/src/git`
+**Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.4.1 since develop acbec6c, at v0.2.1
+before it from develop fe769e0: git found once on absolute PATH entries and started by that path; `make_repository`,
+`stage_all` and `commit_index` run no hook), which starts git itself. cli's baseline runner moved to it last (develop 7269194). `crates/procio/src/git`
 and its tests (`tests/git.rs`, `tests/git_env.rs`) are deleted (WO-procio-18), and procio
 keeps only the runner. The mission's Layout line no longer says "git included".
 
@@ -60,6 +60,14 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   reaches it. Past the deadline: kill the group, stop waiting on the readers, return
   `TimedOut`; output read so far is dropped.
 - With no timeout, `run` waits as long as the pipes stay open.
+- **On Windows** (milestone tao 10, WO-procio-20; SPEC-platforms, ADR 0010) the tree is a job object, not a process
+  group. A child with a timeout is spawned suspended, put in a new job object and only then resumed, so nothing it
+  starts escapes the job. Past the deadline the job is terminated, which ends every process in it (each with exit
+  code 1). If any of those three steps fails, the still-suspended child is killed and reaped, and the failure is
+  `Spawn`: a timed child never runs outside its tree. Without a timeout no job is made, as no group is made on unix.
+- **The kernel32 calls are written out by hand,** since procio depends on nothing (no `windows-sys`). They are
+  crate-private `extern "system"` declarations in one `cfg(windows)` file, `src/win32.rs`, which holds all of
+  procio's `unsafe` and gives the rest of the crate only safe `pub(crate)` functions (procio #5114, Orc #5116).
 
 ## git (WO-procio-2, -4, -5, -12, -14): removed
 procio's git operations (`toplevel`, `rev_parse`, `added_lines`, `tracked_files`, `untracked_files`, `blob_at`,
