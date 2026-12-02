@@ -29,8 +29,8 @@ fix = "Run other programs through procio (procio::run, procio::Cmd); only procio
   `process::Command` and `Command::new` (a use or a call).
 - `cctao check` on Tao itself reports nothing; a test file in another crate that names `Command::new` is reported.
 - Scope since Tao plan step 2 (develop ec9844e): the rule covers this repository's code, tests included. ccvcslib
-  (the workspace pin, v0.2.1 today) is a dependency, not a crate of this workspace, and starts git itself; the rule does
-  not read it, and the docs say so (SECURITY.md "Two places start programs"). Test code asks git through ccvcslib or
+  (the workspace pin, v0.4.1 since develop acbec6c) is a dependency, not a crate of this workspace, and starts git
+  itself; the rule does not read it, and the docs say so (SECURITY.md "Two places start programs"). Test code asks git through ccvcslib or
   through procio's fixture helpers (G1c), never through `std::process::Command`.
 
 ## WO-orc-selfcheck-2: the register-citation check (Tao plan step 4.4; SPEC-baseline house@2)

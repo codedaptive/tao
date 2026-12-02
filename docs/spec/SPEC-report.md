@@ -2,7 +2,7 @@
 
 Governed by: MISSION-temperare-2026-11-16.md (What 3, 4; Must match 4, 5, 6, 7, 8, 9; Done 2, 5, 7) and
 CHARTER-tao.md (what it does 7; always true 4, 7). Depends on rules
-and ccvcslib (report-ccvcslib, develop 36bca19; pinned at v0.2.1 since develop fe769e0); procio only in its tests (report-own-oid, develop 7cb9c0b).
+and ccvcslib (report-ccvcslib, develop 36bca19; pinned at v0.4.1 since develop acbec6c); procio only in its tests (report-own-oid, develop 7cb9c0b).
 Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cli; the type lives in rules
 (WO-rules-7), so report needs no dependency on engines.
 
@@ -15,11 +15,13 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   canonicalized or lies outside the repository). There is no Git variant.
 - **The base filters are public** (WO-report-3), so cli's baseline test judges a change case with the filter
   `cctao check --base` uses:
-  - `keep_caused`, the comparison (WO-report-3, the comparison): given the head's findings, the base's findings of
-    the same rules, the repository top, the base commit and the rule file's folder relative to the top, it keeps the
-    head's findings the change caused. It asks ccvcslib, at the top, for `changes` from the base, `added_lines`, and
-    each base file's bytes (`file_bytes_at_revision`); it reads the head's files from the working tree. Report names
-    its exact signature in its hand-back.
+  - `keep_caused(head: Vec<Finding>, base: &[Finding], rules: &RuleFile, top: &Path, base_commit: &Oid, folder:
+    &Path) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison; as built, report
+    squash vynqtzmq): given the head's findings, the base's findings of the same rules, the rule file, the
+    repository top, the base commit and the rule file's folder relative to the top, it keeps the head's findings
+    the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
+    ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
+    (`file_bytes_at_revision`); it reads the head's files from the working tree.
   - `fold_added_files(&mut added, changes)` inserts each path of `changes` whose kind is added, and which is not
     already a key, as wholly added (`1..u32::MAX`). `added` is keyed by paths relative to the repository top, and
     `changes` is the `paths` of ccvcslib's `Vcs::changes` asked at that top from the base, after anything the caller

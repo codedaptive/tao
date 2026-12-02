@@ -95,11 +95,13 @@ SPEC-engines-common.md.
   every weakening with who made it").
   - **The kinds added,** each for a rule in force at the base and still in force now, matched by id:
     - `threshold_raised`: a threshold param is higher now (`max_complexity`, `max_lines`, `max_nesting`,
-      `max_ratio`, `floor`). `before` and `after` hold the values.
+      `max_ratio`, `floor`). `before` and `after` hold the param with its value as TOML writes it inline, e.g.
+      `max_lines = 100`: an entry has no other field naming the param, so a rule with two thresholds says which moved.
     - `allow_added`: a lint in clippy's `params.allow` now that the base's lacks. `after` holds it.
     - `params_changed`: any other difference in `params` (a key added, removed or given another value, a
       threshold removed). cctao cannot rank it, so it is listed as a change that may weaken. `before` and `after`
-      hold the key's values, absent where the key is.
+      hold the key with its value in the same form, e.g. `style = "strict"`, each absent on the side where the key
+      is absent (Orc #5121, as built).
     - `check_changed`, `engine_changed`, `config_changed`: the rule's `check`, `engine` or `config` differs. These
       are listed for the same reason. `before` and `after` hold the values.
     - `check_file_changed`, `config_file_changed`: the file a rule's `check` names (an ast-grep YAML) or its

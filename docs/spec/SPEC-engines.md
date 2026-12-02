@@ -2,7 +2,7 @@
 
 Governed by: MISSION-temperare-2026-11-16.md (What 2; Must match 3, 5, 6; Done 1, 3, 4; Open 1); slop is one more
 adapter here. Depends on procio, rules and ccvcslib (Tao plan step 2: every git question, engines-ccvcslib, develop
-ec9844e; the workspace pin is v0.2.1 today). Every third-party engine runs as a program through
+ec9844e; the workspace pin is v0.4.1 since develop acbec6c). Every third-party engine runs as a program through
 `procio::run`; none is linked. engines never applies exceptions, never filters by base commit and never picks an
 exit code: that is report's and cli's.
 

@@ -58,3 +58,19 @@
   path. A later install would then keep it as "not placed by cctao install" and never replace it.
 - **A helper process that deletes the binary after uninstall exits,** as rustup does: cli starts no program itself
   (SPEC-cli WO-cli-4).
+
+## Amended 2026-12-02: uninstall removes the running binary last, and never points at it once it is gone
+- Decided by: the designer, on Nagatha's finding rlumzlvs#2 through Coord-cli #5162. Bob is away; it is for his
+  review.
+- Spec change: `SPEC-cli.md` WO-cli-4, `cctao uninstall`, gains the order and the `next:` line of a failure.
+- Why: cli removed the running binary before every other file. A later failure then told the user to run
+  `cctao uninstall` again, on Unix and on Windows, when the program that line names was already deleted or moved away.
+  - With the binary removed last of the files, a failure on any other file leaves it in place, so "run it again" is
+    true.
+  - Once it is gone, only folders install made and perhaps the record are left. Removing those by hand needs no
+    program, so the line names them.
+- Not chosen:
+  - **Naming a copy to run instead.** On Windows the moved file would serve, but on Unix the deleted binary leaves
+    no copy at all.
+  - **Removing the binary after the folders.** Its own folder would still hold it when the folder's turn came, so
+    the folder would be left behind.
