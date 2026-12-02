@@ -1,0 +1,122 @@
+# SPEC platforms: macOS, Linux, Windows (2026-12-01)
+
+Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
+2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob via
+creator #4959: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
+on Windows and on Linux, then v0.7.0). ADR 0010 records why. Where another spec does something different on Windows,
+that spec says so too and names this one.
+
+## Where each platform is proven
+| Platform | Proof at the commit | Where |
+|---|---|---|
+| macOS | `make accept` green, and the unit and integration groups pass | this Mac |
+| Windows | the whole suite passes | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in) |
+| Linux | the whole suite passes | WSL on gammaAI |
+
+- **The whole suite** is the three groups, unit, integration and validation, every test target of every crate, as
+  `scripts/test_one.sh` defines them. On Windows and Linux the validation group runs as on the Mac, without the
+  acceptance report.
+- **Engines.** The engines a test runs are installed on the machine that runs it. An engine that publishes no
+  release for a platform is the one engine reason a test may stay off that platform, and its gate names the engine.
+- Linux was proven by a type-check alone (`make check-cross`). From tao 10 it runs the whole suite.
+- The runs are the orchestrator's (`Makefile`, `scripts/`): the Windows run is `make windows-run`
+  (`scripts/windows_run.sh`), and the Linux run under WSL is made the same way. Each brings back the output and the
+  exit code, and `make accept` reports both.
+
+## Gates
+- A test or a code path kept off a platform carries its `cfg(unix)`, `cfg(windows)`, `cfg(not(..))` or
+  `cfg(target_os = ..)` with one comment line giving the reason. The squash that keeps one lists it, file:line and
+  reason, and Kong reads that list (PLAN-finish-tao step 3).
+- A reason names what the platform lacks and the test or code needs: a Unix file mode or exec bit; a symbolic link
+  (Windows makes one only in Developer Mode or with admin rights); a path that is not Unicode; an engine with no
+  release for the platform. "It fails on Windows" is not a reason.
+- Code that does one job in a different way on each platform (a `cfg(unix)` form and a `cfg(windows)` form) is not a
+  gate. It is the platform's form, and both forms are tested on their platform.
+
+## The home folder
+- macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.
+- Where another spec says HOME, `$HOME` or `~` for a place cctao reads or writes (SPEC-cli WO-cli-4 and WO-cli-5,
+  SPEC-savings, cargo-audit's advisory database in ENGINES.md), it means this folder. The rules for HOME hold for it
+  unchanged:
+  - unset or empty: `cctao check` reads and writes nothing there, and install and uninstall stop with exit 2;
+  - not absolute: install and uninstall stop with exit 2.
+- Messages name the variable read: on Windows, `USERPROFILE is not set`, with the fix to set USERPROFILE. With
+  neither `CARGO_HOME` nor `USERPROFILE` set, cargo-audit's reason reads `no advisory database: neither CARGO_HOME nor
+  USERPROFILE is set`.
+- A test that runs cctao sets this variable to a folder it made: HOME on unix, USERPROFILE on Windows. So no test
+  reads or writes the real one.
+
+## Names and folders
+The program is `cctao` on every platform. On Windows its file is `cctao.exe`, which Windows starts by the name
+`cctao`. Help, messages and `--version` (`cctao <version> (<commit>)`) say `cctao` on every platform. There is no
+second name and no link on any platform. The folders are the same under the home folder on every platform:
+
+| What | macOS, Linux | Windows |
+|---|---|---|
+| the binary install places | `~/.local/bin/cctao` | `%USERPROFILE%\.local\bin\cctao.exe` |
+| config | `~/.config/cctao/config.toml` | `%USERPROFILE%\.config\cctao\config.toml` |
+| state: the install record, the savings log, the telemetry files, each session's keys | `~/.local/state/cctao/` | `%USERPROFILE%\.local\state\cctao\` |
+| a harness's skill | `~/.claude/skills/cctao/SKILL.md`, and the same under `.codex` and `.cursor` | `%USERPROFILE%\.claude\skills\cctao\SKILL.md`, and the same under `.codex` and `.cursor` |
+
+The files in the state folder keep their names: `installed`, `savings.jsonl`, `telemetry/<root>.jsonl`,
+`sessions/<session>.keys`.
+
+## Install and uninstall on Windows (SPEC-cli WO-cli-4)
+- **Placement** copies the running binary to `<home>\.local\bin\cctao.exe` through a temporary file beside it, as on
+  unix. No file mode is set: Windows starts a program by its extension, and a new file takes its folder's access
+  list.
+- **Package-manager prefixes:** none is known on Windows. `/opt/homebrew` and `/usr/local` are unix folders.
+  `--no-place` skips placement there as anywhere.
+- **The placed binary itself:** running the placed `cctao.exe` copies nothing, as on unix. The running binary and the
+  placed file are compared as files, whatever form of path names each; std's canonical form on Windows begins
+  `\\?\`.
+- **The PATH note:** the same line as on unix when `<home>\.local\bin` is not on PATH. An entry names that folder
+  when it matches with ASCII case ignored and a trailing `\` or `/` dropped, as Windows compares folder names.
+  Install never edits PATH, the registry or a shell profile, on any platform.
+- **A placed `cctao.exe` that another cctao is running from** cannot be replaced on Windows. Install then fails as
+  any failed write fails: it names the file, and the record is unchanged.
+- **Uninstall** removes the placed `cctao.exe` even when it is the program running, which is the usual case, since
+  `cctao uninstall` is found on PATH.
+  - When Windows refuses to delete it because it is running, uninstall first renames it into the system's temporary
+    folder (`std::env::temp_dir()`) as `cctao-uninstalled-<pid>-<n>.exe`. Windows renames a running program's file
+    where it will not delete it. Then it goes on as on unix.
+  - Its line for that file reads `moved <binary> to <temporary file>: Windows does not delete a running program;
+    delete it once this run ends`.
+  - When that rename fails too (the temporary folder on another drive), the removal has failed as any removal
+    fails: the record stays, and the `next:` line says to run `cctao uninstall` from a copy of `cctao.exe` outside
+    `<home>\.local\bin`.
+
+## Other differences on Windows
+Each is decided in the spec of the part that changes and listed here.
+1. **Finding a program** (SPEC-procio): a bare name is tried with PATHEXT's extensions (`which`, `which_in`,
+   `which_in_dir`), and the path found is spawned.
+2. **sqlfluff's home** (WO-engines-sqlfluff; ENGINES.md, sqlfluff, "The environment"): cctao sets sqlfluff's `HOME`
+   to the top of the repository, so the configs it reads from `~` are the repository's own. Python on Windows finds
+   `~` from USERPROFILE, not HOME. So on Windows sqlfluff gets `USERPROFILE` set to the same folder as well, and still
+   reads no config from the user's own home folder.
+3. **The home folder**, above.
+
+## Release
+- v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit and each
+  platform's run. A later release is cut the same way.
+- The README's badge and platform text list the platforms that passed at the released commit. That text is the
+  Backporter's.
+- This replaces SPEC-rename's Part 1 line that the Windows run is a convenience and not a release gate. That line
+  governed the releases up to v0.6.0.
+
+## Tests
+- The existing tests run on all three platforms. A gate kept is listed with its reason, as above.
+- Validation, on Windows and on unix:
+  - install into a temporary home folder places the binary (`.local\bin\cctao.exe` on Windows);
+  - `cctao --version` run by the bare name through that folder on PATH answers;
+  - uninstall run by the placed file leaves nothing at its path and no record.
+- ZUT, given values: the home folder from the platform's variable (set, unset, empty, relative); the PATH note's
+  match on Windows (case, a trailing separator).
+
+## Done (milestone tao 10)
+- At one develop commit:
+  - the whole suite passes on Windows and on Linux;
+  - `make accept` is green on the Mac;
+  - every gate left is listed with its reason;
+  - install and uninstall pass their Windows validation test.
+- Then v0.7.0 is tagged and released from that commit, and creator is told.
