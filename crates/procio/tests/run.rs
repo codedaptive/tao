@@ -10,7 +10,7 @@ use std::path::PathBuf;
 #[cfg(unix)]
 use std::process::{Command, Stdio};
 #[cfg(unix)]
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use procio::{run, which, Cmd, ProcError};
 
@@ -174,19 +174,24 @@ fn timeout_kills_a_grandchild_holding_stdout() {
     let dir = scratch("timeout_kills_a_grandchild");
     let pid_file = dir.join("pid");
     // The child exits at once; only the backgrounded sleep, which inherits stdout, keeps the pipe open. sleep 300 runs
-    // far past the poll window (about 63 s after the spawn), so only the group kill can make it go in time.
+    // far past the wait (the 3 s timeout, then 30 s of polling and one last ps run), so only the group kill can make
+    // it go in time.
     let script = format!("sleep 300 & echo $! > '{}'; exit 0", pid_file.display());
     let cmd = Cmd { timeout: Some(Duration::from_secs(3)), ..sh(&script) };
     let result = run(&cmd);
     let pid = fs::read_to_string(&pid_file).unwrap().trim().to_string();
-    // Waits for an event, not a duration: up to 600 polls of 100 ms for the grandchild to go.
-    let gone = (0..600).any(|_| {
+    // Waits for an event, not a duration: polls every 100 ms for the grandchild to go, and gives up once 30 s have
+    // passed since the wait began. The bound is elapsed time, not a poll count, because each poll runs ps.
+    let give_up = Instant::now() + Duration::from_secs(30);
+    let gone = loop {
         if is_gone(&pid) {
-            return true;
+            break true;
+        }
+        if Instant::now() >= give_up {
+            break false;
         }
         std::thread::sleep(Duration::from_millis(100));
-        false
-    });
+    };
     if !gone {
         Command::new("kill").args(["-KILL", &pid]).status().unwrap();
     }

@@ -15,8 +15,9 @@ use crate::win32::terminate_job;
 
 impl Tree {
     /// Ends every process still in the tree: on unix SIGKILL to the child's process group, on Windows the job object
-    /// terminated (each process exits with code 1). A process that left the group or job on its own is not ended. Every result is dropped: `run` calls this only on a path that is
-    /// returning an error of its own, and the processes may have exited already.
+    /// terminated (each process exits with code 1). A process that left the group or job on its own is not ended.
+    /// Every result is dropped: `run` calls this only on a path that is returning an error of its own, and the
+    /// processes may have exited already.
     #[cfg(unix)]
     pub(crate) fn kill(&self) {
         if let Some(pgid) = self.pgid {

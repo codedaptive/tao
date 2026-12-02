@@ -14,7 +14,7 @@ fn which_finds_cmd() {
     assert!(path.is_file());
 }
 
-/// Requires this test process's PATHEXT to list .CMD.
+/// Requires this test process's PATHEXT to list .CMD and .EXE.
 #[test]
 fn which_in_dir_cases() {
     let dir = std::env::temp_dir().join(format!("procio-zitw-{}-which-in-dir", std::process::id()));

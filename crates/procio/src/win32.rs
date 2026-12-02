@@ -1,7 +1,7 @@
 //! `win32`: the kernel32 calls that put a child and all it starts in a job object, and end that job.
 //!
 //! All the `unsafe` in procio is in this file: these few safe functions are the only way the rest of the crate
-//! reaches the OS by hand. It exports no `pub` item (each function is `pub(crate)`), so the charter's
+//! reaches the OS by hand. It exports no `pub` item (each exported function is `pub(crate)`), so the charter's
 //! one-public-symbol rule (rule 1) needs no exception. The declarations are written out because procio depends on
 //! nothing (no windows-sys).
 //!

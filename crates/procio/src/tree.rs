@@ -1,4 +1,5 @@
-//! `Tree`: what `run` holds to end a timed child and every process it started.
+//! `Tree`: what `run` holds to end a timed child and every process it started; a process that left the group or job
+//! on its own is not ended.
 //!
 //! No unit tests: a ZUT uses for real only pure code (rules/global.md rule 11), and a `Tree` is made from a real
 //! child (`tree_start.rs`). Proved through `run` by the ZITs in `tests/run.rs`
