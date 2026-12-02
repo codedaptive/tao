@@ -73,6 +73,22 @@ paths = ["**/*.rs"]
 outside_kits = ["deploy"]
 fix = "Run git through the deploy kit; only deploy starts git."
 
+[[rule]]
+id = "layers-rust"
+engine = "cargo-metadata"
+check = "layers"
+severity = "error"
+fix = "Depend only on packages in your own layer or below: move the shared code down, or place the package in its real layer."
+params = { layers = ["packages/libs", "packages/kits", "packages/apple", "apps"], place = { "packages/libs/LatticeLib/rust-providers" = "packages/kits" } }
+
+[[rule]]
+id = "interface-doc"
+engine = "git"
+check = "co_change"
+severity = "warning"
+fix = "Update docs/INTERFACE.md to match the public surface you changed, or say in the change why it needs none."
+params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
+
 [[exception]]
 rule = "no-force-cast"
 path = "Sources/Legacy/Bridge.swift"
@@ -111,7 +127,7 @@ the owner of the findings in its files.
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | The rule's name in every report. One or more of `a-z`, `0-9` and `-`. No two rules share an id. It may not start with `tm-`, which is kept for the rules of baseline sets |
-| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `tessera`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint` or `sqlfluff`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `tessera` rule is "not available" today ([`ENGINES.md`](ENGINES.md#tessera)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)) |
+| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `tessera`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `tessera` rule is "not available" today ([`ENGINES.md`](ENGINES.md#tessera)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
 | `check` | yes | What the engine is asked. See below |
 | `fix` | yes | The text shown with each finding of this rule |
 | `severity` | no | `error` (the default), `warning` or `watch`. A `watch` rule runs, and nothing it gives is reported: its findings, and its engine being absent or failing, are in no list and no count, and it never sets an exit code ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)) |
@@ -137,7 +153,7 @@ Any other key is a problem.
 | `ruff` | A rule code (`E711`), a code prefix (`E7`, `F`), `ALL`, or several of these joined by commas with no spaces (`E711,F401`). Not a rule name |
 | `ast-grep` | The path of an ast-grep rule file (YAML) inside the rule file's folder. Every match of that file is a finding |
 | `shellcheck` | One ShellCheck code, `SC` then digits, such as `SC2086`. Not a list of codes |
-| `git` | `test_ratio`, the only check git has |
+| `git` | `test_ratio` (how many lines of test a change adds for each line of code) or `co_change` (a change that touches one set of files must touch another) |
 | `pylint` | One pylint message id, a letter `C`, `R`, `W`, `E`, `F` or `I` and four digits, such as `C0121`. Not a symbol such as `singleton-comparison`, and not an old id pylint renamed |
 | `clang-tidy` | One clang-tidy check name, such as `bugprone-branch-clone`. Not a glob, a list or a name starting with `-` |
 | `golangci-lint` | golangci-lint linter names: one (`staticcheck`), or several joined by commas with no spaces (`staticcheck,govet`). Not a linter's own check such as `SA1019`, and not `typecheck` |
@@ -159,6 +175,8 @@ Any other key is a problem.
 | `vale` | One Vale rule, written `Style.Rule`, such as `Vale.Spelling`, of a style the repository's Vale config uses |
 | `stylelint` | One stylelint rule name, such as `color-no-invalid-hex`, that the repository's stylelint config turns on |
 | `markdownlint` | One markdownlint rule from `cctao`'s list of markdownlint 0.42.2's rules, by its id (`MD013`) or an alias (`line-length`). Not a tag such as `headings` |
+| `cargo-metadata` | `layers`, the only check it has: no package depends, by path, on a package in a higher layer |
+| `swift-package` | `layers`, the only check it has, as for `cargo-metadata` |
 | `tessera` | Required like any other, and not used today: nothing is run |
 
 A finding is kept only when it can be matched back to `check`: for clippy, SwiftLint, pylint and clang-tidy the
@@ -173,7 +191,8 @@ is kept.
 
 These are checked when the rule runs, not when the rule file is read. A `check` that cannot be matched (a clippy
 lint group, `custom_rules`, a ruff rule name, an ast-grep file outside the rule file's folder, a ShellCheck `check`
-that is not one code, a git `check` other than `test_ratio`, a pylint symbol or old id, a clang-tidy glob or list,
+that is not one code, a git `check` other than `test_ratio` and `co_change`, a `cargo-metadata` or `swift-package`
+`check` other than `layers`, a pylint symbol or old id, a clang-tidy glob or list,
 a golangci-lint check code, a gitleaks `ALL`, a cargo-audit `yanked`, a vulture code it does not have, a Periphery
 hint it does not print, and for each engine from `eslint` to `markdownlint` a `check` that is not shaped as the
 table says, such as a list where one name is asked for, a PMD ruleset file, a RuboCop department or a PHPStan
@@ -205,9 +224,17 @@ engine. [`ENGINES.md`](ENGINES.md) has each case.
 - **ruff:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`; any other param fails the
   rule.
 - **shellcheck:** none; any param fails the rule.
-- **git:** `max_ratio`, a number from 0.1 to 100; `floor`, a whole number from 0 to 100000; and `test_paths`, a list
-  of globs with at least one item. All three are required; a missing one, a value out of range and any other param
-  fail the rule ([`ENGINES.md`](ENGINES.md#git)).
+- **git:** with `test_ratio`, `max_ratio`, a number from 0.1 to 100; `floor`, a whole number from 0 to 100000; and
+  `test_paths`, a list of globs with at least one item. All three are required. With `co_change`, `changed` and
+  `with`, each a list of globs with at least one item, relative to the rule file's folder; both are required. A
+  missing one, a value out of range, a glob that does not compile and any other param fail the rule
+  ([`ENGINES.md`](ENGINES.md#git)).
+- **cargo-metadata, swift-package:** `layers`, required, the layer folders, lowest first, a list with at least one
+  item; and `place`, optional, a table from a folder to one of the `layers` items, which puts that folder and
+  everything under it in that layer. Each folder is relative to the rule file's folder and written plainly: no glob
+  character, no empty or `..` part, not absolute; a trailing `/` and each `.` part are dropped. A missing `layers`, a
+  folder not written plainly or given twice (the `layers` items and the `place` keys together), a `place` value that
+  is not a `layers` item and any other param fail the rule ([`ENGINES.md`](ENGINES.md#cargo-metadata)).
 - **pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, periphery:** none; any param fails the rule.
 - **eslint, mypy, pmd, detekt, rubocop, phpstan, dart, actionlint, sqlfluff, hadolint, yamllint, vale, stylelint,
   markdownlint:** none; any param fails the rule.
@@ -422,7 +449,7 @@ A rule file with a `security` rule must have a top-level `owner`, so a security 
 ```
 /path/to/tao.toml:3:1  [[rule]] is missing `fix`  Add `fix = "..."` to this [[rule]].
 /path/to/tao.toml:4:6  malformed id "No_None": an id is one or more of a-z, 0-9 and '-'  Write the id in lower-case letters, digits and dashes, e.g. "no-stored-bool".
-/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff.
+/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.
 next: fix each problem listed for /path/to/tao.toml
 ```
 

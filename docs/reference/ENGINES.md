@@ -13,8 +13,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
 [golangci-lint](#golangci-lint), [gitleaks](#gitleaks), [cargo-audit](#cargo-audit), [vulture](#vulture),
 [periphery](#periphery), [eslint](#eslint), [mypy](#mypy), [pmd](#pmd), [detekt](#detekt), [rubocop](#rubocop),
 [phpstan](#phpstan), [dart](#dart), [actionlint](#actionlint), [sqlfluff](#sqlfluff), [hadolint](#hadolint),
-[yamllint](#yamllint), [vale](#vale), [stylelint](#stylelint), [markdownlint](#markdownlint) and
-[tessera](#tessera).
+[yamllint](#yamllint), [vale](#vale), [stylelint](#stylelint), [markdownlint](#markdownlint),
+[cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [tessera](#tessera).
 
 ## What holds for every engine
 
@@ -31,12 +31,15 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   config layer), and its `check` is held to a narrow set of characters first, so it cannot end that text.
 - **One run per rule, or one shared run.** Rules share one run of their engine only when that run gives each of
   them what it would get alone: the same engine, the same `config` and the same `params`, no param Tao writes
-  to a temporary file or folder, and the same check or checks the engine reads together. When the two checks
+  to a temporary file, and the same check or checks the engine reads together. Clippy's `max_nesting` is the
+  exception: Tao writes it to a temporary folder, and a rule that sets it shares the clippy pass under the
+  conditions in [clippy](#clippy). When the two checks
   differ: for clippy, neither check is `warnings`. For ruff, the codes do not overlap, neither selects `RUF100`, and no pair ruff
   calls incompatible is split. For SwiftLint, neither check is `superfluous_disable_command`. For ast-grep, the
   same rule file with no params. Only those four engines share. A rule of any other engine runs alone: pylint,
   clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ShellCheck, git, ESLint, mypy, PMD, detekt,
-  RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint and Tessera. Each
+  RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata,
+  swift-package and Tessera. Each
   rule still keeps only its own check's
   findings, in its own paths and with its own exceptions. A rule that is refused, or
   that covers no file ([below](#the-order-a-rule-settles-in)), runs nothing and joins no shared run. A shared run is
@@ -51,7 +54,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   it; ShellCheck: every script `cctao` lists there; clang-tidy: the C-family sources `cctao` lists there that the rule
   covers). mypy, PMD, detekt, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint
   are likewise handed the files of their kind that git lists there and the rule covers, never a file git ignores.
-  ESLint, RuboCop and dart are handed the folder, and their own config decides which files they read.
+  cargo-metadata and swift-package are asked about each `Cargo.toml` or `Package.swift` that git lists there and the
+  rule covers. ESLint, RuboCop and dart are handed the folder, and their own config decides which files they read.
   Tao then keeps the findings that are inside that folder, in the files the rule covers (its `paths`,
   `exclude`, `kits`, `outside_kits`) and, when you gave paths on the command line, in those paths. Paths on the
   command line narrow the result; they do not make the engines do less work. On Windows the rule file's folder is
@@ -74,9 +78,11 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `cargo-audit --version`, `vulture --version`, `periphery version`, `eslint --version`, `mypy --version`,
   `pmd --version`, `detekt --version`, `rubocop --force-default-config --version`, `phpstan --version`,
   `dart --suppress-analytics --version`, `actionlint -version`, `sqlfluff --version`, `hadolint --version`,
-  `yamllint --version`, `vale --version`, `stylelint --version`, `markdownlint-cli2 --help`. RuboCop is asked with
+  `yamllint --version`, `vale --version`, `stylelint --version`, `markdownlint-cli2 --help`, `cargo --version`
+  (cargo-metadata), `swift --version` (swift-package). RuboCop is asked with
   `--force-default-config` because a plain `--version` loads the folder's config first. markdownlint-cli2 is asked
-  with `--help` because it has no version flag: `--version` would lint. Tessera is not asked. An engine is asked even
+  with `--help` because it has no version flag: `--version` would lint. swift-package's version is the word after
+  `Swift version`, since on macOS the answer opens with the driver's version. Tessera is not asked. An engine is asked even
   when every rule that names it is refused or covers no file. The version is named in the reason of a check the
   engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a markdownlint rule that is not
   on `cctao`'s list (below).
@@ -90,8 +96,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `ccvcslib`, it removes the variables that could point git at another repository or give it config for one run,
   and sets `LC_ALL=C`, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`
   ([`SECURITY.md`](../../SECURITY.md)); for a clippy rule with `max_nesting` it
-  sets `CLIPPY_CONF_DIR` for that run to a temporary folder holding `clippy.toml`, which clippy reads instead of the
-  repository's own `clippy.toml`; for ShellCheck it removes `SHELLCHECK_OPTS`; for gitleaks it removes
+  sets `CLIPPY_CONF_DIR` for that run, or for the shared pass that holds the rule, to a temporary folder holding
+  `clippy.toml`, which clippy reads instead of the repository's own `clippy.toml` ([clippy](#clippy)); for ShellCheck it removes `SHELLCHECK_OPTS`; for gitleaks it removes
   `GITLEAKS_CONFIG` and `GITLEAKS_CONFIG_TOML` ([gitleaks](#gitleaks)); for golangci-lint it keeps Go local
   ([golangci-lint](#golangci-lint)); for PMD it removes `CLASSPATH`; for detekt it removes `JAVA_TOOL_OPTIONS`,
   `JDK_JAVA_OPTIONS` and `_JAVA_OPTIONS`; for RuboCop, its version question included, it empties `RUBOCOP_OPTS`
@@ -107,7 +113,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `config` does not reach them, and `cctao` points each at an empty config of its own ([vulture](#vulture),
   [periphery](#periphery)). A gitleaks config that declares an allowlist fails the rule ([gitleaks](#gitleaks)). A SwiftLint threshold passes a
   config file of its own, after the folder's `.swiftlint.yml` when there is one and the rule has no `config` (see
-  [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above.
+  [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above;
+  a shared pass carries it only when the repository has no `clippy.toml` of its own ([clippy](#clippy)).
   A ruff threshold is layered over the rule's `config`, or over the config ruff finds when the rule has none, and
   turns nothing off. A rule's `config` is also passed to ESLint, RuboCop, sqlfluff and stylelint as their config
   file. mypy, hadolint and actionlint are always told which config to read, the rule's or the repository's own that
@@ -180,7 +187,7 @@ not be used:
 - an ast-grep `check` that is not a readable file inside the rule file's folder (a baseline set's ast-grep rule
   apart: its YAML is inside `cctao` and no file is read for it, see [ast-grep](#ast-grep));
 - a ShellCheck `check` that is not one code;
-- a git `check` other than `test_ratio`;
+- a git `check` other than `test_ratio` and `co_change`;
 - a pylint `check` that is not one message id, or that is an old id pylint renamed;
 - a clang-tidy `check` that is not one check name;
 - a golangci-lint `check` with a part that is not a linter name, or that is `typecheck`;
@@ -202,6 +209,7 @@ not be used:
 - a Vale `check` that is not `Style.Rule`;
 - a stylelint `check` that is not one rule name;
 - a markdownlint `check` that is not shaped like a rule name;
+- a cargo-metadata or swift-package `check` other than `layers`;
 - `params` that cannot be used.
 
 Or the repository's own config for the engine holds an exception `cctao` cannot turn off, or is in a form `cctao` cannot
@@ -220,7 +228,8 @@ Each rule is settled by the first of these that applies:
 
 1. **Refused.** `cctao` refuses the rule from the rule file alone, reading no other file and running nothing: a clippy
    `rustdoc::` lint, SwiftLint's `custom_rules`, a ruff `check` with a part that is not a code, a ShellCheck `check`
-   that is not one code, a git `check` other than `test_ratio`, a pylint `check` that is not one message id or is an
+   that is not one code, a git `check` other than `test_ratio` and `co_change`, a cargo-metadata or swift-package
+   `check` other than `layers`, a pylint `check` that is not one message id or is an
    old one, a clang-tidy `check` that is not one check name, a golangci-lint `check` that is not linter names, a
    gitleaks `check` with an empty or `ALL` part, a cargo-audit `check` that is not an advisory id or a kind, a
    vulture `check` that is not one vulture code, a Periphery `check` that is not a result hint, an ESLint, mypy,
@@ -234,7 +243,7 @@ Each rule is settled by the first of these that applies:
    and covers none of the scripts there, or it is a cargo-audit rule and the folder has no `Cargo.lock` the rule
    covers, or it is a clang-tidy rule and covers none of the C-family sources there, or it is a rule of another
    engine `cctao` picks the files for (mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale,
-   stylelint, markdownlint) and covers none of the files of that engine's kind there. The rule runs nothing
+   stylelint, markdownlint, cargo-metadata, swift-package) and covers none of the files of that engine's kind there. The rule runs nothing
    ([below](#a-rule-that-covers-no-file)). ESLint and RuboCop are the exception: their own config decides which
    files they read, so a rule of theirs that covers some file is settled at step 5, from what the engine says it
    read.
@@ -270,7 +279,8 @@ and when it covers no file it runs nothing.
 Outside a git repository a ShellCheck rule that finds ShellCheck fails on git's listing of its scripts, before its
 code is looked up in `cctao`'s list ([shellcheck](#shellcheck)). So does a rule of any other engine `cctao` lists the files
 for with git, once its engine is found: clang-tidy, mypy, PMD, detekt, PHPStan, actionlint, sqlfluff, hadolint,
-yamllint, Vale, stylelint and markdownlint, and dart, which asks git for the top of the repository. ESLint and
+yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package, and dart, which asks git for the top of
+the repository. ESLint and
 RuboCop rules run outside a git repository.
 
 ### A rule that covers no file
@@ -301,6 +311,8 @@ engine checks among those git lists, runs nothing, whether or not the engine is 
 | `vale` | the markup and code formats listed under [vale](#vale) |
 | `stylelint` | `.css`, in any case |
 | `markdownlint` | `.md` and `.markdown` |
+| `cargo-metadata` | files named `Cargo.toml` |
+| `swift-package` | files named `Package.swift` |
 
 Each is a regular file, never a symlink.
 
@@ -385,6 +397,8 @@ list of its files git gives, fails, and the others run as they do when git canno
   root that cannot be resolved fails the rule before clippy runs. `--all-targets` lints tests, examples and benches
   too, so test code is checked like any other. `--warn=<check>` turns the lint on even if it is off by default.
   Each lint in `params.allow` becomes `--allow=<lint>` after it, so an allowed lint stays off even under `warnings`.
+  One more command, `cargo metadata --no-deps --format-version 1 --offline`, runs there only when a rule with
+  `max_nesting` could share the pass (below).
 - **`check`:**
   - one lint that `clippy-driver -W help` lists, such as `clippy::bool_comparison` or the compiler's own
     `unused_variables`. `-` and `_` are read alike, so `clippy::bool-comparison` is the same lint. Messages with
@@ -410,6 +424,21 @@ list of its files git gives, fails, and the others run as they do when git canno
   param, or a bad value, fails the rule before clippy runs.
 - **`config`:** not used.
 - **A finding** is placed at the message's primary span. A message cargo prints once per target is reported once.
+- **One pass for the rule file's clippy rules.** They share one `cargo clippy`, with one `--warn=<check>` per rule,
+  and each finding goes back to the rule whose lint it is. A rule that sets `max_nesting` joins the pass too, and the
+  pass then runs with that threshold's `CLIPPY_CONF_DIR`. It joins only when all three of these hold:
+  - every rule of the pass that sets `max_nesting` sets the same value;
+  - no `clippy::excessive_nesting` rule of the pass leaves `max_nesting` unset. clippy turns that lint off when it
+    has no threshold, so the pass's threshold would give such a rule findings it does not get alone;
+  - the repository has no `clippy.toml` or `.clippy.toml` of its own in any workspace package's folder or in any
+    folder above it, since `CLIPPY_CONF_DIR` would hide that file from every other lint of the pass. `cctao` asks
+    `cargo metadata --no-deps --format-version 1 --offline`, in the folder clippy runs in, for the packages'
+    folders.
+
+  Otherwise the rule runs alone, as does a rule for which `cctao` cannot tell (the command fails, or its answer
+  cannot be read or names no package). A `warnings` rule, and a rule whose `allow` list differs from the others',
+  also run apart: a `warnings` rule reads every warning, so another rule's `--warn` would add to it, and an
+  `--allow` would turn a lint off for the whole pass. A shared pass is one counted run in tokens saved.
 - **Failed when** the build does not succeed. A build that failed has not linted everything, so it is not an
   answer.
 - **It builds your code.** `cargo clippy` compiles the crate and what it depends on. Tao sets no target
@@ -692,33 +721,58 @@ rule:
 
 ## git
 
-`git` as an engine counts what a change adds. It is separate from the git `cctao` runs for `--base` and to list files,
-which needs no rule. Both ask git through `ccvcslib` ([what holds for every engine](#what-holds-for-every-engine));
-only the version question, `git --version`, is run by `cctao` itself.
+`git` as an engine judges a change since a base commit: how many lines of test it adds for each line of code
+(`test_ratio`), and whether it touched one set of files without another (`co_change`). It is separate from the git
+`cctao` runs for `--base` and to list files, which needs no rule. Both ask git through `ccvcslib`
+([what holds for every engine](#what-holds-for-every-engine)); only the version question, `git --version`, is run by
+`cctao` itself.
 
 - **Available when** `git` is on `PATH`.
-- **It needs `--base`.** It counts a change against the base commit `cctao check --base <rev>` names. Without
+- **It needs `--base`.** It judges a change against the base commit `cctao check --base <rev>` names. Without
   `--base`, a git rule that is not refused, covers a file and finds git is not available, with the why
   `reports only what a change adds; run with --base`, and nothing is counted. With `only_with_base = true` and no
-  `--base` the rule is not applicable instead, as any such rule is.
-- **`check`:** `test_ratio`, the only one. Any other fails the rule before anything runs, with the reason
-  ``git check `<check>` is not one git counts: the git entry checks only `test_ratio` ``.
-- **`params`,** all three required:
+  `--base` the rule is not applicable instead, as any such rule is. Under `--base` a git rule's finding is kept
+  whatever its line, or with none, since its check judged the change itself
+  ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
+- **`check`:** `test_ratio` or `co_change`. Any other fails the rule before anything runs, with the reason
+  ``git check `<check>` is not one git counts: the git entry checks only `test_ratio` and `co_change` ``.
+- **`params` of `test_ratio`,** all three required:
   - `max_ratio`, a number from 0.1 to 100: the most lines of test a change may add for each line of code;
   - `floor`, a whole number from 0 to 100000: a change that adds fewer lines of test than this is not reported;
   - `test_paths`, a list of globs with at least one item, relative to the rule file's folder: a file one of them
     matches counts as test, and any other file the rule covers counts as code.
 
   A missing param, a value out of range, a glob that does not compile, and any other param, fail the rule before
-  anything runs.
-- **What it counts:** the lines the change adds in the files the rule covers. For a tracked file
+  anything runs. Another param's reason reads
+  ``git param <name>: a git test_ratio rule reads only the `max_ratio`, `floor`, `test_paths` param``.
+- **What `test_ratio` counts:** the lines the change adds in the files the rule covers. For a tracked file
   those are the lines git shows as added against the base; an untracked file git does not ignore counts whole,
   unless it is binary, a symlink or not a regular file. A change that adds at least `floor` lines of test, and more
   than `max_ratio` lines of test for each line of code, gets one finding: at the first added line of the test file
   with the most added lines, with no column, and a message such as
   `this change adds 120 lines of test for 40 lines of code (3.0 to 1; the rule's limit is 2 past 50 lines)`.
+- **`params` of `co_change`,** both required: `changed` and `with`, each a list of globs with at least one item,
+  relative to the rule file's folder and read as the rule's own `paths` are (literal outside glob syntax). A missing
+  one, one that is not a list of strings, a glob that does not compile, and any other param fail the rule before
+  anything runs. Another param's reason reads
+  ``git param <name>: a git co_change rule reads only the `changed`, `with` param``.
+- **What `co_change` judges:** a change that touches a file matching `changed` must also touch a file matching
+  `with`, such as a public surface and its doc.
+  - **The changed files** are those in ccvcslib's `changes` from the base to the working tree, staged and unstaged
+    (modified, added, deleted, renamed and type-changed), and the untracked files git does not ignore. A renamed
+    file counts under its new path, and under its old path too when nothing is left there; a copy's source does
+    not count. A binary file counts like any other. A file outside the rule file's folder does not count.
+  - **A** is the changed files that match `changed` and that the rule covers. **B** is the changed files that match
+    `with`, whether the rule covers them or not.
+  - **A finding:** when A has a file and B has none, the rule has one finding, on the first file of A in path order,
+    at that file's first added line, with no column. It has no line when the file has no added line: deleted, only
+    lines removed, binary, or renamed with no edit. Its message reads
+    `<n> file(s) matching changed changed since the base (<first path>[ and <n-1> more]), and no file matching with did (<the with globs>)`,
+    such as
+    `2 file(s) matching changed changed since the base (crates/cli/src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)`.
 - **`config`:** not used.
-- **Runs alone.** A git rule never shares a run.
+- **Runs alone.** A git rule never shares a run, and no git run is counted in tokens saved: no reader would read
+  what git prints for it.
 
 ## pylint
 
@@ -1844,6 +1898,100 @@ The engine `markdownlint` runs the program `markdownlint-cli2`.
   message is worded as markdownlint-cli2's own output: the rule's names joined by `/`, its description, then the
   detail and the context in brackets when there are any.
 - **Runs alone.** A markdownlint rule never shares a run.
+
+## cargo-metadata
+
+`cargo-metadata` checks the layer direction of a Cargo workspace: no package in a lower layer depends, by path, on a
+package in a higher layer. It takes the path dependencies from cargo's own answer; `cctao` reads no manifest itself.
+[swift-package](#swift-package) is the same check for Swift packages.
+
+- **Available when** `cargo` is on `PATH`.
+- **Which files:** each `Cargo.toml` git lists in the rule file's folder that the rule covers, a regular file and
+  not a symlink. A rule that covers none runs nothing and covers nothing, whether or not cargo is installed
+  ([above](#a-rule-that-covers-no-file)). These manifests are the files its run lists.
+- **What runs,** in the rule file's folder, once for each of those `Cargo.toml` that no earlier answer covered:
+
+  ```
+  cargo metadata --no-deps --format-version 1 --offline --manifest-path <Cargo.toml>
+  ```
+
+  A workspace's answer names every member, so one run covers them all. A `Cargo.toml` with no `[package]` (a virtual
+  workspace) is no package itself. Nothing reaches the network and nothing is built: `--no-deps` lists only the
+  workspace's own packages, and `--offline` forbids a fetch.
+- **A path dependency** is each entry of a package's `dependencies` that carries `path`, of every kind (normal, dev,
+  build) and for every target.
+- **`check`:** `layers`, the only one. Any other fails the rule before anything runs, with the reason
+  `cargo-metadata has one check, layers`.
+- **`params`:**
+  - `layers`, required: the layer folders, lowest first, a list with at least one item;
+  - `place`, optional: a table from a folder to one of the `layers` items. That folder and everything under it sit
+    in that layer, whatever folder holds them.
+
+  Each folder, a `layers` item or a `place` key, is relative to the rule file's folder and written plainly: no glob
+  character, no empty or `..` part, not absolute. A trailing `/` and each `.` part are dropped, so `./libs/` is
+  `libs`, and a folder of `.` alone is empty. A missing `layers`, a folder not written plainly, a folder given twice
+  (the `layers` items and the `place` keys together, so a folder that is both is given twice), a `place` value that
+  is not a `layers` item, and any other param fail the rule before anything runs, with a reason such as
+  ``cargo-metadata param layers: `../libs` has an empty or `..` part: write each folder plainly, relative to the rule file's folder``.
+  A folder that is not on disk is no failure: it holds no package.
+- **A package's layer:** the folder that holds its manifest, with symlinks resolved, sits in the deepest `layers`
+  item or `place` key that is that folder or holds it, compared by whole folder names (`libsx` is not under `libs`).
+  A `layers` item gives its own layer, and a `place` key its value's. A package under none of them, or outside the
+  rule file's folder, is in no layer: it is neither checked nor checked against. A dependency's layer is found the
+  same way, from the folder its path names.
+- **A finding** is each path dependency of a package on a package in a later layer of `layers`; one in the same
+  layer, a lower one or no layer is not. It is on the depending package's `Cargo.toml`, relative to the rule file's
+  folder, with no line, and reads
+  `<package folder> (layer <layer>) depends on <dependency folder> (layer <layer>), a higher layer`, each folder
+  relative to the rule file's folder and each layer its `layers` item, with the trailing `/` and `.` parts dropped.
+  An exception silences one as any
+  other: its `path` is the manifest, and its `what` can name the dependency folder. Under `--base` a finding is new
+  when its manifest has a line added since the base, or is new
+  ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)); a change that adds a dependency adds a line.
+- **Failed** when cargo exits with anything but 0, with its stderr (its stdout when stderr is empty); when what it
+  prints cannot be read, with its stderr, or when it printed none a reason that starts `cargo metadata` and quotes
+  the start of what it printed; and when a manifest's path cannot be resolved, with
+  `cannot read <manifest>: <why>`.
+- **`config`:** not used.
+- **Runs alone,** and its run is not counted in tokens saved: no reader would read cargo's JSON.
+- **Version:** the first version word of `cargo --version`.
+
+## swift-package
+
+`swift-package` is the [cargo-metadata](#cargo-metadata) check for Swift packages: it takes the path dependencies
+from SwiftPM's own reading of each `Package.swift`.
+
+- **Available when** `swift` is on `PATH`.
+- **Which files:** each `Package.swift` git lists in the rule file's folder that the rule covers, a regular file and
+  not a symlink. A rule that covers none runs nothing and covers nothing, whether or not swift is installed
+  ([above](#a-rule-that-covers-no-file)). These manifests are the files its run lists.
+- **What runs,** in the folder of each of those `Package.swift`:
+
+  ```
+  swift package --scratch-path <scratch>/build dump-package
+  ```
+
+  `<scratch>` is a folder `cctao` makes under the system's temporary folder for the rule's run and removes after it,
+  however the run ends, so SwiftPM writes nothing in the package's `.build`. A scratch folder that cannot be made
+  fails the rule, with the reason `cannot make a scratch folder for swift-package: <why>`.
+- **It runs the manifest.** A `Package.swift` is Swift code, and SwiftPM runs it to answer, as `swift build` does
+  ([`SECURITY.md`](../../SECURITY.md)). dump-package resolves no dependency, so nothing is fetched and nothing is
+  built.
+- **A path dependency** is each entry of the manifest's `dependencies` that is a `fileSystem` entry (`local` in
+  older Swift), at its `path`.
+- **`check`:** `layers`, the only one. Any other fails the rule before anything runs, with the reason
+  `swift-package has one check, layers`.
+- **`params`, a package's layer and a finding:** as for [cargo-metadata](#cargo-metadata), with `Package.swift` in
+  place of `Cargo.toml`, and `swift-package param` at the start of a param's reason.
+- **Failed** when swift exits with anything but 0, with its stderr (its stdout when stderr is empty); when what it
+  prints is not the manifest's JSON, with its stderr, or when it printed none
+  `swift package dump-package printed no manifest JSON: <the start of what it printed>`; and when a manifest's path
+  cannot be resolved, with `cannot read <manifest>: <why>`.
+- **`config`:** not used.
+- **Runs alone,** and its run is not counted in tokens saved.
+- **Version:** the word after `Swift version` in what `swift --version` prints. On macOS the answer opens with the
+  driver's version (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 ...`), so the first version word would
+  be the driver's. An answer with no `Swift version` gives an unknown version.
 
 ## tessera
 
