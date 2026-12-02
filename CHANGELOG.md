@@ -1,8 +1,10 @@
 # Changelog
 
 All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) are recorded here, newest first.
+Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
+means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
-## 0.5.0
+## 0.5.0 — 2026-11-27
 
 Built from source; there are no release downloads yet. MIT licensed.
 
@@ -26,7 +28,7 @@ Built from source; there are no release downloads yet. MIT licensed.
 - `house@2`, a second version of the house baseline set, with a rule that refuses a citation of a register number, a
   fact id or a "(name, date)" label in code comments. A rule file takes `house@1` or `house@2`, not both.
 
-## 0.4.0
+## 0.4.0 — 2026-11-22
 
 Built from source; there are no release downloads yet. MIT licensed.
 
@@ -54,7 +56,7 @@ Built from source; there are no release downloads yet. MIT licensed.
   as a ShellCheck rule with no script already was. A failed git listing stops only the judgement that needs the
   listing, not cargo-audit's check for a `Cargo.lock`.
 
-## 0.3.0
+## 0.3.0 — 2026-11-21
 
 Built from source; there are no release downloads yet. MIT licensed.
 
@@ -87,7 +89,7 @@ Built from source; there are no release downloads yet. MIT licensed.
 - The fix for an unknown set names the sets as `name@version`, ready ones only for a rule file.
 - `exceptions_in_force` counts only exceptions not expired.
 
-## 0.2.0
+## 0.2.0 — 2026-11-20
 
 Built from source; there are no release downloads yet. MIT licensed.
 
@@ -110,7 +112,7 @@ Built from source; there are no release downloads yet. MIT licensed.
 - A param that an engine does not take fails the rule.
 - A rule that applies only with `--base` is listed as not applicable when no base was given.
 
-## 0.1.0
+## 0.1.0 — 2026-11-19
 
 The first version. Built from source; there are no release downloads yet. MIT licensed.
 

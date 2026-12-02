@@ -32,6 +32,11 @@ Do not put a security problem in a public issue. See [Reporting security issues]
 Keep a change focused, include its tests, and say what it does and why. For a large change, open an issue first to
 check the direction.
 
+How the code moves is worth knowing before you start. `main` holds the releases, one commit for each version, and
+every tag names a commit on it. Day-to-day work lands on `develop`, which moves fast and promises nothing. A pull
+request is taken as a patch: the maintainers carry an accepted change into `develop`, and it reaches `main` with
+the next release.
+
 ### Build and test
 
 You need git, a current stable Rust toolchain with cargo, `make` and a POSIX `sh`. The workspace sets no minimum

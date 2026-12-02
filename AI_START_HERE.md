@@ -113,7 +113,7 @@ cctao rules
 
 `cctao --version` prints the version and the commit. `cctao rules`, run inside a repository with a `tao.toml`, lists
 the rules and ends with `next: nothing to do`. With no rule file it exits 2 and says so; that still shows the
-program runs. The README's [first run](README.md#first-run) makes a small repository to try it on.
+program runs. The README's [quick start](README.md#quick-start) makes a small repository to try it on.
 
 Tell the user what changed: the binary's place and each skill file written.
 

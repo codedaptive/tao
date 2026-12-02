@@ -1,0 +1,31 @@
+Code Chi Tao
+Copyright (c) 2026 Codedaptive
+
+Code Chi Tao is distributed under the MIT License; see LICENSE.
+
+Third-party software
+
+Tao is built with these Rust crates, each under its own license, which that crate's own package names. Cargo.lock
+has the exact version of each:
+
+  aho-corasick, arraydeque, bstr, equivalent, globset, hashbrown, indexmap, itoa, libc, log, memchr, proc-macro2,
+  quote, regex-automata, regex-syntax, saphyr-parser, serde, serde_core, serde_derive, serde_json, serde_spanned,
+  syn, thiserror, thiserror-impl, toml, toml_datetime, toml_parser, toml_writer, unicode-ident, winnow, zmij
+
+and with ccvcslib, the Code Chi VCS library, by Codedaptive.
+
+Tao bundles no linter. The engines a rule file names (clippy, SwiftLint, ruff, ast-grep and the others listed in
+README.md) are separate programs that you install and that Tao runs; each is under its own license.
+
+Lists carried from other projects
+
+Some engines never say that they do not know a check, so Tao carries the names of their checks to tell an unknown
+one from a clean result. These lists hold names and codes only, no code of those projects:
+
+  - the codes of ShellCheck 0.11.0;
+  - the rule and rule-set names of detekt 1.23.8;
+  - the DL codes of hadolint 2.15.1;
+  - the rule names and aliases of markdownlint 0.42.2.
+
+The files under crates/engines/src/*/fixtures/ are output captured from the engines, kept so the tests can read it
+without running them.

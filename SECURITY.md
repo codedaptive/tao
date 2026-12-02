@@ -479,6 +479,8 @@ disclose once a fix is out. We are glad to credit reporters. There is no bug bou
 
 | Version | Supported |
 |---|---|
-| The `main` branch (0.1.x) | Yes. Fixes land here |
+| The latest release on `main` (0.5.x) | Yes. A fix ships as the next release |
+| Earlier releases | No. Move to the latest |
+| The `develop` branch | No. It moves fast and promises nothing |
 
 There are no release branches yet.

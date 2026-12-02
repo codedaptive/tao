@@ -1,3 +1,7 @@
+<!-- Hero image slot: docs/assets/tao-hero.png, the Code Chi family cover graphic. Until that file is in the
+     repository this stays a comment, so the page shows no broken image. When it lands, replace this comment with:
+     <img src="docs/assets/tao-hero.png" alt="Code Chi Tao: checks code against the rules a repository chose" width="100%"> -->
+
 <div align="center">
 
 # Code Chi Tao
@@ -10,12 +14,17 @@ Code Chi Tao (`cctao`) checks code against the rules a repository has chosen to 
 each finding with the fix the rule's author wrote. It runs the linters you already have (clippy, SwiftLint, ruff,
 ast-grep) as programs, reads their answers into one report, and never edits the code.
 
-The program is `cctao`, and the examples here use it. Its repository is `codedaptive/tao`.
+[![release](https://img.shields.io/github/v/tag/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
+![platforms](https://img.shields.io/badge/platforms-macOS-blue)
+![license](https://img.shields.io/badge/license-MIT-success)
 
 > **Status:** built from source; `cctao --version` names the version and the commit. There are no release downloads
-> yet. MIT licensed (see [Status and license](#status-and-license)).
+> yet. MIT licensed (see [Status](#status) and [License](#license)).
 
-## Why
+## What it is
+
+The program is `cctao`, one binary, and the examples here use it. Its repository is `codedaptive/tao`. It is one
+of the Code Chi tools (see [How it fits Code Chi](#how-it-fits-code-chi)) and works alone.
 
 A repository's rules are scattered: the lints it turned on, the house rules no stock linter can state, the
 exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
@@ -133,7 +142,7 @@ folder, below):
 
 `cctao rules` shows, for each rule, whether its engine is available.
 
-## First run
+## Quick start
 
 This needs `ruff` on your PATH. Make a repository with one rule and one file that breaks it:
 
@@ -463,16 +472,30 @@ unknown)` when it could not be read) and the check named. Upgrade the engine or 
 The exact command line for each engine, and what counts as a failure:
 [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
 
-## With Tessera and Mortar
+## How it fits Code Chi
 
-Tao has two sibling tools. Tessera reads the code, Mortar writes its history, and Tao checks it. Each
-one works alone.
+Code Chi is a family of small command-line tools for people and AI coding agents who work in one repository. Each
+is its own program, does one job and works alone. Tao is the one that checks code against rules.
 
-- **Tessera.** A rule file may name `tessera` as an engine. Those rules are "not available" today (see above).
-  Nothing else in Tao needs Tessera.
-- **Mortar.** Tao needs nothing from Mortar and never runs it.
+| Tool | Program | Its job |
+|---|---|---|
+| Code Chi Dan | `ccdan` | Sets up a team of AI coding agents on a repository and moves each change from a written task to tested code |
+| Code Chi Ting | `ccting` | Reads the code into an index and answers questions about it |
+| **Code Chi Tao** | `cctao` | Checks code against the rules a repository chose (this repository) |
+| Code Chi Jin | `ccjin` | Runs the tests and builds, and keeps a receipt of each run |
+| Code Chi Wuji | `ccwuji` | Joins many agents' work into one clean git history |
+| Code Chi Xiu | `ccxiu` | Changes code by symbol: edit, rename, move, delete |
+| `ccvcslib` | a library | The one place every Code Chi tool asks git its questions |
 
-With neither installed, `cctao` checks a plain git repository. Its one setting outside the rule file is the savings
+What Tao takes from the others:
+
+- **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
+  library, pinned by tag in `Cargo.toml`.
+- **Code Chi Ting.** A rule file may name `tessera`, Ting's engine name, as an engine. Those rules are "not
+  available" today (see above). Nothing else in Tao needs Ting.
+- **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
+
+With none of them installed, `cctao` checks a plain git repository. Its one setting outside the rule file is the savings
 switch in `~/.config/cctao/config.toml`. It reads no environment variable of its own beyond `HOME`, which places
 that file, the savings log and the telemetry file; it finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
@@ -519,7 +542,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 Tao runs other programs with your privileges, and the rule file decides what they are asked. Read
 [`SECURITY.md`](SECURITY.md) before you run it on a repository you do not trust, and to report a vulnerability.
 
-## Status and license
+## Status
 
 - **Version:** the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
 - **Proven:** the acceptance checks run the built binary against every engine `cctao` runs, each real: clippy,
@@ -540,7 +563,11 @@ Tao runs other programs with your privileges, and the rule file decides what the
   workspace type-checks for Linux and Windows (`make check-cross`). `cctao install` has no Windows form yet: on
   Windows, run the binary cargo builds, `target\release\cctao.exe`.
 - **Not available today:** rules with `engine = "tessera"` (see [Engines](#engines)).
-- **License:** MIT. See [`LICENSE`](LICENSE).
+
+## License
+
+MIT; see [`LICENSE`](LICENSE). The software Tao is built with and the lists it carries from other projects are
+named in [`NOTICE`](NOTICE).
 
 ---
 
