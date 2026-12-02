@@ -7,7 +7,8 @@
 # tested too; the branch is deleted after the run. In WSL's default distribution, the steps clone tao at the
 # commit into <wsl home>/tao-ci/<short>/, on the Linux file system, and cargo fetches ccvcslib by the tag Cargo.lock
 # pins, through the git CLI. There they run the whole suite as scripts/test_one.sh defines it: cargo test --workspace
-# --locked over the unit and integration groups, then the validation group of each crate that has one, in release, as
+# --locked over the unit and integration groups and the binaries' own tests (--bins, which test_one.sh does not run),
+# then the validation group of each crate that has one, in release, as
 # on the Mac but without the acceptance report (ACCEPT_PARTS stays unset).
 # A folder left at that path by an earlier run is removed first, so each run starts from an empty folder.
 # It brings back the output and both exit codes into target/linux-run/<short>/out/ (cargo-test.txt, validation.txt,

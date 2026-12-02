@@ -107,7 +107,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | ruff | the paths as arguments, in place of `.`, with `--force-exclude` |
 | SwiftLint | the paths as arguments, with `--force-exclude` |
 | ast-grep | the paths as arguments to `scan` |
-| pylint | the paths as arguments, in place of `.`, except a rule whose check compares modules (`duplicate-code`, `cyclic-import`): that rule cannot |
+| pylint | the paths as arguments, in place of `.`, except a rule whose check compares modules (`duplicate-code`, `cyclic-import`): that rule cannot, and runs apart (below) |
 | ESLint | the paths as arguments, in place of `.`; ESLint keeps its ignores for files it is given |
 | mypy | the paths as arguments (it still follows imports, as before) |
 | RuboCop | the paths as arguments, in place of `.`, with `--force-exclusion` |
@@ -125,6 +125,10 @@ narrow check runs a narrow engine; say per engine which cannot."
 | git | **cannot:** `co_change` and `test_ratio` judge the whole change |
 | tessera | never available |
 
+- **A rule that cannot narrow, of an engine that can,** runs apart, in a run of its own over the folder, as before,
+  and its findings are cut to `only`. pylint's `duplicate-code` and `cyclic-import` rules are such rules. They never
+  share the narrowed run of the engine's other rules, so the narrowed run gives those rules the same answer and the
+  apart run gives these theirs. It is one more counted run, as for vulture.
 - **With `--base`,** the base run is narrowed the same way (WO-engines-base-run).
 - **Savings:** a narrowed run's key holds the files it checked, as any run's does (SPEC-savings), so a narrow run and a
   whole run are different keys.

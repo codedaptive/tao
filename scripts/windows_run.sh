@@ -8,7 +8,8 @@
 # branch (a request's) can be tested too; the branch is deleted after the run. The machine clones tao at the
 # commit into <home>\tao-ci\<short>\, under the home of the user ssh logs in as, and cargo fetches ccvcslib by the tag
 # Cargo.lock pins, through the git CLI. There it runs the whole suite as scripts/test_one.sh defines it: cargo test
-# --workspace --locked over the unit and integration groups, then the validation group of each crate that has one,
+# --workspace --locked over the unit and integration groups and the binaries' own tests (--bins, which test_one.sh
+# does not run), then the validation group of each crate that has one,
 # in release, as on the Mac but without the acceptance report (ACCEPT_PARTS stays unset).
 # A folder left at that path by an earlier run is removed first, so each run starts from an empty folder.
 # It brings back the output and both exit codes into target/windows-run/<short>/out/ (cargo-test.txt, validation.txt,

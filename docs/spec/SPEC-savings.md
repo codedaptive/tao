@@ -55,11 +55,12 @@ USERPROFILE on Windows.
 - **The off switch.** `~/.config/cctao/config.toml` under `$HOME`, key `savings_line = false`, default true. It
   removes the line and the ask together; `saved` and the log stay. A missing file or no HOME is the default. A file
   that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
-  <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. The config
-  is read, and a bad file reported, only when K ≥ 1, the same in text and under `--json`: stderr never touches the
-  JSON on stdout. Since milestone tao 10 (ADR 0013) the file also holds `state`, the switch for everything
-  `cctao check` records. It is read on every check that would record, and `cctao state off` and `cctao state on`
-  write it, keeping every other key (SPEC-cli WO-cli-state). Nothing else in cctao writes this file.
+  <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. Since
+  milestone tao 10 (ADR 0013) the file also holds `state`, the switch for everything `cctao check` records. The
+  config is read, and a bad file reported, on every check that would record (a home folder set, a report printed),
+  whatever K is, since telemetry is written with K = 0 too (SPEC-cli WO-cli-state). That is the same in text and
+  under `--json`: stderr never touches the JSON on stdout. `cctao state off` and `cctao state on` write the file,
+  keeping every other key; nothing else in cctao writes it.
 - **The log.** Each `cctao check` report with K ≥ 1 (so none at exit 2, as for the line), text or JSON,
   whatever the switch, appends one line to
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
