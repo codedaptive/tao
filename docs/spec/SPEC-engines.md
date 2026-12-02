@@ -23,7 +23,9 @@ exit code: that is report's and cli's.
   `NotAvailable { why }`, the same check `run_rules` uses and the same `why` as `RuleOutcome::NotAvailable`, for a
   rule file in `folder` (its canonical folder), with the same program the run uses: ESLint's
   `<folder>/node_modules/.bin/eslint` when that is a file, else PATH's; every other name, `node` included, on PATH.
-  clippy needs both `cargo-clippy` and `clippy-driver`; the first missing name is the why. Nothing is run. cli asks
+  clippy needs both `cargo-clippy` and `clippy-driver`; the first missing name is the why. Since milestone tao 10
+  (ADR 0015) it also runs the engine's version probe and gives NotAvailable for a version outside the engine's
+  tested lines, or one it cannot read (SPEC-engines-common, Tested versions only); nothing else is run. cli asks
   it for the rule file's folder (`availability_at`, develop 0f82d5f), so `cctao rules`, the
   report's engines line and `cctao check` give one answer; a folder that cannot be canonicalized is `NotAvailable`
   naming it, never a PATH-only answer.

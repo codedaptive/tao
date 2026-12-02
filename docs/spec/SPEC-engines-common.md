@@ -51,6 +51,26 @@ repositories hold them, and prose last.
   unknown check and the unaccepted param below; their other tests stay green. No partial migration: after this order, every engine is an entry.
 - **The version:** each engine's version is read once per `cctao check` (a probe; it does not count toward tokens saved)
   and the report records it per engine (report: `engines: [{engine, version}]` in JSON; one line in text).
+- **Tested versions only** (milestone tao 10, ADR 0015; Bob through creator #5012: "a pinned, tested version range
+  per engine, with its acceptance examples run against each supported version; a version outside the range is 'not
+  available', never a silent different answer"):
+  - **The range:** each entry carries the release lines it is tested on, each a major and minor version (`0.17` for
+    ruff 0.17.4, `23.1` for clang-tidy 23.1.6, `0.1` and the toolchain's minor for clippy). A line is in the list
+    only when the engine's acceptance examples passed at a version of that line on a proof machine (SPEC-accept,
+    WO-orc-accept-versions). The list is pinned in the code, so it changes only with a cctao release. A patch release
+    within a tested line counts as tested: engines put rule changes in their minor releases.
+  - **Outside the range is not available:** the version the probe reads is compared with the list before any rule of
+    the engine runs. A version in no listed line makes every rule of that engine NotAvailable, with the why
+    `<engine> <version> is not a version cctao <cctao version> was tested with (<lines>); install one of those, or a
+    cctao tested with <version>`. A version the probe cannot read makes them NotAvailable too, with the why `cannot
+    read <engine>'s version, so cctao cannot tell it was tested`. Neither is ever clean, and the exit is 3, as for any
+    rule not available.
+  - **One answer everywhere:** `availability_in` gives the same verdict. So `cctao rules`, the report's engines line,
+    `cctao check` and `cctao baseline test` agree. To give it, `availability_in` runs the engine's version probe, once
+    per engine per command, where it ran nothing before.
+  - ENGINES.md lists each engine's tested lines, from the list in the code.
+  - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below and the line above, and an
+    unreadable version, each with its verdict and why; `availability_in` and a check agree.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Tessera, below): today clippy's unknown lint is Failed,
