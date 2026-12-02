@@ -39,6 +39,17 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 
 ## WO-report-2: exceptions
 - Each finding: `RuleFile::exception_on` (the finding and the report's day, UTC) → silenced, else kept.
+- **An approval that is not verified silences nothing** (milestone tao 10, ADR 0012; SPEC-rules WO-rules-10). cli
+  hands report each exception it checked, with its verdict. That happens only under `--base`, with `[approvals]` in
+  the base's or now's rule file. An exception checked and not verified covers no finding. Its findings come back as
+  findings, as an expired exception's do, and it is listed in `unverified`:
+  `[{"rule", "path", "what", "expires", "reason", "approved", "why"}]`, the exception's own fields and the verdict's
+  why, in rule-file order. `counts.unverified` is its length. Text prints one line per entry after the `expired:`
+  lines, `unverified: <rule> <path> (<why>)`, and the counts line ends `, U unverified`, `0` included.
+- `approvals` (JSON, always present): `{"by": "author"|"signature"|null, "checked": true|false}`. `by` is the
+  governing `[approvals]` (the base's, else now's; null without one). `checked` is true when cli checked approvals
+  on this run: a base given and a `by`. Without a base, nothing is checked, and `checked` says so.
+- `exceptions_in_force` still counts every exception, unverified ones included: it says what the rule file holds.
 
 ## WO-report-3: new violations only (Done 2)
 With a base, the report keeps what the change caused, in one of two modes. **The comparison** is the default:
@@ -122,7 +133,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   its version, whatever its rules came to; an absent engine (not on PATH, no adapter in this build) is left out and
   shows only in not_available (cli-engines-ran). Then the counts line
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
-  P not applicable, C covers nothing, Y expired`, as render_text.rs:22-24 prints it on develop).
+  P not applicable, C covers nothing, Y expired`, as render_text.rs:22-24 prints it on develop, then `, U
+  unverified` since milestone tao 10, WO-report-2).
   The closing next-step line is cli's.
 - **Not-applicable rules in text are a count only** (in place of one line per rule): the
   text prints no `not applicable:` line. The counts line carries `P not applicable` where it stands today (after
@@ -191,6 +203,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 - ZIT: the base filter on a throwaway repository with one violation committed at base and one added after (and one
   in a new untracked file); a finding with no line on a file added empty, on a new file with lines, and on a file
   that only lost lines.
+- ZUT, approvals (WO-report-2): an exception given as not verified covers no finding and is listed in
+  `unverified` with its why, in text and JSON; a verified one silences as before; `approvals` with and without a
+  check; the counts line's `U unverified`, `0` included.
 - ZUT, the comparison (WO-report-3): given head and base findings with their line texts, the renames and the added
   lines (`keep_caused`'s pure part): a finding the base lacks on an unchanged line is new; a base finding on a moved
   line is not; a message whose digits changed is not new, and one whose name changed is; with no line, a `what`
