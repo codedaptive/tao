@@ -48,10 +48,13 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   `[{"rule", "path", "what", "expires", "reason", "approved", "why"}]`, the exception's own fields and the verdict's
   why, in rule-file order. `counts.unverified` is its length. Text prints one line per entry after the `expired:`
   lines, `unverified: <rule> <path> (<why>)`, and the counts line ends `, U unverified`, `0` included.
+- An exception both past its `expires` day and not verified is in both lists, `expired` and `unverified`, and in
+  both counts. Each list has its own test, and neither takes out the other's entries. It silences nothing either way.
 - `approvals` (JSON, always present): `{"by": "author"|"signature"|null, "checked": true|false}`. `by` is the
   governing `[approvals]` (the base's, else now's; null without one). `checked` is true when cli checked approvals
   on this run: a base given and a `by`. Without a base, nothing is checked, and `checked` says so.
-- `exceptions_in_force` still counts every exception, unverified ones included: it says what the rule file holds.
+- `exceptions_in_force` still counts every exception not past its date, unverified ones included: it says what the
+  rule file holds.
 
 ## WO-report-3: new violations only (Done 2)
 With a base, the report keeps what the change caused, in one of two modes. **The comparison** is the default:
@@ -206,8 +209,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   in a new untracked file); a finding with no line on a file added empty, on a new file with lines, and on a file
   that only lost lines.
 - ZUT, approvals (WO-report-2): an exception given as not verified covers no finding and is listed in
-  `unverified` with its why, in text and JSON; a verified one silences as before; `approvals` with and without a
-  check; the counts line's `U unverified`, `0` included.
+  `unverified` with its why, in text and JSON; a verified one silences as before; one past its date and not verified
+  is in both lists and both counts; `approvals` with and without a check; the counts line's `U unverified`, `0`
+  included.
 - ZUT, the comparison (WO-report-3): given head and base findings with their line texts, the renames and the added
   lines (`keep_caused`'s pure part): a finding the base lacks on an unchanged line is new; a base finding on a moved
   line is not; a message whose digits changed is not new, and one whose name changed is; with no line, a `what`
