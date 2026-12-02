@@ -12,7 +12,7 @@ savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it d
 (SPEC-savings, Once per session), written only when `CODETEAM_SESSION` is set.
 
 ## WO-cli-1: commands
-- `cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]`
+- `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]`
   - Rule file: `--rules`, else `tao.toml` at the git top level (ccvcslib's `working_copy_root`, through
     `git_toplevel`). Not in a git repository, a top git cannot give (a path that is not UTF-8), or no rule
     file: usage error with the fix.
@@ -22,6 +22,18 @@ savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it d
     folder and made relative to the rule file's folder, with no `.` and no trailing `/`; the rule file's folder
     itself means the whole tree; a path outside it is exit 2 with the fix.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
+  - **`--base <rev>`** reports what the change since `<rev>` caused, by the comparison (SPEC-report WO-report-3;
+    milestone tao 10, ADR 0011). cli runs the rules on the working tree as without a base. Then it takes the rules
+    with at least one finding there, leaving out the change rules (the `git` entry and ast-grep's count mode), and
+    runs them on the base (SPEC-engines WO-engines-base-run) with the same `<path>` arguments. Then it hands report
+    both sets of findings. A rule whose run on the base ended other than in findings:
+    - not applicable or covering nothing there (its paths hold no file at the base) has no base findings, so every
+      head finding of it is new;
+    - failed or not available there is `Failed` in the report, with no code and the stderr `on the base <base
+      commit id>: <the base outcome's why or stderr>`. So it is exit 5, and never compared against nothing.
+  - **`--added-lines`**, given with `--base`, runs the added-lines mode instead (SPEC-report WO-report-3, added
+    lines). Nothing runs on the base. Given without `--base` it is exit 2, with the fix `--added-lines needs --base
+    <rev>`.
 - `cctao rules [--rules <path>] [--json]`: reads and checks the rule file; lists each rule (id, engine, kind, severity,
   scope, availability of its engine) and the exceptions in force. Problems print as `file:line:col  what  fix`.
   A watch rule is listed as any rule, with severity `watch`: `cctao rules` shows what the rule file holds, never a
@@ -62,7 +74,8 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (Tao
   step 4.3); 2 the fix for the error;
   3 `next: install <engine> (or run without those rules)`; 4 `next: raise the security findings with their owner;
-  work goes on`; 5 `next: see the engine output above`; 6 (SPEC-baseline) `next: fix the paths of each rule that
+  work goes on`; 5 `next: see the engine output above`, or, when a rule failed on the base (WO-cli-1, `--base`),
+  `next: see the engine output above; --added-lines checks the change without running the base`; 6 (SPEC-baseline) `next: fix the paths of each rule that
   covers nothing above, or remove it from <rule file>`, and under `--json` `next: fix the paths of each rule in
   covers_nothing, or remove it from <rule file>`.
 - `--json`: the report, plus `exit` and `next`. Nothing else on stdout; diagnostics on stderr.
@@ -89,10 +102,14 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   first-parent line ends in another root writes another file. Next review, for Bob.
 - **The line.** One JSON object:
   `{"format":1,"time":"<UTC RFC 3339, seconds>","version":"<what cctao --version prints after the name>","folder":"<the
-  rule file's folder, absolute>","head":"<HEAD's commit id>","base":"<the base commit id>"|null,"kind":"quality"|
+  rule file's folder, absolute>","head":"<HEAD's commit id>","base":"<the base commit id>"|null,"base_mode":
+  "compare"|"added_lines"|null,"kind":"quality"|
   "security"|null,"paths":["<each path argument, under the rule file's folder>"],"exit":<the exit code>,"engines":
   [<the report's engines entries>],"rules":[<report's rules list, SPEC-report WO-report-6>]}`. `paths` is `[]` for the
-  whole tree, and `kind` is null without `--kind`, so a partial run is never read as a whole one.
+  whole tree, and `kind` is null without `--kind`, so a partial run is never read as a whole one. `base_mode` is the
+  report's (SPEC-report WO-report-3), null without a base. A line with a base and no `base_mode` key was written
+  before milestone tao 10, when every `--base` ran the added-lines mode; the format stays 1, since the key is only
+  added.
 - **How.** As the savings log is written (SPEC-savings, The log; the checks of cli's `home_files/append_under_home`,
   which both files share): the folders are made
   when missing, a symbolic link or anything that is not a folder or a regular file is refused, and the whole line and
@@ -122,6 +139,11 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 
 ## Tests (rule 11)
 - ZUT: argument parsing, exit-code choice from a given report, next-step line.
+- Validation, `--base` (milestone tao 10), the built `cctao` with real ruff on a throwaway repository: the base
+  defines `def helper():` and calls `helper()` lower down. The change renames the definition only. `cctao check --base`
+  reports ruff `F821` (undefined name) at the unchanged call line, and `--added-lines` does not. A finding that the
+  base already had, moved down by an insertion, is reported by neither. A rule that fails on the base gives exit 5 and
+  the `--added-lines` next line. `--added-lines` without `--base` is exit 2.
 - ZIT: drives the zone in process through its seams.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the

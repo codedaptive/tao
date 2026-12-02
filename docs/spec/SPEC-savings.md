@@ -15,6 +15,9 @@ USERPROFILE on Windows.
   would read in cctao's place, for the same reason: counting it would inflate the savings. These are the git
   entry's checks, whose counts come from git's own listings rather than from a diff anyone would read, and the
   layer engines `cargo-metadata` and `swift-package`, whose JSON answers no agent reads (SPEC-scripted-checks).
+  Nor are the runs on the base under `--base` (SPEC-engines WO-engines-base-run; milestone tao 10, ADR 0011): an
+  agent without cctao runs its linters once, on its own tree, so only the head's runs are the cost cctao saves. They
+  write no once-per-session key.
 - **Baseline B** = the tokens of the stdout plus stderr of those K runs. Clippy's set-up helpers (lint list,
   locate-workspace) and any version or availability probe are not counted.
 - **Output X** = the tokens of cctao's own answer: in text, everything on stdout after the line; in JSON, the object as

@@ -74,8 +74,9 @@ It lands as one batch, then v0.6.0 is released.
   same layer, a lower one, or no layer is not a finding.
   - **Path:** the depending package's manifest, relative to the rule file's folder.
   - **Line:** none. The tool's answer gives none, so text output prints the path alone. Under `--base` the finding
-    is new when the manifest has an added line or is new since the base (SPEC-engines-common, a finding with no
-    line under `--base`).
+    is new when the base's run gives none with the same manifest and `what` (the comparison, SPEC-report
+    WO-report-3); under `--added-lines`, when the manifest has an added line or is new since the base
+    (SPEC-engines-common, a finding with no line under `--base`).
   - **What:** `<package folder> (layer <layer>) depends on <dependency folder> (layer <layer>), a higher layer`,
     with each folder relative to the rule file's folder.
   - **Exception:** one finding is silenced as any other: `path` is the manifest, and `what` names the dependency
@@ -148,12 +149,17 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
   where the finding sits need not be an added line: a `co_change` finding on a deleted file has no added line to sit
   on. Every other finding is filtered as SPEC-report WO-report-3 says. `test_ratio`'s finding sits on an added line
   already, so its result does not change.
+- The same holds in both modes of `--base` (milestone tao 10, ADR 0011): under the comparison a git rule is a change
+  rule, never run on the base, and its findings are kept as they come.
 
 ## WO-report-no-line: a finding with no line under `--base` (report)
 - Under `--base`, a finding with no line is kept when its file has at least one added line since the base, or is
   untracked or added since the base, and dropped otherwise, so a file that only lost lines brings none. This is what
   SPEC-engines-common says under a finding with no line under `--base`. A layer finding is of this kind, and so is
   cargo-audit's on `Cargo.lock`.
+- This is the added-lines mode (`--added-lines`) since milestone tao 10. By the comparison, the default, a finding
+  with no line is new when the base's run of its rule gives none with the same path and `what` (SPEC-report
+  WO-report-3; ADR 0011).
 - Before this order, `keep_added` dropped every finding with no line except git's and one under an untracked nested
   repository, so no layer finding was reported under `--base`. git gives a file added empty or binary no added lines,
   so the base filter takes the files added since the base from ccvcslib's `changes` as wholly added (SPEC-report

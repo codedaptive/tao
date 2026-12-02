@@ -80,6 +80,43 @@ exit code: that is report's and cli's.
   SPEC-engines-common (Pylint, Clang-Tidy and golangci-lint among them); OCLint was dropped there. No formatter is
   an engine.
 
+## WO-engines-base-run: the same rules run on the base commit (milestone tao 10, ADR 0011)
+`cctao check --base` compares the base's findings with the head's (SPEC-report WO-report-3). engines gives the base's
+findings with one public function beside `run_rules_versioned_at`. It takes the rule file, the repository, the
+`only` paths, the base commit and the ids of the rules to run, and gives their `CheckedRules`. engines names its exact
+signature in its hand-back. The function runs nothing on the working tree and filters nothing: comparing is report's.
+- **A copy of the base:** ccvcslib's `make_working_copy_at`, asked at the repository top, makes a working copy of the
+  base commit in a new folder `cctao-base-<pid>-<n>` in the system's temporary folder. It shares the repository's
+  stored objects and changes nothing in the repository: no branch, no worktree entry, no index.
+- **The head's environment, linked:** at the same relative place in the copy, a link to each entry the head's
+  working copy ignores (ccvcslib's `ignored_folders`, asked at the top) and to each nested repository the working
+  copy tracks (`nested_repositories`). Entries are taken in that order. An entry is skipped when the copy already
+  holds something at its path, or when it lies under an entry already linked. So each engine finds the same
+  installed tools, plugins and dependencies on the base as at head: ESLint's `node_modules/.bin`, PHPStan's
+  `vendor`, Dart's `.dart_tool`, a compile database in an ignored build folder, and cargo's `target`. cargo keeps
+  each package's build apart by its path, so clippy's base build reuses the head's built dependencies and
+  overwrites nothing.
+  - On unix a link is a symbolic link. On Windows a folder's link is a junction and a file's is a hard link; neither
+    needs a special right.
+  - An engine that would build into a linked folder over the head's own build is given a build folder of its own in
+    the copy for the base run. Periphery is one: SwiftPM's `.build` is not kept apart by path. Its adapter names the
+    flag in its hand-back.
+- **The run:** the rules given, run as `run_rules_versioned_at` runs them, in the copy. The rule file's folder is at
+  the same relative place in the copy. The base commit is passed as the run's base, so an `only_with_base` rule runs.
+  `only` is the head's, plus the base path of each file renamed since the base whose new path lies under an `only`
+  entry. A finding's path is relative to the rule file's folder, as always.
+- **When it cannot run:** a copy that cannot be made, or a link that cannot be made, makes every given rule `Failed`
+  with no code and that why. An outcome that is not findings is returned as it is. cli reads it (SPEC-cli WO-cli-1).
+- **Removed every time:** when the run ends, whatever it came to, each link is removed as a link, never followed,
+  and then the copy. A link must never lead the removal into the head's folders. A copy that cannot be removed is a
+  line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
+- **Cost, which ENGINES.md states:** under `--base`, every rule with a finding at head runs a second time. clippy
+  builds the base's changed packages, and Periphery builds the base.
+- Tests (rule 11): ZIT on throwaway repositories: the copy holds the base's tracked files; an ignored folder and a
+  tracked nested repository are linked, and an entry the base tracks is not; ESLint found through a linked
+  `node_modules/.bin`; after the run, the copy is gone and the head's linked folders are whole; a file renamed
+  since the base is cut by `only` under its base path. On Windows, the same with junctions and hard links.
+
 ## Tests (rule 11)
 - ZUT: every argument builder; every parser on captured engine output (real output captured once into fixtures);
   param templating; outcome on an absent program (given `which` = None). No engine runs in a ZUT.
