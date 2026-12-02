@@ -1,0 +1,18 @@
+How workspace.json was made: real cargo output (stdout), saved unedited, on 2026-12-01.
+
+Version (`cargo --version`): cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+
+Command:
+  cargo metadata --no-deps --format-version 1 --offline --manifest-path /Users/bob/devlop/team-tao/workcrews/engines/scratchpad/layers-probe/ws/Cargo.toml
+
+The probe, a virtual workspace at /Users/bob/devlop/team-tao/workcrews/engines/scratchpad/layers-probe/ws:
+  Cargo.toml: a [workspace] with no [package], members low and high (resolver 2).
+  low/Cargo.toml: package low, with a normal dependency on high by path (../high).
+  high/Cargo.toml: package high, with a dev-dependency on low by path (../low), which cargo prints with kind "dev".
+
+How tao_workspace.json was made: real cargo output (stdout), exit 0, captured once with cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+from tao's own workspace, with the workspace folder's path replaced by `/work/project` and nothing else changed; no test
+reads that folder.
+
+Command:
+  cargo metadata --no-deps --format-version 1 --offline --manifest-path <tao workspace>/Cargo.toml

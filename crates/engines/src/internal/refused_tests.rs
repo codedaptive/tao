@@ -21,7 +21,7 @@ fn rule(engine: &str, check: &str, extra: &str) -> Rule {
 #[test]
 fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused() {
     let abs_refused = format!("ast-grep rule {ABS} is an absolute path: a check names a file inside the rule file's folder");
-    let cases: [(&str, &str, &str, Option<&str>); 28] = [
+    let cases: [(&str, &str, &str, Option<&str>); 29] = [
         (
             "ruff",
             "flake8-bugbear",
@@ -59,8 +59,9 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
             "git",
             "test_ratio",
             "params = { foo = 1 }\n",
-            Some("git param foo: a git rule reads only the `max_ratio`, `floor`, `test_paths` param"),
+            Some("git param foo: a git test_ratio rule reads only the `max_ratio`, `floor`, `test_paths` param"),
         ),
+        ("git", "co_change", "params = { changed = [\"src/*.rs\"] }\n", Some("git param with: a git rule needs it")),
         ("ast-grep", ABS, "", Some(abs_refused.as_str())),
         ("ast-grep", "../x.yml", "", Some("ast-grep rule ../x.yml is outside the rule file's folder")),
         ("ast-grep", "a/../../x.yml", "", Some("ast-grep rule a/../../x.yml is outside the rule file's folder")),

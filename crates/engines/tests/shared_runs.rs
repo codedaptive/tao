@@ -137,6 +137,51 @@ fn clippy_shared_runs_match_separate_rules() {
     assert_shared(&repo.0, &rules, "src/lib.rs", "src/other.rs");
 }
 
+// A crate where clippy::excessive_nesting at max_nesting = 2 finds the four nested ifs, beside two other clippy
+// rules that each find something; `counted` is how many real cargo clippy runs the three rules should cost.
+fn assert_nesting_beside_others(tag: &str, repo_clippy_toml: bool, counted: usize) {
+    let repo = TempFolder::new(tag);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    fs::create_dir(repo.0.join("src")).unwrap();
+    fs::create_dir(repo.0.join(".cargo")).unwrap();
+    fs::write(repo.0.join(".cargo/config.toml"), "[net]\noffline = true\n").unwrap();
+    fs::write(repo.0.join("Cargo.toml"), "[package]\nname = \"shared_nesting_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n").unwrap();
+    if repo_clippy_toml {
+        fs::write(repo.0.join("clippy.toml"), "too-many-arguments-threshold = 7\n").unwrap();
+    }
+    let source = "pub fn compare(value: bool) -> bool {\n    return value == true;\n}\npub fn f(a: bool, b: bool, c: bool, d: bool) {\n    if a {\n        if b {\n            if c {\n                if d {\n                    println!(\"nested\");\n                }\n            }\n        }\n    }\n}\n";
+    fs::write(repo.0.join("src/lib.rs"), source).unwrap();
+    let rules = [
+        rule("bool", "clippy", "clippy::bool_comparison", None),
+        format!("{}[rule.params]\nmax_nesting = 2\n", rule("nesting", "clippy", "clippy::excessive_nesting", None)),
+        rule("return", "clippy", "clippy::needless_return", None),
+    ];
+    let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), &repo.0).unwrap();
+    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    assert_eq!(grouped.len(), 3);
+    for (index, rule) in rules.iter().enumerate() {
+        let file = RuleFile::parse(&format!("version = 1\n{rule}"), &repo.0).unwrap();
+        let alone = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+        assert_eq!(grouped[index].rule, file.rules[0].id);
+        assert_eq!(sorted_outcome(&grouped[index].outcome), sorted_outcome(&alone[0].outcome), "{}", grouped[index].rule);
+        let RuleOutcome::Findings(findings) = &grouped[index].outcome else {
+            panic!("{} did not produce findings: {:?}", grouped[index].rule, grouped[index].outcome);
+        };
+        assert!(!findings.is_empty(), "{} found nothing", grouped[index].rule);
+    }
+    assert_eq!(grouped.iter().filter(|run| run.raw_chars.is_some()).count(), counted, "counted check runs: {grouped:?}");
+}
+
+#[test]
+fn clippy_nesting_rule_joins_the_shared_pass_without_a_clippy_toml() {
+    assert_nesting_beside_others("clippy-nesting-shared", false, 1);
+}
+
+#[test]
+fn clippy_nesting_rule_runs_alone_beside_a_repository_clippy_toml() {
+    assert_nesting_beside_others("clippy-nesting-own-toml", true, 2);
+}
+
 #[test]
 fn ast_grep_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("ast-grep");

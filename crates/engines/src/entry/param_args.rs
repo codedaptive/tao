@@ -12,24 +12,23 @@ use std::ffi::OsString;
 /// must serialize to an object (else `Bad` named `params`). A key neither list names is `Bad` rather than ignored,
 /// since a misspelt name would otherwise drop what the rule asked for: its why is `a`/`an <name> rule reads only the
 /// <names> param` (every arg name, then every threshold name), or `a`/`an <name> rule takes no params` when both lists
-/// are empty. A listed param that is not a list of strings is `Bad`. For `Params::Flow`, the params must be an
-/// object whose keys are all in its `names` (else `Bad` with the same why, over `names`), then its `check` decides,
-/// its error returned as it is; it gives no arguments. `Params::Template` gives no arguments whatever the params.
+/// are empty. A listed param that is not a list of strings is `Bad`. For `Params::Flow`, the params must be an object
+/// (else `Bad` named `params`) and give no arguments; their keys and values are left to `flow_check`.
+/// `Params::Template` gives no arguments whatever the params.
 pub(crate) fn param_args<P: Serialize>(entry: &Entry, params: &P) -> Result<Vec<OsString>, ParamError> {
-    let (list, names, check) = match entry.params {
-        Params::Args(list) => (list, names_of(list, &[]), None),
-        Params::Thresholds { args, thresholds, .. } => (args, names_of(args, thresholds), None),
-        Params::Flow { names, check } => (&[][..], names.to_vec(), Some(check)),
+    let (list, names) = match entry.params {
+        Params::Args(list) => (list, Some(names_of(list, &[]))),
+        Params::Thresholds { args, thresholds, .. } => (args, Some(names_of(args, thresholds))),
+        Params::Flow { .. } => (&[][..], None),
         Params::Template => return Ok(Vec::new()),
     };
     let Ok(Value::Object(params)) = serde_json::to_value(params) else {
         return Err(bad("params", "not a table of named params"));
     };
-    if let Some(key) = params.keys().find(|key| !names.contains(&key.as_str())) {
-        return Err(bad(key, &unlisted_why(entry.name, &names)));
-    }
-    if let Some(check) = check {
-        check(&params)?;
+    if let Some(names) = names {
+        if let Some(key) = params.keys().find(|key| !names.contains(&key.as_str())) {
+            return Err(bad(key, &unlisted_why(entry.name, &names)));
+        }
     }
     let mut args = Vec::new();
     for arg in list {

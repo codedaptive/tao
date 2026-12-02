@@ -39,7 +39,7 @@ use std::path::Path;
 ///    cargo builds in the repository's own `target/` (settled S-21). The clippy run is the counted check run
 ///    (`check_run`); the two runs before it are not. With a `max_nesting`, the check run's environment also holds
 ///    `CLIPPY_CONF_DIR`, naming the temporary folder whose `clippy.toml` holds the threshold; the folder is removed
-///    right after the run, whatever its outcome.
+///    right after the run, whatever its outcome. In a shared pass `run_pass` puts the group's folder in its place.
 pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let mut args = param_args(entry, &rule.params)
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;

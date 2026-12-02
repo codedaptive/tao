@@ -16,10 +16,15 @@ use rules::Engine;
 ///
 /// The `max_nesting` param, read only with check `clippy::excessive_nesting` (a `-` in the rule's check reads as `_`),
 /// is a whole number from 1 to 1000. cctao writes `excessive-nesting-threshold = <n>` as `clippy.toml` into a temporary
-/// folder named in `CLIPPY_CONF_DIR` for that run, and removes it after. With it set, clippy reads that file instead
-/// of the repository's own `clippy.toml` for the run, which changes nothing for `excessive_nesting`, whose only
-/// setting is the threshold. A changed `CLIPPY_CONF_DIR` makes cargo lint again, so a cached run is never replayed
-/// (verified on clippy 0.1.95).
+/// folder named in `CLIPPY_CONF_DIR` for the rule's run, and removes it after. With it set, clippy reads that file
+/// instead of the repository's own `clippy.toml` for the run, which changes nothing for `excessive_nesting`, whose only
+/// setting is the threshold. When the rule shares clippy's pass with other rules, one folder is written for each pass
+/// of the group (`group_threshold`) and the shared run takes it in place of each member's own. The rule shares only
+/// when every member that sets `max_nesting` sets the same value, no member with check `clippy::excessive_nesting`
+/// leaves it unset, and the repository has no `clippy.toml` or `.clippy.toml` of its own in any workspace package's
+/// folder or a folder above it (`clippy_conf_free`), which the group's folder would hide from the other members'
+/// lints; otherwise it runs alone. A changed `CLIPPY_CONF_DIR` makes cargo lint again, so a cached run
+/// is never replayed (verified on clippy 0.1.95).
 pub static CLIPPY: Entry = Entry {
     name: "clippy",
     engine: Engine::Clippy,

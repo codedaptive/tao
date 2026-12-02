@@ -3,6 +3,7 @@
 pub mod actionlint;
 pub mod ast_grep;
 pub mod cargo_audit;
+pub mod cargo_metadata;
 pub mod clang_tidy;
 pub mod clippy;
 pub mod dart;
@@ -25,6 +26,7 @@ pub mod sarif;
 pub mod shellcheck;
 pub mod sqlfluff;
 pub mod stylelint;
+pub mod swift_package;
 pub mod swiftlint;
 pub mod tessera;
 pub mod vale;
@@ -32,6 +34,7 @@ pub mod vulture;
 pub mod yamllint;
 
 mod internal;
+mod layers;
 
 pub use availability_in::availability_in;
 pub use entry::{entry_cmd, Entry, ParamArg, Params, Pick, ReadFn, TempFile, VersionProbe};

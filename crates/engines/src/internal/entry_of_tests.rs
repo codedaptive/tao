@@ -1,10 +1,9 @@
-//! ZUT for entry_of.rs: every engine with an adapter has its own entry and rule-file name and is in the table once;
-//! any engine without one is refused by entry_of.
+//! ZUT for entry_of.rs: every engine is in the table once and has its own entry and rule-file name.
 
 use crate::entry_of::entry_of;
 use rules::Engine;
 
-const ENGINES: [(Engine, &str); 28] = [
+const ENGINES: [(Engine, &str); 30] = [
     (Engine::Clippy, "clippy"),
     (Engine::SwiftLint, "swiftlint"),
     (Engine::Ruff, "ruff"),
@@ -33,22 +32,16 @@ const ENGINES: [(Engine, &str); 28] = [
     (Engine::Vale, "vale"),
     (Engine::Stylelint, "stylelint"),
     (Engine::Markdownlint, "markdownlint"),
+    (Engine::CargoMetadata, "cargo-metadata"),
+    (Engine::SwiftPackage, "swift-package"),
 ];
 
 #[test]
 fn entry_of_maps_every_engine_to_its_named_entry() {
-    // An engine missing from the table has no adapter, so entry_of must refuse it. The check is total again (count
-    // exactly 1) once every engine has its arm.
+    // The first loop checks that the table lists each engine exactly once; the second checks each listed entry.
     for engine in Engine::ALL {
         let count = ENGINES.iter().filter(|(listed, _)| *listed == engine).count();
-        assert!(count <= 1, "{engine:?}");
-        if count == 0 {
-            let Err(refused) = std::panic::catch_unwind(|| entry_of(engine)) else {
-                panic!("{engine:?}: entry_of handed back an entry for an engine with no adapter");
-            };
-            let message = refused.downcast_ref::<String>().map_or("", String::as_str);
-            assert!(message.contains(engine.name()), "{engine:?}: {message}");
-        }
+        assert_eq!(count, 1, "{engine:?}");
     }
     for (engine, name) in ENGINES {
         let entry = entry_of(engine);

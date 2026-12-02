@@ -2,6 +2,7 @@
 //! `--lib integration::`.
 
 mod cargo_root_tests;
+mod clippy_conf_free_tests;
 mod hits_clippy_groups_tests;
 mod hits_clippy_lints_tests;
 mod hits_clippy_tests;
