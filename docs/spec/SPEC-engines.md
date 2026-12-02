@@ -84,7 +84,7 @@ exit code: that is report's and cli's.
   an engine.
 
 ## WO-engines-narrow: a narrow check runs a narrow engine (milestone tao 10, ADR 0014)
-Bob through creator #5012: "Narrowing paths must cut the work: pass the paths to each engine that accepts them, so a
+Bob's outside review (2026-12-02): "Narrowing paths must cut the work: pass the paths to each engine that accepts them, so a
 narrow check runs a narrow engine; say per engine which cannot."
 - **The promise:** with `only` given, each engine that can be given paths is run on those paths alone. Its findings
   are the ones the whole run would give, cut to `only`. An engine that cannot give that same answer when narrowed is

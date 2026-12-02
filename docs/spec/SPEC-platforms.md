@@ -1,8 +1,8 @@
 # SPEC platforms: macOS, Linux, Windows (2026-12-01)
 
 Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
-2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob via
-creator #4959: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
+2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob,
+2026-12-01: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
 on Windows and on Linux, then v0.7.0). ADR 0010 records why. Where another spec does something different on Windows,
 that spec says so too and names this one.
 
