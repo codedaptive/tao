@@ -78,12 +78,14 @@ repositories hold them, and prose last.
 - **A finding with no line:** held out of this order and done as expand and contract: (a) rules adds a constructor
   and a `line()` accessor; (b) engines, report and cli move to them; (c) rules makes the field an Option. JSON
   `"line": null`; text prints the path alone. Only cargo-audit waits on it.
-- **A finding with no line under `--base`** (report, `keep_added`): it is new when its file has at least one added
-  line since the base, or the file is untracked or added since the base; otherwise it is not new and is not
-  reported. So a cargo-audit finding is new when Cargo.lock gained lines, and a lockfile that only lost lines brings
-  none. A finding that was already true at the base with the file unchanged (an advisory published since, against an
-  unchanged lock) is old under `--base`, as any other old case is; a run without `--base`, such as the publishing
-  step's `--kind security`, still reports it. cctao does not run an engine at the base to tell.
+- **A finding with no line under `--base`:** by the comparison, the default (SPEC-report WO-report-3; milestone
+  tao 10, ADR 0011), it is new when the base's run of its rule gives no finding with the same path and the same
+  `what`. So a cargo-audit advisory is new when the change brings in the affected version, whatever lines the lock
+  gained or lost. One already true at the base (an advisory published since, against an unchanged lock, or a
+  version the change leaves as it was) is old, since the base's run with the same local database finds it too.
+  Under `--added-lines` (report, `keep_added`) it is new when its file has at least one added line since the base,
+  or the file is untracked or added since the base; a lockfile that only lost lines brings none. A run without
+  `--base`, such as the publishing step's `--kind security`, still reports every one.
 - Tests (rule 11): ZUT: the SARIF reader on fixed SARIF (results, rule ids, regions, a result with no region, an
   empty run); each entry's command from a rule; params to arguments and to a temporary config; the version parsed
   from fixed output; an unknown check is NotAvailable for each engine that names its checks; an ast-grep YAML the engine rejects is

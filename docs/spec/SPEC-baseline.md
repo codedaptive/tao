@@ -191,7 +191,10 @@ SPEC-engines-common.md.
      Rust `**/tests/common/**`, Python `**/conftest.py` and `**/tests/**/helpers.py`, Swift `**/*Tests/Support/**`.
      Fix: "move the setup to the folder's shared setup file, or fold the cases into one table test."
 - **`only_with_base`** (a rule key any rule may use): the rule reports only what a change adds. Without `--base` it
-  is not applicable, with the why "reports only what a change adds; run with --base".
+  is not applicable, with the why "reports only what a change adds; run with --base". Under `--base` it runs on the
+  base too and is compared, as every rule is (SPEC-report WO-report-3), unless its engine judges the change itself:
+  `tm-house-test-ratio` (git) and `tm-house-test-setup-heavier` (ast-grep's count mode) are change rules, never run on
+  the base, their findings kept as they come.
 - **Thresholds** reach the engine as params (SPEC-engines-common, WO-engines-entry): cctao writes the setting into a
   temporary configuration and removes it; the repository's own engine configuration is never edited.
   The names, as built: ruff `C901` takes `max_complexity` (1-1000); SwiftLint
@@ -235,6 +238,9 @@ SPEC-engines-common.md.
   unix))]`); in Swift a method of a class that inherits `XCTestCase` through another class, or a method in an
   extension of a test class; in Python a string in a decorator's arguments (pytest's `parametrize`), which sits
   outside the test function. It also reports a word that only looks like a D-number, such as `D3`.
+  Since milestone tao 10, `--base` compares (SPEC-report WO-report-3; ADR 0011). So a citation added inside a
+  multi-line comment is reported unless that comment already cited one at the base. The first-line limit holds under
+  `--added-lines` only. house@2 is frozen, so its `leaves` text still names that limit.
 - **Cases.** Each rule has its failing and passing case, as every built-in rule does (CHARTER-tao, always true 5): the
   failing case adds a comment citing a register number at the expected line, and the passing case has comments and
   a test string with none. An old citation in a touched file is shown not reported by a validation case

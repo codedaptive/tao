@@ -10,31 +10,83 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - `report::Oid` is report's own type: a git object id of 40 or 64 lowercase hex digits. `Oid::parse(&str) ->
   Option<Oid>` is the only public way to make one; it has `as_str`, `Display`, and derives Debug, Clone, PartialEq,
   Eq, Hash, PartialOrd, Ord.
-- `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines, the untracked entries or the
-  paths changed since the base could not be asked) or `Folder { folder, why }` (the rule file's folder cannot be
+- `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines, the untracked entries, the
+  paths changed since the base or a base file's bytes could not be asked) or `Folder { folder, why }` (the rule file's folder cannot be
   canonicalized or lies outside the repository). There is no Git variant.
-- **The base filter's two parts are public** (WO-report-3), so cli's baseline test judges a change case with the
-  same filter `cctao check --base` uses:
+- **The base filters are public** (WO-report-3), so cli's baseline test judges a change case with the filter
+  `cctao check --base` uses:
+  - `keep_caused`, the comparison (WO-report-3, the comparison): given the head's findings, the base's findings of
+    the same rules, the repository top, the base commit and the rule file's folder relative to the top, it keeps the
+    head's findings the change caused. It asks ccvcslib, at the top, for `changes` from the base, `added_lines`, and
+    each base file's bytes (`file_bytes_at_revision`); it reads the head's files from the working tree. Report names
+    its exact signature in its hand-back.
   - `fold_added_files(&mut added, changes)` inserts each path of `changes` whose kind is added, and which is not
     already a key, as wholly added (`1..u32::MAX`). `added` is keyed by paths relative to the repository top, and
     `changes` is the `paths` of ccvcslib's `Vcs::changes` asked at that top from the base, after anything the caller
     stages, so both answers see the same tree.
-  - `keep_added(findings, &added, &under, folder)` keeps the findings WO-report-3 keeps. `under` holds the
-    untracked nested repositories, and `folder` is the rule file's folder relative to the repository top.
+  - `keep_added(findings, &added, &under, folder)` keeps the findings the added-lines mode keeps (WO-report-3, added
+    lines). `under` holds the untracked nested repositories, and `folder` is the rule file's folder relative to the
+    repository top.
 
 ## WO-report-1: the report
 - Input: the `RuleFile`, the outcomes, and an optional base `Oid` with the repository path.
 - `Report` (serde, the `--json` body): `findings` (kept), `silenced` (each finding with the exception that matched
   it), `exceptions_in_force` (count, from `RuleFile::exceptions_in_force`, always present, mission 4),
   `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail), `base` (the Oid or absent),
-  `counts` (findings by severity and by kind; silenced; not available; failed).
+  `base_mode` (`"compare"`, `"added_lines"`, or null without a base; WO-report-3), `counts` (findings by severity
+  and by kind; silenced; not available; failed).
 - Order: findings sorted by path, line, col, rule. Same input, same report (safe to repeat, mission 7).
 
 ## WO-report-2: exceptions
 - Each finding: `RuleFile::exception_on` (the finding and the report's day, UTC) → silenced, else kept.
 
 ## WO-report-3: new violations only (Done 2)
-- With a base: ccvcslib's `added_lines(top, base, [])`, plus every untracked, not-ignored file as wholly added
+With a base, the report keeps what the change caused, in one of two modes. **The comparison** is the default:
+`cctao check --base <rev>`. **Added lines** is the named mode for a repository taking cctao up gradually:
+`cctao check --base <rev> --added-lines` (SPEC-cli WO-cli-1). The report's `base_mode` says which ran:
+`"compare"`, `"added_lines"`, or null without a base. The base filter runs where it runs today: after the run,
+before the exceptions (WO-report-2), so a finding it drops is neither kept nor silenced. Milestone tao 10, ADR 0011.
+
+### The comparison (the default)
+- **What it answers:** the findings the change caused, wherever they sit. That includes a finding on an added line,
+  a finding on an unchanged line (a changed declaration breaks an unchanged caller), and a finding with no line. A
+  finding already true at the base is not reported, even on a line the change moved.
+- **Its inputs:** the head's findings, from the run on the working tree as today, and the base's findings, from the
+  same rules run on the base commit (SPEC-engines, WO-engines-base-run; cli runs it, SPEC-cli WO-cli-1).
+- **Which rules are compared:** every rule with at least one finding at head, except the change rules. A change
+  rule's engine judges the change against the base itself (the `git` entry, and ast-grep's count mode,
+  SPEC-scripted-checks and SPEC-baseline), so its findings are kept as they come, at any line or none. A rule with no
+  finding at head has nothing new to report and is not run on the base.
+- **A finding's key:**
+  - with a line: its rule, its path, the text of its line with the white space at both ends removed, and its `what`
+    with each run of the digits 0-9 read as one `#`;
+  - with no line: its rule, its path, and its `what` exactly as written.
+  - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
+    file's end, or a file that cannot be read, has empty text. The text is compared as bytes, a line ending `\r\n`
+    read without its `\r`.
+  - A base finding's path is read as the head names it: when ccvcslib's `changes` from the base lists a path as
+    Renamed from it, and the old path is gone from the working tree, the key takes the new path. A copy (the old path
+    still there) keeps its own path, so a copied file's findings are new, as under added lines.
+- **Which are new:** for each key, the head's findings beyond the base's count of that key. A key the base lacks
+  makes every head finding with it new. When some of a key's head findings are new and some not, those on lines
+  added since the base (ccvcslib's `added_lines`) are taken as new first, then the last ones in the report's order.
+- **Why this key:**
+  - Line numbers move with every edit above a line, so the line's text, not its number, says which finding is which.
+  - A measure in a message moves with every edit near it (`too complex (12 > 10)`, a file's line count), and the
+    problem is the one the base had; so digits are read as `#`. A name in the message is kept, so a different unused
+    import on the same line is new.
+  - A finding with no line has only its message to tell it apart, so it is kept exactly. An advisory id in
+    cargo-audit's message stays exact.
+- **Limits (OUTPUT.md states them):**
+  - a reworded line keeps no tie to its old finding, so an old problem on an edited line is new, as under added lines;
+  - two findings of one key in one file are told apart by count and the rule above, not by place;
+  - an engine that reads installed dependencies (ESLint's plugins, PHPStan's `vendor`, Dart's package config) reads
+    the head's on the base too (WO-engines-base-run), so a problem that only a dependency upgrade causes, at an
+    unchanged line, is not new.
+
+### Added lines (`--added-lines`)
+The mode every `--base` ran before milestone tao 10, unchanged:
+- ccvcslib's `added_lines(top, base, [])`, plus every untracked, not-ignored file as wholly added
   (ccvcslib's `untracked_entries`), plus every file added since the base as wholly added (ccvcslib's `changes` from
   the base, the paths whose kind is added; git gives a file added empty or binary no added lines). All three are asked
   at the repository top (`working_copy_root`), so a subfolder rule file still covers the whole working copy. A
@@ -48,7 +100,18 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   (SPEC-engines-common, a finding with no line under `--base`;
   SPEC-scripted-checks, WO-report-no-line). A layer finding on a Cargo.toml and cargo-audit's on `Cargo.lock` are of
   this kind.
+- This mode runs nothing on the base. Its limit, which OUTPUT.md states: a problem the change causes on an unchanged
+  line (a changed declaration breaking an unchanged caller) is not reported.
+
+### Both modes
 - A base that does not resolve (`rev_parse` None) is an error for cli to report, never an empty report.
+- `cctao baseline test` judges each change case (an `only_with_base` rule's case) by the comparison, the default of
+  `cctao check --base`: the rule runs on the case's folder once its base is committed and before its change is
+  written, then again after; `keep_caused` compares the two. A case's base holds the passing files (the failing
+  case) or nothing (the passing case). A run on the case's base that ends failed or not available makes the case
+  broken, with that why.
+- The telemetry record (WO-report-6) takes the findings the run's mode kept, and its line carries the mode
+  (SPEC-cli WO-cli-5).
 
 ## WO-report-4: text form
 - `render_text(&Report) -> String`: one block per finding:
@@ -128,3 +191,12 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - ZIT: the base filter on a throwaway repository with one violation committed at base and one added after (and one
   in a new untracked file); a finding with no line on a file added empty, on a new file with lines, and on a file
   that only lost lines.
+- ZUT, the comparison (WO-report-3): given head and base findings with their line texts, the renames and the added
+  lines (`keep_caused`'s pure part): a finding the base lacks on an unchanged line is new; a base finding on a moved
+  line is not; a message whose digits changed is not new, and one whose name changed is; with no line, a `what`
+  the base lacks is new and a same `what` is not; a renamed file's old finding is not new, and a copied file's is;
+  three head findings of one key against one at the base give two new, those on added lines first, then the last;
+  a change rule's findings are kept as they come.
+- ZIT, the comparison, on a throwaway repository with a real base commit: a base finding on a line moved by an
+  insertion above is not reported; a line read from the base commit's file and from the working tree, a `\r\n`
+  line included.
