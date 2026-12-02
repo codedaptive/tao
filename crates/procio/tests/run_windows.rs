@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use procio::{run, Cmd, ProcError};
 
@@ -132,15 +132,20 @@ fn is_gone(image: &str) -> bool {
     !String::from_utf8_lossy(&out.stdout).to_ascii_lowercase().contains(&image.to_ascii_lowercase())
 }
 
-/// Waits for an event, not a duration: up to 600 polls of 100 ms for no process to run `image`.
+/// Waits for an event, not a duration: polls every 100 ms for no process to run `image`, and gives up once 30 s have
+/// passed since the wait began. The bound is elapsed time, not a poll count, because each poll runs tasklist, whose
+/// own run time would otherwise stretch the window.
 fn wait_gone(image: &str) -> bool {
-    (0..600).any(|_| {
+    let give_up = Instant::now() + Duration::from_secs(30);
+    loop {
         if is_gone(image) {
             return true;
         }
+        if Instant::now() >= give_up {
+            return false;
+        }
         std::thread::sleep(Duration::from_millis(100));
-        false
-    })
+    }
 }
 
 // The Windows twin of tests/run.rs's test of the same name.
@@ -151,8 +156,8 @@ fn timeout_kills_a_grandchild_holding_stdout() {
     let image = format!("procio-grand-{}.exe", std::process::id());
     fs::copy(std::env::var_os("ComSpec").unwrap(), dir.join(&image)).unwrap();
     // The child exits at once; only the grandchild, which inherits stdout, keeps the pipe open. `.\` makes start
-    // take the copy in the cwd. ping -n 300 runs about 300 s, far past the poll window (about 63 s after the spawn),
-    // so only the job kill can make the grandchild go in time.
+    // take the copy in the cwd. ping -n 300 runs about 300 s, far past the wait (the 3 s timeout, then wait_gone's
+    // 30 s and one last tasklist run), so only the job kill can make the grandchild go in time.
     let body = format!("start /b .\\{image} /d /c ping -n 300 127.0.0.1");
     let result = run(&Cmd { cwd: Some(dir.clone()), timeout: Some(Duration::from_secs(3)), ..cmd(&body) });
     let gone = wait_gone(&image);
