@@ -143,7 +143,8 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   trusts none. The check is made at the look, on the metadata's attributes, and again on the opened handle.
   - A refused file or folder is handled as any refused path: the savings log, the telemetry files and the session
     keys are not written, and nothing is said. Install and uninstall fail on a refused install record with its why:
-    `<record> is a reparse point, not the install record cctao install writes`.
+    `<record> is a reparse point, not the install record cctao install writes`; on a refused folder on the way to it,
+    as WO-cli-4 says.
   - So in a home folder synced by OneDrive, where files and folders can carry the attribute, cctao records nothing.
     `.local` and `.config` under the profile are outside the folders OneDrive moves by default.
 - **Never read while working.** `cctao check` never reads the file, and no check output names it (charter: "No agent
@@ -284,11 +285,24 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     recorded folder still there, in the order uninstall removes them; with none left it ends at `by hand.`. A
     failure after the record is removed says `The record is removed; remove each of these folders by hand only if it
     is empty: <folders>.`. Neither sends the user to a `cctao uninstall` that is no longer there.
+- **The state folder's folders are looked at first,** on every platform. Before install places anything and before
+  either command reads the record, each looks at `.local`, `.local/state` and `.local/state/cctao` under the home
+  folder, outermost first, as WO-cli-5 looks at a folder on the way to a file cctao writes there.
+  - A folder that is a symbolic link, on Windows a reparse point of any tag, or anything else that is not a folder is
+    refused: exit 1, with the why `<folder> <what>, not a folder cctao keeps its install record under`. `<what>` is
+    the first that holds of `is a reparse point` (Windows), `is a symbolic link` and `is not a folder`. The `next:`
+    line is install's `Fix the cause above and run cctao install again; nothing was placed.` or uninstall's `Fix the
+    cause above and run cctao uninstall again.`.
+  - A folder not there is not refused: install makes it, and uninstall, finding no record, says there is nothing to
+    remove and exits 0. A refused folder fails uninstall even when no record lies behind it, since cctao does not look
+    through it to find out.
+  - Only these three: the bin folder and the skill folders are not looked at this way.
 - `cctao --version` prints `cctao <version> (<commit>)`.
 - Tests: install and uninstall into a temporary home folder, on every platform; a file at the binary path that
-  install did not place is kept; harness detection on fake config folders; placement skipped under a fake
-  package-manager prefix; on Windows, uninstall run by the placed `cctao.exe` leaves nothing at its path
-  (SPEC-platforms, Tests).
+  install did not place is kept; a link at `.local/state` (on Windows a junction) fails install and uninstall with
+  exit 1, with and without a record behind it, and nothing is written or removed through it; harness detection on
+  fake config folders; placement skipped under a fake package-manager prefix; on Windows, uninstall run by the placed
+  `cctao.exe` leaves nothing at its path (SPEC-platforms, Tests).
 - The cli writes files with std; it starts no program itself (procio starts programs; ccvcslib starts git for the git
   questions).
 - Windows (Tao step 3, milestone tao 10; ADR 0010): install and uninstall work on Windows, as SPEC-platforms
