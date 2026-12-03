@@ -541,8 +541,10 @@ ast-grep is for rules about the shape of code that no stock linter states: a hou
   Windows the drive root) down through the rule file's folder, following no link, so the file read is the one inside
   the folder. On Windows a link is a symbolic link or a junction; a file or folder that is another kind of reparse
   point, such as a OneDrive file, is read as the file it is. On Windows each folder on the walk is held open until
-  the file is open, so none of them can be renamed or replaced before then; after that the file's own handle, held
-  without delete sharing, is what the read and the link-count checks rely on. If a component has become a link or something that is not a folder
+  the file is open, so none of them can be renamed or replaced before then; after that the handle read, held without
+  delete sharing, is what the read and the link-count checks rely on: for a plain file it is the file's own handle,
+  and for another kind of reparse point the handle that follows it, the entry's own handle being held only until the
+  file is open. If a component has become a link or something that is not a folder
   since the path was resolved, or the file is removed while it is read, the rule fails with `changed while it was
   opened`. A folder on that walk that cannot be opened (one you may pass through but not read) fails the rule,
   naming that folder. A YAML path that is not a regular file, such as a FIFO or a folder, fails the rule without
