@@ -1,9 +1,6 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
@@ -11,8 +8,15 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
 
 static LOCK: Mutex<()> = Mutex::new(());
+/// The variable naming the user's home folder, which holds `.cargo/advisory-db`.
+#[cfg(unix)]
+const USER_HOME: &str = "HOME";
+#[cfg(windows)]
+const USER_HOME: &str = "USERPROFILE";
 const ROOT: &str = "version = 3\n\n[[package]]\nname = \"probe\"\nversion = \"0.1.0\"\n";
 const VULNERABLE: &str = "version = 3\n\n[[package]]\nname = \"probe\"\nversion = \"0.1.0\"\ndependencies = [\"smallvec\"]\n\n[[package]]\nname = \"smallvec\"\nversion = \"1.6.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n";
 const WHAT: &str = "RUSTSEC-2021-0003: smallvec 1.6.0: Buffer overflow in SmallVec::insert_many; upgrade to >=0.6.14, <1.0.0 or >=1.6.1";
@@ -75,6 +79,21 @@ fn run_in_child(name: &str) {
     assert!(stdout.contains("1 passed"), "{name}: {stdout}");
 }
 
+/// Makes the user's advisory database `db` readable at `link`: a symlink on unix; on Windows, where a symlink needs
+/// privilege, a directory junction, which `cmd`'s `mklink /J` makes without it.
+fn link_database(db: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(db, link).unwrap();
+    #[cfg(windows)]
+    {
+        let out = procio::run(&procio::Cmd {
+            args: vec!["/C".into(), "mklink".into(), "/J".into(), link.into(), db.into()],
+            ..procio::Cmd::new("cmd")
+        }).unwrap();
+        assert_eq!(out.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
 fn check_case(name: &str, case: Case) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let narrows_path = matches!(case, Case::MissingEngine | Case::MissingLock);
@@ -87,8 +106,8 @@ fn check_case(name: &str, case: Case) {
     let repo = TempFolder::new(name, "repo");
     let home = TempFolder::new(name, "home");
     if !matches!(case, Case::MissingDatabase) {
-        let db = PathBuf::from(std::env::var_os("HOME").unwrap()).join(".cargo/advisory-db");
-        symlink(db, home.0.join("advisory-db")).unwrap();
+        let user_home = PathBuf::from(std::env::var_os(USER_HOME).unwrap());
+        link_database(&user_home.join(".cargo/advisory-db"), &home.0.join("advisory-db"));
     }
     std::env::set_var("CARGO_HOME", &home.0);
     git_support::git(&repo.0, &["init", "-q"], b"");
@@ -109,12 +128,9 @@ fn check_case(name: &str, case: Case) {
         "version = 1\nowner = \"probe\"\n[[rule]]\nid = \"audit\"\nengine = \"cargo-audit\"\ncheck = \"{check}\"\npaths = [\"**\"]\nkind = \"security\"\nseverity = \"warning\"\nfix = \"Upgrade the dependency.\"\n"
     )).unwrap();
     if narrows_path {
-        let git = std::env::split_paths(env.path.as_ref().unwrap()).map(|dir| dir.join("git"))
-            .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
         let bin = repo.0.join("bin");
         fs::create_dir(&bin).unwrap();
-        symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
-        std::env::set_var("PATH", bin);
+        std::env::set_var("PATH", git_only_path::git_only_path(&bin));
     }
     let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;

@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
@@ -10,6 +7,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -96,10 +95,7 @@ fn vale_rule_reports_findings_config_and_availability() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "no-prose-file-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_vale = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("vale").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_vale);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vale"));
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

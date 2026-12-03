@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -10,10 +7,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
-#[path = "support/git.rs"]
-mod git_support;
 #[path = "support/env_guard.rs"]
 mod env_guard;
+#[path = "support/fake_program.rs"]
+mod fake_program;
+#[path = "support/git.rs"]
+mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
 
 use env_guard::EnvGuard;
 
@@ -81,12 +82,9 @@ impl PathGuard {
 
     fn git_only(repo: &Repo) -> Self {
         let guard = Self(std::env::var_os("PATH"));
-        let git = std::env::split_paths(guard.0.as_ref().unwrap()).map(|dir| dir.join("git"))
-            .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
         let bin = repo.0.join("bin");
         fs::create_dir(&bin).unwrap();
-        symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
-        std::env::set_var("PATH", bin);
+        std::env::set_var("PATH", git_only_path::git_only_path(&bin));
         guard
     }
 }
@@ -238,8 +236,7 @@ fn old_hadolint_row(name: &str, file: &str, old_floor: bool) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let repo = Repo::new(name);
     let _path = PathGuard::git_only(&repo);
-    repo.write("bin/hadolint", "#!/bin/sh\necho 'Haskell Dockerfile Linter 2.14.0'\n");
-    fs::set_permissions(repo.0.join("bin/hadolint"), fs::Permissions::from_mode(0o755)).unwrap();
+    fake_program::fake_program(&repo.0.join("bin"), "hadolint", &["Haskell Dockerfile Linter 2.14.0"], 0);
     repo.write(file, "FROM ubuntu\n");
     repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"DL3006\"\npaths = [\"**\"]\nfix = \"Tag the image.\"\n");
     let rules = RuleFile::read(&repo.0.join("tao.toml")).unwrap();

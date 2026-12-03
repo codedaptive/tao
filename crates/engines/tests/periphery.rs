@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -11,6 +8,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -47,7 +46,9 @@ fn offline_swift(outer: &TempFolder, saved_path: &PathGuard) {
     fs::create_dir(&bin).unwrap();
     let wrapper = bin.join("swift");
     fs::write(&wrapper, format!("#!/bin/sh\ncommand=\"$1\"; shift\ncase \"$command\" in package|build) set -- --disable-sandbox \"$@\";; esac\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip))(deny network-outbound (remote unix-socket (path-regex #\"^/private/var/run/mDNSResponder\")))' '{}' \"$command\" \"$@\"\n", swift.trim())).unwrap();
-    fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755)).unwrap();
+    // Unix only: Windows has no mode bits (and no `/usr/bin/xcrun`, so the run above has already failed there).
+    #[cfg(unix)]
+    fs::set_permissions(&wrapper, <fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755)).unwrap();
     let mut paths = vec![bin];
     paths.extend(std::env::split_paths(saved_path.0.as_ref().unwrap()));
     std::env::set_var("PATH", std::env::join_paths(paths).unwrap());
@@ -123,10 +124,7 @@ fn check_case(name: &str, case: Case) {
     fs::write(repo.join("tao.toml"), "version = 1\n[[rule]]\nid = \"unused-code\"\nengine = \"periphery\"\ncheck = \"unused\"\npaths = [\"**\"]\nkind = \"quality\"\nseverity = \"warning\"\nfix = \"Remove unused code.\"\n").unwrap();
     git_support::git(&repo, &["add", "."], b"");
     if matches!(case, Case::NoEngine) {
-        let filtered = std::env::join_paths(std::env::split_paths(saved_path.0.as_ref().unwrap()).filter(|dir| {
-            !dir.join("periphery").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        })).unwrap();
-        std::env::set_var("PATH", filtered);
+        std::env::set_var("PATH", path_without::path_without(saved_path.0.as_ref().unwrap(), "periphery"));
     }
     let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
@@ -200,20 +198,34 @@ fn check_case(name: &str, case: Case) {
 }
 
 macro_rules! cases {
-    ($( $name:ident => $case:ident ),+ $(,)?) => {
-        $(#[test] fn $name() { check_case(stringify!($name), Case::$case); })+
+    ($( $(#[$attr:meta])* $name:ident => $case:ident ),+ $(,)?) => {
+        $(#[test] $(#[$attr])* fn $name() { check_case(stringify!($name), Case::$case); })+
     };
 }
 
+// Runs without Periphery on PATH, so it runs on every platform.
 cases! {
-    found_unused_function => Found,
-    clean_package => Clean,
-    no_package_is_not_available => NoPackage,
-    remote_dependency_is_not_available => Remote,
     missing_periphery_is_not_available => NoEngine,
+}
+
+// Each needs the real Periphery on PATH, and Periphery publishes no Windows build.
+cases! {
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    found_unused_function => Found,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    clean_package => Clean,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    no_package_is_not_available => NoPackage,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    remote_dependency_is_not_available => Remote,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
     bounds_remote_binary_is_not_available => RemoteBinary,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
     bounds_package_above_repo_is_not_available => PackageAboveRepo,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
     local_deps_nested_remote_is_not_available => NestedRemote,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
     local_deps_outside_repo_is_not_available => LocalOutsideRepo,
+    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
     local_deps_cycle_builds_cleanly => LocalCycle,
 }

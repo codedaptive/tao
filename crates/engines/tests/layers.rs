@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -11,6 +8,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const CORE: &str = "[package]\nname = \"core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nweb = { path = \"../../apps/web\" }\n";
@@ -108,14 +107,11 @@ fn write_packages(repo: &Path, case: Case) {
     }
 }
 
-/// Points PATH at a folder in `repo` holding only a symlink to the git found on `path`.
-fn narrow_path(repo: &Path, path: &OsString) {
-    let git = std::env::split_paths(path).map(|dir| dir.join("git"))
-        .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
+/// Points PATH at git alone, through a folder `bin` in `repo` (`git_only_path` says how on each platform).
+fn narrow_path(repo: &Path) {
     let bin = repo.join("bin");
     fs::create_dir(&bin).unwrap();
-    symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
-    std::env::set_var("PATH", bin);
+    std::env::set_var("PATH", git_only_path::git_only_path(&bin));
 }
 
 fn rel_paths(paths: &[&str]) -> Option<Vec<RelPath>> {
@@ -144,7 +140,7 @@ fn check_case(name: &str, case: Case) {
         engine.name()
     ));
     if narrows_path {
-        narrow_path(&repo.0, env.path.as_ref().unwrap());
+        narrow_path(&repo.0);
     }
     let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;

@@ -116,6 +116,7 @@ change_case!(without_base_is_not_available, 10, 30, 50, PARAMS, false, Expected:
 change_case!(zero_ratio_fails, 10, 30, 50, "max_ratio = 0\nfloor = 40\ntest_paths = [\"tests/**\"]", true, Expected::Failed("max_ratio"));
 change_case!(unknown_param_fails, 10, 30, 50, "max_ratio = 1.5\nfloor = 40\ntest_paths = [\"tests/**\"]\nfoo = 1", true, Expected::Failed("foo"));
 
+// Unix only: a symlink needs privilege on Windows.
 #[cfg(unix)]
 #[test]
 fn dangling_untracked_symlink_is_skipped() {
@@ -125,6 +126,7 @@ fn dangling_untracked_symlink_is_skipped() {
     });
 }
 
+// Unix only: it takes away read permission through the mode bits, which Windows does not have.
 #[cfg(unix)]
 #[test]
 fn unreadable_untracked_file_outside_scope_is_skipped() {

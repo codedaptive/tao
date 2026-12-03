@@ -1,5 +1,4 @@
-//! ZUT for phpstan_config.rs: the wrapper text for a plain path, written out by hand, and the paths it refuses (the
-//! not-UTF-8 path on unix only).
+//! ZUT for phpstan_config.rs: the wrapper text for a plain path, written out by hand, and the paths it refuses.
 
 use super::phpstan_config;
 use std::path::Path;
@@ -20,12 +19,8 @@ fn phpstan_config_cases() {
     }
 }
 
-// Unix only: the non-UTF-8 path is built from raw bytes with OsStrExt::from_bytes, which only unix has.
-#[cfg(unix)]
 #[test]
 fn phpstan_config_refuses_a_path_not_utf8() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
     let expected = Err("the phpstan config path /w/\u{fffd}/phpstan.neon is not UTF-8, so cctao cannot write it into a config".to_string());
-    assert_eq!(phpstan_config(Path::new(OsStr::from_bytes(b"/w/\xff/phpstan.neon"))), expected, "not UTF-8");
+    assert_eq!(phpstan_config(&crate::not_unicode_path::not_unicode_path("/w/", "/phpstan.neon")), expected, "not UTF-8");
 }

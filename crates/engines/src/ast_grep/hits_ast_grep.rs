@@ -17,8 +17,8 @@ use std::path::Path;
 /// (`Rule::embedded_yaml`) when the rule carries one, and nothing is read from `folder` for it. Otherwise the check must
 /// name a file inside `folder`, read by `read_rule_yaml` (`refused` settles an absolute check and one whose `..`
 /// climbs above `folder` first): one that cannot be canonicalized or opened (a missing file among them), one resolving
-/// outside `folder` through a symlink, and on Unix one whose walk from "/" (`open_in_folder`) met a symlink, found a
-/// folder replaced by something else or could not open a folder, one that is not a regular file, one unlinked while it
+/// outside `folder` through a symlink, one whose walk from the root (`open_in_folder`) met a symlink (on Windows, any
+/// reparse point), found a folder replaced by something else or could not open a folder, one that is not a regular file, one unlinked while it
 /// was opened or with more than one hard link (`rule_yaml_text`) are
 /// `Failed` with no exit code, and nothing is run. Then `split_count_params` takes the count-mode params (`count`,
 /// `shared_setup`) out of `rule.params`: `refused` has settled them before any flow, so here the split only gives the

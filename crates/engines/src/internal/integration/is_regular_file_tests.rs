@@ -1,7 +1,10 @@
 //! Regular file checks against real temporary filesystem entries.
 
+use crate::integration::link_folder::link_folder;
 use crate::is_regular_file::is_regular_file;
 use std::fs;
+// Unix only: used by the symlink tests; Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
@@ -20,6 +23,8 @@ fn regular_file_returns_true() {
     assert!(got);
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn symlink_to_file_returns_false() {
     let root = tree("symlink");
@@ -46,6 +51,8 @@ fn missing_path_returns_false() {
     assert!(!got);
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn dangling_symlink_returns_false() {
     let root = tree("dangling");
@@ -61,7 +68,7 @@ fn regular_file_below_symlinked_folder_returns_false() {
     fs::create_dir(root.join("top")).unwrap();
     fs::create_dir(root.join("outside")).unwrap();
     fs::write(root.join("outside/file"), "contents").unwrap();
-    symlink("../outside", root.join("top/link")).unwrap();
+    link_folder(&root.join("outside"), &root.join("top/link"));
     let top = fs::canonicalize(root.join("top")).unwrap();
     let got = is_regular_file(&top, &top.join("link/file"));
     fs::remove_dir_all(root).unwrap();

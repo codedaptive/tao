@@ -2,17 +2,16 @@
 //! `availability_from` with PATH given), version probe and run.
 
 use crate::availability_from::availability_from;
-use crate::host::Host;
 use crate::types::Availability;
-use crate::run_rules_versioned_with::run_rules_versioned_with;
-use procio::Cmd;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
-use std::cell::{Cell, RefCell};
-use std::ffi::OsString;
+use rules::Engine;
 use std::fs;
-use std::os::unix::fs::symlink;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
+/// The `.bin` file a local eslint is: npm's `eslint.cmd` on Windows, where PATHEXT names what runs.
+const ESLINT_BIN: &str = if cfg!(windows) { "eslint.cmd" } else { "eslint" };
+
+// Unix only: used by the test that symlinks Homebrew's eslint; Windows makes a symlink only with a privilege.
+#[cfg(unix)]
 #[path = "../../../tests/support/git.rs"]
 mod git_support;
 
@@ -32,14 +31,17 @@ impl Drop for TempFolder {
 
 #[test]
 fn availability_in_finds_local_eslint() {
-    use std::os::unix::fs::PermissionsExt;
-
     let folder = TempFolder::new("availability");
     let root = &folder.0;
     fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
-    let eslint = root.join("node_modules/.bin/eslint");
+    let eslint = root.join("node_modules/.bin").join(ESLINT_BIN);
     fs::write(&eslint, b"").unwrap();
-    fs::set_permissions(&eslint, fs::Permissions::from_mode(0o755)).unwrap();
+    // Unix only: it sets the exec bit; Windows has no exec bit, and runs the `.cmd` by its extension.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&eslint, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     // The public call, with the real PATH: it can tell the local program from PATH's only where eslint is not on PATH.
     // The proof of its folder wiring comes with cli's change that passes the rule file's folder, whose integration
     // test runs cctao as a child with a PATH holding node but no eslint.
@@ -48,15 +50,25 @@ fn availability_in_finds_local_eslint() {
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
     assert_eq!(availability_from(Engine::Eslint, Some(root), on_path), Availability::Available);
     let directory_case = TempFolder::new("availability-dir");
-    fs::create_dir_all(directory_case.0.join("node_modules/.bin/eslint")).unwrap();
+    fs::create_dir_all(directory_case.0.join("node_modules/.bin").join(ESLINT_BIN)).unwrap();
     assert_eq!(
         availability_from(Engine::Eslint, Some(&directory_case.0), on_path),
         Availability::NotAvailable { why: "eslint not found on PATH".into() }
     );
 }
 
+// Unix only: it symlinks Homebrew's eslint into the folder, and Windows makes a symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn local_eslint_runs_rule_and_supplies_version() {
+    use crate::host::Host;
+    use crate::run_rules_versioned_with::run_rules_versioned_with;
+    use procio::Cmd;
+    use rules::{RelPath, RuleFile, RuleOutcome};
+    use std::cell::{Cell, RefCell};
+    use std::ffi::OsString;
+    use std::os::unix::fs::symlink;
+    use std::path::Path;
     let folder = TempFolder::new("local-bin");
     let root = &folder.0;
     git_support::git(root, &["init", "-q"], b"");

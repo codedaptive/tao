@@ -1,6 +1,6 @@
 //! ZUT for config_data.rs: the `-d` text for no base and for base paths whose characters YAML's double-quoted scalar
 //! must escape (the escapes for quote, backslash, tab and DEL measured on yamllint 1.38.0, fixtures/fixtures.txt; the
-//! others are YAML's own, not measured), and the refusal of a path that is not UTF-8 (on unix only).
+//! others are YAML's own, not measured), and the refusal of a path that is not UTF-8.
 
 use super::config_data;
 use std::path::Path;
@@ -23,13 +23,9 @@ fn config_data_cases() {
     }
 }
 
-// Unix only: the non-UTF-8 path is built from raw bytes with OsStrExt::from_bytes, which only unix has.
-#[cfg(unix)]
 #[test]
 fn config_data_refuses_a_path_not_utf8() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
-    let base = Path::new(OsStr::from_bytes(b"/w/bad\xff/.yamllint"));
+    let base = crate::not_unicode_path::not_unicode_path("/w/bad", "/.yamllint");
     let expected = Err("yamllint config path /w/bad\u{fffd}/.yamllint is not valid UTF-8".to_string());
-    assert_eq!(config_data(Some(base), "truthy"), expected, "not UTF-8");
+    assert_eq!(config_data(Some(&base), "truthy"), expected, "not UTF-8");
 }

@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// follows no component below the repository's top, the file itself included, so neither a symlinked script nor a
 /// script under a symlinked folder reaches shellcheck. The top is `repo_top`'s, so it shares `folder`'s form and holds
 /// no link. The listing runs git through ccvcslib, not the host, so it is not counted; a git error is `git_stop`'s
-/// `Stop`. Off unix `read_head` reads nothing, so a file with no extension is left out there.
+/// `Stop`.
 pub(crate) fn shell_files(folder: &Path) -> Result<Vec<PathBuf>, Stop> {
     let top = repo_top(folder)?;
     let vcs = GitVcs::default();

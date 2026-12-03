@@ -7,9 +7,10 @@ use super::parse_locate_workspace;
 use procio::Output;
 use std::path::PathBuf;
 
-// The capture's path is a unix absolute path, not absolute on Windows.
+// Unix only: the capture's path is a unix absolute path, and Windows has no absolute path without a drive.
 #[cfg(unix)]
 const CAPTURED: &str = "/work/project/locate-capture";
+// Unix only: the capture holds a unix absolute path, and Windows has no absolute path without a drive.
 #[cfg(unix)]
 const LOCATED: &[u8] = include_bytes!("fixtures/locate_workspace.txt");
 /// An absolute folder on this platform: `/w` is not absolute on Windows.
@@ -19,7 +20,7 @@ fn output(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() }
 }
 
-// The capture's path is a unix absolute path, not absolute on Windows.
+// Unix only: the capture's path is a unix absolute path, and Windows has no absolute path without a drive.
 #[cfg(unix)]
 #[test]
 fn the_captured_output_names_the_workspace_root_folder() {

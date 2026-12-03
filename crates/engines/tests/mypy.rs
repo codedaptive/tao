@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -11,6 +8,7 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 mod support {
     pub mod git;
+    pub mod git_only_path;
 }
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -79,12 +77,9 @@ impl PathGuard {
 
     fn git_only(repo: &Repo) -> Self {
         let guard = Self(std::env::var_os("PATH"));
-        let git = std::env::split_paths(guard.0.as_ref().unwrap()).map(|dir| dir.join("git"))
-            .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
         let bin = repo.0.join("bin");
         fs::create_dir(&bin).unwrap();
-        symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
-        std::env::set_var("PATH", bin);
+        std::env::set_var("PATH", support::git_only_path::git_only_path(&bin));
         guard
     }
 }
