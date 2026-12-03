@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::env::clean_env;
+use crate::clean_env::clean_env;
 use crate::run_clean::run_clean;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);

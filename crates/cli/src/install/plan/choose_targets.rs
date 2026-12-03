@@ -1,6 +1,7 @@
 //! `choose_targets`: which detected harnesses install wires, and a note for each one it does not.
 
-use crate::home_var::HOME_VAR;
+use engines::HOME_VAR;
+
 use crate::{Harness, InstallArgs};
 
 /// The harnesses to wire and the notes to print. `--target` given: those of them `detected`, in order and deduped;

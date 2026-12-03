@@ -1,13 +1,11 @@
 //! ZITs for telemetry written by the binary in throwaway git repositories.
 
+use engines::HOME_VAR;
 use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-
-/// SPEC-platforms, The home folder: Windows uses USERPROFILE; other platforms use HOME.
-const HOME_VAR: &str = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 

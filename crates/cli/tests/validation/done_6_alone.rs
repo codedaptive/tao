@@ -1,13 +1,13 @@
 //! Done 6: alone. "All of the above run with no codeteam variable set." Every case in this suite runs `cctao` with
-//! only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own); this case goes further
-//! and gives `cctao` only PATH and the home folder's variable (HOME; USERPROFILE on Windows, a folder the test made),
-//! in a plain git repository with no Tessera rule (mission must match 1: useful alone).
+//! only the variables it sets (`cctao_env.rs` for the acceptance cases, `install_temp_home.rs` its own); this case
+//! goes further and gives `cctao` only PATH and the home folder's variable (HOME; USERPROFILE on Windows, a folder the
+//! test made), in a plain git repository with no Tessera rule (mission must match 1: useful alone).
 
+use engines::HOME_VAR;
 use serde_json::Value;
 
 use crate::check::Check;
-use crate::env::cctao_env;
-use crate::home_var::HOME_VAR;
+use crate::cctao_env::cctao_env;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;

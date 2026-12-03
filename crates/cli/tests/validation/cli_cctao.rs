@@ -107,7 +107,7 @@ fn clean_cmd(program: &OsStr, args: &[&str], cwd: &Path, home: &Path, path: Opti
         cwd: Some(cwd.to_path_buf()),
         env: vec![
             ("PATH".into(), path),
-            (crate::home_var::HOME_VAR.into(), home.into()),
+            (engines::HOME_VAR.into(), home.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), home.parent().unwrap().into()),

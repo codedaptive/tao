@@ -1,7 +1,11 @@
-//! `read_version`: the version word an engine's version probe printed, read as engines' reader for that program
-//! reads it, written out here by hand so the acceptance cases check cctao's reading against their own; except
-//! clang-tidy, whose arm reads the word after `LLVM version` anywhere, where engines' `version_word` reads the first
-//! line only.
+//! `read_version`: an independent reader of the version word an engine's version probe printed, written out here by
+//! hand so the acceptance cases check cctao's reading against a second one. Each arm follows the engines reader it
+//! names, with these differences: it reads one text, `printed` (`probed_version_with` passes stdout, `write_head_once`
+//! stdout else stderr), where engines' readers read stdout alone and `swift_version` tries stdout, then stderr, each
+//! on its own; it does not look at the exit code (its callers do), where engines' readers return None for a failed
+//! probe (all but `markdownlint_version`, which ignores it); and it keeps a word only when it starts with an ASCII
+//! digit, which engines' `pmd_version` and `shellcheck_version` do not require (shellcheck's only requires it be
+//! non-empty).
 
 use std::path::Path;
 
@@ -13,12 +17,14 @@ use std::path::Path;
 /// - `pmd` (`pmd_version`): the second word of the first line starting `PMD ` (its ASCII-art banner comes first);
 /// - `shellcheck` (`shellcheck_version`): the text after `version:` on the first line that starts with it (leading
 ///   space ignored), trimmed (`version: 0.11.0`), since its first line is its name;
-/// - `swift` (swift-package's version): the word after the first `Swift version ` anywhere, Swift's own version
+/// - `swift` (`swift_version`, swift-package's version): the word after the first `Swift version ` (marker with a
+///   trailing space) anywhere in `printed`, Swift's own version
 ///   (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 (...)` gives `6.4.2`; on Linux the line opens with
 ///   `Swift version`), not the driver's version that opens the macOS line;
-/// - `clang-tidy`: the word after the first `LLVM version ` anywhere, since LLVM's release build puts
-///   `LLVM (http://llvm.org/):` first and the version on the next line (`  LLVM version 23.1.6`), while distro and
-///   Homebrew builds print it on one line (`Ubuntu LLVM version 18.1.3`, `Homebrew LLVM version 21.1.0`);
+/// - `clang-tidy` (`clang_tidy_version`): on the first line with a word exactly `version`, the word after it, with a
+///   trailing `,` or `)` trimmed, since LLVM's release build puts `LLVM (http://llvm.org/):` first and the version on
+///   the next line (`  LLVM version 18.1.8`), while Homebrew and Ubuntu builds print it on one line
+///   (`Homebrew LLVM version 23.1.6`, `Ubuntu LLVM version 18.1.3`);
 /// - any other program (`version_word`): on the first non-empty line, the first word starting with an ASCII digit,
 ///   with a trailing `,` or `)` trimmed.
 ///
@@ -33,7 +39,11 @@ pub fn read_version(program: &str, printed: &str) -> Option<String> {
         "pmd" => printed.lines().find(|line| line.starts_with("PMD ")).and_then(|line| line.split_whitespace().nth(1)),
         "shellcheck" => printed.lines().find_map(|line| line.trim_start().strip_prefix("version:")).map(str::trim),
         "swift" => printed.split_once("Swift version ").and_then(|(_, rest)| rest.split_whitespace().next()),
-        "clang-tidy" => printed.split_once("LLVM version ").and_then(|(_, rest)| rest.split_whitespace().next()),
+        "clang-tidy" => printed
+            .lines()
+            .find(|line| line.split_whitespace().any(|word| word == "version"))
+            .and_then(|line| line.split_whitespace().skip_while(|word| *word != "version").nth(1))
+            .map(|word| word.trim_end_matches([',', ')'])),
         _ => first
             .split_whitespace()
             .find(|w| w.starts_with(|c: char| c.is_ascii_digit()))

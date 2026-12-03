@@ -3,7 +3,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use crate::home_var::HOME_VAR;
+use engines::HOME_VAR;
 
 /// The home folder from the environment; `home_from` decides.
 pub(crate) fn home_folder() -> Option<PathBuf> {

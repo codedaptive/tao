@@ -8,11 +8,12 @@
 use std::io::{self, Write};
 use std::path::Path;
 
+use engines::HOME_VAR;
+
 use crate::install::{
     apply_install, check_state_folders, choose_targets, detect_harnesses, make_dirs, parse_record, plan_install,
     read_record_text, recheck_state_folders, record_text, unrecordable_path, write_through_temp,
 };
-use crate::home_var::HOME_VAR;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
 
 use super::unrecorded_next::unrecorded_next;

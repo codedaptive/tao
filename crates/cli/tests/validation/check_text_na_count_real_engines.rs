@@ -5,7 +5,7 @@
 //! ruff and ast-grep. In text, a not-applicable rule (here every clippy, SwiftLint and other-language rule) gets no
 //! line of its own, only its count in the counts line.
 
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
