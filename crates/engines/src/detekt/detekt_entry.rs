@@ -37,10 +37,13 @@ use rules::Engine;
 /// A rule with no Kotlin source in its paths is `NoFiles` before availability is looked at (`engine_hits_with`).
 /// detekt exits 0 with no issues (or no more than a config's `maxIssues`) and 2 with issues; both are answers. 3 (an
 /// invalid config) and 1 (a usage error or a crash; commands.txt: usage, and AbsentOrWrongFileLicense with no template)
-/// are not: the rule is `Failed`. A file with a syntax error (an unclosed brace) was still analysed in the recorded
-/// run (fixtures/commands.txt). `run_detekt` removes JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS and _JAVA_OPTIONS from the
-/// environment and keeps JAVA_HOME. cctao passes no `--plugins`, `--classpath` or `--baseline`, and none of the options it
-/// passes asks detekt to download anything. detekt takes no params: any param makes the rule `Failed` before running.
+/// are not: the rule is `Failed`. On Windows detekt's start script turns every exit but 0 into 1; there a 1 after
+/// detekt's closing `Analysis failed with <N> weighted issues.` line, with a report written, is read as its 2
+/// (`detekt_code`), and any other 1 is `Failed`. A file with a syntax error (an unclosed brace) was still analysed in
+/// the recorded run (fixtures/commands.txt). `run_detekt` removes JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS and
+/// _JAVA_OPTIONS from the environment and keeps JAVA_HOME. cctao passes no `--plugins`, `--classpath` or `--baseline`,
+/// and none of the options it passes asks detekt to download anything. detekt takes no params: any param makes the
+/// rule `Failed` before running.
 /// detekt rules never share a run: `shares_with` has no arm for it.
 pub static DETEKT: Entry = Entry {
     name: "detekt",

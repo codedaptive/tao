@@ -1,11 +1,12 @@
 //! `RUBOCOP`: the rubocop engine as an entry.
 
-use super::{parse_rubocop, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
+use super::{parse_rubocop, rubocop_args, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
 use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `rubocop --cache false --no-server --format json --ignore-disable-comments --only=<check> [--config=<config>] .`
-/// run in the rule file's folder, read by `parse_rubocop`; `run_rubocop` runs it, then the config probes below.
+/// run in the rule file's folder, read by `parse_rubocop`; `run_rubocop` runs it, then the config probes below. On
+/// Windows, where rubocop has no server and refuses `--no-server`, that option is left out (`rubocop_args`).
 ///
 /// The check is a comma-separated list of full cop names (`Lint/UselessAssignment,Style/StringLiterals`), passed as
 /// `--only=`, which runs those cops even where the config disables them. Anything else (a department, a wildcard, an
@@ -25,7 +26,7 @@ use rules::Engine;
 /// fetched (`with_rubocop_env`). The version probe is `rubocop --force-default-config --version`:
 /// plain `--version` loads the folder's config first (and so would fetch a remote `inherit_from`), while
 /// `--force-default-config` makes rubocop read no config file. `--cache false` keeps the check run from writing
-/// rubocop's result cache and `--no-server` from starting or using its server.
+/// rubocop's result cache and `--no-server` (off Windows) from starting or using its server.
 ///
 /// Suppressions, and what is done about each (S-67 (1): each is turned off, or makes the rule `Failed` with a why
 /// that says exceptions go in the rule file):
@@ -57,7 +58,7 @@ pub static RUBOCOP: Entry = Entry {
     program: "rubocop",
     needs: &["rubocop"],
     never: None,
-    args: &["--cache", "false", "--no-server", "--format", "json", "--ignore-disable-comments"],
+    args: rubocop_args(cfg!(windows)),
     pick: Pick::Arg("--only="),
     params: Params::Args(&[]),
     config: Some("--config="),

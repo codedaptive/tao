@@ -1,12 +1,13 @@
 //! `run_cargo_audit`: cargo-audit's flow for one rule. It reads the disk and runs the engine, so its test is the zone
 //! integration test tests/cargo_audit.rs and it has no unit-test sibling.
 
-use super::{advisory_db, cargo_audit_cmd, known_advisory, HOME_VAR};
+use super::{advisory_db, cargo_audit_cmd, known_advisory};
 use crate::check_run::check_run;
 use crate::entry::Entry;
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
+use crate::HOME_VAR;
 use rules::Rule;
 use std::path::Path;
 
@@ -14,7 +15,8 @@ use std::path::Path;
 /// already settled the rule's refusals, and `engine_hits_with` a folder whose Cargo.lock the rule does not reach
 /// (`lock_listed`). Each step can stop the rule:
 /// 1. the advisory database is cargo-audit's default (`advisory_db`, from CARGO_HOME, else the platform's home
-///    variable `HOME_VAR`: HOME, or USERPROFILE on Windows; both only read); neither set is `NotAvailable`;
+///    variable, the crate's `HOME_VAR`: HOME, or USERPROFILE on Windows; both only read); neither set is
+///    `NotAvailable`;
 /// 2. a database with no `crates` folder is `NotAvailable`, naming the command that fetches it: cctao never fetches it;
 /// 3. an advisory id the database does not hold (`known_advisory`) is `UnknownCheck`: cargo-audit would report
 ///    nothing for it, which is not clean. A check that is a kind needs no lookup;

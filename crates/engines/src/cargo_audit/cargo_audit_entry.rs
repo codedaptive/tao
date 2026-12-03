@@ -9,7 +9,8 @@ use rules::Engine;
 /// folder and read by `parse_cargo_audit`. The database is cargo-audit's default, `$CARGO_HOME/advisory-db`, else
 /// `<home>/.cargo/advisory-db`, home being HOME, or USERPROFILE on Windows (HOME is not read there), and cctao never
 /// fetches it: `--no-fetch` reads it as it is and `--no-yanked` skips the crates.io index, so nothing reaches the
-/// network. No environment is set; CARGO_HOME and the home variable are only read to find the database. A database with no `crates` folder makes the rule not available, naming
+/// network. No environment is set; CARGO_HOME and the home variable are only read to find the database. A database
+/// with no `crates` folder makes the rule not available, naming
 /// `cargo audit update-db --db <db>` to fetch it. A check is an advisory id (`RUSTSEC-YYYY-NNNN`) or a kind: `all`,
 /// `vulnerability`, `unmaintained`, `unsound` or `notice`; anything else, `yanked` included, is refused before anything
 /// runs (`cargo_audit_refusal`). The check is never passed to cargo-audit: it reports every advisory and the reader

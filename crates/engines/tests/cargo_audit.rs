@@ -12,11 +12,9 @@ mod git_support;
 mod git_only_path;
 
 static LOCK: Mutex<()> = Mutex::new(());
-/// The variable naming the user's home folder, which holds `.cargo/advisory-db`.
-#[cfg(unix)]
-const USER_HOME: &str = "HOME";
-#[cfg(windows)]
-const USER_HOME: &str = "USERPROFILE";
+/// The variable naming a fetched RustSec advisory database folder, set by whoever runs the suite: a test cannot make
+/// the database and must not fetch it, and never finds it through the home folder.
+const ADVISORY_DB: &str = "TAO_TEST_ADVISORY_DB";
 const ROOT: &str = "version = 3\n\n[[package]]\nname = \"probe\"\nversion = \"0.1.0\"\n";
 const VULNERABLE: &str = "version = 3\n\n[[package]]\nname = \"probe\"\nversion = \"0.1.0\"\ndependencies = [\"smallvec\"]\n\n[[package]]\nname = \"smallvec\"\nversion = \"1.6.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n";
 const WHAT: &str = "RUSTSEC-2021-0003: smallvec 1.6.0: Buffer overflow in SmallVec::insert_many; upgrade to >=0.6.14, <1.0.0 or >=1.6.1";
@@ -79,15 +77,24 @@ fn run_in_child(name: &str) {
     assert!(stdout.contains("1 passed"), "{name}: {stdout}");
 }
 
-/// Makes the user's advisory database `db` readable at `link`: a symlink on unix; on Windows, where a symlink needs
-/// privilege, a directory junction, which `cmd`'s `mklink /J` makes without it.
+/// Makes the advisory database `db` (the folder ADVISORY_DB names) readable at `link`, which the test only reads: a
+/// symlink on unix; on Windows, where a symlink needs privilege, a directory junction, which `cmd`'s `mklink /J` makes
+/// without it. mklink takes plain disk paths only: it reads a `/` as the start of a switch, and the canonical temp
+/// folder `link` is under is verbatim (`\\?\C:\...`), so both paths are given in plain form with `\` separators.
 fn link_database(db: &Path, link: &Path) {
     #[cfg(unix)]
     std::os::unix::fs::symlink(db, link).unwrap();
     #[cfg(windows)]
     {
+        let plain = |path: &Path| -> OsString {
+            let text = path.to_str().unwrap().replace('/', "\\");
+            match text.strip_prefix(r"\\?\") {
+                Some(rest) if rest.as_bytes().get(1..3) == Some(&b":\\"[..]) => rest.into(),
+                _ => text.into(),
+            }
+        };
         let out = procio::run(&procio::Cmd {
-            args: vec!["/C".into(), "mklink".into(), "/J".into(), link.into(), db.into()],
+            args: vec!["/C".into(), "mklink".into(), "/J".into(), plain(link), plain(db)],
             ..procio::Cmd::new("cmd")
         }).unwrap();
         assert_eq!(out.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&out.stderr));
@@ -105,9 +112,12 @@ fn check_case(name: &str, case: Case) {
     let env = EnvGuard { cargo_home: std::env::var_os("CARGO_HOME"), path: std::env::var_os("PATH") };
     let repo = TempFolder::new(name, "repo");
     let home = TempFolder::new(name, "home");
-    if !matches!(case, Case::MissingDatabase) {
-        let user_home = PathBuf::from(std::env::var_os(USER_HOME).unwrap());
-        link_database(&user_home.join(".cargo/advisory-db"), &home.0.join("advisory-db"));
+    // Only the cases that reach cargo-audit's run read the database: an absent engine or lock stops before it.
+    if matches!(case, Case::Advisory | Case::Vulnerability | Case::Clean | Case::UnknownAdvisory) {
+        let db = std::env::var_os(ADVISORY_DB).filter(|db| !db.is_empty()).unwrap_or_else(|| {
+            panic!("{name}: {ADVISORY_DB} is unset or empty: set it to a fetched RustSec advisory database folder")
+        });
+        link_database(Path::new(&db), &home.0.join("advisory-db"));
     }
     std::env::set_var("CARGO_HOME", &home.0);
     git_support::git(&repo.0, &["init", "-q"], b"");

@@ -1,5 +1,6 @@
 //! ZIT for read_head on real temporary files. The libc calls require unsafe for the effective UID and FIFO creation.
 
+use crate::integration::link_folder::link_folder;
 use crate::shellcheck::read_head;
 use std::fs;
 use std::path::PathBuf;
@@ -50,6 +51,16 @@ fn symlink_to_script_returns_none() {
     fs::write(&script, b"#!/bin/sh\necho hi\n").unwrap();
     std::os::unix::fs::symlink(&script, &link).unwrap();
     let got = read_head(&link);
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(got, None);
+}
+
+#[test]
+fn folder_link_at_script_returns_none() {
+    let root = tree("folder-link-at-script");
+    fs::create_dir(root.join("target")).unwrap();
+    link_folder(&root.join("target"), &root.join("script"));
+    let got = read_head(&root.join("script"));
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }
