@@ -2,8 +2,8 @@
 //! made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine off the
 //! PATH, the same rule reports "not available" (exit 3). One rule, `engine = "pmd"`,
 //! `check = "category/java/bestpractices.xml/UnusedPrivateField"`; Foo.java declares a private field it never reads
-//! on line 2, Bar.java a package-private one. cctao runs with PATH the folder that gives it pmd (`cctao_path_for`) then
-//! the system folders; pmd's launcher runs `java` from the PATH, so a java must be on that PATH.
+//! on line 2, Bar.java a package-private one. cctao runs with PATH pmd's folder and java's folder (`cctao_path_for`),
+//! then the system folders; pmd's launcher runs `java` from the PATH.
 //! The JVM starts slowly: nothing here is timed. Only when pmd is not on the PATH `cctao` gets (`on_cctao_path`, which
 //! runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the
 //! rule not available.
@@ -52,12 +52,12 @@ fn a_pmd_violation_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_pmd_violation_is_reported_with_its_rule_place_fix_and_version",
         "rule java-unused-field (pmd, category/java/bestpractices.xml/UnusedPrivateField); Foo.java line 2 is \
-         `private int unused;`, never read; Bar.java's field is package-private; PATH is pmd's folder then the system \
-         folders (`cctao_path_for`)",
+         `private int unused;`, never read; Bar.java's field is package-private; PATH is pmd's folder and java's \
+         folder, then the system folders (`cctao_path_for`)",
     );
     let repo = java_repo();
     let args = ["check", "--json"];
-    let path = cctao_path_for(&["pmd"]);
+    let path = cctao_path_for(&["pmd", "java"]);
     let a = cctao_with_path(&repo, &args, Some(&path));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["pmd"], RULE) {
