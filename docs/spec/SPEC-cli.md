@@ -348,4 +348,5 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
   - uninstall run by the placed `cctao.exe` moves that running file into the temporary folder when Windows will not
     delete it.
 
-  Their tests run on Windows; a gate left is listed with its reason (SPEC-platforms, Gates).
+  Their tests are written to run on Windows, and `make check-cross` compiles them for it; no Windows run is made
+  (SPEC-platforms). A gate left is listed with its reason (SPEC-platforms, Gates).
