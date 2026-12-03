@@ -1,6 +1,6 @@
 //! Test-only compact JSON writer for the report's types: serde_json is not a dependency, so this pins the
-//! JSON text. It covers structs, sequences, booleans, strings (escaping only `"`, `\` and newline), u32, usize (as u64), i32,
-//! None as null, Some, newtype structs and unit variants; any other serde call is an error.
+//! JSON text. It covers structs, sequences, booleans, strings (escaping only `"`, `\` and newline), u32, usize
+//! (as u64), i32, None as null, Some, newtype structs and unit variants; any other serde call is an error.
 
 use serde::ser::{self, Impossible, Serialize, Serializer};
 use std::fmt;

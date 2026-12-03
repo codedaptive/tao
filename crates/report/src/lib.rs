@@ -1,110 +1,26 @@
 //! report: the report and its counts; new violations only, against a base commit.
 
-mod approval_check;
-mod approvals_report;
-mod assemble_report_checked;
-mod base_mode;
-mod build_report_compared;
-mod build_report_compared_checked;
-mod build_report_with_no_files;
-mod build_report_with_no_files_checked;
-mod change_rule_ids;
-mod counts;
-mod counts_of;
-mod covers_nothing;
-mod engine_version;
-mod expired;
-mod failed;
-mod fold_added_files;
-mod fold_untracked;
-mod folder_from_top;
-mod in_folder;
-mod keep_added;
-mod keep_caused;
-mod line_text;
-mod not_applicable;
-mod not_available;
-mod oid;
-mod oid_as_str;
-mod oid_display;
-mod oid_parse;
-mod out_of_play;
-mod path_from_top;
-mod pick_caused;
-mod record_finding;
-mod render_text;
-mod report;
-mod report_error;
-mod report_error_display;
-mod report_error_source;
-mod rule_count;
-mod rule_record;
-mod rule_state;
-mod rules_record;
-mod set_aside_why;
-mod silenced;
-mod silenced_by_rule;
-mod slash_joined;
-mod split_by_exceptions;
-mod stderr_tail;
-mod today;
-mod top_and_folder;
-mod unverified;
-mod unverified_of;
-mod utc_date;
-mod utc_day;
+mod base;
+mod build;
+mod error;
+mod exceptions;
+mod oids;
+mod record;
+mod types;
 
-// At the crate root, not in the bridge, so the tests' `crate::test_json` paths resolve.
 #[cfg(test)]
 mod test_json;
-#[cfg(test)]
-mod tests_bridge;
 
-use assemble_report_checked::assemble_report_checked;
-use change_rule_ids::change_rule_ids;
-use fold_untracked::fold_untracked;
-use folder_from_top::folder_from_top;
-use in_folder::in_folder;
-use line_text::line_text;
-use path_from_top::path_from_top;
-use pick_caused::pick_caused;
-use rules_record::rules_record;
-use silenced_by_rule::silenced_by_rule;
-use slash_joined::slash_joined;
-use stderr_tail::stderr_tail;
-use today::today;
-use top_and_folder::top_and_folder;
-use unverified_of::unverified_of;
-use utc_day::utc_day;
-
-pub use approval_check::ApprovalCheck;
-pub use approvals_report::ApprovalsReport;
-pub use base_mode::BaseMode;
-pub use build_report_compared::build_report_compared;
-pub use build_report_compared_checked::build_report_compared_checked;
-pub use build_report_with_no_files::build_report_with_no_files;
-pub use build_report_with_no_files_checked::build_report_with_no_files_checked;
-pub use counts::Counts;
-pub use covers_nothing::CoversNothing;
-pub use engine_version::EngineVersion;
-pub use expired::Expired;
-pub use failed::Failed;
-pub use fold_added_files::fold_added_files;
-pub use keep_added::keep_added;
-pub use keep_caused::keep_caused;
-pub use not_applicable::NotApplicable;
-pub use not_available::NotAvailable;
-pub use oid::Oid;
-pub use out_of_play::out_of_play;
-pub use record_finding::RecordFinding;
-pub use render_text::render_text;
-pub use report::Report;
-pub use report_error::ReportError;
-pub use rule_count::RuleCount;
-pub use rule_record::RuleRecord;
-pub use rule_state::RuleState;
-pub use set_aside_why::set_aside_why;
-pub use silenced::Silenced;
-pub use split_by_exceptions::split_by_exceptions;
-pub use unverified::Unverified;
-pub use utc_date::utc_date;
+pub use base::{fold_added_files, keep_added, keep_caused};
+pub use build::{
+    build_report_compared, build_report_compared_checked, build_report_with_no_files,
+    build_report_with_no_files_checked, out_of_play, render_text, Report,
+};
+pub use error::ReportError;
+pub use exceptions::{split_by_exceptions, utc_date};
+pub use oids::Oid;
+pub use record::set_aside_why;
+pub use types::{
+    ApprovalCheck, ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable,
+    NotAvailable, RecordFinding, RuleCount, RuleRecord, RuleState, Silenced, Unverified,
+};
