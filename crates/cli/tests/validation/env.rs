@@ -3,7 +3,7 @@
 //! Windows), PATH, LANG and CARGO_NET_OFFLINE, plus, when the parent has them, TMPDIR on unix or SystemRoot, TEMP and
 //! TMP on Windows; PATH is the caller's PATH with the real home's .cargo/bin moved to the front.
 //! `cctao_env` (`cctao` and the report head's version lookups) is the same with the home folder's variable a folder
-//! the test made, plus CARGO_HOME and RUSTUP_HOME, and on Windows LOCALAPPDATA under that folder.
+//! the test made, plus CARGO_HOME and RUSTUP_HOME, and on Windows LOCALAPPDATA and APPDATA under that folder.
 
 use std::path::{Path, PathBuf};
 
@@ -37,7 +37,9 @@ pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
 /// the real home), so rustup's cargo and clippy still find their toolchain. Git run by `cctao` here reads no real
 /// .gitconfig; `clean_env` keeps the real home for the fixture's own commits. It sets no CODETEAM_SESSION, so a run
 /// with it appends no savings log line unless the caller adds the variable. On Windows it sets LOCALAPPDATA to
-/// `home`\AppData\Local (the folder need not exist), so Go's cache under it touches no real cache.
+/// `home`\AppData\Local, so Go's cache under it touches no real cache, and APPDATA to `home`\AppData\Roaming, without
+/// which programs that ask Windows for the roaming app-data folder (hadolint's getXdgDirectory) fail. Neither folder
+/// need exist.
 pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     let real = PathBuf::from(std::env::var(HOME_VAR).unwrap_or_else(|_| panic!("{HOME_VAR} is set")));
     let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| real.join(dir).display().to_string());
@@ -47,9 +49,11 @@ pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     env.push((HOME_VAR.to_string(), home.display().to_string()));
     env.push(("CARGO_HOME".to_string(), cargo_home));
     env.push(("RUSTUP_HOME".to_string(), rustup_home));
-    // Go's user cache folder, which golangci-lint and go use, is LOCALAPPDATA on Windows, and clean_env passes none.
+    // Go's user cache folder, which golangci-lint and go use, is LOCALAPPDATA on Windows; the roaming app-data folder
+    // hadolint's getXdgDirectory asks Windows for is APPDATA. clean_env passes neither.
     if cfg!(windows) {
         env.push(("LOCALAPPDATA".to_string(), home.join("AppData").join("Local").display().to_string()));
+        env.push(("APPDATA".to_string(), home.join("AppData").join("Roaming").display().to_string()));
     }
     env
 }

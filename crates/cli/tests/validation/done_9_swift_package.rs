@@ -7,9 +7,10 @@
 //! writes it as null). The reported case runs on macOS, Linux and Windows with what a Swift install gives a user
 //! (`SwiftInstall`): PATH is swift's folder then the system folders (`cctao_path_for`), swift being /usr/bin/swift on
 //! macOS (not a PATH shim) and the swift on the PATH on Linux and Windows; on Windows PATH also holds Swift's runtime
-//! folders, after the toolchain's, and `cctao` gets SDKROOT. When that install is not found on Linux or Windows, the
-//! case fails naming what is missing. When /usr/bin/swift is absent on macOS (`on_cctao_path`, which runs nothing),
-//! the reported case is NOT RUN with `cctao`'s reason, never PASS.
+//! folders, after the toolchain's, and `cctao` gets SDKROOT; the version probe runs with the same PATH and SDKROOT.
+//! When that install is not found on Linux or Windows, the case fails naming what is missing. When /usr/bin/swift is
+//! absent on macOS (`on_cctao_path`, which runs nothing), the reported case is NOT RUN with `cctao`'s reason, never
+//! PASS.
 //! The off-PATH case runs everywhere with PATH an empty folder holding no swift, and names the rule file with
 //! `--rules`, since without it cctao finds the rule file through git, a usage error with no git (exit 2).
 
@@ -18,7 +19,7 @@ use serde_json::{json, Value};
 use crate::absent_engine_reason::absent_engine_reason;
 use crate::check::Check;
 use crate::not_available_pairs::not_available_pairs;
-use crate::probed_version::probed_version;
+use crate::probed_version_with::probed_version_with;
 use crate::repo::Repo;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
@@ -86,7 +87,7 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     assert_eq!(f[0].get("line"), Some(&Value::Null), "a finding with no line has line null: {:#}", a.json);
     assert_eq!(f[0]["what"], "libs/Low (layer libs) depends on apps/High (layer apps), a higher layer");
     assert_eq!(f[0]["fix"], FIX);
-    let version = probed_version(&install.swift, &["--version"], repo.path());
+    let version = probed_version_with(&install.swift, &["--version"], repo.path(), Some(&install.path), &install.vars);
     assert_eq!(a.json["engines"], json!([{ "engine": "swift-package", "version": version }]), "{:#}", a.json);
 }
 

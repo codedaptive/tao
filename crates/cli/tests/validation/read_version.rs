@@ -1,5 +1,7 @@
 //! `read_version`: the version word an engine's version probe printed, read as engines' reader for that program
-//! reads it, written out here by hand so the acceptance cases check cctao's reading against their own.
+//! reads it, written out here by hand so the acceptance cases check cctao's reading against their own; except
+//! clang-tidy, whose arm reads the word after `LLVM version` anywhere, where engines' `version_word` reads the first
+//! line only.
 
 use std::path::Path;
 
