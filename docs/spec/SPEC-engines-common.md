@@ -156,8 +156,9 @@ WO-baseline-sets) where note 17 names them.
     SwiftLint see it. **No symlink is handed over:** a path that is a symlink, with an extension or without, is
     left out, as ast-grep's YAML is never read through one; its target, where it is a file in scope, is listed itself.
     A script with merge-conflict markers is listed like any other, so ShellCheck fails the rule on it; it never reads
-    clean (engines-shellcheck-list). Off Unix the shebang is not read, so an extensionless
-    script is not checked there: ENGINES.md states it as a limit.
+    clean (engines-shellcheck-list). On Windows the shebang is read as on Unix, with the file opened following no
+    link (a symbolic link or a junction; another kind of reparse point, such as a OneDrive file, is read; ADR 0021),
+    so an extensionless script is checked there too.
 - Wave 2: WO-engines-vulture (its text lines), WO-engines-periphery (its JSON; it builds the project, so NotAvailable
   without a project it can build).
 - Wave 3: WO-engines-gitleaks (SARIF; `kind = "security"` rules; a finding's `what` never carries the secret

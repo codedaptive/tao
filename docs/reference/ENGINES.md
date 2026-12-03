@@ -101,8 +101,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `GITLEAKS_CONFIG` and `GITLEAKS_CONFIG_TOML` ([gitleaks](#gitleaks)); for golangci-lint it keeps Go local
   ([golangci-lint](#golangci-lint)); for PMD it removes `CLASSPATH`; for detekt it removes `JAVA_TOOL_OPTIONS`,
   `JDK_JAVA_OPTIONS` and `_JAVA_OPTIONS`; for RuboCop, its version question included, it empties `RUBOCOP_OPTS`
-  and points the proxy variables at a dead address ([rubocop](#rubocop)); for actionlint it removes `SHELLCHECK_OPTS`; for sqlfluff it sets `HOME` to
-  the top of the repository and removes `XDG_CONFIG_HOME`, `PYTHONPATH` and `PYTHONUSERBASE`
+  and points the proxy variables at a dead address ([rubocop](#rubocop)); for actionlint it removes `SHELLCHECK_OPTS`; for sqlfluff it sets `HOME`, and on Windows
+  `USERPROFILE` too, to the top of the repository and removes `XDG_CONFIG_HOME`, `PYTHONPATH` and `PYTHONUSERBASE`
   ([sqlfluff](#sqlfluff)); for hadolint it removes every `HADOLINT_*` variable ([hadolint](#hadolint)); and Vale's
   config probe runs without `PWD` ([vale](#vale)). It sets no `NODE_PATH` for ESLint, stylelint or
   markdownlint-cli2: each resolves its plugins as it does when you run it yourself.
@@ -146,7 +146,7 @@ Neither is ever "clean".
 | `no compile database (compile_commands.json) or compile flags (compile_flags.txt) for <file> or any folder above it, so clang-tidy would check it without flags` | A clang-tidy rule on a source with neither file at or above it ([clang-tidy](#clang-tidy)) |
 | `no Cargo.toml at or above the rule file's folder` | A clippy rule in a folder that is not inside a Cargo package |
 | ``<engine> <version> does not know the check `<check>`: <what it said>`` | The installed clippy, SwiftLint, ruff, pylint, clang-tidy, golangci-lint, gitleaks, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, yamllint, Vale or stylelint does not know the rule's `check`: a name it does not have, often because it is older than the rule, or for ESLint and stylelint because the repository's config does not load the plugin that has it. For cargo-audit, an advisory id its local advisory database does not hold (`<check> is not in the advisory database at <db>`). `<version>` is `(version unknown)` when the version could not be read |
-| ``no advisory database at <db>: fetch it with `cargo audit update-db --db <db>` (cctao never fetches it)`` | A cargo-audit rule when the advisory database has not been fetched ([cargo-audit](#cargo-audit)). With neither `CARGO_HOME` nor `HOME` set the reason is `no advisory database: neither CARGO_HOME nor HOME is set` |
+| ``no advisory database at <db>: fetch it with `cargo audit update-db --db <db>` (cctao never fetches it)`` | A cargo-audit rule when the advisory database has not been fetched ([cargo-audit](#cargo-audit)). With neither `CARGO_HOME` nor `HOME` set the reason is `no advisory database: neither CARGO_HOME nor HOME is set`; on Windows, where `HOME` is not read, it is `no advisory database: neither CARGO_HOME nor USERPROFILE is set` |
 | `shellcheck <version>: <check> is not in cctao's list of shellcheck codes (taken from shellcheck <list version>)` | A ShellCheck rule whose code is not on the list built into `cctao`: the 510 codes of ShellCheck 0.11.0, so `<list version>` is `0.11.0` ([below](#shellcheck)) |
 | `detekt <version>: <name> is not in cctao's list of detekt codes (taken from detekt 1.23.8)` | A detekt rule whose check names a rule or rule set that is not among detekt 1.23.8's 214 built-in rules and 9 rule sets ([detekt](#detekt)) |
 | `detekt needs type resolution for <rules>, which needs a classpath that cctao does not give detekt, so they would report nothing` | A detekt rule whose check picks, by name or through its rule set, a rule that needs type resolution ([detekt](#detekt)) |
@@ -447,8 +447,9 @@ list of its files git gives, fails, and the others run as they do when git canno
 
 ## swiftlint
 
-- **Available when** `swiftlint` is on `PATH`. SwiftLint publishes no Windows build, so on Windows a SwiftLint rule
-  is not available (`swiftlint not found on PATH`) unless you put a `swiftlint` of your own on `PATH`.
+- **Available when** `swiftlint` is on `PATH`. SwiftLint publishes a Windows build too (`SwiftLint.amd64.zip` in
+  its releases). It runs only where the Swift runtime libraries of a Swift toolchain for Windows are on `PATH`. Without
+  them, or without `swiftlint` on `PATH`, a SwiftLint rule is not available.
 - **Where:** the rule file's folder.
 - **What runs:**
 
@@ -535,15 +536,16 @@ ast-grep is for rules about the shape of code that no stock linter states: a hou
 
   A symlink whose target is inside the rule file's folder is resolved by these checks, so it is read.
 
-  On Unix more checks hold. The file is opened one path component at a time from `/` down through the rule file's
-  folder, following no symlink, so the file read is the one inside the folder: if a component has become a symlink
-  or something that is not a folder since the path was resolved, or the file is removed while it is read, the rule
-  fails with `changed while it was opened`. A folder on that walk that cannot be opened (one you may pass through
-  but not read) fails the rule, naming that folder. A YAML path that is not a regular file, such as a FIFO or a
-  folder, fails the rule without waiting on it. And a file with more than one hard link fails the rule, wherever
-  the other link is, because Tao cannot tell where a file's other names are. On other systems, Windows
-  included, only the path checks above apply: the link count is not read, so a rule YAML with more than one hard
-  link is read whatever its other names are.
+  More checks hold on every platform. The file is opened one path component at a time from the root (`/`; on
+  Windows the drive root) down through the rule file's folder, following no link, so the file read is the one inside
+  the folder. On Windows a link is a symbolic link or a junction; a file or folder that is another kind of reparse
+  point, such as a OneDrive file, is read as the file it is. On Windows each folder on the walk is held open, so it
+  cannot be renamed while the file is read. If a component has become a link or something that is not a folder
+  since the path was resolved, or the file is removed while it is read, the rule fails with `changed while it was
+  opened`. A folder on that walk that cannot be opened (one you may pass through but not read) fails the rule,
+  naming that folder. A YAML path that is not a regular file, such as a FIFO or a folder, fails the rule without
+  waiting on it. And a file with more than one hard link fails the rule, wherever the other link is, because Tao
+  cannot tell where a file's other names are.
 - **A baseline set's rule carries its YAML inside `cctao`.** For an ast-grep rule of a set the rule file takes
   ([`RULE_FILE.md`](RULE_FILE.md#baseline-sets)), `check` names the YAML inside the set, such as
   `ast-grep/tm-rust-suppression.yml`, and is not a path in your repository. Nothing is read from the rule file's
@@ -690,8 +692,9 @@ rule:
   - a tracked file deleted from the work tree;
   - a skip-worktree file, whether or not it is there.
 
-  A script with an unresolved merge conflict is listed once, as it is in the work tree. The shebang is read on Unix
-  only: on another system a file with no extension is never a script.
+  A script with an unresolved merge conflict is listed once, as it is in the work tree. The shebang is read on every
+  platform, with the file opened following no link (on Windows a link is a symbolic link or a junction; another kind
+  of reparse point, such as a OneDrive file, is read).
 - **No script, nothing run.** A rule that covers none of those scripts runs nothing, whether or not ShellCheck is
   installed and whether or not its code is on the list ([above](#a-rule-that-covers-no-file)).
 - **Outside a git repository** the scripts cannot be listed. A rule that finds ShellCheck fails, with no exit code
@@ -954,7 +957,8 @@ rule:
   ```
 
 - **Nothing reaches the network.** `<db>` is cargo-audit's own default database, `$CARGO_HOME/advisory-db`, else
-  `$HOME/.cargo/advisory-db`; `cctao` only reads those two variables to find it and sets none. `--no-fetch` reads the
+  `$HOME/.cargo/advisory-db` (on Windows `%USERPROFILE%\.cargo\advisory-db`); `cctao` only reads those variables to
+  find it and sets none. `--no-fetch` reads the
   database as it is, and `--no-yanked` keeps cargo-audit off the crates.io index. A database with no `crates` folder
   makes the rule not available, with the reason
   ``no advisory database at <db>: fetch it with `cargo audit update-db --db <db>` (cctao never fetches it)``.
@@ -1578,8 +1582,9 @@ rule:
   sqlfluff lint --format json --nocolor --disable-progress-bar --disable-noqa --disregard-sqlfluffignores --exclude-rules= --ignore= --rules=<check> [--config=<config>] -- <file>...
   ```
 
-- **The environment:** `HOME` is set to the top of the repository, so the configs sqlfluff reads from `~` and from
-  the folders between `~` and each file are the repository's own. `XDG_CONFIG_HOME`, `PYTHONPATH` and
+- **The environment:** `HOME` is set to the top of the repository, and on Windows `USERPROFILE` too, since Python
+  there finds `~` from `USERPROFILE`. So the configs sqlfluff reads from `~` and from the folders between `~` and
+  each file are the repository's own. `XDG_CONFIG_HOME`, `PYTHONPATH` and
   `PYTHONUSERBASE` are removed, so no config, plugin or templater comes from outside what the repository names.
 - **`check`:** one sqlfluff rule reference: a code (`LT01`), a name (`layout.spacing`), a group (`layout`) or an
   alias (`L039`), in sqlfluff's own case. sqlfluff runs that reference alone, and every violation in its report is a

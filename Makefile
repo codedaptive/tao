@@ -1,6 +1,10 @@
 # Code Chi Tao workspace targets called by codeteam's zone.mk and by agents.
 # MAKEFILES=<codeteam>/zone/zone.mk supplies zone-test, zone-test-one, zone-test-status and warm.
 CARGO ?= cargo
+# The advisory database the tests and make accept's cargo-audit check read (SPEC-platforms, The home folder); cctao
+# never reads it. The default is the copy `cargo audit update-db` fetches; name another with TAO_TEST_ADVISORY_DB=<dir>.
+TAO_TEST_ADVISORY_DB ?= $(HOME)/.cargo/advisory-db
+export TAO_TEST_ADVISORY_DB
 .PHONY: test-one test-group check check-cross test accept windows-run linux-run ci-status
 
 # Three kinds of test: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.

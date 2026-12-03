@@ -57,12 +57,14 @@ exit code: that is report's and cli's.
   workspace's packages; otherwise it runs alone. A `warnings` rule, and a rule whose
   `allow` list differs, run apart (SPEC-engines-common, WO-engines-shared-runs).
 - **ast-grep check path:** a `check` path outside the rule file's folder (absolute, `..`, a symlink out)
-  is Failed before reading. On Unix the YAML is opened part by part from `/` down through the rule file's folder
-  without following any symlink, and what was opened is checked: a path that meets a symlink, or a part replaced by
-  something that is not a folder, while it is opened is Failed; a folder on that walk that cannot be opened (a
-  traverse-only ancestor) is Failed naming that folder; a rule YAML that is not a regular file (a FIFO, a folder) is
-  Failed without blocking; a file unlinked while it was opened, or with more than one hard link (any second name,
-  inside the folder too), is Failed (rule 12). Off Unix the YAML is read with the path checks only.
+  is Failed before reading. On every platform the YAML is opened part by part from the root (`/`; on Windows the
+  drive root) down through the rule file's folder without following any link, and what was opened is checked: a path
+  that meets a link, or a part replaced by something that is not a folder, while it is opened is Failed; a folder on
+  that walk that cannot be opened (a traverse-only ancestor) is Failed naming that folder; a rule YAML that is not a
+  regular file (a FIFO, a folder) is Failed without blocking; a file unlinked while it was opened, or with more than
+  one hard link (any second name, inside the folder too), is Failed (rule 12). On Windows a link here is a symbolic
+  link or a junction, what std's `is_symlink` reports; a file or folder that is another kind of reparse point, such as
+  a OneDrive file, is read as the file it is (SPEC-platforms, Other differences on Windows; ADR 0021).
 - **params into ast-grep (Done 3):** the rule YAML may contain `{{name}}`; the adapter writes a copy to a temp file
   with each `{{name}}` replaced: a list param by its items regex-escaped and joined by `|`, a string as written. An
   unknown `{{name}}` is `Failed`. The temp file is removed after the run.
