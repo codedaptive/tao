@@ -4,7 +4,10 @@
 
 mod common;
 
-use report::{build_report_with_no_files, build_report_with_no_files_checked, ApprovalCheck, ApprovalsReport, CoversNothing, NotApplicable, Silenced, Unverified};
+use report::{
+    build_report_with_no_files, build_report_with_no_files_checked, ApprovalCheck, ApprovalsReport, CoversNothing,
+    NotApplicable, Silenced, Unverified,
+};
 use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
