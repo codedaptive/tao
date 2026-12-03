@@ -1,5 +1,5 @@
 //! Unit tests for report.rs: the exact JSON text of an empty report, with and without a base, and of the rules that
-//! cover nothing, the not-applicable rules, the expired exceptions, date, per-rule silenced counts and engines; the
+//! cover nothing, the not-applicable rules, the expired exceptions, the unverified ones and approvals, date, per-rule silenced counts and engines; the
 //! default is the empty report with no base and no engines.
 
 use crate::test_json::to_json;
@@ -7,7 +7,7 @@ use crate::{BaseMode, Counts, CoversNothing, EngineVersion, Expired, NotApplicab
 use crate::Oid;
 use rules::{Engine, RelPath};
 
-const COUNTS: &str = r#"{"findings":0,"errors":0,"warnings":0,"quality":0,"security":0,"silenced":0,"not_available":0,"failed":0,"not_applicable":0,"covers_nothing":0,"expired":0}"#;
+const COUNTS: &str = r#"{"findings":0,"errors":0,"warnings":0,"quality":0,"security":0,"silenced":0,"not_available":0,"failed":0,"not_applicable":0,"covers_nothing":0,"expired":0,"unverified":0}"#;
 const HEX: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn empty(base: Option<Oid>) -> Report {
@@ -22,6 +22,8 @@ fn empty(base: Option<Oid>) -> Report {
         covers_nothing: Vec::new(),
         not_applicable: Vec::new(),
         expired: Vec::new(),
+        unverified: Vec::new(),
+        approvals: crate::ApprovalsReport::default(),
         date: String::new(),
         silenced_by_rule: Vec::new(),
         engines: Vec::new(),
@@ -38,6 +40,7 @@ fn empty(base: Option<Oid>) -> Report {
             not_applicable: 0,
             covers_nothing: 0,
             expired: 0,
+            unverified: 0,
         },
     }
 }
@@ -57,7 +60,7 @@ fn a_nonempty_record_does_not_change_report_json() {
 #[test]
 fn no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero() {
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&empty(None)), expected);
 }
@@ -65,7 +68,7 @@ fn no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero() {
 #[test]
 fn a_base_serializes_as_its_hex_text() {
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":"compare","covers_nothing":[],"not_applicable":[],"expired":[],"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":"compare","covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     let report = Report { base_mode: Some(BaseMode::Compare), ..empty(Oid::parse(HEX)) };
     assert_eq!(to_json(&report), expected);
@@ -88,7 +91,7 @@ fn the_date_and_silenced_by_rule_serialize_in_their_order_before_counts() {
         ..empty(None)
     };
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"date":"2026-11-20","silenced_by_rule":[{{"rule":"b","count":2}},{{"rule":"a","count":1}}],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"2026-11-20","silenced_by_rule":[{{"rule":"b","count":2}},{{"rule":"a","count":1}}],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&report), expected);
 }
@@ -97,7 +100,7 @@ fn the_date_and_silenced_by_rule_serialize_in_their_order_before_counts() {
 fn default_is_the_empty_report_with_no_base() {
     assert_eq!(Report::default(), empty(None));
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&Report::default()), expected);
 }
@@ -119,7 +122,7 @@ fn engines_serialize_in_the_order_given_with_a_missing_version_as_null() {
         ..empty(None)
     };
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"date":"","silenced_by_rule":[],"engines":[{{"engine":"ruff","version":"0.6.0"}},{{"engine":"clippy","version":null}}],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[{{"engine":"ruff","version":"0.6.0"}},{{"engine":"clippy","version":null}}],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&report), expected);
 }
@@ -136,7 +139,7 @@ fn not_applicable_serializes_after_base_and_before_the_date() {
         ..empty(Oid::parse(HEX))
     };
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","why":"no reason given"}}],"expired":[],"date":"2026-11-20","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","why":"no reason given"}}],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"2026-11-20","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&report), expected);
 }
@@ -153,7 +156,7 @@ fn covers_nothing_serializes_after_base_and_before_not_applicable() {
         ..empty(Oid::parse(HEX))
     };
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":null,"covers_nothing":[{{"rule":"own-x","engine":"swiftlint"}}],"not_applicable":[{{"rule":"tm-y","engine":"ruff","why":"no file its engine checks"}}],"expired":[],"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","base_mode":null,"covers_nothing":[{{"rule":"own-x","engine":"swiftlint"}}],"not_applicable":[{{"rule":"tm-y","engine":"ruff","why":"no file its engine checks"}}],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&report), expected);
 }
@@ -178,7 +181,24 @@ fn expired_serializes_after_not_applicable_and_before_the_date() {
         ..empty(None)
     };
     let expected = format!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","why":"no reason given"}}],"expired":[{{"rule":"no-unwrap","path":"src/a.rs","what":null,"expires":"2026-11-19","reason":"startup only","approved":"maintainer, 2026-11-17"}}],"date":"2026-11-20","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","why":"no reason given"}}],"expired":[{{"rule":"no-unwrap","path":"src/a.rs","what":null,"expires":"2026-11-19","reason":"startup only","approved":"maintainer, 2026-11-17"}}],"unverified":[],"approvals":{{"by":null,"checked":false}},"date":"2026-11-20","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
+    );
+    assert_eq!(to_json(&report), expected);
+}
+
+#[test]
+fn unverified_and_approvals_serialize_after_expired() {
+    let report = Report {
+        unverified: vec![crate::Unverified {
+            rule: "r".into(), path: RelPath::new("a.rs"), what: None,
+            expires: "2026-12-31".into(), reason: "reason".into(),
+            approved: "maintainer".into(), why: "not signed".into(),
+        }],
+        approvals: crate::ApprovalsReport { by: Some(rules::ApprovalsBy::Signature), checked: true },
+        ..empty(None)
+    };
+    let expected = format!(
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[{{"rule":"r","path":"a.rs","what":null,"expires":"2026-12-31","reason":"reason","approved":"maintainer","why":"not signed"}}],"approvals":{{"by":"signature","checked":true}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#
     );
     assert_eq!(to_json(&report), expected);
 }

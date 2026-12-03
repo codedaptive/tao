@@ -17,4 +17,5 @@ pub struct Counts {
     pub not_applicable: usize,
     pub covers_nothing: usize,
     pub expired: usize,
+    pub unverified: usize,
 }

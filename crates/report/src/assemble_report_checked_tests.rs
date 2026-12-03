@@ -1,12 +1,54 @@
-//! Unit tests for assemble_report.rs: order, the new-only filter before exceptions, counts, per-rule silenced counts,
-//! the carried date and lists, the engines list left empty, the not-applicable rules with the no-base drop, and the
-//! flagged rules: own ones cover nothing, baseline ones are not applicable, which wins, and their outcomes dropped,
-//! a set-aside rule's apart; the expired exceptions, judged on the day, against those in force.
+//! Unit tests for assemble_report_checked.rs: order, the new-only filter before exceptions, counts, per-rule silenced
+//! counts, the carried date and lists, the engines list left empty, the not-applicable rules with the no-base drop,
+//! and the flagged rules: own ones cover nothing, baseline ones are not applicable, which wins, and their outcomes
+//! dropped, a set-aside rule's apart; the expired exceptions, judged on the day, against those in force; and the
+//! approval check: an unverified exception covers no finding and is listed, and the approvals are carried.
 
-use crate::{assemble_report, RuleCount};
-use crate::Oid;
-use rules::{Date, Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
+use crate::{assemble_report_checked::assemble_report_checked, ApprovalCheck, ApprovalsReport, Expired, Oid, Report, RuleCount, Unverified};
+use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::path::PathBuf;
+
+/// The report with no approvals checked.
+fn assemble_report(rules: &RuleFile, outcomes: Vec<(String, RuleOutcome)>, base: Option<Oid>, day: Date, date: String, no_files: &[(String, String)], keep_new: impl FnOnce(Vec<Finding>) -> Vec<Finding>) -> Report { assemble_report_checked(rules, outcomes, base, day, date, no_files, keep_new, &ApprovalCheck::default()) }
+
+#[test]
+fn checked_approvals_control_silencing_and_are_reported() {
+    let rows = [
+        ("author unverified", Some(ApprovalsBy::Author), true, true, false, false, 1, 0, 1, 1),
+        ("signature verified", Some(ApprovalsBy::Signature), true, false, false, false, 0, 1, 0, 1),
+        ("unchecked", None, false, false, false, false, 0, 1, 0, 1),
+        ("expired unverified", Some(ApprovalsBy::Author), true, true, true, false, 1, 0, 1, 0),
+        ("watch unverified", Some(ApprovalsBy::Author), true, true, false, true, 0, 0, 1, 1),
+    ];
+    for (case, by, checked, unverified, expired, watch, kept, silenced, unverified_count, in_force) in rows {
+        let mut exception = Exception::new("r", "a.rs", "approved use", "maintainer");
+        exception.expires = Some(if expired { Date::new(2026, 11, 19).unwrap() } else { Date::new(2026, 12, 31).unwrap() });
+        let mut rule = Rule::new("r", Engine::Clippy, "lint");
+        if watch { rule.severity = Severity::Watch; }
+        let mut rules = RuleFile::new(PathBuf::from("."));
+        rules.rules = vec![rule];
+        rules.exceptions = vec![exception.clone()];
+        let check = ApprovalCheck {
+            by, checked,
+            unverified: if unverified { vec![(exception, "not verified".into())] } else { vec![] },
+        };
+        let finding = Finding::new("r", (Engine::Clippy, Kind::Quality, Severity::Error), RelPath::new("a.rs"), 1, None, "violation", "Fix it.");
+        let outcomes = vec![("r".into(), RuleOutcome::Findings(vec![finding.clone()]))];
+        let report = assemble_report_checked(&rules, outcomes, None, Date::new(2026, 11, 20).unwrap(), "2026-11-20".into(), &[], |f| f, &check);
+        assert_eq!(report.findings, if kept == 1 { vec![finding.clone()] } else { vec![] }, "{case}");
+        assert_eq!(report.silenced.iter().map(|s| s.finding.clone()).collect::<Vec<_>>(), if silenced == 1 { vec![finding] } else { vec![] }, "{case}");
+        assert_eq!(report.silenced_by_rule, if silenced == 1 { vec![RuleCount { rule: "r".into(), count: 1 }] } else { vec![] }, "{case}");
+        assert_eq!((report.counts.findings, report.counts.silenced, report.counts.unverified), (kept, silenced, unverified_count), "{case}");
+        assert_eq!(report.exceptions_in_force, in_force, "{case}");
+        assert_eq!(report.approvals, ApprovalsReport { by, checked }, "{case}");
+        let expires = if expired { "2026-11-19" } else { "2026-12-31" };
+        let expected = Unverified { rule: "r".into(), path: RelPath::new("a.rs"), what: None, expires: expires.into(), reason: "approved use".into(), approved: "maintainer".into(), why: "not verified".into() };
+        assert_eq!(report.unverified, if unverified { vec![expected] } else { vec![] }, "{case}");
+        let gone = Expired { rule: "r".into(), path: RelPath::new("a.rs"), what: None, expires: "2026-11-19".into(), reason: "approved use".into(), approved: "maintainer".into() };
+        assert_eq!(report.expired, if expired { vec![gone] } else { vec![] }, "{case}");
+        assert_eq!(report.counts.expired, usize::from(expired), "{case}");
+    }
+}
 
 fn finding(rule: &str, path: &str, line: impl Into<Option<u32>>, col: Option<u32>) -> Finding {
     let grade = (Engine::Clippy, Kind::Quality, Severity::Error);

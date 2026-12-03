@@ -8,6 +8,8 @@ use serde::Serialize;
 pub enum BaseMode {
     /// The base commit's findings were compared with the working tree's: a finding is new when the change caused it.
     Compare,
-    /// A finding is new when it sits on a line added since the base commit.
+    /// A finding is new as `keep_added` keeps it: on a line added since the base commit, from the `git` engine at any
+    /// line, with no line in a file that gained lines, or in an untracked or added file, which counts as added whole,
+    /// or under an untracked nested repository.
     AddedLines,
 }

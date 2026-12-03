@@ -1,4 +1,6 @@
 //! `today`: today's UTC day, read from the clock.
+//! No sibling unit test: it is clock wiring, covered by the ZITs `tests/compare.rs`, `tests/new_only.rs` and
+//! `tests/no_base.rs`.
 
 use crate::utc_date;
 use rules::Date;

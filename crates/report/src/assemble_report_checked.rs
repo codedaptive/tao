@@ -1,10 +1,9 @@
-//! `assemble_report`: the report from the rules' outcomes, given the new-only filter.
+//! `assemble_report_checked`: the report from the rules' outcomes, given the new-only filter and cli's approval check.
 
 use crate::{
-    out_of_play, rules_record, silenced_by_rule, split_by_exceptions, stderr_tail, Counts, Expired, Failed,
-    NotAvailable, Report, RuleState, Silenced,
+    out_of_play, rules_record, silenced_by_rule, split_by_exceptions, stderr_tail, unverified_of, ApprovalCheck,
+    ApprovalsReport, Counts, Expired, Failed, NotAvailable, Oid, Report, RuleState, Silenced,
 };
-use crate::Oid;
 use rules::{Date, Exception, Finding, RuleFile, RuleOutcome, Severity};
 
 /// The report of `outcomes`. Their findings go through `keep_new` first, so a finding it drops is neither kept nor
@@ -19,6 +18,11 @@ use rules::{Date, Exception, Finding, RuleFile, RuleOutcome, Severity};
 /// tuple's name, the only name a clean rule's Findings has, is read only for the record. `record` is `rules_record`'s
 /// list from the same outcomes, after keep_new and the exceptions. Pure: it runs nothing and reads no file.
 ///
+/// An exception in `check.unverified` covers no finding: its findings are kept, as an expired one's are. It is listed
+/// in `unverified` in rule-file order (see `unverified_of`), an expired one in both lists, a watch rule's included;
+/// `counts.unverified` is that list's length and `exceptions_in_force` still counts it. `approvals` carries
+/// `check.by` and `check.checked`.
+///
 /// `covers_nothing` and `not_applicable` are `out_of_play`'s lists, with `no_base` when `base` is None (see
 /// `out_of_play` for which rules they hold and in what order). The outcomes of the rules in its third list are dropped,
 /// a finding by its own `rule` and a not-available or failed outcome by its own `rule`, before `keep_new` and the
@@ -26,9 +30,10 @@ use rules::{Date, Exception, Finding, RuleFile, RuleOutcome, Severity};
 ///
 /// A watch rule (its `severity` in the rule file is `Severity::Watch`, whatever its findings say) is set apart after
 /// the exceptions and after `record` is taken: its kept and silenced findings, its not-available or failed outcome and
-/// its covers-nothing or not-applicable entry reach no list and no count, only `record`. The counts are the remaining
-/// lists' lengths.
-pub(crate) fn assemble_report(
+/// its covers-nothing or not-applicable entry reach no list and no count, only `record`; its exceptions stay in
+/// `unverified`. The counts are the remaining lists' lengths.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn assemble_report_checked(
     rules: &RuleFile,
     outcomes: Vec<(String, RuleOutcome)>,
     base: Option<Oid>,
@@ -36,6 +41,7 @@ pub(crate) fn assemble_report(
     date: String,
     no_files: &[(String, String)],
     keep_new: impl FnOnce(Vec<Finding>) -> Vec<Finding>,
+    check: &ApprovalCheck,
 ) -> Report {
     let (mut covers_nothing, mut not_applicable, dropped_ids) = out_of_play(rules, base.is_none(), no_files);
     let dropped = |rule: &str| dropped_ids.contains(&rule);
@@ -61,7 +67,13 @@ pub(crate) fn assemble_report(
             }
         }
     }
-    let (mut kept, silenced) = split_by_exceptions(rules, keep_new(findings), day);
+    let silencing = {
+        let mut file = rules.clone();
+        file.exceptions.retain(|e| !check.unverified.iter().any(|(u, _)| u == e));
+        file
+    };
+    let (mut kept, silenced) = split_by_exceptions(&silencing, keep_new(findings), day);
+    let unverified = unverified_of(rules, check);
     let expired: Vec<Expired> = rules.exceptions_expired(day).into_iter().filter_map(expired_entry).collect();
     let mut silenced: Vec<Silenced> =
         silenced.into_iter().map(|(finding, exception)| Silenced { finding, exception }).collect();
@@ -87,6 +99,7 @@ pub(crate) fn assemble_report(
             not_applicable.len(),
             covers_nothing.len(),
             expired.len(),
+            unverified.len(),
         ),
         silenced_by_rule: silenced_by_rule(rules, &silenced),
         date,
@@ -101,6 +114,8 @@ pub(crate) fn assemble_report(
         covers_nothing,
         not_applicable,
         expired,
+        unverified,
+        approvals: ApprovalsReport { by: check.by, checked: check.checked },
         record,
     }
 }

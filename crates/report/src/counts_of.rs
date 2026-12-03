@@ -5,6 +5,7 @@ use rules::{Finding, Kind, Severity};
 
 impl Counts {
     /// Counts the kept `findings` (all, by severity, by kind) and carries the other lists' lengths as given.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn of(
         findings: &[Finding],
         silenced: usize,
@@ -13,6 +14,7 @@ impl Counts {
         not_applicable: usize,
         covers_nothing: usize,
         expired: usize,
+        unverified: usize,
     ) -> Counts {
         let count = |keep: fn(&Finding) -> bool| findings.iter().filter(|f| keep(f)).count();
         Counts {
@@ -27,6 +29,7 @@ impl Counts {
             not_applicable,
             covers_nothing,
             expired,
+            unverified,
         }
     }
 }

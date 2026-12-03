@@ -5,7 +5,7 @@ use crate::{
 };
 use rules::{Engine, Exception, Finding, Kind, RelPath, Severity};
 
-const ZERO_COUNTS: &str = "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired\n";
+const ZERO_COUNTS: &str = "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n";
 
 fn empty() -> Report {
     Report::default()
@@ -149,12 +149,13 @@ fn the_counts_line_carries_each_count_in_its_place() {
             not_applicable: 10,
             covers_nothing: 12,
             expired: 13,
+            unverified: 0,
         },
         ..empty()
     };
     assert_eq!(
         render_text(&report),
-        "9 findings (4 error, 5 warning; 3 security), 2 silenced, 6 exceptions in force, 7 not available, 8 failed, 10 not applicable, 12 covers nothing, 13 expired\n"
+        "9 findings (4 error, 5 warning; 3 security), 2 silenced, 6 exceptions in force, 7 not available, 8 failed, 10 not applicable, 12 covers nothing, 13 expired, 0 unverified\n"
     );
 }
 
@@ -235,7 +236,7 @@ fn a_not_applicable_rule_is_only_counted() {
     };
     assert_eq!(
         render_text(&report),
-        "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 1 not applicable, 0 covers nothing, 0 expired\n"
+        "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 1 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
     );
 }
 
@@ -271,7 +272,7 @@ fn covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line() {
     };
     let expected = "failed: r2 (ruff), exit 2\ncovers nothing: r4 (ast-grep)\n\
 engines: ruff 0.6.0\n\
-0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed, 2 not applicable, 3 covers nothing, 0 expired\n";
+0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed, 2 not applicable, 3 covers nothing, 0 expired, 0 unverified\n";
     assert_eq!(render_text(&report), expected);
 }
 
@@ -306,6 +307,22 @@ fn expired_lines_come_after_covers_nothing_lines_and_before_the_engines_line() {
 expired: zz b.rs (expired 2026-11-30)\n\
 expired: aa a.rs (expired 2026-11-30)\n\
 engines: ruff 0.6.0\n\
-0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 4 not applicable, 5 covers nothing, 6 expired\n";
+0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 4 not applicable, 5 covers nothing, 6 expired, 0 unverified\n";
     assert_eq!(render_text(&report), expected);
+}
+
+#[test]
+fn unverified_lines_follow_expired_and_precede_engines() {
+    let entry = |rule: &str, path: &str, why: &str| crate::Unverified {
+        rule: rule.into(), path: RelPath::new(path), what: None, expires: "2026-12-31".into(),
+        reason: "reason".into(), approved: "maintainer".into(), why: why.into(),
+    };
+    let report = Report {
+        expired: vec![expired("old", "old.rs")],
+        unverified: vec![entry("first", "a.rs", "no signature"), entry("second", "b.rs", "unknown author")],
+        engines: vec![ran(Engine::Ruff, Some("0.6.0"))],
+        counts: Counts { expired: 1, unverified: 2, ..Counts::default() },
+        ..empty()
+    };
+    assert_eq!(render_text(&report), "expired: old old.rs (expired 2026-11-30)\nunverified: first a.rs (no signature)\nunverified: second b.rs (unknown author)\nengines: ruff 0.6.0\n0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 1 expired, 2 unverified\n");
 }
