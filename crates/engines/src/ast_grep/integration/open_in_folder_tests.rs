@@ -32,16 +32,23 @@ impl Drop for Tree {
     }
 }
 
-// Unix only: Windows makes a file symlink only with a privilege.
-#[cfg(unix)]
+/// Following the link reads the outside file, so the error is the refusal of a link, not a failed open. On Windows a
+/// file symlink needs the symlink privilege; the windows-latest runners run as an administrator, which holds it, so a
+/// link that cannot be made fails the test rather than skipping it.
 #[test]
 fn symlinked_file_to_outside_is_refused() {
     let tree = Tree::new("symlinked-file");
+    let link = tree.folder.join("names.yml");
     fs::write(tree.root.join("outside.yml"), "id: outside\n").unwrap();
-    std::os::unix::fs::symlink(tree.root.join("outside.yml"), tree.folder.join("names.yml")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(tree.root.join("outside.yml"), &link).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(tree.root.join("outside.yml"), &link)
+        .expect("symlink_file: windows-latest runs as an administrator, which may make a file symlink");
+    assert_eq!(fs::read_to_string(&link).unwrap(), "id: outside\n");
     // The swap after rule_yaml_path's check is nondeterministic, so open the swapped state directly.
     assert_eq!(
-        open_in_folder(&tree.folder, &tree.folder.join("names.yml"), "names.yml").unwrap_err(),
+        open_in_folder(&tree.folder, &link, "names.yml").unwrap_err(),
         "ast-grep rule names.yml changed while it was opened"
     );
 }

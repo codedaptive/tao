@@ -22,13 +22,21 @@ pub fn fake_program(dir: &Path, name: &str, lines: &[&str], code: i32) {
     }
 }
 
-/// `line` with batch's special characters escaped for `echo`: `%` doubled, and `^ & | < > ( )` each after a `^`.
+/// `line` escaped for batch's `echo`, reading quotes the way cmd.exe does: every `"` toggles the quoted state and is
+/// copied as is. Outside quotes each of `^ & | < > ( )` gets a `^` before it; inside quotes cmd.exe takes them
+/// literally, so they are copied as is (a `^` there would be printed). `%` is doubled everywhere, since a batch file
+/// expands `%` before it reads quotes.
 #[cfg(windows)]
 fn batch_escaped(line: &str) -> String {
+    let mut quoted = false;
     line.chars().fold(String::new(), |mut out, c| {
         match c {
             '%' => out.push_str("%%"),
-            '^' | '&' | '|' | '<' | '>' | '(' | ')' => {
+            '"' => {
+                quoted = !quoted;
+                out.push(c);
+            }
+            '^' | '&' | '|' | '<' | '>' | '(' | ')' if !quoted => {
                 out.push('^');
                 out.push(c);
             }

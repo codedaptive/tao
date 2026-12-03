@@ -3,15 +3,13 @@
 
 use super::MYPY;
 use crate::entry::{Params, Pick};
+use crate::null_device::null_device;
 use crate::types::Hit;
 use procio::Output;
 use rules::{Engine, RelPath};
 use std::path::Path;
 
-#[cfg(not(windows))]
-const NO_CACHE: &str = "--cache-dir=/dev/null";
-#[cfg(windows)]
-const NO_CACHE: &str = "--cache-dir=nul";
+const NO_CACHE: &str = concat!("--cache-dir=", null_device!());
 
 fn out(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() }

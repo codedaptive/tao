@@ -1,21 +1,19 @@
-//! ZUT for stylelint_entry.rs: the fields of `STYLELINT` that carry the contract, through the command `entry_cmd` builds
-//! from it (the check is not passed: `run_stylelint_with` appends the suppressions file and the files), its version
-//! probe on stylelint 18.1.0's `--version` stdout (fixtures/fixtures.txt), the refusal and unknown reader wired in, and
-//! a param refused by `param_args` naming the engine.
+//! ZUT for stylelint_entry.rs: the fields of `STYLELINT` that carry the contract, through the command `entry_cmd`
+//! builds from it (the check is not passed: `run_stylelint_with` appends the suppressions file and the files), its
+//! version probe on stylelint 18.1.0's `--version` stdout (fixtures/fixtures.txt), the refusal and unknown reader wired
+//! in, and a param refused by `param_args` naming the engine.
 
 use super::STYLELINT;
 use crate::entry::{entry_cmd, param_args, Pick};
 use crate::ParamError;
+use crate::null_device::null_device;
 use procio::Output;
 use rules::Engine;
 use serde_json::json;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-#[cfg(not(windows))]
-const IGNORE_PATH: &str = "--ignore-path=/dev/null";
-#[cfg(windows)]
-const IGNORE_PATH: &str = "--ignore-path=nul";
+const IGNORE_PATH: &str = concat!("--ignore-path=", null_device!());
 
 #[test]
 fn stylelint_entry_builds_the_command_and_reads_the_version() {

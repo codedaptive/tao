@@ -7,8 +7,9 @@ use rules::Engine;
 
 /// mypy run by its own flow, `run_mypy`, with the command `mypy_cmd` builds:
 /// `mypy --output=json --cache-dir=<null device> --enable-error-code=<check> --config-file=<config or empty>`
-/// `-- <files>` (the null device `/dev/null`, `nul` on Windows, as mypy documents each), run in the rule file's folder
-/// on the Python files in the rule's scope (`python_files`) and read by `parse_mypy`.
+/// `-- <files>` (the null device `/dev/null`, `nul` on Windows: mypy compares `--cache-dir` with Python's `os.devnull`,
+/// which is that name, to write no cache), run in the rule file's folder on the Python files in the rule's scope
+/// (`python_files`) and read by `parse_mypy`.
 ///
 /// The check is one mypy error code (`mypy_refusal` refuses any other shape before anything runs). It reaches mypy as
 /// `--enable-error-code`, which turns on an optional code and beats a global `disable_error_code`; the reader keeps

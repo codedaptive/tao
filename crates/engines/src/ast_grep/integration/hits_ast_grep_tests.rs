@@ -59,8 +59,8 @@ fn run_rule(
     (got, folder, seen.into_inner())
 }
 
-/// `hits_ast_grep` for a rule checking `names.yml` with `extra` lines, the host's run answering `answer`; also the count
-/// the host holds after it and how many runs it was asked for.
+/// `hits_ast_grep` for a rule checking `names.yml` with `extra` lines, the host's run answering `answer`; also the
+/// count the host holds after it and how many runs it was asked for.
 fn counted_ast_grep(
     test: &str,
     extra: &str,

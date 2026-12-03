@@ -1,13 +1,11 @@
 //! ZUT for mypy_cmd.rs: the argument lists built for `MYPY`, with and without a config. Nothing runs.
 
 use super::{mypy_cmd, MYPY};
+use crate::null_device::null_device;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-#[cfg(not(windows))]
-const NO_CACHE: &str = "--cache-dir=/dev/null";
-#[cfg(windows)]
-const NO_CACHE: &str = "--cache-dir=nul";
+const NO_CACHE: &str = concat!("--cache-dir=", null_device!());
 
 #[test]
 fn mypy_cmd_cases() {
