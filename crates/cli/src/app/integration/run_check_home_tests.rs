@@ -276,7 +276,7 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
         calls.set(calls.get() + 1);
         checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
     };
-    let fail = |_: &RuleFile, _: Vec<(String, rules::RuleOutcome)>, _: Option<(&Path, &report::Oid)>, _: Vec<(String, String)>| {
+    let fail = |_: &RuleFile, _: Vec<(String, rules::RuleOutcome)>, _: Option<(&Path, &report::Oid)>, _: Vec<(String, String)>, _: &report::ApprovalCheck| {
         Err(report::ReportError::Vcs(ccvcslib::VcsError::NotAWorkingCopy))
     };
     let w = CheckWorld { home: &home_path, session: &session, read: &read, now: &|| 1795680000, run_rules: &runs, build_report: &fail, ..world() };
@@ -404,7 +404,7 @@ fn watch_finding_reaches_telemetry_but_not_output_or_savings() {
             Some(400),
         )])
     };
-    let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files, ..world() };
+    let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world() };
     let (code, text, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
@@ -466,7 +466,7 @@ fn shared_watch_runs_are_excluded_from_savings() {
         };
         let w = CheckWorld {
             home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &read,
-            run_rules: &runs, build_report: &report::build_report_with_no_files, ..world()
+            run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world()
         };
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
@@ -512,7 +512,12 @@ fn a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same()
         paths: vec![PathBuf::from("src/a.py")],
         ..CheckArgs::default()
     };
-    let w = CheckWorld { now: &|| 1795680000, rev_parse: &git, ..world() };
+    let w = CheckWorld {
+        now: &|| 1795680000,
+        rev_parse: &git,
+        approvals: &|_, _, _, _| Ok(report::ApprovalCheck::default()),
+        ..world()
+    };
     let without_home = check(&args, &w);
     let with_home = check(&args, &CheckWorld { home: &home_path, ..w });
     assert_eq!(with_home, without_home);

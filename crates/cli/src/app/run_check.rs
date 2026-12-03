@@ -7,16 +7,16 @@ use super::report_engines::report_engines;
 use super::resolve_base::resolve_base;
 use super::select_rules::select_rules;
 use super::session_counts::session_counts;
+use super::write_check_json::write_check_json;
+use super::write_check_text::write_check_text;
 use super::write_failure::write_failure;
 use super::write_problems::write_problems;
-use super::CheckWorld;
+use super::{BaseError, CheckWorld};
 use crate::home_files::{append_session_keys, TelemetryRun};
-use crate::{
-    append_savings_log, check_json, exit_code, failed_tails, next_step, saved_json, savings_from, savings_line_on,
-    savings_log_line, tokens_saved_line, CheckArgs, RuleCount, Savings, UsageError,
-};
+use crate::{append_savings_log, check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
-use serde_json::Value;
+use report::{ApprovalCheck, Oid};
+use rules::RuleFile;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
@@ -25,7 +25,9 @@ use std::path::Path;
 /// under the rule file's folder and resolves `--base` before any engine runs; then runs the rules, against the base
 /// commit when `--base` is given, and prints the report, which carries only the engines found for the rule file's
 /// folder and probed for a version, each with its version or none; the report is given each rule the engines found no
-/// file for, as (rule id, the engines' why). As text it is report's text: the kept findings, one line per not-available
+/// file for, as (rule id, the engines' why), and the approval check: with `--base`, `approvals` judges each exception
+/// the change brings, and a git error or a base rule file it cannot read is a usage error (exit 2) and the base rule
+/// file's problems are listed labelled `<path> (at <rev>)` (exit 2); without one nothing is checked. As text it is report's text: the kept findings, one line per not-available
 /// rule, one per failed rule, one per covers-nothing rule, one per expired exception, one per unverified exception
 /// (`unverified: <rule> <path> (<why>)`), then the `engines:` line listing those engines (absent when there are none),
 /// then the counts line, which ends with the not-applicable, the covers-nothing, the expired and then the unverified
@@ -62,6 +64,11 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
         Ok(base) => base,
         Err(e) => return write_failure(&e, args.json, out, err),
     };
+    let check = match approval_check(args.base.as_deref(), &path, &rf, base.as_ref().map(|(_, oid)| oid), world) {
+        Ok(check) => check,
+        Err(BaseError::Usage(e)) => return write_failure(&e, args.json, out, err),
+        Err(BaseError::Problems(label, problems)) => return write_problems(&label, &problems, args.json, out),
+    };
     let checked = (world.run_rules)(&rf, cwd, &only, base.as_ref().map(|(_, oid)| oid.as_str()));
     let folder = cwd.join(&rf.folder);
     let home = (world.home)();
@@ -72,7 +79,7 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let no_files = checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.no_files.clone()?))).collect();
     let outcomes = checked.runs.into_iter().map(|run| (run.rule, run.outcome)).collect();
     let base_at = base.as_ref().map(|(top, oid)| (top.as_path(), oid));
-    let mut report = match (world.build_report)(&rf, outcomes, base_at, no_files) {
+    let mut report = match (world.build_report)(&rf, outcomes, base_at, no_files, &check) {
         Ok(report) => report,
         Err(r) => {
             let e = UsageError {
@@ -87,9 +94,9 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
     let next = next_step(exit, None, &path, &pairs, args.json);
     let savings = if args.json {
-        write_json(check_json(&report, exit, &next), &counts, home.as_deref(), out, err)
+        write_check_json(check_json(&report, exit, &next), &counts, home.as_deref(), out, err)
     } else {
-        write_text(
+        write_check_text(
             &format!("{}{}next: {next}\n", report::render_text(&report), failed_tails(&report)),
             &counts,
             home.as_deref(),
@@ -108,45 +115,17 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     exit
 }
 
-/// Prints `object` on one line with `saved` added, its output characters counted on the object as printed without
-/// `saved` and without the newline; returns the savings. When an engine run was counted, the switch under `home` is
-/// read for its warning on `err` alone, as text reads it: its value changes nothing in the object.
-fn write_json(
-    mut object: Value,
-    counts: &[RuleCount],
-    home: Option<&Path>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
-) -> Savings {
-    let savings = savings_from(counts, char_count(&object.to_string()));
-    if savings.engine_runs >= 1 {
-        savings_line_on(home, err);
-    }
-    if let Value::Object(map) = &mut object {
-        map.insert("saved".to_string(), saved_json(counts, &savings));
-    }
-    let _ = writeln!(out, "{object}");
-    savings
-}
-
-/// Prints `body`, opened by the savings line when an engine run was counted and the switch under `home` is on (the
-/// switch is read only then); the output characters are `body`'s. Returns the savings.
-fn write_text(
-    body: &str,
-    counts: &[RuleCount],
-    home: Option<&Path>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
-) -> Savings {
-    let savings = savings_from(counts, char_count(body));
-    if savings.engine_runs >= 1 && savings_line_on(home, err) {
-        let _ = writeln!(out, "{}", tokens_saved_line(&savings));
-    }
-    let _ = out.write_all(body.as_bytes());
-    savings
-}
-
-/// The characters (Unicode scalar values) of `text`.
-fn char_count(text: &str) -> u64 {
-    u64::try_from(text.chars().count()).unwrap_or(u64::MAX)
+/// The approval check: without a base nothing is checked and `by` is now's table's; with one, `approvals` asked of
+/// the base commit and `rev` as given, its error as it gives it.
+fn approval_check(
+    rev: Option<&str>,
+    path: &Path,
+    rf: &RuleFile,
+    base: Option<&Oid>,
+    world: &CheckWorld,
+) -> Result<ApprovalCheck, BaseError> {
+    let Some(oid) = base else {
+        return Ok(ApprovalCheck { by: rf.approvals.map(|a| a.by), checked: false, unverified: vec![] });
+    };
+    (world.approvals)(path, rf, oid, rev.unwrap_or_default())
 }

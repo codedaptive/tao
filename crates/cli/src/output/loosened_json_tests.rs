@@ -1,6 +1,7 @@
-//! ZUT for loosened_json.rs: the object for literal loosenings of thirteen kinds, all but a dropped expiry (see
-//! `every_kind`), absent before and after left out. RuleNotApplicable also comes from a real rule file and is covered
-//! by the RIT `rules_loosened_rule_not_applicable`. SetOlder is covered only by ZUTs (these, and rules' own
+//! ZUT for loosened_json.rs: the object for literal entries of thirteen loosening kinds, all but a dropped expiry (see
+//! `every_kind`), absent before and after left out, `who` an object or null, `why` and `approval` only where an entry
+//! has them. RuleNotApplicable also comes from a real rule file and is covered by the RIT
+//! `rules_loosened_rule_not_applicable`. SetOlder is covered only by ZUTs (these, and rules' own
 //! set_loosenings_tests.rs), because only version 1 of each set exists.
 
 use super::loosened_json;
@@ -11,6 +12,7 @@ use std::path::Path;
 #[test]
 fn every_kind_with_only_the_values_it_has() {
     let value = loosened_json(Path::new("/repo/tao.toml"), "main", &every_kind());
+    let nc = "not committed";
     assert_eq!(
         value,
         json!({
@@ -18,19 +20,24 @@ fn every_kind_with_only_the_values_it_has() {
             "base": "main",
             "count": 13,
             "loosened": [
-                {"kind": "rule_gone", "about": "r1"},
-                {"kind": "rule_not_applicable", "about": "r2", "after": "needs param max"},
-                {"kind": "severity_lowered", "about": "r3", "before": "error", "after": "warning"},
-                {"kind": "path_removed", "about": "r4", "before": "src/**"},
-                {"kind": "paths_limited", "about": "r5", "after": "a/**, b/**"},
-                {"kind": "exclude_added", "about": "r6", "after": "gen/**"},
-                {"kind": "kit_removed", "about": "r7", "before": "core"},
-                {"kind": "kits_limited", "about": "r8", "after": "core, cli"},
-                {"kind": "outside_kit_added", "about": "r9", "after": "vendor"},
-                {"kind": "exception_added", "about": "r10", "after": "old.rs (E1)"},
-                {"kind": "expiry_later", "about": "r11", "before": "2026-01-01", "after": "2027-01-01"},
-                {"kind": "set_dropped", "about": "standard", "before": "1"},
-                {"kind": "set_older", "about": "house", "before": "2", "after": "1"},
+                {"kind": "rule_gone", "about": "r1",
+                 "who": {"commit": "0123456789abcdef0123456789abcdef01234567", "author": "Ana <ana@example.com>"}},
+                {"kind": "rule_not_applicable", "about": "r2", "after": "needs param max", "who": null, "why": nc},
+                {"kind": "severity_lowered", "about": "r3", "before": "error", "after": "warning", "who": null, "why": nc},
+                {"kind": "path_removed", "about": "r4", "before": "src/**", "who": null, "why": nc},
+                {"kind": "paths_limited", "about": "r5", "after": "a/**, b/**", "who": null, "why": nc},
+                {"kind": "exclude_added", "about": "r6", "after": "gen/**", "who": null, "why": nc},
+                {"kind": "kit_removed", "about": "r7", "before": "core", "who": null, "why": nc},
+                {"kind": "kits_limited", "about": "r8", "after": "core, cli", "who": null, "why": nc},
+                {"kind": "outside_kit_added", "about": "r9", "after": "vendor", "who": null, "why": nc},
+                {"kind": "exception_added", "about": "r10", "after": "old.rs (E1)",
+                 "who": {"commit": "fedcba9876543210fedcba9876543210fedcba98", "author": "Ben <ben@example.com>"},
+                 "approval": "verified"},
+                {"kind": "expiry_later", "about": "r11", "before": "2026-01-01", "after": "2027-01-01", "who": null,
+                 "why": nc, "approval": "not verified: not committed"},
+                {"kind": "set_dropped", "about": "standard", "before": "1", "who": null, "why": nc},
+                {"kind": "set_older", "about": "house", "before": "2", "after": "1", "who": null,
+                 "why": "made across several commits or in a merge"},
             ],
         })
     );

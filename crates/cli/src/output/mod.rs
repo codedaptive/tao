@@ -1,5 +1,6 @@
 //! cctao's output: the problem line, the next-step text, the `cctao rules` listing as text and as JSON (its
-//! exceptions split into in force and expired), what `cctao rules --loosened` found as text and as JSON, and cctao
+//! exceptions split into in force and expired), what `cctao rules --loosened` found (each entry with who made it and its
+//! approval) as text and as JSON, and cctao
 //! check's exit code, `--json` object, failed rules' stderr tails and savings estimate (its line and its `saved` JSON),
 //! the `--version` line and the version and commit it shares with the telemetry line, and cctao baseline test's results
 //! (each case's verdict and each rule's result), exit code, next-step text, text and `--json` object.
@@ -16,6 +17,7 @@ mod exit_code;
 mod failed_tails;
 mod loosened_json;
 mod loosened_text;
+mod loosening_entry;
 mod next_step;
 mod problem_line;
 mod problems_json;
@@ -30,6 +32,7 @@ mod split_exceptions;
 mod tokens_saved_line;
 mod version_after_name;
 mod version_text;
+mod who;
 
 #[cfg(test)]
 mod baseline_exit_tests;
@@ -81,6 +84,7 @@ pub use exit_code::exit_code;
 pub use failed_tails::failed_tails;
 pub use loosened_json::loosened_json;
 pub use loosened_text::loosened_text;
+pub use loosening_entry::LooseningEntry;
 pub use next_step::next_step;
 pub use problem_line::problem_line;
 pub use problems_json::problems_json;
@@ -92,6 +96,7 @@ pub use savings::Savings;
 pub use savings_from::savings_from;
 pub use tokens_saved_line::tokens_saved_line;
 pub use version_text::version_text;
+pub use who::Who;
 
 pub(crate) use baseline_exit::baseline_exit;
 pub(crate) use baseline_json::baseline_json;

@@ -2,7 +2,7 @@
 
 use super::{run_check, CheckWorld};
 use crate::CheckArgs;
-use report::{NotAvailable, Oid, Report};
+use report::{ApprovalCheck, NotAvailable, Oid, Report};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
@@ -36,7 +36,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
             .collect();
         CheckedRules { runs, engines: vec![] }
     };
-    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report { not_available: entries.iter().map(|(na, _)| na.clone()).collect(), ..Default::default() })
     };
     let world = CheckWorld {
@@ -50,6 +50,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         run_rules: &run_rules,
         availability: &|_, _| engines::Availability::Available,
         build_report: &build_report,
+        approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
         session: &|| None,

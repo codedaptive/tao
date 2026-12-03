@@ -189,17 +189,17 @@ fn rule_and_exception_kinds_in_order() {
         "rule_file": repo.path(), "base": "base", "count": 11, "exit": 1,
         "next": format!("have each loosening in loosened approved, or undo it in {}", repo.path()),
         "loosened": [
-            {"kind":"rule_gone", "about":"tm-rust-dead-code"},
-            {"kind":"severity_lowered", "about":"z-scope", "before":"error", "after":"warning"},
-            {"kind":"path_removed", "about":"z-scope", "before":"z/**"},
-            {"kind":"exclude_added", "about":"z-scope", "after":"gen/**"},
-            {"kind":"kit_removed", "about":"z-scope", "before":"b"},
-            {"kind":"outside_kit_added", "about":"z-scope", "after":"x"},
-            {"kind":"rule_gone", "about":"m-gone"},
-            {"kind":"paths_limited", "about":"a-limited", "after":"a/**, b/**"},
-            {"kind":"kits_limited", "about":"a-limited", "after":"b, a"},
-            {"kind":"exception_added", "about":"a-limited", "after":"new.py (E3)"},
-            {"kind":"expiry_later", "about":"z-scope", "before":"2030-01-01", "after":"2032-01-01"}
+            {"kind":"rule_gone", "about":"tm-rust-dead-code", "who":null, "why":"not committed"},
+            {"kind":"severity_lowered", "about":"z-scope", "before":"error", "after":"warning", "who":null, "why":"not committed"},
+            {"kind":"path_removed", "about":"z-scope", "before":"z/**", "who":null, "why":"not committed"},
+            {"kind":"exclude_added", "about":"z-scope", "after":"gen/**", "who":null, "why":"not committed"},
+            {"kind":"kit_removed", "about":"z-scope", "before":"b", "who":null, "why":"not committed"},
+            {"kind":"outside_kit_added", "about":"z-scope", "after":"x", "who":null, "why":"not committed"},
+            {"kind":"rule_gone", "about":"m-gone", "who":null, "why":"not committed"},
+            {"kind":"paths_limited", "about":"a-limited", "after":"a/**, b/**", "who":null, "why":"not committed"},
+            {"kind":"kits_limited", "about":"a-limited", "after":"b, a", "who":null, "why":"not committed"},
+            {"kind":"exception_added", "about":"a-limited", "after":"new.py (E3)", "who":null, "why":"not committed"},
+            {"kind":"expiry_later", "about":"z-scope", "before":"2030-01-01", "after":"2032-01-01", "who":null, "why":"not committed"}
         ]
     }));
     assert!(err.is_empty(), "{err}");
@@ -207,17 +207,17 @@ fn rule_and_exception_kinds_in_order() {
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     assert_eq!(out, format!(concat!(
         "rule file: {}\nbase: base\nloosened (11):\n",
-        "  rule_gone  tm-rust-dead-code\n",
-        "  severity_lowered  z-scope  before: error  after: warning\n",
-        "  path_removed  z-scope  before: z/**\n",
-        "  exclude_added  z-scope  after: gen/**\n",
-        "  kit_removed  z-scope  before: b\n",
-        "  outside_kit_added  z-scope  after: x\n",
-        "  rule_gone  m-gone\n",
-        "  paths_limited  a-limited  after: a/**, b/**\n",
-        "  kits_limited  a-limited  after: b, a\n",
-        "  exception_added  a-limited  after: new.py (E3)\n",
-        "  expiry_later  z-scope  before: 2030-01-01  after: 2032-01-01\n",
+        "  rule_gone  tm-rust-dead-code  (not committed)\n",
+        "  severity_lowered  z-scope  before: error  after: warning  (not committed)\n",
+        "  path_removed  z-scope  before: z/**  (not committed)\n",
+        "  exclude_added  z-scope  after: gen/**  (not committed)\n",
+        "  kit_removed  z-scope  before: b  (not committed)\n",
+        "  outside_kit_added  z-scope  after: x  (not committed)\n",
+        "  rule_gone  m-gone  (not committed)\n",
+        "  paths_limited  a-limited  after: a/**, b/**  (not committed)\n",
+        "  kits_limited  a-limited  after: b, a  (not committed)\n",
+        "  exception_added  a-limited  after: new.py (E3)  (not committed)\n",
+        "  expiry_later  z-scope  before: 2030-01-01  after: 2032-01-01  (not committed)\n",
         "next: have each loosening above approved, or undo it in {}\n"
     ), repo.path(), repo.path()));
     assert!(err.is_empty(), "{err}");
@@ -239,7 +239,7 @@ params = { own_package = ["my_package"] }
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     assert_eq!(out, format!(concat!(
         "rule file: {}\nbase: base\nloosened (1):\n",
-        "  rule_not_applicable  tm-house-unit-test-fakes-own-kit-python  after: required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"\n",
+        "  rule_not_applicable  tm-house-unit-test-fakes-own-kit-python  after: required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"  (not committed)\n",
         "next: have each loosening above approved, or undo it in {}\n"
     ), repo.path(), repo.path()));
     assert!(err.is_empty(), "{err}");
@@ -252,7 +252,9 @@ params = { own_package = ["my_package"] }
         "loosened": [{
             "kind": "rule_not_applicable",
             "about": "tm-house-unit-test-fakes-own-kit-python",
-            "after": "required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\""
+            "after": "required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"",
+            "who": null,
+            "why": "not committed"
         }]
     }));
     assert!(err.is_empty(), "{err}");
@@ -267,9 +269,14 @@ fn dropping_a_set_follows_its_removed_rules() {
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     let value: Value = serde_json::from_str(&out).unwrap();
     let entries = value["loosened"].as_array().unwrap();
-    assert_eq!(entries.last(), Some(&json!({"kind":"set_dropped", "about":"standard", "before":"1"})));
+    assert_eq!(
+        entries.last(),
+        Some(&json!({"kind":"set_dropped", "about":"standard", "before":"1", "who":null, "why":"not committed"}))
+    );
     assert!(entries.len() > 1);
-    assert!(entries[..entries.len() - 1].iter().all(|entry| entry["kind"] == "rule_gone"));
+    assert!(entries[..entries.len() - 1]
+        .iter()
+        .all(|entry| entry["kind"] == "rule_gone" && entry["who"].is_null() && entry["why"] == "not committed"));
 }
 
 const TIGHT_BASE: &str = r#"version = 1

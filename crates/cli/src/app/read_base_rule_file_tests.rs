@@ -1,5 +1,5 @@
 //! ZUT for read_base_rule_file.rs: git is asked in the rule file's folder, for the commit `--base` names and then for
-//! the file name at that commit, and the bytes come back parsed; a file name starting with '-' is refused before any
+//! the file name at that commit, and that commit comes back with the bytes parsed; a file name starting with '-' is refused before any
 //! git call. The other error arms, as printed, are in run_loosened_tests.rs.
 
 use super::base_error::BaseError;
@@ -42,14 +42,19 @@ fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
         now: &|| panic!("now must not be called"),
         rev_parse: &rev_parse,
         blob_at: &blob_at,
+        commits_between: &|_, _, _| panic!("commits_between must not be called"),
+        commit_details: &|_, _| panic!("commit_details must not be called"),
+        commit_signature: &|_, _| panic!("commit_signature must not be called"),
+        now_bytes: &|_| panic!("now_bytes must not be called"),
         // --loosened never judges no-file rules.
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
     };
-    let Ok(base) = read_base_rule_file(Path::new("/repo/sub/rules.toml"), "release-1", &world) else {
+    let Ok((oid, base)) = read_base_rule_file(Path::new("/repo/sub/rules.toml"), "release-1", &world) else {
         panic!("the base rule file did not parse");
     };
+    assert_eq!(oid.as_str(), OID);
     assert_eq!(base.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["at-base"]);
 }
 
@@ -67,6 +72,10 @@ fn a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked() {
         now: &|| panic!("now must not be called"),
         rev_parse: &rev_parse,
         blob_at: &blob_at,
+        commits_between: &|_, _, _| panic!("commits_between must not be called"),
+        commit_details: &|_, _| panic!("commit_details must not be called"),
+        commit_signature: &|_, _| panic!("commit_signature must not be called"),
+        now_bytes: &|_| panic!("now_bytes must not be called"),
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
