@@ -45,6 +45,7 @@ pub use entry::{entry_cmd, Entry, ParamArg, Params, Pick, ReadFn, TempFile, Vers
 pub use entry_of::entry_of;
 pub use home_var::HOME_VAR;
 pub use no_file_rules::no_file_rules;
+pub use run_rules_at_base::run_rules_at_base;
 pub use run_rules_versioned_at::run_rules_versioned_at;
 pub use types::{Availability, CheckedRules, EngineVersion, Hit, NoFileRule, NotAvailableCause, ParamError, ParseError, RuleRun};
 pub(crate) use internal::*;

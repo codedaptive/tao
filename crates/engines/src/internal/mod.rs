@@ -1,8 +1,12 @@
 //! The crate's private modules, re-exported to the crate by lib.rs.
 //! Over 150 lines (charter, Size limit): this file declares the zone's test modules, which the charter has each folder's
 //! mod.rs declare.
+pub(crate) mod absent_at_base;
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
+pub(crate) mod base_checked;
+pub(crate) mod base_copy_name;
+pub(crate) mod base_only;
 pub(crate) mod cannot_turn_off;
 pub(crate) mod change_of;
 pub(crate) mod check_host;
@@ -10,6 +14,7 @@ pub(crate) mod check_run;
 pub(crate) mod checked_files;
 pub(crate) mod checked_out;
 pub(crate) mod code_list;
+pub(crate) mod covers;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
 pub(crate) mod engine_keep;
@@ -26,6 +31,13 @@ pub(crate) mod git_stop;
 pub(crate) mod group_threshold;
 pub(crate) mod host;
 pub(crate) mod is_regular_file;
+// Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
+#[cfg(windows)]
+pub(crate) mod junction;
+pub(crate) mod link_head_entries;
+pub(crate) mod link_plan;
+pub(crate) mod make_base_copy;
+pub(crate) mod make_link;
 pub(crate) mod no_file_listed;
 pub(crate) mod no_file_match;
 pub(crate) mod no_file_rules;
@@ -44,6 +56,7 @@ pub(crate) mod open_entry_itself;
 #[cfg(windows)]
 pub(crate) mod opened;
 pub(crate) mod outside;
+pub(crate) mod own_copy;
 pub(crate) mod parse_failed;
 pub(crate) mod parts_below;
 pub(crate) mod pick_at;
@@ -54,6 +67,7 @@ pub(crate) mod ran;
 pub(crate) mod read_code_list;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
+pub(crate) mod remove_base_copy;
 // Windows only: unix has no reparse point, and this reads FILE_ATTRIBUTE_REPARSE_POINT for open_entry_itself;
 // built under test too so its pure unit test runs on every host.
 #[cfg(any(windows, test))]
@@ -63,8 +77,11 @@ pub(crate) mod repo_top;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
 pub(crate) mod rule_run_of;
+pub(crate) mod rules_by_id;
 pub(crate) mod run_group;
+pub(crate) mod run_in_copy;
 pub(crate) mod run_pass;
+pub(crate) mod run_rules_at_base;
 pub(crate) mod run_rules_counted_with;
 pub(crate) mod run_rules_listed;
 pub(crate) mod run_rules_versioned_at;
@@ -79,10 +96,17 @@ pub(crate) mod strip_verbatim_disk;
 pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod union_args;
+pub(crate) mod unknown_rule_run;
+pub(crate) mod unrun;
+pub(crate) mod widened_only;
 pub(crate) mod windows_path;
 pub(crate) mod yaml;
 #[cfg(test)]
+pub(crate) mod absent_at_base_tests;
+#[cfg(test)]
 pub(crate) mod availability_from_tests;
+#[cfg(test)]
+pub(crate) mod base_copy_name_tests;
 #[cfg(test)]
 pub(crate) mod check_host_tests;
 #[cfg(test)]
@@ -91,6 +115,8 @@ pub(crate) mod check_run_tests;
 pub(crate) mod checked_files_tests;
 #[cfg(test)]
 pub(crate) mod checked_out_tests;
+#[cfg(test)]
+pub(crate) mod covers_tests;
 #[cfg(test)]
 pub(crate) mod engine_hits_tests;
 #[cfg(test)]
@@ -120,6 +146,8 @@ pub(crate) mod host_tests;
 #[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
+pub(crate) mod link_plan_tests;
+#[cfg(test)]
 pub(crate) mod no_file_listed_tests;
 #[cfg(test)]
 pub(crate) mod no_file_match_tests;
@@ -139,6 +167,8 @@ pub(crate) mod null_device_str_tests;
 pub(crate) mod null_device_tests;
 #[cfg(test)]
 pub(crate) mod outside_tests;
+#[cfg(test)]
+pub(crate) mod own_copy_tests;
 #[cfg(test)]
 pub(crate) mod parse_failed_tests;
 #[cfg(test)]
@@ -166,6 +196,8 @@ pub(crate) mod rule_host_tests;
 #[cfg(test)]
 pub(crate) mod rule_run_of_tests;
 #[cfg(test)]
+pub(crate) mod rules_by_id_tests;
+#[cfg(test)]
 pub(crate) mod run_group_tests;
 #[cfg(test)]
 pub(crate) mod run_pass_tests;
@@ -189,5 +221,11 @@ pub(crate) mod strip_verbatim_disk_tests;
 pub(crate) mod unavailable_tests;
 #[cfg(test)]
 pub(crate) mod union_args_tests;
+#[cfg(test)]
+pub(crate) mod unknown_rule_run_tests;
+#[cfg(test)]
+pub(crate) mod unrun_tests;
+#[cfg(test)]
+pub(crate) mod widened_only_tests;
 #[cfg(test)]
 pub(crate) mod windows_path_tests;
