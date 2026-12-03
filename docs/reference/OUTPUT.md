@@ -60,8 +60,10 @@ In order:
    `expired: no-unwrap src/main.rs (expired 2026-11-30)`, the date being the exception's `expires`. An expired
    exception silences nothing ([`RULE_FILE.md`](RULE_FILE.md#an-exception-exception)).
 6. **One line per unverified exception:** `unverified: <rule id> <path> (<why>)`, such as
-   `unverified: no-unwrap src/main.rs (not signed)`, in rule-file order. `<why>` is what the approval check found. An
-   unverified exception silences nothing: its findings are kept.
+   `unverified: no-unwrap src/main.rs (no good signature)`, in rule-file order. `<why>` is what the approval check
+   found ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). Approvals are checked only with `--base` and an
+   `[approvals]` table that governs. An unverified exception silences nothing: its findings are kept. An exception
+   both expired and unverified is on both lines.
 7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
    rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
@@ -187,7 +189,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
 | `unverified` | Each exception cli checked and did not verify, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`, empty when it has none), `reason`, `approved`, and `why`, what the check found. Such an exception silences nothing, and its findings are kept. Always present, `[]` when empty |
-| `approvals` | How approvals were judged on this run: `by` is the governing `[approvals]` method (`author`, `signature`, or `null`), and `checked` is true when cli checked approvals on this run, which needs a `--base`. Always present |
+| `approvals` | How approvals were judged on this run: `by` is the `by` of the governing `[approvals]` (`author` or `signature`), or `null` with none. With `--base` the base's table governs when the base has one, else the current file's; without `--base`, the current file's. `checked` is true when this run checked approvals: a `--base` and a governing table. Always present |
 | `not_available` | Each rule that could not be checked: `rule`, `engine`, `why` |
 | `covers_nothing` | Each of the repository's own rules that ran nothing because no file it checks is in its scope: `rule`, `engine`. Always present, `[]` when empty, in rule-file order. Never a finding, "not available" or clean: such a rule makes the exit 6 when nothing ranks above it |
 | `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
@@ -560,6 +562,7 @@ exceptions in force (1):
   no-none-compare  legacy.py  what: Comparison to  approved: who approved it  reason: the legacy module is rewritten in 2.0
 exceptions expired (1):
   no-none-compare  old_api.py  expires: 2026-06-30  approved: who approved it  reason: old_api.py goes in 1.4
+approvals: not checked (no [approvals])
 next: nothing to do
 ```
 
@@ -574,6 +577,11 @@ expired, an exception still counting on its `expires` day; expired are those who
 line with `expires:` before who approved it. Each exception is in one list, never both, and each list keeps the
 file's order. All four headers, `rules`, `not applicable` and the two exception lists, are always printed with their
 count, `(0)` included. An expired exception does not change the exit code: `cctao rules` lists, it does not check.
+
+The last line before `next:` says whether approvals are checked: `approvals: by author` or `approvals: by signature`
+when the rule file has an `[approvals]` table, else `approvals: not checked (no [approvals])`
+([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). It is the file as it is now; `cctao rules` takes no base, so
+it does not say which table would govern a change. `--json` has no field for it.
 
 When the rule file takes a baseline set ([`RULE_FILE.md`](RULE_FILE.md#baseline-sets)), the set's rules are listed
 first, in `baseline` order and then each set's own order, with the file's overrides applied; the file's own rules
@@ -626,23 +634,27 @@ file is one `cctao check` reports as covering nothing (exit 6), not as not appli
 `cctao rules --loosened --base <rev> [--rules <path>] [--json]` says how the rule file was loosened since a commit. It
 finds the rule file as `cctao rules` does, reads it as committed at `<rev>` (the file of the same name in the same
 folder) and as it is now in your working tree, each with the baseline sets it takes, and lists every way the second
-is looser than the first. It runs no engine and checks no code. Who must approve a loosening is the caller's
-decision.
+is looser than the first. It also compares the bytes of each file a rule's `check` or `config` names, at the base
+and now. It runs no engine and checks no code. Each loosening names the commit that made it, and an exception that
+`[approvals]` checks says whether its approver made it. Who must approve a loosening is the caller's decision.
 
 ```
 rule file: /path/to/tao.toml
 base: main
-loosened (4):
-  rule_gone  tm-rust-dead-code
-  severity_lowered  no-none-compare  before: error  after: warning
-  path_removed  no-none-compare  before: src/**
-  exception_added  no-none-compare  after: legacy.py (Comparison to)
+loosened (5):
+  rule_gone  tm-rust-dead-code  by Ann Lee <ann@example.com> (3f2a9c41d0b7)
+  severity_lowered  no-none-compare  before: error  after: warning  by Ann Lee <ann@example.com> (3f2a9c41d0b7)
+  path_removed  no-none-compare  before: src/**  (not committed)
+  exception_added  no-none-compare  after: legacy.py (Comparison to)  by Bob Ray <bob@example.com> (9d81e0c2a4f6)
+  config_file_changed  no-print  after: ruff.toml  (made across several commits or in a merge)
 next: have each loosening above approved, or undo it in /path/to/tao.toml
 ```
 
 The base as given, the count, then one line per loosening: its kind, what it is about, then `before:` and `after:`,
-each only when the kind has it. With nothing loosened the list is `loosened (0):` and the `next:` line is
-`next: nothing to do`.
+each only when the kind has it. Each line ends with who made it, `by <author> (<the commit's first 12 characters>)`,
+the author as git stores it, `Name <email>`; or, when no one commit is named, with `(<why>)`: `(not committed)` or
+`(made across several commits or in a merge)`. The text does not show an exception's approval; `--json` does. With
+nothing loosened the list is `loosened (0):` and the `next:` line is `next: nothing to do`.
 
 | Kind | Found when | About | `before` | `after` |
 |---|---|---|---|---|
@@ -655,31 +667,57 @@ each only when the kind has it. With nothing loosened the list is `loosened (0):
 | `kit_removed` | A kit of the base's `kits` is not in now's `kits`, which name some | the rule | the kit | |
 | `kits_limited` | The base's rule had no `kits` and now's has some | the rule | | now's kits, joined by `, ` |
 | `outside_kit_added` | Now's `outside_kits` has a kit the base's did not | the rule | | the kit |
+| `threshold_raised` | A threshold param (`max_complexity`, `max_lines`, `max_nesting`, `max_ratio` or `floor`) is a higher number now, both sides a number | the rule | the param and its value as TOML writes it, such as `max_lines = 100` | the same, now's |
+| `allow_added` | A clippy rule's `params.allow` has a lint the base's lacks | the rule | | the lint |
+| `params_changed` | Any other difference in one key of `params`: added, removed, or another value, a threshold removed included | the rule | the key and its value, such as `style = "strict"`; absent when the base has no such key | the same, now's; absent when now has no such key |
+| `check_changed` | The rule's `check` differs | the rule | the base's check | now's check |
+| `engine_changed` | The rule's `engine` differs | the rule | the base's engine | now's engine |
+| `config_changed` | The rule's `config` differs | the rule | the base's config, absent when it has none | now's config, absent when it has none |
+| `kind_to_security` | The rule's `kind` moved from `quality` to `security` | the rule | `quality` | `security` |
+| `only_with_base_added` | The rule's `only_with_base` moved from false to true | the rule | | |
 | `exception_added` | An exception now that no exception at the base covers | the exception's rule | | its path, with its `what` in parentheses when it has one |
 | `expiry_later` | An exception's `expires` is later than at the base | the exception's rule | the base's date | now's date |
 | `set_dropped` | A baseline set taken at the base is not taken now | the set's name | its version | |
 | `set_older` | A baseline set is taken at a lower version now | the set's name | the base's version | now's version |
+| `kit_changed` | A kit's `paths` differ, compared as written and in any order | the kit | the base's patterns, joined by `, ` | now's patterns, joined by `, ` |
+| `approvals_weakened` | The base's `[approvals]` is gone, or its `by` moved from `signature` to `author` | `approvals` | the base's `by` | now's `by`; absent when the table is gone |
+| `check_file_changed` | An ast-grep rule's own YAML, named by the same `check` at the base and now, differs in its bytes | the rule | | the path |
+| `config_file_changed` | The file a rule's `config` names, the same at the base and now, differs in its bytes | the rule | | the path |
 
-Rules are compared by id, for each rule in force at the base, in the base's rule order; then the exceptions, in
-now's file order; then the baseline sets, in the base's order. A rule not applicable at the base, and a rule only now
-has, give nothing. Patterns and kits are compared as written, so a rewritten pattern is a `path_removed` (or an
-`exclude_added`). An exception at the base covers one now when it has the same rule and path and its `what` is the
-same or absent, so dropping a `what` is an `exception_added` and adding one is not. When several cover it, the base's
-date is the latest of theirs. A dropped set's rules are each a `rule_gone` as well. A change that tightens the file
-gives nothing, and changes to `params`, `check`, `kind`, `engine`, `only_with_base`, or an exception's `reason` and
-`approved` are not compared.
+Rules are compared by id, for each rule in force at the base, in the base's rule order, each rule's kinds in the
+table's order from `severity_lowered` to `only_with_base_added` (params key by key in name order); then the
+exceptions, in now's file order; then the baseline sets, in the base's order; then the kits, in the base's order;
+then `approvals_weakened`; then the files, rule by rule in the base's order, `check_file_changed` before
+`config_file_changed`. A rule not applicable at the base, and a rule only now has, give nothing. Patterns and kits
+are compared as written, so a rewritten pattern is a `path_removed` (or an `exclude_added`). An exception at the base
+covers one now when it has the same rule and path and its `what` is the same or absent, so dropping a `what` is an
+`exception_added` and adding one is not. When several cover it, the base's date is the latest of theirs. A dropped
+set's rules are each a `rule_gone` as well. A threshold or an `allow` that is not of the form above is a
+`params_changed`. A file named at the base or now but missing on the other side has changed. A kit only one side
+defines gives nothing. A change that tightens the file gives nothing, and changes to a rule's `fix`, the `owner` of
+the file or a kit, or an exception's `reason` or `approved` alone are not compared.
+
+**Who made it.** The commits looked at are those HEAD reaches and the base does not. A loosening's commit is the last
+of them, not a merge, that made it: for a file's bytes, the file differs from its parent's; for anything else, the
+rule file at that commit lists the loosening against its parent's. With no such commit, the why is `made across
+several commits or in a merge` when some commit's rule file (or file) already holds the loosening, else
+`not committed`: it is only in the working tree.
+
+**Approval.** When an `[approvals]` table governs ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)), each
+`exception_added` and `expiry_later` entry is checked against the commit that made that exception, and carries
+`approval`: `verified`, or `not verified: <why>`. With no table governing, no entry has it.
 
 `cctao rules --loosened --json` prints one object on one line:
 
 ```json
-{"base":"main","count":1,"exit":1,"loosened":[{"about":"no-none-compare","after":"warning","before":"error","kind":"severity_lowered"}],"next":"have each loosening in loosened approved, or undo it in /path/to/tao.toml","rule_file":"/path/to/tao.toml"}
+{"base":"main","count":2,"exit":1,"loosened":[{"about":"no-none-compare","after":"warning","before":"error","kind":"severity_lowered","who":{"author":"Ann Lee <ann@example.com>","commit":"3f2a9c41d0b7e85a6c1f4d92b07e3a5c8d6f1b24"}},{"about":"no-none-compare","after":"legacy.py (Comparison to)","approval":"not verified: author bob@example.com is not the approver ann@example.com","kind":"exception_added","who":{"author":"Bob Ray <bob@example.com>","commit":"9d81e0c2a4f6b3e8d1c07a5f2e9b4d6c8a1f3e05"}}],"next":"have each loosening in loosened approved, or undo it in /path/to/tao.toml","rule_file":"/path/to/tao.toml"}
 ```
 
 | Field | Meaning |
 |---|---|
 | `rule_file` | The rule file that was read |
 | `base` | The `--base` as given |
-| `loosened` | Each loosening: `kind`, `about`, and `before` and `after` when the kind has them (left out otherwise) |
+| `loosened` | Each loosening: `kind`, `about`, and `before` and `after` when the kind has them (left out otherwise); `who`, `{ "commit", "author" }` (the full commit id, and the author as `Name <email>`) or `null`; `why` when `who` is `null` (`not committed`, or `made across several commits or in a merge`), left out otherwise; and `approval` (`verified` or `not verified: <why>`) on an exception `[approvals]` checked, left out otherwise |
 | `count` | How many loosenings there are |
 | `exit`, `next` | The exit code and the text of the `next:` line |
 
@@ -696,7 +734,9 @@ or `--base is only for cctao rules --loosened`. The errors of the base:
 - `git could not resolve base '<rev>': <why>` (or `git could not read <file> at base '<rev>': <why>`), fix
   `Run cctao rules inside a git repository to use --base.`;
 - `no rule file <file> at base '<rev>'`, fix `Pass a --base that has <file>, or leave --loosened out.`;
-- `<file> at base '<rev>' is not UTF-8 text`, fix `Pass a --base whose <file> is UTF-8 text, or leave --loosened out.`
+- `<file> at base '<rev>' is not UTF-8 text`, fix `Pass a --base whose <file> is UTF-8 text, or leave --loosened out.`;
+- `git could not read the commits since base '<rev>': <why>`, when git cannot list or read the commits since the
+  base, or a file a rule names at one of them, fix `Run cctao rules inside a git repository to use --base.`
 
 Each is two lines on stderr, and with `--json` also the object on stdout
 ([Errors that stop a run, as JSON](#errors-that-stop-a-run-as-json)). A problem in the rule file at the base is

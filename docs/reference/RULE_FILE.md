@@ -109,6 +109,7 @@ expires = "2027-03-31"
 | `[[override]]` | no | One change to one rule of a taken set; at most one per rule ([`[[override]]`](#a-change-to-a-sets-rule-override)) |
 | `[[rule]]` | no | One rule; as many as you need |
 | `[[exception]]` | no | One approved exception; as many as you need |
+| `[approvals]` | no | How an exception's approver is checked: `by = "author"` or `by = "signature"` ([Approvals](#approvals-approvals)) |
 
 Any other key is a problem.
 
@@ -423,12 +424,62 @@ run. An exception still counts on its `expires` day. From the day after it is li
 ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)). `cctao rules` judges them on the same day the same way: it lists the
 exceptions in force, then the expired ones with their `expires` date ([`OUTPUT.md`](OUTPUT.md#cctao-rules)).
 
-`approved` is text. Code Chi Tao records it and does not check who wrote it, so review a change to `tao.toml` as
-you review code. `cctao rules --loosened --base <rev>` lists what a change loosened since that commit: a rule gone or
-not applicable, a severity lowered (`error` to `warning` or `watch`, or `warning` to `watch`), paths or kits narrowed,
-excludes or outside kits widened, an exception added or its date moved later, a baseline set dropped or taken at an
-older version
-([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)). It exits 1 when there is one.
+### Approvals: `[approvals]`
+
+```toml
+[approvals]
+by = "author"
+```
+
+`[approvals]` is optional, at the top level. With `by = "author"`, the commit that made an exception must have the
+approver's email as its author's email. With `by = "signature"`, git must judge that commit's signature good, and its
+signer must name the approver's email; a good signature from a key of unknown validity, or an expired or revoked
+one, does not count. Another word for `by`, a missing `by`, or any other key in the table is a problem. Without the
+table, `approved` is text that `cctao` shows and does not check, so review a change to `tao.toml` as you review code.
+
+**The approver.** `approved` names the approver as `Name <email>` (the email is the text between the last `<` and
+the `>` after it) or as a bare email: one `@`, something on each side of it, and no white space. Emails are compared
+with ASCII case ignored; `.mailmap` is not applied. With `[approvals]`, an `approved` that holds no email is a
+problem: `approved names no email`, with the fix ``Write the approver as `Name <email>`, the email they commit or
+sign with.``
+
+**Which table governs, and what is checked.** Approvals are checked by `cctao check --base <rev>` and
+`cctao rules --loosened --base <rev>`. The base's `[approvals]` governs when the base's rule file has one, else the
+current file's, so a change cannot switch off or soften the check that judges it. Only the exceptions a change brings
+are checked: those `cctao rules --loosened` lists as `exception_added` or `expiry_later`. An exception whose `reason`
+or `approved` alone changed is not brought, and is not checked. Each one is checked against the commit that made it:
+among the commits HEAD reaches and the base does not, the last one, not a merge, whose rule file holds that exception
+and whose parent's does not. It is not verified, with one of these whys:
+
+- `not committed`: no commit holds it; it is only in the working tree;
+- `made in a merge`: only a merge made it;
+- `approved names no email`: the base's table governs and the current file's `approved` holds no email;
+- `author <email> is not the approver <email>` (`by = "author"`);
+- `no good signature`, or `signed by <signer>, not the approver <email>` (`by = "signature"`).
+
+Under `cctao check --base`, an exception that is not verified silences nothing, and is listed as `unverified`
+([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)). Under `cctao rules --loosened`, its entry carries the verdict as
+`approval` ([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)).
+
+**What a change loosened.** `cctao rules --loosened --base <rev>` lists what a change loosened since that commit, each
+with the commit that made it: a rule gone or not applicable, a severity lowered (`error` to `warning` or `watch`, or
+`warning` to `watch`), paths or kits narrowed, excludes or outside kits widened, an exception added or its date moved
+later, a baseline set dropped or taken at an older version. And, each for a rule in force at the base and still in
+force now:
+
+- `threshold_raised`: one of `max_complexity`, `max_lines`, `max_nesting`, `max_ratio` or `floor` is higher;
+- `allow_added`: a lint was added to a clippy rule's `params.allow`; `after` is the lint;
+- `params_changed`: any other change to `params`, a threshold removed included;
+- `check_changed`, `engine_changed`, `config_changed`: the rule's `check`, `engine` or `config` differs;
+- `check_file_changed`, `config_file_changed`: the bytes of the file the rule's `check` (an ast-grep rule's own YAML)
+  or `config` names changed, the path unchanged; `after` is the path;
+- `kind_to_security`: `kind` moved from `quality` to `security`;
+- `only_with_base_added`: `only_with_base` moved from false to true.
+
+After the rules: `kit_changed` (a kit's `paths` differ; `about` is the kit) and `approvals_weakened` (the base's
+`[approvals]` is gone, or `by` moved from `signature` to `author`). Not listed: a change to a rule's `fix`, an
+`owner`, or an exception's `reason` or `approved` alone. It exits 1 when there is a loosening
+([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)).
 
 ## Who owns a finding
 
@@ -478,4 +529,7 @@ What is checked:
   written YYYY-MM-DD, not "<text>" ``);
 - an exception missing `expires`, reported at its `[[exception]]` line as `` [[exception]] is missing `expires` ``,
   with the fix ``Add `expires = "YYYY-MM-DD"`, the exception's last day (UTC), to this [[exception]].``;
+- an `[approvals]` that is not a table, has a key other than `by`, lacks `by`, or whose `by` is another word
+  (`[approvals] by "<word>" is neither "author" nor "signature"`, fix `Write by = "author" or by = "signature".`);
+- with `[approvals]`, an exception whose `approved` names no email (see [Approvals](#approvals-approvals));
 - a rule file that cannot be read, reported at line 0, column 0.
