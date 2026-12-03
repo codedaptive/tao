@@ -82,10 +82,11 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   (cargo-metadata), `swift --version` (swift-package). RuboCop is asked with
   `--force-default-config` because a plain `--version` loads the folder's config first. markdownlint-cli2 is asked
   with `--help` because it has no version flag: `--version` would lint. swift-package's version is the word after
-  `Swift version`, since on macOS the answer opens with the driver's version. Tessera is not asked. An engine is asked even
-  when every rule that names it is refused or covers no file. The version is named in the reason of a check the
-  engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a markdownlint rule that is not
-  on `cctao`'s list (below).
+  `Swift version`, since on macOS the answer opens with the driver's version. clang-tidy's version is the word after
+  `version` on the first line that has it, since an LLVM release build prints that line second. Tessera is not
+  asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
+  in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
+  markdownlint rule that is not on `cctao`'s list (below).
 - **No time limit.** `cctao` waits for an engine as long as it runs. The git questions `cctao` asks through `ccvcslib`
   (the top of the repository, the files git lists, the lines a change adds) are the exception: git is stopped once
   it is stuck for 10 seconds or has run for 60, and the question fails. The rule that asked fails, or `cctao` stops
@@ -996,11 +997,11 @@ rule:
 - **What runs:**
 
   ```
-  vulture --config=/dev/null [--exclude=<what git ignores>] .
+  vulture --config=<null device> [--exclude=<what git ignores>] .
   ```
 
   with `PYTHONWARNINGS=ignore` set for the run, so a Python warning about a file vulture reads well does not land
-  on stderr. Nothing reaches the network.
+  on stderr. The null device is `/dev/null`, `nul` on Windows. Nothing reaches the network.
 - **What it scans.** Two things decide it, and they are separate:
   - **Left out of the scan:** what git ignores under the folder. Before vulture runs, `cctao` asks git for its ignored
     paths at the top of the repository (`git ls-files -z -o -i --exclude-standard --directory`, through
@@ -1032,9 +1033,9 @@ rule:
 - **Failed** when vulture exits with anything but 0 (nothing found) or 3 (findings), and when it writes anything to
   stderr, which it does only for a file it could not read or parse: a rule never reads clean over a file vulture
   skipped. Also when it prints a line that is not a finding.
-- **`config`:** not used. `--config=/dev/null` keeps vulture from reading the folder's `pyproject.toml`, whose
-  `[tool.vulture]` settings (`ignore_names`, `ignore_decorators`, `exclude`, `min_confidence`) would hide findings
-  outside the rule file.
+- **`config`:** not used. `--config=` the null device (`/dev/null`, `nul` on Windows) keeps vulture from reading
+  the folder's `pyproject.toml`, whose `[tool.vulture]` settings (`ignore_names`, `ignore_decorators`, `exclude`,
+  `min_confidence`) would hide findings outside the rule file.
 - **What vulture still honours,** which `cctao` cannot turn off:
   - a `# noqa` comment on the item's line, bare or naming its code (or `F401`, `F841`). A repository that takes
     `standard@1` gets each such comment reported by `tm-python-suppression`, as any `# noqa` is;
@@ -1170,11 +1171,11 @@ rule:
 - **What runs,** in the rule file's folder:
 
   ```
-  mypy --output=json --cache-dir=/dev/null --enable-error-code=<check> --config-file=<config> -- <file>...
+  mypy --output=json --cache-dir=<null device> --enable-error-code=<check> --config-file=<config> -- <file>...
   ```
 
-  `--cache-dir=/dev/null` keeps mypy from writing a cache, and `--install-types` is never passed, so nothing is
-  fetched.
+  `--cache-dir=` the null device (`/dev/null`, `nul` on Windows) keeps mypy from writing a cache, and
+  `--install-types` is never passed, so nothing is fetched.
 - **The config is always named.** It is the rule's `config`; else the config mypy itself would find, looked for in
   each folder from the rule file's up to the top of the repository, in mypy's order: `mypy.ini`, `.mypy.ini`,
   `pyproject.toml` when it has a `[tool.mypy]` table, `setup.cfg` when it has a `[mypy]` section. With none of those
@@ -1315,6 +1316,10 @@ rule:
   When detekt has run, the reason is the end of what it printed, its console output then its stderr, and `cctao`'s own
   only when it printed nothing. Failed too, before detekt runs, when a file or config path holds `,` or `;` (detekt
   splits its paths on both), or the list of files is longer than 98304 bytes; narrower `paths` keep it short.
+- **On Windows** detekt's start script returns 1 where detekt exits 2. So there a 1 that follows detekt's
+  `Analysis failed with <N> weighted issues.` line, with a report written, is read as findings; any other 1 is
+  Failed. The config, the layer and the report reach detekt in plain disk form (`C:\...`, not `\\?\C:\...`), since
+  Java refuses the other.
 - **`params`:** none. Any param fails the rule before detekt runs, with the reason
   `detekt param <name>: a detekt rule takes no params`.
 - **A finding** is placed at the result's line and column, and its message is detekt's.
@@ -1339,7 +1344,8 @@ rule:
   ```
 
   The second of those three runs only when the first shows an `Exclude` for a cop of the check. `--cache false`
-  keeps RuboCop from writing its result cache, and `--no-server` from starting or using its server.
+  keeps RuboCop from writing its result cache, and `--no-server` (off Windows) from starting or using its server.
+  On Windows the check run has no `--no-server`: RuboCop has no server there and refuses the option.
 - **The environment:** every one of those runs, and the question RuboCop is asked for its version
   (`rubocop --force-default-config --version`), gets `RUBOCOP_OPTS` set empty, so no options come from your
   environment; and `http_proxy`, `https_proxy`, `HTTP_PROXY` and `HTTPS_PROXY` set to `http://127.0.0.1:9`, where
@@ -1549,7 +1555,8 @@ rule:
   ``actionlint <version> does not know the check `<check>`: the kinds this run defined are <kinds>``.
 - **`config`:** always named, as `-config-file=`: the rule's `config`, taken from the rule file's folder; else the
   first of `.github/actionlint.yaml` and `.github/actionlint.yml` at the top of the repository, where actionlint
-  itself looks; else `/dev/null`. So actionlint reads exactly the file `cctao` read.
+  itself looks; else the null device (`/dev/null`, `nul` on Windows). So actionlint reads exactly the file `cctao`
+  read.
 - **Failed when the config holds an `ignore`.** actionlint drops every finding an `ignore` pattern matches and has
   no option that turns that off. The reason names the file and the line and says
   `actionlint drops findings matching it and cctao cannot turn it off; put exceptions in the rule file`. `cctao` reads the
@@ -1799,10 +1806,11 @@ rule:
   then the check:
 
   ```
-  stylelint --formatter json --ignore-disables --ignore-path=/dev/null --disable-default-ignores --allow-empty-input --no-cache [--config=<config>] --suppress-location=<empty file> ./<file>...
+  stylelint --formatter json --ignore-disables --ignore-path=<null device> --disable-default-ignores --allow-empty-input --no-cache [--config=<config>] --suppress-location=<empty file> ./<file>...
   ```
 
-  `--no-cache` keeps stylelint from writing `.stylelintcache`. The first run costs one Node process for each file.
+  The null device is `/dev/null`, `nul` on Windows. `--no-cache` keeps stylelint from writing `.stylelintcache`.
+  The first run costs one Node process for each file.
 - **`check`:** one stylelint rule name, such as `color-no-invalid-hex` or `scss/at-rule-no-unknown`. stylelint has
   no option that turns one rule on, so its config decides, and `cctao` asks what the config is for each file before
   the check runs. Warnings of exactly that rule are the findings.
@@ -1821,9 +1829,9 @@ rule:
   - turns on `quiet`, which drops findings of severity warning;
   - does not load, with stylelint's own message.
 - **What is turned off:** `stylelint-disable` comments (`--ignore-disables`); `.stylelintignore`
-  (`--ignore-path=/dev/null`); stylelint's default ignores, such as `node_modules` (`--disable-default-ignores`);
-  and a `stylelint-suppressions.json`, which is never read, since stylelint is pointed at an empty one `cctao` writes
-  for the run and removes.
+  (`--ignore-path=` the null device); stylelint's default ignores, such as `node_modules`
+  (`--disable-default-ignores`); and a `stylelint-suppressions.json`, which is never read, since stylelint is
+  pointed at an empty one `cctao` writes for the run and removes.
 - **Failed** when the report shows a file was not linted as configured: one the config's `ignoreFiles` covers
   (`stylelint ignored <file> through ignoreFiles in its config; exceptions go in the rule file`), one stylelint
   rewrote, one it could not parse (`stylelint could not parse <file>: <text>`), or one whose config gives a rule an

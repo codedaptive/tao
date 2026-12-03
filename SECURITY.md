@@ -80,9 +80,10 @@ These are properties of the code, not of how it is deployed.
   between, it is left there. No config file of the repository is written. A ruff threshold is passed as an argument,
   and a ShellCheck, git, pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, ESLint, mypy, RuboCop,
   actionlint, sqlfluff, yamllint or cargo-metadata rule writes no file. The runs are told to write no cache: mypy with
-  `--cache-dir=/dev/null`, PMD with `--no-cache`, RuboCop with `--cache false` (and `--no-server`, so it starts no
-  server) and stylelint with `--no-cache`. What an engine keeps for itself outside the repository, as dart keeps
-  its analysis cache under `~/.dartServer`, is that engine's own. A
+  `--cache-dir=/dev/null` (`nul` on Windows), PMD with `--no-cache`, RuboCop with `--cache false` (and, off
+  Windows, `--no-server`, so it starts no server; on Windows RuboCop has none) and stylelint with `--no-cache`.
+  What an engine keeps for itself outside the repository, as dart keeps its analysis cache under `~/.dartServer`,
+  is that engine's own. A
   golangci-lint run passes `--fix=false`, so a repository config that asks golangci-lint to fix cannot edit the
   code, and runs go with `GOFLAGS` removed, so go does not rewrite `go.mod` or `go.sum`. A stylelint config that
   turns on `fix` would make stylelint rewrite the files it checks, so `cctao` asks stylelint for the config of each
@@ -285,8 +286,8 @@ reports. The exceptions:
   lists anything, since gitleaks would apply those whatever it is told;
 - a cargo-audit rule fails when cargo-audit's report shows it applied an `audit.toml` (settings other than its
   defaults), since that file's `ignore` list would silence advisories outside the rule file;
-- a vulture run passes `--config=/dev/null`, so the `[tool.vulture]` table of the repository's `pyproject.toml` is
-  not read;
+- a vulture run passes `--config=/dev/null` (`nul` on Windows), so the `[tool.vulture]` table of the repository's
+  `pyproject.toml` is not read;
 - a Periphery run passes `--config` naming an empty file Tao writes, so the package's `.periphery.yml` is not
   read;
 - an ESLint run passes `--no-inline-config` and `--no-ignore`, so an `eslint-disable` comment and the config's
@@ -314,8 +315,8 @@ reports. The exceptions:
   an `exclude` key or an `ignore` value, or is read from outside the repository (a `package:` include apart),
   since dart cannot be told to pass over any of these;
 - an actionlint run always names its config with `-config-file=`: the rule's `config`, else
-  `.github/actionlint.yaml` or `.github/actionlint.yml` at the top of the repository, else `/dev/null`. The rule
-  fails when that config holds an `ignore`, which actionlint would apply whatever it is told;
+  `.github/actionlint.yaml` or `.github/actionlint.yml` at the top of the repository, else `/dev/null` (`nul` on
+  Windows). The rule fails when that config holds an `ignore`, which actionlint would apply whatever it is told;
 - a sqlfluff run passes `--disable-noqa` and `--disregard-sqlfluffignores`, and empty `--exclude-rules=` and
   `--ignore=`, so `-- noqa` comments, `.sqlfluffignore` files and a config's `exclude_rules` and `ignore` silence
   nothing;
@@ -331,10 +332,11 @@ reports. The exceptions:
   `StylesPath` and the `Vocab` from the repository's config, so that config's skip keys, its sections and their
   `Style.Rule = NO` lines do not apply. A config Vale would read from outside the repository makes the rule not
   available;
-- a stylelint run passes `--ignore-disables`, `--ignore-path=/dev/null` and `--disable-default-ignores` and is
-  pointed at an empty suppressions file Tao writes, so `stylelint-disable` comments, a `.stylelintignore`
-  and a `stylelint-suppressions.json` silence nothing. The rule fails when the config turns the check off for
-  some of its files, turns on `quiet` or `fix`, or leaves one of its files out through `ignoreFiles`;
+- a stylelint run passes `--ignore-disables`, `--ignore-path=/dev/null` (`nul` on Windows) and
+  `--disable-default-ignores` and is pointed at an empty suppressions file Tao writes, so `stylelint-disable`
+  comments, a `.stylelintignore` and a `stylelint-suppressions.json` silence nothing. The rule fails when the config
+  turns the check off for some of its files, turns on `quiet` or `fix`, or leaves one of its files out through
+  `ignoreFiles`;
 - a markdownlint-cli2 run is given an options module Tao writes, which turns inline config off, so
   `<!-- markdownlint-disable -->` comments and their other forms silence nothing. The rule fails when the
   repository has an options file of its own (`.markdownlint-cli2.jsonc`, `.yaml`, `.cjs` or `.mjs`) in the rule
