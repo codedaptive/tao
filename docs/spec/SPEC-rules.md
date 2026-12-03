@@ -135,18 +135,22 @@ by = "author"        # or "signature"
   - no commit that is not a merge made it: `made in a merge`;
   - under `author`, that commit's author email is not the approver's: `author <email> is not the approver
     <email>`;
-  - under `signature`, git does not judge its signature good: `no good signature`;
-  - under `signature`, the signer names another email: `signed by <signer>, not the approver <email>`.
+  - under `signature`, git does not judge its signature good: `no good signature`. Good is git's `G` alone
+    (ccvcslib's `SignatureVerdict::Good`): a good signature by a key the repository trusts. A good signature by a
+    key of unknown validity (`U`; for ssh, one the allowed-signers file does not name) is not good here, since anyone
+    can make a key that names any email; nor is one that has expired (`X`), or one by an expired or revoked key
+    (`Y`, `R`);
+  - under `signature`, the signer names another email: `signed by <signer>, not the approver <email>`. The
+    signer's email is read as the approver's is (the text inside the last `<` and `>`, or the bare email; for ssh
+    the allowed-signers principal) and compared as emails are.
 - **Who reads git:** cli, through ccvcslib, as it reads the base rule file for `--loosened` today (SPEC-cli WO-cli-1).
   It hands report each checked exception's verdict. rules reads no git and runs nothing. It gives the `[approvals]`
   table, the approver's email, and which exceptions a change brings (the loosened comparison).
 - **What git must answer:**
   - each commit between the base and the head, and each commit's author, from ccvcslib's `commits_between` and
-    `commit_details` (v0.3.0 and later; Tao's pin is v0.4.1 since develop acbec6c);
-  - a commit's signature verdict and its signer, as `git log -1 --format=%G?%n%GS` gives them. No ccvcslib tag asks
-    this yet. It is a new question for the ccvcslib team, and `by = "signature"` waits on its tag. Until then, a
-    rule file with `by = "signature"` reads, and every exception it would check is not verified, with the why
-    `this cctao cannot read signatures`. Its findings come back; none is let through unchecked.
+    `commit_details` (v0.3.0 and later; Tao's pin is v0.5.0 since develop 413e2b9);
+  - a commit's signature verdict and its signer, as `git log -1 --format=%G?%n%GS` gives them, from ccvcslib's
+    `commit_signature` (v0.5.0 and later).
 - **Not decided here:** who may approve. As SPEC-baseline says of `--loosened`, cctao reports and the caller decides.
   A list of allowed approvers is held for Bob's next review.
 - Tests (rule 11): ZUT: `[approvals]` read with each `by` and refused with another word or key; the approver from
