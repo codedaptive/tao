@@ -114,7 +114,8 @@ SPEC-engines-common.md.
     that name it in `kits` and widens what `outside_kits` leaves out. And `approvals_weakened`, when the base's
     `[approvals]` is gone or its `by` moved from `signature` to `author` (SPEC-rules WO-rules-10).
   - **Still not listed:** a change to `fix`, `owner`, an exception's `reason` or `approved` alone. None of them
-    changes what is found or let through.
+    changes what is found or let through. Under `[approvals]`, an exception whose approver is new is still checked
+    under `cctao check --base` (SPEC-rules WO-rules-10, ADR 0023). It is not listed here, since it loosens nothing.
   - **Who made it:** each loosening carries `who`, the last commit that made it, found among the commits the head
     reaches and the base does not, as SPEC-rules WO-rules-10 finds an exception's commit: the last commit, not a
     merge, whose rule file shows the loosening against its parent's. `who` is `{"commit": "<id>", "author":
