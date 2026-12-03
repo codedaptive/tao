@@ -1,5 +1,6 @@
 //! The shared value types: engine, kind, severity, relative path, finding, rule outcome, rule-file problem, a
-//! baseline rule's cases (case file, expected finding, rule cases), and the why for a base-only rule with no base.
+//! baseline rule's cases (case file, expected finding, rule cases), the why for a base-only rule with no base, and the
+//! value of an ast-grep rule's `count` param that turns count mode on.
 
 mod case_file;
 mod engine;
@@ -20,6 +21,7 @@ mod rel_path_as_str;
 mod rel_path_new;
 mod rule_cases;
 mod rule_outcome;
+mod setup_vs_tests;
 mod severity;
 mod severity_from_name;
 mod severity_name;
@@ -63,6 +65,8 @@ mod rule_cases_tests;
 #[cfg(test)]
 mod rule_outcome_tests;
 #[cfg(test)]
+mod setup_vs_tests_tests;
+#[cfg(test)]
 mod severity_from_name_tests;
 #[cfg(test)]
 mod severity_name_tests;
@@ -79,4 +83,5 @@ pub use problem::Problem;
 pub use rel_path::RelPath;
 pub use rule_cases::RuleCases;
 pub use rule_outcome::RuleOutcome;
+pub use setup_vs_tests::SETUP_VS_TESTS;
 pub use severity::Severity;

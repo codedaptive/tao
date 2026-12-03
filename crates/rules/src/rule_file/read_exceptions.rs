@@ -17,7 +17,7 @@ const EXCEPTION_KEYS: [&str; 6] = ["rule", "path", "what", "reason", "approved",
 const EXPIRES_FIX: &str = "Add `expires = \"YYYY-MM-DD\"`, the exception's last day (UTC), to this [[exception]].";
 
 /// The exceptions of the `[[exception]]` tables without problems; `rule_ids` holds the id of every `[[rule]]` and
-/// every rule id of the taken baseline sets. `approvals` is true when the rule file has an `[approvals]` table: then an
+/// every rule id of the taken baseline sets. `approvals` is true when the rule file has an `approvals` key: then an
 /// exception whose `approved` names no email (`approver_email`) is a Problem; without one, `approved` is free text.
 pub(crate) fn read_exceptions(
     text: &str,
