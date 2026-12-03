@@ -3,9 +3,10 @@
 //! itself and, for a OneDrive, compressed or deduplicated folder, its followed handle too) so no folder can be renamed.
 //! Every open goes through `open_entry_itself`, so this file has no `unsafe`.
 
-use super::open_in_folder::{outside, parts_below};
 use crate::open_entry_itself::open_entry_itself;
 use crate::opened::Opened;
+use crate::outside::outside;
+use crate::parts_below::parts_below;
 use std::fs::File;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};

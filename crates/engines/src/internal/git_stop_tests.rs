@@ -37,6 +37,12 @@ fn git_stop_reads_each_error_as_its_stop() {
         ("exit with a code", failure("fatal: x", Some(128)), git_present, failed(Some(128), "fatal: x")),
         ("failed with no code", failure("unexpected output", None), git_present, failed(None, "unexpected output")),
         ("which not asked", failure("fatal: y", Some(1)), never_asked, failed(Some(1), "fatal: y")),
+        (
+            "stopped by a deadline",
+            VcsError::Stopped { stop: ccvcslib::Stop::DeadlinePassed, locks_left: Vec::new() },
+            never_asked,
+            failed(None, "stopped: deadline passed"),
+        ),
     ];
     let mut failed_rows = Vec::new();
     for (name, err, which, expected) in cases {

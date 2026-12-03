@@ -78,6 +78,8 @@ fn local_eslint_runs_rule_and_supplies_version() {
     // eslint's bin on PATH is followed to its package, because `npm root -g` can name another npm's folder than the
     // one eslint was installed in (macOS CI: setup-node's npm first on PATH, eslint under Homebrew).
     let eslint_js = fs::canonicalize(procio::which("eslint").expect("eslint must be on PATH")).unwrap();
+    // The canonical bin is <modules>/eslint/bin/eslint.js: ancestors() 0 is eslint.js, 1 bin, 2 eslint, and 3 the
+    // modules folder that holds the eslint package.
     let modules = eslint_js.ancestors().nth(3).unwrap().to_path_buf();
     assert!(modules.join("eslint/package.json").is_file(), "no eslint package above {}", eslint_js.display());
     symlink(&eslint_js, root.join("node_modules/.bin/eslint")).unwrap();

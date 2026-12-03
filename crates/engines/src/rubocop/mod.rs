@@ -34,6 +34,8 @@ mod rubocop_probe_tests;
 #[cfg(test)]
 mod rubocop_refusal_tests;
 #[cfg(test)]
+mod run_rubocop_with_rows;
+#[cfg(test)]
 mod run_rubocop_with_tests;
 #[cfg(test)]
 mod todo_why_tests;

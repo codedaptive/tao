@@ -4,6 +4,7 @@ use crate::ast_grep::split_count_params;
 use crate::entry::{flow_check, param_args, param_why, threshold_of};
 use crate::entry_of::entry_of;
 use crate::failed::failed;
+use crate::outside::outside;
 use crate::types::Stop;
 use rules::{Engine, Rule};
 use std::path::{Component, Path};
@@ -53,7 +54,7 @@ fn rule_yaml_refusal(rule: &Rule) -> Option<String> {
     if Path::new(check).is_absolute() {
         return Some(format!("ast-grep rule {check} is an absolute path: a check names a file inside the rule file's folder"));
     }
-    climbs_out(Path::new(check)).then(|| format!("ast-grep rule {check} is outside the rule file's folder"))
+    climbs_out(Path::new(check)).then(|| outside(check))
 }
 
 /// Whether the relative `path`'s depth goes below zero at any component.

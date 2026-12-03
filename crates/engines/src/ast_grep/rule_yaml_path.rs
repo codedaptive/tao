@@ -1,5 +1,6 @@
 //! `rule_yaml_path`: where a rule's ast-grep YAML is, held inside the rule file's folder.
 
+use crate::outside::outside;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -14,7 +15,7 @@ use std::path::{Path, PathBuf};
 pub(crate) fn rule_yaml_path(folder: &Path, check: &str) -> Result<PathBuf, String> {
     let path = fs::canonicalize(folder.join(check)).map_err(|err| format!("cannot read ast-grep rule {check}: {err}"))?;
     if !path.starts_with(folder) {
-        return Err(format!("ast-grep rule {check} is outside the rule file's folder"));
+        return Err(outside(check));
     }
     Ok(path)
 }
