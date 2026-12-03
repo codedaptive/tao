@@ -8,7 +8,9 @@ use std::path::PathBuf;
 /// `which` finds no git on PATH, as `ran` names a missing program, and else `Failed` with no exit code and ccvcslib's
 /// error. A folder in no working copy is `Failed` with no exit code and ccvcslib's error. git's own failure is `Failed`
 /// with git's exit code, if any, and ccvcslib's message. `which` is asked only for that first kind; it is the one PATH
-/// lookup `git_stop` makes, and callers pass `procio::which`.
+/// lookup `git_stop` makes, and callers pass `procio::which`. Any other ccvcslib error, such as a newer ccvcslib's
+/// answer for a git call a caller's deadline or cancel stopped, is `Failed` with no exit code and ccvcslib's error,
+/// never clean.
 pub(crate) fn git_stop(err: VcsError, which: impl FnOnce(&'static str) -> Option<PathBuf>) -> Stop {
     match err {
         VcsError::Unavailable => match which("git") {
@@ -17,5 +19,8 @@ pub(crate) fn git_stop(err: VcsError, which: impl FnOnce(&'static str) -> Option
         },
         VcsError::Failed(failure) => Stop::Failed { code: failure.exit_status, stderr: failure.message },
         VcsError::NotAWorkingCopy => Stop::Failed { code: None, stderr: err.to_string() },
+        // Unreachable on the pinned ccvcslib; it keeps this match whole when a newer one adds a kind of error.
+        #[allow(unreachable_patterns)]
+        other => Stop::Failed { code: None, stderr: other.to_string() },
     }
 }
