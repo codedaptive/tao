@@ -28,7 +28,8 @@ per platform, with `make accept` on the Mac beside it.
     case of `checks.txt` with no part, as on a NOT RUN.
   - A case gated off the platform writes its part as `Result: OFF <platform> (<why>)`, with the gate's reason. It
     is not a NOT RUN, and the job lists it.
-- **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. Its run at a
+- **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. It also runs
+  on a push to a `ci/<name>` branch, a trial run of work not yet landed, and when started by hand. Its run at a
   commit is read with `gh run list` and `gh run view`. A run that has not finished, or a job that did not run, proves
   nothing. The README's badge rests on this run. The workflow is the orchestrator's, as the `Makefile` and
   `scripts/` are.
