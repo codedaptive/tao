@@ -6,10 +6,9 @@
 # The commit is pushed to origin as a throwaway branch, ci/<short>, so a commit on no branch (a request's) can be
 # tested too; the branch is deleted after the run. In WSL's default distribution, the steps clone tao at the
 # commit into <wsl home>/tao-ci/<short>/, on the Linux file system, and cargo fetches ccvcslib by the tag Cargo.lock
-# pins, through the git CLI. There they run the whole suite as scripts/test_one.sh defines it: cargo test --workspace
-# --locked over the unit and integration groups and the binaries' own tests (--bins, which test_one.sh does not run),
-# then the validation group of each crate that has one, in release, as
-# on the Mac but without the acceptance report (ACCEPT_PARTS stays unset).
+# pins, through the git CLI. There they run the whole suite as scripts/ci_suite.sh defines it: cargo test --workspace
+# --locked over the unit and integration groups and the binaries' own tests, then the validation group of each crate
+# that has one, in release, as on the Mac but without the acceptance report (ACCEPT_PARTS stays unset).
 # A folder left at that path by an earlier run is removed first, so each run starts from an empty folder.
 # It brings back the output and both exit codes into target/linux-run/<short>/out/ (cargo-test.txt, validation.txt,
 # exits.txt, whose first line names this run), prints the failing test names, and deletes the folder in WSL. Nothing
@@ -37,14 +36,10 @@ home=$(ssh $ssh_opts "$host" 'wsl -e printenv HOME' | tr -d '\r') || exit 2
 remote="$home/tao-ci/$short"
 out="$repo/target/linux-run/$short"
 
-# The unit and integration groups: every crate's library and binaries (their integration:: modules included), and
-# each test target in a crate's tests/ except `validation`.
-targets=$(git -C "$repo" ls-tree -r --name-only "$sha" crates \
-  | sed -n -e 's|^crates/[^/]*/tests/\([^/]*\)\.rs$|\1|p' -e 's|^crates/[^/]*/tests/\([^/]*\)/main\.rs$|\1|p' \
-  | grep -v '^validation$' | sort -u | sed 's/^/--test /' | tr '\n' ' ')
-# The validation group: each crate with a tests/validation/main.rs, by its folder name (each crate's package name).
-vcrates=$(git -C "$repo" ls-tree -r --name-only "$sha" crates \
-  | sed -n 's|^crates/\([^/]*\)/tests/validation/main\.rs$|\1|p' | sort -u | tr '\n' ' ')
+# The suite at the commit, as scripts/ci_suite.sh defines it: the unit and integration run, and the crates whose
+# validation group runs after it.
+suite=$(sh "$repo/scripts/ci_suite.sh" command "$sha") || exit 2
+vcrates=$(sh "$repo/scripts/ci_suite.sh" vcrates "$sha") || exit 2
 
 # Pushed from a throwaway bare repository that borrows this one's objects (alternates), so the push and the delete
 # write nothing in the shared repository (scripts/windows_run.sh says why).
@@ -82,7 +77,7 @@ run() {
   export RUSTUP_HOME="\$HOME/.rustup"
   export CARGO_NET_GIT_FETCH_WITH_CLI=true
   cd src
-  cargo test --workspace --locked --lib --bins $targets --no-fail-fast > ../out/cargo-test.txt 2>&1
+  $suite --no-fail-fast > ../out/cargo-test.txt 2>&1
   test=\$?
   validation=0
   # Every crate's validation runs; the first non-zero exit is the group's.

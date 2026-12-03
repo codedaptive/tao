@@ -54,7 +54,9 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     "author"|"signature"|null, "checked": bool}`.
 
 ## WO-report-1: the report
-- Input: the `RuleFile`, the outcomes, and an optional base `Oid` with the repository path.
+- Input: the `RuleFile`, the outcomes, an optional base `Oid` with the repository path, the rules the engines found
+  no file for (rule id and the engines' why), in the comparison mode the base's findings, and cli's `ApprovalCheck`.
+  The entries that take them are under "Interface: the approval check" above.
 - `Report` (serde, the `--json` body): `findings` (kept), `silenced` (each finding with the exception that matched
   it), `exceptions_in_force` (count, from `RuleFile::exceptions_in_force`, always present, mission 4),
   `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail), `base` (the Oid or absent),
