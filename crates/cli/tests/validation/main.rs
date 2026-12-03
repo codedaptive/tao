@@ -61,6 +61,7 @@ mod on_cctao_path;
 mod probed_version;
 mod probed_version_with;
 mod read_version;
+#[cfg(test)] mod read_version_tests;
 mod repo;
 mod run_clean;
 mod swift_install;

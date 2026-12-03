@@ -4,8 +4,8 @@
 //! stdout else stderr), where engines' readers read stdout alone and `swift_version` tries stdout, then stderr, each
 //! on its own; it does not look at the exit code (its callers do), where engines' readers return None for a failed
 //! probe (all but `markdownlint_version`, which ignores it); and it keeps a word only when it starts with an ASCII
-//! digit, which engines' `pmd_version` and `shellcheck_version` do not require (shellcheck's only requires it be
-//! non-empty).
+//! digit, which engines' `pmd_version`, `shellcheck_version` and `swift_version` do not require (shellcheck's
+//! requires only that it be non-empty).
 
 use std::path::Path;
 

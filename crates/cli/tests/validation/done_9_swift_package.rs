@@ -96,13 +96,13 @@ fn swift_package_off_path_is_not_available() {
     let mut check = Check::new(
         "swift_package_off_path_is_not_available",
         "rule layers-swift (swift-package, layers) over the same packages; `--rules <the rule file>`; cctao runs with \
-         PATH an empty folder, which holds no swift",
+         PATH a folder the test made, which holds no swift",
     );
     let repo = layers_repo();
-    let empty = TempHome::new();
+    let no_swift = TempHome::new();
     let rules = repo.path().join("tao.toml").display().to_string();
     let args = ["check", "--rules", rules.as_str(), "--json"];
-    let a = cctao_with_path(&repo, &args, Some(&empty.path().display().to_string()));
+    let a = cctao_with_path(&repo, &args, Some(&no_swift.path().display().to_string()));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);
