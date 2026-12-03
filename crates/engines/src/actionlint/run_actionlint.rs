@@ -6,7 +6,7 @@ use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry};
 use crate::host::Host;
 use crate::no_script::no_script;
-use crate::null_device::NULL_DEVICE;
+use crate::null_device_str::NULL_DEVICE;
 use crate::parse_failed::parse_failed;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;

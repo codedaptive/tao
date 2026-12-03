@@ -1,7 +1,7 @@
 //! ZUT for rubocop_entry.rs: the entry's names, the command `entry_cmd` builds from `RUBOCOP` with and without a
 //! config, and the version read from `rubocop --force-default-config --version`'s real output (`1.92.3`).
 
-use super::RUBOCOP;
+use super::{rubocop_args, RUBOCOP};
 use crate::entry::entry_cmd;
 use procio::{Cmd, Output};
 use rules::Engine;
@@ -13,11 +13,7 @@ fn rubocop_entry_builds_the_command_and_reads_the_version() {
     assert_eq!((RUBOCOP.name, RUBOCOP.engine, RUBOCOP.program), ("rubocop", Engine::Rubocop, "rubocop"));
     assert_eq!(RUBOCOP.needs, ["rubocop"]);
     assert_eq!(RUBOCOP.never, None);
-    let fixed: &[&str] = if cfg!(windows) {
-        &["--cache", "false", "--format", "json", "--ignore-disable-comments"]
-    } else {
-        &["--cache", "false", "--no-server", "--format", "json", "--ignore-disable-comments"]
-    };
+    let fixed = rubocop_args(cfg!(windows));
     let cases: [(&str, Option<&str>, Vec<&str>); 2] = [
         ("no config", None, vec!["--only=Lint/UselessAssignment", "."]),
         ("a config", Some("ci/rubocop.yml"), vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "."]),

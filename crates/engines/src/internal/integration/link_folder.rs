@@ -4,7 +4,7 @@ use std::path::Path;
 
 /// Makes `link` lead to the folder `target` (absolute): a symlink on Unix; on Windows a junction, made by `mklink /J`,
 /// which needs no privilege where a symlink does and is a reparse point as a symlink is. `mklink` takes plain disk
-/// paths, so a verbatim `\\?\` prefix is dropped first.
+/// paths, so a verbatim `\\?\X:\` path loses its `\\?\` first; any other path (`\\?\UNC\...` too) goes as given.
 pub(crate) fn link_folder(target: &Path, link: &Path) {
     #[cfg(unix)]
     std::os::unix::fs::symlink(target, link).unwrap();

@@ -41,18 +41,24 @@ fn empty_file_returns_some_empty_bytes() {
     assert_eq!(got, Some(vec![]));
 }
 
-// Unix only: Windows makes a file symlink only with a privilege.
-#[cfg(unix)]
+/// Following the link reads the script, so None is the refusal of a link, not a failed read. On Windows a file
+/// symlink needs the symlink privilege; the windows-latest runners run as an administrator, which holds it, so a
+/// link that cannot be made fails the test rather than skipping it.
 #[test]
 fn symlink_to_script_returns_none() {
     let root = tree("symlink");
     let script = root.join("script");
     let link = root.join("link");
     fs::write(&script, b"#!/bin/sh\necho hi\n").unwrap();
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&script, &link).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&script, &link)
+        .expect("symlink_file: windows-latest runs as an administrator, which may make a file symlink");
     let got = read_head(&link);
+    let followed = fs::read(&link).ok();
     fs::remove_dir_all(&root).unwrap();
-    assert_eq!(got, None);
+    assert_eq!((got, followed), (None, Some(b"#!/bin/sh\necho hi\n".to_vec())));
 }
 
 #[test]

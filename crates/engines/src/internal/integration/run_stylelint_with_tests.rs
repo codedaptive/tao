@@ -1,10 +1,12 @@
 //! ZIT for run_stylelint_with.rs: the flow on a fake host answering with real stylelint 18.1.0 output
-//! (stylelint/fixtures/; see stylelint/fixtures/fixtures.txt) and a fake listing: no file, the check off, a config turning on fix, findings with the exact
-//! probe and check-run arguments, an ignored file, an unknown check, and a param. The fake host records every command's
-//! arguments, with the suppressions file's path replaced by `<empty file>` after reading what it holds at the run; the
-//! file must be gone once the flow returns. No engine runs; the host is fake. The one real file is the flow's own
-//! temporary suppressions file under the system temp folder, read and checked removed.
+//! (stylelint/fixtures/; see stylelint/fixtures/fixtures.txt) and a fake listing: no file, the check off, a config
+//! turning on fix, findings with the exact probe and check-run arguments, an ignored file, an unknown check, and a
+//! param. The fake host records every command's arguments, with the suppressions file's path replaced by `<empty file>`
+//! after reading what it holds at the run; the file must be gone once the flow returns. No engine runs; the host is
+//! fake. The one real file is the flow's own temporary suppressions file under the system temp folder, read and checked
+//! removed.
 
+use crate::null_device::null_device;
 use crate::stylelint::{run_stylelint_with, STYLELINT};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
@@ -17,10 +19,7 @@ const ROOT: &str = "/private/tmp/tm-stylelint-fixtures";
 const RULES: &[u8] = include_bytes!("../../stylelint/fixtures/print_config_rules.json");
 const FIX: &[u8] = include_bytes!("../../stylelint/fixtures/print_config_fix.json");
 const SUP: &str = "--suppress-location=<empty file>";
-#[cfg(not(windows))]
-const IGNORE_PATH: &str = "--ignore-path=/dev/null";
-#[cfg(windows)]
-const IGNORE_PATH: &str = "--ignore-path=nul";
+const IGNORE_PATH: &str = concat!("--ignore-path=", null_device!());
 const FIXED: [&str; 7] = [
     "--formatter", "json", "--ignore-disables", IGNORE_PATH, "--disable-default-ignores", "--allow-empty-input", "--no-cache",
 ];

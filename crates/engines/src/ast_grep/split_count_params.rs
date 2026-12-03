@@ -1,12 +1,10 @@
 //! `split_count_params`: the rule's count-mode params taken out of the params that fill its YAML.
 
+use rules::SETUP_VS_TESTS;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::CountMode;
-
-/// The one value `count` takes.
-const SETUP_VS_TESTS: &str = "setup-vs-tests";
 
 /// `params` serialized to an object, as `fill_params` reads them, split in two: the count mode (Some when `count` is
 /// given) and every other param, for the fill. The checks run in this order, and Err is the first refusal's stderr

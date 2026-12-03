@@ -1,5 +1,6 @@
 use super::{run_vulture_with::run_vulture_with, VULTURE};
 use crate::host::Host;
+use crate::null_device::null_device;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output};
 use rules::{RelPath, RuleFile};
@@ -7,10 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-#[cfg(not(windows))]
-const NO_CONFIG: &str = "--config=/dev/null";
-#[cfg(windows)]
-const NO_CONFIG: &str = "--config=nul";
+const NO_CONFIG: &str = concat!("--config=", null_device!());
 
 #[test]
 fn run_vulture_with_adds_exclusions_or_stops_before_running() {

@@ -32,6 +32,15 @@ pub(crate) mod no_script;
 pub(crate) mod not_available_cause_of;
 pub(crate) mod not_on_path_why;
 pub(crate) mod null_device;
+pub(crate) mod null_device_str;
+// Windows only: unix has no reparse point to open as itself (FILE_FLAG_OPEN_REPARSE_POINT); its form is O_NOFOLLOW
+// in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
+#[cfg(windows)]
+pub(crate) mod open_entry_itself;
+// Windows only: what open_entry_itself returns, a reparse point opened as itself, which unix lacks; its form is
+// O_NOFOLLOW in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
+#[cfg(windows)]
+pub(crate) mod opened;
 pub(crate) mod parse_failed;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
@@ -41,6 +50,8 @@ pub(crate) mod ran;
 pub(crate) mod read_code_list;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
+// Windows only: unix has no reparse point, and this reads FILE_ATTRIBUTE_REPARSE_POINT for open_entry_itself;
+// built under test too so its pure unit test runs on every host.
 #[cfg(any(windows, test))]
 pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
@@ -118,6 +129,8 @@ pub(crate) mod not_available_cause_of_tests;
 pub(crate) mod not_on_path_why_tests;
 #[cfg(test)]
 pub(crate) mod not_unicode_path;
+#[cfg(test)]
+pub(crate) mod null_device_str_tests;
 #[cfg(test)]
 pub(crate) mod null_device_tests;
 #[cfg(test)]

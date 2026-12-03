@@ -2,11 +2,12 @@
 
 use procio::Output;
 
-/// For a probe that exited 0: the word after the word `version` on stdout's first line that has one, with any
+/// For a probe that exited 0: on the first line of stdout that holds the word `version`, the word after it, with any
 /// trailing `,` or `)` trimmed, when it starts with an ASCII digit. An LLVM release build puts that line second
 /// (`LLVM (http://llvm.org/):`, then `  LLVM version 18.1.8`), which `version_word`'s first-line read misses;
-/// Homebrew's and Ubuntu's put it first (`Homebrew LLVM version 23.1.6`). `None` for any other exit, or when no
-/// line has such a word.
+/// Homebrew's and Ubuntu's put it first (`Homebrew LLVM version 23.1.6`). `None` for any other exit, when no line
+/// holds `version`, or when on that first such line the word after it is missing or does not start with a digit: no
+/// later line is read.
 pub(crate) fn clang_tidy_version(out: &Output) -> Option<String> {
     if out.code != Some(0) {
         return None;

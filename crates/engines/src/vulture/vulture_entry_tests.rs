@@ -1,14 +1,12 @@
 use super::VULTURE;
 use crate::entry::entry_cmd;
+use crate::null_device::null_device;
 use procio::Output;
 use rules::Engine;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-#[cfg(not(windows))]
-const NO_CONFIG: &str = "--config=/dev/null";
-#[cfg(windows)]
-const NO_CONFIG: &str = "--config=nul";
+const NO_CONFIG: &str = concat!("--config=", null_device!());
 
 #[test]
 fn vulture_entry_builds_the_command_and_reads_the_version() {
