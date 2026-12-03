@@ -58,10 +58,12 @@ mod home_var;
 mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;
+mod probed_version_with;
 mod read_version;
 mod repo;
 mod run_clean;
 mod swift_install;
+mod swift_install_find;
 mod temp_home;
 mod write_head_once;
 

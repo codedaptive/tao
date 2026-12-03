@@ -7,7 +7,7 @@
 //!
 //! What is left (SPEC-cli WO-cli-4, "What is left"): each look opens the folder by its path, as std does, so a folder
 //! swapped and swapped back between two looks is not caught. Off unix there is no folder identity, so a later look
-//! catches only a reparse point or a non-folder.
+//! catches a reparse point, a non-folder or a folder now gone, but not a swap to another folder.
 
 use std::io;
 use std::path::PathBuf;
