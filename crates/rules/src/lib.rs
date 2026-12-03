@@ -9,4 +9,4 @@ mod types;
 pub use loosened::{Loosening, LooseningKind, brought_exceptions, governing_approvals, loosened};
 pub use rule_file::{Approvals, ApprovalsBy, Kit, RuleFile, approver_email, baseline_rules, baseline_sets, missing_param_names};
 pub use scope::{Date, Exception, Rule, Scope};
-pub use types::{CaseFile, Engine, ExpectedFinding, Finding, Kind, ONLY_WITH_BASE_WHY, Problem, RelPath, RuleCases, RuleOutcome, Severity};
+pub use types::{CaseFile, Engine, ExpectedFinding, Finding, Kind, ONLY_WITH_BASE_WHY, Problem, RelPath, RuleCases, RuleOutcome, SETUP_VS_TESTS, Severity};
