@@ -3,10 +3,31 @@
 use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
+
+/// The variables passed on Windows when the parent has them (the list `clean_env` passes): SystemRoot, the
+/// temporary folders TEMP and TMP, then the machine-wide variables of a session.
+const WINDOWS_SESSION: &[&str] = &[
+    "SystemRoot", "TEMP", "TMP", "windir", "SystemDrive", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "ProgramW6432", "CommonProgramFiles", "CommonProgramFiles(x86)", "ALLUSERSPROFILE", "PUBLIC", "PATHEXT", "OS",
+    "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS",
+];
+
+/// `path` with a verbatim disk prefix in its plain form (`\\?\C:\x` is `C:\x`), which Windows OpenSSH and Git's
+/// ssh-keygen take; any other path as given.
+fn plain(path: &Path) -> PathBuf {
+    let mut parts = path.components();
+    match parts.next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::VerbatimDisk(letter) => Path::new(&format!("{}:", char::from(letter))).join(parts.as_path()),
+            _ => path.into(),
+        },
+        _ => path.into(),
+    }
+}
 
 struct TempFolder(PathBuf);
 
@@ -16,7 +37,7 @@ impl TempFolder {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!("cctao-approvals-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
-                Ok(()) => return Self(fs::canonicalize(path).unwrap()),
+                Ok(()) => return Self(plain(&fs::canonicalize(path).unwrap())),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => panic!("cannot make {}: {e}", path.display()),
             }
@@ -41,6 +62,10 @@ impl Repo {
         let home = temp.0.join("home");
         fs::create_dir(&repo).unwrap();
         fs::create_dir(&home).unwrap();
+        if cfg!(windows) {
+            fs::create_dir_all(home.join("AppData").join("Roaming")).unwrap();
+            fs::create_dir_all(home.join("AppData").join("Local")).unwrap();
+        }
         let result = Self { temp, repo, home };
         result.git(&["init", "-q"]);
         result
@@ -56,6 +81,15 @@ impl Repo {
             ("TMPDIR".into(), self.temp.0.as_os_str().into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
         ];
+        // Windows programs build their folders from these; the test home keeps the run off the real profile (the
+        // pattern of tests/validation/clean_env.rs and cctao_env.rs).
+        if cfg!(windows) {
+            let session = WINDOWS_SESSION.iter().filter_map(|var| std::env::var_os(var).map(|value| (var.into(), value)));
+            cmd.env.extend(session);
+            cmd.env.push(("USERPROFILE".into(), self.home.as_os_str().into()));
+            cmd.env.push(("APPDATA".into(), self.home.join("AppData").join("Roaming").into()));
+            cmd.env.push(("LOCALAPPDATA".into(), self.home.join("AppData").join("Local").into()));
+        }
         cmd.args = args.iter().map(OsString::from).collect();
         let output = procio::run(&cmd).unwrap_or_else(|e| panic!("{program} {args:?}: {e}"));
         assert_eq!(output.code, Some(0), "{program} {args:?}: {}", String::from_utf8_lossy(&output.stderr));
@@ -294,15 +328,16 @@ row!(edited_dot_prefixed_ast_grep_file_names_its_commit, edited_ast_grep_file_ca
 
 fn signature_case(signed: bool, why: Option<&str>) {
     let repo = Repo::new();
-    let key = repo.temp.0.join("signing_key");
-    let key = key.to_str().unwrap();
+    // `/` separators: a form both Windows OpenSSH and Git's MSYS ssh-keygen take.
+    let key = repo.temp.0.join("signing_key").to_str().unwrap().replace('\\', "/");
+    let key = key.as_str();
     repo.command("ssh-keygen", &["-q", "-t", "ed25519", "-N", "", "-f", key]);
     let pubkey = fs::read_to_string(format!("{key}.pub")).unwrap();
     let allowed = repo.temp.0.join("allowed_signers");
     fs::write(&allowed, format!("ana@example.com {}\n", pubkey.trim())).unwrap();
     repo.git(&["config", "--local", "gpg.format", "ssh"]);
     repo.git(&["config", "--local", "user.signingkey", key]);
-    repo.git(&["config", "--local", "gpg.ssh.allowedSignersFile", allowed.to_str().unwrap()]);
+    repo.git(&["config", "--local", "gpg.ssh.allowedSignersFile", &allowed.to_str().unwrap().replace('\\', "/")]);
     let base = base(&repo, Some("signature"));
     add_exception(&repo, Some("signature"));
     repo.commit("Ana", "ana@example.com", signed);
