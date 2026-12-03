@@ -31,6 +31,9 @@ exit code: that is report's and cli's.
   naming it, never a PATH-only answer.
 - `entry_of(engine: Engine) -> &'static Entry` (crate root; engines-entry-total, develop ec9844e): the entry of
   `engine`, total, one arm per `Engine` variant. `entry_for` is gone (the contract stage).
+- `HOME_VAR: &str` (crate root; engines-ci-fixes, develop f99e9ec): the variable that names the user's home folder,
+  `USERPROFILE` on Windows and `HOME` elsewhere (SPEC-platforms, The home folder). cargo-audit's advisory database
+  is found through it when `CARGO_HOME` is unset or empty.
 - An adapter may run its engine once for several rules of that engine (an optimisation, not a contract).
 
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
