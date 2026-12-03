@@ -31,7 +31,7 @@ src/new.py:2:17  error quality no-none-compare  owner payments
 not available: file-erosion (tessera): Tessera's slop records are not defined yet
 failed: clippy-warnings (clippy), no exit code
 engines: ruff 0.17.4, clippy 0.1.95
-1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired
+1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
 stderr of clippy-warnings (clippy):
   clippy param alow: a clippy rule reads only the `allow`, `max_nesting` param
 next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao.toml
@@ -59,7 +59,10 @@ In order:
 5. **One line per expired exception:** `expired: <rule id> <path> (expired <YYYY-MM-DD>)`, such as
    `expired: no-unwrap src/main.rs (expired 2026-11-30)`, the date being the exception's `expires`. An expired
    exception silences nothing ([`RULE_FILE.md`](RULE_FILE.md#an-exception-exception)).
-6. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
+6. **One line per unverified exception:** `unverified: <rule id> <path> (<why>)`, such as
+   `unverified: no-unwrap src/main.rs (not signed)`, in rule-file order. `<why>` is what the approval check found. An
+   unverified exception silences nothing: its findings are kept.
+7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
    rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
    still counts. An engine that is absent (a program it needs is not on `PATH`, nor, for ESLint's own program, in
@@ -68,16 +71,17 @@ In order:
    refused, or in the not-applicable count. A rule with `only_with_base` run with no `--base` is counted as not
    applicable whatever its engine's state. Tessera is never listed today, since `cctao` does not look for it.
    `<engine> (version unknown)` when a found engine gave no version. No line when no engine ran.
-7. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
-   nothing, then the number of expired exceptions, `0` included. `exceptions in force` counts the exceptions that
-   have not expired on the report's day. A not-applicable rule gets no line of its own in text: it is counted here,
+8. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
+   nothing, then the number of expired exceptions, then the number of unverified exceptions, `0` included.
+   `exceptions in force` counts the exceptions that have not expired on the report's day, an unverified one
+   included. A not-applicable rule gets no line of its own in text: it is counted here,
    and `--json` lists each one with its why (`not_applicable`). A repository that takes a baseline set has a rule
    that is not applicable for each language it does not hold, and a line for each could make the text longer
    than the engines' own output.
-8. **Why each failed rule failed:** `stderr of <rule id> (<engine>):`, then the lines of its `stderr_tail`, each
+9. **Why each failed rule failed:** `stderr of <rule id> (<engine>):`, then the lines of its `stderr_tail`, each
    indented two spaces. When there is nothing to show, the one line `stderr of <rule id> (<engine>): (empty)`.
    A run with no failed rule prints none of this.
-9. **The `next:` line.**
+10. **The `next:` line.**
 
 Findings are sorted by path, line, column and rule id; not-available and failed rules by rule id; rules that cover
 nothing and expired exceptions in rule-file order. The same results from the
@@ -106,9 +110,10 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 
 ```json
 {
+  "approvals": { "by": null, "checked": false },
   "counts": {
     "covers_nothing": 0, "errors": 1, "expired": 0, "failed": 1, "findings": 1, "not_applicable": 0,
-    "not_available": 1, "quality": 1, "security": 0, "silenced": 1, "warnings": 0
+    "not_available": 1, "quality": 1, "security": 0, "silenced": 1, "unverified": 0, "warnings": 0
   },
   "covers_nothing": [],
   "date": "2026-11-20",
@@ -169,7 +174,8 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
       }
     }
   ],
-  "silenced_by_rule": [ { "count": 1, "rule": "no-none-compare" } ]
+  "silenced_by_rule": [ { "count": 1, "rule": "no-none-compare" } ],
+  "unverified": []
 }
 ```
 
@@ -180,6 +186,8 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `silenced_by_rule` | The silenced findings counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
 | `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
+| `unverified` | Each exception cli checked and did not verify, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`, empty when it has none), `reason`, `approved`, and `why`, what the check found. Such an exception silences nothing, and its findings are kept. Always present, `[]` when empty |
+| `approvals` | How approvals were judged on this run: `by` is the governing `[approvals]` method (`author`, `signature`, or `null`), and `checked` is true when cli checked approvals on this run, which needs a `--base`. Always present |
 | `not_available` | Each rule that could not be checked: `rule`, `engine`, `why` |
 | `covers_nothing` | Each of the repository's own rules that ran nothing because no file it checks is in its scope: `rule`, `engine`. Always present, `[]` when empty, in rule-file order. Never a finding, "not available" or clean: such a rule makes the exit 6 when nothing ranks above it |
 | `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
@@ -230,6 +238,7 @@ Every engine's findings have this one shape.
 | `not_applicable` | The rules the check does not apply |
 | `covers_nothing` | The repository's own rules that cover nothing |
 | `expired` | The exceptions past their `expires` day |
+| `unverified` | The exceptions cli checked and did not verify |
 | `failed` | The rules that failed |
 
 ## Tokens saved

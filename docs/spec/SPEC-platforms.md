@@ -3,25 +3,37 @@
 Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
 2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob,
 2026-12-01: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
-on Windows and on Linux, then v0.7.0). ADR 0010 records why. Where another spec does something different on Windows,
+on Windows and on Linux, then v0.7.0; Bob, 2026-12-02: the Windows and Linux proofs come from GitHub Actions, and
+nothing waits for gammaAI). ADRs 0010 and 0019 record why. Where another spec does something different on Windows,
 that spec says so too and names this one.
 
 ## Where each platform is proven
+The proof is the run of the repository's GitHub Actions workflow (`.github/workflows/ci.yml`) at the commit, one job
+per platform, with `make accept` on the Mac beside it.
+
 | Platform | Proof at the commit | Where |
 |---|---|---|
-| macOS | `make accept` green, and the unit and integration groups pass | this Mac |
-| Windows | the whole suite passes | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in) |
-| Linux | the whole suite passes | WSL on gammaAI |
+| macOS | the whole suite passes; `make accept` is green | the `macos-latest` runner; `make accept` on this Mac |
+| Windows | the whole suite passes | the `windows-latest` runner |
+| Linux | the whole suite passes | the `ubuntu-latest` runner |
 
 - **The whole suite** is the three groups, unit, integration and validation, every test target of every crate, as
-  `scripts/test_one.sh` defines them. On Windows and Linux the validation group runs as on the Mac, without the
-  acceptance report.
-- **Engines.** The engines a test runs are installed on the machine that runs it. An engine that publishes no
-  release for a platform is the one engine reason a test may stay off that platform, and its gate names the engine.
+  `scripts/test_one.sh` defines them. On the runners the validation group runs as on the Mac, without the acceptance
+  report.
+- **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. Its run at a
+  commit is read with `gh run list` and `gh run view`. A run that has not finished, or a job that did not run, proves
+  nothing. The README's badge rests on this run. The workflow is the orchestrator's, as the `Makefile` and
+  `scripts/` are.
+- **Engines.** The engines a test runs are installed on the machine that runs it; on a runner, the workflow installs
+  them. An engine that publishes no release for a platform is the one engine reason a test may stay off that
+  platform, and its gate names the engine.
+- **The proof machines** are the three runners and this Mac. An engine's tested lines are proven on them
+  (SPEC-accept, WO-orc-accept-versions).
+- **`make accept`** is the Mac's check (SPEC-accept). It makes no Windows or Linux run.
+- **Extra checks.** The whole suite also runs on machines the team owns: Windows and Linux under WSL on gammaAI,
+  each run alone (`make windows-run`, `make linux-run`), and the Linux VM on omega. Nothing waits for them, and none
+  is a release gate. A test that fails on one is a failing test like any other, sent to the lane that owns it.
 - Linux was proven by a type-check alone (`make check-cross`). From tao 10 it runs the whole suite.
-- The runs are the orchestrator's (`Makefile`, `scripts/`): the Windows run is `make windows-run`
-  (`scripts/windows_run.sh`), and the Linux run under WSL is made the same way. Each brings back the output and the
-  exit code, and `make accept` reports both.
 
 ## Gates
 - A test or a code path kept off a platform carries its `cfg(unix)`, `cfg(windows)`, `cfg(not(..))` or
@@ -100,8 +112,8 @@ Each is decided in the spec of the part that changes and listed here.
    any tag, cloud-file placeholders included.
 
 ## Release
-- v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit and each
-  platform's run. A later release is cut the same way.
+- v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit, the Actions run
+  that passed at it, by its id, and the `make accept` report. A later release is cut the same way.
 - The README's badge and platform text list the platforms that passed at the released commit. That text is the
   Backporter's.
 - This replaces SPEC-rename's Part 1 line that the Windows run is a convenience and not a release gate. That line
@@ -118,7 +130,7 @@ Each is decided in the spec of the part that changes and listed here.
 
 ## Done (milestone tao 10)
 - At one develop commit:
-  - the whole suite passes on Windows and on Linux;
+  - the Actions run passes on all three runners, so the whole suite passes on macOS, Windows and Linux;
   - `make accept` is green on the Mac;
   - every gate left is listed with its reason;
   - install and uninstall pass their Windows validation test.
