@@ -35,7 +35,10 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     - failed or not available there is `Failed` in the report, with no code and the stderr `on the base <base
       commit id>: <the base outcome's why or stderr>`. So it is exit 5, and never compared against nothing.
   - **Approvals under `--base`** (milestone tao 10, ADR 0012; SPEC-rules WO-rules-10). When the base's rule file or
-    now's has `[approvals]`, cli reads the base's rule file, as `--loosened` does. For each exception the change
+    now's has `[approvals]`, cli reads the base's rule file, as `--loosened` does, with one difference (ADR 0023).
+    A base with no rule file is read here as an empty one: the change brings every exception, and now's
+    `[approvals]` governs. `--loosened` refuses that base (exit 2, `no rule file <name> at base '<rev>'`), since it
+    has no rules to compare. For each exception the change
     brings, it finds the commit that made it and checks its approver. The commits come from ccvcslib's
     `commits_between(base, HEAD)`, the rule file at each from `file_bytes_at_revision` (exactly as stored:
     `file_at_revision` would replace bytes that are not UTF-8), and authors from `commit_details`; signatures from
@@ -52,8 +55,13 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 - `cctao rules --loosened --base <rev>` (SPEC-baseline, What a change loosened): since milestone tao 10 (ADR 0012)
   every loosening carries `who`, and a checked exception carries `approval`. cli finds both through ccvcslib, as above
   for `--base`, and reads the bytes of each file a rule's `check` or `config` names at the base
-  (`file_bytes_at_revision`) and now, for `check_file_changed` and `config_file_changed`. In text `cctao rules`
-  also prints `approvals: by <by>`, or `approvals: not checked (no [approvals])`, after the exceptions in force.
+  (`file_bytes_at_revision`) and now, for `check_file_changed` and `config_file_changed`. A file outside the
+  repository (above its top, or an absolute path elsewhere) has no copy in git at the base. So cctao cannot say
+  whether it changed, and saying nothing would be a clean answer it cannot give. Such a file is exit 2 (ADR 0023),
+  as any git error reading a rule's file at the base is. The error names the rule, the file and git's words, with
+  the fix `Keep each file a rule's check or config names inside the repository, or leave --loosened out.` In text
+  `cctao rules` also prints `approvals: by <by>`, or `approvals: not checked (no [approvals])`, as its last line,
+  after the exceptions expired (ADR 0023).
 - **WO-cli-rules-not-applicable:** `cctao rules` lists the rules that are not applicable here, with
   the why `cctao check` would give, since `cctao check`'s text now gives them as a count only (SPEC-report WO-report-4).
   - Which: every rule the rule file sets aside (a required param not given, with its why), and every rule whose
@@ -247,6 +255,12 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - one only in the working tree is `not committed`;
   - one brought by a merged side branch is found at its own commit;
   - the base's `[approvals]` governs when the change removes it, and `approvals_weakened` is listed;
+  - (ADR 0023) an exception the base holds whose approver another author's commit swapped is not verified, and
+    one the new approver swapped in their own commit is; `--loosened` lists neither;
+  - (ADR 0023) a change that adds the rule file with `[approvals]` (no rule file at the base) checks every
+    exception under `check --base`, and `--loosened` refuses that base with exit 2;
+  - (ADR 0023) a rule whose `config` names a file above the repository's top is exit 2 under `--loosened`, naming
+    the rule and the file, with the fix;
   - each loosening's `who` names the commit that made it;
   - an ast-grep YAML edited in place is `check_file_changed`.
   - Signatures: a commit signed with a throwaway SSH key and an allowed-signers file the test writes is verified,

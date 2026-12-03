@@ -157,12 +157,20 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   stored objects and changes nothing in the repository: no branch, no worktree entry, no index.
 - **The head's environment, linked:** at the same relative place in the copy, a link to each entry the head's
   working copy ignores (ccvcslib's `ignored_folders`, asked at the top) and to each nested repository the working
-  copy tracks (`nested_repositories`). Entries are taken in that order. An entry is skipped when the copy already
-  holds something at its path, or when it lies under an entry already linked. So each engine finds the same
-  installed tools, plugins and dependencies on the base as at head: ESLint's `node_modules/.bin`, PHPStan's
-  `vendor`, Dart's `.dart_tool`, a compile database in an ignored build folder, and cargo's `target`. cargo keeps
-  each package's build apart by its path, so clippy's base build reuses the head's built dependencies and
-  overwrites nothing.
+  copy tracks (the paths of ccvcslib's `nested_repository_pins`, asked at the top; `nested_repositories` lists a
+  checked-out submodule's files rather than the submodule). Entries are taken in that order. An entry is skipped
+  when the copy already holds something at its path, or when it lies under an entry already linked. So each engine
+  finds the same installed tools, plugins and dependencies on the base as at head: ESLint's `node_modules/.bin`,
+  PHPStan's `vendor`, Dart's `.dart_tool`, an ignored build folder, and cargo's `target`. cargo keeps each package's
+  build apart by its path, so clippy's base build reuses the head's built dependencies and overwrites nothing.
+  - **A compile database is copied, not linked** (ADR 0024). clang-tidy finds a `compile_commands.json` or
+    `compile_flags.txt` in a source's folder or one above it. Its paths name the head's sources and headers, usually
+    absolutely. Linked, it would compile the base's sources against the head's headers, and a changed header that
+    breaks an unchanged source would read as old. So a file of either name that would be linked is written into the
+    copy instead. In it, each path that names a place under the head's top is made to name the same place under the
+    copy's top, so the base run reads the base's sources and headers. A relative path taken from a folder the copy
+    links is made absolute first, since `..` from a link leads back into the head. engines names how it rewrites in
+    its hand-back.
   - On unix a link is a symbolic link. On Windows a folder's link is a junction and a file's is a hard link; neither
     needs a special right.
   - An engine that would build into a linked folder over the head's own build is given a build folder of its own in
@@ -172,8 +180,8 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   the same relative place in the copy. The base commit is passed as the run's base, so an `only_with_base` rule runs.
   `only` is the head's, plus the base path of each file renamed since the base whose new path lies under an `only`
   entry. A finding's path is relative to the rule file's folder, as always.
-- **When it cannot run:** a copy that cannot be made, or a link that cannot be made, makes every given rule `Failed`
-  with no code and that why. An outcome that is not findings is returned as it is. cli reads it (SPEC-cli WO-cli-1).
+- **When it cannot run:** a copy that cannot be made, a link that cannot be made, or a compile database that cannot
+  be read or rewritten makes every given rule `Failed` with no code and that why. An outcome that is not findings is returned as it is. cli reads it (SPEC-cli WO-cli-1).
 - **Removed every time:** when the run ends, whatever it came to, each link is removed as a link, never followed,
   and then the copy. A link must never lead the removal into the head's folders. A copy that cannot be removed is a
   line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
@@ -184,6 +192,10 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   tracked nested repository are linked, and an entry the base tracks is not; ESLint found through a linked
   `node_modules/.bin`; after the run, the copy is gone and the head's linked folders are whole; a file renamed
   since the base is cut by `only` under its base path. On Windows, the same with junctions and hard links.
+  - A checked-out submodule is linked as one entry, not as its files.
+  - (ADR 0024) An ignored `compile_commands.json` naming the head's paths is copied, not linked. clang-tidy's base
+    run reads the base's version of a header changed since the base, and the head's database is unchanged after the
+    run. Where clang-tidy is not installed, the case asserts NotAvailable.
 
 ## Tests (rule 11)
 - ZUT: every argument builder; every parser on captured engine output (real output captured once into fixtures);

@@ -123,9 +123,17 @@ by = "author"        # or "signature"
   email is a Problem at its `approved`: what "approved names no email", fix "Write the approver as `Name <email>`,
   the email they commit or sign with." A `by` that is neither word, and any other key in `[approvals]`, are Problems.
 - **Emails are compared** with ASCII case ignored, as git stores them: `.mailmap` is not applied.
-- **Which exceptions are checked:** those a change brings, judged against a base. These are the ones `--loosened`
-  lists as `exception_added` or `expiry_later`. An exception the base already holds, unchanged, came in through
-  an earlier change and is not checked again. Without a base, nothing is checked (SPEC-report WO-report-2).
+- **Which exceptions are checked:** those a change brings, judged against a base:
+  - the ones `--loosened` lists as `exception_added` or `expiry_later`;
+  - one whose approver is new (ADR 0023): the base has exceptions that cover it (the same rule and path, and its
+    `what` or none, as `--loosened` matches them), and none of them names its approver's email, compared as emails
+    are. An `approved` with no email names none, so free text at the base made an email now is a new approver. A new
+    name with the same email (`Ana L. <ana@example.com>` for `Ana Lima <ana@example.com>`) is not. Naming an approver
+    is giving an approval, so it is checked as an added exception is. `--loosened` does not list it: it lets
+    through nothing the base did not.
+
+  Every other exception the base already holds came in through an earlier change and is not checked again. Without a
+  base, nothing is checked (SPEC-report WO-report-2).
 - **Whose `[approvals]` governs:** the base's when the base has one, else now's. A change cannot switch off, or
   soften, the check that judges it. Its own `[approvals]` change is a loosening (`approvals_weakened`, below).
 - **The commit that made an exception:** among the commits the head reaches and the base does not (ccvcslib's
@@ -133,6 +141,8 @@ by = "author"        # or "signature"
   its parent's does not. The exception is not verified when:
   - no commit holds it: `not committed`;
   - no commit that is not a merge made it: `made in a merge`;
+  - its `approved` names no email: `approved names no email`. Only a rule file read without `[approvals]` lets that
+    through (above, the approver), so it happens when the base's table governs and now's file has none;
   - under `author`, that commit's author email is not the approver's: `author <email> is not the approver
     <email>`;
   - under `signature`, git does not judge its signature good: `no good signature`. Good is git's `G` alone
@@ -145,7 +155,8 @@ by = "author"        # or "signature"
     the allowed-signers principal) and compared as emails are.
 - **Who reads git:** cli, through ccvcslib, as it reads the base rule file for `--loosened` today (SPEC-cli WO-cli-1).
   It hands report each checked exception's verdict. rules reads no git and runs nothing. It gives the `[approvals]`
-  table, the approver's email, and which exceptions a change brings (the loosened comparison).
+  table, the approver's email, and which exceptions a change brings (the loosened comparison, and the new
+  approvers).
 - **What git must answer:**
   - each commit between the base and the head, and each commit's author, from ccvcslib's `commits_between` and
     `commit_details` (v0.3.0 and later; Tao's pin is v0.5.0 since develop 413e2b9);
@@ -155,7 +166,8 @@ by = "author"        # or "signature"
   A list of allowed approvers is held for Bob's next review.
 - Tests (rule 11): ZUT: `[approvals]` read with each `by` and refused with another word or key; the approver from
   `Name <email>`, from a bare email, and none from free text (a Problem only under `[approvals]`); the base's table
-  governs over now's. cli's tests of the git side are in SPEC-cli WO-cli-1.
+  governs over now's; an exception whose approver's email is new is brought (from another email, and from free
+  text), and one whose name alone changed is not. cli's tests of the git side are in SPEC-cli WO-cli-1.
 
 ## WO-rules-4: the types
 - `Engine` enum, each variant named in the rule file as shown: Clippy `clippy`, SwiftLint `swiftlint`, Ruff `ruff`,
