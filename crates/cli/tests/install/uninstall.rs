@@ -1,30 +1,22 @@
 use crate::support::{binary, skill, snapshot, Fixture};
 use cli::{run_uninstall, InstallArgs};
 use std::fs;
-use std::io::{self, Write};
+use crate::support::RemovalHook;
+use std::io;
 
-struct RemovalHook<F> {
-    trigger: String,
-    pending: Vec<u8>,
-    action: F,
-    result: Option<io::Result<()>>,
-}
+/// Windows refuses to delete a file or folder another handle holds open without delete sharing.
+#[cfg(windows)]
+fn hold(path: &std::path::Path, folder: bool) -> io::Result<fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
 
-impl<F: FnMut() -> io::Result<()>> Write for RemovalHook<F> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.pending.extend_from_slice(bytes);
-        while let Some(end) = self.pending.iter().position(|byte| *byte == b'\n') {
-            if self.result.is_none() && self.pending[..end] == *self.trigger.as_bytes() {
-                self.result = Some((self.action)());
-            }
-            self.pending.drain(..=end);
-        }
-        Ok(bytes.len())
+    let mut options = fs::OpenOptions::new();
+    // FILE_SHARE_READ | FILE_SHARE_WRITE, without FILE_SHARE_DELETE.
+    options.read(true).share_mode(0x1 | 0x2);
+    if folder {
+        // FILE_FLAG_BACKUP_SEMANTICS permits opening a directory.
+        options.custom_flags(0x0200_0000);
     }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
+    options.open(path)
 }
 
 // Unix file mode: it restores the mode a_failed_local_folder_removal_names_the_remaining_folder takes away.
@@ -70,9 +62,16 @@ fn a_failed_file_removal_before_the_running_binary_keeps_it_and_the_record() {
     fs::create_dir(f.host.home.join(".claude")).unwrap();
     assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
     f.host.exe = binary(&f.host.home);
-    let parent = f.host.home.join(".claude").join("skills");
-    fs::rename(&parent, f.root.join("saved-skills")).unwrap();
-    fs::write(&parent, b"block").unwrap();
+    // Unix: a file where a folder should be fails the removal with ENOTDIR.
+    #[cfg(unix)]
+    {
+        let parent = f.host.home.join(".claude").join("skills");
+        fs::rename(&parent, f.root.join("saved-skills")).unwrap();
+        fs::write(&parent, b"block").unwrap();
+    }
+    // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
+    #[cfg(windows)]
+    let _held = hold(&f.host.home.join(".claude").join("skills").join("cctao").join("SKILL.md"), false).unwrap();
 
     let (status, _, err) = f.uninstall();
     assert_eq!(status, 1);
@@ -88,12 +87,25 @@ fn a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaini
     assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
     f.host.exe = binary(&f.host.home);
     let parent = f.host.home.join(".claude").join("skills");
+    // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
+    #[cfg(windows)]
+    let mut _held: Option<fs::File> = None;
     let mut out = RemovalHook {
         trigger: format!("removed {}", f.host.exe.display()),
         pending: Vec::new(),
         action: || {
-            fs::rename(&parent, f.root.join("saved-skills"))?;
-            fs::write(&parent, b"block")
+            // Unix: a file where a folder should be fails the removal with ENOTDIR.
+            #[cfg(unix)]
+            {
+                fs::rename(&parent, f.root.join("saved-skills"))?;
+                fs::write(&parent, b"block")
+            }
+            // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
+            #[cfg(windows)]
+            {
+                _held = Some(hold(&parent.join("cctao"), true)?);
+                Ok(())
+            }
         },
         result: None,
     };
@@ -125,12 +137,25 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
     let parent = f.host.home.join(".local").join("state");
     let state = parent.join("cctao");
+    // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
+    #[cfg(windows)]
+    let mut _held: Option<fs::File> = None;
     let mut out = RemovalHook {
         trigger: format!("removed {}", state.join("installed").display()),
         pending: Vec::new(),
         action: || {
-            fs::rename(&parent, f.root.join("saved-state"))?;
-            fs::write(&parent, b"block")
+            // Unix: a file where a folder should be fails the removal with ENOTDIR.
+            #[cfg(unix)]
+            {
+                fs::rename(&parent, f.root.join("saved-state"))?;
+                fs::write(&parent, b"block")
+            }
+            // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
+            #[cfg(windows)]
+            {
+                _held = Some(hold(&state, true)?);
+                Ok(())
+            }
         },
         result: None,
     };

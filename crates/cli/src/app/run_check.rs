@@ -26,11 +26,12 @@ use std::path::Path;
 /// commit when `--base` is given, and prints the report, which carries only the engines found for the rule file's
 /// folder and probed for a version, each with its version or none; the report is given each rule the engines found no
 /// file for, as (rule id, the engines' why). As text it is report's text: the kept findings, one line per not-available
-/// rule, one per failed rule, one per covers-nothing rule, one per expired exception, then the `engines:` line listing
-/// those engines (absent when there are none), then the counts line, which ends with the not-applicable, the
-/// covers-nothing and then the expired count (a not-applicable rule gets no line, only that count); then each failed
-/// rule's stderr tail and a `next:` line. As JSON it is one object (the `engines` field) carrying `exit` and `next`
-/// (the tails are its failed rules' `stderr_tail`). Either way it returns the report's exit code. An engine run is
+/// rule, one per failed rule, one per covers-nothing rule, one per expired exception, one per unverified exception
+/// (`unverified: <rule> <path> (<why>)`), then the `engines:` line listing those engines (absent when there are none),
+/// then the counts line, which ends with the not-applicable, the covers-nothing, the expired and then the unverified
+/// count (a not-applicable rule gets no line, only that count); then each failed rule's stderr tail and a `next:` line.
+/// As JSON it is one object (the `engines` field) carrying `exit` and `next` (the tails are its failed rules'
+/// `stderr_tail`). Either way it returns the report's exit code. An engine run is
 /// counted once per CODETEAM_SESSION that is a plain file name (`session_counts`): unset, empty or not plain, K is 0,
 /// so there is no tokens-saved line, no switch read and no log line, and `saved` has every chars 0; a run the session
 /// counted before counts 0. The text opens with the tokens-saved line when at least one engine run was counted and the

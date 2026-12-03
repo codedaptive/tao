@@ -4,12 +4,13 @@
 //! `check = "RUSTSEC-2021-0003"`, under a top-level owner; Cargo.lock (the engines test's) names smallvec 1.6.0, which
 //! that advisory covers. Every cargo-audit finding is on Cargo.lock with no line: `--json` writes the line as null and
 //! the text prints the path alone. engines runs cargo-audit with `--no-fetch` and `--no-yanked`, which keep it off the
-//! network: `cctao` runs with HOME a folder the test made, whose .cargo/advisory-db links to the real HOME's, and
-//! no CARGO_HOME, so engines finds the database from HOME and the test writes nothing to the real HOME. cctao runs with
-//! PATH the folder that gives it cargo-audit (`cctao_path_for`) then the system folders. The reported case runs on unix
-//! only, where it makes that link. It is NOT RUN, with `cctao`'s reason, never PASS, when cargo-audit is not on
-//! the PATH `cctao` gets (`on_cctao_path`, which runs nothing) or the real database has no `crates` folder;
-//! `cctao` must then report the rule not available.
+//! network: `cctao` runs with HOME a folder the test made, whose .cargo/advisory-db links to the folder
+//! TAO_TEST_ADVISORY_DB names (a fetched cargo-audit advisory database), and no CARGO_HOME, so engines finds the
+//! database from that HOME and the test writes nothing to the real HOME. With TAO_TEST_ADVISORY_DB unset or empty the
+//! reported case fails naming it. cctao runs with PATH the folder that gives it cargo-audit (`cctao_path_for`) then
+//! the system folders. The reported case runs on unix only, where it makes that link. It is NOT RUN, with `cctao`'s
+//! reason, never PASS, when cargo-audit is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) or the
+//! named folder has no `crates` folder; `cctao` must then report the rule not available.
 
 use crate::check::Check;
 use crate::repo::Repo;
@@ -27,7 +28,7 @@ use {
     crate::cctao::Answer,
     crate::cctao_path_for::cctao_path_for,
     serde_json::{json, Value},
-    std::path::Path,
+    std::path::{Path, PathBuf},
 };
 
 const RULE: &str = "no-vulnerable-crate";
@@ -54,7 +55,8 @@ fn lock_repo() -> Repo {
     repo
 }
 
-/// `cctao <args>` in `repo` with HOME `home` and no CARGO_HOME, so engines' database is `<home>/.cargo/advisory-db`.
+/// `cctao <args>` in `repo` with HOME `home` and no CARGO_HOME, so engines' database is `<home>/.cargo/advisory-db`,
+/// which the advisory case links to TAO_TEST_ADVISORY_DB's folder.
 // Unix only: its one caller is the advisory case.
 #[cfg(unix)]
 fn run_cctao(repo: &Repo, args: &[&str], path: &str, home: &Path) -> procio::Output {
@@ -62,21 +64,25 @@ fn run_cctao(repo: &Repo, args: &[&str], path: &str, home: &Path) -> procio::Out
     run_clean(env!("CARGO_BIN_EXE_cctao"), args, repo.path(), env)
 }
 
-// Unix only: it links the real advisory database into the test HOME with a unix symlink.
+// Unix only: it links TAO_TEST_ADVISORY_DB's advisory database into the test HOME with a unix symlink.
 #[cfg(unix)]
 #[test]
 fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
     let mut check = Check::new(
         "a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line",
         "rule no-vulnerable-crate (cargo-audit, RUSTSEC-2021-0003, kind security), rule file owner platform; \
-         Cargo.lock names smallvec 1.6.0; HOME's .cargo/advisory-db links to the real one, no CARGO_HOME; PATH is \
-         cargo-audit's folder then the system folders (`cctao_path_for`); run with --json, then as text",
+         Cargo.lock names smallvec 1.6.0; HOME's .cargo/advisory-db links to TAO_TEST_ADVISORY_DB's folder, no \
+         CARGO_HOME; PATH is cargo-audit's folder then the system folders (`cctao_path_for`); run with --json, then as \
+         text",
     );
     let repo = lock_repo();
-    let real_db = Path::new(&std::env::var("HOME").expect("HOME is set")).join(".cargo/advisory-db");
+    let advisory_db = std::env::var_os("TAO_TEST_ADVISORY_DB")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| panic!("TAO_TEST_ADVISORY_DB is unset or empty: set it to a fetched cargo-audit advisory database folder"));
     let home = TempHome::new();
     std::fs::create_dir(home.path().join(".cargo")).expect("make the test HOME's .cargo");
-    std::os::unix::fs::symlink(&real_db, home.path().join(".cargo/advisory-db")).expect("link the advisory database");
+    std::os::unix::fs::symlink(&advisory_db, home.path().join(".cargo/advisory-db")).expect("link the advisory database");
     let path = cctao_path_for(&["cargo-audit"]);
     let args = ["check", "--json"];
     let out = run_cctao(&repo, &args, &path, home.path());
@@ -97,12 +103,12 @@ fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
         check.not_run(why);
         return;
     }
-    if !real_db.join("crates").is_dir() {
+    if !advisory_db.join("crates").is_dir() {
         let why = a.json["not_available"]
             .as_array()
             .and_then(|list| list.iter().find(|n| n["rule"] == RULE))
             .and_then(|n| n["why"].as_str())
-            .unwrap_or_else(|| panic!("{} has no crates folder, yet cctao did not report {RULE}: {:#}", real_db.display(), a.json));
+            .unwrap_or_else(|| panic!("{} has no crates folder, yet cctao did not report {RULE}: {:#}", advisory_db.display(), a.json));
         check.not_run(format!("cctao: {why}"));
         return;
     }

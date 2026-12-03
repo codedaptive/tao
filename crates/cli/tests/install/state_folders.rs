@@ -1,10 +1,11 @@
-use crate::support::{binary, snapshot, Fixture};
-use cli::InstallArgs;
+use crate::support::{binary, snapshot, Fixture, RemovalHook};
+use cli::{run_install, run_uninstall, InstallArgs};
 use std::fs;
 
 fn refused_folder(command: &str, folder: &str, record_below: Option<&str>, link: bool) {
     let f = Fixture::new();
-    let blocked = f.host.home.join(folder);
+    // Joined part by part: Windows keeps a `/` inside a joined string, and cctao names the folder with `\` there.
+    let blocked = folder.split('/').fold(f.host.home.clone(), |path, part| path.join(part));
     fs::create_dir_all(blocked.parent().unwrap()).unwrap();
     let target = f.root.join("target");
     fs::create_dir(&target).unwrap();
@@ -80,6 +81,108 @@ cases! {
     uninstall_state_file: ("uninstall", ".local/state", None, false);
     #[cfg(windows)] install_state_junction: ("install", ".local/state", Some("cctao/installed"), true);
     #[cfg(windows)] uninstall_state_junction: ("uninstall", ".local/state", Some("cctao/installed"), true);
+}
+
+fn state_race(command: &str, link: bool, running: bool) {
+    let mut f = Fixture::new();
+    let binary = binary(&f.host.home);
+    if command == "uninstall" {
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        if running {
+            f.host.exe = binary.clone();
+        }
+    }
+    let state = f.host.home.join(".local").join("state");
+    let blocked = if link { state.clone() } else { state.join("cctao") };
+    let target = f.root.join("target");
+    fs::create_dir_all(target.join("cctao")).unwrap();
+    fs::write(target.join("keep"), b"keep").unwrap();
+    let victim = f.root.join("victim");
+    fs::write(&victim, b"victim").unwrap();
+    if command == "uninstall" {
+        fs::write(target.join("cctao").join("installed"), b"target record").unwrap();
+    }
+    let before = snapshot(&target);
+    let mut out = RemovalHook {
+        trigger: format!("{} {}", if command == "install" { "placed" } else { "removed" }, binary.display()),
+        pending: Vec::new(),
+        action: || {
+            fs::rename(&blocked, f.root.join("saved-state"))?;
+            if link {
+                #[cfg(unix)]
+                std::os::unix::fs::symlink(&target, &blocked)?;
+                #[cfg(windows)]
+                crate::support::folder_link(&target, &blocked);
+            } else {
+                fs::create_dir(&blocked)?;
+                if command == "uninstall" {
+                    fs::write(blocked.join("installed"), b"replacement record")?;
+                }
+            }
+            Ok(())
+        },
+        result: None,
+    };
+    let mut err = Vec::new();
+    let status = if command == "install" {
+        run_install(&InstallArgs::default(), &f.host, &mut |_| panic!("unexpected picker"), &mut out, &mut err)
+    } else {
+        run_uninstall(&f.host, &mut out, &mut err)
+    };
+    assert!(out.result.is_some(), "hook did not fire");
+    assert!(matches!(out.result, Some(Ok(()))), "hook failed: {:?}", out.result);
+    let err = String::from_utf8(err).unwrap();
+    assert_eq!(status, 1, "{command}: {err}");
+    let what = if !link {
+        "changed while cctao was using it"
+    } else if cfg!(windows) {
+        "is a reparse point"
+    } else {
+        "is a symbolic link"
+    };
+    let why = format!(
+        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under",
+        blocked.display()
+    );
+    assert!(err.lines().any(|line| line == why), "{err}");
+    let next = if command == "install" {
+        "next: The install record was not written".to_string()
+    } else if running {
+        format!("next: Fix the cause above, then remove {} by hand", state.join("cctao").join("installed").display())
+    } else {
+        "next: Fix the cause above and run cctao uninstall again.".to_string()
+    };
+    assert!(err.lines().any(|line| line.starts_with(&next)), "{err}");
+    assert_eq!(snapshot(&target), before);
+    assert_eq!(fs::read(&victim).unwrap(), b"victim");
+    if !link {
+        let record = blocked.join("installed");
+        if command == "install" {
+            assert!(!record.exists());
+        } else {
+            assert_eq!(fs::read(record).unwrap(), b"replacement record");
+        }
+    }
+}
+
+macro_rules! state_race_cases {
+    ($( $(#[$attr:meta])* $name:ident: ($command:expr, $link:expr, $running:expr); )*) => {
+        $(
+            $(#[$attr])*
+            #[test]
+            fn $name() {
+                state_race($command, $link, $running);
+            }
+        )*
+    };
+}
+
+state_race_cases! {
+    state_race_install_link: ("install", true, false);
+    #[cfg(unix)] state_race_install_other_folder: ("install", false, false);
+    state_race_uninstall_running_link: ("uninstall", true, true);
+    #[cfg(unix)] state_race_uninstall_running_other_folder: ("uninstall", false, true);
+    state_race_uninstall_not_running_link: ("uninstall", true, false);
 }
 
 #[test]

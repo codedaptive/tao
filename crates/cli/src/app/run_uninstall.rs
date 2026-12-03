@@ -9,7 +9,8 @@ use std::io::{ErrorKind, Write};
 use std::path::Path;
 
 use crate::install::{
-    apply_uninstall, check_state_folders, parse_record, read_record_text, remove_running_binary, uninstall_order,
+    apply_uninstall, check_state_folders, parse_record, read_record_text, recheck_state_folders, remove_running_binary,
+    uninstall_order,
 };
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
@@ -34,14 +35,18 @@ use super::record_by_hand_next::record_by_hand_next;
 /// the home folder, outermost first, up to the first not there: a symbolic link (on Windows, any reparse point) or
 /// anything else that is not a folder fails the run with `AGAIN`, record or not, and nothing is read or removed.
 /// The record is read through `read_record_text`, so a symbolic link (on Windows, any reparse point) or anything else
-/// that is not a plain file at its path is refused, nothing is removed and nothing it points at is read. Returns 0 when
-/// done; 1 when a state folder or the record is refused or cannot be read or a removal fails, with the `failed` text
-/// on `err`. Write errors on `out` and `err` are ignored.
+/// that is not a plain file at its path is refused, nothing is removed and nothing it points at is read.
+/// `recheck_state_folders` looks at the state folders again after the read, where a refusal is `AGAIN` with nothing
+/// removed, and before the record and the folders that hold it are removed, where a refusal has the `next:` line a
+/// failure removing the record has and leaves the record and those folders. Returns 0 when done; 1 when a state
+/// folder or the record is refused or cannot be read or a removal fails, with the `failed` text on `err`. Write
+/// errors on `out` and `err` are ignored.
 pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let paths = InstallPaths::under(&host.home);
-    if let Err(e) = check_state_folders(&host.home, &paths.state_dir) {
-        return failed(&e.to_string(), AGAIN, err);
-    }
+    let mut looked = match check_state_folders(&host.home, &paths.state_dir) {
+        Ok(looked) => looked,
+        Err(e) => return failed(&e.to_string(), AGAIN, err),
+    };
     let text = match read_record_text(&paths.record) {
         Ok(Some(text)) => text,
         Ok(None) => {
@@ -50,21 +55,29 @@ pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Writ
         }
         Err(e) => return failed(&e.to_string(), AGAIN, err),
     };
-    let (first, second) = uninstall_order(&parse_record(&text), &paths.record, &host.exe);
-    let running = first.iter().position(|entry| *entry == RecordEntry::File(host.exe.clone()));
-    if let Err(e) = apply_uninstall(&first[..running.unwrap_or(first.len())], out) {
+    if let Err(e) = recheck_state_folders(&mut looked) {
         return failed(&e.to_string(), AGAIN, err);
     }
+    let (first, second) = uninstall_order(&parse_record(&text), &paths.record, &host.exe);
+    // `uninstall_order` puts the record last of the first stage.
+    let (files, record) = first.split_at(first.len() - 1);
+    let running = files.iter().position(|entry| *entry == RecordEntry::File(host.exe.clone()));
+    if let Err(e) = apply_uninstall(&files[..running.unwrap_or(files.len())], out) {
+        return failed(&e.to_string(), AGAIN, err);
+    }
+    let by_hand = |rest: &[RecordEntry]| record_by_hand_next(&paths.record, &left_folders(rest.iter().chain(&second)));
     if let Some(at) = running {
-        let after = &first[at + 1..];
         if let Err(e) = remove_running_binary(&host.exe, out) {
             let next = if cfg!(windows) { outside_copy_next(&paths.bin_dir) } else { AGAIN.to_string() };
             return failed(&e.to_string(), &next, err);
         }
-        if let Err(e) = apply_uninstall(after, out) {
-            let left = left_folders(after.iter().chain(&second));
-            return failed(&e.to_string(), &record_by_hand_next(&paths.record, &left), err);
+        if let Err(e) = apply_uninstall(&files[at + 1..], out) {
+            return failed(&e.to_string(), &by_hand(&files[at + 1..]), err);
         }
+    }
+    if let Err(e) = recheck_state_folders(&mut looked).and_then(|()| apply_uninstall(record, out)) {
+        let next = running.map_or_else(|| AGAIN.to_string(), |at| by_hand(&files[at + 1..]));
+        return failed(&e.to_string(), &next, err);
     }
     match apply_uninstall(&second, out) {
         Ok(()) => 0,

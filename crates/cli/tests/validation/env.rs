@@ -3,7 +3,7 @@
 //! Windows), PATH, LANG and CARGO_NET_OFFLINE, plus, when the parent has them, TMPDIR on unix or SystemRoot, TEMP and
 //! TMP on Windows; PATH is the caller's PATH with the real home's .cargo/bin moved to the front.
 //! `cctao_env` (`cctao` and the report head's version lookups) is the same with the home folder's variable a folder
-//! the test made, plus CARGO_HOME and RUSTUP_HOME.
+//! the test made, plus CARGO_HOME and RUSTUP_HOME, and on Windows LOCALAPPDATA under that folder.
 
 use std::path::{Path, PathBuf};
 
@@ -23,7 +23,8 @@ pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
         // The throwaway crates have no dependencies, so clippy's cargo needs no network; offline, a fetch fails.
         ("CARGO_NET_OFFLINE".to_string(), "true".to_string()),
     ];
-    // Windows programs and git need SystemRoot; std's temp_dir reads TMP and TEMP there, TMPDIR on unix.
+    // Windows programs and git need SystemRoot, and std's temp_dir reads TMP and TEMP there and TMPDIR on unix; each is
+    // passed only when the parent has it.
     let passed: &[&str] = if cfg!(windows) { &["SystemRoot", "TEMP", "TMP"] } else { &["TMPDIR"] };
     env.extend(passed.iter().filter_map(|var| std::env::var(var).ok().map(|value| (var.to_string(), value))));
     env
@@ -35,7 +36,8 @@ pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
 /// first), and CARGO_HOME and RUSTUP_HOME are pinned to the real ones (the variable if set, else .cargo and .rustup of
 /// the real home), so rustup's cargo and clippy still find their toolchain. Git run by `cctao` here reads no real
 /// .gitconfig; `clean_env` keeps the real home for the fixture's own commits. It sets no CODETEAM_SESSION, so a run
-/// with it appends no savings log line unless the caller adds the variable.
+/// with it appends no savings log line unless the caller adds the variable. On Windows it sets LOCALAPPDATA to
+/// `home`\AppData\Local (the folder need not exist), so Go's cache under it touches no real cache.
 pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     let real = PathBuf::from(std::env::var(HOME_VAR).unwrap_or_else(|_| panic!("{HOME_VAR} is set")));
     let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| real.join(dir).display().to_string());
@@ -45,6 +47,10 @@ pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     env.push((HOME_VAR.to_string(), home.display().to_string()));
     env.push(("CARGO_HOME".to_string(), cargo_home));
     env.push(("RUSTUP_HOME".to_string(), rustup_home));
+    // Go's user cache folder, which golangci-lint and go use, is LOCALAPPDATA on Windows, and clean_env passes none.
+    if cfg!(windows) {
+        env.push(("LOCALAPPDATA".to_string(), home.join("AppData").join("Local").display().to_string()));
+    }
     env
 }
 
