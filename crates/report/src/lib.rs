@@ -11,7 +11,7 @@ mod types;
 #[cfg(test)]
 mod test_json;
 
-pub use base::{fold_added_files, keep_added, keep_caused};
+pub use base::{change_rule_ids, fold_added_files, keep_added, keep_caused};
 pub use build::{
     build_report_compared, build_report_compared_checked, build_report_with_no_files,
     build_report_with_no_files_checked, out_of_play, render_text, Report,

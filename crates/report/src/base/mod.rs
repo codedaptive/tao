@@ -35,6 +35,7 @@ mod pick_caused_tests;
 #[cfg(test)]
 mod slash_joined_tests;
 
+pub use change_rule_ids::change_rule_ids;
 pub use fold_added_files::fold_added_files;
 pub use keep_added::keep_added;
 pub use keep_caused::keep_caused;
@@ -42,7 +43,6 @@ pub use keep_caused::keep_caused;
 pub(crate) use fold_untracked::fold_untracked;
 pub(crate) use top_and_folder::top_and_folder;
 
-use change_rule_ids::change_rule_ids;
 use folder_from_top::folder_from_top;
 use in_folder::in_folder;
 use line_text::line_text;
