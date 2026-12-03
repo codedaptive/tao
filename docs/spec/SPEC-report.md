@@ -29,6 +29,13 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   - `keep_added(findings, &added, &under, folder)` keeps the findings the added-lines mode keeps (WO-report-3, added
     lines). `under` holds the untracked nested repositories, and `folder` is the rule file's folder relative to the
     repository top.
+- **The change rules' ids are public** too, so cli's comparison leaves the same rules out of the base run that
+  `keep_caused` keeps as they come (SPEC-cli WO-cli-1):
+  - `change_rule_ids(rules: &RuleFile) -> Vec<&str>` gives the id of every ast-grep rule of the rule file in count
+    mode (its param `count` is `rules::SETUP_VS_TESTS`), in rule-file order (`RuleFile::rules_in_order`).
+  - A not-applicable rule is in the list too: being a change rule is a fact about the rule, not about a run. A
+    not-applicable rule has no finding at head, so its place in the list changes no run.
+  - The `git` rules are not in the list. A caller tells them by their engine, as `keep_caused` does.
 
 ## Interface: the approval check (milestone tao 10, WO-report-2; as built, develop d9e9014)
 - `ApprovalCheck { by: Option<rules::ApprovalsBy>, checked: bool, unverified: Vec<(rules::Exception, String)> }`
@@ -167,8 +174,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   its version, whatever its rules came to; an absent engine (not on PATH, no adapter in this build) is left out and
   shows only in not_available (cli-engines-ran). Then the counts line
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
-  P not applicable, C covers nothing, Y expired`, as render_text.rs:22-24 prints it on develop, then `, U
-  unverified` since milestone tao 10, WO-report-2).
+  P not applicable, C covers nothing, Y expired, U unverified`, as `render_text` prints it
+  (crates/report/src/build/render_text.rs); `U unverified` since milestone tao 10, WO-report-2).
   The closing next-step line is cli's.
 - **Not-applicable rules in text are a count only** (in place of one line per rule): the
   text prints no `not applicable:` line. The counts line carries `P not applicable` where it stands today (after
