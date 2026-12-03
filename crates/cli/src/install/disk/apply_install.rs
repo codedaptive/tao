@@ -18,8 +18,8 @@ use crate::{InstallPlan, RecordEntry, SKILL_TEXT};
 /// temporary file beside them (`write_through_temp`: created exclusively as `.<name>.<pid>.<n>.installing`, so nothing
 /// there is followed, and only a temporary file this run created is removed on a failure), so a path is never left
 /// half-written, and each goes on `placed` right after its rename. Each folder created goes on `placed` as soon as it
-/// exists, so the record is right even when a later step fails. Each step done is a line on `out`. Write errors on
-/// `out` are ignored.
+/// exists, so the record, when it is written, is right even when a later step fails. Each step done is a line on
+/// `out`. Write errors on `out` are ignored.
 pub(crate) fn apply_install(
     plan: &InstallPlan,
     exe: &Path,

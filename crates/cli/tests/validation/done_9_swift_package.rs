@@ -4,13 +4,13 @@
 //! rule, `engine = "swift-package"`, `check = "layers"`, with `layers = ["libs", "apps"]`, lowest first. The
 //! repository holds two packages, libs/Low and apps/High; Low depends on High by path, so the lower layer depends on
 //! the higher one: one finding on libs/Low/Package.swift, with no line (the tool's answer gives none, and `--json`
-//! writes it as null). The reported case runs `cctao check` with PATH the folder of SWIFT then the system folders
-//! (`cctao_path_for(&[SWIFT])`), so cctao runs the real /usr/bin/swift that `probed_version` reads:
-//! `cctao_path_for(&["swift"])` would put first the folder of the swift the test's own PATH finds, which on this
-//! machine is a codeteam shim, not Swift. The off-PATH case gives PATH an empty folder the test made, which holds no
-//! swift, and names the rule file with `--rules`, since without it cctao finds the rule file through git, a usage error
-//! with no git (exit 2). Only when /usr/bin/swift does not exist (`on_cctao_path`, which runs nothing) is the reported
-//! case NOT RUN, with `cctao`'s reason, never PASS.
+//! writes it as null). The reported case runs on macOS, with PATH the folder of SWIFT (/usr/bin/swift, not a PATH
+//! shim) then the system folders (`cctao_path_for(&[SWIFT])`). On Linux it is OFF (the runner has no Swift toolchain)
+//! and on Windows OFF (cctao's clean environment and narrow PATH lack Swift's runtime DLL folder and SDKROOT): it is
+//! built and run there and writes only its OFF part (SPEC-accept, SPEC-platforms Gates). When SWIFT
+//! is absent (`on_cctao_path`, which runs nothing), the reported case is NOT RUN with `cctao`'s reason, never PASS.
+//! The off-PATH case runs everywhere with PATH an empty folder holding no swift, and names the rule file with
+//! `--rules`, since without it cctao finds the rule file through git, a usage error with no git (exit 2).
 
 use serde_json::{json, Value};
 
@@ -25,6 +25,7 @@ use crate::cctao_path_for::cctao_path_for;
 
 const RULE: &str = "layers-swift";
 const FIX: &str = "Depend only on packages in your own layer or below.";
+// The test's own PATH can find a codeteam shim, so the absolute /usr/bin/swift.
 const SWIFT: &str = "/usr/bin/swift";
 
 const RULES: &str = r#"version = 1
@@ -64,8 +65,21 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     let mut check = Check::new(
         "a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version",
         "rule layers-swift (swift-package, layers, layers [libs, apps]); libs/Low depends by path on apps/High; PATH \
-         is swift's folder then the system folders (`cctao_path_for`), so cctao runs /usr/bin/swift",
+         is SWIFT's folder then the system folders (`cctao_path_for`)",
     );
+    // The Linux runner has no Swift toolchain: ci.yml installs Swift on Windows only.
+    if cfg!(target_os = "linux") {
+        check.off("the Linux runner has no Swift toolchain; ci.yml installs Swift on Windows only");
+        return;
+    }
+    // Swift on Windows needs its runtime DLL folder and SDKROOT, which cctao's clean environment and narrow PATH lack.
+    if cfg!(windows) {
+        check.off(
+            "Swift on Windows needs its runtime DLL folder and SDKROOT, which cctao's clean environment and narrow PATH \
+             lack",
+        );
+        return;
+    }
     let repo = layers_repo();
     let args = ["check", "--json"];
     let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&[SWIFT])));

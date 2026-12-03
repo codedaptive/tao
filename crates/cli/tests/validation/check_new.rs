@@ -20,7 +20,7 @@ impl Check {
             write_head_once(&parts);
             parts.join(format!("{order}-{case}.md"))
         });
-        Check { part, case, setup: setup.to_string(), saw: Vec::new(), not_run: None }
+        Check { part, case, setup: setup.to_string(), saw: Vec::new(), not_run: None, off: None }
     }
 }
 

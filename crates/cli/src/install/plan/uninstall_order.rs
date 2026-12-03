@@ -11,8 +11,9 @@ use crate::RecordEntry;
 /// record deepest first, then `File(record)` last; `running` equal to `record` is the record. The second is
 /// the folders that hold the record (each `Dir(dir)` with `record.starts_with(dir)`), deepest first.
 /// Deepest first is most path components, folders of equal depth in the order given, so a folder is emptied of
-/// what install put in it before its own turn comes. A failure in the first list leaves the record; before the
-/// running binary it is there to uninstall again from, after it `run_uninstall` names it for removal by hand.
+/// what install put in it before its own turn comes. `run_uninstall` removes the record, the last of the first list,
+/// on its own, after looking at the state folders again. A failure in the first list leaves the record; before the
+/// running binary is gone it is there to uninstall again from, after that `run_uninstall` names it for removal by hand.
 pub(crate) fn uninstall_order(
     entries: &[RecordEntry],
     record: &Path,

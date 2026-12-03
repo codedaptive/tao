@@ -47,6 +47,7 @@ mod check;
 mod check_drop;
 mod check_new;
 mod check_not_run;
+mod check_off;
 mod check_saw_cctao;
 mod citation_rules;
 mod clean_cmd;

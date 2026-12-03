@@ -14,6 +14,9 @@ use std::path::Path;
 /// - `swift` (swift-package's version): the word after the first `Swift version ` anywhere, Swift's own version
 ///   (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 (...)` gives `6.4.2`; on Linux the line opens with
 ///   `Swift version`), not the driver's version that opens the macOS line;
+/// - `clang-tidy`: the word after the first `LLVM version ` anywhere, since LLVM's release build puts
+///   `LLVM (http://llvm.org/):` first and the version on the next line (`  LLVM version 23.1.6`), while distro and
+///   Homebrew builds print it on one line (`Ubuntu LLVM version 18.1.3`, `Homebrew LLVM version 21.1.0`);
 /// - any other program (`version_word`): on the first non-empty line, the first word starting with an ASCII digit,
 ///   with a trailing `,` or `)` trimmed.
 ///
@@ -28,6 +31,7 @@ pub fn read_version(program: &str, printed: &str) -> Option<String> {
         "pmd" => printed.lines().find(|line| line.starts_with("PMD ")).and_then(|line| line.split_whitespace().nth(1)),
         "shellcheck" => printed.lines().find_map(|line| line.trim_start().strip_prefix("version:")).map(str::trim),
         "swift" => printed.split_once("Swift version ").and_then(|(_, rest)| rest.split_whitespace().next()),
+        "clang-tidy" => printed.split_once("LLVM version ").and_then(|(_, rest)| rest.split_whitespace().next()),
         _ => first
             .split_whitespace()
             .find(|w| w.starts_with(|c: char| c.is_ascii_digit()))

@@ -108,8 +108,9 @@ fn run_rules_of_a_rule_file_with_no_rules_is_empty() {
     assert!(checked.engines.is_empty());
 }
 
-/// RIT: with no base and no rule flagged as having no file, report's `build_report_with_no_files` returns pure
-/// `assemble_report`; the setup touches disk.
+/// RIT: with no base and no rule flagged as having no file, report's `build_report_with_no_files`, through
+/// `build_report_with_no_files_checked`, returns the pure report `assemble_report_checked` builds; the setup touches
+/// disk.
 #[test]
 fn build_report_with_no_base_counts_the_exception_in_force() {
     let world = CheckWorld::real();

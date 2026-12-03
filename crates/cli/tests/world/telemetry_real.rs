@@ -6,6 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// SPEC-platforms, The home folder: Windows uses USERPROFILE; other platforms use HOME.
+const HOME_VAR: &str = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 struct TempFolder(PathBuf);
@@ -88,7 +91,7 @@ test_paths = ["tests/**"]
             env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
             env: vec![
                 ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-                ("HOME".into(), self.home.as_os_str().into()),
+                (HOME_VAR.into(), self.home.as_os_str().into()),
                 ("TMPDIR".into(), self.temp.0.as_os_str().into()),
                 ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ],

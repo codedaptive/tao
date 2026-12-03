@@ -5,9 +5,10 @@
 //! Probe's main.swift declares a function nothing calls on line 1, then prints. Periphery needs swift, which cctao
 //! builds the package with. cctao is not given the caller's PATH, only the folder that gives it periphery
 //! (`cctao_path_for`) then the system folders, so the swift cctao runs is /usr/bin/swift unless that folder holds one.
-//! Only when periphery is not on the PATH `cctao` gets, or /usr/bin/swift is not there (`on_cctao_path`, which runs
-//! nothing), is the reported case NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the
-//! rule not available.
+//! On Linux and Windows the reported case is OFF, since Periphery publishes no build for them: it is built and run
+//! there and writes only its OFF part (SPEC-accept, SPEC-platforms Gates). When periphery is not on the PATH `cctao`
+//! gets, or /usr/bin/swift is not there (`on_cctao_path`, which runs nothing), the reported case is NOT RUN, with
+//! `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
@@ -56,6 +57,11 @@ fn a_periphery_result_is_reported_with_its_rule_place_fix_and_version() {
         "rule swift-unused (periphery, unused); package Probe, Sources/Probe/main.swift line 1 declares a function \
          nothing calls, line 2 prints; PATH is periphery's folder then the system folders (`cctao_path_for`)",
     );
+    // Periphery publishes no Linux or Windows build.
+    if cfg!(not(target_os = "macos")) {
+        check.off("Periphery publishes no Linux or Windows build");
+        return;
+    }
     let repo = package_repo();
     let args = ["check", "--json"];
     let path = cctao_path_for(&["periphery"]);

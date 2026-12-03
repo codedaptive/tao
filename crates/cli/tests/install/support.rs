@@ -1,8 +1,33 @@
 use cli::{run_install, run_uninstall, Harness, InstallArgs, InstallHost};
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+pub struct RemovalHook<F> {
+    pub trigger: String,
+    pub pending: Vec<u8>,
+    pub action: F,
+    pub result: Option<io::Result<()>>,
+}
+
+impl<F: FnMut() -> io::Result<()>> Write for RemovalHook<F> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.pending.extend_from_slice(bytes);
+        while let Some(end) = self.pending.iter().position(|byte| *byte == b'\n') {
+            if self.result.is_none() && self.pending[..end] == *self.trigger.as_bytes() {
+                self.result = Some((self.action)());
+            }
+            self.pending.drain(..=end);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 pub const EXE_BYTES: &[u8] = b"fake cctao executable\n";
