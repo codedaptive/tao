@@ -51,11 +51,11 @@ make accept                            # the acceptance checks, with a report
 ShellCheck, golangci-lint (with go), pylint, clang-tidy, vulture, Periphery, gitleaks, cargo-audit, ESLint, mypy,
 PMD, detekt, RuboCop, PHPStan (with php), dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and
 markdownlint-cli2 installed, and `node` for ESLint, stylelint and markdownlint-cli2; for Periphery,
-Apple's `swift` at `/usr/bin/swift`; and for cargo-audit, its advisory database already fetched at
-`~/.cargo/advisory-db` (`cargo audit update-db`, run yourself beforehand: the check runs cargo-audit with
-`--no-fetch` and never fetches it). `cctao` itself reads `$CARGO_HOME/advisory-db` first when `CARGO_HOME` is set, but
-the check runs `cctao` with a home of its own linked to `~/.cargo/advisory-db` and no `CARGO_HOME`, so that is the
-path it needs even when `CARGO_HOME` is set. A check whose engine or database is missing does not run, and the
+Apple's `swift` at `/usr/bin/swift`; and for cargo-audit, its advisory database already fetched (`cargo audit
+update-db`, run yourself beforehand: the check runs cargo-audit with `--no-fetch` and never fetches it). The tests and
+the check read the database from `TAO_TEST_ADVISORY_DB`, which the Makefile sets to `~/.cargo/advisory-db` unless you
+name another; `cctao` itself never reads that variable. When it is unset, a test that needs the database fails and
+names it. A check whose engine or database is missing does not run, and the
 report says so. The integration tests of the `engines` crate run those engines for real.
 
 `make accept` makes no Windows or Linux run. The whole suite (the unit, integration and validation groups, as

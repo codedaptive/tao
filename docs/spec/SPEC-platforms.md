@@ -27,6 +27,10 @@ per platform, with `make accept` on the Mac beside it.
 - **Engines.** The engines a test runs are installed on the machine that runs it; on a runner, the workflow installs
   them. An engine that publishes no release for a platform is the one engine reason a test may stay off that
   platform, and its gate names the engine.
+- **The workflow installs each engine at a pinned version in one of its tested lines** (SPEC-engines-common, Tested
+  versions only), never "latest" or "stable". A version outside the lines makes the engine's rules not available, and
+  its examples then fail (SPEC-accept). The Rust toolchain is pinned the same way, because clippy's line is the
+  toolchain's minor version. The workflow names each version it installs, so the run shows which line it proved.
 - **The proof machines** are the three runners and this Mac. An engine's tested lines are proven on them
   (SPEC-accept, WO-orc-accept-versions).
 - **`make accept`** is the Mac's check (SPEC-accept). It makes no Windows or Linux run.
@@ -57,6 +61,13 @@ per platform, with `make accept` on the Mac beside it.
   USERPROFILE is set`.
 - A test that runs cctao sets this variable to a folder it made: HOME on unix, USERPROFILE on Windows. So no test
   reads or writes the real one.
+- **cargo-audit's advisory database, in tests.** The database is an engine's data, which a test cannot make and
+  must not fetch. So a test that needs it takes its folder from `TAO_TEST_ADVISORY_DB`, which whoever runs the suite
+  sets. The workflow sets it on each runner to a database it fetched while setting up, and on the Mac it names a
+  fetched copy. Only tests and `make accept`'s cargo-audit check read the variable; cctao never does.
+  - No test finds the database through the home folder.
+  - With the variable unset, a test that needs the database fails, naming the variable; it never passes on a
+    not-available answer. The case that has no database needs none.
 
 ## Names and folders
 The program is `cctao` on every platform. On Windows its file is `cctao.exe`, which Windows starts by the name
@@ -110,6 +121,12 @@ Each is decided in the spec of the part that changes and listed here.
 4. **A link under the home folder** (SPEC-cli WO-cli-5, "A link on Windows is any reparse point"; ADR 0018): where
    cctao refuses a symbolic link at a file or folder under the home folder, on Windows it refuses a reparse point of
    any tag, cloud-file placeholders included.
+5. **A link in the repository** (SPEC-engines, the ast-grep check path; SPEC-engines-common, the ShellCheck file
+   list; ADR 0021): where an engine adapter follows no link to a file in the repository, a link on Windows is a
+   symbolic link or a junction, what std's `is_symlink` reports. A file or folder that is another kind of reparse
+   point, such as a OneDrive file or a compressed one, is read as the file it is. This differs from item 4 on purpose.
+   The home folder is where cctao keeps its own files, and refusing a file there only means something is not
+   recorded. In the repository, refusing a file would fail a rule or leave a script unchecked.
 
 ## Release
 - v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit, the Actions run

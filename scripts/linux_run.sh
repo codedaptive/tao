@@ -74,6 +74,7 @@ run() {
   git init -q src && git -C src fetch -q '$url' '$ref' && git -C src checkout -q $sha ||
     { echo "linux_run: could not fetch $sha" >&2; exit 3; }
   export CARGO_HOME='$remote/cargo-home'
+  export TAO_TEST_ADVISORY_DB="\$HOME/.cargo/advisory-db"
   export RUSTUP_HOME="\$HOME/.rustup"
   export CARGO_NET_GIT_FETCH_WITH_CLI=true
   cd src

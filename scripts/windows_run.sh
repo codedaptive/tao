@@ -66,6 +66,7 @@ if (\$LASTEXITCODE -eq 0) { git -C src fetch -q '$url' '$ref' 2>&1 | Out-Null }
 if (\$LASTEXITCODE -eq 0) { git -C src checkout -q $sha 2>&1 | Out-Null }
 if (\$LASTEXITCODE -ne 0) { Write-Output 'windows_run: could not fetch $sha'; exit 3 }
 \$env:CARGO_HOME = '$remote\\cargo-home'
+\$env:TAO_TEST_ADVISORY_DB = "\$env:USERPROFILE\\.cargo\\advisory-db"
 \$env:RUSTUP_HOME = "\$env:USERPROFILE\\.rustup"
 # cargo's own git cannot use the machine's GitHub login (gh's credential helper); the git CLI can.
 \$env:CARGO_NET_GIT_FETCH_WITH_CLI = 'true'
