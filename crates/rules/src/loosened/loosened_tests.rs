@@ -1,5 +1,5 @@
-//! ZUT for loosened.rs, on rule files built here: tightened and unchanged files give nothing; the groups' order, kits
-//! and approvals last.
+//! ZUT for loosened.rs, on rule files built here: tightened and unchanged files, and a new approver, give nothing;
+//! the groups' order, kits and approvals last.
 
 use super::{Loosening, LooseningKind, loosened};
 use crate::{Approvals, ApprovalsBy, Engine, Exception, Kit, Kind, Rule, RuleFile, Severity};
@@ -34,6 +34,8 @@ fn tightened_or_unchanged_files_give_nothing() {
     let tightened = file(vec![tighter_a, rule("b", 1)], vec![], "standard@2");
     assert_eq!(loosened(&base, &tightened), vec![], "tightened");
     assert_eq!(loosened(&base, &base.clone()), vec![], "unchanged");
+    let approved = |by: &str| file(vec![], vec![Exception::new("a", "src/x.py", "legacy", by)], "standard@1");
+    assert_eq!(loosened(&approved("Ana <ana@example.com>"), &approved("Bo <bo@example.com>")), vec![], "new approver");
 }
 
 #[test]

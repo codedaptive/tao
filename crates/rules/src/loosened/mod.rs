@@ -3,6 +3,7 @@
 
 mod approvals_loosenings;
 mod brought_exceptions;
+mod brought_with_approvers;
 mod exception_loosenings;
 mod field_loosenings;
 mod governing_approvals;
@@ -10,6 +11,7 @@ mod kit_loosenings;
 mod loosened;
 mod loosening;
 mod loosening_kind;
+mod new_approver;
 mod param_loosenings;
 mod rule_loosening;
 mod rule_loosenings;
@@ -19,6 +21,8 @@ mod set_loosenings;
 mod approvals_loosenings_tests;
 #[cfg(test)]
 mod brought_exceptions_tests;
+#[cfg(test)]
+mod brought_with_approvers_tests;
 #[cfg(test)]
 mod exception_loosenings_tests;
 #[cfg(test)]
@@ -34,6 +38,8 @@ mod loosening_kind_tests;
 #[cfg(test)]
 mod loosening_tests;
 #[cfg(test)]
+mod new_approver_tests;
+#[cfg(test)]
 mod param_loosenings_tests;
 #[cfg(test)]
 mod rule_loosening_tests;
@@ -43,6 +49,7 @@ mod rule_loosenings_tests;
 mod set_loosenings_tests;
 
 pub use brought_exceptions::brought_exceptions;
+pub use brought_with_approvers::brought_with_approvers;
 pub use governing_approvals::governing_approvals;
 pub use loosened::loosened;
 pub use loosening::Loosening;
