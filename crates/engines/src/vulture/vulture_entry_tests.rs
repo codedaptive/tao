@@ -5,6 +5,11 @@ use rules::Engine;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
+#[cfg(not(windows))]
+const NO_CONFIG: &str = "--config=/dev/null";
+#[cfg(windows)]
+const NO_CONFIG: &str = "--config=nul";
+
 #[test]
 fn vulture_entry_builds_the_command_and_reads_the_version() {
     let folder = Path::new("/w/py");
@@ -13,7 +18,7 @@ fn vulture_entry_builds_the_command_and_reads_the_version() {
     assert_eq!(VULTURE.needs, ["vulture"]);
     assert_eq!(VULTURE.never, None);
     assert_eq!(cmd.program, OsString::from("vulture"));
-    assert_eq!(cmd.args, [OsString::from("--config=/dev/null"), OsString::from(".")]);
+    assert_eq!(cmd.args, [OsString::from(NO_CONFIG), OsString::from(".")]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/py")));
     let probe = VULTURE.version.unwrap();
     assert_eq!(probe.args, ["--version"]);

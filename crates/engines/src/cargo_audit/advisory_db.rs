@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// cargo-audit's own default database path, from the variables `var` gives by name: `<CARGO_HOME>/advisory-db` when
 /// CARGO_HOME is set and non-empty, else `<home>/.cargo/advisory-db` when `home_var` (the platform's home variable,
-/// `HOME_VAR`) is; else `NotAvailable` naming both variables. The variables are only read.
+/// the crate's `HOME_VAR`) is; else `NotAvailable` naming both variables. The variables are only read.
 pub(crate) fn advisory_db(home_var: &str, var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, Stop> {
     let set = |name: &str| var(name).filter(|value| !value.is_empty()).map(PathBuf::from);
     set("CARGO_HOME")

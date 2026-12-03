@@ -1,5 +1,6 @@
 //! `exclude_arg`: vulture's `--exclude` argument that leaves out given folders and files, and nothing else.
 
+use crate::strip_verbatim_disk::strip_verbatim_disk;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -10,7 +11,10 @@ const MAX_ARG_BYTES: usize = 98304;
 /// value on `,` into fnmatch patterns, matches them against each module's absolute path, and wraps a pattern holding
 /// none of `*?[` in `*…*`. So each `[`, `*` and `?` is escaped as a one-character class (`[[]`, `[*]`, `[?]`); a folder
 /// becomes `<path>/*`, everything below it; and a file has its last character wrapped in a class (`/r/out.p[y]`), so
-/// vulture never wraps it and the pattern matches that one path. On unix it works on the path's bytes, so a non-UTF-8
+/// vulture never wraps it and the pattern matches that one path. A verbatim disk path (`\\?\C:\...`, the form the
+/// canonical folder takes on Windows) loses its `\\?\` first (`strip_verbatim_disk`): vulture matches against
+/// Python's resolved path, which has no such prefix, so the verbatim pattern would match nothing. The strip is text
+/// work and leaves a unix path (it starts with `/`) as it is. On unix it works on the path's bytes, so a non-UTF-8
 /// path survives; off unix, Err naming a path that is not UTF-8. Err, naming the path, for a path holding `,`, which
 /// vulture would split; Err when the argument would pass `MAX_ARG_BYTES`.
 pub(crate) fn exclude_arg(entries: &[(PathBuf, bool)]) -> Result<Option<OsString>, String> {
@@ -19,7 +23,8 @@ pub(crate) fn exclude_arg(entries: &[(PathBuf, bool)]) -> Result<Option<OsString
     }
     let mut arg = b"--exclude=".to_vec();
     for (index, (path, is_folder)) in entries.iter().enumerate() {
-        let bytes = path_bytes(path)?;
+        let path = strip_verbatim_disk(path);
+        let bytes = path_bytes(&path)?;
         if bytes.contains(&b',') {
             return Err(format!(
                 "cannot leave the git-ignored path {} out of vulture's scan: vulture splits --exclude on commas",

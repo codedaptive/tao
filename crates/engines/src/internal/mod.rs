@@ -31,6 +31,7 @@ pub(crate) mod no_file_rules_listed;
 pub(crate) mod no_script;
 pub(crate) mod not_available_cause_of;
 pub(crate) mod not_on_path_why;
+pub(crate) mod null_device;
 pub(crate) mod parse_failed;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
@@ -40,6 +41,8 @@ pub(crate) mod ran;
 pub(crate) mod read_code_list;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
+#[cfg(any(windows, test))]
+pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
 pub(crate) mod rule_folder;
@@ -116,6 +119,8 @@ pub(crate) mod not_on_path_why_tests;
 #[cfg(test)]
 pub(crate) mod not_unicode_path;
 #[cfg(test)]
+pub(crate) mod null_device_tests;
+#[cfg(test)]
 pub(crate) mod parse_failed_tests;
 #[cfg(test)]
 pub(crate) mod pick_at_tests;
@@ -131,6 +136,8 @@ pub(crate) mod read_code_list_tests;
 pub(crate) mod refused_tests;
 #[cfg(test)]
 pub(crate) mod rel_to_folder_tests;
+#[cfg(test)]
+pub(crate) mod reopen_followed_tests;
 #[cfg(test)]
 pub(crate) mod replayed_run_tests;
 #[cfg(test)]

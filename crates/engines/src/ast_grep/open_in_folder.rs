@@ -22,8 +22,9 @@ use std::path::Path;
 /// that is not a regular file (`path` equal to `folder` included) is refused.
 ///
 /// On Windows the walk opens the drive root and then each component by its full path, holding every folder before it
-/// open without delete sharing so none can be renamed or swapped during the walk; a reparse point (a symlink or a
-/// junction) met at any component is refused as changed while it was opened, and the texts are the ones above.
+/// open without delete sharing so none can be renamed or swapped during the walk; a symbolic link or a junction (std's
+/// `is_symlink`) met at any component is refused as changed while it was opened, and the texts are the ones above.
+/// Another kind of reparse point (a OneDrive, compressed or deduplicated file or folder) is read as the entry it is.
 #[cfg(unix)]
 pub(crate) fn open_in_folder(folder: &Path, path: &Path, check: &str) -> Result<File, String> {
     use std::os::fd::AsRawFd;

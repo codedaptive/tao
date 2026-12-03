@@ -17,8 +17,12 @@ const ROOT: &str = "/private/tmp/tm-stylelint-fixtures";
 const RULES: &[u8] = include_bytes!("../../stylelint/fixtures/print_config_rules.json");
 const FIX: &[u8] = include_bytes!("../../stylelint/fixtures/print_config_fix.json");
 const SUP: &str = "--suppress-location=<empty file>";
+#[cfg(not(windows))]
+const IGNORE_PATH: &str = "--ignore-path=/dev/null";
+#[cfg(windows)]
+const IGNORE_PATH: &str = "--ignore-path=nul";
 const FIXED: [&str; 7] = [
-    "--formatter", "json", "--ignore-disables", "--ignore-path=/dev/null", "--disable-default-ignores", "--allow-empty-input", "--no-cache",
+    "--formatter", "json", "--ignore-disables", IGNORE_PATH, "--disable-default-ignores", "--allow-empty-input", "--no-cache",
 ];
 
 struct Row {

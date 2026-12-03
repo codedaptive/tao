@@ -10,10 +10,14 @@ use std::path::PathBuf;
 /// The `.bin` file a local eslint is: npm's `eslint.cmd` on Windows, where PATHEXT names what runs.
 const ESLINT_BIN: &str = if cfg!(windows) { "eslint.cmd" } else { "eslint" };
 
-// Unix only: used by the test that symlinks Homebrew's eslint; Windows makes a symlink only with a privilege.
+// Unix only: used by the test that symlinks the global modules folder's eslint; Windows makes a symlink only with a
+// privilege.
 #[cfg(unix)]
 #[path = "../../../tests/support/git.rs"]
 mod git_support;
+#[cfg(unix)]
+#[path = "../../../tests/support/global_node_modules.rs"]
+mod global_node_modules;
 
 struct TempFolder(PathBuf);
 
@@ -57,7 +61,8 @@ fn availability_in_finds_local_eslint() {
     );
 }
 
-// Unix only: it symlinks Homebrew's eslint into the folder, and Windows makes a symlink only with a privilege.
+// Unix only: it symlinks the global modules folder's eslint into the folder, and Windows makes a symlink only with a
+// privilege.
 #[cfg(unix)]
 #[test]
 fn local_eslint_runs_rule_and_supplies_version() {
@@ -73,9 +78,10 @@ fn local_eslint_runs_rule_and_supplies_version() {
     let root = &folder.0;
     git_support::git(root, &["init", "-q"], b"");
     fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
-    symlink("/opt/homebrew/lib/node_modules/eslint/bin/eslint.js", root.join("node_modules/.bin/eslint")).unwrap();
-    symlink("/opt/homebrew/lib/node_modules/eslint", root.join("node_modules/eslint")).unwrap();
-    symlink("/opt/homebrew/lib/node_modules/typescript-eslint", root.join("node_modules/typescript-eslint")).unwrap();
+    let modules = global_node_modules::global_node_modules();
+    symlink(modules.join("eslint/bin/eslint.js"), root.join("node_modules/.bin/eslint")).unwrap();
+    symlink(modules.join("eslint"), root.join("node_modules/eslint")).unwrap();
+    symlink(modules.join("typescript-eslint"), root.join("node_modules/typescript-eslint")).unwrap();
     fs::write(root.join("eslint.config.mjs"), "export default [];\n").unwrap();
     fs::write(root.join("example.js"), "var x = 1;\nconsole.log(x);\n").unwrap();
     git_support::git(root, &["add", "example.js"], b"");
@@ -105,7 +111,7 @@ fix = "Use the recommended form."
     assert_eq!(got.engines.len(), 1, "{:?}", got.engines);
     assert_eq!(got.engines[0].engine, Engine::Eslint);
     let package: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string("/opt/homebrew/lib/node_modules/eslint/package.json").unwrap()).unwrap();
+        serde_json::from_str(&fs::read_to_string(modules.join("eslint/package.json")).unwrap()).unwrap();
     assert_eq!(got.engines[0].version.as_deref(), Some(package["version"].as_str().unwrap()),"{:?}", got.engines);
     let programs = programs.borrow();
     let eslint: Vec<_> = programs.iter().filter(|p| Path::new(p).file_name().is_none_or(|n| n != "git")).collect();

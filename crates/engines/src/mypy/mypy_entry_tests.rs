@@ -8,6 +8,11 @@ use procio::Output;
 use rules::{Engine, RelPath};
 use std::path::Path;
 
+#[cfg(not(windows))]
+const NO_CACHE: &str = "--cache-dir=/dev/null";
+#[cfg(windows)]
+const NO_CACHE: &str = "--cache-dir=nul";
+
 fn out(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() }
 }
@@ -17,7 +22,7 @@ fn mypy_entry_fields() {
     assert_eq!((MYPY.name, MYPY.engine, MYPY.program), ("mypy", Engine::Mypy, "mypy"));
     assert_eq!(MYPY.needs, ["mypy"]);
     assert_eq!(MYPY.never, None);
-    assert_eq!(MYPY.args, ["--output=json", "--cache-dir=/dev/null"]);
+    assert_eq!(MYPY.args, ["--output=json", NO_CACHE]);
     assert_eq!(MYPY.pick, Pick::Arg("--enable-error-code="));
     assert!(matches!(MYPY.params, Params::Args(args) if args.is_empty()), "{:?}", MYPY.params);
     assert_eq!(MYPY.config, Some("--config-file="));

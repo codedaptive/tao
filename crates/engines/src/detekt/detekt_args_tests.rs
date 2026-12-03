@@ -1,5 +1,5 @@
-//! ZUT for detekt_args.rs: the files, config layers and report path as detekt's arguments, and the paths and the
-//! length it refuses.
+//! ZUT for detekt_args.rs: the files, config layers and report path as detekt's arguments (verbatim ones in plain disk
+//! form), and the paths and the length it refuses.
 
 use super::detekt_args;
 use std::ffi::OsString;
@@ -59,4 +59,13 @@ fn detekt_args_cases() {
             Want::Why(why) => assert_eq!(got, Err(why.to_string()), "{name}"),
         }
     }
+    // Verbatim config, layer and report (a config under Windows' canonical folder) are given in plain disk form.
+    let verbatim = detekt_args(
+        &[PathBuf::from("Main.kt")],
+        Some(Path::new(r"\\?\C:\w\kt\detekt.yml")),
+        Path::new(r"\\?\C:\t\cctao-detekt-1-0.yml"),
+        Path::new(r"\\?\C:\t\cctao-detekt-report-1-1.sarif"),
+    );
+    let want = ["--input", "Main.kt", "--config", r"C:\w\kt\detekt.yml,C:\t\cctao-detekt-1-0.yml", "--report", r"sarif:C:\t\cctao-detekt-report-1-1.sarif"];
+    assert_eq!(verbatim, Ok(want.map(OsString::from).to_vec()), "verbatim paths");
 }

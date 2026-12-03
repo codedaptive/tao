@@ -208,24 +208,24 @@ cases! {
     missing_periphery_is_not_available => NoEngine,
 }
 
-// Each needs the real Periphery on PATH, and Periphery publishes no Windows build.
+// Each needs the real Periphery on PATH, and Periphery publishes no Linux or Windows build.
 cases! {
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     found_unused_function => Found,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     clean_package => Clean,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     no_package_is_not_available => NoPackage,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     remote_dependency_is_not_available => Remote,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     bounds_remote_binary_is_not_available => RemoteBinary,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     bounds_package_above_repo_is_not_available => PackageAboveRepo,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     local_deps_nested_remote_is_not_available => NestedRemote,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     local_deps_outside_repo_is_not_available => LocalOutsideRepo,
-    #[cfg_attr(windows, ignore = "Periphery publishes no Windows build")]
+    #[cfg_attr(not(target_os = "macos"), ignore = "Periphery publishes no Linux or Windows build")]
     local_deps_cycle_builds_cleanly => LocalCycle,
 }

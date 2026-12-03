@@ -7,6 +7,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/global_node_modules.rs"]
+mod global_node_modules;
 #[path = "support/path_without.rs"]
 mod path_without;
 
@@ -45,6 +47,12 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
     let violation = "var x = 1;\nconsole.log(x);\n";
     let clean = "const x = 1;\nconsole.log(x);\n";
     let config = "export default [];\n";
+    // Node's `import` refuses a bare `C:\...` specifier, so on Windows the module is named by its file:// URL.
+    let typescript_eslint = global_node_modules::global_node_modules().join("typescript-eslint/dist/index.js").display().to_string();
+    let typescript_eslint =
+        if cfg!(windows) { format!("file:///{}", typescript_eslint.replace('\\', "/")) } else { typescript_eslint };
+    let typescript_config =
+        format!("import tseslint from \"{typescript_eslint}\";\nexport default [...tseslint.configs.recommended];\n");
     let cases = [
         ("violation", "example.js", violation, config, "no-var", 1),
         ("clean", "example.js", clean, config, "no-var", 0),
@@ -57,7 +65,7 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
         ("import-fails", "example.js", clean, "import x from \"no-such-eslint-plugin-xyz\";\nexport default [x];\n", "no-var", 0),
         ("parse-error", "broken.js", "var = ;\n", config, "no-var", 0),
         ("no-files", "notes.txt", "no JavaScript here\n", config, "no-var", 0),
-        ("typescript", "a.ts", "export const x: any = 1;\n", "import tseslint from \"/opt/homebrew/lib/node_modules/typescript-eslint/dist/index.js\";\nexport default [...tseslint.configs.recommended];\n", "@typescript-eslint/no-explicit-any", 1),
+        ("typescript", "a.ts", "export const x: any = 1;\n", typescript_config.as_str(), "@typescript-eslint/no-explicit-any", 1),
         ("absent", "example.js", violation, config, "no-var", 0),
         ("absent-no-js", "notes.txt", "no JavaScript here\n", config, "no-var", 0),
         ("param", "example.js", violation, config, "no-var", 0),

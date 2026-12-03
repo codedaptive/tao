@@ -1,5 +1,5 @@
-//! ZIT for opening ast-grep rules without following symlinks. A folder link is `link_folder`'s: a symlink on Unix,
-//! a junction on Windows.
+//! ZIT for opening ast-grep rules without following a symlink (on Windows, a symbolic link or a junction). A folder
+//! link is `link_folder`'s: a symlink on Unix, a junction on Windows.
 
 use super::super::open_in_folder;
 use crate::integration::link_folder::link_folder;
@@ -43,6 +43,17 @@ fn symlinked_file_to_outside_is_refused() {
     assert_eq!(
         open_in_folder(&tree.folder, &tree.folder.join("names.yml"), "names.yml").unwrap_err(),
         "ast-grep rule names.yml changed while it was opened"
+    );
+}
+
+#[test]
+fn folder_link_at_rule_file_is_refused() {
+    let tree = Tree::new("folder-link-at-rule");
+    fs::create_dir(tree.root.join("target")).unwrap();
+    link_folder(&tree.root.join("target"), &tree.folder.join("rule.yml"));
+    assert_eq!(
+        open_in_folder(&tree.folder, &tree.folder.join("rule.yml"), "rule.yml").unwrap_err(),
+        "ast-grep rule rule.yml changed while it was opened"
     );
 }
 

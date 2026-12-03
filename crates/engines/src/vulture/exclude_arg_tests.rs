@@ -11,6 +11,8 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
         ("metacharacters", vec![(PathBuf::from("/r/a[*?.py"), false)], Ok(Some(OsString::from("--exclude=/r/a[[][*][?].p[y]")))),
         // Vulture's fnmatch turns `/` into `\` on Windows before it matches, so `<folder>/*` holds there too.
         ("windows paths", vec![(PathBuf::from(r"C:\r\.venv"), true), (PathBuf::from(r"C:\r\gen\out.py"), false)], Ok(Some(OsString::from(r"--exclude=C:\r\.venv/*,C:\r\gen\out.p[y]")))),
+        // The canonical folder on Windows is verbatim; Python's resolved module paths are not, so the prefix goes.
+        ("windows verbatim paths", vec![(PathBuf::from(r"\\?\C:\r\.venv"), true), (PathBuf::from(r"\\?\C:\r\gen\out.py"), false)], Ok(Some(OsString::from(r"--exclude=C:\r\.venv/*,C:\r\gen\out.p[y]")))),
     ];
     let mut failed = Vec::new();
     for (name, entries, expected) in cases {
@@ -18,6 +20,7 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
     }
     for (name, entries, tokens) in [
         ("comma", vec![(PathBuf::from("/r/a,b.py"), false)], vec!["/r/a,b.py"]),
+        ("comma, windows verbatim", vec![(PathBuf::from(r"\\?\C:\r\a,b.py"), false)], vec![r"C:\r\a,b.py"]),
         ("too long", vec![(PathBuf::from(format!("/r/{}.py", "a".repeat(98304))), false)], vec!["too many", "git-ignored", "Python", "folder"]),
     ] {
         let result = std::panic::catch_unwind(|| {

@@ -26,7 +26,8 @@ fn only_link(nlink: u64, check: &str) -> Result<(), String> {
         0 => Err(format!("ast-grep rule {check} changed while it was opened")),
         1 => Ok(()),
         _ => Err(format!(
-            "ast-grep rule {check} has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"
+            "ast-grep rule {check} has more than one hard link: cctao reads a rule YAML only when its folder holds \
+             the only link"
         )),
     }
 }
@@ -70,7 +71,8 @@ extern "system" {
 #[cfg(windows)]
 fn link_count(file: &File) -> std::io::Result<u64> {
     use std::os::windows::io::AsRawHandle;
-    let mut info = FileStandardInfo { _allocation_size: 0, _end_of_file: 0, number_of_links: 0, delete_pending: 0, _directory: 0 };
+    let mut info =
+        FileStandardInfo { _allocation_size: 0, _end_of_file: 0, number_of_links: 0, delete_pending: 0, _directory: 0 };
     // SAFETY: the handle is `file`'s, open for the whole call; `info` is a FILE_STANDARD_INFO-shaped `repr(C)` value
     // that lives past the call, and the size passed is its own, so kernel32 writes only inside it.
     let ok = unsafe {

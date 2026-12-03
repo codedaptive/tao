@@ -13,7 +13,11 @@ fn rubocop_entry_builds_the_command_and_reads_the_version() {
     assert_eq!((RUBOCOP.name, RUBOCOP.engine, RUBOCOP.program), ("rubocop", Engine::Rubocop, "rubocop"));
     assert_eq!(RUBOCOP.needs, ["rubocop"]);
     assert_eq!(RUBOCOP.never, None);
-    let fixed = ["--cache", "false", "--no-server", "--format", "json", "--ignore-disable-comments"];
+    let fixed: &[&str] = if cfg!(windows) {
+        &["--cache", "false", "--format", "json", "--ignore-disable-comments"]
+    } else {
+        &["--cache", "false", "--no-server", "--format", "json", "--ignore-disable-comments"]
+    };
     let cases: [(&str, Option<&str>, Vec<&str>); 2] = [
         ("no config", None, vec!["--only=Lint/UselessAssignment", "."]),
         ("a config", Some("ci/rubocop.yml"), vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "."]),

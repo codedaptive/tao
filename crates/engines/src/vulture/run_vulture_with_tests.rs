@@ -7,11 +7,16 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+#[cfg(not(windows))]
+const NO_CONFIG: &str = "--config=/dev/null";
+#[cfg(windows)]
+const NO_CONFIG: &str = "--config=nul";
+
 #[test]
 fn run_vulture_with_adds_exclusions_or_stops_before_running() {
     let cases = [
-        ("nothing ignored", Ok(vec![]), Some(vec!["--config=/dev/null", "."])),
-        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec!["--config=/dev/null", "--exclude=/w/py/.venv/*", "."])),
+        ("nothing ignored", Ok(vec![]), Some(vec![NO_CONFIG, "."])),
+        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec![NO_CONFIG, "--exclude=/w/py/.venv/*", "."])),
         ("comma", Ok(vec![(PathBuf::from("/w/py/a,b.py"), false)]), None),
     ];
     let mut failed = Vec::new();

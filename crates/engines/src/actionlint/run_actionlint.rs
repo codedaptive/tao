@@ -6,6 +6,7 @@ use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry};
 use crate::host::Host;
 use crate::no_script::no_script;
+use crate::null_device::NULL_DEVICE;
 use crate::parse_failed::parse_failed;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;
@@ -28,9 +29,10 @@ use std::path::{Path, PathBuf};
 /// 4. the integration the check turns on (`integration_args`): its program not on PATH (`host.on_path`) is
 ///    `NotOnPath`, since actionlint would skip the kind silently;
 /// 5. the check run, through `check_run` so it is counted: `entry_cmd` (no pick, params or config), then
-///    `-config-file=` with the config or `/dev/null`, so actionlint discovers nothing cctao did not read, the two
-///    integration arguments, `--` and the workflows the rule applies to, relative to `folder`, where it runs; with
-///    `SHELLCHECK_OPTS` removed from its environment, since it can silence ShellCheck findings;
+///    `-config-file=` with the config or the null device (`/dev/null`, `nul` on Windows), so actionlint discovers
+///    nothing cctao did not read, the two integration arguments, `--` and the workflows the rule applies to, relative
+///    to `folder`, where it runs; with `SHELLCHECK_OPTS` removed from its environment, since it can silence ShellCheck
+///    findings;
 /// 6. the check not among the kinds the run defined (`entry.unknown`) is `UnknownCheck`;
 /// 7. otherwise the output read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
@@ -55,7 +57,7 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     }
     let mut cmd = entry_cmd(entry, OsStr::new(""), &[], None, folder);
     let mut config_arg = OsString::from("-config-file=");
-    config_arg.push(config.as_deref().unwrap_or(Path::new("/dev/null")));
+    config_arg.push(config.as_deref().unwrap_or(Path::new(NULL_DEVICE)));
     cmd.args.push(config_arg);
     cmd.args.extend(integrations.map(OsString::from));
     cmd.args.push(OsString::from("--"));

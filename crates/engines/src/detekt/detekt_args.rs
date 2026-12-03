@@ -1,5 +1,6 @@
 //! `detekt_args`: the arguments that give detekt its files, its config layers and the SARIF report's path.
 
+use crate::strip_verbatim_disk::strip_verbatim_disk;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -10,8 +11,11 @@ const MAX_ARG_BYTES: usize = 98304;
 /// `--input <f1,f2,…>` (each file as listed, relative to the folder detekt runs in), then `--config <config>,<layer>`
 /// (or `<layer>` alone when there is no config; detekt lets the last layer win, so cctao's layer goes last), then
 /// `--report sarif:<report>`. Each option and its value are two arguments: detekt refuses `--config=<path>`. It works
-/// on the paths' bytes, so a non-UTF-8 path survives. Err, naming the path, when a file, the config or the layer holds
-/// `,` or `;`, since detekt splits those values on either; Err when the `--input` value would pass `MAX_ARG_BYTES`.
+/// on the paths' bytes, so a non-UTF-8 path survives. The config, the layer and the report go in plain disk form
+/// (`strip_verbatim_disk`): on Windows the canonical folder a config is joined to is verbatim (`\\?\C:\...`), and
+/// Java refuses that form (`InvalidPathException: Illegal character [?]`); an absolute Unix path starts with `/` and is
+/// given as it is. Err, naming the path, when a file, the config or the layer holds `,` or `;`, since detekt splits
+/// those values on either; Err when the `--input` value would pass `MAX_ARG_BYTES`.
 pub(crate) fn detekt_args(files: &[PathBuf], config: Option<&Path>, layer: &Path, report: &Path) -> Result<Vec<OsString>, String> {
     let input = joined(files.iter().map(PathBuf::as_path))?;
     if input.as_encoded_bytes().len() > MAX_ARG_BYTES {
@@ -20,9 +24,10 @@ pub(crate) fn detekt_args(files: &[PathBuf], config: Option<&Path>, layer: &Path
              rule's paths keeps the list short"
         ));
     }
-    let configs = joined(config.into_iter().chain([layer]))?;
+    let layers: Vec<PathBuf> = config.into_iter().chain([layer]).map(strip_verbatim_disk).collect();
+    let configs = joined(layers.iter().map(PathBuf::as_path))?;
     let mut sarif = OsString::from("sarif:");
-    sarif.push(report);
+    sarif.push(strip_verbatim_disk(report));
     Ok(vec!["--input".into(), input, "--config".into(), configs, "--report".into(), sarif])
 }
 

@@ -7,6 +7,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/global_node_modules.rs"]
+mod global_node_modules;
 #[path = "support/path_without.rs"]
 mod path_without;
 
@@ -44,7 +46,12 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
     ).unwrap());
     let violation = "a { color: #fff1az; }\n";
     let fixable = "a { color: #FFF; }";
-    let standard = r#"{"extends":"/opt/homebrew/lib/node_modules/stylelint-config-standard/index.js","rules":{"color-no-invalid-hex":true}}"#;
+    // Forward slashes on every platform: a Windows `\` would need escaping in the JSON, and Node takes `C:/...`.
+    let standard = format!(
+        r#"{{"extends":"{}","rules":{{"color-no-invalid-hex":true}}}}"#,
+        global_node_modules::global_node_modules().join("stylelint-config-standard/index.js").display().to_string().replace('\\', "/")
+    );
+    let standard = standard.as_str();
     let cases = [
         ("violation", "a.css", violation, standard, "color-no-invalid-hex", 1),
         ("clean", "a.css", "a { color: #fff; }\n", standard, "color-no-invalid-hex", 0),

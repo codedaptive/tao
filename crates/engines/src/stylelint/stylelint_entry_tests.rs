@@ -12,6 +12,11 @@ use serde_json::json;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
+#[cfg(not(windows))]
+const IGNORE_PATH: &str = "--ignore-path=/dev/null";
+#[cfg(windows)]
+const IGNORE_PATH: &str = "--ignore-path=nul";
+
 #[test]
 fn stylelint_entry_builds_the_command_and_reads_the_version() {
     assert_eq!((STYLELINT.name, STYLELINT.engine, STYLELINT.program), ("stylelint", Engine::Stylelint, "stylelint"));
@@ -21,7 +26,7 @@ fn stylelint_entry_builds_the_command_and_reads_the_version() {
         "--formatter",
         "json",
         "--ignore-disables",
-        "--ignore-path=/dev/null",
+        IGNORE_PATH,
         "--disable-default-ignores",
         "--allow-empty-input",
         "--no-cache",
