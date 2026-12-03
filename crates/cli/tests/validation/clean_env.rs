@@ -9,9 +9,10 @@ use std::path::{Path, PathBuf};
 use engines::HOME_VAR;
 
 /// The variables `clean_env` passes on Windows when the parent has them: SystemRoot, TEMP and TMP, then the
-/// machine-wide variables of a Windows session. TEMP and TMP are copied from the parent unchanged, so they can name the
-/// real user's temporary folder. APPDATA and LOCALAPPDATA are not among them: `cctao_env` sets those, with the home
-/// folder's variable, under the test's home.
+/// machine-wide variables of a Windows session. TEMP and TMP pass from the parent unchanged: they are scratch space,
+/// not where cctao or an engine keeps a user's own files, so the per-user variables a test replaces are USERPROFILE,
+/// APPDATA and LOCALAPPDATA alone (`cctao_env` sets them under the test's home), and a child's `std::env::temp_dir()`,
+/// which reads TMP and TEMP on Windows, is the parent's (SPEC-platforms, The home folder).
 const WINDOWS_SESSION: &[&str] = &[
     "SystemRoot",
     "TEMP",
@@ -47,8 +48,8 @@ pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {
         ("CARGO_NET_OFFLINE".to_string(), "true".to_string()),
     ];
     // Each is passed only when the parent has it: on unix TMPDIR; on Windows SystemRoot, TEMP and TMP (the parent's
-    // temporary folders), and the machine-wide variables a Windows session has (WINDOWS_SESSION), so the run sees a
-    // real session.
+    // temporary folders, scratch space a test does not replace), and the machine-wide variables a Windows session has
+    // (WINDOWS_SESSION), so the run sees a real session.
     let passed: &[&str] = if cfg!(windows) { WINDOWS_SESSION } else { &["TMPDIR"] };
     env.extend(passed.iter().filter_map(|var| std::env::var(var).ok().map(|value| (var.to_string(), value))));
     env

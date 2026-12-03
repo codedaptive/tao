@@ -92,13 +92,13 @@ fn git_off_path_is_not_available() {
     let mut check = Check::new(
         "git_off_path_is_not_available",
         "rule test-ratio (git, test_ratio) over the same change; `--rules <the rule file>`, no base; cctao runs with \
-         PATH an empty folder, which holds no git",
+         PATH a folder the test made, which holds no git",
     );
     let (repo, _) = ratio_repo();
-    let empty = TempHome::new();
+    let no_git = TempHome::new();
     let rules = repo.path().join("tao.toml").display().to_string();
     let args = ["check", "--rules", rules.as_str(), "--json"];
-    let a = cctao_with_path(&repo, &args, Some(&empty.path().display().to_string()));
+    let a = cctao_with_path(&repo, &args, Some(&no_git.path().display().to_string()));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

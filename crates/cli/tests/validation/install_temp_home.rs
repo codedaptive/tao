@@ -4,9 +4,9 @@
 //! `<SystemRoot>\System32` on Windows). Install places the real file `cctao` (`cctao.exe` on Windows) alone in
 //! .local/bin, writes the skill and the record; `cctao --version` run by the bare name `cctao` answers as the built
 //! binary does; the placed binary's own `install -y` copies nothing. Uninstall run by the placed file leaves nothing at
-//! its path and no record: on unix it removes it, on Windows it moves the running file into the temporary folder. It
-//! removes the skill and the folders install made too, and leaves what was there before: the harness folder and
-//! another skill in it.
+//! its path and no record: it removes it, or, when Windows refuses to delete the running file, moves it into the
+//! temporary folder. It removes the skill and the folders install made too, and leaves what was there before: the
+//! harness folder and another skill in it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -28,7 +28,9 @@ impl Drop for Throwaway {
 }
 
 /// The child's variables: the home folder's variable, a PATH of the home's .local/bin then the system folders, LANG,
-/// and the parent's temporary folder variables (on Windows SystemRoot too), so the child's temp_dir is the parent's.
+/// and the parent's temporary folder variables (TMPDIR on unix; on Windows TEMP and TMP, with SystemRoot too), so the
+/// child's temp_dir is the parent's: they are scratch space, not a user's own files, and when Windows refuses to
+/// delete the running binary, uninstall moves it into that folder (SPEC-platforms, Install and uninstall on Windows).
 fn vars(home: &Path) -> Vec<(String, String)> {
     let parent = |var: &str| std::env::var(var).ok().map(|value| (var.to_string(), value));
     let system: Vec<PathBuf> = if cfg!(windows) {

@@ -16,9 +16,8 @@ use crate::clean_env::clean_env;
 /// `cctao` here reads no real .gitconfig; `clean_env` keeps the real home for the fixture's own commits. It sets no
 /// CODETEAM_SESSION, so a run with it appends no savings log line unless the caller adds the variable. On Windows it
 /// sets LOCALAPPDATA to `home`\AppData\Local and APPDATA to `home`\AppData\Roaming, so a program that reads these
-/// variables finds its app-data folders under the test home; `TempHome::new` makes both folders on Windows. Windows'
-/// own folder lookup (SHGetFolderPath) ignores APPDATA and builds the path from USERPROFILE, which is `home` here too.
-/// TEMP and TMP still name the parent's real temporary folders.
+/// variables finds its app-data folders under the test home; `TempHome::new` makes the two app-data folders on
+/// Windows. TEMP and TMP still name the parent's temporary folders (`clean_env` says why).
 pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     let real = PathBuf::from(std::env::var(HOME_VAR).unwrap_or_else(|_| panic!("{HOME_VAR} is set")));
     let pinned = |var: &str, dir: &str| std::env::var(var).unwrap_or_else(|_| real.join(dir).display().to_string());
@@ -28,7 +27,8 @@ pub fn cctao_env(path: Option<&str>, home: &Path) -> Vec<(String, String)> {
     env.push((HOME_VAR.to_string(), home.display().to_string()));
     env.push(("CARGO_HOME".to_string(), cargo_home));
     env.push(("RUSTUP_HOME".to_string(), rustup_home));
-    // The session's per-user app-data folders, under `home` (Go's user cache folder is under LOCALAPPDATA on Windows).
+    // The session's per-user app-data folders, under `home` (Go's os.UserCacheDir returns %LocalAppData% on Windows,
+    // as its documentation says).
     if cfg!(windows) {
         env.push(("LOCALAPPDATA".to_string(), home.join("AppData").join("Local").display().to_string()));
         env.push(("APPDATA".to_string(), home.join("AppData").join("Roaming").display().to_string()));
