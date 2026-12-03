@@ -4,7 +4,7 @@ use super::{run_check, CheckWorld};
 use crate::CheckArgs;
 use engines::{CheckedRules, RuleRun};
 use ccvcslib::VcsError;
-use report::{Oid, Report, ReportError};
+use report::{ApprovalCheck, Oid, Report, ReportError};
 use rules::{Engine, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -73,6 +73,7 @@ fn clean(
     _: Vec<(String, RuleOutcome)>,
     _: Option<(&Path, &Oid)>,
     _: Vec<(String, String)>,
+    _: &ApprovalCheck,
 ) -> Result<Report, ReportError> {
     Ok(Report::default())
 }
@@ -82,6 +83,7 @@ pub(super) fn world() -> CheckWorld<'static> {
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean,
+        approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()),
     }
 }
@@ -172,7 +174,7 @@ fn rule_file_problems_exit_without_a_savings_line() {
 #[test]
 fn text_counts_unicode_report_characters_not_bytes() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report {
             failed: vec![report::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(1), stderr_tail: "é≈日本".into() }],
             ..Report::default()
@@ -191,7 +193,7 @@ fn text_counts_unicode_report_characters_not_bytes() {
 #[test]
 fn json_counts_unicode_report_characters_not_bytes() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report {
             failed: vec![report::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(1), stderr_tail: "é≈日本".into() }],
             ..Report::default()

@@ -2,12 +2,12 @@
 //! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
 
 use super::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
-use super::{run_check, CheckWorld};
-use crate::CheckArgs;
+use super::{run_check, BaseError, CheckWorld};
+use crate::{CheckArgs, UsageError};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
 use ccvcslib::VcsError;
-use report::{Failed, NotAvailable, Oid, Report, ReportError};
-use rules::{Engine, Finding, Kind, Problem, RelPath, RuleFile, RuleOutcome, Severity};
+use report::{ApprovalCheck, Failed, NotAvailable, Oid, Report, ReportError};
+use rules::{ApprovalsBy, Engine, Exception, Finding, Kind, Problem, RelPath, RuleFile, RuleOutcome, Severity};
 use serde_json::json;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -55,11 +55,12 @@ fn no_runs(_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>) -> CheckedRul
     CheckedRules { runs: vec![], engines: vec![] }
 }
 
-fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles) -> Result<Report, ReportError> {
+fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck) -> Result<Report, ReportError> {
     Ok(report(vec![], vec![]))
 }
 
-/// A world that finds and reads the rule file, runs no rule, reports nothing and has no HOME; `rev_parse` panics.
+/// A world that finds and reads the rule file, runs no rule, reports nothing and has no HOME; `rev_parse` and
+/// `approvals` panic.
 fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top,
@@ -69,6 +70,7 @@ fn world() -> CheckWorld<'static> {
         run_rules: &no_runs,
         availability: &|_, _| engines::Availability::Available,
         build_report: &clean,
+        approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
         session: &|| None,
@@ -197,7 +199,7 @@ fn a_base_naming_no_commit_is_a_usage_error_before_any_engine_runs() {
 
 #[test]
 fn a_report_that_cannot_be_built_is_a_usage_error() {
-    let fails = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| {
+    let fails = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         Err(ReportError::Folder { folder: PathBuf::from("/repo"), why: "not inside /top".to_string() })
     };
     let w = CheckWorld { build_report: &fails, ..world() };
@@ -235,7 +237,7 @@ fn paths_reach_run_rules_as_paths_under_the_folder_and_outcomes_reach_the_report
         let outcome = RuleOutcome::Findings(vec![]);
         CheckedRules { runs: vec![RuleRun::new("q".to_string(), Engine::Ruff, outcome, None)], engines: vec![] }
     };
-    let build_report = |_: &RuleFile, outcomes: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| {
+    let build_report = |_: &RuleFile, outcomes: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         assert_eq!(outcomes, vec![("q".to_string(), RuleOutcome::Findings(vec![]))]);
         Ok(report(vec![], vec![]))
     };
@@ -256,7 +258,7 @@ fn the_rules_with_no_files_reach_the_report_as_rule_and_why_in_run_order() {
         CheckedRules { runs, engines: vec![] }
     };
     let seen = RefCell::new(None);
-    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, no_files: NoFiles| {
+    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, no_files: NoFiles, _: &ApprovalCheck| {
         *seen.borrow_mut() = Some(no_files);
         Ok(report(vec![], vec![]))
     };
@@ -279,7 +281,7 @@ fn no_base_asks_git_only_for_the_rule_file_and_runs_and_reports_without_a_base()
         CheckedRules { runs: vec![], engines: vec![] }
     };
     let bases = RefCell::new(Vec::new());
-    let build_report = |_: &RuleFile, _: Outcomes, base: Option<(&Path, &Oid)>, _: NoFiles| {
+    let build_report = |_: &RuleFile, _: Outcomes, base: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         bases.borrow_mut().push(base.map(|(top, oid)| (top.to_path_buf(), oid.clone())));
         Ok(report(vec![], vec![]))
     };
@@ -302,11 +304,17 @@ fn a_resolved_base_reaches_the_rules_as_the_commit_and_the_report_as_the_top_and
         CheckedRules { runs: vec![], engines: vec![] }
     };
     let bases = RefCell::new(Vec::new());
-    let build_report = |_: &RuleFile, _: Outcomes, base: Option<(&Path, &Oid)>, _: NoFiles| {
+    let build_report = |_: &RuleFile, _: Outcomes, base: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         bases.borrow_mut().push(base.map(|(top, oid)| (top.to_path_buf(), oid.as_str().to_string())));
         Ok(report(vec![], vec![]))
     };
-    let w = CheckWorld { rev_parse: &rev_parse, run_rules: &run_rules, build_report: &build_report, ..world() };
+    let w = CheckWorld {
+        rev_parse: &rev_parse,
+        run_rules: &run_rules,
+        build_report: &build_report,
+        approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
+        ..world()
+    };
     assert_eq!(check(&CheckArgs { base: Some("main".to_string()), ..CheckArgs::default() }, &w).0, 0);
     assert_eq!(*run_bases.borrow(), vec![Some("0123456789abcdef0123456789abcdef01234567".to_string())]);
     assert_eq!(*bases.borrow(), vec![Some((PathBuf::from("/repo"), HEX.to_string()))]);
@@ -326,7 +334,7 @@ fn a_clean_report_is_the_counts_then_nothing_to_do() {
 
 #[test]
 fn a_quality_error_exits_1_and_names_the_rule_file() {
-    let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| Ok(report(vec![quality_error()], vec![]));
+    let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| Ok(report(vec![quality_error()], vec![]));
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { build_report: &found, ..world() });
     assert_eq!((code, err.as_str()), (1, ""));
     assert!(out.starts_with("a.py:7:3  error quality q  owner core\n"), "{out}");
@@ -347,7 +355,7 @@ fn an_absent_engine_exits_3_and_names_it() {
         };
         CheckedRules { runs: vec![run("s1"), run("s2")], engines: vec![] }
     };
-    let absent = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| {
+    let absent = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         let rule = |id: &str| NotAvailable { rule: id.to_string(), engine: Engine::SwiftLint, why: why() };
         Ok(report(vec![], vec![rule("s1"), rule("s2")]))
     };
@@ -359,7 +367,7 @@ fn an_absent_engine_exits_3_and_names_it() {
 
 #[test]
 fn a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next() {
-    let failed = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| {
+    let failed = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
         let mut r = report(vec![], vec![]);
         r.failed = vec![Failed {
             rule: "q".to_string(),
@@ -385,7 +393,7 @@ fn a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next() {
 
 #[test]
 fn json_is_one_line_with_the_report_exit_and_next_at_the_top() {
-    let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles| Ok(report(vec![quality_error()], vec![]));
+    let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| Ok(report(vec![quality_error()], vec![]));
     let w = CheckWorld { build_report: &found, ..world() };
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!((code, err.as_str()), (1, ""));
@@ -400,4 +408,85 @@ fn json_is_one_line_with_the_report_exit_and_next_at_the_top() {
     assert_eq!(value["findings"][0]["path"], "a.py");
     assert!(value["counts"].is_object(), "{out}");
     assert_eq!(value["exceptions_in_force"], 0);
+}
+
+#[test]
+fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
+    let unverified = || vec![(Exception::new("q", "a.py", "legacy", "Ann <ann@example.org>"), "no good signature".to_string())];
+    let checked = || ApprovalCheck { by: Some(ApprovalsBy::Signature), checked: true, unverified: unverified() };
+    let not_checked = ApprovalCheck { by: Some(ApprovalsBy::Author), checked: false, unverified: vec![] };
+    let git_error = BaseError::Usage(UsageError {
+        what: "git could not check approvals against base 'main': fatal: bad object".to_string(),
+        fix: "Check that git runs here and that main and HEAD are commits of this repository.".to_string(),
+    });
+    let version_2 = Problem {
+        line: 1,
+        col: 11,
+        what: "`version` must be 1, not 2".to_string(),
+        fix: "Write `version = 1`.".to_string(),
+    };
+    let base_problems = BaseError::Problems(PathBuf::from("/repo/tao.toml (at main)"), vec![version_2]);
+    type Row<'a> = (&'a str, Option<&'a str>, Result<ApprovalCheck, BaseError>, u8, &'a str, &'a str, Option<ApprovalCheck>, usize);
+    let rows: [Row; 4] = [
+        ("no base: now's by, nothing checked", None, Ok(checked()), 0, "", "", Some(not_checked), 1),
+        ("a base: the seam's check as given", Some("main"), Ok(checked()), 0, "", "", Some(checked()), 1),
+        (
+            "a base, git fails",
+            Some("main"),
+            Err(git_error),
+            2,
+            "",
+            "cctao: git could not check approvals against base 'main': fatal: bad object\n\
+             next: Check that git runs here and that main and HEAD are commits of this repository.\n",
+            None,
+            0,
+        ),
+        (
+            "a base whose rule file has problems",
+            Some("main"),
+            Err(base_problems),
+            2,
+            "/repo/tao.toml (at main):1:11  `version` must be 1, not 2  Write `version = 1`.\n\
+             next: fix each problem listed for /repo/tao.toml (at main)\n",
+            "",
+            None,
+            0,
+        ),
+    ];
+    for (name, base, answer, exit, stdout, stderr, reported, runs) in rows {
+        let read = |_: &Path| Ok(RuleFile::parse(&format!("{TEXT}[approvals]\nby = \"author\"\n"), Path::new("/repo")).unwrap());
+        let asked = RefCell::new(Vec::new());
+        let approvals = |path: &Path, _: &RuleFile, oid: &Oid, rev: &str| {
+            asked.borrow_mut().push((path.to_path_buf(), oid.as_str().to_string(), rev.to_string()));
+            answer.clone()
+        };
+        let ran = Cell::new(0);
+        let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            ran.set(ran.get() + 1);
+            CheckedRules { runs: vec![], engines: vec![] }
+        };
+        let seen = RefCell::new(None);
+        let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, check: &ApprovalCheck| {
+            *seen.borrow_mut() = Some(check.clone());
+            Ok(report(vec![], vec![]))
+        };
+        let w = CheckWorld {
+            read: &read,
+            rev_parse: &|_, _| Ok(Oid::parse(HEX)),
+            run_rules: &run_rules,
+            build_report: &build_report,
+            approvals: &approvals,
+            ..world()
+        };
+        let (code, out, err) = check(&CheckArgs { base: base.map(str::to_string), ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (exit, stderr), "{name}");
+        if exit == 2 {
+            assert_eq!(out, stdout, "{name}");
+        }
+        assert_eq!(*seen.borrow(), reported, "{name}");
+        assert_eq!(ran.get(), runs, "{name}");
+        let expected_asked: Vec<(PathBuf, String, String)> =
+            base.map(|rev| (PathBuf::from("/repo/tao.toml"), HEX.to_string(), rev.to_string())).into_iter().collect();
+        assert_eq!(*asked.borrow(), expected_asked, "{name}");
+    }
 }

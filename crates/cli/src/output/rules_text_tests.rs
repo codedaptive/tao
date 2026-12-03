@@ -68,7 +68,8 @@ fn rules_and_exceptions_in_file_order_with_scope_and_optional_what() {
                     exceptions in force (2):\n  \
                     no-unwrap  src/a.rs  what: unwrap  approved: bob 2026-11-17  reason: Legacy.\n  \
                     lint-all  src/b.rs  approved: bob 2026-11-16  reason: Generated.\n\
-                    exceptions expired (0):\n";
+                    exceptions expired (0):\n\
+                    approvals: not checked (no [approvals])\n";
     assert_eq!(rules_text(Path::new("repo/tao.toml"), &parse(FULL), &all_available, day(), &[]), expected);
 }
 
@@ -77,7 +78,7 @@ fn an_empty_file_prints_every_header_with_zero() {
     assert_eq!(
         rules_text(Path::new("t.toml"), &parse("version = 1\n"), &all_available, day(), &[]),
         "rule file: t.toml\nrules (0):\nnot applicable (0):\n\
-         exceptions in force (0):\nexceptions expired (0):\n"
+         exceptions in force (0):\nexceptions expired (0):\napprovals: not checked (no [approvals])\n"
     );
 }
 
@@ -96,7 +97,8 @@ fix = "Shorten the line."
         rules_text(Path::new("t.toml"), &parse(text), &all_available, day(), &[]),
         "rule file: t.toml\nrules (1):\n  lint  ruff  quality  error  paths: **/*.py  available\nnot applicable (0):\n\
          exceptions in force (0):\n\
-         exceptions expired (0):\n"
+         exceptions expired (0):\n\
+         approvals: not checked (no [approvals])\n"
     );
 }
 
@@ -135,7 +137,8 @@ fix = "Cast safely."
          no-force-cast  swiftlint  quality  error  paths: all files  kits: app  not available: swiftlint not found on PATH\n\
          not applicable (0):\n\
          exceptions in force (0):\n\
-         exceptions expired (0):\n"
+         exceptions expired (0):\n\
+         approvals: not checked (no [approvals])\n"
     );
 }
 
@@ -176,7 +179,8 @@ fn outside_kits_follow_the_kits_and_show_alone_when_there_are_no_kits() {
          lint-all  clippy  quality  error  paths: all files  outside kits: a  available\n\
          not applicable (0):\n\
          exceptions in force (0):\n\
-         exceptions expired (0):\n"
+         exceptions expired (0):\n\
+         approvals: not checked (no [approvals])\n"
     );
 }
 
@@ -199,7 +203,8 @@ fix = "Do what clippy says."
         "rule file: t.toml\nrules (1):\n  lint  clippy  quality  error  paths: all files  kits: core  available\n\
          not applicable (0):\n\
          exceptions in force (0):\n\
-         exceptions expired (0):\n"
+         exceptions expired (0):\n\
+         approvals: not checked (no [approvals])\n"
     );
 }
 
@@ -238,7 +243,8 @@ fn an_expired_exception_is_listed_after_the_ones_in_force_with_its_expires_date(
          exceptions in force (1):\n  \
          lint-all  src/new.rs  approved: bob 2026-11-17  reason: New.\n\
          exceptions expired (1):\n  \
-         lint-all  src/old.rs  what: dead_code  expires: 2026-01-31  approved: bob 2026-01-02  reason: Old.\n"
+         lint-all  src/old.rs  what: dead_code  expires: 2026-01-31  approved: bob 2026-01-02  reason: Old.\n\
+         approvals: not checked (no [approvals])\n"
     );
 }
 
@@ -265,6 +271,24 @@ fn not_applicable_prints_its_count_then_each_entry_in_the_given_order_between_th
          exceptions in force (1):\n  \
          lint-all  src/new.rs  approved: bob 2026-11-17  reason: New.\n\
          exceptions expired (1):\n  \
-         lint-all  src/old.rs  what: dead_code  expires: 2026-01-31  approved: bob 2026-01-02  reason: Old.\n"
+         lint-all  src/old.rs  what: dead_code  expires: 2026-01-31  approved: bob 2026-01-02  reason: Old.\n\
+         approvals: not checked (no [approvals])\n"
     );
+}
+
+#[test]
+fn the_approvals_line_comes_last_and_names_the_by_word_or_says_not_checked() {
+    // Kills: the line missing, printed before the exceptions, `by` printed by its Debug name (Author), or the
+    // not-checked line printed when [approvals] is there.
+    let rows = [
+        ("version = 1\n[approvals]\nby = \"author\"\n", "approvals: by author\n"),
+        ("version = 1\n[approvals]\nby = \"signature\"\n", "approvals: by signature\n"),
+        ("version = 1\n", "approvals: not checked (no [approvals])\n"),
+    ];
+    for (text, last) in rows {
+        let expected = format!(
+            "rule file: t.toml\nrules (0):\nnot applicable (0):\nexceptions in force (0):\nexceptions expired (0):\n{last}"
+        );
+        assert_eq!(rules_text(Path::new("t.toml"), &parse(text), &all_available, day(), &[]), expected, "{text:?}");
+    }
 }

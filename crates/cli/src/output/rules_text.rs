@@ -8,9 +8,10 @@ use std::path::Path;
 /// The rule file's path, each rule with its engine, kind, severity, scope and whether `availability` says its engine
 /// can be run for the rule file's folder (`available`, or `not available: <why>`), then each of `not_applicable` in
 /// the given order as `<rule>  <engine>  <why>`, then the exceptions in force on `day`, then those expired by `day`
-/// with their `expires` date, the rules and exceptions in file order and every line ending in a newline.
-/// `rf.exceptions_expired(day)` alone decides which are expired. All four header lines print with their count, (0)
-/// included.
+/// with their `expires` date, then `approvals: by <by>` (`author` or `signature`) when the rule file has an
+/// `[approvals]` table, else `approvals: not checked (no [approvals])`; the rules and exceptions in file order and
+/// every line ending in a newline. `rf.exceptions_expired(day)` alone decides which are expired. All four header lines
+/// print with their count, (0) included.
 pub fn rules_text(
     file: &Path,
     rf: &rules::RuleFile,
@@ -43,6 +44,10 @@ pub fn rules_text(
     for (e, expires) in expired {
         let _ = writeln!(text, "{}expires: {expires}  approved: {}  reason: {}", head(e), e.approved, e.reason);
     }
+    let _ = match rf.approvals {
+        Some(a) => writeln!(text, "approvals: by {}", a.by.name()),
+        None => writeln!(text, "approvals: not checked (no [approvals])"),
+    };
     text
 }
 

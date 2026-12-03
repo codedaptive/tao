@@ -44,7 +44,7 @@ fn run_check_reports_rules_with_no_files() {
             run.no_files = Some("no file its engine checks".into());
             checked(vec![run])
         };
-        let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files, ..world() };
+        let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world() };
 
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (exit, ""), "{id}: {out}");
