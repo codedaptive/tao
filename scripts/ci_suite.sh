@@ -14,8 +14,10 @@
 #                       --no-fail-fast into <outdir>/cargo-test.txt, then each vcrate's validation target into
 #                       <outdir>/validation.txt; prints each file in a GitHub log group, then the failing tests and
 #                       each `failures:` section. The validation checks write their parts into <outdir>/parts
-#                       (ACCEPT_PARTS); a part ending `Result: NOT RUN (<why>)` is named with its why and fails
-#                       the run, since a check not run has not passed (SPEC-platforms). Exit 0 when both runs exit 0
+#                       (ACCEPT_PARTS); every case a vcrate's tests/validation/checks.txt lists must write one
+#                       (SPEC-accept). A case with no part (missing) or a part ending `Result: NOT RUN (<why>)` is
+#                       named and fails the run; the OFF ones (`Result: OFF <platform> (<why>)`, a case kept off
+#                       this platform) are listed (SPEC-platforms). Exit 0 when both runs exit 0
 #                       and no check is NOT RUN, 1 otherwise, 2 when it could not run (no git or cargo, no commit, an
 #                       outdir it could not make).
 set -u
@@ -82,13 +84,28 @@ run() {
   grep -a -h '^test .* FAILED' "$out/cargo-test.txt" "$out/validation.txt"
   # Each `failures:` section: from its header to the `test result:` line that ends it.
   sed -n '/^failures:$/,/^test result:/p' "$out/cargo-test.txt" "$out/validation.txt"
-  # Each check NOT RUN, by its part and its why.
+  parts_ok=0
+  # Each listed case with no part: a failed check, named missing.
+  for c in $crates; do
+    list="$repo/crates/$c/tests/validation/checks.txt"
+    [ -f "$list" ] || continue
+    while IFS='|' read -r order name _; do
+      case "$order" in "" | "#"*) continue ;; esac
+      [ -f "$out/parts/$order-$name.md" ] && continue
+      echo "ci_suite: missing part (a failed check): $c $order-$name"
+      parts_ok=1
+    done < "$list"
+  done
+  # Each check NOT RUN, by its part and its why; then the OFF ones, which fail nothing.
   not_run=$(grep -a -H '^Result: NOT RUN' "$out"/parts/*.md 2>/dev/null)
   if [ -n "$not_run" ]; then
     echo "ci_suite: checks NOT RUN (each fails the run):"
     printf '%s\n' "$not_run"
-    return 1
+    parts_ok=1
   fi
+  off=$(grep -a -H '^Result: OFF ' "$out"/parts/*.md 2>/dev/null)
+  [ -z "$off" ] || { echo "ci_suite: checks kept off this platform:"; printf '%s\n' "$off"; }
+  [ "$parts_ok" = 0 ] || return 1
   [ "$test_rc" = 0 ] && [ "$val_rc" = 0 ] && return 0
   return 1
 }

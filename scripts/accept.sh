@@ -5,12 +5,15 @@
 # ACCEPT_PARTS (crates/cli/tests/validation: check_new.rs names the part, check_drop.rs writes it). Then it writes
 # the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao and engine versions the
 # cases saw), one section per check, and a last line of totals. Every case that crates/cli/tests/validation/checks.txt
-# lists is in the report, in its order: with its part, or NOT RUN when it wrote none (a filtered run, a test target
-# that did not build, a part that could not be written) or when its part was cut short before a whole Result line.
+# lists is in the report, in its order: with its part (PASS, FAIL, NOT RUN (<why>), or OFF <platform> (<why>) for a
+# case kept off this platform), FAIL named missing when it wrote none (a filtered run, a test target that did not
+# build, a part that could not be written; SPEC-accept: every case writes exactly one part), or NOT RUN when its part
+# was cut short before a whole Result line.
 # The whole suite on Windows and Linux is not run here: the Actions workflow .github/workflows/ci.yml runs it on
 # every push (SPEC-platforms, "Where each platform is proven"); make windows-run and make linux-run stay as checks
-# made alone. The script exits with the test run's exit code when it failed; else 3 when any check is NOT RUN, said on
-# stderr, since a check not run has not passed (S-34); else 0. When the report cannot be
+# made alone. The script exits with the test run's exit code when it failed; else 1 when a check failed (a missing
+# part included); else 3 when any check is NOT RUN, said on stderr, since a check not run has not passed (S-34); else
+# 0. OFF changes no exit. When the report cannot be
 # written it exits non-zero with the reason on stderr.
 # The commit is HEAD when the current folder is the top of a git checkout, noted when a file there differs from it,
 # a deleted one included. In a jj folder jj answers, comparing only the files the folder holds, so a file a sparse
@@ -47,9 +50,9 @@ if [ -z "$commit" ]; then
     fi
 fi
 
-# The sections: every case checks.txt lists (order|case|section), each with its part or a NOT RUN entry.
-no_result="no result was recorded: the case did not run (a filtered run, or a test target that did not build),"
-no_result="$no_result or its part could not be written; the terminal says which"
+# The sections: every case checks.txt lists (order|case|section), each with its part or a FAIL entry naming it missing.
+no_result="missing: the case wrote no part (a filtered run, a test target that did not build, or a part that could"
+no_result="$no_result not be written; the terminal says which)"
 cut_short="its part was cut short before a whole Result line (a write that failed part way); the terminal says why"
 sections() {
     previous=
@@ -62,14 +65,15 @@ sections() {
         echo
         if [ -f "$parts/$order-$name.md" ]; then
             cat "$parts/$order-$name.md"
-            last=$(grep -E '^Result: (PASS|FAIL|NOT RUN \(.*\))$' "$parts/$order-$name.md" | tail -n 1)
+            last=$(grep -E '^Result: (PASS|FAIL|NOT RUN \(.*\)|OFF (macos|linux|windows) \(.*\))$' "$parts/$order-$name.md" |
+                tail -n 1)
             if [ -z "$last" ]; then
                 printf '\nResult: NOT RUN (%s)\n' "$cut_short"
                 last="Result: NOT RUN"
             fi
         else
-            printf '### %s\n\nResult: NOT RUN (%s)\n' "$name" "$no_result"
-            last="Result: NOT RUN"
+            printf '### %s\n\nResult: FAIL (%s)\n' "$name" "$no_result"
+            last="Result: FAIL"
         fi
         printf '%s\n' "$last" >> "$parts/results.txt"
     done < "$list"
@@ -97,7 +101,7 @@ count() {
     fi
     cat "$parts/sections.md"
     echo
-    echo "$(count PASS) passed, $(count FAIL) failed, $(count 'NOT RUN') not run"
+    echo "$(count PASS) passed, $(count FAIL) failed, $(count 'NOT RUN') not run, $(count OFF) off"
 } > "$parts/report.md" || not_written "could not assemble it"
 
 mkdir -p "$(dirname "$report")" || not_written "could not make its folder"
@@ -105,6 +109,11 @@ cp "$parts/report.md" "$report" || not_written "could not copy it there"
 echo "accept: report written to $report"
 not_run=$(count 'NOT RUN')
 [ "$rc" -eq 0 ] || exit "$rc"
+failed=$(count FAIL)
+if [ "$failed" -ne 0 ]; then
+    echo "accept: $failed checks failed (the report names each; a missing part is a failed check)" >&2
+    exit 1
+fi
 if [ "$not_run" -ne 0 ]; then
     echo "accept: $not_run checks did not run (the report says why)" >&2
     echo "accept: make accept passes only when all ran (S-34)" >&2

@@ -11,8 +11,13 @@ path. Owner: the orchestrator (`Makefile`, `crates/cli/tests/validation`). Both 
 - One section per check, by Done number (Done 1 ... Done 8, plus the SwiftLint check below, and the clippy line of
   SPEC-engines, params.allow into clippy), each with: what it set up (one line), what it saw (the `cctao` exit code
   and the finding lines or counts it asserted on, quoted from cctao's output), and
-  `Result: PASS | FAIL | NOT RUN (<why>)`.
-- Last line: `N passed, F failed, R not run`. The file is written even when a check fails.
+  `Result: PASS | FAIL | NOT RUN (<why>) | OFF <platform> (<why>)`.
+- **OFF** is a check kept off this platform by a gate (SPEC-platforms, Gates). `<platform>` is `macos`, `linux` or
+  `windows`, and `<why>` is the gate's reason: what the platform lacks. A gated check still writes its part, saying
+  OFF, so a check kept off a platform can be told apart from one that wrote nothing. OFF is not NOT RUN: it changes
+  no exit code.
+- Every case `checks.txt` lists writes exactly one part. A case with no part is a failed check, named as missing.
+- Last line: `N passed, F failed, R not run, O off`. The file is written even when a check fails.
 - Test output on the terminal stays as today.
 - Exit: a failed test run keeps its own code. When every test passed but any check is NOT RUN, `make accept` exits 3
   after writing the report, with the NOT RUN count on stderr: NOT RUN is never a pass.

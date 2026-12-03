@@ -23,8 +23,11 @@ per platform, with `make accept` on the Mac beside it.
 - **A check NOT RUN fails the run on a runner.** On the Mac, `make accept` shows a check that could not run and exits
   3 (SPEC-accept). On a runner no report is written. A check that records NOT RUN and returns would read as a pass
   there, and NOT RUN is never a pass. The workflow installs every engine the suite runs (Engines, below), so a
-  NOT RUN on a runner means a missing engine or database, and the job fails, naming the check and its why. A test
-  gated off the platform with its reason is not run and is not a NOT RUN.
+  NOT RUN on a runner means a missing engine or database, and the job fails, naming the check and its why.
+  - On a runner each acceptance case writes its part, as under `make accept` (SPEC-accept). The job fails on a
+    case of `checks.txt` with no part, as on a NOT RUN.
+  - A case gated off the platform writes its part as `Result: OFF <platform> (<why>)`, with the gate's reason. It
+    is not a NOT RUN, and the job lists it.
 - **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. Its run at a
   commit is read with `gh run list` and `gh run view`. A run that has not finished, or a job that did not run, proves
   nothing. The README's badge rests on this run. The workflow is the orchestrator's, as the `Makefile` and
@@ -48,6 +51,9 @@ per platform, with `make accept` on the Mac beside it.
 - A test or a code path kept off a platform carries its `cfg(unix)`, `cfg(windows)`, `cfg(not(..))` or
   `cfg(target_os = ..)` with one comment line giving the reason. The squash that keeps one lists it, file:line and
   reason, and Kong reads that list (PLAN-finish-tao step 3).
+- An acceptance case (a case `checks.txt` lists) kept off a platform is still built there. The gate holds its body,
+  and on that platform the case writes only its part, `Result: OFF <platform> (<why>)`, with the same reason as the
+  gate's comment (SPEC-accept).
 - A reason names what the platform lacks and the test or code needs: a Unix file mode or exec bit; a symbolic link
   (Windows makes one only in Developer Mode or with admin rights); a path that is not Unicode; an engine with no
   release for the platform. "It fails on Windows" is not a reason.
