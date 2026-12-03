@@ -3,8 +3,9 @@
 //! line and fix, exit 1; a Swift file without it passes, exit 0. The repository holds no `.swiftlint.yml`. Only when
 //! swiftlint is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is a case NOT RUN, with `cctao`'s reason,
 //! never PASS; `cctao` must then report the rule not available. With swiftlint there, the case asserts as usual.
-//! On macOS a third case puts the repository under /private/tmp, whose paths SwiftLint prints without `/private`
-//! (Designer #476, engines #477): the finding is still reported, never dropped as outside the folder.
+//! A third case puts the repository under /private/tmp, whose paths SwiftLint prints without `/private`
+//! (Designer #476, engines #477): the finding is still reported, never dropped as outside the folder. It runs on
+//! macOS; on other platforms, which have no /private/tmp, it writes only its OFF part.
 
 use crate::check::Check;
 use crate::on_cctao_path::on_cctao_path;
@@ -102,7 +103,6 @@ fn a_file_without_a_force_cast_passes() {
     assert!(a.findings().is_empty(), "no findings: {:#}", a.json);
 }
 
-#[cfg(target_os = "macos")]
 #[test]
 fn a_force_cast_under_private_tmp_is_reported() {
     let mut check = Check::new(
@@ -110,6 +110,11 @@ fn a_force_cast_under_private_tmp_is_reported() {
         "the same rule and files as above, in a repository under /private/tmp (SwiftLint prints its paths without \
          /private)",
     );
+    // Only macOS has /private/tmp, the folder whose paths SwiftLint prints without /private.
+    if !cfg!(target_os = "macos") {
+        check.off("only macOS has /private/tmp, the folder whose paths SwiftLint prints without /private");
+        return;
+    }
     let files = [("Sources/Cast.swift", CAST), ("Sources/Safe.swift", SAFE)];
     let repo = fill(Repo::new_in(std::path::Path::new("/private/tmp")), &files);
     let args = ["check", "--json"];

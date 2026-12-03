@@ -4,11 +4,12 @@
 //! rule, `engine = "swift-package"`, `check = "layers"`, with `layers = ["libs", "apps"]`, lowest first. The
 //! repository holds two packages, libs/Low and apps/High; Low depends on High by path, so the lower layer depends on
 //! the higher one: one finding on libs/Low/Package.swift, with no line (the tool's answer gives none, and `--json`
-//! writes it as null). The reported case runs on macOS, with PATH the folder of SWIFT (/usr/bin/swift, not a PATH
-//! shim) then the system folders (`cctao_path_for(&[SWIFT])`). On Linux it is OFF (the runner has no Swift toolchain)
-//! and on Windows OFF (cctao's clean environment and narrow PATH lack Swift's runtime DLL folder and SDKROOT): it is
-//! built and run there and writes only its OFF part (SPEC-accept, SPEC-platforms Gates). When SWIFT
-//! is absent (`on_cctao_path`, which runs nothing), the reported case is NOT RUN with `cctao`'s reason, never PASS.
+//! writes it as null). The reported case runs on macOS, Linux and Windows with what a Swift install gives a user
+//! (`SwiftInstall`): PATH is swift's folder then the system folders (`cctao_path_for`), swift being /usr/bin/swift on
+//! macOS (not a PATH shim) and the swift on the PATH on Linux and Windows; on Windows PATH also holds Swift's runtime
+//! folders, after the toolchain's, and `cctao` gets SDKROOT. When that install is not found on Linux or Windows, the
+//! case fails naming what is missing. When /usr/bin/swift is absent on macOS (`on_cctao_path`, which runs nothing),
+//! the reported case is NOT RUN with `cctao`'s reason, never PASS.
 //! The off-PATH case runs everywhere with PATH an empty folder holding no swift, and names the rule file with
 //! `--rules`, since without it cctao finds the rule file through git, a usage error with no git (exit 2).
 
@@ -21,12 +22,11 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
-use crate::cctao_path_for::cctao_path_for;
+use crate::cctao_with_env::cctao_with_env;
+use crate::swift_install::SwiftInstall;
 
 const RULE: &str = "layers-swift";
 const FIX: &str = "Depend only on packages in your own layer or below.";
-// The test's own PATH can find a codeteam shim, so the absolute /usr/bin/swift.
-const SWIFT: &str = "/usr/bin/swift";
 
 const RULES: &str = r#"version = 1
 
@@ -65,26 +65,15 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     let mut check = Check::new(
         "a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version",
         "rule layers-swift (swift-package, layers, layers [libs, apps]); libs/Low depends by path on apps/High; PATH \
-         is SWIFT's folder then the system folders (`cctao_path_for`)",
+         is swift's folder (then, on Windows, Swift's runtime folders, with SDKROOT set) then the system folders",
     );
-    // The Linux runner has no Swift toolchain: ci.yml installs Swift on Windows only.
-    if cfg!(target_os = "linux") {
-        check.off("the Linux runner has no Swift toolchain; ci.yml installs Swift on Windows only");
-        return;
-    }
-    // Swift on Windows needs its runtime DLL folder and SDKROOT, which cctao's clean environment and narrow PATH lack.
-    if cfg!(windows) {
-        check.off(
-            "Swift on Windows needs its runtime DLL folder and SDKROOT, which cctao's clean environment and narrow PATH \
-             lack",
-        );
-        return;
-    }
+    let install =
+        SwiftInstall::find().unwrap_or_else(|missing| panic!("Swift is not installed as a user has it: {missing}"));
     let repo = layers_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&[SWIFT])));
+    let a = cctao_with_env(&repo, &args, Some(&install.path), &install.vars);
     check.saw_cctao(&args, a.code, &a.json);
-    if let Some(why) = absent_engine_reason(&a, &[SWIFT], RULE) {
+    if let Some(why) = absent_engine_reason(&a, &[&install.swift], RULE) {
         check.not_run(why);
         return;
     }
@@ -97,7 +86,7 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     assert_eq!(f[0].get("line"), Some(&Value::Null), "a finding with no line has line null: {:#}", a.json);
     assert_eq!(f[0]["what"], "libs/Low (layer libs) depends on apps/High (layer apps), a higher layer");
     assert_eq!(f[0]["fix"], FIX);
-    let version = probed_version(SWIFT, &["--version"], repo.path());
+    let version = probed_version(&install.swift, &["--version"], repo.path());
     assert_eq!(a.json["engines"], json!([{ "engine": "swift-package", "version": version }]), "{:#}", a.json);
 }
 
