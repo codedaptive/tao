@@ -2,7 +2,8 @@
 
 # swiftlint.exe loads sourcekitdInProc.dll at run time, from the Swift toolchain the workflow installs (the version
 # SwiftLint's release was built with). The toolchain's and its runtime's DLLs are copied beside swiftlint.exe, since
-# Windows looks for a DLL in the program's own folder and the tests run cctao with a PATH that has no toolchain on it.
+# Windows looks for a DLL in the program's own folder and the SwiftLint tests run cctao with a PATH that has no
+# toolchain on it (only the swift-package tests put the toolchain there: SwiftInstall::find, swift_install_find.rs).
 function Install-SwiftLint {
   $zip = Get-Cached 'swiftlint-0.65.1.zip' (GhUrl 'realm/SwiftLint' '0.65.1' 'SwiftLint.amd64.zip')
   if (-not $zip) { return $false }
