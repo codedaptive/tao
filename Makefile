@@ -1,7 +1,7 @@
 # Code Chi Tao workspace targets called by codeteam's zone.mk and by agents.
 # MAKEFILES=<codeteam>/zone/zone.mk supplies zone-test, zone-test-one, zone-test-status and warm.
 CARGO ?= cargo
-.PHONY: test-one test-group check check-cross test accept windows-run linux-run
+.PHONY: test-one test-group check check-cross test accept windows-run linux-run ci-status
 
 # Three kinds of test: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
 GROUP ?= unit
@@ -42,6 +42,10 @@ windows-run:
 # scripts/linux_run.sh says how. Output in target/linux-run/<short>/out/.
 linux-run:
 	@sh "$(CURDIR)/scripts/linux_run.sh" "$(COMMIT)"
+
+# The latest GitHub Actions runs of the whole suite on Windows, Linux and macOS (.github/workflows/ci.yml).
+ci-status:
+	@gh run list --workflow ci.yml --limit 6
 
 ifeq ($(GROUP),unit)
 ZONE_TEST = $(CARGO) test --workspace --lib -- --skip integration::

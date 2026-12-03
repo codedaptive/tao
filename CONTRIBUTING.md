@@ -58,25 +58,18 @@ the check runs `cctao` with a home of its own linked to `~/.cargo/advisory-db` a
 path it needs even when `CARGO_HOME` is set. A check whose engine or database is missing does not run, and the
 report says so. The integration tests of the `engines` crate run those engines for real.
 
-After those checks, `make accept` runs the whole suite (the unit, integration and validation groups, as
-`scripts/test_one.sh` defines them) at the same commit, first on Windows with `scripts/windows_run.sh`, then on
-Linux under WSL on the same machine with `scripts/linux_run.sh`. Either can be run alone: `make windows-run` or
-`make linux-run`, with `COMMIT=<commit>` (the default is `develop`).
+`make accept` makes no Windows or Linux run. The whole suite (the unit, integration and validation groups, as
+`scripts/test_one.sh` defines them) runs on Windows, Linux and macOS in GitHub Actions, `.github/workflows/ci.yml`,
+on every push to `develop`, `main` and `ci/**`; the workflow installs the engines itself
+(`scripts/ci_engines_unix.sh`, `scripts/ci_engines_windows.ps1`) and runs `scripts/ci_suite.sh`. `make ci-status`
+shows the latest runs. That run is the proof for Windows and Linux (`docs/spec/SPEC-platforms.md`).
 
-The Windows run needs a Windows machine you reach with `ssh` and no password prompt (`WINDOWS_HOST`; the default,
-`gammaAI`, is the maintainers'), with PowerShell, Rust's MSVC toolchain and clippy under its user's `.rustup`, git
-that can fetch from your `origin` and from GitHub, and ruff, ast-grep and dart, which the `engines` integration tests
-run there. The Linux run needs the same kind of machine (`LINUX_HOST`, default `gammaAI`) with WSL, whose default
-distribution has bash, tar, git, a C compiler (`cc`) and rustup's cargo under its home's `.cargo/bin`; its git must
-fetch your `origin` and GitHub with no credentials and no prompt, and the engines the `engines` integration tests run
-must be installed there too. Both runs push to `origin`: the commit goes up as a throwaway branch `ci/<short>`
-(`<short>` is the commit's first 12 hex digits), deleted after the run. The output comes back to
-`target/windows-run/<short>/out/` and `target/linux-run/<short>/out/`.
+`make windows-run` and `make linux-run` (with `COMMIT=<commit>`, default `develop`) still run the same suite on a
+machine you reach with `ssh` (`WINDOWS_HOST`, `LINUX_HOST`; `scripts/windows_run.sh` and `scripts/linux_run.sh` say
+what each needs). They are extra checks; nothing waits for them.
 
-`make accept` writes its report to `target/accept-report.md`, its head saying how each run went. It fails with the
-test run's exit code when a check fails; otherwise it exits 1 when the Windows run or the Linux run finds a failing
-test, and exits 3 when a check does not run or when either run cannot be made: no machine, no push, or a checkout
-with uncommitted changes, which the machine cannot clone.
+`make accept` writes its report to `target/accept-report.md`. It fails with the test run's exit code when a check
+fails, and exits 3 when a check does not run.
 
 Start with the smallest test that proves your change, then widen.
 

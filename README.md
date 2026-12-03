@@ -512,11 +512,10 @@ make test-one DIR=crates/rules    # one crate
 make accept                       # the acceptance checks, with a report
 ```
 
-`make accept` builds the binary and runs it against the real engines on throwaway repositories. Then it runs the
-unit and integration tests on a Windows machine at the same commit, which needs `ssh` to that machine and a push of
-a throwaway branch to `origin`. It writes a report to `target/accept-report.md` (`ACCEPT_REPORT=<file>` for another
-place), whose head says how the Windows run went. It fails when a check fails or does not run, for example when an
-engine is not installed, and when the Windows run finds a failing test or cannot be made.
+`make accept` builds the binary and runs it against the real engines on throwaway repositories. It writes a report
+to `target/accept-report.md` (`ACCEPT_REPORT=<file>` for another place). It fails when a check fails or does not run,
+for example when an engine is not installed. The whole suite also runs on Windows, Linux and macOS in GitHub Actions
+(`.github/workflows/ci.yml`) on every push to `develop` and `main`.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -541,11 +540,10 @@ Tao runs other programs with your privileges, and the rule file decides what the
   test for its code). They also run `cctao baseline test` on the ready sets, `house@1`, `house@2` and `standard@1`;
   in the last acceptance record all 128 rules of `house@1`, `house@2` and `standard@1` (36, 39 and 53) hold on their
   own failing and passing cases. The engine versions are listed in [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-050-was-accepted-with).
-- **Platforms:** built and accepted on macOS, where the acceptance checks run every engine for real. The unit and
-  integration tests also run on Windows (`make accept`'s Windows run) when the maintainers' Windows machine can be
-  reached; a release does not wait for it, and its record says whether that run was made. The workspace
-  type-checks for Linux and Windows (`make check-cross`). `cctao install` has no Windows form yet: on
-  Windows, run the binary cargo builds, `target\release\cctao.exe`.
+- **Platforms:** built and accepted on macOS, where the acceptance checks run every engine for real. The whole suite
+  also runs on Linux and Windows in GitHub Actions (`.github/workflows/ci.yml`), with the engines installed; a
+  release names that run. `cctao install` has no Windows form yet: on Windows, run the binary cargo builds,
+  `target\release\cctao.exe`.
 - **Not available today:** rules with `engine = "tessera"` (see [Engines](#engines)).
 - **License:** MIT. See [`LICENSE`](LICENSE).
 

@@ -1,0 +1,140 @@
+# ci: Code Chi Tao's whole suite (scripts/ci_suite.sh) on Windows, Linux and macOS, with the engines installed
+# (scripts/ci_engines_unix.sh, scripts/ci_engines_windows.ps1). The output of each run is kept as an artifact.
+name: ci
+
+on:
+  push:
+    branches: [develop, main, "ci/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A later push cancels an earlier run only on ci/** branches: a cancelled run on develop or main would prove nothing.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/ci/') }}
+
+jobs:
+  suite:
+    name: suite (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      # Before checkout, so the test fixtures keep their LF line endings.
+      - name: Keep LF line endings
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+          git config --global core.longpaths true
+      # The tests make their throwaway repositories in the temp folder; their commits take git's identity from here.
+      - name: Git identity for the tests' commits
+        run: |
+          git config --global user.name "tao ci"
+          git config --global user.email "tao-ci@users.noreply.github.com"
+      - uses: actions/checkout@v7
+      - name: Rust with clippy
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+          rustc -vV
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.2"
+          cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: ruby/setup-ruby@v1.346.0
+        with:
+          ruby-version: "3.4"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: none
+          coverage: none
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          enable-cache: false
+      # SwiftLint's Windows build loads sourcekitdInProc.dll from the Swift toolchain it was built with (SwiftLint's
+      # release workflow: Swift 6.3.2); the engine script copies it beside swiftlint.exe.
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        if: runner.os == 'Windows'
+        with:
+          swift-version: swift-6.3.2-release
+          swift-build: 6.3.2-RELEASE
+      # Restored and saved as two steps, so the downloads are kept even when the suite fails.
+      - name: Restore engine downloads
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/tao-engines
+          key: tao-engines-${{ runner.os }}-${{ hashFiles('scripts/ci_engines_unix.sh', 'scripts/ci_engines_windows.ps1') }}
+          restore-keys: tao-engines-${{ runner.os }}-
+      - name: Engines (Linux, macOS)
+        id: engines_unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          bash scripts/ci_engines_unix.sh
+      - name: Engines (Windows)
+        id: engines_windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci_engines_windows.ps1
+      # Saved once an engine script has run, whatever its result, unless the exact key was restored.
+      - name: Save engine downloads
+        if: >-
+          always() && steps.restore.outputs.cache-hit != 'true' &&
+          (steps.engines_unix.outcome == 'success' || steps.engines_unix.outcome == 'failure' ||
+          steps.engines_windows.outcome == 'success' || steps.engines_windows.outcome == 'failure')
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/tao-engines
+          key: tao-engines-${{ runner.os }}-${{ hashFiles('scripts/ci_engines_unix.sh', 'scripts/ci_engines_windows.ps1') }}
+      # The validation group's narrow PATHs (`cctao_path_for`) end with /usr/bin and /bin and take them to hold no
+      # engine; the image ships some there, so the packages that put them there are removed.
+      - name: No engine in /usr/bin or /bin
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          engines="ruff pylint mypy vulture yamllint sqlfluff ast-grep cargo-audit gitleaks hadolint vale shellcheck
+            actionlint golangci-lint swiftlint periphery clang-tidy dart pmd detekt rubocop phpstan eslint stylelint
+            markdownlint-cli2"
+          found() {
+            for e in $engines; do
+              for d in /usr/bin /bin; do if [ -e "$d/$e" ]; then echo "$d/$e"; fi; done
+            done | sort -u
+          }
+          pkgs=()
+          for f in $(found); do
+            p=$(dpkg -S "$(readlink -f "$f")" 2>/dev/null | cut -d: -f1 | head -1 || true)
+            echo "$f: ${p:-no package}"
+            [ -z "$p" ] || pkgs+=("$p")
+          done
+          [ "${#pkgs[@]}" = 0 ] || sudo apt-get remove -y "${pkgs[@]}"
+          left=$(found)
+          [ -z "$left" ] || { echo "still there: $left"; exit 1; }
+      - name: Suite
+        shell: bash
+        run: bash scripts/ci_suite.sh run
+      - name: Keep the output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-suite-${{ matrix.os }}
+          path: target/ci-suite
+          if-no-files-found: warn
