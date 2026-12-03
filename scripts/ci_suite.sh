@@ -15,7 +15,8 @@
 #                       <outdir>/validation.txt; prints each file in a GitHub log group, then the failing tests and
 #                       each `failures:` section. The validation checks write their parts into <outdir>/parts
 #                       (ACCEPT_PARTS); every case a vcrate's tests/validation/checks.txt lists must write one
-#                       (SPEC-accept). A case with no part (missing) or a part ending `Result: NOT RUN (<why>)` is
+#                       (SPEC-accept). A case with no part (missing), a part with no whole Result line (cut short)
+#                       or a part ending `Result: NOT RUN (<why>)` is
 #                       named and fails the run; the OFF ones (`Result: OFF <platform> (<why>)`, a case kept off
 #                       this platform) are listed (SPEC-platforms). Exit 0 when both runs exit 0
 #                       and no check is NOT RUN, 1 otherwise, 2 when it could not run (no git or cargo, no commit, an
@@ -85,15 +86,22 @@ run() {
   # Each `failures:` section: from its header to the `test result:` line that ends it.
   sed -n '/^failures:$/,/^test result:/p' "$out/cargo-test.txt" "$out/validation.txt"
   parts_ok=0
-  # Each listed case with no part: a failed check, named missing.
+  # Each listed case with no part: a failed check, named missing. A part with no whole Result line (empty, or cut
+  # short part way) is NOT RUN, as accept.sh counts it.
+  whole='^Result: (PASS|FAIL|NOT RUN \(.*\)|OFF (macos|linux|windows) \(.*\))$'
   for c in $crates; do
     list="$repo/crates/$c/tests/validation/checks.txt"
     [ -f "$list" ] || continue
     while IFS='|' read -r order name _; do
       case "$order" in "" | "#"*) continue ;; esac
-      [ -f "$out/parts/$order-$name.md" ] && continue
-      echo "ci_suite: missing part (a failed check): $c $order-$name"
-      parts_ok=1
+      part="$out/parts/$order-$name.md"
+      if [ ! -f "$part" ]; then
+        echo "ci_suite: missing part (a failed check): $c $order-$name"
+        parts_ok=1
+      elif ! grep -a -q -E "$whole" "$part"; then
+        echo "ci_suite: NOT RUN (its part has no whole Result line, cut short): $c $order-$name"
+        parts_ok=1
+      fi
     done < "$list"
   done
   # Each check NOT RUN, by its part and its why; then the OFF ones, which fail nothing.

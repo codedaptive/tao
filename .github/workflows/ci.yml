@@ -77,13 +77,31 @@ jobs:
         with:
           version: "0.13.9"
           enable-cache: false
-      # SwiftLint's Windows build loads sourcekitdInProc.dll from the Swift toolchain it was built with (SwiftLint's
-      # release workflow: Swift 6.3.2); scripts/ci_engines/windows_swift.ps1 copies it beside swiftlint.exe.
+      # Swift on Windows and Linux, for the swift-package acceptance case (SPEC-platforms); macOS uses Apple's swift.
+      # Windows: 6.3.2, since SwiftLint's Windows build loads sourcekitdInProc.dll from the Swift toolchain it was
+      # built with (SwiftLint's release workflow: Swift 6.3.2); scripts/ci_engines/windows_swift.ps1 copies it beside
+      # swiftlint.exe.
       - uses: compnerd/gha-setup-swift@v0.5.1
         if: runner.os == 'Windows'
         with:
           swift-version: swift-6.3.2-release
           swift-build: 6.3.2-RELEASE
+      # Linux: 6.4.2, the first release with an Ubuntu 26.04 build (ubuntu-latest), from swift.org's tarball, since
+      # gha-setup-swift refuses 26.04. The same 6.4 line as Apple's swift on the Mac.
+      - name: Swift (Linux)
+        if: runner.os == 'Linux'
+        env:
+          SWIFT_VERSION: "6.4.2"
+        run: |
+          set -eu
+          . /etc/os-release
+          rel="ubuntu${VERSION_ID}"
+          dir="swift-${SWIFT_VERSION}-RELEASE"
+          url="https://download.swift.org/swift-${SWIFT_VERSION}-release/${rel//./}/${dir}/${dir}-${rel}.tar.gz"
+          mkdir -p "$HOME/.local/opt/swift"
+          curl -fsSL --retry 3 "$url" | tar -xz -C "$HOME/.local/opt/swift" --strip-components=1
+          echo "$HOME/.local/opt/swift/usr/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/opt/swift/usr/bin/swift" --version
       # Restored and saved as two steps, so the downloads are kept even when the suite fails.
       - name: Restore engine downloads
         id: restore
