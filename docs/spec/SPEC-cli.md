@@ -26,7 +26,9 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     itself means the whole tree; a path outside it is exit 2 with the fix.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
   - **`--base <rev>`** reports what the change since `<rev>` caused, by the comparison (SPEC-report WO-report-3;
-    milestone tao 10, ADR 0011). cli runs the rules on the working tree as without a base. Then it takes the rules
+    milestone tao 10, ADR 0011). cli runs the rules on the working tree as `--base` ran before the comparison: the
+    base is handed to engines, so the `git` entry and `only_with_base` rules run (SPEC-baseline, `only_with_base`).
+    This is SPEC-report WO-report-3's head run, "the run on the working tree as today". Then it takes the rules
     with at least one finding there, leaving out the change rules (the `git` entry and ast-grep's count mode), and
     runs them on the base (SPEC-engines WO-engines-base-run) with the same `<path>` arguments. Then it hands report
     both sets of findings. A rule whose run on the base ended other than in findings:

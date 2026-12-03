@@ -5,7 +5,7 @@ CARGO ?= cargo
 # never reads it. The default is the copy `cargo audit update-db` fetches; name another with TAO_TEST_ADVISORY_DB=<dir>.
 TAO_TEST_ADVISORY_DB ?= $(HOME)/.cargo/advisory-db
 export TAO_TEST_ADVISORY_DB
-.PHONY: test-one test-group check check-cross test accept windows-run linux-run ci-status
+.PHONY: test-one test-group check check-cross test accept windows-run linux-run
 
 # Three kinds of test: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
 GROUP ?= unit
@@ -46,10 +46,6 @@ windows-run:
 # scripts/linux_run.sh says how. Output in target/linux-run/<short>/out/.
 linux-run:
 	@sh "$(CURDIR)/scripts/linux_run.sh" "$(COMMIT)"
-
-# The latest GitHub Actions runs of the whole suite on Windows, Linux and macOS (.github/workflows/ci.yml).
-ci-status:
-	@gh run list --workflow ci.yml --limit 6
 
 ifeq ($(GROUP),unit)
 ZONE_TEST = $(CARGO) test --workspace --lib -- --skip integration::

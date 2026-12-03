@@ -9,9 +9,8 @@
 # case kept off this platform), FAIL named missing when it wrote none (a filtered run, a test target that did not
 # build, a part that could not be written; SPEC-accept: every case writes exactly one part), or NOT RUN when its part
 # was cut short before a whole Result line.
-# The whole suite on Windows and Linux is not run here: the Actions workflow .github/workflows/ci.yml runs it on
-# every push (SPEC-platforms, "Where each platform is proven"); make windows-run and make linux-run stay as checks
-# made alone. The script exits with the test run's exit code when it failed; else 1 when a check failed (a missing
+# The whole suite on Windows and Linux is not run here; make windows-run and make linux-run stay as checks made
+# alone. The script exits with the test run's exit code when it failed; else 1 when a check failed (a missing
 # part included); else 3 when any check is NOT RUN, said on stderr, since a check not run has not passed (S-34); else
 # 0. OFF changes no exit. When the report cannot be
 # written it exits non-zero with the reason on stderr.

@@ -58,11 +58,10 @@ name another; `cctao` itself never reads that variable. When it is unset, a test
 names it. A check whose engine or database is missing does not run, and the
 report says so. The integration tests of the `engines` crate run those engines for real.
 
-`make accept` makes no Windows or Linux run. The whole suite (the unit, integration and validation groups, as
-`scripts/test_one.sh` defines them) runs on Windows, Linux and macOS in GitHub Actions, `.github/workflows/ci.yml`,
-on every push to `develop`, `main` and `ci/**`; the workflow installs the engines itself
-(`scripts/ci_engines_unix.sh`, `scripts/ci_engines_windows.ps1`) and runs `scripts/ci_suite.sh`. `make ci-status`
-shows the latest runs. That run is the proof for Windows and Linux (`docs/spec/SPEC-platforms.md`).
+`make accept` makes no Windows or Linux run, and no GitHub Actions workflow runs the suite. The code is written to
+be portable by design: no Unix-only call without its Windows form. `scripts/ci_suite.sh` is the whole suite's one
+command line (the unit, integration and validation groups, as `scripts/test_one.sh` defines them), and
+`scripts/ci_engines_unix.sh` and `scripts/ci_engines_windows.ps1` install the engines on a machine that runs it.
 
 `make windows-run` and `make linux-run` (with `COMMIT=<commit>`, default `develop`) still run the same suite on a
 machine you reach with `ssh` (`WINDOWS_HOST`, `LINUX_HOST`; `scripts/windows_run.sh` and `scripts/linux_run.sh` say
