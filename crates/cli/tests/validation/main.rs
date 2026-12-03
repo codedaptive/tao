@@ -43,6 +43,7 @@ mod cctao;
 mod cctao_lines;
 mod cctao_path_folder;
 mod cctao_path_for;
+mod cctao_with_env;
 mod check;
 mod check_drop;
 mod check_new;
@@ -60,6 +61,7 @@ mod probed_version;
 mod read_version;
 mod repo;
 mod run_clean;
+mod swift_install;
 mod temp_home;
 mod write_head_once;
 

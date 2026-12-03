@@ -216,8 +216,12 @@ check = "erosion"
 fix = "none"
 "#;
 
+/// swift-package's program: on macOS Apple's /usr/bin/swift, since a codeteam shim sits first on the PATH there; on
+/// Linux and Windows the swift the workflow installs, found on the PATH.
+const SWIFT: &str = if cfg!(target_os = "macos") { "/usr/bin/swift" } else { "swift" };
+
 /// For each engine RULES names, by its rule-file name: the program it runs as (engines' `program`, swift-package's
-/// by its full path) and the arguments that print its version. `cctao rules` lists only RULES' engines, so an engine
+/// `SWIFT`) and the arguments that print its version. `cctao rules` lists only RULES' engines, so an engine
 /// it lists must be here; one added to RULES is added here too. Tessera's is asked only once `cctao` says Tessera is
 /// available, which it does not yet (S-20).
 const VERSIONS: [(&str, &str, &[&str]); 30] = [
@@ -249,8 +253,7 @@ const VERSIONS: [(&str, &str, &[&str]); 30] = [
     ("shellcheck", "shellcheck", &["--version"]),
     ("git", "git", &["--version"]),
     ("cargo-metadata", "cargo", &["--version"]),
-    // The real swift, not the first `swift` on the PATH: on this Mac a codeteam shim sits there first.
-    ("swift-package", "/usr/bin/swift", &["--version"]),
+    ("swift-package", SWIFT, &["--version"]),
     ("tessera", "ts", &["--version"]),
 ];
 
