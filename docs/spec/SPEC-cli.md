@@ -299,19 +299,21 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
   - Only these three: the bin folder and the skill folders are not looked at this way.
   - **And again at each use** (milestone tao 10, ADR 0020). On unix each look keeps the folder's identity, its device
     and inode, taken when the walk finds the folder or when install makes it. Install looks again after it reads the
-    record and before it writes the record. Uninstall looks again after it reads the record and before it removes the
-    record and the folders that hold it.
-    - A folder now refused as above gets that why. On unix, a folder that is still a folder but not the one looked at
-      gets `<folder> changed while cctao was using it, not a folder cctao keeps its install record under`.
+    record, right after `make_dirs` (where it takes the identity of each folder it made), and before it writes the
+    record. Uninstall looks again after it reads the record and before it removes the record and the folders that
+    hold it.
+    - A folder now refused as above gets that why. Two cases get `<folder> changed while cctao was using it, not a
+      folder cctao keeps its install record under`: a folder there at one look and gone at the next, on every
+      platform, and on unix a folder that is still a folder but not the one looked at.
     - Either is exit 1, with the `next:` line that point already has. Before anything is placed or removed, that is
       the line above. At install's record write, it is the line naming what the record does not hold. At uninstall's
       removal of the record, it is the line the order above gives: `Fix the cause above and run cctao uninstall
       again.` while the running binary is still in place, and the line naming what to remove by hand once it is gone.
   - **What is left** (ADR 0020). std opens a file by its path, so a folder swapped and swapped back between two looks
     is not caught. Closing that needs opens relative to an opened folder, which std does not give. On Windows,
-    stable std gives no folder identity, so a later look catches only a reparse point or a non-folder. Whoever can
-    swap one of these folders can also put a record of their own in it, with no link at all. So the window gives
-    nobody anything they could not already do. The looks keep out a link that a person or a tool made.
+    stable std gives no folder identity, so a later look catches only a reparse point, a non-folder or a folder gone.
+    Whoever can swap one of these folders can also put a record of their own in it, with no link at all. So the
+    window gives nobody anything they could not already do. The looks keep out a link that a person or a tool made.
 - `cctao --version` prints `cctao <version> (<commit>)`.
 - Tests: install and uninstall into a temporary home folder, on every platform; a file at the binary path that
   install did not place is kept; a link at `.local/state` (on Windows a junction) fails install and uninstall with

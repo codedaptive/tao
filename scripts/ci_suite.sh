@@ -13,8 +13,11 @@
 #   run [<outdir>]      runs the whole suite in the current checkout (default outdir target/ci-suite): the command with
 #                       --no-fail-fast into <outdir>/cargo-test.txt, then each vcrate's validation target into
 #                       <outdir>/validation.txt; prints each file in a GitHub log group, then the failing tests and
-#                       each `failures:` section. Exit 0 when both runs exit 0, 1 when either does not, 2 when it
-#                       could not run (no git or cargo, no commit, an outdir it could not make).
+#                       each `failures:` section. The validation checks write their parts into <outdir>/parts
+#                       (ACCEPT_PARTS); a part ending `Result: NOT RUN (<why>)` is named with its why and fails
+#                       the run, since a check not run has not passed (SPEC-platforms). Exit 0 when both runs exit 0
+#                       and no check is NOT RUN, 1 otherwise, 2 when it could not run (no git or cargo, no commit, an
+#                       outdir it could not make).
 set -u
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -55,7 +58,11 @@ run() {
   done
   suite=$(command_line HEAD) || { echo "ci_suite: no commit to read the targets from" >&2; return 2; }
   crates=$(vcrates HEAD) || return 2
-  mkdir -p "$out" || return 2
+  mkdir -p "$out/parts" || return 2
+  ACCEPT_PARTS=$(cd "$out/parts" && pwd) || return 2
+  # Git Bash on Windows: the tests are native programs and take a Windows path.
+  if command -v cygpath > /dev/null; then ACCEPT_PARTS=$(cygpath -m "$ACCEPT_PARTS"); fi
+  export ACCEPT_PARTS
   : > "$out/validation.txt" || return 2
   echo "ci_suite: $suite --no-fail-fast"
   $suite --no-fail-fast > "$out/cargo-test.txt" 2>&1
@@ -75,6 +82,13 @@ run() {
   grep -a -h '^test .* FAILED' "$out/cargo-test.txt" "$out/validation.txt"
   # Each `failures:` section: from its header to the `test result:` line that ends it.
   sed -n '/^failures:$/,/^test result:/p' "$out/cargo-test.txt" "$out/validation.txt"
+  # Each check NOT RUN, by its part and its why.
+  not_run=$(grep -a -H '^Result: NOT RUN' "$out"/parts/*.md 2>/dev/null)
+  if [ -n "$not_run" ]; then
+    echo "ci_suite: checks NOT RUN (each fails the run):"
+    printf '%s\n' "$not_run"
+    return 1
+  fi
   [ "$test_rc" = 0 ] && [ "$val_rc" = 0 ] && return 0
   return 1
 }

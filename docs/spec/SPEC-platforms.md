@@ -20,6 +20,11 @@ per platform, with `make accept` on the Mac beside it.
 - **The whole suite** is the three groups, unit, integration and validation, every test target of every crate, as
   `scripts/test_one.sh` defines them. On the runners the validation group runs as on the Mac, without the acceptance
   report.
+- **A check NOT RUN fails the run on a runner.** On the Mac, `make accept` shows a check that could not run and exits
+  3 (SPEC-accept). On a runner no report is written. A check that records NOT RUN and returns would read as a pass
+  there, and NOT RUN is never a pass. The workflow installs every engine the suite runs (Engines, below), so a
+  NOT RUN on a runner means a missing engine or database, and the job fails, naming the check and its why. A test
+  gated off the platform with its reason is not run and is not a NOT RUN.
 - **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. Its run at a
   commit is read with `gh run list` and `gh run view`. A run that has not finished, or a job that did not run, proves
   nothing. The README's badge rests on this run. The workflow is the orchestrator's, as the `Makefile` and
@@ -68,6 +73,8 @@ per platform, with `make accept` on the Mac beside it.
   - No test finds the database through the home folder.
   - With the variable unset, a test that needs the database fails, naming the variable; it never passes on a
     not-available answer. The case that has no database needs none.
+  - With the variable naming a folder that holds no database, the acceptance check is NOT RUN, with cctao's
+    reason: `make accept` exits 3 on it, and on a runner the job fails (above).
 
 ## Names and folders
 The program is `cctao` on every platform. On Windows its file is `cctao.exe`, which Windows starts by the name
