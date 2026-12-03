@@ -11,7 +11,7 @@
 //! When that install is not found on Linux or Windows, the case fails naming what is missing. When /usr/bin/swift is
 //! absent on macOS (`on_cctao_path`, which runs nothing), the reported case is NOT RUN with `cctao`'s reason, never
 //! PASS.
-//! The off-PATH case runs everywhere with PATH an empty folder holding no swift, and names the rule file with
+//! The off-PATH case runs everywhere with PATH a folder holding no swift, and names the rule file with
 //! `--rules`, since without it cctao finds the rule file through git, a usage error with no git (exit 2).
 
 use serde_json::{json, Value};

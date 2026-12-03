@@ -1,6 +1,6 @@
 //! Savings from a real ruff run in a throwaway repository and HOME.
 
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;

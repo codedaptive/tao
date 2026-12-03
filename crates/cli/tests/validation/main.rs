@@ -18,8 +18,8 @@
 //! `make accept` runs it.
 //! Done 6's case (done_6_alone.rs) gives cctao only PATH and the home folder's variable; CODETEAM_SESSION reaches
 //! cctao only in the cases that count savings and in cli_check.rs's runs given a home folder, and no other codeteam
-//! variable does. Each case
-//! passes only the variables it sets (`env.rs` for the acceptance cases, `install_temp_home.rs` its own).
+//! variable does. Each case passes only the variables it sets (`cctao_env.rs` and `env_with.rs` for the acceptance
+//! cases, `install_temp_home.rs` its own).
 //!
 //! The report (SPEC-accept): each acceptance case records what it set up and saw in a `Check`, which writes the
 //! case's part when ACCEPT_PARTS names a folder; `scripts/accept.sh` sets it and assembles the parts into the report,
@@ -40,6 +40,7 @@ mod savings_real_engine;
 
 mod absent_engine_reason;
 mod cctao;
+mod cctao_env;
 mod cctao_lines;
 mod cctao_path_folder;
 mod cctao_path_for;
@@ -52,9 +53,9 @@ mod check_off;
 mod check_saw_cctao;
 mod citation_rules;
 mod clean_cmd;
+mod clean_env;
 mod engine_free_path;
-mod env;
-mod home_var;
+mod env_with;
 mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;

@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use crate::env::clean_env;
+use crate::clean_env::clean_env;
 
 /// The extensions used when PATHEXT lists none: a copy of `DEFAULT_PATHEXT` in `crates/procio/src/names_to_try.rs`,
 /// since procio keeps `names_to_try` private.

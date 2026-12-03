@@ -8,7 +8,6 @@ mod args;
 mod file_flag_open_reparse_point;
 mod home_files;
 mod home_folder;
-mod home_var;
 mod install;
 // Unix has no FILE_ATTRIBUTE_REPARSE_POINT, so only Windows code calls it (metadata_refusal at the look, and the
 // handle checks); test builds compile it so its ZUT runs on every platform.
@@ -20,8 +19,6 @@ mod output;
 
 #[cfg(test)]
 mod home_folder_tests;
-#[cfg(test)]
-mod home_var_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
 #[cfg(test)]

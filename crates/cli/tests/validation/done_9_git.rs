@@ -6,7 +6,7 @@
 //! over 2, so the change gets one finding, at the first added line of the test file with the most added lines, which
 //! has no column. The reported case runs `cctao check --base <base>` with PATH the folder that gives it git
 //! (`cctao_path_for`) then the system folders, so cctao runs the first git on the PATH `probed_version` uses. The
-//! off-PATH case gives PATH an empty folder the test made, which holds no git, and names the rule file with `--rules`,
+//! off-PATH case gives PATH a folder the test made, which holds no git, and names the rule file with `--rules`,
 //! since without it cctao finds the rule file through git, a usage error with no git (exit 2). It gives no `--base`, so
 //! with git present the rule would be not available too (ONLY_WITH_BASE_WHY); the case therefore asserts the reason,
 //! `git not found on PATH`, which tells an absent git apart. Only when git is not on the PATH `cctao` gets

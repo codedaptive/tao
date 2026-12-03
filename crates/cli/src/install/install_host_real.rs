@@ -5,9 +5,10 @@ use std::fs;
 use std::io::{self, IsTerminal};
 use std::path::{Path, PathBuf};
 
+use engines::HOME_VAR;
+
 use super::{InstallHost, InstallPaths, PACKAGE_PREFIXES};
 use crate::home_folder::home_folder;
-use crate::home_var::HOME_VAR;
 use crate::UsageError;
 
 impl InstallHost {

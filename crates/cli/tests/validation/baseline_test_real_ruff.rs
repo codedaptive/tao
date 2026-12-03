@@ -3,7 +3,7 @@
 //! with only `cctao_env`'s variables (HOME a folder the test made) and a marker; the parent reads the exit, the printed
 //! text and the case folders the child made from the child's stdout, between markers.
 
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;

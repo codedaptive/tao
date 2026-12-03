@@ -1,8 +1,9 @@
 //! `parse_install_args`: the arguments after `cctao install`.
 
+use engines::HOME_VAR;
+
 use super::flag_value::flag_value;
 use super::{InstallArgs, UsageError};
-use crate::home_var::HOME_VAR;
 use crate::Harness;
 
 const FIX: &str = "Run cctao help to see the flags of cctao install.";

@@ -115,7 +115,7 @@ fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&P
         ("GIT_CEILING_DIRECTORIES".into(), dir.parent().unwrap().as_os_str().into()),
     ];
     if let Some(home) = home {
-        env.push((crate::home_var::HOME_VAR.into(), home.as_os_str().into()));
+        env.push((engines::HOME_VAR.into(), home.as_os_str().into()));
         env.push(("CODETEAM_SESSION".into(), "test-session".into()));
     }
     if git_setup {
@@ -191,7 +191,7 @@ fn savings_check(repo: &Repo, home: &Path, session: &str, args: &[&str]) -> Outp
         cwd: Some(repo.dir.clone()),
         env: vec![
             ("PATH".into(), repo.dir.join("stubs").into_os_string()),
-            (crate::home_var::HOME_VAR.into(), home.as_os_str().into()),
+            (engines::HOME_VAR.into(), home.as_os_str().into()),
             ("CODETEAM_SESSION".into(), session.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
@@ -421,7 +421,7 @@ fix = "Choose a supported check."
 "#);
     repo.write("a.py", "import os\n");
     repo.commit("unknown check");
-    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     let stdout = String::from_utf8(output.stdout).unwrap();
     if !crate::on_cctao_path::on_cctao_path("ruff") {
         assert_eq!(output.code, Some(3), "{stdout}");
@@ -433,7 +433,7 @@ fix = "Choose a supported check."
     let why = stdout.lines().find_map(|line| line.strip_prefix("not available: unknown-check (ruff): ")).expect("not available line");
     // The version is machine-specific, so it is read from the same ruff cctao runs for this expected value only;
     // for ruff's `ruff X.Y.Z` output, word nth(1) is the same word engines' `version_word` takes.
-    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(version_output.code, Some(0));
     let version_stdout = String::from_utf8(version_output.stdout).unwrap();
     let version = version_stdout.split_whitespace().nth(1).expect("ruff version");
@@ -460,7 +460,7 @@ fix = "Remove the unsupported parameter."
 "#);
     repo.write("a.py", "import os\n");
     repo.commit("unsupported parameter");
-    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     let stdout = String::from_utf8(output.stdout).unwrap();
     if !crate::on_cctao_path::on_cctao_path("ruff") {
         assert_eq!(output.code, Some(3), "{stdout}");
@@ -473,13 +473,13 @@ fix = "Remove the unsupported parameter."
     assert_eq!(stdout.lines().last(), Some("next: see the engine output above"));
     assert!(!stdout.contains("[cctao] tokens saved"), "{stdout}");
     // The version is machine-specific, so it is read from the same ruff cctao runs for this expected value only.
-    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(version_output.code, Some(0));
     let version_stdout = String::from_utf8(version_output.stdout).unwrap();
     let version = version_stdout.split_whitespace().nth(1).expect("ruff version");
     // A refused param fails the rule, but ruff was found, so it stays listed.
     assert!(stdout.lines().any(|line| line == format!("engines: ruff {version}")), "{stdout}");
-    let json = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let json = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(json.code, Some(5), "{}", String::from_utf8_lossy(&json.stderr));
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(value["engines"], serde_json::json!([{ "engine": "ruff", "version": version }]), "{}", String::from_utf8_lossy(&json.stdout));

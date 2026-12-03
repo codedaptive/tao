@@ -37,8 +37,8 @@ pub fn cctao(repo: &Repo, args: &[&str]) -> Answer {
     cctao_with_path(repo, args, None)
 }
 
-/// As `cctao`, with PATH replaced whole. Each run gets its own empty HOME, removed after it: no acceptance run sees the
-/// real HOME's ~/.config or ~/.local.
+/// As `cctao`, with PATH replaced whole. Each run gets its own HOME folder (empty, except on Windows, where it holds
+/// the known folders `TempHome` makes), removed after it: no acceptance run sees the real HOME's ~/.config or ~/.local.
 pub fn cctao_with_path(repo: &Repo, args: &[&str], path: Option<&str>) -> Answer {
     cctao_with_env(repo, args, path, &[])
 }

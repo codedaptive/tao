@@ -2,7 +2,7 @@
 //! report 'not available'." Not available is never clean (mission 5): its own exit code, 3 (S-15).
 
 use crate::check::Check;
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;

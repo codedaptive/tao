@@ -15,7 +15,7 @@ use procio::{run, Cmd, ProcError};
 use serde_json::Value;
 
 use crate::clean_cmd::clean_cmd;
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::read_version::read_version;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
