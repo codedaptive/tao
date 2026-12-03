@@ -73,6 +73,11 @@ per platform, with `make accept` on the Mac beside it.
   USERPROFILE is set`.
 - A test that runs cctao sets this variable to a folder it made: HOME on unix, USERPROFILE on Windows. So no test
   reads or writes the real one.
+  - On Windows it also sets `APPDATA` and `LOCALAPPDATA` to folders under that one, since a program keeps a user's
+    settings and data there.
+  - The temporary folder (`TMPDIR` on unix; `TEMP` and `TMP` on Windows) and the machine-wide variables of a Windows
+    session (`windir`, `ProgramFiles` and the like) come unchanged from the environment the suite runs in, when it
+    has them. The temporary folder is scratch space, not the home folder: the test makes its home folder in it.
 - **cargo-audit's advisory database, in tests.** The database is an engine's data, which a test cannot make and
   must not fetch. So a test that needs it takes its folder from `TAO_TEST_ADVISORY_DB`, which whoever runs the suite
   sets. The workflow sets it on each runner to a database it fetched while setting up, and on the Mac it names a

@@ -3,7 +3,7 @@
 Governed by: CHARTER-tao.md (what it does 7; always true 7) and MISSION-temperare-2026-11-16.md (Must match 1, 2,
 5, 7, 8, 9; Done 1-10; Open 2, settled by WO-cli-4) and SPEC-rename (Tao step 5: the program
 is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines, report, and
-ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.4.1 since develop acbec6c).
+ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.5.0 since develop 413e2b9).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
 7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
@@ -37,9 +37,10 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   - **Approvals under `--base`** (milestone tao 10, ADR 0012; SPEC-rules WO-rules-10). When the base's rule file or
     now's has `[approvals]`, cli reads the base's rule file, as `--loosened` does. For each exception the change
     brings, it finds the commit that made it and checks its approver. The commits come from ccvcslib's
-    `commits_between(base, HEAD)`, the rule file at each from `file_at_revision`, and authors from `commit_details`;
-    signatures come from the new ccvcslib question that SPEC-rules WO-rules-10 names. Each verdict goes to report
-    (SPEC-report WO-report-2). This holds in both `--base` modes. A git error here is exit 2 with git's words, as a
+    `commits_between(base, HEAD)`, the rule file at each from `file_bytes_at_revision` (exactly as stored:
+    `file_at_revision` would replace bytes that are not UTF-8), and authors from `commit_details`; signatures from
+    `commit_signature` (ccvcslib v0.5.0; SPEC-rules WO-rules-10). Each verdict goes to report (SPEC-report
+    WO-report-2). This holds in both `--base` modes. A git error here is exit 2 with git's words, as a
     base that cannot be read is.
   - **`--added-lines`**, given with `--base`, runs the added-lines mode instead (SPEC-report WO-report-3, added
     lines). Nothing runs on the base. Given without `--base` it is exit 2, with the fix `--added-lines needs --base
@@ -114,8 +115,8 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   256, seven halvings). The root is asked only for a run
   that will write a line (HOME set, a report printed).
   Changed 2026-11-27: the first design was the oldest of all parentless commits
-  reachable from HEAD, which needs a ccvcslib question no tag has (team ccvcslib had none after v0.2.1 then; v0.4.1,
-  the pin since develop acbec6c, has none either).
+  reachable from HEAD, which needs a ccvcslib question no tag has (team ccvcslib had none after v0.2.1 then; v0.5.0,
+  the pin since develop 413e2b9, has none either).
   The two keys differ only in a history with several roots (an unrelated history merged in): there a branch whose
   first-parent line ends in another root writes another file. Next review, for Bob.
 - **The line.** One JSON object:
@@ -248,8 +249,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - the base's `[approvals]` governs when the change removes it, and `approvals_weakened` is listed;
   - each loosening's `who` names the commit that made it;
   - an ast-grep YAML edited in place is `check_file_changed`.
-  - Signatures: once ccvcslib asks them, a commit signed with a throwaway SSH key and an allowed-signers file the
-    test writes is verified, and an unsigned one is `no good signature`.
+  - Signatures: a commit signed with a throwaway SSH key and an allowed-signers file the test writes is verified,
+    and an unsigned one is `no good signature`.
 - ZIT: drives the zone in process through its seams.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the
