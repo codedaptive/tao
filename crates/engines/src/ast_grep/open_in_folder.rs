@@ -1,11 +1,17 @@
 //! `open_in_folder`: opens a rule YAML by walking down from the root, following no symlink on the way. This file
-//! holds the Unix walk and the path checks both platforms share; open_in_folder_windows.rs holds the Windows walk.
+//! holds the Unix walk; open_in_folder_windows.rs holds the Windows walk, and the path checks both platforms share
+//! (`parts_below`, `outside`) live in internal/.
 //!
 //! Why `unsafe` (S-41): std has no `openat` and no way to refuse a symlink in a middle component, so on Unix this
 //! file calls libc's `openat` directly. Each `unsafe` block holds that one call or the one wrap of its result.
 
 #[cfg(unix)]
+use crate::outside::outside;
+#[cfg(unix)]
+use crate::parts_below::parts_below;
+#[cfg(unix)]
 use std::fs::File;
+#[cfg(unix)]
 use std::path::Path;
 
 /// The open regular file at `path`, which must lie below `folder` (canonical, the trust root). `Err` is the stderr
@@ -50,24 +56,6 @@ pub(crate) fn open_in_folder(folder: &Path, path: &Path, check: &str) -> Result<
 /// The flags every folder below "/" is opened with: a directory, never through a symlink.
 #[cfg(unix)]
 const DIR_FLAGS: libc::c_int = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
-
-/// The outside-the-folder refusal.
-pub(super) fn outside(check: &str) -> String {
-    format!("ast-grep rule {check} is outside the rule file's folder")
-}
-
-/// The plain-name components of `path` below `folder`, or the outside-the-folder refusal.
-pub(super) fn parts_below<'a>(folder: &Path, path: &'a Path, check: &str) -> Result<Vec<&'a std::ffi::OsStr>, String> {
-    use std::path::Component;
-    path.strip_prefix(folder)
-        .map_err(|_| outside(check))?
-        .components()
-        .map(|part| match part {
-            Component::Normal(name) => Ok(name),
-            _ => Err(outside(check)),
-        })
-        .collect()
-}
 
 /// A handle on `folder`, reached by opening "/" and then each plain-name component of `folder` from the handle of
 /// the one before, following no symlink. A symlink or a non-folder met is refused as a swap, as in `refusal`; any

@@ -1,4 +1,6 @@
 //! The crate's private modules, re-exported to the crate by lib.rs.
+//! Over 150 lines (charter, Size limit): this file declares the zone's test modules, which the charter has each folder's
+//! mod.rs declare.
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
 pub(crate) mod cannot_turn_off;
@@ -41,7 +43,9 @@ pub(crate) mod open_entry_itself;
 // O_NOFOLLOW in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
 #[cfg(windows)]
 pub(crate) mod opened;
+pub(crate) mod outside;
 pub(crate) mod parse_failed;
+pub(crate) mod parts_below;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
 pub(crate) mod proc_error_copy;
@@ -134,7 +138,11 @@ pub(crate) mod null_device_str_tests;
 #[cfg(test)]
 pub(crate) mod null_device_tests;
 #[cfg(test)]
+pub(crate) mod outside_tests;
+#[cfg(test)]
 pub(crate) mod parse_failed_tests;
+#[cfg(test)]
+pub(crate) mod parts_below_tests;
 #[cfg(test)]
 pub(crate) mod pick_at_tests;
 #[cfg(test)]
