@@ -30,6 +30,29 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     lines). `under` holds the untracked nested repositories, and `folder` is the rule file's folder relative to the
     repository top.
 
+## Interface: the approval check (milestone tao 10, WO-report-2; as built, develop d9e9014)
+- `ApprovalCheck { by: Option<rules::ApprovalsBy>, checked: bool, unverified: Vec<(rules::Exception, String)> }`
+  (Debug, Clone, Default, PartialEq, Eq) is what cli hands report.
+  - `by` is the governing `[approvals]` table's `by` (`rules::governing_approvals`), None without one.
+  - `checked` is true when cli checked approvals on this run.
+  - Each `unverified` entry is an exception cli checked and did not verify, with the verdict's why. A verified
+    exception has no entry.
+  - An entry is matched to the rule file's exceptions by equality, and one that matches none is ignored.
+  - `ApprovalCheck::default()` means nothing was checked.
+- The entries cli calls take the check last. Both return `Result<Report, ReportError>`:
+  - `build_report_with_no_files_checked(rules, outcomes, base: Option<(&Path, &Oid)>, no_files, check:
+    &ApprovalCheck)` builds the report with no base, or in the added-lines mode;
+  - `build_report_compared_checked(rules, outcomes, base: (&Path, &Oid), base_findings, no_files, check:
+    &ApprovalCheck)` builds it in the comparison mode.
+- `build_report_with_no_files` and `build_report_compared` are the same without `check`: they pass
+  `ApprovalCheck::default()`, so `unverified` is empty and `approvals` is `{"by": null, "checked": false}`.
+- Two public types back `Report.unverified` and `Report.approvals`:
+  - `Unverified { rule, path: rules::RelPath, what: Option<String>, expires, reason, approved, why }`. `expires` is
+    `YYYY-MM-DD`, or `""` when the exception has none. It is serialized in that field order, with `what` null when
+    None.
+  - `ApprovalsReport { by: Option<rules::ApprovalsBy>, checked: bool }`, serialized as `{"by":
+    "author"|"signature"|null, "checked": bool}`.
+
 ## WO-report-1: the report
 - Input: the `RuleFile`, the outcomes, and an optional base `Oid` with the repository path.
 - `Report` (serde, the `--json` body): `findings` (kept), `silenced` (each finding with the exception that matched
@@ -50,6 +73,10 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   lines, `unverified: <rule> <path> (<why>)`, and the counts line ends `, U unverified`, `0` included.
 - An exception both past its `expires` day and not verified is in both lists, `expired` and `unverified`, and in
   both counts. Each list has its own test, and neither takes out the other's entries. It silences nothing either way.
+- A watch rule's exception that is not verified is listed in `unverified` and counted in `counts.unverified`, as a
+  watch rule's expired exception is in `expired` (WO-report-5). It is a fact about the rule file, not an outcome of
+  the rule. Its findings are still set apart, since they are the watch rule's. No exit code comes from it: cli's
+  `exit_code` reads neither list.
 - `approvals` (JSON, always present): `{"by": "author"|"signature"|null, "checked": true|false}`. `by` is the
   governing `[approvals]` (the base's, else now's; null without one). `checked` is true when cli checked approvals
   on this run: a base given and a `by`. Without a base, nothing is checked, and `checked` says so.
@@ -161,10 +188,10 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   from a watch rule, an absent or failed engine included, since cli's `exit_code` reads only those lists. Its
   outcomes go into the telemetry record alone (WO-report-6).
 - With `--base` a watch rule's findings go through the base filter, as every rule's do (WO-report-3).
-- Exceptions stay counted as the rule file's: `exceptions_in_force` and `expired` count every `[[exception]]`, a watch
-  rule's included, because they say what the rule file holds and an exception past its date must show (CHARTER-tao,
-  always true 4). A watch rule's finding that an exception covers counts in that rule's `silenced` in the record,
-  never in the report.
+- Exceptions stay counted as the rule file's. `exceptions_in_force`, `expired` and `unverified` count every
+  `[[exception]]`, a watch rule's included. They say what the rule file holds, and an exception past its date or with
+  an approval that does not check out must show (CHARTER-tao, always true 4; WO-report-2). A watch rule's finding
+  that an exception covers counts in that rule's `silenced` in the record, never in the report.
 - As built (develop e6debc1): a rule is watch when its `Rule.severity` in the rule file is
   `Severity::Watch`, read over `RuleFile::rules_in_order`, so a not-applicable rule counts too; an outcome whose id
   the file lacks is not watch. It is set apart after the exceptions and after the record is taken. `out_of_play` is
@@ -202,7 +229,7 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   and a finding with no line on a file with and without an added line; ordering; counts; text form.
 - ZUT, watch (WO-report-5): a watch rule's finding, silenced finding, not-available, failed, covers-nothing and
   not-applicable outcome each reach no list and no count, text and JSON; an exception of a watch rule still counts in
-  force, and past its date in expired.
+  force, past its date in expired, and not verified in unverified.
 - ZUT, the record (WO-report-6): each state with its why; rule-file order with a set-aside rule in its place; a watch
   rule's findings and silenced count; with a base, only the findings the base filter keeps.
 - ZIT: the base filter on a throwaway repository with one violation committed at base and one added after (and one

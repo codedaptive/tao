@@ -172,9 +172,10 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
 - Part 1, on develop untagged: the batch has landed, `make accept` is green with the Windows run at its commit, and
   the leftover search returns only the kept list (7 included, until the sitting). The Windows run is no longer part
   of it: the Windows run on gammaAI is a convenience, not a release gate; it is not waited for, and is run later
-  when gammaAI answers. The same held for the later releases up to v0.6.0. `make accept` still exits 3 when the run
-  could not be made (accept.sh:132), and the release step reads a Windows-only NOT RUN as a note. From v0.7.0 a
-  release waits for the whole suite on Windows and on Linux (SPEC-platforms, Release).
+  when gammaAI answers. The same held for the later releases up to v0.6.0. While `make accept` made the Windows run,
+  it exited 3 when the run could not be made, and the release step read a Windows-only NOT RUN as a note. It makes
+  no Windows run now: Windows is proven by the Actions run (SPEC-platforms). From v0.7.0 a release waits for the
+  whole suite on Windows and on Linux (SPEC-platforms, Release).
 - The step: `which tm` and `which temperare` find nothing on this Mac; `cctao --version`
   answers `cctao <the tagged version> (<commit>)`; codeteam-jj's switch has landed and one codeteam-jj landing has
   run its check through `cctao` and `tao.toml`; the repository's own file is `tao.toml`.
