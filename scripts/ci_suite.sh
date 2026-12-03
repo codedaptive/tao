@@ -2,8 +2,8 @@
 # ci_suite.sh: the one command line of Code Chi Tao's whole suite (SPEC-platforms, "The whole suite"), the groups of
 # scripts/test_one.sh: the unit and integration groups, as one cargo test over every crate's library and binaries
 # (their integration:: modules included) and every test target in a crate's tests/ except `validation`; then the
-# validation group of each crate that has one, in release. scripts/windows_run.sh, scripts/linux_run.sh and the
-# GitHub workflow (.github/workflows/ci.yml) all take the suite from here.
+# validation group of each crate that has one, in release. scripts/windows_run.sh and scripts/linux_run.sh take the
+# suite from here.
 #
 # Usage: sh scripts/ci_suite.sh <subcommand>, where <commit> defaults to HEAD of the repository holding this script:
 #   targets [<commit>]  prints `--test <t> ...`: each crates/*/tests/<t>.rs and crates/*/tests/<t>/main.rs at the

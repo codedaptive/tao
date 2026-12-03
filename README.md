@@ -514,8 +514,7 @@ make accept                       # the acceptance checks, with a report
 
 `make accept` builds the binary and runs it against the real engines on throwaway repositories. It writes a report
 to `target/accept-report.md` (`ACCEPT_REPORT=<file>` for another place). It fails when a check fails or does not run,
-for example when an engine is not installed. The whole suite also runs on Windows, Linux and macOS in GitHub Actions
-(`.github/workflows/ci.yml`) on every push to `develop` and `main`.
+for example when an engine is not installed.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -540,9 +539,9 @@ Tao runs other programs with your privileges, and the rule file decides what the
   test for its code). They also run `cctao baseline test` on the ready sets, `house@1`, `house@2` and `standard@1`;
   in the last acceptance record all 128 rules of `house@1`, `house@2` and `standard@1` (36, 39 and 53) hold on their
   own failing and passing cases. The engine versions are listed in [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-050-was-accepted-with).
-- **Platforms:** built and accepted on macOS, where the acceptance checks run every engine for real. The whole suite
-  also runs on Linux and Windows in GitHub Actions (`.github/workflows/ci.yml`), with the engines installed; a
-  release names that run. `cctao install` has no Windows form yet: on Windows, run the binary cargo builds,
+- **Platforms:** built and accepted on macOS, where the acceptance checks run every engine for real. The code is
+  written to be portable to Linux and Windows, with no Unix-only call lacking its Windows form; those platforms are
+  not tested in this repository. `cctao install` has no Windows form yet: on Windows, run the binary cargo builds,
   `target\release\cctao.exe`.
 - **Not available today:** rules with `engine = "tessera"` (see [Engines](#engines)).
 - **License:** MIT. See [`LICENSE`](LICENSE).
