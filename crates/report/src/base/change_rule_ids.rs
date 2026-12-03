@@ -1,17 +1,17 @@
 //! `change_rule_ids`: the ids of the ast-grep rules that judge a change against its base themselves.
 
-use rules::{Engine, RuleFile};
+use rules::{Engine, RuleFile, SETUP_VS_TESTS};
 
-/// The id of every rule of `rules` (`RuleFile::rules_in_order`) that runs ast-grep in its count mode (param
-/// `count = "setup-vs-tests"`), in that order. Such a rule compares the change with the base itself, so the comparison
-/// keeps its findings as they come. A finding of the `git` engine is the other change finding; its engine tells it.
-pub(crate) fn change_rule_ids(rules: &RuleFile) -> Vec<&str> {
+/// Returns the id of every rule of `rules` whose engine is ast-grep and whose param `count` is
+/// [`rules::SETUP_VS_TESTS`] (count mode), in rule-file order (`RuleFile::rules_in_order`). Such a rule compares the
+/// change with the base itself, so a comparison against a base keeps its findings as they come.
+pub fn change_rule_ids(rules: &RuleFile) -> Vec<&str> {
     rules
         .rules_in_order()
         .into_iter()
         .filter(|rule| {
             rule.engine == Engine::AstGrep
-                && rule.params.get("count").and_then(|value| value.as_str()) == Some("setup-vs-tests")
+                && rule.params.get("count").and_then(|value| value.as_str()) == Some(SETUP_VS_TESTS)
         })
         .map(|rule| rule.id.as_str())
         .collect()
