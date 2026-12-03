@@ -1,5 +1,6 @@
 //! `findings_from`: a rule's hits as findings.
 
+use crate::covers::covers;
 use crate::types::Hit;
 use rules::{Finding, RelPath, Rule, RuleFile};
 
@@ -25,9 +26,4 @@ pub(crate) fn findings_from(file: &RuleFile, rule: &Rule, hits: Vec<Hit>, only: 
             finding
         })
         .collect()
-}
-
-/// Whether `path` is `entry` itself or lies under it; `srcx/a.rs` is not under `src`.
-fn covers(entry: &RelPath, path: &RelPath) -> bool {
-    path.as_str().strip_prefix(entry.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
