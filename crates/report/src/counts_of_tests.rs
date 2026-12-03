@@ -19,7 +19,7 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
     let rows = [
         (
             findings,
-            [5, 6, 7, 8, 9, 10],
+            [5, 6, 7, 8, 9, 10, 11],
             Counts {
                 findings: 4,
                 errors: 3,
@@ -32,11 +32,12 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
                 not_applicable: 8,
                 covers_nothing: 9,
                 expired: 10,
+                unverified: 11,
             },
         ),
         (
             Vec::new(),
-            [6, 1, 5, 2, 4, 3],
+            [6, 1, 5, 2, 4, 3, 7],
             Counts {
                 findings: 0,
                 errors: 0,
@@ -49,11 +50,12 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
                 not_applicable: 2,
                 covers_nothing: 4,
                 expired: 3,
+                unverified: 7,
             },
         ),
     ];
-    for (findings, [silenced, not_available, failed, not_applicable, covers_nothing, expired], expected) in rows {
-        let counts = Counts::of(&findings, silenced, not_available, failed, not_applicable, covers_nothing, expired);
+    for (findings, [silenced, not_available, failed, not_applicable, covers_nothing, expired, unverified], expected) in rows {
+        let counts = Counts::of(&findings, silenced, not_available, failed, not_applicable, covers_nothing, expired, unverified);
         assert_eq!(counts, expected, "{} findings", findings.len());
     }
 }

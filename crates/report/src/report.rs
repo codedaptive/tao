@@ -1,16 +1,18 @@
 //! `Report`: what a check came to, the `--json` body.
 
 use crate::{
-    BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable, NotAvailable, RuleCount, RuleRecord, Silenced,
+    ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable, NotAvailable, RuleCount,
+    RuleRecord, Silenced, Unverified,
 };
 use crate::Oid;
 use rules::Finding;
 use serde::{Serialize, Serializer};
 
-/// The report of one check. `exceptions_in_force`, `covers_nothing`, `not_applicable`, `expired`, `date`,
-/// `silenced_by_rule`, `engines` and `base_mode` are always serialized, 0, "", `[]` and null included; `base` is left
-/// out when the check had no base commit and otherwise is the commit id's hex text. A watch rule's outcomes reach no
-/// list and no count, only `record`, which is never serialized, so the `--json` body does not carry it.
+/// The report of one check. `exceptions_in_force`, `covers_nothing`, `not_applicable`, `expired`, `unverified`,
+/// `approvals`, `date`, `silenced_by_rule`, `engines` and `base_mode` are always serialized, 0, "", `[]` and null
+/// included; `base` is left out when the check had no base commit and otherwise is the commit id's hex text. A watch
+/// rule's outcomes reach no list and no count, only `record`, which is never serialized, so the `--json` body does not
+/// carry it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Report {
     /// The kept findings: new against the base when there is one, and covered by no exception.
@@ -31,6 +33,11 @@ pub struct Report {
     pub not_applicable: Vec<NotApplicable>,
     /// The exceptions past their `expires` day on the report's day, in rule-file order.
     pub expired: Vec<Expired>,
+    /// The exceptions cli checked and found not verified, in rule-file order; each silences nothing.
+    pub unverified: Vec<Unverified>,
+    /// The governing `[approvals]` `by` and whether cli checked approvals on this run; without a base nothing is
+    /// checked.
+    pub approvals: ApprovalsReport,
     /// The UTC day the exceptions were looked up on (`RuleFile::exception_on`), as "YYYY-MM-DD".
     pub date: String,
     /// The silenced findings counted by rule: rule-file order, then rules the file lacks; only rules with any.

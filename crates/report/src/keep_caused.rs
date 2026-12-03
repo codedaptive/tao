@@ -1,6 +1,7 @@
 //! `keep_caused`: the comparison, the head's findings a change caused, judged against the base's findings.
+//! No sibling unit test: it is git and file-system wiring, covered by the ZIT `tests/compare.rs`.
 
-use crate::{change_rule_ids, path_from_top, pick_caused, Oid, ReportError};
+use crate::{change_rule_ids, in_folder, line_text, path_from_top, pick_caused, slash_joined, Oid, ReportError};
 use ccvcslib::{ChangeKind, ChangedPath, ChangesSince, GitVcs, Revision, Vcs};
 use rules::{Finding, RuleFile};
 use std::collections::BTreeMap;
@@ -86,26 +87,4 @@ fn renamed(changes: Vec<ChangedPath>, top: &Path, folder: &Path) -> BTreeMap<Str
             _ => None,
         })
         .collect()
-}
-
-/// `path`, relative to the repository top, made relative to `folder` as a finding's path is ('/'-joined); None when it
-/// lies outside `folder` or is not UTF-8.
-fn in_folder(folder: &Path, path: &Path) -> Option<String> {
-    slash_joined(path.strip_prefix(path_from_top(folder, "")).ok()?)
-}
-
-/// `path`'s components joined with '/', the form ccvcslib and finding paths use; None when a component is not UTF-8.
-fn slash_joined(path: &Path) -> Option<String> {
-    let parts: Option<Vec<&str>> = path.components().map(|component| component.as_os_str().to_str()).collect();
-    parts.map(|parts| parts.join("/"))
-}
-
-/// The bytes of line `line` (1-based) of `bytes`, lines split at `\n`; empty past the end. A `\r` before the `\n`
-/// stays; the key trims it.
-fn line_text(bytes: &[u8], line: u32) -> Vec<u8> {
-    usize::try_from(line)
-        .ok()
-        .and_then(|line| line.checked_sub(1))
-        .and_then(|index| bytes.split(|byte| *byte == b'\n').nth(index))
-        .map_or_else(Vec::new, <[u8]>::to_vec)
 }

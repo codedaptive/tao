@@ -1,4 +1,6 @@
 //! `top_and_folder`: the repository top, and the rule file's folder relative to it.
+//! No sibling unit test: it is git and file-system wiring, covered by the ZITs `tests/compare.rs` and
+//! `tests/new_only.rs`.
 
 use crate::{folder_from_top, ReportError};
 use ccvcslib::{GitVcs, Vcs};

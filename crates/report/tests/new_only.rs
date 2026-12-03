@@ -2,12 +2,12 @@
 
 mod common;
 
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use ccvcslib::{GitVcs, Vcs};
+use common::git_repo::{git, write};
 use report::{build_report_with_no_files, CoversNothing};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 
@@ -19,25 +19,6 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
     }
-}
-
-fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
-    let output = procio::run(&procio::Cmd {
-        args: args.iter().map(OsString::from).collect(),
-        cwd: Some(dir.to_path_buf()),
-        env: vec![
-            (OsString::from("GIT_CONFIG_GLOBAL"), OsString::from("/dev/null")),
-            (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
-        ],
-        env_remove: std::env::vars_os()
-            .map(|(key, _)| key)
-            .filter(|key| key.to_string_lossy().starts_with("GIT_"))
-            .collect(),
-        ..procio::Cmd::new("git")
-    })
-    .unwrap();
-    assert!(output.code == Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    output.stdout
 }
 
 fn repo(name: &str, initial_file: &str) -> (Scratch, report::Oid) {
@@ -54,12 +35,6 @@ fn repo(name: &str, initial_file: &str) -> (Scratch, report::Oid) {
     let rev = GitVcs::default().resolve_revision(&scratch.dir, "HEAD").unwrap().unwrap();
     let base = report::Oid::parse(&rev.0).unwrap();
     (scratch, base)
-}
-
-fn write(dir: &Path, path: &str, contents: &[u8]) {
-    let file = dir.join(path);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(file, contents).unwrap();
 }
 
 fn rule_file(folder: &Path, exceptions: Vec<Exception>) -> RuleFile {

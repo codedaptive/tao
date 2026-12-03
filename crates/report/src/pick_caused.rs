@@ -60,8 +60,8 @@ fn on_added(finding: &Finding, added: &BTreeMap<String, Vec<Range<u32>>>) -> boo
     })
 }
 
-/// The finding's key under `path`. The line's text is trimmed of ASCII white space at both ends, so a `\r` left by a
-/// `\r\n` ending and a changed indent do not tell two findings apart.
+/// The finding's key under `path`. The line's text is trimmed of ASCII white space at both ends, so a changed indent
+/// does not tell two findings apart (`line_text` already drops a `\r` before the `\n`).
 fn key(finding: &Finding, path: &str, text: &[u8]) -> Key {
     let (rule, path) = (finding.rule.clone(), path.to_string());
     match finding.line() {
