@@ -23,7 +23,7 @@ fn why(why: &str) -> Result<Vec<Hit>, ParseError> {
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 const ELSEWHERE: &str = if cfg!(windows) { "C:/elsewhere" } else { "/elsewhere" };
 
-// The capture's paths are macOS absolute paths.
+// Unix only: the capture's paths are macOS absolute paths, and Windows has no absolute path without a drive.
 #[cfg(unix)]
 #[test]
 fn parse_clang_tidy_capture_cases() {

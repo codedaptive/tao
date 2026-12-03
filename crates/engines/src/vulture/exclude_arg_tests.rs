@@ -9,6 +9,8 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
         ("folder", vec![(PathBuf::from("/r/.venv"), true)], Ok(Some(OsString::from("--exclude=/r/.venv/*")))),
         ("folder and file", vec![(PathBuf::from("/r/.venv"), true), (PathBuf::from("/r/gen/out.py"), false)], Ok(Some(OsString::from("--exclude=/r/.venv/*,/r/gen/out.p[y]")))),
         ("metacharacters", vec![(PathBuf::from("/r/a[*?.py"), false)], Ok(Some(OsString::from("--exclude=/r/a[[][*][?].p[y]")))),
+        // Vulture's fnmatch turns `/` into `\` on Windows before it matches, so `<folder>/*` holds there too.
+        ("windows paths", vec![(PathBuf::from(r"C:\r\.venv"), true), (PathBuf::from(r"C:\r\gen\out.py"), false)], Ok(Some(OsString::from(r"--exclude=C:\r\.venv/*,C:\r\gen\out.p[y]")))),
     ];
     let mut failed = Vec::new();
     for (name, entries, expected) in cases {
@@ -25,4 +27,20 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
         if result.is_err() { failed.push(name); }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+/// A path that is not Unicode: its bytes go through on Unix; on Windows it is Err naming the path.
+#[test]
+fn exclude_arg_of_a_path_not_unicode() {
+    let got = exclude_arg(&[(crate::not_unicode_path::not_unicode_path("/r/", ".py"), false)]);
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        assert_eq!(got, Ok(Some(OsString::from_vec(b"--exclude=/r/\xff.p[y]".to_vec()))));
+    }
+    #[cfg(windows)]
+    assert_eq!(
+        got,
+        Err("cannot leave the git-ignored path /r/\u{fffd}.py out of vulture's scan: off unix, cctao builds vulture's --exclude only from UTF-8 paths".to_string())
+    );
 }

@@ -1,18 +1,14 @@
 //! The crate-level in-crate zone integration tests (real filesystem); the integration group runs them with
-//! `--lib integration::`.
+//! `--lib integration::`. `link_folder` is the folder link these and the other modules' integration tests make.
 
 mod change_of_tests;
-#[cfg(unix)]
 mod checked_files_shellcheck_tests;
 mod engine_hits_tests;
-#[cfg(unix)]
 mod eslint_local_bin_tests;
-#[cfg(unix)]
 mod files_in_folder_tests;
 mod group_threshold_tests;
-#[cfg(unix)]
 mod is_regular_file_tests;
-#[cfg(unix)]
+pub(crate) mod link_folder;
 mod program_for_tests;
 mod rule_folder_tests;
 mod ruff_unknown_selector_tests;
@@ -23,5 +19,4 @@ mod run_rules_tests;
 mod run_rules_versioned_at_tests;
 mod run_rules_versioned_with_tests;
 mod run_stylelint_with_tests;
-#[cfg(unix)]
 mod source_files_tests;

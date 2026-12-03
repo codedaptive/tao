@@ -1,9 +1,6 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause, RuleRun};
@@ -11,6 +8,7 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 mod support {
     pub mod git;
+    pub mod git_only_path;
 }
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -179,12 +177,9 @@ fn missing_clang_tidy_is_not_available() {
     let repo = Repo::new("missing-engine", VIOLATION, "readability-braces-around-statements");
     repo.database();
     let path = PathGuard(std::env::var_os("PATH"));
-    let git = std::env::split_paths(path.0.as_ref().unwrap()).map(|dir| dir.join("git"))
-        .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
     let bin = repo.0.join("bin");
     fs::create_dir(&bin).unwrap();
-    symlink(fs::canonicalize(Path::new(&git)).unwrap(), bin.join("git")).unwrap();
-    std::env::set_var("PATH", &bin);
+    std::env::set_var("PATH", support::git_only_path::git_only_path(&bin));
     let runs = repo.run();
     drop(path);
     drop(repo);
@@ -204,12 +199,9 @@ fn no_c_file_precedes_missing_engine() {
     rule_text.push_str("paths = [\"**\"]\n");
     fs::write(&rule_path, rule_text).unwrap();
     let path = PathGuard(std::env::var_os("PATH"));
-    let git = std::env::split_paths(path.0.as_ref().unwrap()).map(|dir| dir.join("git"))
-        .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
     let bin = repo.0.join("bin");
     fs::create_dir(&bin).unwrap();
-    symlink(fs::canonicalize(Path::new(&git)).unwrap(), bin.join("git")).unwrap();
-    std::env::set_var("PATH", &bin);
+    std::env::set_var("PATH", support::git_only_path::git_only_path(&bin));
     let file = RuleFile::read(&rule_path).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     let no_files = no_file_rules(&file, &repo.0);

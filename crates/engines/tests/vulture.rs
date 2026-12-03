@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
@@ -10,6 +7,10 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/link_program.rs"]
+mod link_program;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -99,13 +100,9 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
             if name == "git-absent" {
                 // ccvcslib finds git once per process and keeps it, and earlier rows have run git here, so the row
                 // runs in a child of this test binary whose PATH holds only vulture.
-                let vulture = std::env::split_paths(&std::env::var_os("PATH").unwrap())
-                    .map(|dir| dir.join("vulture"))
-                    .find(|path| path.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0))
-                    .unwrap();
                 let bin = folder.0.join("bin");
                 fs::create_dir(&bin).unwrap();
-                symlink(vulture, bin.join("vulture")).unwrap();
+                link_program::link_program(&procio::which("vulture").unwrap(), &bin);
                 let out = procio::run(&procio::Cmd {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![("PATH".into(), bin.into()), (GIT_ABSENT_REPO.into(), folder.0.clone().into())],
@@ -119,10 +116,7 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = absent.then(|| {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_vulture = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("vulture").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_vulture);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vulture"));
                 guard
             });
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

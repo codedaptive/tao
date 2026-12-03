@@ -69,6 +69,7 @@ fn a_base_that_names_no_commit_is_failed_with_no_code() {
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "no-such-base: not a revision in this repository".into() }));
 }
 
+// Unix only: Windows has no file mode bits to make a file unreadable with.
 #[cfg(unix)]
 #[test]
 fn a_path_keep_rejects_is_absent_and_its_contents_are_never_read() {
@@ -91,19 +92,21 @@ fn a_path_keep_rejects_is_absent_and_its_contents_are_never_read() {
     assert_eq!(got, Ok(files(&[("a.rs", &[2..3]), ("new.rs", &[1..2])])));
 }
 
-#[cfg(unix)]
 #[test]
 fn an_untracked_symlink_and_what_lies_under_one_are_skipped() {
-    use std::os::unix::fs::symlink;
     let repo = repo("symlink");
     let root = &repo.0;
     fs::write(root.join("a.rs"), "one\n").unwrap();
     let base = commit_all(root);
     fs::create_dir(root.join("real")).unwrap();
     fs::write(root.join("real/inner.rs"), "x\ny\n").unwrap();
-    symlink("nowhere", root.join("dangling.rs")).unwrap();
-    symlink("real/inner.rs", root.join("to_file.rs")).unwrap();
-    symlink("real", root.join("linked")).unwrap();
+    // Windows makes a file symlink only with a privilege, so there only the folder link (a junction) is made.
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("nowhere", root.join("dangling.rs")).unwrap();
+        std::os::unix::fs::symlink("real/inner.rs", root.join("to_file.rs")).unwrap();
+    }
+    crate::integration::link_folder::link_folder(&root.join("real"), &root.join("linked"));
     let got = change_of(root, &base, &|_| true);
     // Only the real file is read: neither link to it, nor whatever git lists for the linked folder.
     assert_eq!(got, Ok(files(&[("real/inner.rs", &[1..3])])));

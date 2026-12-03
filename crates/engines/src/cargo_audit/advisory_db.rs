@@ -1,11 +1,18 @@
 //! `advisory_db`: the advisory database cctao names to cargo-audit: cargo-audit's own default path.
 
-use std::ffi::OsStr;
+use crate::types::Stop;
+use std::ffi::OsString;
 use std::path::PathBuf;
 
-/// `<cargo_home>/advisory-db` when `cargo_home` is set and non-empty, else `<home>/.cargo/advisory-db` when `home` is,
-/// else None: cargo-audit's own default database path, given the values of CARGO_HOME and HOME.
-pub(crate) fn advisory_db(cargo_home: Option<&OsStr>, home: Option<&OsStr>) -> Option<PathBuf> {
-    let set = |value: Option<&OsStr>| value.filter(|value| !value.is_empty()).map(PathBuf::from);
-    set(cargo_home).or_else(|| set(home).map(|home| home.join(".cargo"))).map(|base| base.join("advisory-db"))
+/// cargo-audit's own default database path, from the variables `var` gives by name: `<CARGO_HOME>/advisory-db` when
+/// CARGO_HOME is set and non-empty, else `<home>/.cargo/advisory-db` when `home_var` (the platform's home variable,
+/// `HOME_VAR`) is; else `NotAvailable` naming both variables. The variables are only read.
+pub(crate) fn advisory_db(home_var: &str, var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, Stop> {
+    let set = |name: &str| var(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    set("CARGO_HOME")
+        .or_else(|| set(home_var).map(|home| home.join(".cargo")))
+        .map(|base| base.join("advisory-db"))
+        .ok_or_else(|| Stop::NotAvailable {
+            why: format!("no advisory database: neither CARGO_HOME nor {home_var} is set"),
+        })
 }

@@ -1,8 +1,8 @@
 //! Source files exclude tracked paths reached through a symlinked folder.
 
 use crate::source_files::source_files;
+use crate::integration::link_folder::link_folder;
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 #[path = "../../../tests/support/git.rs"]
@@ -38,7 +38,7 @@ fn source_files_excludes_files_under_a_symlinked_folder() {
     git_support::git(root, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
     fs::remove_dir_all(root.join("pkg")).unwrap();
     fs::write(outside.0.join("a.py"), "outside\n").unwrap();
-    symlink(&outside.0, root.join("pkg")).unwrap();
+    link_folder(&outside.0, &root.join("pkg"));
 
     assert_eq!(source_files(root, |path| path.extension().is_some_and(|ext| ext == "py")), Ok(vec![PathBuf::from("real/keep.py")]));
 }

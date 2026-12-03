@@ -14,6 +14,8 @@ mod file_count;
 mod fill_params;
 mod hits_ast_grep;
 mod open_in_folder;
+#[cfg(windows)]
+mod open_in_folder_windows;
 mod parse_ast_grep;
 mod parse_count_matches;
 mod read_rule_yaml;
@@ -51,7 +53,10 @@ pub(crate) use count_mode::CountMode;
 pub(crate) use file_count::FileCount;
 pub use fill_params::fill_params;
 pub(crate) use hits_ast_grep::hits_ast_grep;
+#[cfg(unix)]
 pub(crate) use open_in_folder::open_in_folder;
+#[cfg(windows)]
+pub(crate) use open_in_folder_windows::open_in_folder;
 pub use parse_ast_grep::parse_ast_grep;
 pub(crate) use parse_count_matches::parse_count_matches;
 pub(crate) use read_rule_yaml::read_rule_yaml;

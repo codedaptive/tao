@@ -114,6 +114,8 @@ pub(crate) mod not_available_cause_of_tests;
 #[cfg(test)]
 pub(crate) mod not_on_path_why_tests;
 #[cfg(test)]
+pub(crate) mod not_unicode_path;
+#[cfg(test)]
 pub(crate) mod parse_failed_tests;
 #[cfg(test)]
 pub(crate) mod pick_at_tests;

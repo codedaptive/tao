@@ -1,7 +1,7 @@
 //! `run_cargo_audit`: cargo-audit's flow for one rule. It reads the disk and runs the engine, so its test is the zone
 //! integration test tests/cargo_audit.rs and it has no unit-test sibling.
 
-use super::{advisory_db, cargo_audit_cmd, known_advisory};
+use super::{advisory_db, cargo_audit_cmd, known_advisory, HOME_VAR};
 use crate::check_run::check_run;
 use crate::entry::Entry;
 use crate::host::Host;
@@ -13,17 +13,15 @@ use std::path::Path;
 /// The hits of `rule` under `folder` (canonical); a `RunFn`, the flow of `CARGO_AUDIT`. The central `refused` has
 /// already settled the rule's refusals, and `engine_hits_with` a folder whose Cargo.lock the rule does not reach
 /// (`lock_listed`). Each step can stop the rule:
-/// 1. the advisory database is cargo-audit's default (`advisory_db`, from CARGO_HOME, else HOME, which are only
-///    read); neither set is `NotAvailable`;
+/// 1. the advisory database is cargo-audit's default (`advisory_db`, from CARGO_HOME, else the platform's home
+///    variable `HOME_VAR`: HOME, or USERPROFILE on Windows; both only read); neither set is `NotAvailable`;
 /// 2. a database with no `crates` folder is `NotAvailable`, naming the command that fetches it: cctao never fetches it;
 /// 3. an advisory id the database does not hold (`known_advisory`) is `UnknownCheck`: cargo-audit would report
 ///    nothing for it, which is not clean. A check that is a kind needs no lookup;
 /// 4. the check run of `cargo_audit_cmd` in `folder`, through `check_run` so it is counted;
 /// 5. its report read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_cargo_audit(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let Some(db) = advisory_db(std::env::var_os("CARGO_HOME").as_deref(), std::env::var_os("HOME").as_deref()) else {
-        return Err(Stop::NotAvailable { why: "no advisory database: neither CARGO_HOME nor HOME is set".into() });
-    };
+    let db = advisory_db(HOME_VAR, |name| std::env::var_os(name))?;
     if !db.join("crates").is_dir() {
         return Err(Stop::NotAvailable {
             why: format!(

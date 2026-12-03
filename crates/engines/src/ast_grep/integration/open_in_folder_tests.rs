@@ -1,11 +1,14 @@
-//! ZIT for opening ast-grep rules without following symlinks.
-#![cfg(unix)]
+//! ZIT for opening ast-grep rules without following symlinks. A folder link is `link_folder`'s: a symlink on Unix,
+//! a junction on Windows.
 
-use super::super::open_in_folder::open_in_folder;
+use super::super::open_in_folder;
+use crate::integration::link_folder::link_folder;
 use std::fs;
 use std::io::Read;
-use std::os::unix::fs::symlink;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+// Unix only: used by the FIFO test helper `make_fifo`; Windows has no FIFO in the file tree.
+#[cfg(unix)]
+use std::path::Path;
 
 struct Tree {
     root: PathBuf,
@@ -29,11 +32,13 @@ impl Drop for Tree {
     }
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn symlinked_file_to_outside_is_refused() {
     let tree = Tree::new("symlinked-file");
     fs::write(tree.root.join("outside.yml"), "id: outside\n").unwrap();
-    symlink(tree.root.join("outside.yml"), tree.folder.join("names.yml")).unwrap();
+    std::os::unix::fs::symlink(tree.root.join("outside.yml"), tree.folder.join("names.yml")).unwrap();
     // The swap after rule_yaml_path's check is nondeterministic, so open the swapped state directly.
     assert_eq!(
         open_in_folder(&tree.folder, &tree.folder.join("names.yml"), "names.yml").unwrap_err(),
@@ -46,7 +51,7 @@ fn symlinked_subfolder_to_outside_is_refused() {
     let tree = Tree::new("symlinked-subfolder");
     fs::create_dir(tree.root.join("elsewhere")).unwrap();
     fs::write(tree.root.join("elsewhere/names.yml"), "id: elsewhere\n").unwrap();
-    symlink(tree.root.join("elsewhere"), tree.folder.join("sub")).unwrap();
+    link_folder(&tree.root.join("elsewhere"), &tree.folder.join("sub"));
     assert_eq!(
         open_in_folder(&tree.folder, &tree.folder.join("sub/names.yml"), "sub/names.yml").unwrap_err(),
         "ast-grep rule sub/names.yml changed while it was opened"
@@ -88,7 +93,7 @@ fn ancestor_swapped_for_a_symlink_is_refused() {
     fs::write(tree.root.join("a/rules/names.yml"), "id: names\n").unwrap();
     let folder = fs::canonicalize(tree.root.join("a/rules")).unwrap();
     fs::rename(tree.root.join("a"), tree.root.join("b")).unwrap();
-    symlink(tree.root.join("b"), tree.root.join("a")).unwrap();
+    link_folder(&tree.root.join("b"), &tree.root.join("a"));
     assert_eq!(
         open_in_folder(&folder, &folder.join("names.yml"), "names.yml").err().as_deref(),
         Some("ast-grep rule names.yml changed while it was opened")
@@ -101,19 +106,23 @@ fn folder_swapped_for_a_symlink_is_refused() {
     fs::write(tree.folder.join("names.yml"), "id: names\n").unwrap();
     let folder = fs::canonicalize(&tree.folder).unwrap();
     fs::rename(&folder, tree.root.join("real")).unwrap();
-    symlink(tree.root.join("real"), &folder).unwrap();
+    link_folder(&tree.root.join("real"), &folder);
     assert_eq!(
         open_in_folder(&folder, &folder.join("names.yml"), "names.yml").err().as_deref(),
         Some("ast-grep rule names.yml changed while it was opened")
     );
 }
 
+// Unix only: it makes a FIFO with `mkfifo`; Windows has no FIFO in the file tree.
+#[cfg(unix)]
 fn make_fifo(path: &Path) {
     let mkfifo = procio::Cmd { args: vec![path.as_os_str().to_owned()], ..procio::Cmd::new("mkfifo") };
     let made = procio::run(&mkfifo).unwrap();
     assert_eq!(made.code, Some(0), "{}", String::from_utf8_lossy(&made.stderr));
 }
 
+// Unix only: Windows has no FIFO in the file tree.
+#[cfg(unix)]
 #[test]
 fn fifo_held_open_is_refused() {
     let tree = Tree::new("fifo-held");
@@ -127,7 +136,8 @@ fn fifo_held_open_is_refused() {
 }
 
 /// A FIFO opened without O_NONBLOCK and with no writer blocks the open, so this test passes only when the walk
-/// never blocks.
+/// never blocks. Unix only: Windows has no FIFO in the file tree.
+#[cfg(unix)]
 #[test]
 fn fifo_with_no_other_handle_is_refused_without_blocking() {
     let tree = Tree::new("fifo-unheld");
@@ -139,8 +149,12 @@ fn fifo_with_no_other_handle_is_refused_without_blocking() {
     );
 }
 
+// Unix only: it restores the mode bits taken away below; Windows has no file mode bits.
+#[cfg(unix)]
 struct RestorePermissions(PathBuf);
 
+// Unix only: it restores the mode bits taken away below; Windows has no file mode bits.
+#[cfg(unix)]
 impl Drop for RestorePermissions {
     fn drop(&mut self) {
         use std::os::unix::fs::PermissionsExt;
@@ -148,6 +162,8 @@ impl Drop for RestorePermissions {
     }
 }
 
+// Unix only: Windows has no file mode bits to take a folder's read permission away with.
+#[cfg(unix)]
 #[test]
 fn unreadable_ancestor_is_failed_naming_it() {
     use std::os::unix::fs::PermissionsExt;

@@ -1,16 +1,17 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use engines::{run_rules_versioned_at, NotAvailableCause, RuleRun};
 use rules::{Engine, Finding, RelPath, RuleFile, RuleOutcome};
 
+#[path = "support/fake_program.rs"]
+mod fake_program;
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const DEMO: &str = "package demo\n\nfun area(r: Double): Double {\n    return r * r * 3.14159\n}\n";
@@ -59,11 +60,7 @@ impl Repo {
     }
 
     fn without_detekt(&self) {
-        let path = std::env::var_os("PATH").unwrap();
-        let filtered = std::env::join_paths(std::env::split_paths(&path).filter(|dir| {
-            !dir.join("detekt").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        })).unwrap();
-        std::env::set_var("PATH", filtered);
+        std::env::set_var("PATH", path_without::path_without(&std::env::var_os("PATH").unwrap(), "detekt"));
     }
 
     fn run(&self) -> RuleRun {
@@ -220,8 +217,8 @@ fn old_detekt_no_file_before_floor() {
     for (name, file, old_floor) in [("no-file", "README.txt", false), ("matching-file", "src/Demo.kt", true)] {
         let result = std::panic::catch_unwind(|| {
             let repo = Repo::new(name, "MagicNumber");
-            repo.write("bin/detekt", "#!/bin/sh\necho '1.23.7'\n");
-            fs::set_permissions(repo.path.join("bin/detekt"), fs::Permissions::from_mode(0o755)).unwrap();
+            fs::create_dir(repo.path.join("bin")).unwrap();
+            fake_program::fake_program(&repo.path.join("bin"), "detekt", &["1.23.7"], 0);
             let path = std::env::var_os("PATH").unwrap();
             std::env::set_var("PATH", std::env::join_paths(std::iter::once(repo.path.join("bin"))
                 .chain(std::env::split_paths(&path))).unwrap());
