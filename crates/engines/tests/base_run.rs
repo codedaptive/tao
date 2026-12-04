@@ -22,7 +22,6 @@ impl Fixture {
             "engines-base-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root).unwrap();
-        let root = fs::canonicalize(root).unwrap();
         let repo = root.join("repo");
         let nested = root.join("nested-source");
         fs::create_dir(&repo).unwrap();

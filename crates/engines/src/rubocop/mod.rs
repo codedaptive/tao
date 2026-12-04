@@ -20,11 +20,17 @@ mod with_rubocop_env;
 #[cfg(test)]
 mod cop_excludes_tests;
 #[cfg(test)]
+mod folder;
+#[cfg(test)]
 mod inspected_files_tests;
 #[cfg(test)]
 mod left_out_tests;
 #[cfg(test)]
 mod parse_rubocop_tests;
+#[cfg(test)]
+mod row;
+#[cfg(test)]
+mod rows;
 #[cfg(test)]
 mod rubocop_args_tests;
 #[cfg(test)]
@@ -33,8 +39,6 @@ mod rubocop_entry_tests;
 mod rubocop_probe_tests;
 #[cfg(test)]
 mod rubocop_refusal_tests;
-#[cfg(test)]
-mod run_rubocop_with_rows;
 #[cfg(test)]
 mod run_rubocop_with_tests;
 #[cfg(test)]
