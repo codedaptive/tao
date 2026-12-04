@@ -35,7 +35,8 @@ use crate::RuleFile;
 /// base exception covers one now when it has the same rule and path and its `what` is None or the same, so dropping a
 /// `what` widens and adding one narrows. ExceptionAdded: an exception now that no base exception covers. For a covered
 /// one, the base's date is the latest `expires` of its covering exceptions when all have one: ExpiryLater when now's
-/// `expires` is later. Then for baseline sets
+/// `expires` is later. An exception whose approver alone is new gives nothing: it loosens nothing (SPEC-baseline,
+/// Still not listed). Then for baseline sets
 /// ("name@version"): SetDropped when now takes no set of the name; SetOlder when now's version is lower, both read
 /// as u32. A dropped set's rules are still reported RuleGone. Then KitChanged for each base kit now also defines
 /// whose `paths` differ as patterns written, order aside. Then ApprovalsWeakened when the base's `[approvals]` is

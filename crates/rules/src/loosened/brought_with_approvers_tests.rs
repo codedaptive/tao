@@ -1,0 +1,71 @@
+//! ZUT for brought_with_approvers.rs, on rule files built here: an exception added or given a later expiry is brought
+//! with its loosening; one whose approver's email is new is brought with none; one whose approver's name or case alone
+//! changed, or that names no email, is not.
+
+use super::{Loosening, LooseningKind, brought_with_approvers};
+use crate::{Date, Exception, RuleFile};
+use std::path::PathBuf;
+
+fn exception(path: &str, approved: &str, expires: Option<Date>) -> Exception {
+    Exception { expires, ..Exception::new("r1", path, "legacy", approved) }
+}
+
+fn about(what: &str, approved: &str) -> Exception {
+    Exception { what: Some(what.to_string()), ..exception("src/a.py", approved, None) }
+}
+
+fn file(exceptions: Vec<Exception>) -> RuleFile {
+    let mut file = RuleFile::new(PathBuf::from("."));
+    file.exceptions = exceptions;
+    file
+}
+
+fn found(kind: LooseningKind, before: Option<&str>, after: &str) -> Option<Loosening> {
+    Some(Loosening { kind, about: "r1".to_string(), before: before.map(String::from), after: Some(after.to_string()) })
+}
+
+#[test]
+fn added_later_or_newly_approved_exceptions_are_brought() {
+    let jan = Date::new(2027, 1, 1);
+    let jun = Date::new(2027, 6, 1);
+    let ana = "Ana <ana@example.com>";
+    let bo = "Bo <bo@example.com>";
+    let held = exception("src/a.py", ana, jan);
+    let later = || found(LooseningKind::ExpiryLater, Some("2027-01-01"), "2027-06-01");
+    let rows = [
+        (
+            "added",
+            vec![held.clone()],
+            vec![held.clone(), exception("src/b.py", ana, jan)],
+            vec![(1, found(LooseningKind::ExceptionAdded, None, "src/b.py"))],
+        ),
+        ("later expiry", vec![held.clone()], vec![exception("src/a.py", ana, jun)], vec![(0, later())]),
+        ("another email", vec![held.clone()], vec![exception("src/a.py", bo, jan)], vec![(0, None)]),
+        ("from free text", vec![exception("src/a.py", "ana", jan)], vec![held.clone()], vec![(0, None)]),
+        ("other name", vec![held.clone()], vec![exception("src/a.py", "Ana L. <ana@example.com>", jan)], vec![]),
+        ("other case", vec![held.clone()], vec![exception("src/a.py", "Ana <ANA@Example.com>", jan)], vec![]),
+        ("later and new", vec![held.clone()], vec![exception("src/a.py", bo, jun)], vec![(0, later())]),
+        ("no email now", vec![held.clone()], vec![exception("src/a.py", "ana", jan)], vec![]),
+        (
+            "one of two coverers",
+            vec![exception("src/a.py", bo, jan), held.clone()],
+            vec![held.clone()],
+            vec![],
+        ),
+        (
+            "other what",
+            vec![about("x", bo)],
+            vec![about("y", ana)],
+            vec![(0, found(LooseningKind::ExceptionAdded, None, "src/a.py (y)"))],
+        ),
+    ];
+    for (case, base, now, expected) in rows {
+        let now = file(now);
+        let got = brought_with_approvers(&file(base), &now);
+        assert_eq!(got.len(), expected.len(), "{case}");
+        for ((exception, loosening), (at, want)) in got.iter().zip(&expected) {
+            assert!(std::ptr::eq(*exception, &now.exceptions[*at]), "{case}: which exception");
+            assert_eq!(loosening, want, "{case}");
+        }
+    }
+}
