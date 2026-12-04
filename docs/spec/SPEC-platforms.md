@@ -1,12 +1,12 @@
 # SPEC platforms: macOS, Linux, Windows (2026-12-01)
 
 Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
-2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob,
-2026-12-01: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
-on Windows and on Linux, then v0.7.0; Bob, 2026-12-02: the Windows and Linux proofs come from GitHub Actions, and
-nothing waits for gammaAI; Bob, 2026-12-03, standing until he is back: no Windows or Linux proof run, the code is
-portable by design, and nothing blocks on proving it). ADRs 0010, 0019 and 0025 record why. Where another spec does
-something different on Windows, that spec says so too and names this one.
+2026-12-01: all three are required), and milestone tao 10 (Bob, 2026-12-01: install works on Windows as
+`cctao.exe`, then v0.7.0). Bob, 2026-12-03, standing until he is back: no Windows or Linux proof run; the code is
+portable by design, and nothing blocks on proving it. That replaces the proof runs asked for before it: PLAN-finish-tao
+step 3's "real Windows run", milestone tao 10's whole suite run on Windows and on Linux (2026-12-01), and the GitHub
+Actions run that was to make it (2026-12-02). ADRs 0010, 0019 and 0025 record why. Where another spec does something
+different on Windows, that spec says so too and names this one.
 
 ## Portable by design, run on the Mac
 Bob, 2026-12-03: "it is possible to write code that works on Windows without a Windows box ... design good code,
