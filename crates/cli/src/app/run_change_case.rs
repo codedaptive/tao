@@ -13,7 +13,8 @@ use std::path::Path;
 /// Runs `rule` alone on its failing case (`failing`) or its passing case as a change against the case's base commit,
 /// and judges what it gave against the expected finding (`judge_case`) after the comparison `cctao check --base`
 /// makes by default (`report::keep_caused`): the rule runs once on the committed base, before the change is written,
-/// and again after; a finding the base run also gave (up to its count) is dropped, a `git` engine finding is kept as it comes. The
+/// and again after; a finding the base run also gave (up to its count) is dropped, while a `git` engine finding and
+/// an ast-grep count-mode rule's finding (`report::change_rule_ids`) are kept as they come. The
 /// failing case's base commits the passing files, then the failing files are written over them; the passing case's
 /// base is the empty folder, then the passing files are written. Files are written only inside the case folder
 /// (`write_case_files`). A file that cannot be placed or written, a base that cannot be committed, a run on the base
@@ -44,8 +45,9 @@ pub(crate) fn run_change_case(
 
 /// The case's base committed in `folder` and `rule` run there (the base run), then its change written and `rule` run
 /// again with that base; the second run's findings kept by `report::keep_caused` against the base run's (a finding
-/// both runs gave, by rule, path, line text and what, is dropped), with the second run's not-available cause; or the
-/// why of the first step that failed.
+/// both runs gave, by rule, path, line text and what, is dropped; a `git` engine finding and an ast-grep count-mode
+/// rule's finding are kept as they come), with the second run's not-available cause; or the why of the first step
+/// that failed.
 fn change_outcome(
     rule: &Rule,
     failing: bool,

@@ -35,7 +35,8 @@ pub struct CheckWorld<'a> {
     /// version.
     pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String]) -> CheckedRules,
     /// Whether cctao finds an engine for a rule file in the folder given (its program, from the folder's
-    /// node_modules/.bin for ESLint, else PATH); nothing is run.
+    /// node_modules/.bin for ESLint, else PATH); when found, its version is probed
+    /// (once per process) and must be a tested one.
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
     /// The report of the outcomes, new findings only, by the added lines, when given `(repository, base commit)`; the
     /// fourth argument is the rules the engines found no file for, each (rule id, the engines' why), in run order; the

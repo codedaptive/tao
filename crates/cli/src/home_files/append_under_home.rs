@@ -7,7 +7,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
-use super::same_file;
+use super::{ensure_folder, refusal, same_file};
 use crate::metadata_refusal::metadata_refusal;
 #[cfg(windows)]
 use crate::file_flag_open_reparse_point::FILE_FLAG_OPEN_REPARSE_POINT;
@@ -23,13 +23,12 @@ use std::os::windows::fs::MetadataExt;
 /// also refused (on unix at the open; on Windows by the handle check, which refuses every reparse point again; see
 /// `open_file`); a file swapped for another regular file after its look is caught on unix and not on Windows. A folder
 /// swapped for a link after its look and before the file is opened is not caught. The home folder itself is not looked
-/// at. Does nothing when there is no home folder or it is empty; any failure is silent.
-pub(crate) fn append_under_home(home: Option<&Path>, folders: &[&str], file_name: &str, line: &str) {
-    let Some(home) = home.filter(|home| !home.as_os_str().is_empty()) else {
-        return;
-    };
+/// at. Returns whether the line was written: false, and nothing written, when there is no home folder or it is empty,
+/// on a refusal, or on any failure, which is otherwise silent.
+pub(crate) fn append_under_home(home: Option<&Path>, folders: &[&str], file_name: &str, line: &str) -> bool {
     // These files are a convenience: a check never fails or prints because one could not be written.
-    let _ = append(home, folders, file_name, line);
+    home.filter(|home| !home.as_os_str().is_empty())
+        .is_some_and(|home| append(home, folders, file_name, line).is_ok())
 }
 
 fn append(home: &Path, folders: &[&str], file_name: &str, line: &str) -> io::Result<()> {
@@ -42,19 +41,6 @@ fn append(home: &Path, folders: &[&str], file_name: &str, line: &str) -> io::Res
     // the line goes in one write unless the OS writes it short, so runs at the same time do not interleave lines in
     // practice.
     open_file(&folder.join(file_name))?.write_all(format!("{line}\n").as_bytes())
-}
-
-/// Makes `folder` when nothing is there; refuses what `metadata_refusal` refuses as a folder: on Windows any reparse
-/// point (a junction included), a symbolic link, or anything that is not a folder. The look uses `symlink_metadata`,
-/// so a link there is not followed. Its callers (`append`, `write_state_switch`) check the folders above it one at a
-/// time, from the home folder down; the home folder itself is not looked at.
-pub(crate) fn ensure_folder(folder: &Path) -> io::Result<()> {
-    match fs::symlink_metadata(folder) {
-        Ok(looked) if metadata_refusal(&looked, true).is_none() => Ok(()),
-        Ok(_) => Err(refusal(folder)),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => fs::create_dir(folder),
-        Err(e) => Err(e),
-    }
 }
 
 /// Opens `file` for appending. When nothing is there it is created exclusively (`create_new`); when what is there
@@ -93,9 +79,4 @@ fn append_options() -> OpenOptions {
     #[cfg(windows)]
     std::os::windows::fs::OpenOptionsExt::custom_flags(&mut options, FILE_FLAG_OPEN_REPARSE_POINT);
     options
-}
-
-/// `<path> is not where cctao writes under HOME`: a link or the wrong kind of entry on the file's path.
-fn refusal(path: &Path) -> io::Error {
-    io::Error::new(io::ErrorKind::Other, format!("{} is not where cctao writes under HOME", path.display()))
 }

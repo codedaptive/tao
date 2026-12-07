@@ -1,13 +1,14 @@
-//! The two `--base` modes through the built binary and real ruff.
+//! The two `--base` modes through the built binary and real ruff. A case that needs ruff records NOT RUN, with
+//! cctao's own reason, when ruff is not on the PATH cctao gets (`absent_engine_reason`).
 
+use crate::absent_engine_reason::absent_engine_reason;
 use crate::cctao::cctao;
 use crate::cctao_env::cctao_env;
-use crate::on_cctao_path::on_cctao_path;
+use crate::check::Check;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 use procio::Output;
-use serde_json::Value;
 
 const RULES: &str = r#"version = 1
 [[rule]]
@@ -23,16 +24,6 @@ fn run(repo: &Repo, args: &[&str]) -> Output {
     run_clean(env!("CARGO_BIN_EXE_cctao"), args, repo.path(), cctao_env(None, home.path()))
 }
 
-fn ruff_available(repo: &Repo) -> bool {
-    if on_cctao_path("ruff") {
-        return true;
-    }
-    let answer = cctao(repo, &["check", "--json"]);
-    assert_eq!(answer.code, 3, "{:#}", answer.json);
-    assert!(answer.json["not_available"].as_array().unwrap().iter().any(|item| item["rule"] == "undefined-name"));
-    false
-}
-
 fn renamed_definition() -> (Repo, String) {
     let repo = Repo::new();
     repo.write("tao.toml", RULES);
@@ -42,19 +33,24 @@ fn renamed_definition() -> (Repo, String) {
     (repo, base)
 }
 
-fn json_check(repo: &Repo, args: &[&str], code: i32) -> Value {
-    let out = run(repo, args);
-    assert_eq!(out.code, Some(code), "stdout: {}\nstderr: {}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    serde_json::from_slice(&out.stdout).unwrap()
-}
-
 #[test]
 fn compare_reports_new_finding_on_unchanged_call() {
+    let mut check = Check::new(
+        "compare_reports_new_finding_on_unchanged_call",
+        "app.py defining helper() and calling it at line 4 committed as the base, then helper renamed, the call \
+         unchanged; rule undefined-name (ruff, F821); the plain compare (--base without --added-lines)",
+    );
     let (repo, base) = renamed_definition();
-    if !ruff_available(&repo) { return; }
-    let json = json_check(&repo, &["check", "--base", &base, "--json"], 1);
-    let findings = json["findings"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{json:#}");
+    let args = ["check", "--base", base.as_str(), "--json"];
+    let a = cctao(&repo, &args);
+    check.saw_cctao(&args, a.code, &a.json);
+    if let Some(why) = absent_engine_reason(&a, &["ruff"], "undefined-name") {
+        check.not_run(why);
+        return;
+    }
+    assert_eq!(a.code, 1, "{:#}\n{}", a.json, a.stderr);
+    let findings = a.findings();
+    assert_eq!(findings.len(), 1, "{:#}", a.json);
     assert_eq!(findings[0]["rule"], "undefined-name");
     assert_eq!(findings[0]["path"], "app.py");
     assert_eq!(findings[0]["line"], 4);
@@ -62,38 +58,71 @@ fn compare_reports_new_finding_on_unchanged_call() {
 
 #[test]
 fn added_lines_omits_new_finding_on_unchanged_call() {
+    let mut check = Check::new(
+        "added_lines_omits_new_finding_on_unchanged_call",
+        "app.py defining helper() and calling it at line 4 committed as the base, then helper renamed, the call \
+         unchanged; rule undefined-name (ruff, F821); --base with --added-lines",
+    );
     let (repo, base) = renamed_definition();
-    if !ruff_available(&repo) { return; }
-    let json = json_check(&repo, &["check", "--base", &base, "--added-lines", "--json"], 0);
-    assert_eq!(json["findings"].as_array().unwrap().len(), 0, "{json:#}");
+    let args = ["check", "--base", base.as_str(), "--added-lines", "--json"];
+    let a = cctao(&repo, &args);
+    check.saw_cctao(&args, a.code, &a.json);
+    if let Some(why) = absent_engine_reason(&a, &["ruff"], "undefined-name") {
+        check.not_run(why);
+        return;
+    }
+    assert_eq!(a.code, 0, "{:#}\n{}", a.json, a.stderr);
+    assert_eq!(a.findings().len(), 0, "{:#}", a.json);
 }
 
 #[test]
 fn moved_existing_finding_is_not_reported_in_either_mode() {
+    let mut check = Check::new(
+        "moved_existing_finding_is_not_reported_in_either_mode",
+        "app.py calling missing() at line 1 committed as the base, then a comment line inserted above the call; \
+         rule undefined-name (ruff, F821); the plain compare and --added-lines",
+    );
     let repo = Repo::new();
     repo.write("tao.toml", RULES);
     repo.write("app.py", "missing()\n");
     let base = repo.commit("base");
     repo.write("app.py", "# inserted\nmissing()\n");
-    if !ruff_available(&repo) { return; }
     for args in [
         vec!["check", "--base", base.as_str(), "--json"],
         vec!["check", "--base", base.as_str(), "--added-lines", "--json"],
     ] {
-        let json = json_check(&repo, &args, 0);
-        assert_eq!(json["findings"].as_array().unwrap().len(), 0, "{args:?}: {json:#}");
+        let a = cctao(&repo, &args);
+        check.saw_cctao(&args, a.code, &a.json);
+        if let Some(why) = absent_engine_reason(&a, &["ruff"], "undefined-name") {
+            check.not_run(why);
+            return;
+        }
+        assert_eq!(a.code, 0, "{args:?}: {:#}\n{}", a.json, a.stderr);
+        assert_eq!(a.findings().len(), 0, "{args:?}: {:#}", a.json);
     }
 }
 
 #[test]
 fn failed_base_run_reports_commit_and_added_lines_next_step() {
+    let mut check = Check::new(
+        "failed_base_run_reports_commit_and_added_lines_next_step",
+        "app.py calling missing() and a ruff.toml ruff rejects committed as the base, then ruff.toml fixed; rule \
+         undefined-name (ruff, F821) with config ruff.toml; the plain compare, as text",
+    );
     let repo = Repo::new();
     repo.write("tao.toml", &format!("{RULES}config = \"ruff.toml\"\n"));
     repo.write("ruff.toml", "invalid-key = true\n");
     repo.write("app.py", "missing()\n");
     let base = repo.commit("base with invalid ruff config");
     repo.write("ruff.toml", "line-length = 88\n");
-    if !ruff_available(&repo) { return; }
+    // The compare's text answer is not JSON, so ruff's presence is read from a plain check of the working tree.
+    let probe = ["check", "--json"];
+    let a = cctao(&repo, &probe);
+    check.saw_cctao(&probe, a.code, &a.json);
+    if let Some(why) = absent_engine_reason(&a, &["ruff"], "undefined-name") {
+        check.not_run(why);
+        return;
+    }
     let out = run(&repo, &["check", "--base", &base]);
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);

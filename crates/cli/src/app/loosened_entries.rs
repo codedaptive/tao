@@ -81,8 +81,7 @@ pub(crate) fn loosened_entries(
         let bytes = steps
             .iter()
             .map(|step| {
-                let parent = |p: &Oid| blob(p, &file);
-                Ok((blob(&step.id, &file)?, step.parent.as_ref().map(parent).transpose()?.flatten()))
+                Ok((blob(&step.id, &file)?, step.parent.as_ref().map(|p| blob(p, &file)).transpose()?.flatten()))
             })
             .collect::<Result<Vec<_>, VcsError>>()
             .map_err(|g| git(&g))?;

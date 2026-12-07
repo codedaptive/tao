@@ -1,6 +1,8 @@
 //! ZUT for file_bytes_loosenings.rs: rule files built in code, the files' bytes at the base and now from literal
 //! tables; the base read of `../x.yml` is a git error, `/repo/rules/x.yml` lies inside the repository as `rules/x.yml`
-//! and any other absolute path outside it, and an absolute path is never read at the base as it is.
+//! and any other absolute path outside it, and an absolute path is never read at the base as it is. On Windows, a
+//! drive path (`C:/x`, `C:\x`), one from the drive's root (`\x`) and a drive-relative one (`C:x`) are each rooted, so
+//! each goes through `inside`, which places none of them in the repository.
 
 use super::file_bytes_loosenings::file_bytes_loosenings;
 use ccvcslib::{VcsError, VcsFailure};
@@ -43,12 +45,25 @@ fn inside(path: &str) -> Result<Option<String>, VcsError> {
 
 type Files = &'static [(&'static str, &'static str)];
 
+type Row = (&'static str, Vec<Rule>, Vec<Rule>, Files, Files, Result<Vec<(Loosening, String)>, UsageError>);
+
+/// The row for a check `path` that is rooted on Windows and that `inside` places outside the repository: the usage
+/// error `what`.
+#[cfg(windows)]
+fn outside_on_windows(path: &'static str, what: &str) -> Row {
+    (path, vec![ast("shape", path)], vec![ast("shape", path)], &[], &[], Err(UsageError {
+        what: what.into(),
+        fix: concat!("Keep each file a rule's check or config names inside the repository, ",
+                     "or leave --loosened out.").into(),
+    }))
+}
+
 #[test]
 fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
     let x_old: Files = &[("rules/x.yml", "old"), ("ruff.toml", "a")];
     let x_new: Files = &[("rules/x.yml", "new"), ("ruff.toml", "b")];
     let set_yaml = Some("id: s\n");
-    let rows: Vec<(&str, Vec<Rule>, Vec<Rule>, Files, Files, Result<Vec<(Loosening, String)>, UsageError>)> = vec![
+    let rows: Vec<Row> = vec![
         ("own YAML edited", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], x_old, x_new,
          Ok(vec![l(K::CheckFileChanged, "shape", "rules/x.yml")])),
         ("own YAML unchanged", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")],
@@ -96,6 +111,13 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
                           "or leave --loosened out.").into(),
          })),
     ];
+    #[cfg(windows)]
+    let rows: Vec<Row> = rows.into_iter().chain([
+        outside_on_windows("C:/x", "rule shape: C:/x has no copy in git at the base: it is outside the repository"),
+        outside_on_windows("C:\\x", "rule shape: C:\\x has no copy in git at the base: it is outside the repository"),
+        outside_on_windows("\\x", "rule shape: \\x has no copy in git at the base: it is outside the repository"),
+        outside_on_windows("C:x", "rule shape: C:x has no copy in git at the base: it is outside the repository"),
+    ]).collect();
     for (name, base, now, at_base, at_now, expected) in rows {
         let read_base = |path: &str| -> Result<Option<Vec<u8>>, VcsError> {
             assert!(!path.starts_with('/'), "{name}: at_base called for {path}");

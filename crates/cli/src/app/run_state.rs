@@ -16,8 +16,10 @@ use std::path::Path;
 /// `gather_state` finds, as `state_text` or, with `json`, as `state_json` on one line; it writes nothing and is 0,
 /// with no home folder too. `Set` writes `state = false|true` in the config with `write_state_switch` and prints
 /// `recording off: cctao check writes nothing under <state folder>` or `recording on`, 0. With no home folder, or when
-/// the config cannot be set (the file is left as it was), it is a usage error on `err`, 2. Write errors are ignored: a
-/// closed pipe is not cctao's failure.
+/// the config cannot be set (the file is left as it was), it is a usage error on `err`, 2: `cannot set state in
+/// <config>: <why>`, and the fix `fix or remove <path>` names the path `write_state_switch` stopped at, the folder
+/// `.config` or `.config/cctao` when that was refused or not made, else the config. Write errors are ignored: a closed
+/// pipe is not cctao's failure.
 pub(crate) fn run_state(args: &StateArgs, home: Option<&Path>, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let home = home.filter(|home| !home.as_os_str().is_empty());
     match *args {
@@ -40,14 +42,14 @@ pub(crate) fn run_state(args: &StateArgs, home: Option<&Path>, out: &mut dyn Wri
     }
 }
 
-/// Sets recording in `home`'s config and says what it set; a usage error naming the config when it cannot.
+/// Sets recording in `home`'s config and says what it set; when it cannot, a usage error naming the config and, in
+/// its fix, the path `write_state_switch` stopped at.
 fn set_recording(home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    if let Err(why) = write_state_switch(home, on) {
-        let config = config_path(home);
+    if let Err((stopped_at, why)) = write_state_switch(home, on) {
         return usage_error(
             err,
-            format!("cannot set state in {}: {why}", config.display()),
-            format!("fix or remove {}", config.display()),
+            format!("cannot set state in {}: {why}", config_path(home).display()),
+            format!("fix or remove {}", stopped_at.display()),
         );
     }
     let _ = if on {

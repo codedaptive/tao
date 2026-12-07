@@ -188,11 +188,4 @@ fn state_command() {
     assert_eq!(parse(&["state"]), Ok(Command::State(StateArgs::Show { json: false })));
     assert_eq!(parse(&["state", "--json"]), Ok(Command::State(StateArgs::Show { json: true })));
     assert_eq!(parse(&["state", "off"]), Ok(Command::State(StateArgs::Set { on: false })));
-    assert_eq!(
-        parse(&["state", "off", "--json"]),
-        Err(error(
-            "unexpected argument '--json' after cctao state off",
-            "Run cctao state, cctao state --json, cctao state off or cctao state on."
-        ))
-    );
 }

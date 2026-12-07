@@ -10,8 +10,9 @@ use std::path::Path;
 /// Appends `keys`, one per line, to `<home>/.local/state/cctao/sessions/<session>.keys` in one write, as
 /// `append_under_home` writes (missing folders made, no link written through, any failure silent). When the file is
 /// a regular file of `S > 0` bytes and `S` plus the bytes written exceeds `bound.keys_bytes`, it is removed first, so
-/// the session's keys start anew. Then each other idle keys file is removed (`sweep_keys`, given `now` and
-/// `bound.keys_idle_secs`). Nothing when `keys` is empty or `session` is not a plain file name.
+/// the session's keys start anew. Only when the keys were written is each other idle keys file then removed
+/// (`sweep_keys`, given `now` and `bound.keys_idle_secs`). Nothing when `keys` is empty or `session` is not a plain
+/// file name.
 pub(crate) fn append_session_keys(home: Option<&Path>, session: &str, keys: &[String], bound: &StateBound, now: u64) {
     if keys.is_empty() || !plain_session_name(session) {
         return;
@@ -30,6 +31,7 @@ pub(crate) fn append_session_keys(home: Option<&Path>, session: &str, keys: &[St
             let _ = fs::remove_file(file);
         }
     }
-    append_under_home(home, &SESSIONS_FOLDERS, &file_name, &text);
-    sweep_keys(home, &file_name, now, bound.keys_idle_secs);
+    if append_under_home(home, &SESSIONS_FOLDERS, &file_name, &text) {
+        sweep_keys(home, &file_name, now, bound.keys_idle_secs);
+    }
 }
