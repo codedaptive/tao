@@ -1,12 +1,15 @@
 //! `MYPY`: the mypy engine as an entry.
 
 use super::{mypy_refusal, parse_mypy, run_mypy, unknown_code};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::null_device::null_device;
 use rules::Engine;
 
 /// mypy run by its own flow, `run_mypy`, with the command `mypy_cmd` builds:
-/// `mypy --output=json --cache-dir=/dev/null --enable-error-code=<check> --config-file=<config or empty> -- <files>`,
-/// run in the rule file's folder on the Python files in the rule's scope (`python_files`) and read by `parse_mypy`.
+/// `mypy --output=json --cache-dir=<null device> --enable-error-code=<check> --config-file=<config or empty>`
+/// `-- <files>` (the null device `/dev/null`, `nul` on Windows: mypy compares `--cache-dir` with Python's `os.devnull`,
+/// which is that name, to write no cache), run in the rule file's folder on the Python files in the rule's scope
+/// (`python_files`) and read by `parse_mypy`.
 ///
 /// The check is one mypy error code (`mypy_refusal` refuses any other shape before anything runs). It reaches mypy as
 /// `--enable-error-code`, which turns on an optional code and beats a global `disable_error_code`; the reader keeps
@@ -24,21 +27,27 @@ use rules::Engine;
 /// No Python file in the rule's scope is `NoFiles`, settled before availability (`engine_listed`). Exit 0 and 1 are
 /// answers; exit 2 is a blocking error after which mypy checks nothing else, so the rule is `Failed`, except for the
 /// check `syntax` when mypy printed errors and every one is a syntax error: those are its findings. A duplicate
-/// module or no Python file is `Failed` for `syntax` too. `--cache-dir=/dev/null` writes no cache and
+/// module or no Python file is `Failed` for `syntax` too. `--cache-dir=` the null device writes no cache and
 /// `--install-types` is never passed, so nothing reaches the network and no environment needs setting. A mypy rule
 /// takes no params and shares no run with another rule.
+///
+/// Not narrowed (`Narrow::Cannot`): a module mypy finds only because its file was given stops resolving when that file
+/// is left out, so its callers turn into import-not-found errors. It runs over the rule's files, its findings cut to
+/// the paths afterwards.
 pub static MYPY: Entry = Entry {
     name: "mypy",
     engine: Engine::Mypy,
     program: "mypy",
     needs: &["mypy"],
     never: None,
-    args: &["--output=json", "--cache-dir=/dev/null"],
+    args: &["--output=json", concat!("--cache-dir=", null_device!())],
     pick: Pick::Arg("--enable-error-code="),
     params: Params::Args(&[]),
     config: Some("--config-file="),
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.4"],
     refuse: mypy_refusal,
     unknown: unknown_code,
     read: parse_mypy,

@@ -1,0 +1,171 @@
+//! State switching through the app, with a test-owned home.
+
+use super::super::run_check_savings_tests::{check, checked, printed_body, world};
+use super::super::CheckWorld;
+use crate::app::run_state::run_state;
+use crate::args::StateArgs;
+use crate::CheckArgs;
+use ccvcslib::VcsError;
+use report::Oid;
+use rules::{Engine, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+struct Home(PathBuf);
+impl Home {
+    fn new() -> Self {
+        loop {
+            let path = std::env::temp_dir().join(format!("cctao-state-switch-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("create HOME: {e}"),
+            }
+        }
+    }
+    fn config(&self, text: &str) -> PathBuf {
+        let path = self.0.join(".config/cctao/config.toml");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, text).unwrap();
+        path
+    }
+}
+impl Drop for Home {
+    fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
+}
+
+fn set(home: &Path, on: bool) -> (u8, String, String) {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run_state(&StateArgs::Set { on }, Some(home), &mut out, &mut err);
+    (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
+}
+
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+    let hex = match rev { "HEAD" => '1', "HEAD~1" => '2', "HEAD~2" => '3', _ => return Ok(None) };
+    Ok(Oid::parse(&hex.to_string().repeat(40)))
+}
+
+#[test]
+fn state_off_suppresses_recording_without_changing_findings_or_exit() {
+    let off = Home::new();
+    let on = Home::new();
+    let folder = Home::new();
+    fs::write(folder.0.join("a.py"), "import os\n").unwrap();
+    assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local/state/cctao").display()), String::new()));
+    let read = |_: &Path| Ok(RuleFile::parse("version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n", &folder.0).unwrap());
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding {
+            rule: "q".into(), engine: Engine::Ruff, kind: Kind::Quality, severity: Severity::Error,
+            owner: None, path: RelPath::new("a.py"), line: Some(1), col: None,
+            what: "Unused import".into(), fix: "Remove import.".into(),
+        }]), Some(400)).with_files(vec![RelPath::new("a.py")])])
+    };
+    let off_home = || Some(off.0.clone());
+    let on_home = || Some(on.0.clone());
+    let w = CheckWorld { home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits,
+        now: &|| 1_795_680_000, build_report: &report::build_report_with_no_files_checked, ..world() };
+    let args = CheckArgs { json: true, ..CheckArgs::default() };
+    let (off_code, off_out, off_err) = check(&args, &w);
+    assert!(!off.0.join(".local/state/cctao").exists());
+    let (on_code, on_out, on_err) = check(&args, &CheckWorld { home: &on_home, ..w });
+    assert_eq!((off_code, on_code, off_err.as_str(), on_err.as_str()), (1, 1, "", ""));
+    let (off_body, off_saved) = printed_body(&off_out);
+    let (on_body, on_saved) = printed_body(&on_out);
+    let off_report: serde_json::Value = serde_json::from_str(&off_body).unwrap();
+    let on_report: serde_json::Value = serde_json::from_str(&on_body).unwrap();
+    assert_eq!(off_report, on_report);
+    assert_eq!(off_report["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(off_saved["engine_runs"], 0);
+    assert_eq!(off_saved["baseline_chars"], 0);
+    assert!(off_saved["counted"].as_array().unwrap().iter().all(|item| item["chars"] == 0));
+    assert_eq!(on_saved["engine_runs"], 1);
+    assert!(on.0.join(".local/state/cctao/savings.jsonl").is_file());
+    assert!(on.0.join(".local/state/cctao/sessions/test-session.keys").is_file());
+    assert!(on.0.join(".local/state/cctao/telemetry/3333333333333333333333333333333333333333.jsonl").is_file());
+    assert_eq!(set(&off.0, true), (0, "recording on\n".into(), String::new()));
+}
+
+#[test]
+fn state_switch_preserves_config_bytes_except_the_state_value() {
+    for (name, input, after_on, after_off) in [
+        ("insert before table", "# first\nsavings_line = false  # quiet\n\n[later]\nvalue = 2\n", "state = true\n# first\nsavings_line = false  # quiet\n\n[later]\nvalue = 2\n", "state = false\n# first\nsavings_line = false  # quiet\n\n[later]\nvalue = 2\n"),
+        ("preserve spacing", "  state = true   # keep\nsavings_line = false\n", "  state = true   # keep\nsavings_line = false\n", "  state = false   # keep\nsavings_line = false\n"),
+    ] {
+        let home = Home::new();
+        let path = home.config(input);
+        assert_eq!(set(&home.0, true), (0, "recording on\n".into(), String::new()), "{name}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), after_on, "{name}");
+        let (code, _, err) = set(&home.0, false);
+        assert_eq!((code, err.as_str()), (0, ""), "{name}");
+        assert_eq!(fs::read_to_string(path).unwrap(), after_off, "{name}");
+    }
+}
+
+// Windows makes a symbolic link only in Developer Mode or with admin rights.
+#[cfg(unix)]
+#[test]
+fn state_switch_refuses_a_linked_config_without_writing_through_it() {
+    let home = Home::new();
+    let outside = Home::new();
+    let target = outside.0.join("config.toml");
+    let input = b"savings_line = false\n";
+    fs::write(&target, input).unwrap();
+    let path = home.config("");
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+
+    let (code, _, err) = set(&home.0, false);
+    assert_eq!(code, 2);
+    assert!(err.contains(&format!("fix or remove {}", path.display())), "{err}");
+    assert!(err.contains("symbolic link"), "{err}");
+    assert_eq!(fs::read(&target).unwrap(), input);
+    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
+    assert_eq!(fs::read_link(&path).unwrap(), target);
+}
+
+// Windows makes a symbolic link only in Developer Mode or with admin rights.
+#[cfg(unix)]
+#[test]
+fn state_switch_names_a_linked_folder_without_writing_through_it() {
+    for linked in [".config", ".config/cctao"] {
+        let home = Home::new();
+        let target = Home::new();
+        let path = home.0.join(linked);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&target.0, &path).unwrap();
+
+        let (code, _, err) = set(&home.0, false);
+        assert_eq!(code, 2, "{linked}");
+        assert!(err.contains(&format!("fix or remove {}", path.display())), "{linked}: {err}");
+        assert!(!err.contains(&format!("fix or remove {}", home.0.join(".config/cctao/config.toml").display())), "{linked}: {err}");
+        assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0, "{linked}");
+    }
+}
+
+#[test]
+fn write_through_temp_keeps_destination_and_removes_temp_when_rename_fails() {
+    let home = Home::new();
+    let dest = home.0.join("destination");
+    fs::create_dir(&dest).unwrap();
+    fs::write(dest.join("original"), b"original bytes").unwrap();
+    let mut bytes: &[u8] = b"replacement bytes";
+
+    assert!(crate::write_through_temp::write_through_temp(&dest, &mut bytes, 0o644).is_err());
+    assert!(dest.is_dir());
+    assert_eq!(fs::read(dest.join("original")).unwrap(), b"original bytes");
+    assert!(fs::read_dir(&home.0).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().ends_with(".installing")));
+}
+
+#[test]
+fn state_switch_refuses_invalid_toml_without_modifying_it() {
+    let home = Home::new();
+    let input = b"state = [not toml\n";
+    let path = home.config(std::str::from_utf8(input).unwrap());
+    let (code, _, err) = set(&home.0, false);
+    assert_eq!(code, 2);
+    assert!(err.contains(&format!("fix or remove {}", path.display())), "{err}");
+    assert_eq!(fs::read(path).unwrap(), input);
+}

@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
@@ -10,6 +7,10 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/global_node_modules.rs"]
+mod global_node_modules;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -45,7 +46,12 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
     ).unwrap());
     let violation = "a { color: #fff1az; }\n";
     let fixable = "a { color: #FFF; }";
-    let standard = r#"{"extends":"/opt/homebrew/lib/node_modules/stylelint-config-standard/index.js","rules":{"color-no-invalid-hex":true}}"#;
+    // Forward slashes on every platform: a Windows `\` would need escaping in the JSON, and Node takes `C:/...`.
+    let standard = format!(
+        r#"{{"extends":"{}","rules":{{"color-no-invalid-hex":true}}}}"#,
+        global_node_modules::global_node_modules().join("stylelint-config-standard/index.js").display().to_string().replace('\\', "/")
+    );
+    let standard = standard.as_str();
     let cases = [
         ("violation", "a.css", violation, standard, "color-no-invalid-hex", 1),
         ("clean", "a.css", "a { color: #fff; }\n", standard, "color-no-invalid-hex", 0),
@@ -96,10 +102,7 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "absent-no-files" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_stylelint = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("stylelint").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_stylelint);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "stylelint"));
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

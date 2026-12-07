@@ -1,7 +1,4 @@
-#![cfg(unix)]
-
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::PathBuf;
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
@@ -9,6 +6,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
 mod env_guard;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 use env_guard::EnvGuard;
 
@@ -28,8 +27,12 @@ impl Drop for TempFolder {
     }
 }
 
+// Unix only: a symlink needs privilege on Windows.
+#[cfg(unix)]
 struct SymlinkGuard(PathBuf);
 
+// Unix only: it removes the symlink the test made; a symlink needs privilege on Windows.
+#[cfg(unix)]
 impl Drop for SymlinkGuard {
     fn drop(&mut self) {
         fs::remove_file(&self.0).unwrap();
@@ -73,19 +76,18 @@ severity = "warning"
 fix = "Use a replacement for the deprecated function."
 "#)).unwrap();
         let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+        // Unix only: Windows has no shell PWD to name the link, and a symlink there needs privilege.
+        #[cfg(unix)]
         let link = (case == "finding").then(|| {
             let path = std::env::temp_dir().join(format!("engines-zit-{}-golangci-finding-link", std::process::id()));
-            symlink(&folder.0, &path).unwrap();
+            std::os::unix::fs::symlink(&folder.0, &path).unwrap();
             SymlinkGuard(path)
         });
+        // Unix only: it sets PWD to the link made above; Windows has no shell PWD, and a symlink there needs privilege.
+        #[cfg(unix)]
         let _pwd = link.as_ref().map(|link| EnvGuard::set("PWD", &link.0));
-        let _path = (case == "absent").then(|| {
-            let previous = std::env::var_os("PATH").unwrap();
-            let filtered = std::env::join_paths(std::env::split_paths(&previous).filter(|dir| {
-                !dir.join("golangci-lint").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-            })).unwrap();
-            EnvGuard::set("PATH", filtered)
-        });
+        let _path = (case == "absent")
+            .then(|| EnvGuard::set("PATH", path_without::path_without(&std::env::var_os("PATH").unwrap(), "golangci-lint")));
         let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
         assert_eq!(runs.len(), 1, "{case}: {runs:?}");
         match case {

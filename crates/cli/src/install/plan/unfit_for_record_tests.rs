@@ -35,11 +35,25 @@ fn a_non_ascii_utf8_path_is_fit() {
     assert!(!unfit_for_record(Path::new("/h/caf\u{e9}/cctao")));
 }
 
+/// A path that is not Unicode: `/h/` then a byte that is not UTF-8 on unix, an unpaired surrogate on Windows.
 #[cfg(unix)]
-#[test]
-fn a_path_that_is_not_utf8_is_unfit() {
+fn not_unicode() -> std::path::PathBuf {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
-    assert!(unfit_for_record(Path::new(OsStr::from_bytes(b"/h/\xff"))));
+    OsStr::from_bytes(b"/h/\xff").into()
+}
+
+/// A path that is not Unicode: `/h/` then a byte that is not UTF-8 on unix, an unpaired surrogate on Windows.
+#[cfg(windows)]
+fn not_unicode() -> std::path::PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+
+    OsString::from_wide(&[0x2F, 0x68, 0x2F, 0xD800]).into()
+}
+
+#[test]
+fn a_path_that_is_not_utf8_is_unfit() {
+    assert!(unfit_for_record(&not_unicode()));
 }

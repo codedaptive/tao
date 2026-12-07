@@ -4,7 +4,8 @@ Code Chi Tao checks code against the rules a repository has chosen to enforce, a
 command-line program, `cctao`. It runs clippy, SwiftLint, ruff, ast-grep, ShellCheck, pylint,
 clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan,
 dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint-cli2 as programs, reads
-their output into one report, and never edits code. This file routes people and AI agents to the maintained
+their output into one report, and never edits code. It also judges a change through git (test_ratio, co_change) and
+the layers of a workspace through cargo metadata and swift package dump-package. This file routes people and AI agents to the maintained
 sources.
 
 ## Start here
@@ -104,7 +105,9 @@ sources.
   is run (its engine must be on PATH) and covers nothing when the engine read none of the rule's files: why "ESLint
   linted no file in the rule's paths that git lists (its config decides which files it lints)" or "no file rubocop
   inspects is in the rule's paths".
-- --base <rev> keeps only findings on lines added since that commit. A rule with only_with_base = true reports only
+- --base <rev> keeps only findings on lines added since that commit; a finding with no line is kept when its file
+  has an added line, is untracked or was added since the commit, and a git rule's finding is kept whatever its
+  line. A rule with only_with_base = true reports only
   what a change adds: without --base it reports nothing and is listed under not_applicable ("reports only what a
   change adds; run with --base"). not_applicable is never a finding and never "not available". In text, cctao check
   gives not-applicable rules only as a count ("P not applicable" on the counts line), with no line per rule; --json
@@ -115,7 +118,8 @@ sources.
 - Exit 3 and exit 5 are never clean: the code was not fully checked.
 - A rule fails (exit 5) when its engine gives no answer that can be read, or when its check cannot be matched back
   to findings: a clippy lint group, SwiftLint's custom_rules, a ruff rule name in place of a code, an ast-grep rule
-  file outside the rule file's folder, a shellcheck check that is not one code, a git check other than test_ratio,
+  file outside the rule file's folder, a shellcheck check that is not one code, a git check other than test_ratio
+  and co_change, a cargo-metadata or swift-package check other than layers,
   a pylint check that is not one message id or is an old id pylint renamed, a clang-tidy check that is not one
   check name, a golangci-lint check with a part that is not a linter name or is typecheck, a gitleaks check with an
   empty or ALL part, a cargo-audit check that is not an advisory id or a kind, or is yanked, a vulture check that is
@@ -130,7 +134,10 @@ sources.
   (1-1000) with check cyclomatic_complexity, or max_lines (1-100000) with check file_length; ruff takes
   max_complexity (1-1000) with check C901; ast-grep takes the names its YAML has as {{name}}, and count
   ("setup-vs-tests") with shared_setup (a list of globs); git takes max_ratio (0.1-100), floor (0-100000) and
-  test_paths (a list of globs), all three required; every other engine takes none. A threshold wins
+  test_paths (a list of globs), all three required, with check test_ratio, and changed and with (each a list of
+  globs), both required, with check co_change; cargo-metadata and swift-package take layers (the layer folders,
+  lowest first, required) and place (a table from a folder to one of the layers items); every other engine takes
+  none. A threshold wins
   over the rule's config, and no config file of the repository is changed. The reason is in failed[].stderr_tail.
 - A rule cctao can refuse from the rule file alone fails whether or not its engine is installed: every check and param
   above, except the clippy lint group, an ast-grep rule file that is missing, cannot be read, or leads out of the
@@ -146,7 +153,7 @@ sources.
   2.15.1's 71 DL codes (an SC code never is), and a markdownlint rule not among markdownlint 0.42.2's 53 rules.
 - check, by engine: clippy, one lint or warnings; swiftlint, one rule identifier; ruff, a rule code, a code prefix,
   ALL, or several joined by commas; ast-grep, the path of a rule file inside the rule file's folder; shellcheck, one
-  code such as SC2086; git, test_ratio; pylint, one message id such as C0121; clang-tidy, one check name such as
+  code such as SC2086; git, test_ratio or co_change; cargo-metadata and swift-package, layers; pylint, one message id such as C0121; clang-tidy, one check name such as
   bugprone-branch-clone; golangci-lint, linter names such as staticcheck or staticcheck,govet; gitleaks, rule ids
   such as aws-access-token, one or several joined by commas; cargo-audit, an advisory id such as RUSTSEC-2023-0071
   or a kind: vulnerability, unmaintained, unsound, notice or all; vulture, one code V101 to V107 or V201; periphery,
@@ -237,7 +244,8 @@ sources.
   is on Cargo.lock with no line.
 - Every finding's path is relative to the rule file's folder.
 - A finding has: rule, engine, kind, severity, owner (when the rule file names one), path, line (always present;
-  null when the finding has no line, as cargo-audit's on Cargo.lock), col (when the engine gives one), what (the
+  null when the finding has no line, as cargo-audit's on Cargo.lock or a layers finding on a Cargo.toml or
+  Package.swift), col (when the engine gives one), what (the
   engine's message), fix (the rule's fix text).
 - An exception is an [[exception]] table in the rule file with rule, path, reason, approved and expires. It records
   a person's approval. An agent does not add one on its own. expires = "YYYY-MM-DD" is required, its last day (UTC);
@@ -252,9 +260,10 @@ sources.
 - It does not parse code, fix code or format code.
 - It does not decide what a finding blocks.
 - It does not install the engines.
-- A check reads nothing back between runs; it only appends a line to its savings log
-  (~/.local/state/cctao/savings.jsonl) and one to its repository's telemetry file. Tao has no network code
-  of its own. The engines it runs are separate programs.
+- With a CODETEAM_SESSION that is a plain file name, a check reads back that session's keys
+  (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there
+  and a line to its savings log (~/.local/state/cctao/savings.jsonl) when it counted a run. Otherwise it only appends
+  one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
 - The telemetry file is ~/.local/state/cctao/telemetry/<root>.jsonl, <root> the id of HEAD's first-parent root
   commit, so every clone and worktree of a repository writes the same file. Each cctao check that ends in a report
   (every exit but 2) appends one JSON line after printing: format, time, version, folder, head, base, kind, paths,
@@ -262,17 +271,23 @@ sources.
   findings as {path, line, what}, and its silenced count). cctao never reads it, no output names it, and cctao uninstall
   leaves it. No HOME, no commit yet, or a write that fails: no line and nothing said. A shallow clone writes a file of
   its own; repositories that share a root commit share one. docs/reference/OUTPUT.md has the fields.
-- When an engine ran for a rule other than a watch rule, cctao check's text output opens with an estimate of the tokens
-  saved against the engines' raw output, ending in an ask to the agent to tell the user the turn's total; --json
-  carries it as "saved", and savings_line = false in ~/.config/cctao/config.toml turns the line off. A watch
+- When CODETEAM_SESSION is a plain file name and an engine run for a rule other than a watch rule counted, cctao check's text
+  output opens with an estimate of the tokens saved against the engines' raw output, ending in an ask to the agent to
+  tell the user the turn's total; --json carries it as "saved", and savings_line = false in
+  ~/.config/cctao/config.toml turns the line off. Without a session, or with one that is not a plain file name (it has a /, \, :, NUL
+  or ..), there is no line and no log line, and "saved" has every count 0. An engine run counts once per session: a
+  repeat on unchanged files counts 0, and a check whose every run is a repeat gives no line and no log line. A watch
   rule's run is not counted, and a watch rule is not in saved.counted.
 - Rules with engine = "tessera" are accepted and, when they cover a file and have no params, are reported "not
   available" today, whether or not Tessera is installed. A Tessera rule with a param fails (exit 5).
-- The acceptance checks for 0.1.0 did not run eslint, mypy, pmd, detekt, rubocop, phpstan, dart, actionlint,
-  sqlfluff, hadolint, yamllint, vale, stylelint or markdownlint. cctao runs each of them; docs/reference/ENGINES.md
-  names the engine version each is tested against.
-- Rules with engine = "git" (check test_ratio) count the lines a change adds against the commit cctao check --base
-  names; ast-grep rules with params.count count each file's setup and test lines whole, reporting the files the
+- The acceptance checks for 0.7.0 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
+  accepted with.
+- A cargo-metadata or swift-package rule (check layers) reports a package that depends, by path, on a package in a
+  higher layer, on that package's Cargo.toml or Package.swift with no line. cargo-metadata runs cargo metadata
+  --no-deps --offline; swift-package runs swift package dump-package, which runs each Package.swift it reads.
+  Nothing is fetched or built.
+- Rules with engine = "git" judge the change since the commit cctao check --base names: test_ratio counts the lines
+  it adds, and co_change reports a change that touches a file matching changed and none matching with; ast-grep rules with params.count count each file's setup and test lines whole, reporting the files the
   change adds lines to. Without --base such a rule is "not available" ("reports only what a change adds; run with
   --base") when its engine is on PATH.
 - Any of these with only_with_base = true, run without --base, is listed under not_applicable instead, as any such
@@ -280,5 +295,5 @@ sources.
 
 ## Version note
 
-This is version 0.5.0, built from source. There are no release downloads. It is built and accepted on macOS; Linux
-and Windows are untested.
+This is version 0.7.0, built from source. There are no release downloads. It is built, tested and accepted on macOS.
+The workspace type-checks for Linux and Windows; its tests have not been run there.

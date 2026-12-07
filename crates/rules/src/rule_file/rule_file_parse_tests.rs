@@ -1,10 +1,11 @@
-//! Unit tests for rule_file_parse.rs: one case per check of the rule file format and the `kind` and `owner` checks, on
-//! in-memory text, with the expected line and column written out; then the `baseline` and `[[override]]` keys, on
-//! baseline sets written here and passed to parse_with_sets.
+//! Unit tests for rule_file_parse.rs: one case per check of the rule file format (the bad-glob cases are in
+//! rule_file_parse_globs_tests.rs) and the `kind` and `owner` checks, on in-memory text, with the expected line
+//! and column written out; then the `baseline` and `[[override]]` keys, on baseline sets written here and passed to
+//! parse_with_sets.
 
 use super::baseline_set::BaselineSet;
 use super::rule_file_parse::parse_with_sets;
-use crate::{Date, Engine, Kind, Problem, RelPath, Rule, RuleFile, Severity};
+use crate::{Approvals, ApprovalsBy, Date, Engine, Kind, Problem, RelPath, Rule, RuleFile, Severity};
 use std::path::Path;
 
 /// A valid rule, to which a case adds lines.
@@ -57,13 +58,6 @@ fn check_5_missing_fix_at_the_rule_header() {
 #[test]
 fn check_6_missing_check_at_the_rule_header() {
     only("version = 1\n  [[rule]]\nid = \"r\"\nengine = \"ruff\"\nfix = \"f\"\n", 2, 3, "`check`");
-}
-
-#[test]
-fn check_7_bad_glob_in_paths_exclude_and_a_kits_paths_at_that_string() {
-    only(&format!("version = 1\n{RULE}paths = [\"ok/**\", \"src/[a.rs\"]\n"), 7, 19, "src/[a.rs");
-    only(&format!("version = 1\n{RULE}exclude = [\"gen/[x\"]\n"), 7, 12, "gen/[x");
-    only("version = 1\n[kits.core]\npaths = [\"core/[\"]\n", 3, 10, "core/[");
 }
 
 #[test]
@@ -211,7 +205,7 @@ fn a_file_with_only_the_version_is_valid_and_empty() {
     assert!(file.kits.is_empty() && file.rules.is_empty() && file.exceptions.is_empty());
 }
 
-/// The SPEC's example rule file (WO-rules-1), with the `expires` every exception now needs.
+/// The rule file format's example, with the `expires` every exception now needs.
 const SPEC_EXAMPLE: &str = r#"version = 1
 
 [kits.core]                      # optional: a named set of paths
@@ -633,4 +627,18 @@ fn baseline_security_copy_dropped_as_a_duplicate_needs_no_owner() {
         fix: "Take only one of the two sets.".to_string(),
     };
     assert_eq!(found, vec![duplicate]);
+}
+
+#[test]
+fn the_approvals_table_is_read_and_none_without_it() {
+    let rows = [
+        ("version = 1\n[approvals]\nby = \"signature\"\n", Some(Approvals { by: ApprovalsBy::Signature })),
+        ("version = 1\n", None),
+    ];
+    for (text, approvals) in rows {
+        assert_eq!(RuleFile::parse(text, Path::new(".")).expect("valid").approvals, approvals, "{text:?}");
+    }
+    let exception = "[[exception]]\nrule = \"r\"\npath = \"a.rs\"\nreason = \"x\"\napproved = \"bob\"\n\
+                     expires = \"2099-12-31\"\n";
+    only(&format!("version = 1\n[approvals]\nby = \"author\"\n{RULE}{exception}"), 13, 12, "approved names no email");
 }

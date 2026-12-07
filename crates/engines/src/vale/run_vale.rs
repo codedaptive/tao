@@ -11,6 +11,7 @@ use crate::ran::ran;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use procio::Cmd;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
@@ -20,7 +21,9 @@ use std::path::{Path, PathBuf};
 /// settled the rule's refusals (a check that is not `Style.Rule`) and params (Vale takes none). Each step can stop it:
 /// 1. the files `source_files` lists under `folder` with `is_vale_source`, or its `Stop`; when `no_script` finds none
 ///    the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1 (`engine_listed`)
-///    settles that before availability; this guard decides only when that listing failed and this one succeeds;
+///    settles that before availability; this guard decides only when that listing failed and this one succeeds. The
+///    files kept are those the rule applies to, cut to the paths the check is given (`host.only`) by `under_only`:
+///    none under them is its `NoFiles`;
 /// 2. the repository's config, the rule's own when it names one (it stands in for a `.vale.ini`):
 ///    `vale --no-global [--config=<the rule's config, canonical when it exists>] ls-config` run in `folder` through
 ///    `ran`, not counted, read by `ValeConfig::read` (no config is `NotAvailable`; a config Vale cannot load, or a
@@ -32,7 +35,7 @@ use std::path::{Path, PathBuf};
 /// 4. the wrapper config's text (`vale_wrapper`, for the check's style); a value it cannot write is `Failed`;
 /// 5. the wrapper written as `.vale.ini` in a new temporary folder; an error writing it is `Failed`;
 /// 6. the check run, through `check_run` so it is counted: `entry_cmd`, then `vale_filter`'s argument,
-///    `--config=<wrapper>`, `--` and the files the rule applies to, relative to `folder`, where it runs. After it,
+///    `--config=<wrapper>`, `--` and the files kept in step 1, relative to `folder`, where it runs. After it,
 ///    whatever its outcome, the wrapper and its folder are removed, so the run leaves nothing behind;
 /// 7. Vale saying no loaded rule is the check (`entry.unknown`) is `UnknownCheck`;
 /// 8. otherwise the output read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
@@ -41,6 +44,10 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
+    let files = under_only(
+        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        host.only,
+    )?;
     let config = ValeConfig::read(&ran(&probe_cmd(entry, rule, folder), host)?)?;
     let top = repo_top(folder)?;
     if let Some(stop) = config_stop(&config, &rule.check, &top) {
@@ -56,12 +63,7 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let mut wrapper = OsString::from("--config=");
     wrapper.push(temp.path.join(".vale.ini"));
     cmd.args.extend([OsString::from(vale_filter(&rule.check)), wrapper, OsString::from("--")]);
-    cmd.args.extend(
-        files
-            .into_iter()
-            .filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy())))
-            .map(PathBuf::into_os_string),
-    );
+    cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
     let ran = check_run(&cmd, host);
     drop(temp);
     let out = ran?;

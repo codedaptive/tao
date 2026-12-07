@@ -2,7 +2,7 @@
 
 use super::{run_check, CheckWorld};
 use crate::CheckArgs;
-use report::{NotAvailable, Oid, Report};
+use report::{ApprovalCheck, NotAvailable, Oid, Report};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
@@ -36,7 +36,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
             .collect();
         CheckedRules { runs, engines: vec![] }
     };
-    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report { not_available: entries.iter().map(|(na, _)| na.clone()).collect(), ..Default::default() })
     };
     let world = CheckWorld {
@@ -48,10 +48,15 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         },
         rev_parse: &|_, _| unreachable!("rev_parse"),
         run_rules: &run_rules,
+        run_rules_at_base: &|_, _, _, _, _| unreachable!("run_rules_at_base"),
         availability: &|_, _| engines::Availability::Available,
         build_report: &build_report,
+        build_report_compared: &|_, _, _, _, _, _| unreachable!("build_report_compared"),
+        approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
+        session: &|| None,
+        bound: crate::StateBound::DEFAULT,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_check(

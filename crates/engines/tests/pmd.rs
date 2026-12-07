@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -11,6 +8,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const CHECK: &str = "category/java/bestpractices.xml/UnusedPrivateField";
@@ -57,12 +56,9 @@ impl PathGuard {
         let original = Self(std::env::var_os("PATH"));
         let path = original.0.as_deref().unwrap_or_default();
         if absent {
-            let git = std::env::split_paths(path).map(|dir| dir.join("git"))
-                .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).unwrap();
             let bin = repo.0.join("bin");
             fs::create_dir(&bin).unwrap();
-            symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
-            std::env::set_var("PATH", bin);
+            std::env::set_var("PATH", git_only_path::git_only_path(&bin));
         } else {
             std::env::set_var("PATH", std::env::join_paths(
                 std::iter::once(Path::new("/opt/homebrew/bin").to_path_buf()).chain(std::env::split_paths(path))

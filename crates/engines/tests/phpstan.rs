@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
@@ -10,6 +7,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -105,10 +104,7 @@ fn phpstan_rule_reports_levels_suppressions_and_availability() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "no-php-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_phpstan = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("phpstan").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_phpstan);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "phpstan"));
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

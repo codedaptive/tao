@@ -46,7 +46,7 @@ fn a_param_is_failed_and_nothing_runs() {
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
     let got = (GITLEAKS.run)(&GITLEAKS, &file.rules[0], Path::new("/w/leak"), &host);
     let stderr = "gitleaks param foo: a gitleaks rule takes no params".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr }));

@@ -1,7 +1,9 @@
-//! Unit test for shared_cmd.rs: an arg pick replaced by the union, a file pick run as it is and keyed without its path.
+//! Unit tests for shared_cmd.rs: an arg pick replaced by the union (a narrowed clippy run's packages kept, found by `pick_at`),
+//! a file pick run as it is and keyed without its path.
 
 use crate::ast_grep::AST_GREP;
 use crate::clippy::CLIPPY;
+use crate::pick_at::pick_at;
 use crate::ruff::RUFF;
 use crate::shared_cmd::shared_cmd;
 use procio::Cmd;
@@ -29,6 +31,18 @@ fn clippy_runs_with_each_warn_of_the_union_where_its_own_was() {
     let own = cmd("cargo", &["clippy", "--", "--warn=dead_code", "--allow=x"]);
     let (key, run) = shared_cmd(&CLIPPY, &own, 2, &args(&["--warn=needless_return", "--warn=dead_code"]));
     let want = cmd("cargo", &["clippy", "--", "--warn=needless_return", "--warn=dead_code", "--allow=x"]);
+    assert_eq!((key, run), (want.clone(), want));
+}
+
+#[test]
+fn a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union() {
+    let own = cmd("cargo", &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--warn=dead_code", "--allow=x"]);
+    assert_eq!(pick_at(&CLIPPY, "dead_code", &own), Some(7));
+    let (key, run) = shared_cmd(&CLIPPY, &own, 7, &args(&["--warn=needless_return", "--warn=dead_code"]));
+    let want = cmd(
+        "cargo",
+        &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--warn=needless_return", "--warn=dead_code", "--allow=x"],
+    );
     assert_eq!((key, run), (want.clone(), want));
 }
 

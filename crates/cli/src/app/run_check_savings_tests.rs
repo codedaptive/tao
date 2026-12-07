@@ -4,8 +4,8 @@ use super::{run_check, CheckWorld};
 use crate::CheckArgs;
 use engines::{CheckedRules, RuleRun};
 use ccvcslib::VcsError;
-use report::{Oid, Report, ReportError};
-use rules::{Engine, Problem, RelPath, RuleFile, RuleOutcome};
+use report::{ApprovalCheck, BaseMode, Oid, Report, ReportError};
+use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -73,16 +73,31 @@ fn clean(
     _: Vec<(String, RuleOutcome)>,
     _: Option<(&Path, &Oid)>,
     _: Vec<(String, String)>,
+    _: &ApprovalCheck,
 ) -> Result<Report, ReportError> {
     Ok(Report::default())
+}
+
+/// A clean report by the comparison, as `build_report_compared_checked` marks it.
+fn compared(
+    _: &RuleFile,
+    _: Vec<(String, RuleOutcome)>,
+    _: (&Path, &Oid),
+    _: Vec<Finding>,
+    _: Vec<(String, String)>,
+    _: &ApprovalCheck,
+) -> Result<Report, ReportError> {
+    Ok(Report { base_mode: Some(BaseMode::Compare), ..Report::default() })
 }
 
 pub(super) fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
-        availability: &|_, _| engines::Availability::Available, build_report: &clean,
-        home: &|| None, now: &|| 0,
+        run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
+        availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
+        approvals: &|_, _, _, _| unreachable!("approvals"),
+        home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()), bound: crate::StateBound::DEFAULT,
     }
 }
 
@@ -172,7 +187,7 @@ fn rule_file_problems_exit_without_a_savings_line() {
 #[test]
 fn text_counts_unicode_report_characters_not_bytes() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report {
             failed: vec![report::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(1), stderr_tail: "é≈日本".into() }],
             ..Report::default()
@@ -191,7 +206,7 @@ fn text_counts_unicode_report_characters_not_bytes() {
 #[test]
 fn json_counts_unicode_report_characters_not_bytes() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>| {
+    let report = |_: &RuleFile, _: Vec<(String, RuleOutcome)>, _: Option<(&Path, &Oid)>, _: Vec<(String, String)>, _: &ApprovalCheck| {
         Ok(Report {
             failed: vec![report::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(1), stderr_tail: "é≈日本".into() }],
             ..Report::default()
@@ -252,4 +267,30 @@ fn without_counts_tail_cuts_the_counts_line_from_not_applicable_to_its_end() {
         })
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
+fn a_base_run_adds_no_savings_and_no_session_key() {
+    let finding = || Finding::new("q", (Engine::Ruff, rules::Kind::Quality, rules::Severity::Error), RelPath::new("a.py"), 1, None, "unused import", "Remove import.");
+    let head = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        checked(vec![RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![finding()]), Some(400))])
+    };
+    let base_runs = std::cell::Cell::new(0);
+    let at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| {
+        base_runs.set(base_runs.get() + 1);
+        checked(vec![run("q", Engine::Ruff, Some(2_161_007))])
+    };
+    let w = CheckWorld {
+        rev_parse: &|_, _| Ok(Oid::parse("0123456789abcdef0123456789abcdef01234567")),
+        approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
+        run_rules: &head,
+        run_rules_at_base: &at_base,
+        ..world()
+    };
+    let (code, out, err) = check(&CheckArgs { base: Some("main".into()), json: true, ..CheckArgs::default() }, &w);
+    assert_eq!((code, err.as_str(), base_runs.get()), (0, "", 1));
+    let (_, saved) = printed_body(&out);
+    // Only the head's run reaches session_counts: `counted` is what it counted, and its keys are those runs' keys.
+    assert_eq!(saved["counted"], json!([{"rule": "q", "engine": "ruff", "chars": 400}]));
+    assert_eq!((&saved["engine_runs"], &saved["baseline_chars"], &saved["baseline_tokens"]), (&json!(1), &json!(400), &json!(100)));
 }

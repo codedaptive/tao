@@ -7,8 +7,13 @@
 15|a_file_without_a_force_cast_passes|Done 1 (SwiftLint): a stock linter through a rule file
 15|a_force_cast_under_private_tmp_is_reported|Done 1 (SwiftLint): a stock linter through a rule file
 20|only_the_violation_added_after_the_base_is_reported|Done 2: new violations only
+20|the_plain_base_compare_reports_only_the_added_violation|Done 2: new violations only
 20|a_violation_in_a_new_untracked_file_is_new|Done 2: new violations only
 20|a_base_that_does_not_resolve_is_a_usage_error|Done 2: new violations only
+20|compare_reports_new_finding_on_unchanged_call|Done 2: new violations only
+20|added_lines_omits_new_finding_on_unchanged_call|Done 2: new violations only
+20|moved_existing_finding_is_not_reported_in_either_mode|Done 2: new violations only
+20|failed_base_run_reports_commit_and_added_lines_next_step|Done 2: new violations only
 30|a_stored_bool_on_a_listed_type_is_reported_in_swift_and_rust|Done 3: a house rule
 40|an_absent_linter_and_absent_tessera_each_report_not_available|Done 4: an absent engine
 50|an_approved_exception_silences_its_finding_and_is_counted|Done 5: an exception
@@ -63,6 +68,16 @@
 99|shellcheck_off_path_is_not_available|Done 9: ShellCheck through a rule file
 99|a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version|Done 9: git through a rule file
 99|git_off_path_is_not_available|Done 9: git through a rule file
+99|a_cargo_metadata_layer_breach_is_reported_with_its_rule_place_fix_and_version|Done 9: cargo-metadata through a rule file
+99|cargo_metadata_off_path_is_not_available|Done 9: cargo-metadata through a rule file
+99|a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version|Done 9: swift-package through a rule file
+99|swift_package_off_path_is_not_available|Done 9: swift-package through a rule file
+99|a_co_change_without_its_pair_is_reported_with_its_rule_place_fix_and_version|Done 9: git co_change through a rule file
+99|a_co_change_with_its_pair_is_clean|Done 9: git co_change through a rule file
+99|co_change_without_base_is_not_available|Done 9: git co_change through a rule file
 100|two_ruff_rules_share_one_engine_run|Done 10: the baseline
 100|the_shipped_baseline_sets_hold|Done 10: the baseline
 105|an_old_citation_in_a_touched_file_is_not_reported|house@2: an old register citation in a touched file is not reported
+105|a_citing_string_in_a_rust_test_is_reported|house@2: a register citation in a test's string is reported
+105|a_citing_string_in_a_python_test_is_reported|house@2: a register citation in a test's string is reported
+105|a_citing_string_in_a_swift_test_is_reported|house@2: a register citation in a test's string is reported

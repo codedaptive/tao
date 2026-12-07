@@ -1,9 +1,12 @@
 use super::VULTURE;
 use crate::entry::entry_cmd;
+use crate::null_device::null_device;
 use procio::Output;
 use rules::Engine;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+const NO_CONFIG: &str = concat!("--config=", null_device!());
 
 #[test]
 fn vulture_entry_builds_the_command_and_reads_the_version() {
@@ -13,7 +16,7 @@ fn vulture_entry_builds_the_command_and_reads_the_version() {
     assert_eq!(VULTURE.needs, ["vulture"]);
     assert_eq!(VULTURE.never, None);
     assert_eq!(cmd.program, OsString::from("vulture"));
-    assert_eq!(cmd.args, [OsString::from("--config=/dev/null"), OsString::from(".")]);
+    assert_eq!(cmd.args, [OsString::from(NO_CONFIG), OsString::from(".")]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/py")));
     let probe = VULTURE.version.unwrap();
     assert_eq!(probe.args, ["--version"]);

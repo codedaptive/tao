@@ -1,6 +1,6 @@
 //! Test-only compact JSON writer for the report's types: serde_json is not a dependency, so this pins the
-//! JSON text. It covers structs, sequences, strings (escaping only `"`, `\` and newline), u32, usize (as u64), i32,
-//! None as null, Some, newtype structs and unit variants; any other serde call is an error.
+//! JSON text. It covers structs, sequences, booleans, strings (escaping only `"`, `\` and newline), u32, usize
+//! (as u64), i32, None as null, Some, newtype structs and unit variants; any other serde call is an error.
 
 use serde::ser::{self, Impossible, Serialize, Serializer};
 use std::fmt;
@@ -73,7 +73,6 @@ impl<'a> Serializer for &'a mut Json {
     type SerializeStructVariant = Impossible<(), Unsupported>;
 
     unsupported! {
-        serialize_bool(bool) -> ();
         serialize_i8(i8) -> ();
         serialize_i16(i16) -> ();
         serialize_i64(i64) -> ();
@@ -90,6 +89,11 @@ impl<'a> Serializer for &'a mut Json {
         serialize_tuple_variant(&'static str, u32, &'static str, usize) -> Self::SerializeTupleVariant;
         serialize_map(Option<usize>) -> Self::SerializeMap;
         serialize_struct_variant(&'static str, u32, &'static str, usize) -> Self::SerializeStructVariant;
+    }
+
+    fn serialize_bool(self, v: bool) -> Result<(), Unsupported> {
+        self.0.push_str(if v { "true" } else { "false" });
+        Ok(())
     }
 
     fn serialize_i32(self, v: i32) -> Result<(), Unsupported> {

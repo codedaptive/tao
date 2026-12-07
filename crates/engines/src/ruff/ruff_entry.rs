@@ -1,13 +1,13 @@
 //! `RUFF`: the ruff engine as an entry.
 
 use super::{parse_ruff, ruff_refusal, unknown_selector};
-use crate::entry::{run_plain, version_word, Entry, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Threshold, VersionProbe};
 use rules::Engine;
 
 /// `ruff check --no-cache --output-format json --select=<check> [--config=<config>] .` run in the rule file's folder,
 /// read by `parse_ruff`. `--no-cache` leaves no `.ruff_cache/` in the checked folder. The check and the
-/// config are joined to their options with `=`, so a value beginning with `-` is read as the value, never as an option
-///. A check cctao cannot match back to its findings is refused before running (`ruff_refusal`), and ruff saying
+/// config are joined to their options with `=`, so a value beginning with `-` is read as the value, never as an option.
+/// A check cctao cannot match back to its findings is refused before running (`ruff_refusal`), and ruff saying
 /// it does not know a selector (`unknown_selector`) makes the rule not available.
 ///
 /// Ruff reads one param, `max_complexity`: a whole number from 1 to 1000, read only with check `C901`
@@ -16,6 +16,10 @@ use rules::Engine;
 /// discovered config, so the threshold wins over the same key set there, and nothing is written. A threshold out of
 /// range or on another check, and any other param, make the rule `Failed` before running (`threshold_run`,
 /// `param_args`).
+///
+/// Narrowed (`Narrow::Paths`): with paths given, the trailing `.` is replaced by `--force-exclude` and the folders
+/// holding the paths (`ruff_folders`, each as `./<path>`, `.` as it is), so ruff walks those folders and applies its
+/// config's `include` and excludes as the whole run does; a file named to it would skip `include`.
 pub static RUFF: Entry = Entry {
     name: "ruff",
     engine: Engine::Ruff,
@@ -36,7 +40,9 @@ pub static RUFF: Entry = Entry {
     },
     config: Some("--config="),
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["0.17"],
     refuse: ruff_refusal,
     unknown: unknown_selector,
     read: parse_ruff,

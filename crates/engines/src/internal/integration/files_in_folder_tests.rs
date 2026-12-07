@@ -2,8 +2,8 @@
 
 use crate::files_in_folder::files_in_folder;
 use rules::RelPath;
+use crate::integration::link_folder::link_folder;
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 #[path = "../../../tests/support/git.rs"]
@@ -39,7 +39,7 @@ fn files_in_folder_excludes_files_under_a_symlinked_folder() {
     git_support::git(root, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
     fs::remove_dir_all(root.join("pkg")).unwrap();
     fs::write(outside.0.join("a.py"), "outside\n").unwrap();
-    symlink(&outside.0, root.join("pkg")).unwrap();
+    link_folder(&outside.0, &root.join("pkg"));
 
     assert_eq!(files_in_folder(root), Some(vec![RelPath::new("real/keep.py")]));
 }

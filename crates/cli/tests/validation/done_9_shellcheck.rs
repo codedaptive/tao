@@ -3,8 +3,8 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "shellcheck"`, `check = "SC2086"`
 //! (an unquoted expansion); run.sh's line 3 is `echo $1`, quoted.sh quotes it. Both start with a `#!/bin/sh` shebang:
 //! a script shellcheck cannot parse gets an error-level SC1xxx code instead, which fails the rule. cctao runs with PATH
-//! the folder that gives it shellcheck (`cctao_path_for`) then /usr/bin:/bin. Only when shellcheck is not on the PATH
-//! `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never
+//! the folder that gives it shellcheck (`cctao_path_for`) then the system folders. Only when shellcheck is not on the
+//! PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never
 //! PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "shell-quote";
 const FIX: &str = "Quote the expansion.";
@@ -49,7 +51,7 @@ fn a_shellcheck_warning_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_shellcheck_warning_is_reported_with_its_rule_place_fix_and_version",
         "rule shell-quote (shellcheck, SC2086); run.sh line 3 is `echo $1`, quoted.sh is `echo \"$1\"`, both under \
-         `#!/bin/sh`; PATH is shellcheck's folder then /usr/bin:/bin",
+         `#!/bin/sh`; PATH is shellcheck's folder then the system folders (`cctao_path_for`)",
     );
     let repo = shell_repo();
     let args = ["check", "--json"];
@@ -75,12 +77,13 @@ fn a_shellcheck_warning_is_reported_with_its_rule_place_fix_and_version() {
 fn shellcheck_off_path_is_not_available() {
     let mut check = Check::new(
         "shellcheck_off_path_is_not_available",
-        "rule shell-quote (shellcheck, SC2086) over the same files; cctao runs with PATH /usr/bin:/bin, which holds no \
-         shellcheck",
+        "rule shell-quote (shellcheck, SC2086) over the same files; cctao runs with PATH a folder holding git alone \
+         (`engine_free_path`), which holds no shellcheck",
     );
     let repo = shell_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

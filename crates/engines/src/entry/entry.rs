@@ -1,6 +1,6 @@
 //! `Entry`: everything cctao knows about one engine, as data.
 
-use super::{Params, Pick, ReadFn, RunFn, VersionProbe};
+use super::{Narrow, Params, Pick, ReadFn, RunFn, VersionProbe};
 use procio::Output;
 use rules::Engine;
 
@@ -35,10 +35,18 @@ pub struct Entry {
     /// params; `None` when the engine is not given the rule's config. On a threshold run the config argument comes
     /// from `threshold_run`, ahead of the threshold, and `entry_cmd` gets none.
     pub config: Option<&'static str>,
-    /// The fixed arguments that come last (ruff's `"."`).
+    /// The fixed arguments that come last (ruff's `"."`); with paths given, an entry that narrows by `Narrow::Paths`
+    /// has its whole-folder tail of these replaced by the paths (`narrow_cmd`).
     pub after: &'static [&'static str],
+    /// How the engine is narrowed to `Host::only`; `Cannot` runs over the folder whatever the paths.
+    pub narrow: Narrow,
     /// How the engine's version is read; `None` when it is never read (an engine that never runs).
     pub version: Option<VersionProbe>,
+    /// The release lines cctao is tested on with this engine, each the major and minor version of a release whose
+    /// acceptance examples passed on the proof machine (`"0.17"` for ruff 0.17.4); clippy's is `0.1` and the
+    /// toolchain's minor, three parts (`"0.1.95"`). A version the probe reads outside every line makes the engine not
+    /// available. Empty for an engine that is never available (Tessera).
+    pub lines: &'static [&'static str],
     /// Why cctao refuses a check before anything runs (a check whose findings cctao could not match back to it); `None`
     /// to run it. An engine that refuses nothing gives a function returning `None`.
     pub refuse: fn(&str) -> Option<String>,

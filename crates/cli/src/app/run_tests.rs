@@ -1,5 +1,6 @@
-//! Unit tests for run.rs: help, version and usage errors (install's and uninstall's included). The Rules, Check and Baseline
-//! arms reach real git, disk and PATH (the Check arm also HOME and the clock), so run_rules_tests.rs,
+//! Unit tests for run.rs: help, version and usage errors (install's and uninstall's included). The Rules, Check and
+//! Baseline arms reach real git, disk and PATH (the Check arm also HOME, the clock and CODETEAM_SESSION), so
+//! run_rules_tests.rs,
 //! run_check_tests.rs and run_baseline_test_tests.rs (seams) cover them, and the validation target,
 //! tests/validation/ (cli_cctao.rs, cli_check.rs, baseline_test_cmd.rs), covers the runs of the built
 //! `cctao`. The Install and Uninstall arms read the real HOME, so no test here reaches them: the zone integration
@@ -38,7 +39,7 @@ fn version_prints_cctao_the_workspace_version_and_the_commit() {
     let (code, out, err) = run_with(&["--version"]);
     assert_eq!(code, 0);
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(out, format!("cctao 0.5.0 ({commit})\n"));
+    assert_eq!(out, format!("cctao 0.7.0 ({commit})\n"));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

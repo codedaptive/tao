@@ -1,12 +1,12 @@
-//! Unit tests for ruff_entry.rs: the command `entry_cmd` builds from `RUFF`, the version read from fixed output, and
-//! `run_plain(&RUFF, ..)` on a fake host: the command the host is given, findings read from captured output, garbage
+//! Unit tests for ruff_entry.rs: the command `entry_cmd` builds from `RUFF`, with and without paths given (`narrow_cmd`),
+//! the version read from fixed output, and `run_plain(&RUFF, ..)` on a fake host: the command the host is given, findings read from captured output, garbage
 //! output, an absent ruff, an unknown selector, the characters of the check run counted into the
 //! host, the `max_complexity` threshold as an inline `--config` after the rule's config, and a threshold or param
 //! refused before anything runs. Nothing runs and nothing is written. `DIR` is the folder path the captured fixture's absolute paths
 //! start with (see parse_ruff_tests.rs); no folder is read, so it need not exist.
 
 use super::RUFF;
-use crate::entry::{entry_cmd, run_plain};
+use crate::entry::{entry_cmd, narrow_cmd, run_plain};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
@@ -30,7 +30,7 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
     let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &host);
     (got, seen.into_inner())
 }
@@ -49,7 +49,7 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None });
+    let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] });
     (got, raw_chars.get(), runs.get())
 }
 
@@ -91,6 +91,24 @@ fn a_config_comes_before_the_folder_as_written() {
 fn option_like_check_and_config_are_single_value_arguments() {
     let cmd = entry_cmd(&RUFF, OsStr::new("--fix"), &[], Some("--isolated"), Path::new("/w/py"));
     assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=--fix", "--config=--isolated", "."]));
+}
+
+/// The check run with and without paths given: `.` is replaced by `--force-exclude` and the folders that hold the
+/// ruff files of `only` (`/w/py` does not exist, so no entry is a folder on disk).
+#[test]
+fn the_command_is_narrowed_to_the_paths_given() {
+    let fixed = ["check", "--no-cache", "--output-format", "json", "--select=E711"];
+    let rows: [(&str, Option<&str>, &[&str], &[&str]); 4] = [
+        ("no paths: the folder", None, &[], &["."]),
+        ("a nested file: force-exclude and its folder", None, &["src/a.py"], &["--force-exclude", "./src"]),
+        ("a config stays ahead of the folders; a top-level file gives `.`", Some("ruff.toml"), &["a.py"], &["--config=ruff.toml", "--force-exclude", "."]),
+        ("no ruff file among the paths: the folder", None, &["README.md"], &["."]),
+    ];
+    for (name, config, only, tail) in rows {
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
+        let cmd = narrow_cmd(&RUFF, entry_cmd(&RUFF, OsStr::new("E711"), &[], config, Path::new("/w/py")), Path::new("/w/py"), &only);
+        assert_eq!(cmd.args, os(&[&fixed[..], tail].concat()), "{name}");
+    }
 }
 
 #[test]

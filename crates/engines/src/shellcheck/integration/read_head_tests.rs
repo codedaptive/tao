@@ -1,10 +1,8 @@
 //! Integration tests for read_head on real temporary files. The libc calls require unsafe for the effective UID and FIFO creation.
 
+use crate::integration::link_folder::link_folder;
 use crate::shellcheck::read_head;
-use std::ffi::CString;
 use std::fs;
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::PathBuf;
 
 fn tree(name: &str) -> PathBuf {
@@ -43,14 +41,32 @@ fn empty_file_returns_some_empty_bytes() {
     assert_eq!(got, Some(vec![]));
 }
 
+/// Following the link reads the script, so None is the refusal of a link, not a failed read. On Windows a file
+/// symlink needs the symlink privilege; the windows-latest runners run as an administrator, which holds it, so a
+/// link that cannot be made fails the test rather than skipping it.
 #[test]
 fn symlink_to_script_returns_none() {
     let root = tree("symlink");
     let script = root.join("script");
     let link = root.join("link");
     fs::write(&script, b"#!/bin/sh\necho hi\n").unwrap();
-    symlink(&script, &link).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&script, &link).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&script, &link)
+        .expect("symlink_file: windows-latest runs as an administrator, which may make a file symlink");
     let got = read_head(&link);
+    let followed = fs::read(&link).ok();
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!((got, followed), (None, Some(b"#!/bin/sh\necho hi\n".to_vec())));
+}
+
+#[test]
+fn folder_link_at_script_returns_none() {
+    let root = tree("folder-link-at-script");
+    fs::create_dir(root.join("target")).unwrap();
+    link_folder(&root.join("target"), &root.join("script"));
+    let got = read_head(&root.join("script"));
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }
@@ -63,8 +79,11 @@ fn directory_returns_none() {
     assert_eq!(got, None);
 }
 
+// Unix only: Windows has no file mode bits to make a file unreadable with.
+#[cfg(unix)]
 #[test]
 fn a_mode_000_file_is_none_unless_root_reads_it() {
+    use std::os::unix::fs::PermissionsExt;
     // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
     let as_root = unsafe { libc::geteuid() } == 0;
     let root = tree("unreadable");
@@ -86,11 +105,14 @@ fn nonexistent_path_returns_none() {
     assert_eq!(got, None);
 }
 
+// Unix only: Windows has no FIFO in the file tree.
+#[cfg(unix)]
 #[test]
 fn fifo_returns_none_without_blocking() {
+    use std::os::unix::ffi::OsStrExt;
     let root = tree("fifo");
     let path = root.join("fifo");
-    let c_path = CString::new(path.as_os_str().as_bytes()).unwrap();
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
     assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
     let got = read_head(&path);
     fs::remove_dir_all(&root).unwrap();

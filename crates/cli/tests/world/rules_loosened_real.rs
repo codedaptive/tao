@@ -1,5 +1,5 @@
-//! RIT: `cctao rules --loosened` compares working files with real git commits in disposable repositories.
-//! RuleNotApplicable is covered with a real rule file; SetOlder is covered only by unit tests (the cli formatter unit tests, and
+//! zone integration test: `cctao rules --loosened` compares working files with real git commits in disposable repositories.
+//! RuleNotApplicable is covered with a real rule file; SetOlder is covered only by ZUTs (the cli formatter ZUTs, and
 //! rules' own set_loosenings_tests.rs), because only version 1 of each set exists.
 
 use serde_json::{json, Value};
@@ -7,6 +7,8 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::windows_session::windows_home_env;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -52,19 +54,33 @@ impl Repo {
         result
     }
 
-    fn git(&self, args: &[&str]) -> String {
-        let mut cmd = procio::Cmd::new("git");
-        cmd.cwd = Some(self.repo.clone());
-        cmd.env_remove = std::env::vars_os().map(|(name, _)| name).collect();
-        cmd.env = vec![
+    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
+    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
+    /// cctao reads the real home.
+    fn output(&self, program: impl Into<OsString>, args: Vec<OsString>) -> procio::Output {
+        let mut env = vec![
             ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
             ("HOME".into(), self.home.as_os_str().into()),
             ("TMPDIR".into(), self.temp.0.as_os_str().into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
         ];
-        cmd.args = ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
-            .iter().chain(args.iter()).map(OsString::from).collect();
-        let output = procio::run(&cmd).unwrap();
+        env.extend(windows_home_env(&self.home));
+        let cmd = procio::Cmd {
+            args,
+            cwd: Some(self.repo.clone()),
+            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+            env,
+            ..procio::Cmd::new(program)
+        };
+        procio::run(&cmd).unwrap()
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let config = [
+            "-c", "core.hooksPath=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false",
+        ];
+        let output = self.output("git", config.iter().chain(args.iter()).map(OsString::from).collect());
         assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8(output.stdout).unwrap().trim().to_owned()
     }
@@ -82,11 +98,13 @@ impl Repo {
         self.git(&["rev-parse", "HEAD"])
     }
 
+    /// The built cctao with `args`: its exit code, stdout and stderr.
     fn run(&self, args: &[&str]) -> (u8, String, String) {
-        let args = args.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = cli::run(&args, &self.repo, &mut out, &mut err);
-        (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
+        let output = self.output(env!("CARGO_BIN_EXE_cctao"), args.iter().map(OsString::from).collect());
+        let err = String::from_utf8(output.stderr).unwrap();
+        let code = output.code.unwrap_or_else(|| panic!("cctao {args:?} ended by a signal: {err}"));
+        let code = u8::try_from(code).unwrap_or_else(|_| panic!("cctao {args:?} exited {code}: {err}"));
+        (code, String::from_utf8(output.stdout).unwrap(), err)
     }
 
     /// cctao names the rule file from git's top in the native form, not from `self.repo` (the canonical temp path,
@@ -189,17 +207,17 @@ fn rule_and_exception_kinds_in_order() {
         "rule_file": repo.path(), "base": "base", "count": 11, "exit": 1,
         "next": format!("have each loosening in loosened approved, or undo it in {}", repo.path()),
         "loosened": [
-            {"kind":"rule_gone", "about":"tm-rust-dead-code"},
-            {"kind":"severity_lowered", "about":"z-scope", "before":"error", "after":"warning"},
-            {"kind":"path_removed", "about":"z-scope", "before":"z/**"},
-            {"kind":"exclude_added", "about":"z-scope", "after":"gen/**"},
-            {"kind":"kit_removed", "about":"z-scope", "before":"b"},
-            {"kind":"outside_kit_added", "about":"z-scope", "after":"x"},
-            {"kind":"rule_gone", "about":"m-gone"},
-            {"kind":"paths_limited", "about":"a-limited", "after":"a/**, b/**"},
-            {"kind":"kits_limited", "about":"a-limited", "after":"b, a"},
-            {"kind":"exception_added", "about":"a-limited", "after":"new.py (E3)"},
-            {"kind":"expiry_later", "about":"z-scope", "before":"2030-01-01", "after":"2032-01-01"}
+            {"kind":"rule_gone", "about":"tm-rust-dead-code", "who":null, "why":"not committed"},
+            {"kind":"severity_lowered", "about":"z-scope", "before":"error", "after":"warning", "who":null, "why":"not committed"},
+            {"kind":"path_removed", "about":"z-scope", "before":"z/**", "who":null, "why":"not committed"},
+            {"kind":"exclude_added", "about":"z-scope", "after":"gen/**", "who":null, "why":"not committed"},
+            {"kind":"kit_removed", "about":"z-scope", "before":"b", "who":null, "why":"not committed"},
+            {"kind":"outside_kit_added", "about":"z-scope", "after":"x", "who":null, "why":"not committed"},
+            {"kind":"rule_gone", "about":"m-gone", "who":null, "why":"not committed"},
+            {"kind":"paths_limited", "about":"a-limited", "after":"a/**, b/**", "who":null, "why":"not committed"},
+            {"kind":"kits_limited", "about":"a-limited", "after":"b, a", "who":null, "why":"not committed"},
+            {"kind":"exception_added", "about":"a-limited", "after":"new.py (E3)", "who":null, "why":"not committed"},
+            {"kind":"expiry_later", "about":"z-scope", "before":"2030-01-01", "after":"2032-01-01", "who":null, "why":"not committed"}
         ]
     }));
     assert!(err.is_empty(), "{err}");
@@ -207,17 +225,17 @@ fn rule_and_exception_kinds_in_order() {
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     assert_eq!(out, format!(concat!(
         "rule file: {}\nbase: base\nloosened (11):\n",
-        "  rule_gone  tm-rust-dead-code\n",
-        "  severity_lowered  z-scope  before: error  after: warning\n",
-        "  path_removed  z-scope  before: z/**\n",
-        "  exclude_added  z-scope  after: gen/**\n",
-        "  kit_removed  z-scope  before: b\n",
-        "  outside_kit_added  z-scope  after: x\n",
-        "  rule_gone  m-gone\n",
-        "  paths_limited  a-limited  after: a/**, b/**\n",
-        "  kits_limited  a-limited  after: b, a\n",
-        "  exception_added  a-limited  after: new.py (E3)\n",
-        "  expiry_later  z-scope  before: 2030-01-01  after: 2032-01-01\n",
+        "  rule_gone  tm-rust-dead-code  (not committed)\n",
+        "  severity_lowered  z-scope  before: error  after: warning  (not committed)\n",
+        "  path_removed  z-scope  before: z/**  (not committed)\n",
+        "  exclude_added  z-scope  after: gen/**  (not committed)\n",
+        "  kit_removed  z-scope  before: b  (not committed)\n",
+        "  outside_kit_added  z-scope  after: x  (not committed)\n",
+        "  rule_gone  m-gone  (not committed)\n",
+        "  paths_limited  a-limited  after: a/**, b/**  (not committed)\n",
+        "  kits_limited  a-limited  after: b, a  (not committed)\n",
+        "  exception_added  a-limited  after: new.py (E3)  (not committed)\n",
+        "  expiry_later  z-scope  before: 2030-01-01  after: 2032-01-01  (not committed)\n",
         "next: have each loosening above approved, or undo it in {}\n"
     ), repo.path(), repo.path()));
     assert!(err.is_empty(), "{err}");
@@ -239,7 +257,7 @@ params = { own_package = ["my_package"] }
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     assert_eq!(out, format!(concat!(
         "rule file: {}\nbase: base\nloosened (1):\n",
-        "  rule_not_applicable  tm-house-unit-test-fakes-own-kit-python  after: required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"\n",
+        "  rule_not_applicable  tm-house-unit-test-fakes-own-kit-python  after: required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"  (not committed)\n",
         "next: have each loosening above approved, or undo it in {}\n"
     ), repo.path(), repo.path()));
     assert!(err.is_empty(), "{err}");
@@ -252,7 +270,9 @@ params = { own_package = ["my_package"] }
         "loosened": [{
             "kind": "rule_not_applicable",
             "about": "tm-house-unit-test-fakes-own-kit-python",
-            "after": "required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\""
+            "after": "required params not given: own_package; give them in the params of an [[override]] for \"tm-house-unit-test-fakes-own-kit-python\"",
+            "who": null,
+            "why": "not committed"
         }]
     }));
     assert!(err.is_empty(), "{err}");
@@ -267,9 +287,14 @@ fn dropping_a_set_follows_its_removed_rules() {
     assert_eq!(code, 1, "stdout: {out}\nstderr: {err}");
     let value: Value = serde_json::from_str(&out).unwrap();
     let entries = value["loosened"].as_array().unwrap();
-    assert_eq!(entries.last(), Some(&json!({"kind":"set_dropped", "about":"standard", "before":"1"})));
+    assert_eq!(
+        entries.last(),
+        Some(&json!({"kind":"set_dropped", "about":"standard", "before":"1", "who":null, "why":"not committed"}))
+    );
     assert!(entries.len() > 1);
-    assert!(entries[..entries.len() - 1].iter().all(|entry| entry["kind"] == "rule_gone"));
+    assert!(entries[..entries.len() - 1]
+        .iter()
+        .all(|entry| entry["kind"] == "rule_gone" && entry["who"].is_null() && entry["why"] == "not committed"));
 }
 
 const TIGHT_BASE: &str = r#"version = 1
@@ -324,6 +349,117 @@ macro_rules! row {
 }
 row!(unchanged_is_not_loosened, no_loosening, TIGHT_BASE);
 row!(tighter_is_not_loosened, no_loosening, TIGHT_NOW);
+
+fn unreadable_check_file(case: &str) {
+    let repo = Repo::new(true);
+    let outside = repo.temp.0.join("outside.yml");
+    fs::write(&outside, "id: shape\nrule:\n  pattern: x\n").unwrap();
+    fs::write(repo.temp.0.join("outside.toml"), "line-length = 88\n").unwrap();
+    fs::write(repo.repo.join("-x.yml"), "id: shape\nrule:\n  pattern: x\n").unwrap();
+    let absolute = outside.to_str().unwrap().replace('\\', "/");
+    let path = match case {
+        "parent" => "../outside.yml",
+        "config" => "../outside.toml",
+        "outside" => &absolute,
+        "dash" => "-x.yml",
+        _ => unreachable!(),
+    };
+    let rule = if case == "config" {
+        "engine = \"ruff\"\ncheck = \"E501\"\nconfig"
+    } else {
+        "engine = \"ast-grep\"\ncheck"
+    };
+    let text = format!(
+        "version = 1\n[[rule]]\nid = \"shape\"\n{rule} = {}\nfix = \"fix\"\n",
+        serde_json::to_string(path).unwrap()
+    );
+    let base = repo.commit(Some(&text));
+    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base]);
+    assert_eq!(code, 2, "{case}: stdout: {out}\nstderr: {err}");
+    if case == "dash" {
+        // The rule file refuses the check before any git read: a rule-file problem on stdout.
+        assert!(err.is_empty(), "{case}: stderr: {err}");
+        assert!(out.contains("begins with '-'") && out.contains("-x.yml"), "{case}: stdout: {out}");
+    } else {
+        assert!(err.contains("cctao: rule shape:"), "{case}: stdout: {out}\nstderr: {err}");
+        assert!(err.contains(path), "{case}: stderr: {err}");
+        if case == "outside" {
+            assert!(err.contains("has no copy in git at the base"), "{case}: stderr: {err}");
+            assert!(err.contains("it is outside the repository"), "{case}: stderr: {err}");
+        }
+        let fix = concat!(
+            "next: Keep each file a rule's check or config names inside the repository, ",
+            "or leave --loosened out.\n"
+        );
+        assert!(err.contains(fix), "{case}: stderr: {err}");
+    }
+}
+row!(parent_check_file_is_refused, unreadable_check_file, "parent");
+row!(config_file_is_refused, unreadable_check_file, "config");
+row!(outside_absolute_check_file_is_refused, unreadable_check_file, "outside");
+row!(dash_check_file_is_refused, unreadable_check_file, "dash");
+
+fn absolute_inside_file(case: &str) {
+    let repo = Repo::new(true);
+    let config = case == "config";
+    let relative = if config { "ruff.toml" } else { "rules/x.yml" };
+    fs::create_dir_all(repo.repo.join("rules")).unwrap();
+    let file = repo.repo.join(relative);
+    let named = if case == "alias" {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&repo.repo, repo.temp.0.join("alias")).unwrap();
+        repo.temp.0.join("alias").join(relative)
+    } else {
+        file.clone()
+    };
+    let path = named.to_str().unwrap().replace('\\', "/");
+    let rule = if config { "engine = \"ruff\"\ncheck = \"E501\"\nconfig" } else { "engine = \"ast-grep\"\ncheck" };
+    let text = format!(
+        "version = 1\n[[rule]]\nid = \"shape\"\n{rule} = {}\nfix = \"fix\"\n",
+        serde_json::to_string(&path).unwrap()
+    );
+    let (before, after, kind) = if config {
+        ("line-length = 88\n", "line-length = 100\n", "config_file_changed")
+    } else {
+        ("id: shape\nrule:\n  pattern: old\n", "id: shape\nrule:\n  pattern: new\n", "check_file_changed")
+    };
+    fs::write(&file, before).unwrap();
+    let rules = if case == "sub" { "sub/tao.toml" } else { "tao.toml" };
+    if case == "sub" {
+        fs::create_dir_all(repo.repo.join("sub")).unwrap();
+    }
+    fs::write(repo.repo.join(rules), &text).unwrap();
+    let base = repo.commit(None);
+    fs::write(&file, after).unwrap();
+
+    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--rules", rules, "--json"]);
+    assert_eq!(code, 1, "{case}: stdout: {out}\nstderr: {err}");
+    let value: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(value["loosened"], json!([{
+        "kind": kind, "about": "shape", "after": path, "who": null, "why": "not committed"
+    }]));
+    assert!(err.is_empty(), "{case}: stderr: {err}");
+
+    if case == "check" {
+        repo.commit(None);
+        let commit = repo.git(&["rev-parse", "HEAD"]);
+        let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--json"]);
+        assert_eq!(code, 1, "{case}: stdout: {out}\nstderr: {err}");
+        let value: Value = serde_json::from_str(&out).unwrap();
+        let entries = value["loosened"].as_array().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["kind"], "check_file_changed");
+        assert_eq!(entries[0]["about"], "shape");
+        assert_eq!(entries[0]["after"], path);
+        assert_eq!(entries[0]["who"]["commit"], commit);
+        assert!(err.is_empty(), "{case}: stderr: {err}");
+    }
+}
+row!(absolute_inside_check_file_is_read, absolute_inside_file, "check");
+row!(absolute_inside_config_file_is_read, absolute_inside_file, "config");
+row!(absolute_inside_file_from_sub_rules_is_read, absolute_inside_file, "sub");
+#[cfg(unix)]
+row!(symlinked_alias_inside_is_read, absolute_inside_file, "alias");
 
 #[derive(Clone, Copy)]
 enum ErrorCase { MissingRevision, MissingFile, InvalidBaseToml, InvalidBaseCheck, InvalidNow, MissingBase, BaseAlone, OutsideGit }

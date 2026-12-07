@@ -47,6 +47,7 @@ enum Case {
     UnresolvedInclude, UnfetchedPackage, NoFilesAbsent, Absent,
     ErrorsIgnore, Exclude, OptionsAboveRepo, GitignoredNestedOptions, IncludeOutsideRepo,
     EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors,
+    // Unix only: a symlink needs privilege on Windows (see `dart_symlinked_folder_outside`).
     #[cfg(unix)]
     SymlinkedFolderOutside,
 }
@@ -55,6 +56,7 @@ fn check_case(case: Case) {
     let outer = TempFolder::new(&format!("{case:?}"));
     let nested = match case {
         Case::OptionsAboveRepo | Case::IncludeOutsideRepo => true,
+        // Unix only: a symlink needs privilege on Windows.
         #[cfg(unix)]
         Case::SymlinkedFolderOutside => true,
         _ => false,
@@ -97,6 +99,7 @@ fn check_case(case: Case) {
     if matches!(case, Case::IncludeOutsideRepo) {
         fs::write(outer.0.join("shared.yaml"), "linter:\n  rules:\n    - prefer_single_quotes\n").unwrap();
     }
+    // Unix only: a symlink needs privilege on Windows.
     #[cfg(unix)]
     if matches!(case, Case::SymlinkedFolderOutside) {
         let outside = outer.0.join("outside");
@@ -199,6 +202,7 @@ fn check_case(case: Case) {
                     assert!(stderr.contains("ign.yaml"), "{case:?}: {stderr}");
                     assert!(stderr.contains("dart hides findings"), "{case:?}: {stderr}");
                 }
+                // Unix only: a symlink needs privilege on Windows.
                 #[cfg(unix)]
                 Case::SymlinkedFolderOutside => assert!(stderr.contains(fs::canonicalize(outer.0.join("outside/analysis_options.yaml")).unwrap().to_str().unwrap()), "{case:?}: {stderr}"),
                 _ => unreachable!(),
@@ -230,6 +234,7 @@ fn expects_failed(case: Case) -> bool {
         | Case::GitignoredNestedOptions | Case::IncludeOutsideRepo
         | Case::EscapedIgnore | Case::MultilineQuoted | Case::EscapedInclude
         | Case::FlowErrors => true,
+        // Unix only: a symlink needs privilege on Windows.
         #[cfg(unix)]
         Case::SymlinkedFolderOutside => true,
         _ => false,

@@ -1,11 +1,11 @@
 //! Not-applicable rules are a count in cctao check's text, and cctao prints less than the engines' raw output, on the
 //! author's repository shape ("on that repository, cctao check prints less than the engines'
 //! raw output"). A throwaway repository takes `standard@1`; its base commit holds only the rule file, and a later
-//! commit adds a Python file with five ruff findings, so `cctao check --base <base>` reports them as new, with the real
-//! ruff and ast-grep. In text, a not-applicable rule (here every clippy, SwiftLint and other-language rule) gets no
-//! line of its own, only its count in the counts line.
+//! commit adds a Python file with five ruff findings, so `cctao check --base <base> --added-lines` reports them as new,
+//! with the real ruff and ast-grep. In text, a not-applicable rule (here every clippy, SwiftLint and other-language
+//! rule) gets no line of its own, only its count in the counts line.
 
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
@@ -38,11 +38,13 @@ fn not_applicable_rules_are_a_count_and_cctao_prints_less_than_the_engines() {
     let base = repo.commit("rule file only");
     repo.write("app.py", PYTHON);
     repo.commit("python with ruff findings");
+    let mut env = cctao_env(None, home.path());
+    env.push(("CODETEAM_SESSION".to_string(), "test-session".to_string()));
     let out = run_clean(
         env!("CARGO_BIN_EXE_cctao"),
-        &["check", "--base", &base],
+        &["check", "--base", &base, "--added-lines"],
         repo.path(),
-        cctao_env(None, home.path()),
+        env,
     );
     let stdout = String::from_utf8(out.stdout).unwrap();
     let shown = format!("stdout:\n{stdout}\nstderr:\n{}", String::from_utf8_lossy(&out.stderr));

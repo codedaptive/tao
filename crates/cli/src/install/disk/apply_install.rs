@@ -1,15 +1,19 @@
 //! `apply_install`: carries out an install plan on the disk: the binary and the skill files.
 //!
 //! No sibling unit test: it writes to the disk, which a unit test may not, so the zone integration target
-//! `tests/install` (placement.rs, harnesses.rs, uninstall.rs) proves it on a temporary HOME.
+//! `tests/install` (placement.rs, harnesses.rs, uninstall.rs) proves it on a temporary home folder.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
 
 use super::make_dirs::make_dirs;
-use super::write_through_temp::write_through_temp;
+use crate::write_through_temp::write_through_temp;
 use crate::{InstallPlan, RecordEntry, SKILL_TEXT};
+
+/// The modes the placed files end with: the binary runs, so it is 0o755; a skill file is only read, so 0o644.
+const BINARY_MODE: u32 = 0o755;
+const SKILL_MODE: u32 = 0o644;
 
 /// Copies `exe` to `plan.place` and writes `SKILL_TEXT` to each skill file, making missing folders first. `placed`
 /// comes in as the earlier install's record: anything at the binary path or a skill path that it does not name as
@@ -18,8 +22,8 @@ use crate::{InstallPlan, RecordEntry, SKILL_TEXT};
 /// temporary file beside them (`write_through_temp`: created exclusively as `.<name>.<pid>.<n>.installing`, so nothing
 /// there is followed, and only a temporary file this run created is removed on a failure), so a path is never left
 /// half-written, and each goes on `placed` right after its rename. Each folder created goes on `placed` as soon as it
-/// exists, so the record is right even when a later step fails. Each step done is a line on `out`. Write errors on
-/// `out` are ignored.
+/// exists, so the record, when it is written, is right even when a later step fails. Each step done is a line on
+/// `out`. Write errors on `out` are ignored.
 pub(crate) fn apply_install(
     plan: &InstallPlan,
     exe: &Path,
@@ -29,7 +33,7 @@ pub(crate) fn apply_install(
     if let Some(place) = &plan.place {
         make_parent(place, placed)?;
         if !kept_foreign(place, placed, out)? {
-            write_through_temp(place, &mut File::open(exe)?, true)?;
+            write_through_temp(place, &mut File::open(exe)?, BINARY_MODE)?;
             placed.push(RecordEntry::File(place.clone()));
             let _ = writeln!(out, "placed {}", place.display());
         }
@@ -39,7 +43,7 @@ pub(crate) fn apply_install(
         if kept_foreign(skill, placed, out)? {
             continue;
         }
-        write_through_temp(skill, &mut SKILL_TEXT.as_bytes(), false)?;
+        write_through_temp(skill, &mut SKILL_TEXT.as_bytes(), SKILL_MODE)?;
         placed.push(RecordEntry::File(skill.clone()));
         let _ = writeln!(out, "wired skill {}", skill.display());
     }

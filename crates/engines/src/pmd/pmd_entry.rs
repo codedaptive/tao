@@ -1,7 +1,7 @@
 //! `PMD`: the PMD engine as an entry.
 
 use super::{parse_pmd, pmd_refusal, pmd_version, run_pmd, unknown_ruleset};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// PMD's suppression marker, set to a text no real code carries, so a `// NOPMD` comment hides nothing: the rule file
@@ -14,7 +14,8 @@ const NO_NOPMD: &str = "--suppress-marker=TM-NOPMD-OFF";
 /// untracked and not ignored; never a symlink: `java_files`); a path holding `,`, which PMD reads there as a
 /// separator (fixtures/fixtures.txt), makes the rule `Failed` before running (`run_pmd_with`). PMD reads Java only
 /// here: its other languages (Apex, Kotlin, JavaScript and more) are out, since the check is refused for them and the
-/// file list holds only `.java` files.
+/// file list holds only `.java` files. Narrowed (`Narrow::Flow`): with paths given, the list holds only the files
+/// under them (`run_pmd_with`); PMD checks each file on its own, so the findings in them are the whole run's.
 ///
 /// The check picks PMD's rules: one rule reference `category/java/<category>.xml/<Rule>`, a whole category
 /// `category/java/<category>.xml`, or a comma list of them. Anything else is refused before running (`pmd_refusal`):
@@ -46,7 +47,9 @@ pub static PMD: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: pmd_version, wrap: None }),
+    lines: &["7.29"],
     refuse: pmd_refusal,
     unknown: unknown_ruleset,
     read: parse_pmd,

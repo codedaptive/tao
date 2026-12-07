@@ -1,5 +1,5 @@
-//! Unit tests for git_entry.rs: the fields of `GIT`, its params' names and check, its version read from `git --version`
-//! output, its refusal, and its reader that never reads. Nothing runs.
+//! Unit tests for git_entry.rs: the fields of `GIT`, its params' check for each of its two checks, its version read
+//! from `git --version` output, its refusal, and its reader that never reads. Nothing runs.
 
 use super::GIT;
 use crate::entry::{Params, Pick};
@@ -28,11 +28,14 @@ fn the_entry_is_git_needing_git_and_passing_nothing() {
 }
 
 #[test]
-fn the_params_are_its_flows_three_checked_by_read_test_ratio() {
-    let Params::Flow { names, check } = GIT.params else { panic!("{:?}", GIT.params) };
-    assert_eq!(names, ["max_ratio", "floor", "test_paths"]);
-    assert_eq!(check(&params(json!({"max_ratio": 1.5, "floor": 40, "test_paths": ["tests/**"]}))), Ok(()));
-    assert!(check(&params(json!({"max_ratio": 0, "floor": 40, "test_paths": ["tests/**"]}))).is_err());
+fn the_params_are_checked_by_git_params_for_the_rules_check() {
+    let Params::Flow { check } = GIT.params else { panic!("{:?}", GIT.params) };
+    let ratio = json!({"max_ratio": 1.5, "floor": 40, "test_paths": ["tests/**"]});
+    let co = json!({"changed": ["src/*.rs"], "with": ["docs/A.md"]});
+    assert_eq!(check("test_ratio", &params(ratio.clone())), Ok(()));
+    assert_eq!(check("co_change", &params(co.clone())), Ok(()));
+    assert!(check("co_change", &params(ratio)).is_err());
+    assert!(check("test_ratio", &params(co)).is_err());
 }
 
 #[test]
@@ -44,8 +47,9 @@ fn the_version_is_the_word_after_git_version() {
 }
 
 #[test]
-fn only_test_ratio_is_not_refused_and_git_never_says_a_check_is_unknown() {
+fn test_ratio_and_co_change_are_not_refused_and_git_never_says_a_check_is_unknown() {
     assert_eq!((GIT.refuse)("test_ratio"), None);
+    assert_eq!((GIT.refuse)("co_change"), None);
     assert!((GIT.refuse)("other").is_some());
     assert_eq!((GIT.unknown)(&out(1, b"test_ratio unknown"), "test_ratio"), None);
 }

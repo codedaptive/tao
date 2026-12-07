@@ -44,10 +44,11 @@ unknown_rule.txt: stdout, exit 3 (stderr empty, no report file written).
 Facts measured without saving a fixture. Same detekt (`detekt --version`: 1.23.8), each in a throwaway folder
 <m> = /private/tmp/tm-detekt-kong, removed afterwards.
 
-The baseline id of the ZIT's MagicNumber finding (tests/detekt.rs, repo_baseline_is_not_applied): exit 0.
+The baseline id of the zone integration test's MagicNumber finding (tests/detekt.rs, repo_baseline_is_not_applied):
+exit 0.
   cwd: <m>/base
   files:
-    src/Demo.kt: the ZIT's DEMO text, as in magic_number.sarif
+    src/Demo.kt: the zone integration test's DEMO text, as in magic_number.sarif
   command: detekt --input <m>/base/src --create-baseline --baseline <m>/base/b.xml
   b.xml's CurrentIssues (no config, so detekt's in-code defaults):
     <ID>InvalidPackageDeclaration:Demo.kt$package demo</ID>
@@ -349,7 +350,7 @@ Type resolution probes: the claims in detekt_typed_rules.txt's header and typed_
 --version`: 1.23.8), in a throwaway <root> = /private/tmp/tm-detekt-tr (the listing run again, with the same files, in
 /private/tmp/tm-detekt-tr2, to save its output below), both removed afterwards. cctao passes no --classpath.
   files:
-    src/Dep.kt: the ZIT's type_resolution_rule_is_not_available text:
+    src/Dep.kt: the zone integration test's type_resolution_rule_is_not_available text:
       package demo / @Deprecated("use newer") / fun older(): Int = 1 / fun caller(): Int = older()
     dep.yml: cctao's layer for the check `Deprecation`, as detekt_layer writes it (`potential-bugs:` with
       `Deprecation:` under it, each active with empty excludes, includes and, for the rule, ignoreAnnotated)

@@ -100,7 +100,7 @@ fix = "Remove the import."
     let listing = run(&["rules", "--json"]);
     assert_eq!(listing.code, Some(0), "{}", String::from_utf8_lossy(&listing.stderr));
     let listing: Value = serde_json::from_slice(&listing.stdout).unwrap();
-    let check = run(&["check", "--json", "--base", &base]);
+    let check = run(&["check", "--json", "--base", &base, "--added-lines"]);
     assert_eq!(check.code, Some(6), "{}", String::from_utf8_lossy(&check.stderr));
     let check: Value = serde_json::from_slice(&check.stdout).unwrap();
     assert_eq!(listing["not_applicable"], check["not_applicable"]);

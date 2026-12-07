@@ -95,10 +95,10 @@ impl Drop for TempFolder {
     }
 }
 
-// The child inherits nothing: every parent variable is removed, then only these are set. HOME is the test's temp
-// folder and git reads no system or global config, so no parent variable but PATH shapes the run; git does not look
-// for a repository in the temp folder's parent or above. PATH is the parent's, so `git` resolves, unless `path`
-// replaces it.
+// The child inherits nothing: every parent variable is removed, then only these are set. The home folder's variable
+// (`HOME_VAR`: HOME, USERPROFILE on Windows) is the test's temp folder and git reads no system or global config, so
+// no parent variable but PATH shapes the run; git does not look for a repository in the temp folder's parent or
+// above. PATH is the parent's, so `git` resolves, unless `path` replaces it.
 fn clean_cmd(program: &OsStr, args: &[&str], cwd: &Path, home: &Path, path: Option<&OsStr>) -> Cmd {
     let path = path.map_or_else(|| std::env::var_os("PATH").unwrap(), OsStr::to_os_string);
     Cmd {
@@ -107,7 +107,7 @@ fn clean_cmd(program: &OsStr, args: &[&str], cwd: &Path, home: &Path, path: Opti
         cwd: Some(cwd.to_path_buf()),
         env: vec![
             ("PATH".into(), path),
-            ("HOME".into(), home.into()),
+            (engines::HOME_VAR.into(), home.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), home.parent().unwrap().into()),
@@ -129,11 +129,11 @@ fn availability_listing(json: bool) -> Output {
     {
         use std::os::unix::fs::PermissionsExt;
         let ruff = stub_dir.join("ruff");
-        fs::write(&ruff, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::write(&ruff, "#!/bin/sh\necho 'ruff 0.17.4'\n").unwrap();
         fs::set_permissions(&ruff, fs::Permissions::from_mode(0o755)).unwrap();
     }
     #[cfg(windows)]
-    fs::write(stub_dir.join("ruff.cmd"), "@exit /b 0\n").unwrap();
+    fs::write(stub_dir.join("ruff.cmd"), "@echo ruff 0.17.4\r\n@exit /b 0\r\n").unwrap();
     let args: &[&str] = if json {
         &["rules", "--rules", "tao.toml", "--json"]
     } else {
@@ -282,7 +282,7 @@ fn version_prints_cctao_workspace_version_and_commit() {
     assert_eq!(output.code, Some(0));
     let stdout = String::from_utf8(output.stdout).unwrap();
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(stdout, format!("cctao 0.5.0 ({commit})\n"));
+    assert_eq!(stdout, format!("cctao 0.7.0 ({commit})\n"));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

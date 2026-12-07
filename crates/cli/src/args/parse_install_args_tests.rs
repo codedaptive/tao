@@ -75,7 +75,12 @@ fn a_location_other_than_local_is_refused() {
         parse(&["--location", "global"]),
         error(
             "--location global is not supported",
-            "Write --location local, or leave it out to wire the harness folders in HOME."
+            // messages name the home folder's variable, USERPROFILE on Windows.
+            if cfg!(windows) {
+                "Write --location local, or leave it out to wire the harness folders in USERPROFILE."
+            } else {
+                "Write --location local, or leave it out to wire the harness folders in HOME."
+            }
         )
     );
 }

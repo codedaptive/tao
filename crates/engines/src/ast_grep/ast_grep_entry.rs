@@ -1,7 +1,7 @@
 //! `AST_GREP`: the ast-grep engine as an entry.
 
 use super::{hits_ast_grep, parse_ast_grep};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `ast-grep scan --rule <filled rule file> --json=stream` run in the rule file's folder: every match of the rule
@@ -13,6 +13,10 @@ use rules::Engine;
 /// file's root node and each test function, and each file the change adds lines to whose non-blank lines outside a
 /// test function outnumber those inside one is reported at its first added line (`count_ast_grep`, which reads the
 /// JSON with `parse_count_matches`); it needs the check's base, and is not available without one.
+///
+/// Narrowed (`Narrow::Paths`): with paths given, they follow `--json=stream`, each as `./<path>`, so `scan`
+/// reads only them; `hits_ast_grep` narrows its own command. Count mode judges the change as a whole and runs over the folder
+/// whatever the paths (`narrows`).
 pub static AST_GREP: Entry = Entry {
     name: "ast-grep",
     engine: Engine::AstGrep,
@@ -24,7 +28,9 @@ pub static AST_GREP: Entry = Entry {
     params: Params::Template,
     config: None,
     after: &["--json=stream"],
+    narrow: Narrow::Paths { whole: &[], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["0.51"],
     refuse: |_| None,
     unknown: |_, _| None,
     read: |out, _check, cwd, folder| parse_ast_grep(out, cwd, folder),

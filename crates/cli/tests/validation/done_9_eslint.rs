@@ -3,8 +3,8 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "eslint"`, `check = "no-var"`,
 //! over the repository's own eslint.config.mjs (`export default [{}];`, no rule of its own); example.js declares
 //! with `var` on line 2, clean.js with `const`. cctao runs with PATH the folders that give it eslint and node
-//! (`cctao_path_for`) then /usr/bin:/bin: eslint is a `#!/usr/bin/env node` script, and the entry needs both eslint and
-//! node, so cctao looks for each on that PATH. Only when eslint is not on the PATH
+//! (`cctao_path_for`) then the system folders: eslint is a `#!/usr/bin/env node` script, and the entry needs both
+//! eslint and node, so cctao looks for each on that PATH. Only when eslint is not on the PATH
 //! `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never
 //! PASS; `cctao` must then report the rule not available. eslint found in the repository's node_modules/.bin is
 //! not covered here; tests/world/local_eslint_real.rs covers it.
@@ -18,6 +18,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "js-no-var";
 const FIX: &str = "Declare with `let` or `const`.";
@@ -38,9 +40,6 @@ const CONFIG: &str = "export default [{}];\n";
 const EXAMPLE: &str = "const a = 1;\nvar x = a;\nconsole.log(x);\n";
 const CLEAN: &str = "const y = 2;\nconsole.log(y);\n";
 
-// git is in /usr/bin; eslint is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
-
 /// A repository holding the rule file, eslint.config.mjs, example.js and clean.js, committed.
 fn js_repo() -> Repo {
     let repo = Repo::new();
@@ -57,7 +56,7 @@ fn an_eslint_problem_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "an_eslint_problem_is_reported_with_its_rule_place_fix_and_version",
         "rule js-no-var (eslint, no-var); eslint.config.mjs `export default [{}];`; example.js line 2 is `var x = a;`, \
-         clean.js uses `const`; PATH is eslint's and node's folders then /usr/bin:/bin",
+         clean.js uses `const`; PATH is eslint's and node's folders then the system folders (`cctao_path_for`)",
     );
     let repo = js_repo();
     let args = ["check", "--json"];
@@ -84,11 +83,13 @@ fn an_eslint_problem_is_reported_with_its_rule_place_fix_and_version() {
 fn eslint_off_path_is_not_available() {
     let mut check = Check::new(
         "eslint_off_path_is_not_available",
-        "rule js-no-var (eslint, no-var) over the same files; cctao runs with PATH /usr/bin:/bin, which holds no eslint",
+        "rule js-no-var (eslint, no-var) over the same files; cctao runs with PATH a folder holding git alone \
+         (`engine_free_path`), which holds no eslint",
     );
     let repo = js_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

@@ -1,7 +1,7 @@
 //! `TESSERA`: the tessera engine as an entry, never available.
 
 use super::hits_tessera;
-use crate::entry::{Entry, Params, Pick};
+use crate::entry::{Entry, Narrow, Params, Pick};
 use crate::ParseError;
 use rules::Engine;
 
@@ -20,7 +20,9 @@ pub static TESSERA: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Cannot,
     version: None,
+    lines: &[],
     refuse: |_| None,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: "tessera has no reader".to_string() }),

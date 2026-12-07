@@ -1,4 +1,5 @@
-//! ZIT for run_rules_counted_with's grouping: rules that share a run make one host run and one count, through the real folder resolution (the rule file's folder is "/", which canonicalizes).
+//! Zone integration test for run_rules_counted_with's grouping: rules that share a run make one host run and one count,
+//! through the real folder resolution (the rule file's folder is "/", which canonicalizes).
 
 use crate::host::Host;
 use crate::run_rules_counted_with::run_rules_counted_with;
@@ -49,7 +50,7 @@ fn sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own() {
         selects.borrow_mut().push(select);
         Ok(Output { code: Some(1), stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
     };
-    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), base: None };
+    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), base: None, only: &[] };
     let got = run_rules_counted_with(&file, Path::new("/"), &[], &host, &[]);
     assert_eq!(selects.into_inner(), ["--select=E711,F401", "--select=E501"]);
     let finding = |id: &str, path: &str, line: u32, col: u32, what: &str, fix: &str| {

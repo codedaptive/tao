@@ -66,7 +66,7 @@ Do not promise:
 - that rules with `engine = "tessera"` run. They are always "not available" today;
 - release downloads, a Homebrew formula or any install path other than building from source;
 - an MCP server. The harness wiring is a skill file and nothing else;
-- that it works on Windows, or on Linux without trying it. It is built and accepted on macOS.
+- that its tests pass on Windows or Linux: they have not been run there. It is built, tested and accepted on macOS.
 
 ## License
 

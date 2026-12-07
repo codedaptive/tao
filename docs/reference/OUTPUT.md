@@ -7,8 +7,9 @@ What `cctao` prints, as text and as JSON, and what each exit code means. Both fo
 - **stdout:** the result of a check, the `cctao rules` listing, what `cctao rules --loosened` found, the results of
   `cctao baseline test`, the problems of a rule file, the usage text and the version.
 - **stderr:** a usage error, as two lines: `cctao: <what is wrong>` and `next: <what to type instead>`. And, from
-  `cctao check` when an engine ran for a rule other than a `watch` rule, one line when the user configuration cannot
-  be used:
+  `cctao check` when `CODETEAM_SESSION` is a plain file name and at least one engine run for a rule other than a
+  `watch` rule counted (K is at least 1; see [Tokens saved](#tokens-saved)),
+  one line when the user configuration cannot be used:
   `cctao: ignoring ~/.config/cctao/config.toml: <why>` (see [Tokens saved](#tokens-saved)).
 
 `cctao install` and `cctao uninstall` print one line per step on stdout. A failure is two lines on stderr,
@@ -30,7 +31,7 @@ src/new.py:2:17  error quality no-none-compare  owner payments
 not available: file-erosion (tessera): Tessera's slop records are not defined yet
 failed: clippy-warnings (clippy), no exit code
 engines: ruff 0.17.4, clippy 0.1.95
-1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired
+1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
 stderr of clippy-warnings (clippy):
   clippy param alow: a clippy rule reads only the `allow`, `max_nesting` param
 next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao.toml
@@ -38,13 +39,15 @@ next: fix the findings above, or add an approved [[exception]] with its expires 
 
 In order:
 
-0. **The tokens-saved line,** when an engine ran for a rule other than a `watch` rule and the user configuration
-   leaves it on. Its numbers are
+0. **The tokens-saved line,** when `CODETEAM_SESSION` is a plain file name, at least one engine run for a rule other
+   than a `watch` rule counted (K is at least 1; see [Tokens saved](#tokens-saved)), and the user
+   configuration leaves it on. Its numbers are
    those of the run; the letters here stand for them. See [Tokens saved](#tokens-saved).
 1. **One block per finding,** three lines and a blank line:
    - `<path>:<line>:<col>`, two spaces, `<severity> <kind> <rule id>`, then `  owner <owner>` when the file has an
      owner. `:<col>` is left out when the engine gives no column. A finding with no line, such as cargo-audit's on
-     `Cargo.lock`, starts with `<path>` alone, with no line and no column.
+     `Cargo.lock` or a layers finding on a `Cargo.toml` or `Package.swift`, starts with `<path>` alone, with no line
+     and no column.
    - the engine's own message;
    - `fix: ` and the rule's fix text.
 2. **One line per rule that was not available:** `not available: <rule id> (<engine>): <why>`.
@@ -56,7 +59,17 @@ In order:
 5. **One line per expired exception:** `expired: <rule id> <path> (expired <YYYY-MM-DD>)`, such as
    `expired: no-unwrap src/main.rs (expired 2026-11-30)`, the date being the exception's `expires`. An expired
    exception silences nothing ([`RULE_FILE.md`](RULE_FILE.md#an-exception-exception)).
-6. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
+6. **One line per unverified exception:** `unverified: <rule id> <path> (<why>)`, such as
+   `unverified: no-unwrap src/main.rs (no good signature)`, in rule-file order. `<why>` is what the approval check
+   found ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). Approvals are checked only with `--base` and an
+   `[approvals]` table that governs. An unverified exception silences nothing: its findings are kept. An exception
+   both expired and unverified is on both lines. Under `--base`, an exception the change brings is checked, and so
+   is one whose approver alone is new: the base holds an exception that covers it (the same rule and path, with the
+   same `what` or none), and none of those covering exceptions names the approver's email. Such an exception is
+   listed here as unverified when its commit is not its approver's. `cctao rules --loosened` does not list it, since
+   a covered exception loosens nothing; one no base exception covers is added, and `--loosened` lists it. A change
+   that only corrects an approver's name, with the same email, is not checked.
+7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
    rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
    still counts. An engine that is absent (a program it needs is not on `PATH`, nor, for ESLint's own program, in
@@ -65,16 +78,17 @@ In order:
    refused, or in the not-applicable count. A rule with `only_with_base` run with no `--base` is counted as not
    applicable whatever its engine's state. Tessera is never listed today, since `cctao` does not look for it.
    `<engine> (version unknown)` when a found engine gave no version. No line when no engine ran.
-7. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
-   nothing, then the number of expired exceptions, `0` included. `exceptions in force` counts the exceptions that
-   have not expired on the report's day. A not-applicable rule gets no line of its own in text: it is counted here,
+8. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
+   nothing, then the number of expired exceptions, then the number of unverified exceptions, `0` included.
+   `exceptions in force` counts the exceptions that have not expired on the report's day, an unverified one
+   included. A not-applicable rule gets no line of its own in text: it is counted here,
    and `--json` lists each one with its why (`not_applicable`). A repository that takes a baseline set has a rule
    that is not applicable for each language it does not hold, and a line for each could make the text longer
    than the engines' own output.
-8. **Why each failed rule failed:** `stderr of <rule id> (<engine>):`, then the lines of its `stderr_tail`, each
+9. **Why each failed rule failed:** `stderr of <rule id> (<engine>):`, then the lines of its `stderr_tail`, each
    indented two spaces. When there is nothing to show, the one line `stderr of <rule id> (<engine>): (empty)`.
    A run with no failed rule prints none of this.
-9. **The `next:` line.**
+10. **The `next:` line.**
 
 Findings are sorted by path, line, column and rule id; not-available and failed rules by rule id; rules that cover
 nothing and expired exceptions in rule-file order. The same results from the
@@ -86,7 +100,9 @@ the repository's own, and is counted as not applicable when it comes from a base
 picks the files for, such as ShellCheck, clang-tidy or mypy, that covers files but none of that engine's kind; an
 ESLint or RuboCop rule settled after its run has a why of its own). A
 rule with `only_with_base = true` run without `--base` is not applicable for want of `--base` whatever it covers
-([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)).
+([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). A rule with files in the rule file's folder but none under
+the paths given to `cctao check` is not run and is not applicable, one of the repository's own or not, with the why
+`no file of the rule under the paths given`; it is never on a `covers nothing:` line and never makes the exit 6.
 
 A rule at severity `watch` runs as any rule does, and nothing it gives is reported, in text or in `--json`: its
 findings, kept or silenced, its `not available:` or `failed:` outcome, and its place among the rules that cover
@@ -103,9 +119,10 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 
 ```json
 {
+  "approvals": { "by": null, "checked": false },
   "counts": {
     "covers_nothing": 0, "errors": 1, "expired": 0, "failed": 1, "findings": 1, "not_applicable": 0,
-    "not_available": 1, "quality": 1, "security": 0, "silenced": 1, "warnings": 0
+    "not_available": 1, "quality": 1, "security": 0, "silenced": 1, "unverified": 0, "warnings": 0
   },
   "covers_nothing": [],
   "date": "2026-11-20",
@@ -166,22 +183,26 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
       }
     }
   ],
-  "silenced_by_rule": [ { "count": 1, "rule": "no-none-compare" } ]
+  "silenced_by_rule": [ { "count": 1, "rule": "no-none-compare" } ],
+  "unverified": []
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `findings` | The kept findings: covered by no exception and, with `--base`, on a new line |
+| `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | Each finding an exception covered, with that exception |
 | `silenced_by_rule` | The silenced findings counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
 | `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
+| `unverified` | Each exception cli checked and did not verify, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`, empty when it has none), `reason`, `approved`, and `why`, what the check found. Such an exception silences nothing, and its findings are kept. Always present, `[]` when empty |
+| `approvals` | How approvals were judged on this run: `by` is the `by` of the governing `[approvals]` (`author` or `signature`), or `null` with none. With `--base` the base's table governs when the base has one, else the current file's; without `--base`, the current file's. `checked` is true when this run checked approvals: a `--base` and a governing table. Always present |
 | `not_available` | Each rule that could not be checked: `rule`, `engine`, `why` |
 | `covers_nothing` | Each of the repository's own rules that ran nothing because no file it checks is in its scope: `rule`, `engine`. Always present, `[]` when empty, in rule-file order. Never a finding, "not available" or clean: such a rule makes the exit 6 when nothing ranks above it |
-| `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
+| `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
 | `failed` | Each rule that failed: `rule`, `engine`, `code` (the engine's exit code, or `null` when it had none or was not run), `stderr_tail` (the last 20 lines of what explains the failure: the engine's stderr, or `cctao`'s own reason when the engine printed none or was not run) |
 | `base` | The full id of the commit `--base` named. Present only with `--base` |
+| `base_mode` | `"compare"` with `--base`, `"added_lines"` with `--base --added-lines`, `null` without a base |
 | `date` | The day of the check in UTC, as `YYYY-MM-DD`. Always present |
 | `engines` | Always present: one `{ "engine", "version" }` entry per engine that ran (as for the text line: found and asked its version, whatever its rules came to), in the order the rule file first names each; `engine` is the rule-file name, `version` a string, or `null` when the found engine gave none. An absent engine is left out; its rules are under `not_available`, or under `failed` when refused. `[]` when no engine ran |
 | `saved` | The tokens-saved estimate and what it counted. Always present on a report, whatever the user configuration says; shown in full under [Tokens saved](#tokens-saved) |
@@ -204,7 +225,7 @@ in the text; `saved.counted` names it, with `chars` 0 ([`ENGINES.md`](ENGINES.md
 | `severity` | `error` or `warning`, from the rule. A `watch` rule's findings are never listed |
 | `owner` | Who owns the file, from the rule file. Left out when it names none |
 | `path` | The file, relative to the rule file's folder, with `/` between its parts |
-| `line` | The line, counted from 1. Always present: `null` for a finding with no line, such as cargo-audit's on `Cargo.lock` (where earlier versions wrote `0`) |
+| `line` | The line, counted from 1. Always present: `null` for a finding with no line, such as cargo-audit's on `Cargo.lock` (where earlier versions wrote `0`) or a layers finding on a manifest |
 | `col` | The column, counted from 1. Left out when the engine gives none |
 | `what` | The engine's own message |
 | `fix` | The rule's fix text |
@@ -227,6 +248,7 @@ Every engine's findings have this one shape.
 | `not_applicable` | The rules the check does not apply |
 | `covers_nothing` | The repository's own rules that cover nothing |
 | `expired` | The exceptions past their `expires` day |
+| `unverified` | The exceptions cli checked and did not verify |
 | `failed` | The rules that failed |
 
 ## Tokens saved
@@ -237,20 +259,22 @@ ran. The estimate is an upper bound: it is the saving against reading that outpu
 **The numbers.**
 
 - **Characters** are Unicode characters (scalar values), not bytes. **Tokens** are characters / 4, rounded half up.
-- **K** is the number of engine runs whose output became findings: one per run, whether it found something, found
-  nothing, or failed after it ran. Rules that share one run (see [`ENGINES.md`](ENGINES.md#what-holds-for-every-engine))
+- **K** is the number of engine runs whose output became findings and were not already counted in this session: one
+  per run, whether it found something, found nothing, or failed after it ran. Rules that share one run (see [`ENGINES.md`](ENGINES.md#what-holds-for-every-engine))
   count it once. A rule whose engine ran and said it does not know the rule's check counts as a run; any other rule
   that was not available ran nothing. A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so
   no reader would have read that output. A run that `watch` rules share with other rules counts once, on one of the
-  others; a run of `watch` rules alone is not counted.
+  others; a run of `watch` rules alone is not counted. Nor is a run of a git, cargo-metadata or swift-package rule:
+  no reader would read what git, cargo or SwiftPM prints for it.
 - **B**, the baseline, is the tokens of everything those runs printed, stdout and stderr together. Set-up runs
-  (clippy's lint list and workspace lookup) and version checks are not counted.
+  (clippy's lint list, workspace lookup and package folders) and version checks are not counted.
 - **X** is the tokens of cctao's own answer: in text, everything after the tokens-saved line; in JSON, the object as
   printed without `saved`. So the same run gives a different X, and a different N and P, as text and as JSON.
 - **N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
 
-**The line.** When an engine ran for a rule other than a `watch` rule (K is at least 1), the text output opens with
-one line. From the README's first run, with
+**The line.** When `CODETEAM_SESSION` is a plain file name and at least one engine run for a rule other than a `watch`
+rule counted (K is at least 1; see [Tokens saved](#tokens-saved)), the text output opens with one line. From
+the README's first run, with
 its rule file in a longer folder than `/path/to`:
 
 ```
@@ -259,7 +283,23 @@ its rule file in a longer folder than `/path/to`:
 
 N, X, K and B carry thousands commas. The sentence after `(estimate).` is addressed to an AI agent reading the
 output: it asks the agent to tell the user the total for the turn. The `~N` in its example is the letter N. There is
-no line when no engine ran for a rule other than a `watch` rule, under `--json`, when the run stops with exit 2, or on any command but `check`.
+no line when `CODETEAM_SESSION` is unset, empty or not a plain file name, when no engine run for a rule other than a
+`watch` rule counted (none ran, or every one was already counted in this session), under `--json`, when the run stops
+with exit 2, or on any command but `check`.
+
+**No session, no count.** With `CODETEAM_SESSION` unset, empty or not a plain file name (it has a `/`, `\`, `:`, NUL
+or `..`), K is 0: no line, no log line, and the configuration file is not read. Under `--json`, `saved` is still there with every `counted` entry's `chars` 0, so `engine_runs`,
+`baseline_chars`, `baseline_tokens`, `tokens_saved` and `percent` are 0.
+
+**Once per session.** Each engine run counts once per session. A run's key is its rule id, its engine and the files
+it checked, each with a hash of its contents; a shared run is keyed on the rule that carries it, with the union of its
+rules' files. A run whose key this session already counted counts 0: its `counted` entry has `chars` 0 and it adds nothing to K or B.
+Change a file it checked and it counts again. The keys are kept in
+`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, one per line, appended after a check that produced a report
+and counted a run; a check that stops with exit 2 writes none. A run whose files are not known, or one of whose files
+cannot be read, counts as new and writes no key. A store that cannot be read counts every run as new; one that can be read but not written
+keeps its keys, so a repeat counts 0, and drops the new keys, silently. A symbolic link on the store's path is never read or written through. `cctao uninstall` does not remove the
+store.
 
 **`saved`.** Under `--json` the object always carries `saved` when the run produced a report. The run above:
 
@@ -277,7 +317,7 @@ Here the JSON answer is nearly as long as ruff's own output, so little is saved.
 
 | Field | Meaning |
 |---|---|
-| `counted` | One entry per rule this check ran (after `--kind`) other than a `watch` rule, in rule-file order: `rule`, `engine`, and `chars`, the characters its engine run printed; 0 when its engine did not run. A shared run's characters are on the first rule it answered that is not a `watch` rule, and the other rules that shared it show 0 |
+| `counted` | One entry per rule this check ran (after `--kind`) other than a `watch` rule, in rule-file order: `rule`, `engine`, and `chars`, the characters its engine run printed; 0 when its engine did not run or the run was already counted in this session. A shared run's characters are on the first rule it answered that is not a `watch` rule, and the other rules that shared it show 0; 0 for every rule when `CODETEAM_SESSION` is unset, empty or not a plain file name |
 | `engine_runs` | K |
 | `baseline_chars`, `baseline_tokens` | The sum of `counted`'s `chars`, and B |
 | `output_chars`, `output_tokens` | The JSON object's characters without `saved`, and X |
@@ -289,21 +329,29 @@ Here the JSON answer is nearly as long as ruff's own output, so little is saved.
 savings_line = false
 ```
 
-The line and its ask go; `saved` and the log stay. `savings_line` is the file's only key, and nothing in cctao writes
-the file. A missing file, or no `HOME`, leaves the line on. A file cctao cannot read, that is not TOML, that has another
-key, or whose `savings_line` is not `true` or `false` leaves the line on and prints one line on stderr,
-`cctao: ignoring ~/.config/cctao/config.toml: <why>`. The file is read only when an engine ran for a rule other
-than a `watch` rule, in text and under `--json` alike, and it never changes the exit code.
+The line and its ask go; `saved` and the log stay. `savings_line` and `state` are the file's keys; `cctao state
+off|on` writes `state` and keeps every other key and comment (README, What cctao keeps); it refuses, exit 2 with
+`fix or remove <the entry refused>` and nothing written, a `config.toml` that is a symbolic link (on Windows any
+reparse point) or not a regular file, or a `.config` or `.config/cctao` that is a link or not a folder, while
+reading follows a link. A missing file, or no `HOME`, leaves the line
+and recording on. A file cctao cannot read, that is not TOML, that has another key, or whose `savings_line` is not
+`true` or `false` leaves both on and prints one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml:
+<why>`, once the report is printed. Each `cctao check` that builds a report reads the file once, whatever K is, in
+text and under `--json` alike; it never changes the exit code.
 
-**The log.** Each `cctao check` that produced a report and ran an engine for a rule other than a `watch` rule, as text
-or JSON and whatever the switch says, appends one line to `~/.local/state/cctao/savings.jsonl`, making the folder when it is missing:
+**The log.** Each `cctao check` that produced a report and counted at least one engine run for a rule other than a `watch` rule
+(K is at least 1), as text or JSON and whatever `savings_line` says, unless recording is off, appends one line to
+`~/.local/state/cctao/savings.jsonl`, making the folder when it is missing:
 
 ```json
-{"time":"2026-11-27T14:40:06Z","folder":"/path/to/tao-first-run","verb":"check","output_tokens":124,"baseline_tokens":209}
+{"time":"2026-11-27T14:40:06Z","folder":"/path/to/tao-first-run","verb":"check","output_tokens":124,"baseline_tokens":209,"session":"<CODETEAM_SESSION>"}
 ```
 
-`time` is UTC to the second, and `folder` is the rule file's folder as an absolute path. cctao only appends to the log
-and never reads it. With no `HOME` there is no log, and a log that cannot be written changes nothing in the run.
+`time` is UTC to the second, `folder` is the rule file's folder as an absolute path, and `session` is
+`CODETEAM_SESSION`, JSON-escaped. `cctao check` only appends to the log and never reads it; `cctao state` reads
+it to show what it holds. With no `HOME`, or K 0
+(`CODETEAM_SESSION` unset, empty or not a plain file name, or every run already counted in this session), there is no
+log line, and a log that cannot be written changes nothing in the run.
 `cctao uninstall` does not remove it.
 
 ## The telemetry file
@@ -339,6 +387,7 @@ The line is one JSON object, with its keys in this order:
 | `folder` | The rule file's folder, as an absolute path |
 | `head` | The id of the commit HEAD names |
 | `base` | The id of the commit `--base` named; `null` without `--base` |
+| `base_mode` | `"compare"`, `"added_lines"`, or `null` without `--base`; the format stays 1 |
 | `kind` | `quality` or `security`, as `--kind` gave it; `null` without `--kind` |
 | `paths` | Each path given to `cctao check`, relative to the rule file's folder; `[]` for the whole tree |
 | `exit` | The exit code |
@@ -356,14 +405,15 @@ Each entry of `rules`:
 | `severity` | `error`, `warning` or `watch`, after the rule file's overrides |
 | `state` | `ran` (its engine ran, with findings or none), `not_available`, `failed`, `not_applicable` or `covers_nothing` |
 | `why` | Why, for `not_available` and `not_applicable` as the report gives it, and for `covers_nothing` as the engine gave it; `null` for `ran` and `failed` |
-| `findings` | The rule's kept findings, in the report's order, each `{ "path", "line", "what" }`: the path relative to the rule file's folder, the line (`null` when the engine gives none) and the engine's message. With `--base`, only the findings in added lines |
+| `findings` | The rule's kept findings, in the report's order, each `{ "path", "line", "what" }`: the path relative to the rule file's folder, the line (`null` when the engine gives none) and the engine's message. With `--base`, only the findings new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | How many of the rule's findings an exception covered |
 
 A `watch` rule's findings, and what its engine came to, are in this file and nowhere else (see
 [`cctao check`, as text](#cctao-check-as-text)). The line carries no fix text, owner or column: those are the rule's and
 the rule file's, which the commit holds.
 
-cctao only appends to the file and never reads it, and no output names it. `cctao uninstall` does not remove it.
+`cctao check` only appends to the file, never reads it, and its output never names it; `cctao state` reads it to
+show what it holds. `cctao uninstall` does not remove it.
 
 What the file cannot tell apart:
 
@@ -373,7 +423,8 @@ What the file cannot tell apart:
   first-parent line ends in another root writes another file.
 
 The root is found again on every run that writes a line, with about 2 log2(D) + 1 runs of git for D first-parent
-commits: 17 for 222. The file has no size bound; it grows by one line per check. Where `HOME` is not set, usual on
+commits: 17 for 222. The file grows by one line per check up to 16 MiB; a line that would pass that renames it to `<root>.jsonl.1`,
+replacing the old one. With recording off, no line is written. Where `HOME` is not set, usual on
 Windows, no line is written, as for the savings log.
 
 ## Exit codes
@@ -437,7 +488,7 @@ for exit 6:
 | 2 | The fix for the error |
 | 3 | `install <engine>, <engine> (or run without those rules)`, naming each engine missing from PATH; any other reason is `<engine>: <reason>` |
 | 4 | `raise the security findings with their owner; work goes on` |
-| 5 | `see the engine output above` |
+| 5 | `see the engine output above`; when a rule failed on the base: `see the engine output above; --added-lines checks the change without running the base` |
 | 6 | `fix the paths of each rule that covers nothing above, or remove it from <rule file>`; under `--json`, `next` is `fix the paths of each rule in covers_nothing, or remove it from <rule file>` |
 
 For exit 3 the engines are named as a rule file names them (`clippy`, `golangci-lint`, `markdownlint`, and so
@@ -469,11 +520,24 @@ For exit 5 the output meant is the `stderr of <rule> (<engine>):` lines of the t
 
 ## New findings only: `--base`
 
-With `--base <rev>`, a finding is kept only when its line was added since that commit:
+With `--base <rev>`, cctao runs the rules on the working tree, then runs each rule that found something again on
+`<rev>` with the same paths, and keeps a finding only when the change caused it: one the base already had is left
+out, even when its line moved. Change rules (the git engine, ast-grep count mode) are not run on the base. If a rule
+fails or is not available on the base, the report lists it as failed with `on the base <commit id>: <why>`, exit 5.
+
+`--added-lines` (only with `--base`) keeps a finding only on a line added since `<rev>`, and nothing runs on the
+base. `--added-lines` without `--base` is exit 2: `--added-lines needs --base <rev>`. With `--added-lines`, a finding
+with a line is new when that line was added since the commit:
 
 - a line that differs between the commit and your working tree, committed or not;
-- any line of an untracked file that git does not ignore;
+- any line of an untracked file that git does not ignore, or of a file added since the commit;
 - any line of a file under an untracked nested repository.
+
+A finding with no line, such as cargo-audit's on `Cargo.lock` or a layers finding on a manifest, is new when its
+file has at least one added line, is
+untracked, or was added since the commit (an empty or binary one included). A file that only lost lines brings
+none. A finding of a rule with `engine = "git"` is kept whatever its line, or with none, because its check judged
+the change itself.
 
 A finding on an older line is dropped before exceptions are applied, so it is neither kept nor silenced nor
 counted. A `--base` that names no commit is exit 2, never an empty result.
@@ -482,10 +546,10 @@ A rule with `only_with_base = true` reports only what a change adds. Without `--
 not applicable (counted on the counts line in text, listed in `not_applicable` in JSON), with the why
 `reports only what a change adds; run with --base`.
 
-Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which counts the lines a change adds,
-and an ast-grep rule in count mode, which reports the files a change adds lines to
-([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). Their findings are on added lines, so the
-filter above keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
+Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which judges the change since that
+commit (`test_ratio` counts the lines it adds, `co_change` the files it touches), and an ast-grep rule in count mode, which reports the files a change adds lines to
+([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). The git rule's findings are kept whatever
+their line, as above; the ast-grep rule's findings are on added lines, so the filter keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
 `only_with_base = true` and no `--base` it is not applicable, as above.
 
 ## Errors that stop a run, as JSON
@@ -500,7 +564,7 @@ the rule file's folder, a `--base` that names no commit) prints the two lines on
 A rule file with problems prints, with `--json`:
 
 ```json
-{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
+{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
 ```
 
 Without `--json` it prints one line per problem, `file:line:col  what  fix`, then the `next:` line. See
@@ -519,13 +583,17 @@ exceptions in force (1):
   no-none-compare  legacy.py  what: Comparison to  approved: who approved it  reason: the legacy module is rewritten in 2.0
 exceptions expired (1):
   no-none-compare  old_api.py  expires: 2026-06-30  approved: who approved it  reason: old_api.py goes in 1.4
+approvals: not checked (no [approvals])
 next: nothing to do
 ```
 
 Each rule line is the id, the engine, the kind, the severity, the scope and the availability. The scope is the
 rule's `paths` (`all files` when it has none), then `exclude:`, `kits:` and `outside kits:`, each only when the
-rule has it. Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, the
-same look `cctao check` makes; no engine is run. Each exception line is the rule, the path, `what:`
+rule has it. Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, then
+the engine's version probe, once per engine per command, the same look `cctao check` makes; no rule is run. A version
+outside the engine's tested lines is not available with the why `<engine> <version> is not a version cctao <cctao
+version> was tested with (<lines>); install one of those, or a cctao tested with <version>`, and one the probe cannot
+read with `cannot read <engine>'s version, so cctao cannot tell it was tested`. Each exception line is the rule, the path, `what:`
 when the exception has one, who approved it and the reason.
 
 The exceptions are judged on today's date in UTC, as `cctao check` judges them: in force are those that have not
@@ -533,6 +601,11 @@ expired, an exception still counting on its `expires` day; expired are those who
 line with `expires:` before who approved it. Each exception is in one list, never both, and each list keeps the
 file's order. All four headers, `rules`, `not applicable` and the two exception lists, are always printed with their
 count, `(0)` included. An expired exception does not change the exit code: `cctao rules` lists, it does not check.
+
+The last line before `next:` says whether approvals are checked: `approvals: by author` or `approvals: by signature`
+when the rule file has an `[approvals]` table, else `approvals: not checked (no [approvals])`
+([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). It is the file as it is now; `cctao rules` takes no base, so
+it does not say which table would govern a change. `--json` has no field for it.
 
 When the rule file takes a baseline set ([`RULE_FILE.md`](RULE_FILE.md#baseline-sets)), the set's rules are listed
 first, in `baseline` order and then each set's own order, with the file's overrides applied; the file's own rules
@@ -553,8 +626,9 @@ No engine is run. A rule is listed once, for the first of these that holds:
 - **It covers no file in the rule file's folder,** judged as `cctao check` judges it before any engine runs, from the
   files git lists: the why is `its paths match no file in the rule file's folder`, or `no file its engine checks`
   for a ShellCheck rule with no script, a cargo-audit rule with no `Cargo.lock`, a clang-tidy rule with no
-  C-family source, and a mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint
-  or markdownlint rule with no file of its engine's kind
+  C-family source, a mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint
+  or markdownlint rule with no file of its engine's kind, and a cargo-metadata rule with no `Cargo.toml` or a
+  swift-package rule with no `Package.swift`
   ([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). An ESLint or RuboCop rule is judged by its paths alone
   here, since only a run of the engine says which files it reads. Such a rule keeps its own line under
   `rules (N)` too, with its availability. A rule `cctao` refuses is not judged here, as `cctao check` fails it first. When
@@ -584,23 +658,27 @@ file is one `cctao check` reports as covering nothing (exit 6), not as not appli
 `cctao rules --loosened --base <rev> [--rules <path>] [--json]` says how the rule file was loosened since a commit. It
 finds the rule file as `cctao rules` does, reads it as committed at `<rev>` (the file of the same name in the same
 folder) and as it is now in your working tree, each with the baseline sets it takes, and lists every way the second
-is looser than the first. It runs no engine and checks no code. Who must approve a loosening is the caller's
-decision.
+is looser than the first. It also compares the bytes of each file a rule's `check` or `config` names, at the base
+and now. It runs no engine and checks no code. Each loosening names the commit that made it, and an exception that
+`[approvals]` checks says whether its approver made it. Who must approve a loosening is the caller's decision.
 
 ```
 rule file: /path/to/tao.toml
 base: main
-loosened (4):
-  rule_gone  tm-rust-dead-code
-  severity_lowered  no-none-compare  before: error  after: warning
-  path_removed  no-none-compare  before: src/**
-  exception_added  no-none-compare  after: legacy.py (Comparison to)
+loosened (5):
+  rule_gone  tm-rust-dead-code  by Ann Lee <ann@example.com> (3f2a9c41d0b7)
+  severity_lowered  no-none-compare  before: error  after: warning  by Ann Lee <ann@example.com> (3f2a9c41d0b7)
+  path_removed  no-none-compare  before: src/**  (not committed)
+  exception_added  no-none-compare  after: legacy.py (Comparison to)  by Bob Ray <bob@example.com> (9d81e0c2a4f6)
+  config_file_changed  no-print  after: ruff.toml  (made across several commits or in a merge)
 next: have each loosening above approved, or undo it in /path/to/tao.toml
 ```
 
 The base as given, the count, then one line per loosening: its kind, what it is about, then `before:` and `after:`,
-each only when the kind has it. With nothing loosened the list is `loosened (0):` and the `next:` line is
-`next: nothing to do`.
+each only when the kind has it. Each line ends with who made it, `by <author> (<the commit's first 12 characters>)`,
+the author as git stores it, `Name <email>`; or, when no one commit is named, with `(<why>)`: `(not committed)` or
+`(made across several commits or in a merge)`. The text does not show an exception's approval; `--json` does. With
+nothing loosened the list is `loosened (0):` and the `next:` line is `next: nothing to do`.
 
 | Kind | Found when | About | `before` | `after` |
 |---|---|---|---|---|
@@ -613,31 +691,57 @@ each only when the kind has it. With nothing loosened the list is `loosened (0):
 | `kit_removed` | A kit of the base's `kits` is not in now's `kits`, which name some | the rule | the kit | |
 | `kits_limited` | The base's rule had no `kits` and now's has some | the rule | | now's kits, joined by `, ` |
 | `outside_kit_added` | Now's `outside_kits` has a kit the base's did not | the rule | | the kit |
+| `threshold_raised` | A threshold param (`max_complexity`, `max_lines`, `max_nesting`, `max_ratio` or `floor`) is a higher number now, both sides a number | the rule | the param and its value as TOML writes it, such as `max_lines = 100` | the same, now's |
+| `allow_added` | A clippy rule's `params.allow` has a lint the base's lacks | the rule | | the lint |
+| `params_changed` | Any other difference in one key of `params`: added, removed, or another value, a threshold removed included | the rule | the key and its value, such as `style = "strict"`; absent when the base has no such key | the same, now's; absent when now has no such key |
+| `check_changed` | The rule's `check` differs | the rule | the base's check | now's check |
+| `engine_changed` | The rule's `engine` differs | the rule | the base's engine | now's engine |
+| `config_changed` | The rule's `config` differs | the rule | the base's config, absent when it has none | now's config, absent when it has none |
+| `kind_to_security` | The rule's `kind` moved from `quality` to `security` | the rule | `quality` | `security` |
+| `only_with_base_added` | The rule's `only_with_base` moved from false to true | the rule | | |
 | `exception_added` | An exception now that no exception at the base covers | the exception's rule | | its path, with its `what` in parentheses when it has one |
 | `expiry_later` | An exception's `expires` is later than at the base | the exception's rule | the base's date | now's date |
 | `set_dropped` | A baseline set taken at the base is not taken now | the set's name | its version | |
 | `set_older` | A baseline set is taken at a lower version now | the set's name | the base's version | now's version |
+| `kit_changed` | A kit's `paths` differ, compared as written and in any order | the kit | the base's patterns, joined by `, ` | now's patterns, joined by `, ` |
+| `approvals_weakened` | The base's `[approvals]` is gone, or its `by` moved from `signature` to `author` | `approvals` | the base's `by` | now's `by`; absent when the table is gone |
+| `check_file_changed` | An ast-grep rule's own YAML, named by the same `check` at the base and now, differs in its bytes | the rule | | the path |
+| `config_file_changed` | The file a rule's `config` names, the same at the base and now, differs in its bytes | the rule | | the path |
 
-Rules are compared by id, for each rule in force at the base, in the base's rule order; then the exceptions, in
-now's file order; then the baseline sets, in the base's order. A rule not applicable at the base, and a rule only now
-has, give nothing. Patterns and kits are compared as written, so a rewritten pattern is a `path_removed` (or an
-`exclude_added`). An exception at the base covers one now when it has the same rule and path and its `what` is the
-same or absent, so dropping a `what` is an `exception_added` and adding one is not. When several cover it, the base's
-date is the latest of theirs. A dropped set's rules are each a `rule_gone` as well. A change that tightens the file
-gives nothing, and changes to `params`, `check`, `kind`, `engine`, `only_with_base`, or an exception's `reason` and
-`approved` are not compared.
+Rules are compared by id, for each rule in force at the base, in the base's rule order, each rule's kinds in the
+table's order from `severity_lowered` to `only_with_base_added` (params key by key in name order); then the
+exceptions, in now's file order; then the baseline sets, in the base's order; then the kits, in the base's order;
+then `approvals_weakened`; then the files, rule by rule in the base's order, `check_file_changed` before
+`config_file_changed`. A rule not applicable at the base, and a rule only now has, give nothing. Patterns and kits
+are compared as written, so a rewritten pattern is a `path_removed` (or an `exclude_added`). An exception at the base
+covers one now when it has the same rule and path and its `what` is the same or absent, so dropping a `what` is an
+`exception_added` and adding one is not. When several cover it, the base's date is the latest of theirs. A dropped
+set's rules are each a `rule_gone` as well. A threshold or an `allow` that is not of the form above is a
+`params_changed`. A file named at the base or now but missing on the other side has changed. A kit only one side
+defines gives nothing. A change that tightens the file gives nothing, and changes to a rule's `fix`, the `owner` of
+the file or a kit, or an exception's `reason` or `approved` alone are not compared.
+
+**Who made it.** The commits looked at are those HEAD reaches and the base does not. A loosening's commit is the last
+of them, not a merge, that made it: for a file's bytes, the file differs from its parent's; for anything else, the
+rule file at that commit lists the loosening against its parent's. With no such commit, the why is `made across
+several commits or in a merge` when some commit's rule file (or file) already holds the loosening, else
+`not committed`: it is only in the working tree.
+
+**Approval.** When an `[approvals]` table governs ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)), each
+`exception_added` and `expiry_later` entry is checked against the commit that made that exception, and carries
+`approval`: `verified`, or `not verified: <why>`. With no table governing, no entry has it.
 
 `cctao rules --loosened --json` prints one object on one line:
 
 ```json
-{"base":"main","count":1,"exit":1,"loosened":[{"about":"no-none-compare","after":"warning","before":"error","kind":"severity_lowered"}],"next":"have each loosening in loosened approved, or undo it in /path/to/tao.toml","rule_file":"/path/to/tao.toml"}
+{"base":"main","count":2,"exit":1,"loosened":[{"about":"no-none-compare","after":"warning","before":"error","kind":"severity_lowered","who":{"author":"Ann Lee <ann@example.com>","commit":"3f2a9c41d0b7e85a6c1f4d92b07e3a5c8d6f1b24"}},{"about":"no-none-compare","after":"legacy.py (Comparison to)","approval":"not verified: author bob@example.com is not the approver ann@example.com","kind":"exception_added","who":{"author":"Bob Ray <bob@example.com>","commit":"9d81e0c2a4f6b3e8d1c07a5f2e9b4d6c8a1f3e05"}}],"next":"have each loosening in loosened approved, or undo it in /path/to/tao.toml","rule_file":"/path/to/tao.toml"}
 ```
 
 | Field | Meaning |
 |---|---|
 | `rule_file` | The rule file that was read |
 | `base` | The `--base` as given |
-| `loosened` | Each loosening: `kind`, `about`, and `before` and `after` when the kind has them (left out otherwise) |
+| `loosened` | Each loosening: `kind`, `about`, and `before` and `after` when the kind has them (left out otherwise); `who`, `{ "commit", "author" }` (the full commit id, and the author as `Name <email>`) or `null`; `why` when `who` is `null` (`not committed`, or `made across several commits or in a merge`), left out otherwise; and `approval` (`verified` or `not verified: <why>`) on an exception `[approvals]` checked, left out otherwise |
 | `count` | How many loosenings there are |
 | `exit`, `next` | The exit code and the text of the `next:` line |
 
@@ -654,7 +758,15 @@ or `--base is only for cctao rules --loosened`. The errors of the base:
 - `git could not resolve base '<rev>': <why>` (or `git could not read <file> at base '<rev>': <why>`), fix
   `Run cctao rules inside a git repository to use --base.`;
 - `no rule file <file> at base '<rev>'`, fix `Pass a --base that has <file>, or leave --loosened out.`;
-- `<file> at base '<rev>' is not UTF-8 text`, fix `Pass a --base whose <file> is UTF-8 text, or leave --loosened out.`
+- `<file> at base '<rev>' is not UTF-8 text`, fix `Pass a --base whose <file> is UTF-8 text, or leave --loosened out.`;
+- `git could not read the commits since base '<rev>': <why>`, when git cannot list or read the commits since the
+  base, fix `Run cctao rules inside a git repository to use --base.`;
+- `rule <id>: git could not read <file> at the base: <why>`, when a file a rule's `check` or `config` names cannot be
+  read at the base (one above the repository's top among them; a file inside it named by an absolute path is read as
+  its path relative to the rule file's folder), fix `Keep each file a rule's check or config names inside the
+  repository, or leave --loosened out.`;
+- `rule <id>: <file> has no copy in git at the base: it is outside the repository`, when an absolute path a rule's
+  `check` or `config` names lies outside the repository, with the same fix.
 
 Each is two lines on stderr, and with `--json` also the object on stdout
 ([Errors that stop a run, as JSON](#errors-that-stop-a-run-as-json)). A problem in the rule file at the base is
@@ -676,7 +788,9 @@ a new git repository under the system temp folder, which is removed when the cas
 removed is a line on stderr, `cctao: cannot remove the case folder <folder>: <why>`, and the result stands. A rule with
 `only_with_base = true` runs each case as a change, as `cctao check --base` would: the failing case's base commit holds
 the passing case's files, and the failing case's files are written over them; the passing case's base is empty, and
-its files are added. Only findings on added lines count.
+its files are added. Only the findings that are new since the case's base count, kept as `cctao check --base` keeps
+them ([New findings only](#new-findings-only---base)): a finding on an added line; a finding with no line on a file
+with an added line or added since the base, an empty or binary one included; and a git rule's finding at any line.
 
 A case runs with the rule's own `params` and the case's `params` over them, the case's value winning for a key both
 give ([`RULE_FILE.md`](RULE_FILE.md#keys-only-a-sets-own-file-has)). A param the rule requires counts as given only when

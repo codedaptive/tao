@@ -7,11 +7,8 @@ use super::parse_locate_workspace;
 use procio::Output;
 use std::path::PathBuf;
 
-// The capture's path is a unix absolute path, not absolute on Windows.
-#[cfg(unix)]
-const CAPTURED: &str = "/work/project/locate-capture";
-#[cfg(unix)]
-const LOCATED: &[u8] = include_bytes!("fixtures/locate_workspace.txt");
+const CAPTURED: &str = if cfg!(windows) { "C:/work/project/locate-capture" } else { "/work/project/locate-capture" };
+const LOCATED: &str = include_str!("fixtures/locate_workspace.txt");
 /// An absolute folder on this platform: `/w` is not absolute on Windows.
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 
@@ -19,11 +16,10 @@ fn output(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() }
 }
 
-// The capture's path is a unix absolute path, not absolute on Windows.
-#[cfg(unix)]
 #[test]
 fn the_captured_output_names_the_workspace_root_folder() {
-    assert_eq!(parse_locate_workspace(&output(0, LOCATED, b"")), Ok(PathBuf::from(CAPTURED)));
+    let located = LOCATED.replace("/work/project/locate-capture", CAPTURED);
+    assert_eq!(parse_locate_workspace(&output(0, located.as_bytes(), b"")), Ok(PathBuf::from(CAPTURED)));
 }
 
 #[test]

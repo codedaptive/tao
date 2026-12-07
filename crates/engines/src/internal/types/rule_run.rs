@@ -1,8 +1,8 @@
-//! `RuleRun`: one rule's outcome with its engine, the characters its check run printed, and whether it ran nothing
-//! because no file it checks exists, and why it is not available when it is not.
+//! `RuleRun`: one rule's outcome with its engine, the characters its check run printed, whether it ran nothing
+//! because no file it checks exists, why it is not available when it is not, and the files its check run checked.
 
 use super::NotAvailableCause;
-use rules::{Engine, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 /// One rule of a rule file as it was run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,4 +31,13 @@ pub struct RuleRun {
     /// rule has no `Cargo.toml` at or above its folder, or another reason (`NotAvailableCause`). The why text stays in
     /// the outcome. `None` for every other outcome.
     pub not_available_cause: Option<NotAvailableCause>,
+    /// `Some(files)`: the files the rule's check run checked, relative to the rule file's folder, sorted, no
+    /// duplicates, as engines chose them (the rule's scope and its engine's file types; for an engine with no per-file
+    /// list, those the scope and the engine's file types select). In a shared group run, the rule its run is counted
+    /// on (`raw_chars` Some) holds the union of every member's listed files, a superset of what the counted run
+    /// checked; the others hold their own. `Some(empty)` when the rule ran nothing (its paths match no file,
+    /// `no_files` set, not available, refused, or the rule file's folder could not be resolved). `None` when not
+    /// known (from `new`, or git could not list a resolved folder; cargo-audit lists its Cargo.lock from disk whatever
+    /// git lists), so a caller counts the run as new. The paths are listed, not hashed.
+    pub files: Option<Vec<RelPath>>,
 }

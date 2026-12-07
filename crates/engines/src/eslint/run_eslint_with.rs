@@ -16,9 +16,10 @@ use std::path::Path;
 const NO_LINTED_FILE_WHY: &str =
     "ESLint linted no file in the rule's paths that git lists (its config decides which files it lints)";
 
-/// `run_plain` over a host whose `run` puts `--rule` and `{"<check>":"error"}` just before the last argument (the
-/// `.` ESLint lints) and runs the command with `host.run`. The severity-only `--rule` turns the check on and keeps
-/// the options the config gives it. `on_path`, `raw_chars` and `base` are `host`'s.
+/// `run_plain` over a host whose `run` puts `--rule` and `{"<check>":"error"}` just before what ESLint lints (the `.`,
+/// or the paths `run_plain` narrowed it to), after the entry's fixed arguments and the rule's `--config=`, and runs
+/// the command with `host.run`. The severity-only `--rule` turns the check on and keeps the options the config gives
+/// it. `on_path`, `raw_chars`, `base` and `only` are `host`'s.
 ///
 /// The run's stdout names every file ESLint linted. ESLint's config, not cctao, decides which files those are, so the
 /// no-file case is settled here, after the run: when stdout is a JSON array and none of its files is both in what
@@ -38,16 +39,18 @@ pub(crate) fn run_eslint_with(
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
     let rule_arg = serde_json::json!({ rule.check.as_str(): "error" }).to_string();
+    // The entry's fixed arguments, then the rule's `--config=` when both the entry and the rule give one: what ESLint
+    // lints follows them.
+    let at = entry.args.len() + usize::from(entry.config.is_some() && rule.config.is_some());
     let seen: RefCell<Option<Output>> = RefCell::new(None);
     let run = |cmd: &Cmd| {
         let mut cmd = cmd.clone();
-        let last = cmd.args.len().saturating_sub(1);
-        cmd.args.splice(last..last, [OsString::from("--rule"), OsString::from(&rule_arg)]);
+        cmd.args.splice(at..at, [OsString::from("--rule"), OsString::from(&rule_arg)]);
         let got = (host.run)(&cmd);
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base });
+    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only });
     let Some(out) = seen.into_inner() else { return got };
     let Some(linted) = linted_files(&out, folder) else { return got };
     match got {

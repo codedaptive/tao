@@ -3,8 +3,8 @@
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "rubocop"`,
 //! `check = "Lint/UselessAssignment"`, under rubocop's stock config (the repository has no .rubocop.yml); example.rb
 //! assigns a local it never reads on line 4, clean.rb assigns none. cctao runs with PATH the folder that gives it
-//! rubocop (`cctao_path_for`) then /usr/bin:/bin; rubocop's launcher names its ruby by absolute path. Only when rubocop
-//! is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with
+//! rubocop (`cctao_path_for`) then the system folders; rubocop's launcher names its ruby by absolute path. Only when
+//! rubocop is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with
 //! `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "rb-useless-assignment";
 const FIX: &str = "Remove the assignment or use the variable.";
@@ -34,9 +36,6 @@ fix = "Remove the assignment or use the variable."
 const EXAMPLE: &str = "# frozen_string_literal: true\n\ndef sample\n  unused = 1\n  nil\nend\n";
 const CLEAN: &str = "# frozen_string_literal: true\n\ndef other\n  nil\nend\n";
 
-// git is in /usr/bin; rubocop is in neither folder (it is installed elsewhere, such as /opt/homebrew/bin).
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
-
 /// A repository holding the rule file, example.rb and clean.rb, committed.
 fn ruby_repo() -> Repo {
     let repo = Repo::new();
@@ -52,7 +51,8 @@ fn a_rubocop_offense_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_rubocop_offense_is_reported_with_its_rule_place_fix_and_version",
         "rule rb-useless-assignment (rubocop, Lint/UselessAssignment), no .rubocop.yml; example.rb line 4 is \
-         `unused = 1`, never read; clean.rb assigns nothing; PATH is rubocop's folder then /usr/bin:/bin",
+         `unused = 1`, never read; clean.rb assigns nothing; PATH is rubocop's folder then the system folders \
+         (`cctao_path_for`)",
     );
     let repo = ruby_repo();
     let args = ["check", "--json"];
@@ -79,12 +79,13 @@ fn a_rubocop_offense_is_reported_with_its_rule_place_fix_and_version() {
 fn rubocop_off_path_is_not_available() {
     let mut check = Check::new(
         "rubocop_off_path_is_not_available",
-        "rule rb-useless-assignment (rubocop, Lint/UselessAssignment) over the same files; cctao runs with PATH \
-         /usr/bin:/bin, which holds no rubocop",
+        "rule rb-useless-assignment (rubocop, Lint/UselessAssignment) over the same files; cctao runs with PATH a \
+         folder holding git alone (`engine_free_path`), which holds no rubocop",
     );
     let repo = ruby_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

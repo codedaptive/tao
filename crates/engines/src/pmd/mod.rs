@@ -3,6 +3,7 @@
 //! folder, its no-file outcome before availability, the file list handed over with CLASSPATH removed) and the reader
 //! of its SARIF log, which takes exit 5 as files left unchecked.
 
+mod is_java_source;
 mod java_files;
 mod parse_pmd;
 mod pmd_entry;
@@ -12,6 +13,8 @@ mod run_pmd;
 mod run_pmd_with;
 mod unknown_ruleset;
 
+#[cfg(test)]
+mod is_java_source_tests;
 #[cfg(test)]
 mod parse_pmd_tests;
 #[cfg(test)]
@@ -25,6 +28,7 @@ mod run_pmd_with_tests;
 #[cfg(test)]
 mod unknown_ruleset_tests;
 
+pub(crate) use is_java_source::is_java_source;
 pub(crate) use java_files::java_files;
 pub use parse_pmd::parse_pmd;
 pub use pmd_entry::PMD;

@@ -7,7 +7,7 @@
 //! characters.
 
 use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellcheck_version};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
@@ -35,7 +35,9 @@ fn entry(params: Params) -> Entry {
         params,
         config: None,
         after: &[],
+        narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
+        lines: &[],
         refuse: shellcheck_refusal,
         unknown: |_: &Output, _: &str| None,
         read: parse_shellcheck,
@@ -75,7 +77,7 @@ fn run(
         Ok(answers.check.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = flow(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None });
+    let got = flow(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 

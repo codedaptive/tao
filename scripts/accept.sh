@@ -3,15 +3,19 @@
 # crates/cli/tests/validation through test_one.sh, as before, so the tests print on the terminal as they did; one line
 # naming the report follows. Each acceptance case writes its part into a temporary folder this script names in
 # ACCEPT_PARTS (crates/cli/tests/validation: check_new.rs names the part, check_drop.rs writes it). Then it writes
-# the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao and engine versions the
-# cases saw), one section per check, and a last line of totals. Every case that crates/cli/tests/validation/checks.txt
-# lists is in the report, in its order: with its part, or NOT RUN when it wrote none (a filtered run, a test target
-# that did not build, a part that could not be written) or when its part was cut short before a whole Result line.
-# Then it runs the suite on Windows at the commit with windows_run.sh ("Windows run green at
-# the commit"), and the head says how that went. The script exits with the test run's exit code when it failed; else 1
-# when the Windows run found failing tests; else 3 when any check is NOT RUN, or when the Windows run was not made (no
-# machine, no push, or a commit that is not a plain HEAD the machine could clone), said on stderr, since a check not
-# run has not passed; else 0. When the report cannot be written it exits non-zero with the reason on stderr.
+# the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao version and each
+# engine's version with its tested line or untested), one section per check, the tested lines and what this run
+# proved, and a last line of totals.
+# Every case that crates/cli/tests/validation/checks.txt
+# lists is in the report, in its order: with its part (PASS, FAIL, NOT RUN (<why>), or OFF <platform> (<why>) for a
+# case kept off this platform), FAIL named missing when it wrote none (a filtered run, a test target that did not
+# build, a part that could not be written; every case writes exactly one part), or NOT RUN when its part
+# was cut short before a whole Result line.
+# The whole suite on Windows and Linux is not run here; make windows-run and make linux-run stay as checks made
+# alone. The script exits with the test run's exit code when it failed; else 1 when a check failed (a missing
+# part included); else 3 when any check is NOT RUN, said on stderr, since a check not run has not passed; else
+# 0. OFF changes no exit. When the report cannot be
+# written it exits non-zero with the reason on stderr.
 # The commit is HEAD when the current folder is the top of a git checkout, noted when a file there differs from it,
 # a deleted one included. In a jj folder jj answers, comparing only the files the folder holds, so a file a sparse
 # folder never held is not a change; elsewhere git diff does. ACCEPT_COMMIT, when set, names it instead.
@@ -47,28 +51,9 @@ if [ -z "$commit" ]; then
     fi
 fi
 
-# The Windows run at the commit (windows_run.sh: exit 0 green, 1 tests fail there, 2 run not made). The machine clones
-# the commit from origin, so a commit with uncommitted changes, or one not known, is not run there.
-case "$commit" in
-    "" | *[!0-9a-f]*)
-        windows_rc=2
-        windows="NOT RUN (not a plain commit the machine can clone: $commit)"
-        ;;
-    *)
-        sh "$here/windows_run.sh" "$commit"
-        windows_rc=$?
-        out="target/windows-run/$(printf '%s' "$commit" | cut -c1-12)/out"
-        case "$windows_rc" in
-            0) windows="green at $commit ($out)" ;;
-            1) windows="FAIL at $commit: tests failed there ($out/cargo-test.txt)" ;;
-            *) windows="NOT RUN (the run could not be made; windows_run.sh said why on the terminal)" ;;
-        esac
-        ;;
-esac
-
-# The sections: every case checks.txt lists (order|case|section), each with its part or a NOT RUN entry.
-no_result="no result was recorded: the case did not run (a filtered run, or a test target that did not build),"
-no_result="$no_result or its part could not be written; the terminal says which"
+# The sections: every case checks.txt lists (order|case|section), each with its part or a FAIL entry naming it missing.
+no_result="missing: the case wrote no part (a filtered run, a test target that did not build, or a part that could"
+no_result="$no_result not be written; the terminal says which)"
 cut_short="its part was cut short before a whole Result line (a write that failed part way); the terminal says why"
 sections() {
     previous=
@@ -81,14 +66,15 @@ sections() {
         echo
         if [ -f "$parts/$order-$name.md" ]; then
             cat "$parts/$order-$name.md"
-            last=$(grep -E '^Result: (PASS|FAIL|NOT RUN \(.*\))$' "$parts/$order-$name.md" | tail -n 1)
+            last=$(grep -E '^Result: (PASS|FAIL|NOT RUN \(.*\)|OFF (macos|linux|windows) \(.*\))$' "$parts/$order-$name.md" |
+                tail -n 1)
             if [ -z "$last" ]; then
                 printf '\nResult: NOT RUN (%s)\n' "$cut_short"
                 last="Result: NOT RUN"
             fi
         else
-            printf '### %s\n\nResult: NOT RUN (%s)\n' "$name" "$no_result"
-            last="Result: NOT RUN"
+            printf '### %s\n\nResult: FAIL (%s)\n' "$name" "$no_result"
+            last="Result: FAIL"
         fi
         printf '%s\n' "$last" >> "$parts/results.txt"
     done < "$list"
@@ -103,35 +89,59 @@ count() {
     grep -c "^Result: $1" "$parts/results.txt"
 }
 
+failed=$(count FAIL)
+not_run=$(count 'NOT RUN')
+
+# cli records engine|tested lines|version or none|matching line or untested in 00-lines.txt.
+# Only a green run proves a matching line; OFF cases do not change the run's verdict.
+tested_lines() {
+    printf '\n## Tested lines\n\n'
+    if [ ! -f "$parts/00-lines.txt" ]; then
+        printf 'Tested lines: not recorded\n'
+        return
+    fi
+    while IFS='|' read -r engine lines version line || [ -n "$engine" ]; do
+        [ -n "$engine" ] || continue
+        if [ "$version" = none ]; then
+            proof='not proved (not available)'
+        elif [ -z "$line" ] || [ "$line" = untested ]; then
+            proof='not proved (untested)'
+        elif [ "$rc" -ne 0 ] || [ "$failed" -ne 0 ] || [ "$not_run" -ne 0 ]; then
+            proof='not proved (the run did not pass)'
+        else
+            proof="proved by this run (line $line)"
+        fi
+        printf -- '- %s: lines %s; version %s; %s\n' "$engine" "$lines" "$version" "$proof"
+    done < "$parts/00-lines.txt"
+}
+
 {
     echo "# Code Chi Tao acceptance report (make accept)"
     echo
     echo "- Commit: $commit"
     echo "- Date: $(date '+%Y-%m-%d %H:%M:%S %z')"
     echo "- Test run: crates/cli/tests/validation (these checks and cli's own tests of the built cctao), exit $rc"
-    echo "- Windows run (scripts/windows_run.sh, unit and integration groups): $windows"
     if [ -f "$parts/00-head.md" ]; then
         cat "$parts/00-head.md"
     else
         echo "- cctao and engines: not recorded (no case ran)"
     fi
     cat "$parts/sections.md"
+    tested_lines
     echo
-    echo "$(count PASS) passed, $(count FAIL) failed, $(count 'NOT RUN') not run"
+    echo "$(count PASS) passed, $failed failed, $not_run not run, $(count OFF) off"
 } > "$parts/report.md" || not_written "could not assemble it"
 
 mkdir -p "$(dirname "$report")" || not_written "could not make its folder"
 cp "$parts/report.md" "$report" || not_written "could not copy it there"
 echo "accept: report written to $report"
-not_run=$(count 'NOT RUN')
 [ "$rc" -eq 0 ] || exit "$rc"
-if [ "$windows_rc" -eq 1 ]; then
-    echo "accept: the Windows run failed: $windows" >&2
+if [ "$failed" -ne 0 ]; then
+    echo "accept: $failed checks failed (the report names each; a missing part is a failed check)" >&2
     exit 1
 fi
-if [ "$not_run" -ne 0 ] || [ "$windows_rc" -ne 0 ]; then
-    [ "$not_run" -eq 0 ] || echo "accept: $not_run checks did not run (the report says why)" >&2
-    [ "$windows_rc" -eq 0 ] || echo "accept: the Windows run was $windows" >&2
+if [ "$not_run" -ne 0 ]; then
+    echo "accept: $not_run checks did not run (the report says why)" >&2
     echo "accept: make accept passes only when all ran" >&2
     exit 3
 fi

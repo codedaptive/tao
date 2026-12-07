@@ -6,10 +6,12 @@ use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry};
 use crate::host::Host;
 use crate::no_script::no_script;
+use crate::null_device_str::NULL_DEVICE;
 use crate::parse_failed::parse_failed;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -20,7 +22,8 @@ use std::path::{Path, PathBuf};
 /// 1. the workflows `source_files` lists under `folder` with `is_workflow`, or its `Stop`; when `no_script` finds none
 ///    the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1
 ///    (`engine_listed`) settles that before availability; this guard decides only when that listing failed and
-///    this one succeeds;
+///    this one succeeds. The workflows kept are those the rule applies to, cut to the paths the check is given
+///    (`host.only`) by `under_only`: none under them is its `NoFiles`;
 /// 2. the repository top (`repo_top`); a `folder` in no repository is `Failed` with ccvcslib's error;
 /// 3. the config cctao passes (`actionlint_config`: the rule's, else the top's `.github/actionlint.yaml` or `.yml`);
 ///    when there is one, its text, a file it cannot read being `Failed` naming it, and `config_suppression`: an
@@ -28,9 +31,10 @@ use std::path::{Path, PathBuf};
 /// 4. the integration the check turns on (`integration_args`): its program not on PATH (`host.on_path`) is
 ///    `NotOnPath`, since actionlint would skip the kind silently;
 /// 5. the check run, through `check_run` so it is counted: `entry_cmd` (no pick, params or config), then
-///    `-config-file=` with the config or `/dev/null`, so actionlint discovers nothing cctao did not read, the two
-///    integration arguments, `--` and the workflows the rule applies to, relative to `folder`, where it runs; with
-///    `SHELLCHECK_OPTS` removed from its environment, since it can silence ShellCheck findings;
+///    `-config-file=` with the config or the null device (`/dev/null`, `nul` on Windows), so actionlint discovers
+///    nothing cctao did not read, the two integration arguments, `--` and the workflows kept in step 1, relative to
+///    `folder`, where it runs; with `SHELLCHECK_OPTS` removed from its environment, since it can silence ShellCheck
+///    findings;
 /// 6. the check not among the kinds the run defined (`entry.unknown`) is `UnknownCheck`;
 /// 7. otherwise the output read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
@@ -38,6 +42,10 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
+    let files = under_only(
+        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        host.only,
+    )?;
     let top = repo_top(folder)?;
     let config = actionlint_config(rule.config.as_deref(), folder, &top, &|path| path.is_file());
     if let Some(path) = &config {
@@ -55,16 +63,11 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     }
     let mut cmd = entry_cmd(entry, OsStr::new(""), &[], None, folder);
     let mut config_arg = OsString::from("-config-file=");
-    config_arg.push(config.as_deref().unwrap_or(Path::new("/dev/null")));
+    config_arg.push(config.as_deref().unwrap_or(Path::new(NULL_DEVICE)));
     cmd.args.push(config_arg);
     cmd.args.extend(integrations.map(OsString::from));
     cmd.args.push(OsString::from("--"));
-    cmd.args.extend(
-        files
-            .into_iter()
-            .filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy())))
-            .map(PathBuf::into_os_string),
-    );
+    cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
     cmd.env_remove.push(OsString::from("SHELLCHECK_OPTS"));
     let out = check_run(&cmd, host)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {

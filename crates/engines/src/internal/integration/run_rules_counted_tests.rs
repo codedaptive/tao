@@ -69,7 +69,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
         }
     };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &raw_chars, base: None };
+    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &raw_chars, base: None, only: &[] };
     let got = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
 
@@ -100,21 +100,24 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
             Engine::Ruff,
             RuleOutcome::Failed { rule: "refused".into(), engine: Engine::Ruff, code: None, stderr: "ruff check `flake8-bugbear`: `flake8-bugbear` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects".into() },
             None,
-        ),
+        )
+        .with_files(vec![]),
         RuleRun::new(
             "slop".into(),
             Engine::Tessera,
             RuleOutcome::NotAvailable { rule: "slop".into(), engine: Engine::Tessera, why: "Tessera's slop records are not defined yet".into() },
             None,
         )
-        .with_cause(NotAvailableCause::Other),
+        .with_cause(NotAvailableCause::Other)
+        .with_files(vec![]),
         RuleRun::new(
             "absent".into(),
             Engine::SwiftLint,
             RuleOutcome::NotAvailable { rule: "absent".into(), engine: Engine::SwiftLint, why: "swiftlint not found on PATH".into() },
             None,
         )
-        .with_cause(NotAvailableCause::EngineNotOnPath),
+        .with_cause(NotAvailableCause::EngineNotOnPath)
+        .with_files(vec![]),
     ]);
     assert_eq!(got.iter().filter_map(|run| run.raw_chars).sum::<usize>(), 89);
     assert_eq!(got.iter().filter(|run| run.raw_chars.is_some()).count(), 3);
@@ -140,6 +143,7 @@ fix = "f"
         on_path: &|program| matches!(program, "cargo-clippy" | "clippy-driver" | "cargo"),
         raw_chars: &raw_chars,
         base: None,
+        only: &[],
     };
     let got = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
@@ -152,5 +156,5 @@ fix = "f"
             why: "no Cargo.toml at or above the rule file's folder".into(),
         },
         None,
-    ).with_cause(NotAvailableCause::NoCargoProject)]);
+    ).with_cause(NotAvailableCause::NoCargoProject).with_files(vec![])]);
 }

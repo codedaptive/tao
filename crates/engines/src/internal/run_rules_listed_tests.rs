@@ -8,7 +8,7 @@ use crate::entry::entry_cmd;
 use crate::entry_of::entry_of;
 use crate::host::Host;
 use crate::run_rules_listed::run_rules_listed;
-use crate::types::{NotAvailableCause, RuleRun, Stop};
+use crate::types::{Hit, NotAvailableCause, RuleRun, Stop};
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::cell::{Cell, RefCell};
@@ -65,8 +65,8 @@ fn listed(
     on_path: &dyn Fn(&str) -> bool,
     files: Option<&[RelPath]>,
 ) -> Vec<RuleRun> {
-    let host = Host { run, on_path, raw_chars: &Cell::new(Some(999)), base: None };
-    run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], files, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]))
+    let host = Host { run, on_path, raw_chars: &Cell::new(Some(999)), base: None, only: &[] };
+    run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], files, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]))
 }
 
 fn ok(code: i32, stdout: &str) -> Result<Output, ProcError> {
@@ -86,7 +86,7 @@ fn ruff_only(program: &str) -> bool {
 }
 
 fn flagged(rule: &str) -> RuleRun {
-    RuleRun::new(rule.into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None).with_no_files(WHY)
+    RuleRun::new(rule.into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None).with_no_files(WHY).with_files(vec![])
 }
 
 fn first_found(raw_chars: Option<usize>) -> RuleRun {
@@ -125,8 +125,8 @@ fn the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group() {
             ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
             ok(0, "[]")
         };
-        let host = Host { run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), base: Some("abc123") };
-        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], None, &hits);
+        let host = Host { run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), base: Some("abc123"), only: &[] };
+        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &hits);
         assert_eq!(got.len(), ids.len(), "{ids:?}");
         assert_eq!(*seen.borrow(), want, "{ids:?}");
         assert_eq!(ran.into_inner(), want_ran, "{ids:?}");
@@ -141,17 +141,17 @@ fn the_central_settle_runs_before_every_flow() {
         ("shellcheck", Engine::ShellCheck, "sc2086", "shellcheck check `sc2086` is not one ShellCheck code such as `SC2086`, so cctao cannot tell which findings it selects"),
         ("clippy", Engine::Clippy, "rustdoc::broken_intra_doc_links", "clippy check `rustdoc::broken_intra_doc_links` is a rustdoc lint: clippy never runs rustdoc lints, so cctao cannot report it"),
         ("ast-grep", Engine::AstGrep, ABS, abs_refused.as_str()),
-        ("git", Engine::Git, "other", "git check `other` is not one git counts: the git entry checks only `test_ratio`"),
+        ("git", Engine::Git, "other", "git check `other` is not one git counts: the git entry checks only `test_ratio` and `co_change`"),
     ];
     for (name, engine, check, stderr) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{name}\"\ncheck = \"{check}\"\npaths = [\"src/**\"]\nfix = \"f\"\n");
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();
-        let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None };
+        let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
         let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let files = [RelPath::new("src/a.py")];
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Some(&files), &hits);
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Some(&files), None, &hits);
         let outcome = RuleOutcome::Failed { rule: "r".into(), engine, code: None, stderr: stderr.into() };
-        assert_eq!(got, vec![RuleRun::new("r".into(), engine, outcome, None)], "{name}");
+        assert_eq!(got, vec![RuleRun::new("r".into(), engine, outcome, None).with_files(vec![])], "{name}");
     }
 }
 
@@ -161,13 +161,15 @@ fn a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up() {
     let got = listed(&["elsewhere"], &no_run, &no_lookup, Some(&files));
     assert_eq!(got, vec![flagged("elsewhere")]);
     assert_eq!(got[0].no_files.as_deref(), Some("its paths match no file in the rule file's folder"));
+    assert_eq!(got[0].files, Some(vec![]));
 }
 
 #[test]
 fn a_rule_matching_a_file_runs_with_no_flag() {
     let files = files();
     let run = |_: &Cmd| ok(1, E711);
-    assert_eq!(listed(&["first"], &run, &ruff_only, Some(&files)), vec![first_found(Some(88))]);
+    let checked = vec![RelPath::new("src/a.py")];
+    assert_eq!(listed(&["first"], &run, &ruff_only, Some(&files)), vec![first_found(Some(88)).with_files(checked)]);
 }
 
 #[test]
@@ -176,6 +178,7 @@ fn no_listing_flags_nothing_and_every_rule_runs() {
     let got = listed(&["elsewhere"], &run, &ruff_only, None);
     assert_eq!(got, vec![RuleRun::new("elsewhere".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), Some(2))]);
     assert_eq!(got[0].no_files, None);
+    assert_eq!(got[0].files, None);
 }
 
 #[test]
@@ -198,10 +201,11 @@ fn a_flagged_rule_between_two_sharing_rules_stays_out_of_their_shared_run() {
         }
     };
     let got = listed(&["first", "elsewhere", "third"], &run, &ruff_only, Some(&files));
+    let checked = vec![RelPath::new("src/a.py")];
     assert_eq!(got, vec![
-        first_found(Some(88)),
+        first_found(Some(88)).with_files(checked.clone()),
         flagged("elsewhere"),
-        RuleRun::new("third".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None),
+        RuleRun::new("third".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None).with_files(checked),
     ]);
     assert_eq!(ran.into_inner(), vec!["--select=E711,E501"]);
 }
@@ -236,8 +240,9 @@ fn a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_u
     for (id, listing, stderr) in cases {
         let got = listed(&[id], &no_run, &no_lookup, listing);
         let failed = RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: stderr.into() };
-        assert_eq!(got, vec![RuleRun::new(id.into(), Engine::Ruff, failed, None)], "{id}, listing {listing:?}");
+        assert_eq!(got, vec![RuleRun::new(id.into(), Engine::Ruff, failed, None).with_files(vec![])], "{id}, listing {listing:?}");
         assert_eq!(got[0].no_files, None, "{id}");
+        assert_eq!(got[0].files, Some(vec![]), "{id}");
     }
 }
 
@@ -247,19 +252,19 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
         ("absent", "ruff", "E711", false, 0, "", "", RuleRun::new(
             "r".into(), Engine::Ruff,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff not found on PATH".into() }, None,
-        ).with_cause(NotAvailableCause::EngineNotOnPath)),
+        ).with_cause(NotAvailableCause::EngineNotOnPath).with_files(vec![])),
         ("clippy absent", "clippy", "clippy::bool_comparison", false, 0, "", "", RuleRun::new(
             "r".into(), Engine::Clippy,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Clippy, why: "cargo-clippy not found on PATH".into() }, None,
-        ).with_cause(NotAvailableCause::EngineNotOnPath)),
+        ).with_cause(NotAvailableCause::EngineNotOnPath).with_files(vec![])),
         ("unknown", "ruff", "ZZZ999", true, 2, "", "ruff failed\n  Cause: Unknown rule selector `ZZZ999` in `select` from the CLI\n", RuleRun::new(
             "r".into(), Engine::Ruff,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff (version unknown) does not know the check `ZZZ999`: Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".into() }, Some(77),
-        ).with_cause(NotAvailableCause::UnknownCheck)),
+        ).with_cause(NotAvailableCause::UnknownCheck).with_files(vec![])),
         ("tessera", "tessera", "slop", false, 0, "", "", RuleRun::new(
             "r".into(), Engine::Tessera,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Tessera, why: "Tessera's slop records are not defined yet".into() }, None,
-        ).with_cause(NotAvailableCause::Other)),
+        ).with_cause(NotAvailableCause::Other).with_files(vec![])),
         ("clean", "ruff", "E711", true, 0, "[]", "", RuleRun::new(
             "r".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), Some(2),
         )),
@@ -272,8 +277,8 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
             Ok(Output { code: Some(code), stdout: stdout.as_bytes().to_vec(), stderr: stderr.as_bytes().to_vec() })
         };
         let on_path = |program: &str| present && program == "ruff";
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
         assert_eq!(got, vec![expected], "{name}");
     }
 }
@@ -291,15 +296,15 @@ fn base_contract_run_rules_listed() {
         seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
         ok(0, "[]")
     };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
-    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
     let expected = RuleRun::new(
         "r".into(), Engine::Ruff,
         RuleOutcome::NotAvailable {
             rule: "r".into(), engine: Engine::Ruff,
             why: "reports only what a change adds; run with --base".into(),
         }, None,
-    ).with_cause(NotAvailableCause::Other);
+    ).with_cause(NotAvailableCause::Other).with_files(vec![]);
     assert_eq!(got, vec![expected]);
     assert_eq!(*seen.borrow(), Vec::<String>::new());
 }
@@ -308,13 +313,13 @@ fn base_contract_run_rules_listed() {
 fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"names.yml\"\npaths = [\"src/**\"]\nparams = { count = \"wrong\" }\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: Some("abc123") };
+    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: Some("abc123"), only: &[] };
     let stderr = "param count in names.yml: takes only \"setup-vs-tests\"";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], listing, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
-        assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None)], "listing {listing:?}");
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], listing, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
+        assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None).with_files(vec![])], "listing {listing:?}");
     }
 }
 
@@ -322,13 +327,112 @@ fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
 fn a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"../x.yml\"\npaths = [\"src/**\"]\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: None };
+    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: None, only: &[] };
     let stderr = "ast-grep rule ../x.yml is outside the rule file's folder";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], listing, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
-        assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None)], "listing {listing:?}");
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], listing, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
+        assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None).with_files(vec![])], "listing {listing:?}");
         assert_eq!(got[0].no_files, None, "listing {listing:?}");
     }
+}
+
+/// Two ruff rules that share one run, with paths of their own: the carrier holds both rules' files, the other its own.
+#[test]
+fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_files() {
+    let text = "version = 1\n[[rule]]\nid = \"src\"\nengine = \"ruff\"\ncheck = \"E711\"\npaths = [\"src/**\"]\nfix = \"f\"\n\
+                [[rule]]\nid = \"lib\"\nengine = \"ruff\"\ncheck = \"E501\"\npaths = [\"lib/**\", \"src/a.py\"]\nfix = \"g\"\n";
+    let file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let ran = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
+        ok(0, "[]")
+    };
+    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let files = [
+        RelPath::new("src/a.py"),
+        RelPath::new("src/z.py"),
+        RelPath::new("lib/c.py"),
+        RelPath::new("lib/b.py"),
+        RelPath::new("docs/readme.md"),
+    ];
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Some(&files), None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
+    assert_eq!(ran.into_inner(), vec![vec!["check", "--no-cache", "--output-format", "json", "--select=E711,E501", "."]]);
+    // `src` is the carrier: the shared run's 2 characters ("[]") are counted on it, so it holds the union.
+    let files: Vec<(Option<usize>, Option<Vec<RelPath>>)> = got.iter().map(|run| (run.raw_chars, run.files.clone())).collect();
+    assert_eq!(files, vec![
+        (Some(2), Some(vec![RelPath::new("lib/b.py"), RelPath::new("lib/c.py"), RelPath::new("src/a.py"), RelPath::new("src/z.py")])),
+        (None, Some(vec![RelPath::new("lib/b.py"), RelPath::new("lib/c.py"), RelPath::new("src/a.py")])),
+    ]);
+}
+
+/// With `only` given, a rule none of whose listed files lies under it is settled before anything runs or is looked
+/// up, with the under-paths why: `first` and `third` are this rule file's own rules (owner "repo", from no baseline
+/// set), so an own rule is settled so too. A rule whose paths match no file at all keeps the no-match why, and a rule
+/// with a file under `only` runs.
+#[test]
+fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
+    let files = files();
+    let under = |rule: &str| {
+        RuleRun::new(rule.into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None)
+            .with_no_files("no file of the rule under the paths given")
+            .with_files(vec![])
+    };
+    let cases: [(&str, &[&str], &[&str], Vec<RuleRun>); 4] = [
+        ("an own rule, nothing under the folder given", &["first", "third"], &["docs"], vec![under("first"), under("third")]),
+        ("a path no listed file lies under", &["first"], &["src/gone.py"], vec![under("first")]),
+        ("a look-alike folder", &["first"], &["sr"], vec![under("first")]),
+        ("paths matching no file at all keep their why", &["elsewhere"], &["docs"], vec![flagged("elsewhere")]),
+    ];
+    for (label, ids, only, expected) in cases {
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
+        let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
+        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
+        assert_eq!(got, expected, "{label}");
+        assert_eq!(got[0].raw_chars, None, "{label}");
+    }
+    let run = |_: &Cmd| ok(1, E711);
+    let only = [RelPath::new("src")];
+    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]);
+    let got = run_rules_listed(&file(&["first"]), Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
+    assert_eq!(got, vec![first_found(Some(88)).with_files(vec![RelPath::new("src/a.py")])], "a file under only runs");
+}
+
+/// A pylint duplicate-code rule runs apart, alone and with an empty `host.only`, while the two ruff rules beside it
+/// share one run whose hosts carry the paths given (the listed ones: `src/gone.py` is dropped). The fake flow records
+/// the `only` each host carries and answers its check command through `host.run`; the apart rule's findings are still
+/// cut to `only`.
+#[test]
+fn an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths() {
+    let text = format!("{RULES}[[rule]]\nid = \"dup\"\nengine = \"pylint\"\ncheck = \"R0801\"\nfix = \"d\"\n");
+    let mut file = RuleFile::parse(&text, Path::new(".")).unwrap();
+    file.rules = ["first", "dup", "third"].iter().map(|id| file.rules.iter().find(|rule| rule.id == *id).unwrap().clone()).collect();
+    let files = [RelPath::new("src/a.py"), RelPath::new("docs/b.py")];
+    let only = [RelPath::new("src/a.py"), RelPath::new("src/gone.py")];
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let recorded = Rc::clone(&seen);
+    let hits = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER));
+        let _ = (host.run)(&cmd);
+        recorded.borrow_mut().push((rule.id.clone(), host.only.iter().map(|path| path.as_str().to_string()).collect::<Vec<_>>()));
+        let hit = |path: &str| Hit { path: RelPath::new(path), line: Some(1), col: None, what: "dup".into() };
+        Ok(if rule.id == "dup" { vec![hit("docs/b.py"), hit("src/a.py")] } else { vec![] })
+    };
+    let run = |_: &Cmd| ok(0, "[]");
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
+    let given = || vec!["src/a.py".to_string()];
+    assert_eq!(*seen.borrow(), vec![
+        ("first".to_string(), given()),
+        ("third".to_string(), given()),
+        ("first".to_string(), given()),
+        ("third".to_string(), given()),
+        ("dup".to_string(), vec![]),
+    ]);
+    let RuleOutcome::Findings(found) = &got[1].outcome else { panic!("dup: {:?}", got[1]) };
+    assert_eq!(found.iter().map(|finding| finding.path.as_str()).collect::<Vec<_>>(), vec!["src/a.py"]);
+    assert_eq!(got[1].files, Some(vec![RelPath::new("docs/b.py"), RelPath::new("src/a.py")]), "dup checked the folder");
 }

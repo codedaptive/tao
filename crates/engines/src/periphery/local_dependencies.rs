@@ -12,10 +12,11 @@ struct Manifest {
     dependencies: Vec<Dependency>,
 }
 
-/// One dependency: an object with one key naming its kind; only `fileSystem` (a local path) is read.
+/// One dependency: an object with one key naming its kind; only a local path is read, keyed `fileSystem`, or `local`
+/// as older Swift names the same entry.
 #[derive(Deserialize)]
 struct Dependency {
-    #[serde(rename = "fileSystem", default)]
+    #[serde(rename = "fileSystem", alias = "local", default)]
     file_system: Vec<Local>,
 }
 
@@ -24,8 +25,8 @@ struct Local {
     path: PathBuf,
 }
 
-/// The paths of the `fileSystem` dependencies in dump-package's output `out`, in the manifest's order, as SwiftPM
-/// printed them (absolute, not canonicalized). Empty when the package names no local path. stdout that is not the
+/// The paths of the `fileSystem` (or `local`) dependencies in dump-package's output `out`, in the manifest's order,
+/// as SwiftPM printed them (absolute, not canonicalized). Empty when the package names no local path. stdout that is not the
 /// manifest is a `ParseError` quoting `printed_start`.
 pub fn local_dependencies(out: &Output) -> Result<Vec<PathBuf>, ParseError> {
     let manifest: Manifest = serde_json::from_slice(&out.stdout).map_err(|_| ParseError {

@@ -17,7 +17,8 @@ pub enum Params {
     Thresholds { args: &'static [ParamArg], thresholds: &'static [Threshold], reach: Reach },
     /// The params fill the `{{name}}`s of the engine's check file (ast-grep); the entry's own flow does it.
     Template,
-    /// The params the entry's own flow reads. A key not in `names` is refused, and `check` refuses a value the flow
-    /// could not use, both before anything runs (`param_args`); they reach the engine only through the flow.
-    Flow { names: &'static [&'static str], check: fn(&Map<String, Value>) -> Result<(), ParamError> },
+    /// The params the entry's own flow reads. `check`, given the rule's check and its params as one object, refuses a
+    /// key that check does not read or a value its flow could not use, before anything runs (`flow_check`, from
+    /// `refused`); the params reach the engine only through the flow.
+    Flow { check: fn(&str, &Map<String, Value>) -> Result<(), ParamError> },
 }

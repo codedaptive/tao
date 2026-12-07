@@ -11,6 +11,7 @@ use crate::parse_failed::parse_failed;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -20,7 +21,8 @@ use std::path::{Path, PathBuf};
 /// 1. the YAML files `source_files` lists under `folder` with `is_yaml_source`, or its `Stop`; when `no_script` finds
 ///    none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1 (`engine_listed`)
 ///    settles that before availability; this guard decides only when that listing failed and this one succeeds. The
-///    files kept are those the rule applies to, relative to `folder`, where yamllint runs;
+///    files kept are those the rule applies to, relative to `folder`, where yamllint runs, cut to the paths the check
+///    is given (`host.only`) by `under_only`: none under them is its `NoFiles`;
 /// 2. the base config (`yamllint_config`), looked for from `folder` up to the repository top (`repo_top`); a `folder`
 ///    in no repository is `Failed` with ccvcslib's error. A config the rule names that is not a file is `Failed`
 ///    naming it, since yamllint given a missing base prints only a traceback;
@@ -34,8 +36,10 @@ pub(crate) fn run_yamllint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
-    let files: Vec<PathBuf> =
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect();
+    let files = under_only(
+        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        host.only,
+    )?;
     let top = repo_top(folder)?;
     let base = yamllint_config(rule.config.as_deref(), folder, &top, &|path| path.is_file());
     if let Some(path) = base.as_deref().filter(|path| rule.config.is_some() && !path.is_file()) {

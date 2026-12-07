@@ -1,4 +1,5 @@
-//! `uninstall_order`: the order uninstall removes the recorded entries in, the install record itself last.
+//! `uninstall_order`: the order uninstall removes the recorded entries in, the running binary last of the files
+//! and the install record itself last.
 
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
@@ -6,23 +7,32 @@ use std::path::{Path, PathBuf};
 use crate::RecordEntry;
 
 /// Two lists, removed one after the other. The first is every file in the order given (the record's own
-/// entry left out), then the folders that do not hold the record deepest first, then `File(record)` last. The
-/// second is the folders that hold the record (each `Dir(dir)` with `record.starts_with(dir)`), deepest first.
+/// entry left out), each `File(running)` moved after the other files, then the folders that do not hold the
+/// record deepest first, then `File(record)` last; `running` equal to `record` is the record. The second is
+/// the folders that hold the record (each `Dir(dir)` with `record.starts_with(dir)`), deepest first.
 /// Deepest first is most path components, folders of equal depth in the order given, so a folder is emptied of
-/// what install put in it before its own turn comes. A failure in the first list comes before the record is
-/// removed or in removing it, so the record is still there to uninstall again from.
-pub(crate) fn uninstall_order(entries: &[RecordEntry], record: &Path) -> (Vec<RecordEntry>, Vec<RecordEntry>) {
+/// what install put in it before its own turn comes. `run_uninstall` removes the record, the last of the first list,
+/// on its own, after looking at the state folders again. A failure in the first list leaves the record; before the
+/// running binary is gone it is there to uninstall again from, after that `run_uninstall` names it for removal by hand.
+pub(crate) fn uninstall_order(
+    entries: &[RecordEntry],
+    record: &Path,
+    running: &Path,
+) -> (Vec<RecordEntry>, Vec<RecordEntry>) {
     let mut first: Vec<RecordEntry> = Vec::new();
+    let mut running_files: Vec<RecordEntry> = Vec::new();
     let mut other_dirs: Vec<PathBuf> = Vec::new();
     let mut record_dirs: Vec<PathBuf> = Vec::new();
     for entry in entries {
         match entry {
             RecordEntry::File(path) if path == record => {}
+            RecordEntry::File(path) if path == running => running_files.push(entry.clone()),
             RecordEntry::Dir(dir) if record.starts_with(dir) => record_dirs.push(dir.clone()),
             RecordEntry::Dir(dir) => other_dirs.push(dir.clone()),
             RecordEntry::File(_) => first.push(entry.clone()),
         }
     }
+    first.extend(running_files);
     first.extend(deepest_first(other_dirs));
     first.push(RecordEntry::File(record.to_path_buf()));
     (first, deepest_first(record_dirs).collect())

@@ -61,24 +61,37 @@ fn a_space_or_other_control_character_is_recordable() {
     assert_eq!(unrecordable_path(&p, Path::new(RECORD)), None);
 }
 
+/// A path that is not Unicode, `/h/` then a byte that is not UTF-8 on unix or an unpaired surrogate on Windows, then
+/// `rest`.
 #[cfg(unix)]
-#[test]
-fn a_place_that_is_not_utf8_is_found() {
+fn not_unicode(rest: &str) -> PathBuf {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
-    let lossy = PathBuf::from(OsStr::from_bytes(b"/h/\xff"));
+    PathBuf::from(OsStr::from_bytes(&[b"/h/\xff", rest.as_bytes()].concat()))
+}
+
+/// A path that is not Unicode, `/h/` then a byte that is not UTF-8 on unix or an unpaired surrogate on Windows, then
+/// `rest`.
+#[cfg(windows)]
+fn not_unicode(rest: &str) -> PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+
+    let wide: Vec<u16> = [0x2F, 0x68, 0x2F, 0xD800].into_iter().chain(rest.encode_utf16()).collect();
+    PathBuf::from(OsString::from_wide(&wide))
+}
+
+#[test]
+fn a_place_that_is_not_utf8_is_found() {
+    let lossy = not_unicode("");
     let mut p = clean();
     p.place = Some(lossy.clone());
     assert_eq!(unrecordable_path(&p, Path::new(RECORD)), Some(lossy));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_record_path_that_is_not_utf8_is_found() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
-
-    let lossy = Path::new(OsStr::from_bytes(b"/h/\xff/installed"));
-    assert_eq!(unrecordable_path(&clean(), lossy), Some(lossy.to_path_buf()));
+    let lossy = not_unicode("/installed");
+    assert_eq!(unrecordable_path(&clean(), &lossy), Some(lossy.clone()));
 }

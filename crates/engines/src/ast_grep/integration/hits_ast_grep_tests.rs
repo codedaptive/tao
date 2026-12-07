@@ -1,7 +1,8 @@
 //! Zone integration tests for hits_ast_grep.rs. These are integration, not unit: each test makes a real canonical temp folder that
 //! `hits_ast_grep` reads the rule YAML from through the real `read_rule_yaml`, fills it from the rule's params into a
-//! real temporary copy that exists while the host runs and is gone after, on every path; param and read errors; a
-//! check that names a file outside the folder is refused and nothing runs; garbage output and an absent ast-grep.
+//! real temporary copy that exists while the host runs and is gone after, on every path; the scan narrowed to the paths
+//! given; param and read errors; a check that names a file outside the folder is refused and nothing runs; garbage
+//! output and an absent ast-grep.
 //! The host is a fake; no engine runs. Matches come from the captured fixtures (see parse_ast_grep_tests.rs), whose
 //! paths are relative to where ast-grep ran. Each test removes its folder.
 
@@ -32,11 +33,13 @@ fn rule_text(check: &str, extra: &str) -> String {
 }
 
 /// `hits_ast_grep` for the one rule in `text`, over a fresh canonical temp folder holding `names.yml` = `yaml` (when
-/// given), removed again before returning; the host's run answers `answer`. Also the folder and what the run saw.
+/// given), removed again before returning, with `only` the paths the check is given; the host's run answers `answer`.
+/// Also the folder and what the run saw.
 fn run_rule(
     test: &str,
     yaml: Option<&str>,
     text: &str,
+    only: &[RelPath],
     answer: impl Fn() -> Result<Output, ProcError>,
 ) -> (Result<Vec<Hit>, Stop>, PathBuf, Option<Seen>) {
     let root = std::env::temp_dir().join(format!("engines-zit-{}-hits-ast-grep-{test}", std::process::id()));
@@ -54,13 +57,13 @@ fn run_rule(
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only });
     fs::remove_dir_all(&folder).unwrap();
     (got, folder, seen.into_inner())
 }
 
-/// `hits_ast_grep` for a rule checking `names.yml` with `extra` lines, the host's run answering `answer`; also the count
-/// the host holds after it and how many runs it was asked for.
+/// `hits_ast_grep` for a rule checking `names.yml` with `extra` lines, the host's run answering `answer`; also the
+/// count the host holds after it and how many runs it was asked for.
 fn counted_ast_grep(
     test: &str,
     extra: &str,
@@ -77,7 +80,7 @@ fn counted_ast_grep(
         runs.set(runs.get() + 1);
         answer()
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, base: None };
+    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, base: None, only: &[] };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &host);
     fs::remove_dir_all(&folder).unwrap();
     (got, raw_chars.get(), runs.get())
@@ -122,7 +125,7 @@ fn hit(path: &str, line: u32, col: u32, what: &str) -> Hit {
 
 #[test]
 fn findings_come_through_from_a_filled_copy_that_is_gone_after() {
-    let (got, folder, seen) = run_rule("found", Some(YAML), &rule_text("names.yml", NAMES), matches);
+    let (got, folder, seen) = run_rule("found", Some(YAML), &rule_text("names.yml", NAMES), &[], matches);
     let seen = seen.unwrap();
     assert_eq!(
         got,
@@ -139,10 +142,20 @@ fn findings_come_through_from_a_filled_copy_that_is_gone_after() {
 }
 
 #[test]
+fn the_scan_is_narrowed_to_the_paths_given() {
+    let only = [RelPath::new("src"), RelPath::new("a.js")];
+    let (got, _, seen) = run_rule("narrowed", Some(YAML), &rule_text("names.yml", NAMES), &only, matches);
+    let seen = seen.unwrap();
+    assert_eq!(got.map(|hits| hits.len()), Ok(4));
+    let rule = seen.rule.to_str().unwrap();
+    assert_eq!(seen.cmd.args, ["scan", "--rule", rule, "--json=stream", "./src", "./a.js"]);
+}
+
+#[test]
 fn garbage_output_is_failed_with_the_exit_code_and_the_copy_is_gone() {
     let stderr = include_bytes!("../fixtures/broken_rule.stderr");
     let answer = || Ok(Output { code: Some(8), stdout: Vec::new(), stderr: stderr.to_vec() });
-    let (got, _, seen) = run_rule("garbage", Some(YAML), &rule_text("names.yml", NAMES), answer);
+    let (got, _, seen) = run_rule("garbage", Some(YAML), &rule_text("names.yml", NAMES), &[], answer);
     let want = String::from_utf8_lossy(stderr).into_owned();
     assert_eq!(got, Err(Stop::Failed { code: Some(8), stderr: want }));
     assert!(!seen.unwrap().rule.exists());
@@ -151,7 +164,7 @@ fn garbage_output_is_failed_with_the_exit_code_and_the_copy_is_gone() {
 #[test]
 fn ast_grep_not_found_is_not_available_and_the_copy_is_gone() {
     let answer = || Err(ProcError::NotFound { program: "ast-grep".into() });
-    let (got, _, seen) = run_rule("absent", Some(YAML), &rule_text("names.yml", NAMES), answer);
+    let (got, _, seen) = run_rule("absent", Some(YAML), &rule_text("names.yml", NAMES), &[], answer);
     assert_eq!(got, Err(Stop::NotOnPath { program: "ast-grep".to_string() }));
     let seen = seen.unwrap();
     assert_eq!(seen.text.as_deref(), Some(FILLED));
@@ -160,20 +173,20 @@ fn ast_grep_not_found_is_not_available_and_the_copy_is_gone() {
 
 #[test]
 fn a_param_the_rule_does_not_give_is_failed_and_nothing_runs() {
-    let (got, _, _) = run_rule("unknown", Some(YAML), &rule_text("names.yml", ""), never_run);
+    let (got, _, _) = run_rule("unknown", Some(YAML), &rule_text("names.yml", ""), &[], never_run);
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "unknown param {{names}} in names.yml".to_string() }));
 }
 
 #[test]
 fn a_param_that_cannot_fill_is_failed_and_nothing_runs() {
-    let (got, _, _) = run_rule("bad", Some(YAML), &rule_text("names.yml", "params = { names = 3 }\n"), never_run);
+    let (got, _, _) = run_rule("bad", Some(YAML), &rule_text("names.yml", "params = { names = 3 }\n"), &[], never_run);
     let want = "param names in names.yml: not a string or a list of strings".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: want }));
 }
 
 #[test]
 fn a_rule_yaml_that_cannot_be_read_is_failed_and_nothing_runs() {
-    let (got, _, _) = run_rule("unreadable", None, &rule_text("names.yml", NAMES), never_run);
+    let (got, _, _) = run_rule("unreadable", None, &rule_text("names.yml", NAMES), &[], never_run);
     match got {
         Err(Stop::Failed { code: None, stderr }) => {
             assert!(stderr.starts_with("cannot read ast-grep rule names.yml: "), "{stderr}");
@@ -193,7 +206,7 @@ fn outside_case(test: &str, make_check: impl FnOnce(&Path) -> String) -> Result<
     let file = RuleFile::parse(&rule_text(&check, ""), &folder).unwrap();
     let run = |_: &Cmd| never_run();
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] });
     fs::remove_dir_all(&root).unwrap();
     got
 }

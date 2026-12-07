@@ -33,6 +33,8 @@ fn each_engine_has_its_rule_file_name() {
         (Engine::Vale, "vale"),
         (Engine::Stylelint, "stylelint"),
         (Engine::Sqlfluff, "sqlfluff"),
+        (Engine::CargoMetadata, "cargo-metadata"),
+        (Engine::SwiftPackage, "swift-package"),
     ] {
         assert_eq!(engine.name(), name, "{engine:?}, {name:?}");
     }

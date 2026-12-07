@@ -1,8 +1,8 @@
 //! Unit tests for run_baseline_test.rs, with closure worlds: no disk, no engine. The test sets list their rules out of sort
 //! order (tm-zeta before tm-alpha) and the table's default sets name standard@1 before house@1, so a sort would show
 //! in the output. Each row measures the whole printed `out` and `err` as literal strings, the sets read, and counts
-//! the case folders made and the rule runs. Which sets cctao itself carries and marks ready is rules' data: the RITs in
-//! tests/world/baseline_world_real.rs read it.
+//! the case folders made and the rule runs. Which sets cctao itself carries and marks ready is rules' data: the
+//! cross-crate integration tests in tests/world/baseline_world_real.rs read it.
 
 use super::run_baseline_test::run_baseline_test;
 use super::BaselineWorld;
@@ -13,7 +13,6 @@ use rules::{
     Severity,
 };
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const FAILING_TEXT: &str = "bad\n";
@@ -96,14 +95,9 @@ fn all_hold(rule: &Rule, text: &str) -> RuleOutcome {
     RuleOutcome::Findings(findings)
 }
 
-/// The failing case gives a finding on line 1 and one on line 2; the passing case none. Only line 2 is added since
-/// the base (the world's `added_since`), so a change rule holds only when line 1 is dropped.
-fn on_lines_1_and_2(rule: &Rule, text: &str) -> RuleOutcome {
-    let place = (Engine::Ruff, Kind::Quality, Severity::Error);
-    let lines: &[u32] = if text == FAILING_TEXT { &[1, 2] } else { &[] };
-    RuleOutcome::Findings(
-        lines.iter().map(|line| Finding::new(&rule.id, place, RelPath::new("a.py"), *line, None, "w", "f")).collect(),
-    )
+/// Every run fails, so a change rule's run on its case's base fails before its change is written.
+fn fails(rule: &Rule, _: &str) -> RuleOutcome {
+    RuleOutcome::Failed { rule: rule.id.clone(), engine: rule.engine, code: Some(2), stderr: "bad pattern\n".to_string() }
 }
 
 /// tm-mid's engine is not available; the others hold.
@@ -180,7 +174,6 @@ fn run(
         make_folder: &make_folder,
         write_file: &write_file,
         commit_all: &|_| Ok("base".to_string()),
-        added_since: &|_, _| Ok(BTreeMap::from([(PathBuf::from("a.py"), vec![2..3])])),
         remove_folder: &|_| Ok(()),
         run_rules: &run_rules,
     };
@@ -207,8 +200,8 @@ fn run_baseline_test_rows() {
     let text = BaselineArgs::default();
     let json = BaselineArgs { json: true, ..BaselineArgs::default() };
     let set = |set: &str| BaselineArgs { set: Some(set.to_string()), json: false };
-    // A test world's default_sets, not cctao's: cctao's own are rules' data, read by the RITs in
-    // tests/world/baseline_world_real.rs.
+    // A test world's default_sets, not cctao's: cctao's own are rules' data, read by the cross-crate
+    // integration tests in tests/world/baseline_world_real.rs.
     let defaults: Defaults = &[("standard@1", true), ("house@1", true)];
     let house_not_ready: Defaults = &[("standard@1", true), ("house@1", false)];
     let unknown = "cctao: unknown baseline set \"nosuch\"\nnext: the test world's fix for nosuch\n";
@@ -349,14 +342,16 @@ fn run_baseline_test_rows() {
             (2, 2),
         ),
         (
-            "an only_with_base rule keeps only the findings on added lines",
+            "an only_with_base rule whose run on its case's base fails is broken, its change not run",
             set("change@1"),
             defaults,
-            on_lines_1_and_2,
-            0,
-            "change@1 tm-change (ruff): holds\n\
-             1 rules: 1 hold, 0 broken, 0 not available, 0 not applicable\n\
-             next: nothing to do\n",
+            fails,
+            1,
+            "change@1 tm-change (ruff): broken\n  \
+             failing: broken: the rule failed on the case's base: bad pattern\n  \
+             passing: broken: the rule failed on the case's base: bad pattern\n\
+             1 rules: 0 hold, 1 broken, 0 not available, 0 not applicable\n\
+             next: fix each broken rule or its cases above\n",
             "",
             &["change@1"],
             (2, 2),

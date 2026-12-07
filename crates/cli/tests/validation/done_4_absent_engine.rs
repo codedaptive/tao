@@ -2,11 +2,12 @@
 //! report 'not available'." Not available is never clean: its own exit code, 3.
 
 use crate::check::Check;
-use crate::env::cctao_env;
+use crate::cctao_env::cctao_env;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
+use crate::engine_free_path::engine_free_path;
 
 const RULES: &str = r#"version = 1
 
@@ -25,22 +26,21 @@ severity = "error"
 fix = "Use `as?` and handle nil."
 "#;
 
-// git is in /usr/bin; no linter and no `ts` is in either folder.
-const PATH_WITHOUT_ENGINES: &str = "/usr/bin:/bin";
-
 #[test]
 fn an_absent_linter_and_absent_tessera_each_report_not_available() {
     let mut check = Check::new(
         "an_absent_linter_and_absent_tessera_each_report_not_available",
-        "rules tessera-erosion (tessera) then swift-force-cast (swiftlint); cctao runs with PATH /usr/bin:/bin, which \
-         holds neither swiftlint nor ts",
+        "rules tessera-erosion (tessera) then swift-force-cast (swiftlint); cctao runs with PATH a folder \
+         holding git alone (`engine_free_path`), which holds neither swiftlint nor ts",
     );
     let repo = Repo::new();
     repo.write("tao.toml", RULES);
     repo.write("Sources/App.swift", "let x = y as! Int\n");
     repo.commit("a swift file");
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some(PATH_WITHOUT_ENGINES));
+    let bin = TempHome::new();
+    let path = engine_free_path(bin.path());
+    let a = cctao_with_path(&repo, &args, Some(&path));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);
@@ -62,7 +62,7 @@ fn an_absent_linter_and_absent_tessera_each_report_not_available() {
     );
     // `cctao_with_path` keeps only the parsed JSON, so the printed bytes come from a second run in the same environment.
     let home = TempHome::new();
-    let out = run_clean(env!("CARGO_BIN_EXE_cctao"), &args, repo.path(), cctao_env(Some(PATH_WITHOUT_ENGINES), home.path()));
+    let out = run_clean(env!("CARGO_BIN_EXE_cctao"), &args, repo.path(), cctao_env(Some(&path), home.path()));
     let printed = String::from_utf8(out.stdout).unwrap();
     // `engines` lists only an engine cctao found, so neither absent swiftlint nor Tessera is in it.
     assert!(printed.contains(r#""engines":[]"#), "no engine was found, so none is listed: {printed}");

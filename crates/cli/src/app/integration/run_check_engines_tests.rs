@@ -9,7 +9,7 @@ use super::super::run_check_savings_tests::{assert_clean_body, check, printed_bo
 use super::super::CheckWorld;
 use crate::CheckArgs;
 use engines::{Availability, CheckedRules, EngineVersion, RuleRun};
-use report::{NotAvailable, Oid, Report, ReportError};
+use report::{ApprovalCheck, NotAvailable, Oid, Report, ReportError};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::Path;
@@ -79,6 +79,7 @@ fn swiftlint_not_available(
     _: Vec<(String, RuleOutcome)>,
     _: Option<(&Path, &Oid)>,
     _: Vec<(String, String)>,
+    _: &ApprovalCheck,
 ) -> Result<Report, ReportError> {
     let why = "swiftlint not found on PATH".to_string();
     let not_available = vec![NotAvailable { rule: "s".to_string(), engine: Engine::SwiftLint, why }];
@@ -165,6 +166,7 @@ fn ruff_check_not_available(
     _: Vec<(String, RuleOutcome)>,
     _: Option<(&Path, &Oid)>,
     _: Vec<(String, String)>,
+    _: &ApprovalCheck,
 ) -> Result<Report, ReportError> {
     let why = UNKNOWN_CHECK.to_string();
     let not_available = vec![NotAvailable { rule: "q".to_string(), engine: Engine::Ruff, why }];

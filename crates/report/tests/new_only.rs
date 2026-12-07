@@ -2,12 +2,12 @@
 
 mod common;
 
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use ccvcslib::{GitVcs, Vcs};
+use common::git_repo::{git, write};
 use report::{build_report_with_no_files, CoversNothing};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 
@@ -19,25 +19,6 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
     }
-}
-
-fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
-    let output = procio::run(&procio::Cmd {
-        args: args.iter().map(OsString::from).collect(),
-        cwd: Some(dir.to_path_buf()),
-        env: vec![
-            (OsString::from("GIT_CONFIG_GLOBAL"), OsString::from("/dev/null")),
-            (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
-        ],
-        env_remove: std::env::vars_os()
-            .map(|(key, _)| key)
-            .filter(|key| key.to_string_lossy().starts_with("GIT_"))
-            .collect(),
-        ..procio::Cmd::new("git")
-    })
-    .unwrap();
-    assert!(output.code == Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    output.stdout
 }
 
 fn repo(name: &str, initial_file: &str) -> (Scratch, report::Oid) {
@@ -54,12 +35,6 @@ fn repo(name: &str, initial_file: &str) -> (Scratch, report::Oid) {
     let rev = GitVcs::default().resolve_revision(&scratch.dir, "HEAD").unwrap().unwrap();
     let base = report::Oid::parse(&rev.0).unwrap();
     (scratch, base)
-}
-
-fn write(dir: &Path, path: &str, contents: &[u8]) {
-    let file = dir.join(path);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(file, contents).unwrap();
 }
 
 fn rule_file(folder: &Path, exceptions: Vec<Exception>) -> RuleFile {
@@ -86,6 +61,29 @@ fn exception(rule: &str, path: &str, reason: &str) -> Exception {
 
 fn outcomes(findings: Vec<Finding>) -> Vec<(String, RuleOutcome)> {
     vec![("test-rule".to_string(), RuleOutcome::Findings(findings))]
+}
+
+#[test]
+fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
+    let (repo, base) = repo("no_line_staged_added", "a.rs");
+    write(&repo.dir, "empty.rs", b"");
+    write(&repo.dir, "new.rs", b"one\ntwo\n");
+    git(&repo.dir, &["add", "empty.rs", "new.rs"]);
+    write(&repo.dir, "a.rs", b"");
+
+    let report = build_report_with_no_files(
+        &rule_file(&repo.dir, vec![]),
+        outcomes(vec![
+            finding("test-rule", "empty.rs", None),
+            finding("test-rule", "new.rs", None),
+            finding("test-rule", "a.rs", None),
+        ]),
+        Some((&repo.dir, &base)),
+        Vec::new(),
+    )
+    .unwrap();
+    let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
+    assert_eq!(locations, vec![("empty.rs", None), ("new.rs", None)]);
 }
 
 #[test]
@@ -121,6 +119,7 @@ fn new_lines_untracked_files_and_nested_repositories_are_kept() {
     assert_eq!(report.counts.findings, 3);
     assert!(report.silenced.is_empty());
     assert_eq!(report.base, Some(base));
+    assert_eq!(report.base_mode, Some(report::BaseMode::AddedLines));
 }
 
 #[test]

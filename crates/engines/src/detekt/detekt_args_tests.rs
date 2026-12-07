@@ -1,5 +1,5 @@
-//! Unit test for detekt_args.rs: the files, config layers and report path as detekt's arguments, and the paths and the
-//! length it refuses.
+//! Unit tests for detekt_args.rs: the files, config layers and report path as detekt's arguments (verbatim ones in plain disk
+//! form), and the paths and the length it refuses.
 
 use super::detekt_args;
 use std::ffi::OsString;
@@ -21,9 +21,10 @@ fn detekt_args_cases() {
     let semicolon = "cannot give detekt the path /w/kt/lint;old.yml: detekt splits its paths on `,` and `;`";
     let too_long = "too many Kotlin files for detekt's --input (more than 98304 bytes in one argument); narrowing the \
                     rule's paths keeps the list short";
-    // 8191 files of 11 bytes (`sr/F0000.kt`), one of 12 (`sr/Last0.kts`) and 8191 commas: 98304 bytes, the bound.
+    // 8191 files of 9 bytes (`F00000.kt`, 11 as `./F00000.kt`), one of 10 (`Last00.kts`, 12 as `./Last00.kts`) and
+    // 8191 commas: 8191 * 11 + 12 + 8191 = 98304 bytes, the bound.
     let at_bound: Vec<String> =
-        (0..8191).map(|n| format!("sr/F{n:04}.kt")).chain(["sr/Last0.kts".to_string()]).collect();
+        (0..8191).map(|n| format!("F{n:05}.kt")).chain(["Last00.kts".to_string()]).collect();
     let over_bound: Vec<String> = at_bound.iter().cloned().chain(["a.kt".to_string()]).collect();
     let rows: Vec<(&str, Vec<String>, Option<&str>, Want)> = vec![
         (
@@ -32,7 +33,7 @@ fn detekt_args_cases() {
             Some("/w/kt/detekt.yml"),
             Want::Args(vec![
                 "--input".into(),
-                "src/Demo.kt,build.gradle.kts".into(),
+                "./src/Demo.kt,./build.gradle.kts".into(),
                 "--config".into(),
                 format!("/w/kt/detekt.yml,{LAYER}"),
                 "--report".into(),
@@ -43,7 +44,20 @@ fn detekt_args_cases() {
             "one file and no config",
             vec!["Main.kt".into()],
             None,
-            Want::Args(vec!["--input".into(), "Main.kt".into(), "--config".into(), LAYER.into(), "--report".into(), format!("sarif:{REPORT}")]),
+            Want::Args(vec!["--input".into(), "./Main.kt".into(), "--config".into(), LAYER.into(), "--report".into(), format!("sarif:{REPORT}")]),
+        ),
+        (
+            "option-like files",
+            vec!["-x.kt".into(), "--fix/inside.kt".into()],
+            None,
+            Want::Args(vec![
+                "--input".into(),
+                "./-x.kt,./--fix/inside.kt".into(),
+                "--config".into(),
+                LAYER.into(),
+                "--report".into(),
+                format!("sarif:{REPORT}"),
+            ]),
         ),
         ("a file holding a comma", vec!["src/Ok.kt".into(), "src/a,b.kt".into()], None, Want::Why(comma)),
         ("a config holding a semicolon", vec!["Main.kt".into()], Some("/w/kt/lint;old.yml"), Want::Why(semicolon)),
@@ -59,4 +73,13 @@ fn detekt_args_cases() {
             Want::Why(why) => assert_eq!(got, Err(why.to_string()), "{name}"),
         }
     }
+    // Verbatim config, layer and report (a config under Windows' canonical folder) are given in plain disk form.
+    let verbatim = detekt_args(
+        &[PathBuf::from("Main.kt")],
+        Some(Path::new(r"\\?\C:\w\kt\detekt.yml")),
+        Path::new(r"\\?\C:\t\cctao-detekt-1-0.yml"),
+        Path::new(r"\\?\C:\t\cctao-detekt-report-1-1.sarif"),
+    );
+    let want = ["--input", "./Main.kt", "--config", r"C:\w\kt\detekt.yml,C:\t\cctao-detekt-1-0.yml", "--report", r"sarif:C:\t\cctao-detekt-report-1-1.sarif"];
+    assert_eq!(verbatim, Ok(want.map(OsString::from).to_vec()), "verbatim paths");
 }

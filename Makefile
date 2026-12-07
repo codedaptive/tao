@@ -1,7 +1,11 @@
 # Code Chi Tao workspace targets. Extra test targets of the team's harness are supplied from outside this
 # repository (MAKEFILES=<path>); the targets here need no team harness.
 CARGO ?= cargo
-.PHONY: test-one test-group check check-cross test accept windows-run
+# The advisory database the tests and make accept's cargo-audit check read; cctao
+# never reads it. The default is the copy `cargo audit update-db` fetches; name another with TAO_TEST_ADVISORY_DB=<dir>.
+TAO_TEST_ADVISORY_DB ?= $(HOME)/.cargo/advisory-db
+export TAO_TEST_ADVISORY_DB
+.PHONY: test-one test-group check check-cross test accept windows-run linux-run
 
 # Three kinds of test: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
 GROUP ?= unit
@@ -25,18 +29,23 @@ check-cross:
 test:
 	@$(MAKE) --no-print-directory test-group GROUP=$(GROUP)
 
-# The Done list (mission, Done 1-10): the built cctao with the real engines, on throwaway repositories
-# (crates/cli/tests/validation, lane-written; release, as every validation target). scripts/accept.sh runs it
+# The Done list (Done 1-10): the built cctao with the real engines, on throwaway repositories
+# (crates/cli/tests/validation; release, as every validation target). scripts/accept.sh runs it
 # and writes the report to ACCEPT_REPORT; the default is inside the repository, so it names no team path.
 ACCEPT_REPORT ?= $(CURDIR)/target/accept-report.md
 accept:
 	@CARGO="$(CARGO)" CARGO_TEST_ARGS="$(CARGO_TEST_ARGS)" sh "$(CURDIR)/scripts/accept.sh" "$(ACCEPT_REPORT)"
 
-# The unit and integration suite on the Windows machine (WINDOWS_HOST, default gammaAI), at COMMIT (default
-# develop): scripts/windows_run.sh says how. Output in target/windows-run/<short>/out/.
+# The whole suite on the Windows machine (WINDOWS_HOST, default gammaAI), at COMMIT (default develop):
+# scripts/windows_run.sh says how. Output in target/windows-run/<short>/out/.
 COMMIT ?= develop
 windows-run:
 	@sh "$(CURDIR)/scripts/windows_run.sh" "$(COMMIT)"
+
+# The whole suite on Linux, under WSL on the same machine (LINUX_HOST, default gammaAI), at COMMIT (default develop):
+# scripts/linux_run.sh says how. Output in target/linux-run/<short>/out/.
+linux-run:
+	@sh "$(CURDIR)/scripts/linux_run.sh" "$(COMMIT)"
 
 ifeq ($(GROUP),unit)
 ZONE_TEST = $(CARGO) test --workspace --lib -- --skip integration::

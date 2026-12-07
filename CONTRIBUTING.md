@@ -56,25 +56,23 @@ make accept                            # the acceptance checks, with a report
 ShellCheck, golangci-lint (with go), pylint, clang-tidy, vulture, Periphery, gitleaks, cargo-audit, ESLint, mypy,
 PMD, detekt, RuboCop, PHPStan (with php), dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and
 markdownlint-cli2 installed, and `node` for ESLint, stylelint and markdownlint-cli2; for Periphery,
-Apple's `swift` at `/usr/bin/swift`; and for cargo-audit, its advisory database already fetched at
-`~/.cargo/advisory-db` (`cargo audit update-db`, run yourself beforehand: the check runs cargo-audit with
-`--no-fetch` and never fetches it). `cctao` itself reads `$CARGO_HOME/advisory-db` first when `CARGO_HOME` is set, but
-the check runs `cctao` with a home of its own linked to `~/.cargo/advisory-db` and no `CARGO_HOME`, so that is the
-path it needs even when `CARGO_HOME` is set. A check whose engine or database is missing does not run, and the
+Apple's `swift` at `/usr/bin/swift`; and for cargo-audit, its advisory database already fetched (`cargo audit
+update-db`, run yourself beforehand: the check runs cargo-audit with `--no-fetch` and never fetches it). The tests and
+the check read the database from `TAO_TEST_ADVISORY_DB`, which the Makefile sets to `~/.cargo/advisory-db` unless you
+name another; `cctao` itself never reads that variable. When it is unset, a test that needs the database fails and
+names it. A check whose engine or database is missing does not run, and the
 report says so. The integration tests of the `engines` crate run those engines for real.
 
-After those checks, `make accept` runs the unit and integration tests on Windows at the same commit, with
-`scripts/windows_run.sh`. That needs a Windows machine you reach with `ssh` and no password prompt (`WINDOWS_HOST`;
-the default, `gammaAI`, is the maintainers'), with PowerShell, Rust's MSVC toolchain and clippy under its user's
-`.rustup`, git that can fetch from your `origin` and from GitHub, and ruff, ast-grep and dart, which the `engines`
-integration tests run there. It also pushes to `origin`: the commit goes up as a throwaway branch `ci/<short>`
-(`<short>` is the commit's first 12 hex digits), deleted after the run. The run's output comes back to
-`target/windows-run/<short>/out/`.
+`make accept` makes no Windows or Linux run, and no GitHub Actions workflow runs the suite. The code is written to
+be portable by design: no Unix-only call without its Windows form. `scripts/ci_suite.sh` is the whole suite's one
+command line (the unit, integration and validation groups, as `scripts/test_one.sh` defines them).
 
-`make accept` writes its report to `target/accept-report.md`, its head saying how the Windows run went. It fails
-when a check fails or does not run, exits 1 when the Windows run finds a failing test, and exits 3 when the Windows
-run cannot be made, as for a check that does not run: no machine, no push, or a checkout with uncommitted changes,
-which the machine cannot clone.
+`make windows-run` and `make linux-run` (with `COMMIT=<commit>`, default `develop`) still run the same suite on a
+machine you reach with `ssh` (`WINDOWS_HOST`, `LINUX_HOST`; `scripts/windows_run.sh` and `scripts/linux_run.sh` say
+what each needs). They are extra checks; nothing waits for them.
+
+`make accept` writes its report to `target/accept-report.md`. It fails with the test run's exit code when a check
+fails, and exits 3 when a check does not run.
 
 Start with the smallest test that proves your change, then widen.
 
@@ -111,8 +109,9 @@ These hold today, and a pull request that breaks one will be asked to change.
    (`--select=<check>`), and an ast-grep rule file is read only from inside the rule file's folder.
 5. **It checks and reports.** No code path edits the code under check, and none decides what a finding blocks.
 6. **The rule file is the only home** of a rule and of an exception. Nothing is read from a comment in the code.
-7. **Useful alone.** Reads no environment variable of its own, no service, nothing needed beyond git and the engines the
-   rules name.
+7. **Useful alone.** No service and nothing needed beyond git and the engines the rules name. It reads one
+   environment variable of its own besides `HOME`, `CODETEAM_SESSION`, and only to count tokens saved once per
+   session: a check gives the same report and the same exit code with or without it.
 8. **The output is a contract.** The fields of a finding, the JSON keys, the text lines, the exit codes and their
    order are what callers build on. A change to any of them is a breaking change: say so, and update
    [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md) and [`CHANGELOG.md`](CHANGELOG.md) in the same pull

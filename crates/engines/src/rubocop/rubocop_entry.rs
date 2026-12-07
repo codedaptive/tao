@@ -1,11 +1,12 @@
 //! `RUBOCOP`: the rubocop engine as an entry.
 
-use super::{parse_rubocop, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use super::{parse_rubocop, rubocop_args, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `rubocop --cache false --no-server --format json --ignore-disable-comments --only=<check> [--config=<config>] .`
-/// run in the rule file's folder, read by `parse_rubocop`; `run_rubocop` runs it, then the config probes below.
+/// run in the rule file's folder, read by `parse_rubocop`; `run_rubocop` runs it, then the config probes below. On
+/// Windows, where rubocop has no server and refuses `--no-server`, that option is left out (`rubocop_args`).
 ///
 /// The check is a comma-separated list of full cop names (`Lint/UselessAssignment,Style/StringLiterals`), passed as
 /// `--only=`, which runs those cops even where the config disables them. Anything else (a department, a wildcard, an
@@ -25,7 +26,7 @@ use rules::Engine;
 /// fetched (`with_rubocop_env`). The version probe is `rubocop --force-default-config --version`:
 /// plain `--version` loads the folder's config first (and so would fetch a remote `inherit_from`), while
 /// `--force-default-config` makes rubocop read no config file. `--cache false` keeps the check run from writing
-/// rubocop's result cache and `--no-server` from starting or using its server.
+/// rubocop's result cache and `--no-server` (off Windows) from starting or using its server.
 ///
 /// Suppressions, and what is done about each (each is turned off, or makes the rule `Failed` with a why
 /// that says exceptions go in the rule file):
@@ -36,6 +37,11 @@ use rules::Engine;
 /// - an `AllCops` `Exclude` or `Include` that leaves out a file in the rule's paths which the stock config inspects:
 ///   `Failed`, naming the file.
 /// - a `.rubocop` file in the folder, which rubocop reads as extra command-line options: `Failed` before any run.
+///
+/// Narrowed (`Narrow::Paths`): with paths given, `--force-exclusion` and the paths (each as `./<path>`) replace the
+/// trailing `.`, so rubocop inspects only them, and a file its config's `AllCops` `Exclude` names stays excluded when
+/// it is named; a file that is not Ruby to rubocop's config is not inspected. The stock target list stays over the
+/// whole folder, and only its files under the paths are judged left out (`run_rubocop_with`).
 ///
 /// Limits: two cases the probes do not see. A `.rubocop.yml` in a subfolder applies its own todo file and Excludes
 /// to the files under it, but `rubocop --show-cops --debug` prints the config of the rule's folder only. A cop's
@@ -57,16 +63,18 @@ pub static RUBOCOP: Entry = Entry {
     program: "rubocop",
     needs: &["rubocop"],
     never: None,
-    args: &["--cache", "false", "--no-server", "--format", "json", "--ignore-disable-comments"],
+    args: rubocop_args(cfg!(windows)),
     pick: Pick::Arg("--only="),
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclusion"] },
     version: Some(VersionProbe {
         args: &["--force-default-config", "--version"],
         read: version_word,
         wrap: Some(with_rubocop_env),
     }),
+    lines: &["1.92"],
     refuse: rubocop_refusal,
     unknown: unrecognized_cop,
     read: parse_rubocop,

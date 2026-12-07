@@ -99,8 +99,8 @@ fn rules_with(
     rules_in_world(args, toplevel, exists, read, availability, now, &none_no_file)
 }
 
-/// `rules_with` with the no-file seam given too. `rev_parse` and `blob_at` panic: `cctao rules` without `--loosened`
-/// never asks git for a base.
+/// `rules_with` with the no-file seam given too. The git seams and `now_bytes` panic: `cctao rules` without
+/// `--loosened` never asks git for a base or reads a file a rule names.
 fn rules_in_world(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
@@ -113,8 +113,20 @@ fn rules_in_world(
     let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, VcsError> { panic!("rev_parse must not be called") };
     let blob_at =
         |_: &Path, _: &Oid, _: &str| -> Result<Option<Vec<u8>>, VcsError> { panic!("blob_at must not be called") };
-    let world =
-        RulesWorld { toplevel, exists, read, availability, now, rev_parse: &rev_parse, blob_at: &blob_at, no_file_rules };
+    let world = RulesWorld {
+        toplevel,
+        exists,
+        read,
+        availability,
+        now,
+        rev_parse: &rev_parse,
+        blob_at: &blob_at,
+        commits_between: &|_, _, _| panic!("commits_between must not be called"),
+        commit_details: &|_, _| panic!("commit_details must not be called"),
+        commit_signature: &|_, _| panic!("commit_signature must not be called"),
+        now_bytes: &|_| panic!("now_bytes must not be called"),
+        no_file_rules,
+    };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_rules(&args, Path::new("/repo/src"), &world, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
@@ -138,6 +150,7 @@ fn text_lists_the_rules_then_nothing_to_do() {
              exceptions in force (1):\n  \
              lint-all  src/legacy.rs  approved: bob 2026-11-17  reason: Legacy.\n\
              exceptions expired (0):\n\
+             approvals: not checked (no [approvals])\n\
              next: nothing to do\n",
             rule_file()
         )
@@ -279,6 +292,7 @@ fn text_with_an_engine_not_available_still_exits_0_with_nothing_to_do() {
              exceptions in force (1):\n  \
              lint-all  src/legacy.rs  approved: bob 2026-11-17  reason: Legacy.\n\
              exceptions expired (0):\n\
+             approvals: not checked (no [approvals])\n\
              next: nothing to do\n",
             rule_file()
         )
@@ -349,7 +363,8 @@ fn an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_
              lint-all  src/d.rs  approved: bob 2026-11-01  reason: Ends on D.\n  \
              lint-all  src/far.rs  approved: bob 2026-11-01  reason: Ends far later.\n\
              exceptions expired (1):\n  \
-             lint-all  src/d1.rs  expires: 2026-11-29  approved: bob 2026-11-01  reason: Ends the day before D.\n",
+             lint-all  src/d1.rs  expires: 2026-11-29  approved: bob 2026-11-01  reason: Ends the day before D.\n\
+             approvals: not checked (no [approvals])\n",
             json!([d, far]),
             json!([d1_expired]),
         ),
@@ -361,7 +376,8 @@ fn an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_
              lint-all  src/far.rs  approved: bob 2026-11-01  reason: Ends far later.\n\
              exceptions expired (2):\n  \
              lint-all  src/d.rs  expires: 2026-11-30  approved: bob 2026-11-01  reason: Ends on D.\n  \
-             lint-all  src/d1.rs  expires: 2026-11-29  approved: bob 2026-11-01  reason: Ends the day before D.\n",
+             lint-all  src/d1.rs  expires: 2026-11-29  approved: bob 2026-11-01  reason: Ends the day before D.\n\
+             approvals: not checked (no [approvals])\n",
             json!([far]),
             json!([d_expired, d1_expired]),
         ),
@@ -420,6 +436,7 @@ fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_
              tm-x  clippy  no file here\n\
              exceptions in force (0):\n\
              exceptions expired (0):\n\
+             approvals: not checked (no [approvals])\n\
              next: nothing to do\n",
             rule_file()
         )

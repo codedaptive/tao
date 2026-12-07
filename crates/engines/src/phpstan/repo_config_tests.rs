@@ -1,5 +1,6 @@
-//! Unit test for repo_config.rs: the rule's config wins unchecked; else the six names PHPStan 2.3.7 discovers, in its order
-//! (each adjacent pair of that order is a row), through a fake `exists` that reads no disk.
+//! Unit tests for repo_config.rs: the rule's config wins unchecked; else the six names PHPStan 2.3.7 discovers, in its order
+//! (each adjacent pair of that order is a row), through a fake `exists` that reads no disk; a verbatim folder in plain
+//! disk form.
 
 use super::repo_config;
 use std::path::{Path, PathBuf};
@@ -23,4 +24,10 @@ fn repo_config_cases() {
         let exists = |path: &Path| present.iter().any(|p| Path::new(p) == path);
         assert_eq!(repo_config(rule_config, Path::new("/w/php"), &exists), expected.map(PathBuf::from), "{label}");
     }
+    // Windows' canonical folder is verbatim; the config is given, and looked for, under its plain disk form.
+    let plain = Path::new(r"C:\w\php");
+    let verbatim = Path::new(r"\\?\C:\w\php");
+    let found = plain.join("phpstan.neon");
+    assert_eq!(repo_config(Some("conf.neon"), verbatim, &|_| false), Some(plain.join("conf.neon")), "verbatim, rule config");
+    assert_eq!(repo_config(None, verbatim, &|path| path == found), Some(plain.join("phpstan.neon")), "verbatim, discovered");
 }

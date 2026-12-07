@@ -1,7 +1,7 @@
 //! `PERIPHERY`: the Periphery engine as an entry.
 
 use super::{parse_periphery, periphery_refusal, run_periphery};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// Periphery run by its own flow, `run_periphery`, on the Swift package at or above the rule file's folder inside its
@@ -46,7 +46,9 @@ pub static PERIPHERY: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["3.8"],
     refuse: periphery_refusal,
     unknown: |_, _| None,
     read: parse_periphery,

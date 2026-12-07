@@ -10,7 +10,9 @@ built into `cctao` that the file takes ([Baseline sets](#baseline-sets)).
 - `--rules <path>` names another file, anywhere. A relative path is taken from the current folder.
 - Every path inside the file (a rule's `paths`, a kit's `paths`, an exception's `path`, an ast-grep `check`, a
   `config`) is relative to the folder the rule file is in. The engines check that folder, and every finding's path
-  in a report is relative to it.
+  in a report is relative to it. `cctao rules --loosened` reads an absolute `check` or `config` inside the
+  repository as its path relative to the rule file's folder; `cctao check` still refuses an absolute ast-grep
+  `check` ([`ENGINES.md`](ENGINES.md)).
 
 ## A whole file
 
@@ -73,6 +75,22 @@ paths = ["**/*.rs"]
 outside_kits = ["deploy"]
 fix = "Run git through the deploy kit; only deploy starts git."
 
+[[rule]]
+id = "layers-rust"
+engine = "cargo-metadata"
+check = "layers"
+severity = "error"
+fix = "Depend only on packages in your own layer or below: move the shared code down, or place the package in its real layer."
+params = { layers = ["packages/libs", "packages/kits", "packages/apple", "apps"], place = { "packages/libs/LatticeLib/rust-providers" = "packages/kits" } }
+
+[[rule]]
+id = "interface-doc"
+engine = "git"
+check = "co_change"
+severity = "warning"
+fix = "Update docs/INTERFACE.md to match the public surface you changed, or say in the change why it needs none."
+params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
+
 [[exception]]
 rule = "no-force-cast"
 path = "Sources/Legacy/Bridge.swift"
@@ -93,6 +111,7 @@ expires = "2027-03-31"
 | `[[override]]` | no | One change to one rule of a taken set; at most one per rule ([`[[override]]`](#a-change-to-a-sets-rule-override)) |
 | `[[rule]]` | no | One rule; as many as you need |
 | `[[exception]]` | no | One approved exception; as many as you need |
+| `[approvals]` | no | How an exception's approver is checked: `by = "author"` or `by = "signature"` ([Approvals](#approvals-approvals)) |
 
 Any other key is a problem.
 
@@ -111,7 +130,7 @@ the owner of the findings in its files.
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | The rule's name in every report. One or more of `a-z`, `0-9` and `-`. No two rules share an id. It may not start with `tm-`, which is kept for the rules of baseline sets |
-| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `tessera`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint` or `sqlfluff`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `tessera` rule is "not available" today ([`ENGINES.md`](ENGINES.md#tessera)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)) |
+| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `tessera`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `tessera` rule is "not available" today ([`ENGINES.md`](ENGINES.md#tessera)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
 | `check` | yes | What the engine is asked. See below |
 | `fix` | yes | The text shown with each finding of this rule |
 | `severity` | no | `error` (the default), `warning` or `watch`. A `watch` rule runs, and nothing it gives is reported: its findings, and its engine being absent or failing, are in no list and no count, and it never sets an exit code ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)) |
@@ -137,7 +156,7 @@ Any other key is a problem.
 | `ruff` | A rule code (`E711`), a code prefix (`E7`, `F`), `ALL`, or several of these joined by commas with no spaces (`E711,F401`). Not a rule name |
 | `ast-grep` | The path of an ast-grep rule file (YAML) inside the rule file's folder. Every match of that file is a finding |
 | `shellcheck` | One ShellCheck code, `SC` then digits, such as `SC2086`. Not a list of codes |
-| `git` | `test_ratio`, the only check git has |
+| `git` | `test_ratio` (how many lines of test a change adds for each line of code) or `co_change` (a change that touches one set of files must touch another) |
 | `pylint` | One pylint message id, a letter `C`, `R`, `W`, `E`, `F` or `I` and four digits, such as `C0121`. Not a symbol such as `singleton-comparison`, and not an old id pylint renamed |
 | `clang-tidy` | One clang-tidy check name, such as `bugprone-branch-clone`. Not a glob, a list or a name starting with `-` |
 | `golangci-lint` | golangci-lint linter names: one (`staticcheck`), or several joined by commas with no spaces (`staticcheck,govet`). Not a linter's own check such as `SA1019`, and not `typecheck` |
@@ -159,6 +178,8 @@ Any other key is a problem.
 | `vale` | One Vale rule, written `Style.Rule`, such as `Vale.Spelling`, of a style the repository's Vale config uses |
 | `stylelint` | One stylelint rule name, such as `color-no-invalid-hex`, that the repository's stylelint config turns on |
 | `markdownlint` | One markdownlint rule from `cctao`'s list of markdownlint 0.42.2's rules, by its id (`MD013`) or an alias (`line-length`). Not a tag such as `headings` |
+| `cargo-metadata` | `layers`, the only check it has: no package depends, by path, on a package in a higher layer |
+| `swift-package` | `layers`, the only check it has, as for `cargo-metadata` |
 | `tessera` | Required like any other, and not used today: nothing is run |
 
 A finding is kept only when it can be matched back to `check`: for clippy, SwiftLint, pylint and clang-tidy the
@@ -173,7 +194,8 @@ is kept.
 
 These are checked when the rule runs, not when the rule file is read. A `check` that cannot be matched (a clippy
 lint group, `custom_rules`, a ruff rule name, an ast-grep file outside the rule file's folder, a ShellCheck `check`
-that is not one code, a git `check` other than `test_ratio`, a pylint symbol or old id, a clang-tidy glob or list,
+that is not one code, a git `check` other than `test_ratio` and `co_change`, a `cargo-metadata` or `swift-package`
+`check` other than `layers`, a pylint symbol or old id, a clang-tidy glob or list,
 a golangci-lint check code, a gitleaks `ALL`, a cargo-audit `yanked`, a vulture code it does not have, a Periphery
 hint it does not print, and for each engine from `eslint` to `markdownlint` a `check` that is not shaped as the
 table says, such as a list where one name is asked for, a PMD ruleset file, a RuboCop department or a PHPStan
@@ -205,9 +227,17 @@ engine. [`ENGINES.md`](ENGINES.md) has each case.
 - **ruff:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`; any other param fails the
   rule.
 - **shellcheck:** none; any param fails the rule.
-- **git:** `max_ratio`, a number from 0.1 to 100; `floor`, a whole number from 0 to 100000; and `test_paths`, a list
-  of globs with at least one item. All three are required; a missing one, a value out of range and any other param
-  fail the rule ([`ENGINES.md`](ENGINES.md#git)).
+- **git:** with `test_ratio`, `max_ratio`, a number from 0.1 to 100; `floor`, a whole number from 0 to 100000; and
+  `test_paths`, a list of globs with at least one item. All three are required. With `co_change`, `changed` and
+  `with`, each a list of globs with at least one item, relative to the rule file's folder; both are required. A
+  missing one, a value out of range, a glob that does not compile and any other param fail the rule
+  ([`ENGINES.md`](ENGINES.md#git)).
+- **cargo-metadata, swift-package:** `layers`, required, the layer folders, lowest first, a list with at least one
+  item; and `place`, optional, a table from a folder to one of the `layers` items, which puts that folder and
+  everything under it in that layer. Each folder is relative to the rule file's folder and written plainly: no glob
+  character, no empty or `..` part, not absolute; a trailing `/` and each `.` part are dropped. A missing `layers`, a
+  folder not written plainly or given twice (the `layers` items and the `place` keys together), a `place` value that
+  is not a `layers` item and any other param fail the rule ([`ENGINES.md`](ENGINES.md#cargo-metadata)).
 - **pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, periphery:** none; any param fails the rule.
 - **eslint, mypy, pmd, detekt, rubocop, phpstan, dart, actionlint, sqlfluff, hadolint, yamllint, vale, stylelint,
   markdownlint:** none; any param fails the rule.
@@ -237,6 +267,7 @@ exit is 6 when nothing ranks above it. A baseline set's rule is not applicable i
 - `*` stays within one folder: `*.py` matches `app.py` and not `src/app.py`.
 - `**` crosses folders: `**/*.py` matches both.
 - A glob is matched against the file's path relative to the rule file's folder, with `/` between its parts.
+- A character with no glob meaning, such as `$`, matches itself: `**/*$` matches `src/a$` and not `src/a.rs`.
 
 ## Baseline sets
 
@@ -395,12 +426,62 @@ run. An exception still counts on its `expires` day. From the day after it is li
 ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)). `cctao rules` judges them on the same day the same way: it lists the
 exceptions in force, then the expired ones with their `expires` date ([`OUTPUT.md`](OUTPUT.md#cctao-rules)).
 
-`approved` is text. Code Chi Tao records it and does not check who wrote it, so review a change to `tao.toml` as
-you review code. `cctao rules --loosened --base <rev>` lists what a change loosened since that commit: a rule gone or
-not applicable, a severity lowered (`error` to `warning` or `watch`, or `warning` to `watch`), paths or kits narrowed,
-excludes or outside kits widened, an exception added or its date moved later, a baseline set dropped or taken at an
-older version
-([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)). It exits 1 when there is one.
+### Approvals: `[approvals]`
+
+```toml
+[approvals]
+by = "author"
+```
+
+`[approvals]` is optional, at the top level. With `by = "author"`, the commit that made an exception must have the
+approver's email as its author's email. With `by = "signature"`, git must judge that commit's signature good, and its
+signer must name the approver's email; a good signature from a key of unknown validity, or an expired or revoked
+one, does not count. Another word for `by`, a missing `by`, or any other key in the table is a problem. Without the
+table, `approved` is text that `cctao` shows and does not check, so review a change to `tao.toml` as you review code.
+
+**The approver.** `approved` names the approver as `Name <email>` (the email is the text between the last `<` and
+the `>` after it) or as a bare email: one `@`, something on each side of it, and no white space. Emails are compared
+with ASCII case ignored; `.mailmap` is not applied. With `[approvals]`, an `approved` that holds no email is a
+problem: `approved names no email`, with the fix ``Write the approver as `Name <email>`, the email they commit or
+sign with.``
+
+**Which table governs, and what is checked.** Approvals are checked by `cctao check --base <rev>` and
+`cctao rules --loosened --base <rev>`. The base's `[approvals]` governs when the base's rule file has one, else the
+current file's, so a change cannot switch off or soften the check that judges it. Only the exceptions a change brings
+are checked: those `cctao rules --loosened` lists as `exception_added` or `expiry_later`. An exception whose `reason`
+or `approved` alone changed is not brought, and is not checked. Each one is checked against the commit that made it:
+among the commits HEAD reaches and the base does not, the last one, not a merge, whose rule file holds that exception
+and whose parent's does not. It is not verified, with one of these whys:
+
+- `not committed`: no commit holds it; it is only in the working tree;
+- `made in a merge`: only a merge made it;
+- `approved names no email`: the base's table governs and the current file's `approved` holds no email;
+- `author <email> is not the approver <email>` (`by = "author"`);
+- `no good signature`, or `signed by <signer>, not the approver <email>` (`by = "signature"`).
+
+Under `cctao check --base`, an exception that is not verified silences nothing, and is listed as `unverified`
+([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)). Under `cctao rules --loosened`, its entry carries the verdict as
+`approval` ([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)).
+
+**What a change loosened.** `cctao rules --loosened --base <rev>` lists what a change loosened since that commit, each
+with the commit that made it: a rule gone or not applicable, a severity lowered (`error` to `warning` or `watch`, or
+`warning` to `watch`), paths or kits narrowed, excludes or outside kits widened, an exception added or its date moved
+later, a baseline set dropped or taken at an older version. And, each for a rule in force at the base and still in
+force now:
+
+- `threshold_raised`: one of `max_complexity`, `max_lines`, `max_nesting`, `max_ratio` or `floor` is higher;
+- `allow_added`: a lint was added to a clippy rule's `params.allow`; `after` is the lint;
+- `params_changed`: any other change to `params`, a threshold removed included;
+- `check_changed`, `engine_changed`, `config_changed`: the rule's `check`, `engine` or `config` differs;
+- `check_file_changed`, `config_file_changed`: the bytes of the file the rule's `check` (an ast-grep rule's own YAML)
+  or `config` names changed, the path unchanged; `after` is the path;
+- `kind_to_security`: `kind` moved from `quality` to `security`;
+- `only_with_base_added`: `only_with_base` moved from false to true.
+
+After the rules: `kit_changed` (a kit's `paths` differ; `about` is the kit) and `approvals_weakened` (the base's
+`[approvals]` is gone, or `by` moved from `signature` to `author`). Not listed: a change to a rule's `fix`, an
+`owner`, or an exception's `reason` or `approved` alone. It exits 1 when there is a loosening
+([`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened)).
 
 ## Who owns a finding
 
@@ -421,7 +502,7 @@ A rule file with a `security` rule must have a top-level `owner`, so a security 
 ```
 /path/to/tao.toml:3:1  [[rule]] is missing `fix`  Add `fix = "..."` to this [[rule]].
 /path/to/tao.toml:4:6  malformed id "No_None": an id is one or more of a-z, 0-9 and '-'  Write the id in lower-case letters, digits and dashes, e.g. "no-stored-bool".
-/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff.
+/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.
 next: fix each problem listed for /path/to/tao.toml
 ```
 
@@ -439,7 +520,9 @@ What is checked:
 - a `baseline` entry and an `[[override]]`, as listed under
   [Problems of `baseline` and `[[override]]`](#problems-of-baseline-and-override);
 - an `engine`, `kind` or `severity` that is not one of the names above;
-- a glob that does not compile;
+- a glob that does not compile: the problem names the table it is in and the glob, as
+  `rule "<id>": bad glob "<glob>": <reason>`, with `kit "<name>"` or `[[override]] for "<rule>"` in place of
+  `rule "<id>"`;
 - a kit named in `kits` or `outside_kits` that is not defined under `[kits]`;
 - a `security` rule in a file with no top-level `owner`;
 - a `check`, `config` or `params.allow` value that begins with `-`, since it would reach the engine as an option;
@@ -448,4 +531,7 @@ What is checked:
   written YYYY-MM-DD, not "<text>" ``);
 - an exception missing `expires`, reported at its `[[exception]]` line as `` [[exception]] is missing `expires` ``,
   with the fix ``Add `expires = "YYYY-MM-DD"`, the exception's last day (UTC), to this [[exception]].``;
+- an `[approvals]` that is not a table, has a key other than `by`, lacks `by`, or whose `by` is another word
+  (`[approvals] by "<word>" is neither "author" nor "signature"`, fix `Write by = "author" or by = "signature".`);
+- with `[approvals]`, an exception whose `approved` names no email (see [Approvals](#approvals-approvals));
 - a rule file that cannot be read, reported at line 0, column 0.

@@ -1,11 +1,11 @@
 //! Done 9 (phpstan): a rule naming the engine reports a known violation, in a file the
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "phpstan"`, `check = "5"` (the
-//! level), over a phpstan.neon of its own (cctao runs PHPStan only with the repository's config); src/example.php passes
-//! a string to an int parameter on line 3, src/clean.php passes a string to a string one. The phpstan launcher needs
-//! php, so cctao runs with PATH the folders that give it phpstan and php (`cctao_path_for`) then /usr/bin:/bin. Only
-//! when either is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN,
-//! with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
+//! level), over a phpstan.neon of its own (cctao runs PHPStan only with the repository's config); src/example.php
+//! passes a string to an int parameter on line 3, src/clean.php passes a string to a string one. The phpstan launcher
+//! needs php, so cctao runs with PATH the folders that give it phpstan and php (`cctao_path_for`) then the system
+//! folders. Only when either is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case
+//! NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
@@ -16,6 +16,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "php-argument-type";
 const FIX: &str = "Pass an integer.";
@@ -55,8 +57,8 @@ fn a_phpstan_error_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_phpstan_error_is_reported_with_its_rule_place_fix_and_version",
         "rule php-argument-type (phpstan, level 5), phpstan.neon analyses src; src/example.php line 3 is \
-         `takeInt('wrong');`, src/clean.php passes a string to a string; PATH is phpstan's and php's folders then \
-         /usr/bin:/bin",
+         `takeInt('wrong');`, src/clean.php passes a string to a string; PATH is phpstan's and php's folders then the \
+         system folders (`cctao_path_for`)",
     );
     let repo = php_repo();
     let args = ["check", "--json"];
@@ -82,12 +84,13 @@ fn a_phpstan_error_is_reported_with_its_rule_place_fix_and_version() {
 fn phpstan_off_path_is_not_available() {
     let mut check = Check::new(
         "phpstan_off_path_is_not_available",
-        "rule php-argument-type (phpstan, level 5) over the same files; cctao runs with PATH /usr/bin:/bin, which holds \
-         no phpstan",
+        "rule php-argument-type (phpstan, level 5) over the same files; cctao runs with PATH a folder holding git \
+         alone (`engine_free_path`), which holds no phpstan",
     );
     let repo = php_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

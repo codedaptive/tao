@@ -1,7 +1,7 @@
 //! `first_in_dir`: the one per-folder lookup `which_in` and `which_in_dir` share.
 //!
-//! It reads the disk, so it is owed no unit test: `which_tests.rs` and `tests/which_in_dir.rs` prove it, and
-//! `tests/which_windows.rs` on Windows.
+//! It reads the disk, so it is owed no unit test: `which_tests.rs` proves it on every platform, `tests/which_in_dir.rs`
+//! on unix, `tests/which_windows.rs` on Windows.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

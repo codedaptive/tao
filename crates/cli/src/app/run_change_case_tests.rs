@@ -1,27 +1,25 @@
 //! Unit tests for run_change_case.rs, with recording closures: no disk, no git, no engine. Every step the case takes on its
-//! world is logged, so each row shows the order of the writes, the base commit, the run (with the base it was given)
-//! and the folder's removal.
+//! world is logged, so each row shows the order of the writes, the base commit, the two runs (with the base each was
+//! given) and the folder's removal. Which findings the comparison keeps needs a real git repository, so the rows that
+//! reach `report::keep_caused` are ZITs in tests/world/baseline_world_real.rs; here the base is not a commit id, so a
+//! head run with findings stops before it.
 
 use super::run_change_case::run_change_case;
 use super::BaselineWorld;
 use crate::output::CaseVerdict;
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
-use rules::{
-    CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleFile, RuleOutcome, Severity,
-};
-use std::cell::RefCell;
-use std::collections::BTreeMap;
+use rules::{CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleFile, RuleOutcome, Severity};
+use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// How the world answers: whether make_folder, commit_all and added_since fail, and the outcome of the rule's run and
-/// its not-available cause.
-/// Line 2 of a.py is the one line added since the base.
+/// How the world answers: whether make_folder and commit_all fail, the outcome of the run on the base (`None`: the
+/// runs hold no run of tm-sleep), and the outcome of the run after the change with its not-available cause.
 struct Setup {
     make_fails: bool,
     commit_fails: bool,
-    added_fails: bool,
-    outcome: RuleOutcome,
+    before: Option<RuleOutcome>,
+    head: RuleOutcome,
     cause: Option<NotAvailableCause>,
 }
 
@@ -32,14 +30,24 @@ fn found(lines: &[u32]) -> RuleOutcome {
     )
 }
 
-fn ok(outcome: RuleOutcome) -> Setup {
-    Setup { make_fails: false, commit_fails: false, added_fails: false, outcome, cause: None }
+fn absent() -> RuleOutcome {
+    RuleOutcome::NotAvailable {
+        rule: "tm-sleep".to_string(),
+        engine: Engine::AstGrep,
+        why: "ast-grep not found on PATH".to_string(),
+    }
+}
+
+/// The base run gives `before`, the run after the change `head`.
+fn ok(before: RuleOutcome, head: RuleOutcome) -> Setup {
+    Setup { make_fails: false, commit_fails: false, before: Some(before), head, cause: None }
 }
 
 /// Runs the failing (`failing`) or passing case of tm-sleep (passing a.py `x = 1`, failing a.py `x = 1` then
 /// `sleep(1)`, expected at a.py:2) in the world `setup` describes; (verdict, the steps taken, what was written on err).
 fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
     let log = RefCell::new(Vec::new());
+    let runs = Cell::new(0);
     let step = |text: String| log.borrow_mut().push(text);
     let make_folder = || {
         step("make".to_string());
@@ -59,17 +67,16 @@ fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
         }
         Ok("b45e".to_string())
     };
-    let added_since = |folder: &Path, base: &str| {
-        step(format!("added {} {base}", folder.display()));
-        if setup.added_fails {
-            return Err(io::Error::other("bad diff"));
-        }
-        Ok(BTreeMap::from([(PathBuf::from("a.py"), vec![2..3])]))
-    };
     let run_rules = |rf: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>| {
         let ids: Vec<&str> = rf.rules.iter().map(|rule| rule.id.as_str()).collect();
         step(format!("run {} {} {ids:?} {} {base:?}", rf.folder.display(), repo.display(), only.len()));
-        let run = RuleRun::new("tm-sleep".to_string(), Engine::AstGrep, setup.outcome.clone(), None);
+        runs.set(runs.get() + 1);
+        let (id, outcome) = match (runs.get(), &setup.before) {
+            (1, Some(before)) => ("tm-sleep", before.clone()),
+            (1, None) => ("tm-other", found(&[])),
+            _ => ("tm-sleep", setup.head.clone()),
+        };
+        let run = RuleRun::new(id.to_string(), Engine::AstGrep, outcome, None);
         let run = match setup.cause {
             Some(cause) => run.with_cause(cause),
             None => run,
@@ -82,7 +89,6 @@ fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
         make_folder: &make_folder,
         write_file: &write_file,
         commit_all: &commit_all,
-        added_since: &added_since,
         remove_folder: &|folder| {
             step(format!("remove {}", folder.display()));
             Ok(())
@@ -111,69 +117,71 @@ fn run_change_case_rows() {
     let base = &format!("write {} \"x = 1\\n\"", a.display());
     let change = &format!("write {} \"x = 1\\nsleep(1)\\n\"", a.display());
     let ruled = "run /case /case [\"tm-sleep\"] 0 Some(\"b45e\")";
+    let not_an_id = "the case's base \"b45e\" is not a commit id";
     let rows = [
         (
-            "failing: the base holds the passing files, the unchanged line's finding is dropped",
-            ok(found(&[1, 2])),
+            "failing: the base holds the passing files, run before the failing files are written and again after",
+            ok(found(&[]), found(&[2])),
             true,
-            CaseVerdict::Holds,
-            ran(&["make", base, "commit /case", change, ruled, "added /case b45e", "remove /case"]),
+            broken(not_an_id),
+            ran(&["make", base, "commit /case", ruled, change, ruled, "remove /case"]),
         ),
         (
-            "failing: a finding on the unchanged line alone is no finding",
-            ok(found(&[1])),
-            true,
-            broken("gave no finding; expected tm-sleep at a.py:2"),
-            ran(&["make", base, "commit /case", change, ruled, "added /case b45e", "remove /case"]),
-        ),
-        (
-            "passing: the base is the empty folder",
-            ok(found(&[])),
+            "passing: the base is the empty folder, run before the passing files are written and again after",
+            ok(found(&[]), found(&[])),
             false,
-            CaseVerdict::Holds,
-            ran(&["make", "commit /case", base, ruled, "added /case b45e", "remove /case"]),
+            broken(not_an_id),
+            ran(&["make", "commit /case", ruled, base, ruled, "remove /case"]),
         ),
         (
-            "passing: a finding on an added line is kept",
-            ok(found(&[2])),
-            false,
-            broken("gave tm-sleep at a.py:2; expected no finding"),
-            ran(&["make", "commit /case", base, ruled, "added /case b45e", "remove /case"]),
-        ),
-        (
-            "a base that cannot be committed runs nothing",
-            Setup { commit_fails: true, ..ok(found(&[])) },
-            true,
-            broken("cannot commit the case's base: no git"),
-            ran(&["make", base, "commit /case", "remove /case"]),
-        ),
-        (
-            "added lines that cannot be read",
-            Setup { added_fails: true, ..ok(found(&[2])) },
-            true,
-            broken("cannot read the lines the case adds: bad diff"),
-            ran(&["make", base, "commit /case", change, ruled, "added /case b45e", "remove /case"]),
-        ),
-        (
-            "an outcome with no findings is judged as it is, with the run's cause",
-            Setup {
-                cause: Some(NotAvailableCause::EngineNotOnPath),
-                ..ok(RuleOutcome::NotAvailable {
+            "a run on the base that failed is broken, and the change is not written",
+            ok(
+                RuleOutcome::Failed {
                     rule: "tm-sleep".to_string(),
                     engine: Engine::AstGrep,
-                    why: "ast-grep not found on PATH".to_string(),
-                })
-            },
+                    code: Some(2),
+                    stderr: "bad pattern\n".to_string(),
+                },
+                found(&[2]),
+            ),
+            true,
+            broken("the rule failed on the case's base: bad pattern"),
+            ran(&["make", base, "commit /case", ruled, "remove /case"]),
+        ),
+        (
+            "a run on the base that is not available is broken",
+            ok(absent(), absent()),
+            false,
+            broken("the rule is not available on the case's base: ast-grep not found on PATH"),
+            ran(&["make", "commit /case", ruled, "remove /case"]),
+        ),
+        (
+            "a base run that holds no run of the rule",
+            Setup { before: None, ..ok(found(&[]), found(&[2])) },
+            true,
+            broken("the rule was not run"),
+            ran(&["make", base, "commit /case", ruled, "remove /case"]),
+        ),
+        (
+            "a run after the change with no findings is judged as it is, with the run's cause",
+            Setup { cause: Some(NotAvailableCause::EngineNotOnPath), ..ok(found(&[]), absent()) },
             true,
             CaseVerdict::NotAvailable {
                 why: "ast-grep not found on PATH".to_string(),
                 cause: Some(NotAvailableCause::EngineNotOnPath),
             },
-            ran(&["make", base, "commit /case", change, ruled, "remove /case"]),
+            ran(&["make", base, "commit /case", ruled, change, ruled, "remove /case"]),
+        ),
+        (
+            "a base that cannot be committed runs nothing",
+            Setup { commit_fails: true, ..ok(found(&[]), found(&[])) },
+            true,
+            broken("cannot commit the case's base: no git"),
+            ran(&["make", base, "commit /case", "remove /case"]),
         ),
         (
             "a folder that cannot be made runs and removes nothing",
-            Setup { make_fails: true, ..ok(found(&[])) },
+            Setup { make_fails: true, ..ok(found(&[]), found(&[])) },
             true,
             broken("cannot make the case folder: no space"),
             ran(&["make"]),

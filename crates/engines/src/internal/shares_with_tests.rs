@@ -46,9 +46,25 @@ fn clippy_same_allow_shares() {
 }
 
 #[test]
-fn clippy_same_max_nesting_does_not_share() {
-    let nesting = "params = { max_nesting = 3 }\n";
-    assert!(!shares(("clippy", "clippy::excessive_nesting", nesting), ("clippy", "clippy::excessive_nesting", nesting)));
+fn clippy_max_nesting_shares_only_when_both_rules_are_judged_at_one_threshold() {
+    let nesting = "clippy::excessive_nesting";
+    let n3 = "params = { max_nesting = 3 }\n";
+    let n3_allow = "params = { max_nesting = 3, allow = [\"clippy::needless_return\"] }\n";
+    let allow = "params = { allow = [\"clippy::needless_return\"] }\n";
+    let cases = [
+        ("same max_nesting on two excessive_nesting rules", (nesting, n3), ("clippy::excessive-nesting", n3), true),
+        ("max_nesting with a lint that takes no params", (nesting, n3), ("clippy::bool_comparison", ""), true),
+        ("max_nesting 3 against 4", (nesting, n3), (nesting, "params = { max_nesting = 4 }\n"), false),
+        ("max_nesting against excessive_nesting with none", (nesting, n3), (nesting, ""), false),
+        ("max_nesting against excessive-nesting with none", (nesting, n3), ("clippy::excessive-nesting", ""), false),
+        ("max_nesting with a different allow", (nesting, n3_allow), (nesting, n3), false),
+        ("max_nesting and allow X against a lint with allow X", (nesting, n3_allow), ("clippy::bool_comparison", allow), true),
+        ("warnings against a max_nesting rule", ("warnings", ""), (nesting, n3), false),
+    ];
+    for (case, (a_check, a_extra), (b_check, b_extra), want) in cases {
+        assert_eq!(shares(("clippy", a_check, a_extra), ("clippy", b_check, b_extra)), want, "{case}");
+        assert_eq!(shares(("clippy", b_check, b_extra), ("clippy", a_check, a_extra)), want, "{case}, reversed");
+    }
 }
 
 #[test]

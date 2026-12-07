@@ -1,7 +1,7 @@
 //! `GOLANGCI_LINT`: the golangci-lint engine as an entry.
 
 use super::{golangci_lint_refusal, parse_golangci_lint, run_golangci_lint, unknown_linters};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `golangci-lint run --output.json.path=stdout <pinned flags> --enable-only=<check> [--config=<config>] ./...` run
@@ -25,6 +25,9 @@ use rules::Engine;
 /// download, no checksum lookup), GOFLAGS removed (nothing written to go.mod or go.sum) and PWD set to the folder
 /// (golangci-lint makes its paths from $PWD, so they start with the folder cctao knows). It needs `go` too, since
 /// golangci-lint loads packages with it.
+///
+/// Narrowed (`Narrow::Flow`): with paths given, `run_golangci_lint` lints the Go packages holding them in place of
+/// `./...` (`./<folder>` for a file's package, `./<folder>/...` for a folder): Go is checked a package at a time.
 pub static GOLANGCI_LINT: Entry = Entry {
     name: "golangci-lint",
     engine: Engine::GolangciLint,
@@ -49,7 +52,9 @@ pub static GOLANGCI_LINT: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &["./..."],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.15"],
     refuse: golangci_lint_refusal,
     unknown: unknown_linters,
     read: parse_golangci_lint,

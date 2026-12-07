@@ -1,4 +1,5 @@
-//! Unit test for sqlfluff_cmd.rs: the argument lists and environment built for `SQLFLUFF`, with and without a config.
+//! Unit tests for sqlfluff_cmd.rs: the argument lists and environment built for `SQLFLUFF`, with and without a config;
+//! USERPROFILE is set beside HOME on Windows only.
 //! Nothing runs.
 
 use super::{sqlfluff_cmd, SQLFLUFF};
@@ -16,13 +17,18 @@ fn sqlfluff_cmd_cases() {
         ("no config", None, &["--", "q.sql", "-x.sql", "db/m.sql.j2"]),
         ("a config", Some("cfg/extra.cfg"), &["--config=cfg/extra.cfg", "--", "q.sql", "-x.sql", "db/m.sql.j2"]),
     ];
+    #[cfg(windows)]
+    let homes = [("HOME", "/w"), ("USERPROFILE", "/w")];
+    #[cfg(not(windows))]
+    let homes = [("HOME", "/w")];
+    let homes: Vec<(OsString, OsString)> = homes.iter().map(|(name, value)| (name.into(), value.into())).collect();
     for (label, config, rest) in rows {
         let cmd = sqlfluff_cmd(&SQLFLUFF, "LT01", config, &files, Path::new("/w/db"), Path::new("/w"));
         assert_eq!(cmd.program, OsString::from("sqlfluff"), "{label}");
         assert_eq!(cmd.cwd, Some(PathBuf::from("/w/db")), "{label}");
         let expected: Vec<OsString> = lead.iter().chain(rest.iter()).map(OsString::from).collect();
         assert_eq!(cmd.args, expected, "{label}");
-        assert_eq!(cmd.env, [(OsString::from("HOME"), OsString::from("/w"))], "{label}");
+        assert_eq!(cmd.env, homes, "{label}");
         assert_eq!(cmd.env_remove, ["XDG_CONFIG_HOME", "PYTHONPATH", "PYTHONUSERBASE"].map(OsString::from), "{label}");
     }
 }

@@ -1,16 +1,21 @@
-//! Tests of crates/cli/src/app/check_world_real.rs: six of the nine seams of `CheckWorld::real()` (toplevel, exists,
-//! read, rev_parse, run_rules, build_report) are wired to their real functions. `availability`, `home` and `now` have
-//! no case here: `availability` (wired to `availability_at`) is told in tests/world/local_eslint_real.rs and
-//! src/app/integration/availability_at_tests.rs, `home` would read the real HOME and `now` the real clock. The file
+//! Tests of crates/cli/src/app/check_world_real.rs: six of the fourteen seams of `CheckWorld::real()` (toplevel,
+//! exists, read, rev_parse, run_rules, build_report) are wired to their real functions. `availability`, `approvals`,
+//! `home`, `now`, `session`, `run_rules_at_base`, `build_report_compared` and `bound` (`StateBound::DEFAULT`) have
+//! no case here: `availability` (wired to `availability_at`) is told in
+//! tests/world/local_eslint_real.rs and src/app/integration/availability_at_tests.rs, `approvals` (wired to
+//! `approval_check_at` over git) in tests/world/approvals_real.rs, `home` would read the real HOME, `now` the real
+//! clock and `session` the real CODETEAM_SESSION. The file
 //! mixes kinds, each case marked: RITs (cli→ccvcslib/procio/rules/engines/report, kept beside their
 //! caller) and a std disk seam. `exists` and `read` are told from stubs on
 //! a file the tests write in a throwaway folder under the system temp folder, removed on drop; `run_rules` (wired to
-//! `engines::run_rules_versioned_at`) and `build_report` (wired to `report::build_report_with_no_files`) on a rule file
-//! with no rules in such a folder; `toplevel` and `rev_parse` are told by a folder that does not exist, where the
-//! spawn fails. Nothing here needs a real repository or an engine: `run_rules` and `build_report` get rule files with
-//! no rules, so no engine is looked up, and the report has no base, so no git diff is run.
+//! `engines::run_rules_versioned_at`) and `build_report` (wired to `report::build_report_with_no_files_checked`) on a
+//! rule file with no rules in such a folder; `toplevel` and `rev_parse` are told by a folder that does not exist,
+//! where the spawn fails. Nothing here needs a real repository or an engine: `run_rules` and `build_report` get rule
+//! files with no rules, so no engine is looked up, and the report has no base and an empty approval check, so no git
+//! diff is run.
 
 use cli::CheckWorld;
+use report::ApprovalCheck;
 use rules::{Exception, RuleFile};
 use std::fs;
 use std::io::ErrorKind;
@@ -61,7 +66,7 @@ fn empty_rules(folder: PathBuf, exceptions: Vec<Exception>) -> RuleFile {
 }
 
 /// Std disk seam, not a zone test: the seam is the standard library's `Path::is_file`, reached through the disk
-/// (crates/cli/src/app/check_world_real.rs:13).
+/// (crates/cli/src/app/check_world_real.rs:28).
 #[test]
 fn exists_is_true_for_a_file_only() {
     let world = CheckWorld::real();
@@ -73,7 +78,7 @@ fn exists_is_true_for_a_file_only() {
     assert!(!(world.exists)(&dir.0.join("missing.toml")));
 }
 
-/// Cross-crate integration test: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:11).
+/// cross-crate integration test: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:10).
 #[test]
 fn read_reads_a_rule_file_from_disk() {
     let world = CheckWorld::real();
@@ -85,8 +90,9 @@ fn read_reads_a_rule_file_from_disk() {
     assert_eq!(ids, vec!["lint-all"]);
 }
 
-/// RIT: git is asked (ccvcslib's git_working_copy_root.rs and git_resolve_revision.rs, through git_toplevel.rs and
-/// git_rev_parse.rs); the folder is missing, so the spawn fails before git starts and both answer Err.
+/// Cross-crate integration test: git is asked (ccvcslib's git_working_copy_root.rs and git_resolve_revision.rs,
+/// through git_toplevel.rs and git_rev_parse.rs); the folder is missing, so the spawn fails before git starts and both
+/// answer Err.
 #[test]
 fn toplevel_and_rev_parse_of_a_missing_folder_are_errors() {
     let world = CheckWorld::real();
@@ -107,14 +113,16 @@ fn run_rules_of_a_rule_file_with_no_rules_is_empty() {
     assert!(checked.engines.is_empty());
 }
 
-/// Cross-crate integration test: with no base and no rule flagged as having no file, report's `build_report_with_no_files` returns pure
-/// `assemble_report`; the setup touches disk.
+/// cross-crate integration test: with no base, no rule flagged as having no file and an empty approval check, report's
+/// `build_report_with_no_files_checked` returns the pure report `assemble_report_checked` builds; the setup touches
+/// disk.
 #[test]
 fn build_report_with_no_base_counts_the_exception_in_force() {
     let world = CheckWorld::real();
     let dir = TempFolder::new("report");
     let exception = Exception::new("lint-all", "old.rs", "legacy", "Bob, 2026-11-17");
-    let report = (world.build_report)(&empty_rules(dir.0.clone(), vec![exception]), Vec::new(), None, Vec::new()).unwrap();
+    let report = (world.build_report)(&empty_rules(dir.0.clone(), vec![exception]), Vec::new(), None, Vec::new(), &ApprovalCheck::default())
+        .unwrap();
     assert!(report.findings.is_empty());
     assert_eq!(report.exceptions_in_force, 1);
 }

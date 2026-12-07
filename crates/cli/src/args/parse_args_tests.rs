@@ -1,9 +1,9 @@
-//! Unit tests for parse_args.rs: help and version forms, dispatch to each command (install, uninstall and baseline
+//! Unit tests for parse_args.rs: help and version forms, dispatch to each command (install, uninstall, baseline and state
 //! included), flags given twice, unknown commands.
 
 use std::path::PathBuf;
 
-use super::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, UsageError};
+use super::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, StateArgs, UsageError};
 use crate::Harness;
 
 fn parse(args: &[&str]) -> Result<Command, UsageError> {
@@ -106,6 +106,10 @@ fn a_flag_given_twice() {
         parse(&["check", "--json", "src", "--json"]),
         Err(error("--json given twice", "Give --json once."))
     );
+    assert_eq!(
+        parse(&["check", "--base", "main", "--added-lines", "--added-lines"]),
+        Err(error("--added-lines given twice", "Give --added-lines once."))
+    );
 }
 
 #[test]
@@ -177,4 +181,11 @@ fn an_argument_after_uninstall_is_refused() {
         parse(&["uninstall", "-y"]),
         Err(error("unexpected argument '-y' after uninstall", "Run cctao uninstall with nothing after it."))
     );
+}
+
+#[test]
+fn state_command() {
+    assert_eq!(parse(&["state"]), Ok(Command::State(StateArgs::Show { json: false })));
+    assert_eq!(parse(&["state", "--json"]), Ok(Command::State(StateArgs::Show { json: true })));
+    assert_eq!(parse(&["state", "off"]), Ok(Command::State(StateArgs::Set { on: false })));
 }

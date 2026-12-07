@@ -1,9 +1,9 @@
-//! Unit test for entry_of.rs: every engine has its own entry and rule-file name, and the table covers every engine once.
+//! Unit test for entry_of.rs: every engine is in the table once and has its own entry and rule-file name.
 
 use crate::entry_of::entry_of;
 use rules::Engine;
 
-const ENGINES: [(Engine, &str); 28] = [
+const ENGINES: [(Engine, &str); 30] = [
     (Engine::Clippy, "clippy"),
     (Engine::SwiftLint, "swiftlint"),
     (Engine::Ruff, "ruff"),
@@ -32,12 +32,16 @@ const ENGINES: [(Engine, &str); 28] = [
     (Engine::Vale, "vale"),
     (Engine::Stylelint, "stylelint"),
     (Engine::Markdownlint, "markdownlint"),
+    (Engine::CargoMetadata, "cargo-metadata"),
+    (Engine::SwiftPackage, "swift-package"),
 ];
 
 #[test]
 fn entry_of_maps_every_engine_to_its_named_entry() {
+    // The first loop checks that the table lists each engine exactly once; the second checks each listed entry.
     for engine in Engine::ALL {
-        assert_eq!(ENGINES.iter().filter(|(listed, _)| *listed == engine).count(), 1, "{engine:?}");
+        let count = ENGINES.iter().filter(|(listed, _)| *listed == engine).count();
+        assert_eq!(count, 1, "{engine:?}");
     }
     for (engine, name) in ENGINES {
         let entry = entry_of(engine);

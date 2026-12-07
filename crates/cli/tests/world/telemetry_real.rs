@@ -1,5 +1,6 @@
-//! ZITs for telemetry written by the binary in throwaway git repositories.
+//! Zone integration tests for telemetry written by the binary in throwaway git repositories.
 
+use engines::HOME_VAR;
 use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::fs;
@@ -88,7 +89,7 @@ test_paths = ["tests/**"]
             env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
             env: vec![
                 ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-                ("HOME".into(), self.home.as_os_str().into()),
+                (HOME_VAR.into(), self.home.as_os_str().into()),
                 ("TMPDIR".into(), self.temp.0.as_os_str().into()),
                 ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ],
@@ -120,7 +121,7 @@ test_paths = ["tests/**"]
     }
 }
 
-/// ZIT: a merged history writes one ordered telemetry record under its first-parent root.
+/// Zone integration test: a merged history writes one ordered telemetry record under its first-parent root.
 #[test]
 fn merged_history_records_first_parent_root_and_fields() {
     let world = World::new();
@@ -153,7 +154,7 @@ fn merged_history_records_first_parent_root_and_fields() {
     assert!(text.ends_with('\n'));
     assert_eq!(text.lines().count(), 1);
     let record: Value = serde_json::from_str(&text).unwrap();
-    let keys = ["format", "time", "version", "folder", "head", "base", "kind", "paths", "exit", "engines", "rules"];
+    let keys = ["format", "time", "version", "folder", "head", "base", "base_mode", "kind", "paths", "exit", "engines", "rules"];
     assert_eq!(record.as_object().unwrap().len(), keys.len());
     let positions: Vec<_> = keys.iter().map(|key| text.find(&format!("\"{key}\":")).unwrap()).collect();
     assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{text}");
@@ -161,6 +162,7 @@ fn merged_history_records_first_parent_root_and_fields() {
     assert_eq!(record["folder"], world.repo.to_str().unwrap());
     assert_eq!(record["head"], head);
     assert_eq!(record["base"], Value::Null);
+    assert_eq!(record["base_mode"], Value::Null);
     assert_eq!(record["kind"], Value::Null);
     assert_eq!(record["paths"], json!([]));
     assert_eq!(record["exit"], 0);
@@ -182,7 +184,7 @@ fn merged_history_records_first_parent_root_and_fields() {
     }
 }
 
-/// ZIT: checks in two worktrees append their distinct folders to one root file.
+/// Zone integration test: checks in two worktrees append their distinct folders to one root file.
 #[test]
 fn worktrees_append_to_the_same_file() {
     let world = World::new();
@@ -202,7 +204,8 @@ fn worktrees_append_to_the_same_file() {
     assert_eq!(records[1]["folder"], other.to_str().unwrap());
 }
 
-/// ZIT: a link at the telemetry file is refused without changing output or its target.
+// A file symlink on Windows needs admin rights or developer mode, and a junction links folders only.
+/// zone integration test: a link at the telemetry file is refused without changing output or its target.
 #[cfg(unix)]
 #[test]
 fn symlink_file_is_refused() {
@@ -227,7 +230,7 @@ fn symlink_file_is_refused() {
     assert!(fs::symlink_metadata(file).unwrap().file_type().is_symlink());
 }
 
-/// ZIT: an unborn HEAD prints a report without creating telemetry.
+/// Zone integration test: an unborn HEAD prints a report without creating telemetry.
 #[test]
 fn unborn_head_writes_no_telemetry() {
     let world = World::new();
@@ -235,7 +238,7 @@ fn unborn_head_writes_no_telemetry() {
     assert!(!world.telemetry().exists());
 }
 
-/// ZIT: an unresolved base exits 2 without creating telemetry.
+/// Zone integration test: an unresolved base exits 2 without creating telemetry.
 #[test]
 fn unresolved_base_writes_no_telemetry() {
     let world = World::new();

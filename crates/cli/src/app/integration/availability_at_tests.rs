@@ -1,5 +1,5 @@
-//! ZIT and RIT for availability_at.rs on the real disk, with no PATH lookup: Tessera answers from its entry before any
-//! lookup, and a folder that does not exist fails at canonicalize before engines is asked.
+//! Zone and cross-crate integration tests for availability_at.rs on the real disk, with no PATH lookup: Tessera answers
+//! from its entry before any lookup, and a folder that does not exist fails at canonicalize before engines is asked.
 
 use super::super::availability_at::availability_at;
 use engines::Availability;

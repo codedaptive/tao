@@ -3,20 +3,23 @@
 //! `cli_check` and `cli_cctao` run `cctao` with engines stubbed on PATH, except cli_check's `real_ruff_` cases;
 //! `savings_real_engine`, `done_10_shared_run` and those cases run the real ruff; `check_text_na_count_real_engines`
 //! runs the real ruff and ast-grep.
-//! `house_2_old_citation_not_reported` runs the real ast-grep.
-//! `baseline_test_real_ruff` runs `run_baseline_test` with a const test set in a child of this test binary, with HOME
-//! a folder the test made.
+//! `house_2_old_citation_not_reported` and the `house_2_*_test_string_citation_reported` cases run the real ast-grep.
+//! `baseline_test_real_ruff` runs `run_baseline_test` with a const test set in a child of this test binary, with the
+//! home folder's variable (HOME; USERPROFILE on Windows) a folder the test made.
 //!
-//! Acceptance: the mission's Done list (Done 1-8, and Done 9 for
+//! Acceptance: the project's Done list (Done 1-8, and Done 9 for
 //! golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks, cargo-audit, eslint, mypy, PMD, detekt, RuboCop,
-//! PHPStan, dart analyze, markdownlint-cli2, yamllint, actionlint, hadolint, Vale, stylelint, SQLFluff, ShellCheck
-//! and git, and Done 10's shared run and baseline test), run against the built `cctao` with the real engines,
-//! each case in a throwaway folder it makes and removes.
+//! PHPStan, dart analyze, markdownlint-cli2, yamllint, actionlint, hadolint, Vale, stylelint, SQLFluff, ShellCheck and
+//! git's test_ratio, and Done 10's shared run and baseline test), and the scripted checks' `make accept` cases for
+//! cargo-metadata, swift-package and git's co_change, run against the built `cctao` with the real engines, each case
+//! in a throwaway folder it makes and removes.
 //! Validation, not a unit or integration test: a run of the shipped binary, written by the cli crate's
 //! authors to the project's measures.
 //! `make accept` runs it.
-//! No team-harness variable reaches `cctao` in any case (Done 6): each case passes only the variables it sets (`env.rs`
-//! for the acceptance cases, `install_temp_home.rs` its own).
+//! Done 6's case (done_6_alone.rs) gives cctao only PATH and the home folder's variable; CODETEAM_SESSION reaches
+//! cctao only in the cases that count savings and in cli_check.rs's runs given a home folder, and no other team
+//! variable does. Each case passes only the variables it sets (`cctao_env.rs` and `env_with.rs` for the acceptance
+//! cases, `install_temp_home.rs` its own).
 //!
 //! The report: each acceptance case records what it set up and saw in a `Check`, which writes the
 //! case's part when ACCEPT_PARTS names a folder; `scripts/accept.sh` sets it and assembles the parts into the report,
@@ -24,33 +27,53 @@
 
 mod baseline_test_cmd;
 mod baseline_test_real_ruff;
+mod check_base_compare;
 mod check_text_na_count_real_engines;
 mod cli_cctao;
 // Unix only: its engine stubs are sh scripts and its PATH is the stubs folder alone.
 #[cfg(unix)]
 mod cli_check;
 mod house_2_old_citation_not_reported;
+mod house_2_python_test_string_citation_reported;
+mod house_2_rust_test_string_citation_reported;
+mod house_2_swift_test_string_citation_reported;
 mod savings_real_engine;
 
 mod absent_engine_reason;
 mod cctao;
+mod cctao_env;
 mod cctao_lines;
 mod cctao_path_folder;
 mod cctao_path_for;
+mod cctao_with_env;
 mod check;
 mod check_drop;
 mod check_new;
 mod check_not_run;
+mod check_off;
 mod check_saw_cctao;
+mod citation_rules;
 mod clean_cmd;
-mod env;
+mod clean_env;
+mod engine_free_path;
+mod env_with;
 mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;
+mod probed_version_with;
+mod read_version;
+#[cfg(test)] mod read_version_tests;
 mod repo;
 mod run_clean;
+mod swift_install;
+mod swift_install_find;
 mod temp_home;
+mod write_head_into;
 mod write_head_once;
+mod write_head_once_lines;
+// The Windows session variables, shared with the world target.
+#[path = "../support/windows_session.rs"]
+mod windows_session;
 
 mod done_1_clippy;
 mod done_1_swiftlint;
@@ -84,12 +107,13 @@ mod done_9_stylelint;
 mod done_9_sqlfluff;
 mod done_9_shellcheck;
 mod done_9_git;
+mod done_9_cargo_metadata;
+mod done_9_swift_package;
+mod done_9_git_co_change;
 mod done_10_shared_run;
 mod done_10_baseline_test;
 
-// The install on the built binary, into a throwaway HOME.
-// Unix only: it checks the installed binary's file mode.
-#[cfg(unix)]
+// The install on the built binary, into a throwaway home folder.
 mod install_temp_home;
 
 // A clippy check line with allowed lints, on the built cctao.

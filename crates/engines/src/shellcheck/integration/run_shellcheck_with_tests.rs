@@ -1,6 +1,6 @@
 //! The shellcheck flow against real shellcheck and throwaway git repositories.
 
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::shellcheck::{parse_shellcheck, run_shellcheck_with, shell_files, shellcheck_refusal, shellcheck_version};
 use crate::types::{Hit, Stop};
@@ -51,7 +51,9 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
         params: Params::Args(&[]),
         config: None,
         after: &[],
+        narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
+        lines: &[],
         refuse: shellcheck_refusal,
         unknown: |_, _| None,
         read: parse_shellcheck,
@@ -62,7 +64,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
         repo,
     ).unwrap();
     let raw_chars = Cell::new(None);
-    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, base: None };
+    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, base: None, only: &[] };
     let result = run_shellcheck_with(LIST, &shell_files, &entry, &file.rules.remove(0), repo, &host);
     (result, raw_chars.get())
 }

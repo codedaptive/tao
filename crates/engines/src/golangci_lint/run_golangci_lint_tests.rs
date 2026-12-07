@@ -66,7 +66,7 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
             Ok(answer.clone())
         };
         let on_path = |_: &str| -> bool { panic!("golangci-lint's run looks nothing up on PATH") };
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
         let got = run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], Path::new(DIR), &host);
         assert_eq!(got, want, "{case}");
         let cmd = seen.into_inner().unwrap();
@@ -78,5 +78,35 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
         ];
         assert_eq!(cmd.env, env, "{case}");
         assert_eq!(cmd.env_remove, vec![OsString::from("GOFLAGS")], "{case}");
+    }
+}
+
+#[test]
+fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths() {
+    // `DIR` does not exist, so a path given holds no Go file there.
+    let none = Err(Stop::NoFiles { why: rules::NO_FILE_UNDER_PATHS_WHY.to_string() });
+    let answer = Output { code: Some(0), stdout: include_bytes!("fixtures/staticcheck_and_govet.json").to_vec(), stderr: Vec::new() };
+    // (case, only, the outcome is the stop, the check run's last argument when it ran)
+    let rows: [(&str, &[&str], Option<Result<Vec<Hit>, Stop>>, Option<&str>); 2] = [
+        ("no paths: the whole module", &[], None, Some("./...")),
+        ("no Go package under the paths: nothing runs", &["one/main.go"], Some(none), None),
+    ];
+    for (case, only, want, last) in rows {
+        let text = "version = 1\n[[rule]]\nid = \"go-static\"\nengine = \"golangci-lint\"\ncheck = \"staticcheck\"\nfix = \"f\"\n";
+        let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
+        let seen = RefCell::new(None);
+        let run = |cmd: &Cmd| {
+            *seen.borrow_mut() = Some(cmd.clone());
+            Ok(answer.clone())
+        };
+        let on_path = |_: &str| -> bool { panic!("golangci-lint's run looks nothing up on PATH") };
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &only };
+        let got = run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], Path::new(DIR), &host);
+        if let Some(want) = want {
+            assert_eq!(got, want, "{case}");
+        }
+        let ran = seen.into_inner().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned());
+        assert_eq!(ran.as_deref(), last, "{case}");
     }
 }

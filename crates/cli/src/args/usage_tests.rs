@@ -1,4 +1,4 @@
-//! Unit test for usage.rs: command, rule-file, no-short-name, no-link, savings and exit-code help as whole lines; the
+//! Unit tests for usage.rs: command, rule-file, no-short-name, no-link, savings, state and exit-code help as whole lines; the
 //! loosened exits by their tokens.
 
 use super::USAGE;
@@ -9,7 +9,9 @@ fn has_line(line: &str) -> bool {
 
 #[test]
 fn has_the_check_line() {
-    assert!(has_line("cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]"));
+    assert!(has_line(
+        "cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]"
+    ));
 }
 
 #[test]
@@ -63,6 +65,17 @@ fn has_the_uninstall_line() {
 }
 
 #[test]
+fn has_the_state_lines_the_folders_and_the_bound() {
+    assert!(has_line("cctao state [--json]"));
+    assert!(has_line("cctao state off|on"));
+    for token in ["~/.local/state/cctao", "~/.config/cctao/config.toml", "state = false", "state = true"] {
+        assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
+    }
+    assert!(has_line("A config.toml, or a folder on its way, that is not a plain file or folder is refused: exit 2, nothing written."));
+    assert!(has_line("Each log holds at most 16 MiB, one older file kept; keys files unchanged for 30 days are removed."));
+}
+
+#[test]
 fn no_link_is_described() {
     assert!(!USAGE.contains("link"));
 }
@@ -74,10 +87,15 @@ fn says_where_the_rule_file_comes_from() {
 
 #[test]
 fn savings_contract_explains_the_savings_estimate() {
-    assert!(has_line("When an engine ran for a rule other than a watch rule, cctao check's text output opens with an estimate of the tokens"));
-    assert!(has_line("saved against the raw output of the engines it ran (characters / 4)."));
+    for token in ["CODETEAM_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..)", "(characters / 4)", "It is an upper bound"] {
+        assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
+    }
     assert!(!USAGE.lines().any(|line| line.starts_with("cctao check opens with")));
-    assert!(has_line("It is an upper bound: the saving against reading that output whole."));
+}
+
+#[test]
+fn savings_contract_names_the_session_keys_store() {
+    assert!(USAGE.contains("~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys"));
 }
 
 #[test]
@@ -87,8 +105,7 @@ fn savings_contract_explains_the_switch_and_json() {
 
 #[test]
 fn savings_contract_names_the_savings_log() {
-    assert!(has_line("Each check that ran an engine for a rule other than a watch rule appends a line to"));
-    assert!(has_line("~/.local/state/cctao/savings.jsonl."));
+    assert!(has_line("Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl unless recording is off."));
 }
 
 #[test]

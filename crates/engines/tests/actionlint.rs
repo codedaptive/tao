@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
@@ -10,6 +7,12 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
+#[path = "support/link_program.rs"]
+mod link_program;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -126,25 +129,16 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let tools = if name == "shellcheck-absent" || name == "pyflakes-absent" {
                 let tools = TempFolder::new(&format!("{name}-bin"));
-                for program in ["actionlint", "git"] {
-                    let executable = std::env::split_paths(&std::env::var_os("PATH").unwrap())
-                        .map(|dir| dir.join(program))
-                        .find(|path| path.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0))
-                        .unwrap();
-                    std::os::unix::fs::symlink(executable, tools.0.join(program)).unwrap();
-                }
+                link_program::link_program(&procio::which("actionlint").unwrap(), &tools.0);
                 Some(tools)
             } else { None };
             let _path_guard = if let Some(tools) = &tools {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                std::env::set_var("PATH", &tools.0);
+                std::env::set_var("PATH", git_only_path::git_only_path(&tools.0));
                 Some(guard)
             } else if name == "absent" || name == "no-workflow-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let filtered = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("actionlint").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", filtered);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "actionlint"));
                 Some(guard)
             } else { None };
             let _opts_guard = if name == "shellcheck" {

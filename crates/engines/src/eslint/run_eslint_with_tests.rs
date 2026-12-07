@@ -1,7 +1,7 @@
-//! Unit test for run_eslint_with.rs: the flow on a fake host answering with real ESLint 10.15.0 output (fixtures/; see
-//! fixtures/fixtures.txt) and a fake listing: the `--rule` pair the run is given, hits kept or dropped by the listing,
-//! the no-file case (by the listing and by the rule's paths), a fatal message, an unknown check, and a param, which is refused before any run. Nothing runs; no folder
-//! is read. `EMPTY_CONFIG_WARNING` is the stderr the fatal capture printed, as fixtures.txt records it.
+//! Unit tests for run_eslint_with.rs: the flow on a fake host answering with real ESLint 10.15.0 output (fixtures/; see
+//! fixtures/fixtures.txt) and a fake listing: the `--rule` pair the run is given, ahead of the folder or of the paths
+//! given, hits kept or dropped by the listing, the no-file case (by the listing and by the rule's paths), a fatal
+//! message, an unknown check, and a param, which is refused before any run. Nothing runs; no folder is read. `EMPTY_CONFIG_WARNING` is the stderr the fatal capture printed, as fixtures.txt records it.
 
 use super::{run_eslint_with, ESLINT};
 use crate::host::Host;
@@ -24,6 +24,8 @@ struct Row {
     folder: &'static str,
     answer: (i32, &'static [u8], &'static [u8]),
     listing: Option<&'static [&'static str]>,
+    /// The paths the check is given (the host's `only`); empty runs over the folder.
+    only: &'static [&'static str],
     want: Result<Vec<Hit>, Stop>,
     /// The args of the one run asked for, or None when nothing may run.
     args: Option<&'static [&'static str]>,
@@ -54,7 +56,8 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<OsString>>, Option<usi
     };
     let on_path = |_: &str| -> bool { panic!("run_eslint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None };
+    let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
     let listed = |at: &Path| {
         assert_eq!(at, folder);
         row.listing.map(|files| files.iter().map(|file| RelPath::new(file)).collect())
@@ -68,19 +71,24 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
     let two_rules: &[u8] = include_bytes!("fixtures/no_var_and_unused.json");
     let no_file = || Err(Stop::NoFiles { why: NO_FILE.into() });
     let rows = [
-        Row { name: "the --rule pair before .", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "listed hit kept", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["example.js"]), want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "unlisted hit dropped", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["eslint.config.mjs"]), want: Ok(vec![]), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "nothing linted", check: "no-var", params: "", folder: NV, answer: (0, include_bytes!("fixtures/no_files.json"), b""), listing: None, want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "nothing listed linted", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["notes.txt"]), want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "the --rule pair before .", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "paths given: the --rule pair before them", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &["example.js", "src"],
+              want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "./example.js", "./src"]), counted: true },
+        Row { name: "paths given and a config: the --rule pair after the config, before the paths", check: "no-var", params: "config = \"lint.mjs\"\n", folder: NV, answer: (1, two_rules, b""),
+              listing: None, only: &["example.js"], want: Ok(vec![no_var_hit()]),
+              args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--config=lint.mjs", "--rule", "{\"no-var\":\"error\"}", "./example.js"]), counted: true },
+        Row { name: "listed hit kept", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["example.js"]), only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "unlisted hit dropped", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["eslint.config.mjs"]), only: &[], want: Ok(vec![]), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "nothing linted", check: "no-var", params: "", folder: NV, answer: (0, include_bytes!("fixtures/no_files.json"), b""), listing: None, only: &[], want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "nothing listed linted", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["notes.txt"]), only: &[], want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
         Row { name: "linted files outside the rule's paths", check: "no-var", params: "paths = [\"src/**\"]\n", folder: NV, answer: (1, two_rules, b""),
-              listing: Some(&["eslint.config.mjs", "example.js"]), want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "fatal", check: "no-var", params: "", folder: FAT, answer: (1, include_bytes!("fixtures/fatal.json"), EMPTY_CONFIG_WARNING.as_bytes()), listing: None,
+              listing: Some(&["eslint.config.mjs", "example.js"]), only: &[], want: no_file(), args: Some(NO_VAR_ARGS), counted: true },
+        Row { name: "fatal", check: "no-var", params: "", folder: FAT, answer: (1, include_bytes!("fixtures/fatal.json"), EMPTY_CONFIG_WARNING.as_bytes()), listing: None, only: &[],
               want: Err(Stop::Failed { code: Some(1), stderr: "eslint could not parse broken.js: Parsing error: Unexpected token =".into() }), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "unknown check", check: "no-such-rule-xyz", params: "", folder: NV, answer: (2, b"", include_bytes!("fixtures/unknown_core.txt")), listing: None,
+        Row { name: "unknown check", check: "no-such-rule-xyz", params: "", folder: NV, answer: (2, b"", include_bytes!("fixtures/unknown_core.txt")), listing: None, only: &[],
               want: Err(Stop::UnknownCheck { said: "TypeError: Key \"rules\": Key \"no-such-rule-xyz\": Could not find \"no-such-rule-xyz\" in plugin \"@\".".into() }),
               args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-such-rule-xyz\":\"error\"}", "."]), counted: true },
-        Row { name: "a param", check: "no-var", params: "params = { option = 1 }\n", folder: NV, answer: (1, two_rules, b""), listing: None,
+        Row { name: "a param", check: "no-var", params: "params = { option = 1 }\n", folder: NV, answer: (1, two_rules, b""), listing: None, only: &[],
               want: Err(Stop::Failed { code: None, stderr: "eslint param option: an eslint rule takes no params".into() }), args: None, counted: false },
     ];
     let mut failed = Vec::new();

@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
@@ -10,6 +7,10 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/global_node_modules.rs"]
+mod global_node_modules;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -46,6 +47,12 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
     let violation = "var x = 1;\nconsole.log(x);\n";
     let clean = "const x = 1;\nconsole.log(x);\n";
     let config = "export default [];\n";
+    // Node's `import` refuses a bare `C:\...` specifier, so on Windows the module is named by its file:// URL.
+    let typescript_eslint = global_node_modules::global_node_modules().join("typescript-eslint/dist/index.js").display().to_string();
+    let typescript_eslint =
+        if cfg!(windows) { format!("file:///{}", typescript_eslint.replace('\\', "/")) } else { typescript_eslint };
+    let typescript_config =
+        format!("import tseslint from \"{typescript_eslint}\";\nexport default [...tseslint.configs.recommended];\n");
     let cases = [
         ("violation", "example.js", violation, config, "no-var", 1),
         ("clean", "example.js", clean, config, "no-var", 0),
@@ -58,7 +65,7 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
         ("import-fails", "example.js", clean, "import x from \"no-such-eslint-plugin-xyz\";\nexport default [x];\n", "no-var", 0),
         ("parse-error", "broken.js", "var = ;\n", config, "no-var", 0),
         ("no-files", "notes.txt", "no JavaScript here\n", config, "no-var", 0),
-        ("typescript", "a.ts", "export const x: any = 1;\n", "import tseslint from \"/opt/homebrew/lib/node_modules/typescript-eslint/dist/index.js\";\nexport default [...tseslint.configs.recommended];\n", "@typescript-eslint/no-explicit-any", 1),
+        ("typescript", "a.ts", "export const x: any = 1;\n", typescript_config.as_str(), "@typescript-eslint/no-explicit-any", 1),
         ("absent", "example.js", violation, config, "no-var", 0),
         ("absent-no-js", "notes.txt", "no JavaScript here\n", config, "no-var", 0),
         ("param", "example.js", violation, config, "no-var", 0),
@@ -95,10 +102,7 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "absent-no-js" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_eslint = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("eslint").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_eslint);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "eslint"));
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

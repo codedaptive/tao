@@ -3,10 +3,13 @@
 
 use super::MYPY;
 use crate::entry::{Params, Pick};
+use crate::null_device::null_device;
 use crate::types::Hit;
 use procio::Output;
 use rules::{Engine, RelPath};
 use std::path::Path;
+
+const NO_CACHE: &str = concat!("--cache-dir=", null_device!());
 
 fn out(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() }
@@ -17,7 +20,7 @@ fn mypy_entry_fields() {
     assert_eq!((MYPY.name, MYPY.engine, MYPY.program), ("mypy", Engine::Mypy, "mypy"));
     assert_eq!(MYPY.needs, ["mypy"]);
     assert_eq!(MYPY.never, None);
-    assert_eq!(MYPY.args, ["--output=json", "--cache-dir=/dev/null"]);
+    assert_eq!(MYPY.args, ["--output=json", NO_CACHE]);
     assert_eq!(MYPY.pick, Pick::Arg("--enable-error-code="));
     assert!(matches!(MYPY.params, Params::Args(args) if args.is_empty()), "{:?}", MYPY.params);
     assert_eq!(MYPY.config, Some("--config-file="));

@@ -13,7 +13,7 @@ fn front_matter_names_the_skill_and_describes_it_on_one_line() {
 
 #[test]
 fn teaches_both_commands_as_cctao() {
-    for token in ["`cctao check", "`cctao rules", "tao.toml"] {
+    for token in ["`cctao check [--base <rev> [--added-lines]]", "`cctao rules", "tao.toml"] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
 }
@@ -64,6 +64,17 @@ fn savings_contract_names_the_savings_line() {
 #[test]
 fn savings_contract_explains_the_savings_ask() {
     for token in ["total cctao tokens saved", "your cctao calls"] {
+        assert!(SKILL_TEXT.contains(token), "{token}");
+    }
+}
+
+#[test]
+fn savings_contract_names_the_session_gate_and_store() {
+    for token in [
+        "`CODETEAM_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`)",
+        "With any other `CODETEAM_SESSION`, or none, there is no",
+        "`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`",
+    ] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
 }

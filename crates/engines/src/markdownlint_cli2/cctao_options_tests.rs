@@ -1,6 +1,6 @@
 //! Unit test for cctao_options.rs: the module's name is one a `--config` options module may have, and its text sets each option
 //! the contract names (inline config off, no fix, nothing but the results on stdout, the JSON formatter in two
-//! brackets). The run itself is proven by the ZIT, tests/markdownlint_cli2.rs.
+//! brackets). The run itself is proven by the zone integration test, tests/markdownlint_cli2.rs.
 
 use super::cctao_options;
 

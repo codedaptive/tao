@@ -4,6 +4,84 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 0.7.0 — 2026-12-07
+
+**`--base` reports what a change caused, an engine runs only at a version it was tested with, and the approvals
+and the files `cctao` keeps can be checked.** Built from source; there are no release downloads yet. MIT licensed.
+
+### Added
+
+- `--base <rev>` now reports the findings the change caused: each rule that found something is run again on that
+  commit with the same paths, and a finding it already had there is left out. The git engine's change rules and
+  ast-grep count mode are not run on the base. A rule that fails or is not available on the base is failed, exit 5,
+  with `on the base <commit id>: <why>`. `--added-lines` keeps the earlier meaning: only findings on lines added since
+  the commit, with nothing run on the base.
+- With paths given, each engine that can be given them runs on those paths alone, and its findings are the ones the
+  whole run would give, cut to the paths. A rule with no file under the paths is not applicable, with that said as
+  the reason. Each engine's way of narrowing is in `docs/reference/ENGINES.md`.
+- Each engine has tested version lines. `cctao` runs an engine only at a version inside one of them; an engine at
+  another version, or one whose version cannot be read, makes its rules not available (exit 3), never clean. The
+  acceptance report lists the tested line beside each engine's version.
+- `cctao state` shows the folder `cctao` keeps its files in and what each file holds; `cctao state off` and
+  `cctao state on` turn recording of the savings log, the telemetry file and the session keys off and on. Each log is
+  bounded at 16 MiB and rotated to `<name>.1`; session key files older than 30 days are removed.
+- `[approvals]` in the rule file (`by = "author"` or `by = "signature"`) makes `cctao check --base` and
+  `cctao rules --loosened --base` check who approved each exception a change brings, against the commit that made
+  it. The check's result is the `approvals:` line of the report. Without the table `approved` is text that is
+  shown and not checked.
+- The acceptance checks cover all of the above, and the whole suite passes on macOS.
+
+### Changed
+
+- A relative repository path an engine receives as an operand is given as `./<path>`, or after the engine's `--`,
+  so a file or folder named like an option cannot be read as one.
+- `cctao check` never reads the savings log or the telemetry file; only `cctao state` reads them.
+- The workspace type-checks for Windows (`x86_64-pc-windows-msvc`) and Linux (`x86_64-unknown-linux-gnu`). Its
+  tests are run on macOS only.
+
+## 0.6.0 — 2026-12-01
+
+**Three checks a linter cannot make: the direction of a workspace's layers, files that must change together, and
+clippy's rules in one pass.** Built from source; there are no release downloads yet. MIT licensed.
+
+### Added
+
+- Two engines that check the layers of a workspace, `cargo-metadata` for Rust and `swift-package` for Swift, each
+  with one check, `layers`: no package depends, by path, on a package in a higher layer. The rule's `params` give
+  the layer folders, lowest first (`layers`), and may put a folder in another layer (`place`). Tao reads no manifest
+  itself: the path dependencies come from `cargo metadata --no-deps --offline` and from
+  `swift package dump-package`, so nothing is fetched and nothing is built. A finding is on the depending package's
+  `Cargo.toml` or `Package.swift` and has no line. A `swift-package` rule runs each `Package.swift` it reads, as
+  `swift build` does; see `SECURITY.md`.
+- A second check for the `git` engine, `co_change`: a change that touches a file matching `changed` must also touch
+  a file matching `with`, such as a public interface and its document. Like `test_ratio` it judges a change, so it
+  needs `--base`. Deleted, renamed and binary files count as touched.
+- `house@2` is proven with the other ready sets: in the acceptance record all 128 rules of `house@1`, `house@2` and
+  `standard@1` hold on their own failing and passing cases.
+- The acceptance checks cover the three new checks, each against the real program (cargo 1.95.0, Swift 6.4.2 and
+  git 2.56.0).
+
+### Changed
+
+- **Tokens saved are counted only in a session.** The tokens-saved line, its log line and the counts in `saved`
+  appear only when the environment variable `CODETEAM_SESSION` is set to a plain file name; without it there is no
+  line and no log line, and `saved` carries every count as 0. Within a session an engine run counts once: run again
+  on the same files it counts 0, and it counts again when a file it checked changes. The runs a session counted are
+  kept in `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, the one file a check reads back, and each line
+  of the savings log gains a `session` field. A run of a `git`, `cargo-metadata` or `swift-package` rule is never
+  counted. Programs that read the tokens-saved line or `saved` must set the variable to keep getting numbers.
+- With `--base`, a finding that has no line is kept when its file has an added line, is untracked or was added
+  since the base, and a `git` rule's finding is kept whatever its line. Findings that have a line are judged as
+  before.
+- A clippy rule with `max_nesting` joins the one `cargo clippy` pass the rule file's other clippy rules share,
+  where it ran a pass of its own. It still runs alone when the repository has a `clippy.toml` of its own, when
+  another rule of the pass sets a different threshold, or when a `clippy::excessive_nesting` rule of the pass sets
+  none.
+- A character with no glob meaning in a rule file's glob, such as `$`, matches itself. A glob that does not compile
+  is a rule-file problem that names the rule, kit or override it is in.
+- A release no longer waits for the Windows test run when the maintainers' Windows machine cannot be reached; the
+  release record says whether that run was made.
+
 ## 0.5.0 — 2026-11-27
 
 Built from source; there are no release downloads yet. MIT licensed.

@@ -2,11 +2,12 @@
 //! base commit the check compares against.
 
 use procio::{Cmd, Output, ProcError};
+use rules::RelPath;
 use std::cell::Cell;
 
 /// Runs a program, looks a program up on PATH, records the character count of a rule's check run in `raw_chars`
-/// (`check_run` sets it), and carries `base`. Production passes `procio::run`, `procio::which` and a fresh cell; a unit test
-/// passes fakes, so no engine runs in it.
+/// (`check_run` sets it), and carries `base` and `only`. Production passes `procio::run`, `procio::which` and a fresh
+/// cell; a unit test passes fakes, so no engine runs in it.
 pub(crate) struct Host<'a> {
     pub(crate) run: &'a dyn Fn(&Cmd) -> Result<Output, ProcError>,
     pub(crate) on_path: &'a dyn Fn(&str) -> bool,
@@ -16,4 +17,8 @@ pub(crate) struct Host<'a> {
     /// `rules::ONLY_WITH_BASE_WHY`; the git entry and ast-grep's count mode (`count_ast_grep`) do, and no other entry
     /// reads it.
     pub(crate) base: Option<&'a str>,
+    /// The `only` entries the check's engines that narrow are given, relative to the rule file's folder; empty runs
+    /// over the whole folder. `run_rules_listed` sets it (to the entries holding a listed file, and empty for a rule
+    /// that runs apart); an entry that cannot narrow (`Narrow::Cannot`) runs over the folder whatever it holds.
+    pub(crate) only: &'a [RelPath],
 }

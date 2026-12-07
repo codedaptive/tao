@@ -1,7 +1,7 @@
 //! `GITLEAKS`: the gitleaks engine as an entry.
 
 use super::{gitleaks_refusal, parse_gitleaks, run_gitleaks, unknown_rule_id};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `gitleaks dir --no-banner --no-color --redact --ignore-gitleaks-allow --report-format=sarif --report-path=-
@@ -22,6 +22,10 @@ use rules::Engine;
 /// is one fixed text cctao writes, never gitleaks'. `run_gitleaks` removes GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML from
 /// the environment, so a caller's cannot replace the rule's config, and keeps only error lines of gitleaks' stderr.
 /// Nothing gitleaks does here reaches the network. Gitleaks rules never share a run: `shares_with` has no arm for it.
+///
+/// Narrowed (`Narrow::Flow`): with paths given, `run_gitleaks` runs `gitleaks dir ./<path>` once per path in place
+/// of `.` (over the folder when a path holds gitleaks settings of its own, `settings_held`), the hits of all runs
+/// together and their characters summed.
 pub static GITLEAKS: Entry = Entry {
     name: "gitleaks",
     engine: Engine::Gitleaks,
@@ -33,7 +37,9 @@ pub static GITLEAKS: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &["."],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["8.30"],
     refuse: gitleaks_refusal,
     unknown: unknown_rule_id,
     read: parse_gitleaks,

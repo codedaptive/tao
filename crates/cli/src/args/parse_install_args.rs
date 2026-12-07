@@ -1,5 +1,7 @@
 //! `parse_install_args`: the arguments after `cctao install`.
 
+use engines::HOME_VAR;
+
 use super::flag_value::flag_value;
 use super::{InstallArgs, UsageError};
 use crate::Harness;
@@ -24,8 +26,8 @@ pub(super) fn parse_install_args(args: &[String]) -> Result<InstallArgs, UsageEr
                 "Write --mode skill: cctao wires a skill only, no MCP.",
             )?,
             "--location" => {
-                let fix = "Write --location local, or leave it out to wire the harness folders in HOME.";
-                only("--location", &flag_value("--location", "local", &mut rest)?, "local", fix)?;
+                let fix = format!("Write --location local, or leave it out to wire the harness folders in {HOME_VAR}.");
+                only("--location", &flag_value("--location", "local", &mut rest)?, "local", &fix)?;
                 parsed.local = true;
             }
             flag if flag.starts_with('-') => {

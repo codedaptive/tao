@@ -1,4 +1,4 @@
-//! `append_telemetry`: one `cctao check`'s line in the telemetry file of its repository, under HOME.
+//! `append_telemetry`: one `cctao check`'s line in the telemetry file of its repository, under the home folder.
 //! Tested in integration/run_check_home_tests.rs
 //! (a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same) and tests/world/telemetry_real.rs.
 
@@ -11,8 +11,9 @@ use std::path::Path;
 
 /// Appends `run` and `report`'s line to the telemetry file under `home` named after HEAD's first-parent root, asked
 /// of git at the repository top of the rule file's folder (`HEAD`, then `HEAD~n`), the time from `world.now`. With
-/// no HOME (None or empty) git is not asked. No repository top, an unborn HEAD, a root git cannot give or a failed
-/// write: no line. Nothing is printed; every failure is silent.
+/// no home folder (None or empty) git is not asked. The file rotates at `world.bound.log_bytes`
+/// (`append_telemetry_line`). No repository top, an unborn HEAD, a root git cannot give or a failed write: no line.
+/// Nothing is printed; every failure is silent.
 pub(crate) fn append_telemetry(run: &TelemetryRun, report: &Report, home: Option<&Path>, world: &CheckWorld) {
     let Some(home) = home.filter(|home| !home.as_os_str().is_empty()) else {
         return;
@@ -31,5 +32,5 @@ pub(crate) fn append_telemetry(run: &TelemetryRun, report: &Report, home: Option
         head.as_str(),
         report,
     );
-    append_telemetry_line(Some(home), root.as_str(), &line);
+    append_telemetry_line(Some(home), root.as_str(), &line, world.bound.log_bytes);
 }

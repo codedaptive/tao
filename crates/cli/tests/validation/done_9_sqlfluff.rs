@@ -2,9 +2,9 @@
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "sqlfluff"`, `check = "LT01"`
 //! (spacing); .sqlfluff sets the ansi dialect (cctao passes none); example.sql has two spaces before FROM on line 2,
-//! clean.sql one. cctao runs with PATH the folder that gives it sqlfluff (`cctao_path_for`) then /usr/bin:/bin. Only
-//! when sqlfluff is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT RUN,
-//! with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
+//! clean.sql one. cctao runs with PATH the folder that gives it sqlfluff (`cctao_path_for`) then the system folders.
+//! Only when sqlfluff is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing) is the reported case NOT
+//! RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
@@ -15,6 +15,8 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_free_path::engine_free_path;
+use crate::temp_home::TempHome;
 
 const RULE: &str = "sql-spacing";
 const FIX: &str = "Use a single space.";
@@ -51,7 +53,7 @@ fn a_sqlfluff_violation_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
         "a_sqlfluff_violation_is_reported_with_its_rule_place_fix_and_version",
         "rule sql-spacing (sqlfluff, LT01), dialect ansi in .sqlfluff; example.sql line 2 is `SELECT b  FROM t;`, \
-         clean.sql is single-spaced; PATH is sqlfluff's folder then /usr/bin:/bin",
+         clean.sql is single-spaced; PATH is sqlfluff's folder then the system folders (`cctao_path_for`)",
     );
     let repo = sql_repo();
     let args = ["check", "--json"];
@@ -77,12 +79,13 @@ fn a_sqlfluff_violation_is_reported_with_its_rule_place_fix_and_version() {
 fn sqlfluff_off_path_is_not_available() {
     let mut check = Check::new(
         "sqlfluff_off_path_is_not_available",
-        "rule sql-spacing (sqlfluff, LT01) over the same files; cctao runs with PATH /usr/bin:/bin, which holds no \
-         sqlfluff",
+        "rule sql-spacing (sqlfluff, LT01) over the same files; cctao runs with PATH a folder holding git alone \
+         (`engine_free_path`), which holds no sqlfluff",
     );
     let repo = sql_repo();
     let args = ["check", "--json"];
-    let a = cctao_with_path(&repo, &args, Some("/usr/bin:/bin"));
+    let bin = TempHome::new();
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

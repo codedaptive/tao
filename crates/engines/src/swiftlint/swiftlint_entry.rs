@@ -1,7 +1,7 @@
 //! `SWIFTLINT`: the swiftlint engine as an entry.
 
 use super::{parse_swiftlint, swiftlint_refusal, unknown_rule};
-use crate::entry::{run_plain, version_word, Entry, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Threshold, VersionProbe};
 use rules::Engine;
 
 /// `swiftlint lint --reporter json --quiet --only-rule=<check> [--config=<config>]` run in the rule file's folder, so
@@ -20,6 +20,11 @@ use rules::Engine;
 /// `.swiftlint.yml`, so when the rule gives no config and that file is there it is passed first. A threshold out of
 /// range or on another check, and any other param, make the rule `Failed` before running (`threshold_run`,
 /// `param_args`).
+///
+/// Not narrowed (`Narrow::Cannot`): swiftlint 0.65.1, given paths, exits 1 with `No lintable files found` when none
+/// of them is a Swift file it lints (a file of another type, or one its config's `excluded` names, kept out by
+/// `--force-exclude`), and lints a named file its config's `included` leaves out; either way its answer is not the
+/// whole run's cut to the paths. It runs over the folder, its findings cut to the paths afterwards.
 pub static SWIFTLINT: Entry = Entry {
     name: "swiftlint",
     engine: Engine::SwiftLint,
@@ -48,7 +53,9 @@ pub static SWIFTLINT: Entry = Entry {
     },
     config: Some("--config="),
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["0.65"],
     refuse: swiftlint_refusal,
     unknown: unknown_rule,
     read: parse_swiftlint,

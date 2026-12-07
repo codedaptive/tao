@@ -4,7 +4,8 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::process::Command;
+use std::time::{Duration, Instant};
 
 use procio::{run, Cmd, ProcError};
 
@@ -122,6 +123,66 @@ fn timeout_kills_cmd() {
         }
         other => panic!("expected TimedOut, got {other:?}"),
     }
+}
+
+/// Whether no process runs the image named `image`; an Err naming tasklist's exit status and stderr when tasklist
+/// itself fails, so a failed run is never read as "gone". CSV output, since the table form cuts long image names.
+/// A /FI filter matching no process exits 0 and prints "INFO: No tasks are running which match the specified
+/// criteria." (no image name), so a no-match reads as gone; only a real failure (bad filter, service error) is the Err.
+fn is_gone(image: &str) -> Result<bool, String> {
+    let filter = format!("IMAGENAME eq {image}");
+    let out = Command::new("tasklist").args(["/FI", &filter, "/NH", "/FO", "CSV"]).output().unwrap();
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("tasklist failed with {}: {}", out.status, stderr.trim()));
+    }
+    Ok(!String::from_utf8_lossy(&out.stdout).to_ascii_lowercase().contains(&image.to_ascii_lowercase()))
+}
+
+/// Waits for an event, not a duration: polls for no process to run `image`, sleeping 100 ms between polls, and gives
+/// up once 30 s have passed since the wait began. The bound is elapsed time, not a poll count, because each poll runs
+/// tasklist, whose own run time would otherwise stretch the window. A failed tasklist run ends the wait at once with
+/// its error.
+fn wait_gone(image: &str) -> Result<bool, String> {
+    let give_up = Instant::now() + Duration::from_secs(30);
+    loop {
+        if is_gone(image)? {
+            return Ok(true);
+        }
+        if Instant::now() >= give_up {
+            return Ok(false);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+// The Windows twin of tests/run.rs's test of the same name.
+#[test]
+fn timeout_kills_a_grandchild_holding_stdout() {
+    let dir = scratch("timeout-grandchild");
+    // A copy of cmd.exe under an image name only this test runs, so tasklist tells the grandchild apart without a pid.
+    let image = format!("procio-grand-{}.exe", std::process::id());
+    fs::copy(std::env::var_os("ComSpec").unwrap(), dir.join(&image)).unwrap();
+    // The child exits at once; only the grandchild, which inherits stdout, keeps the pipe open. `.\` makes start
+    // take the copy in the cwd. ping -n 300 runs about 300 s, far past the wait (the 3 s timeout, then wait_gone's
+    // 30 s and one last tasklist run), so only the job kill can make the grandchild go in time.
+    let body = format!("start /b .\\{image} /d /c ping -n 300 127.0.0.1");
+    let result = run(&Cmd { cwd: Some(dir.clone()), timeout: Some(Duration::from_secs(3)), ..cmd(&body) });
+    let gone = wait_gone(&image);
+    if gone != Ok(true) {
+        Command::new("taskkill").args(["/F", "/T", "/IM", &image]).output().unwrap();
+        let _ = wait_gone(&image);
+    }
+    fs::remove_dir_all(&dir).unwrap();
+    let gone = gone.unwrap_or_else(|err| panic!("cannot tell whether grandchild {image} is gone: {err}"));
+    match result {
+        Err(ProcError::TimedOut { program, after }) => {
+            assert_eq!(program, OsString::from("cmd"));
+            assert_eq!(after, Duration::from_secs(3));
+        }
+        other => panic!("expected TimedOut, got {other:?}"),
+    }
+    assert!(gone, "grandchild {image} still running after TimedOut");
 }
 
 /// Requires this test process's PATHEXT to list .CMD.

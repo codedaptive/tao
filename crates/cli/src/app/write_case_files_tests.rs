@@ -50,7 +50,6 @@ fn write_case_files_rows() {
             make_folder: &|| unreachable!("make_folder"),
             write_file: &write_file,
             commit_all: &|_| unreachable!("commit_all"),
-            added_since: &|_, _| unreachable!("added_since"),
             remove_folder: &|_| unreachable!("remove_folder"),
             run_rules: &|_, _, _, _| unreachable!("run_rules"),
         };

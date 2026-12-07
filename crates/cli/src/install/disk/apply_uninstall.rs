@@ -1,7 +1,7 @@
 //! `apply_uninstall`: removes the recorded entries from the disk.
 //!
 //! No sibling unit test: it removes from the disk, which a unit test may not, so the zone integration target
-//! `tests/install` (uninstall.rs) proves it on a temporary HOME.
+//! `tests/install` (uninstall.rs) proves it on a temporary home folder.
 
 use std::fs;
 use std::io::{self, Write};

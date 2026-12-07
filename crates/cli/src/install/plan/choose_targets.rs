@@ -1,5 +1,7 @@
 //! `choose_targets`: which detected harnesses install wires, and a note for each one it does not.
 
+use engines::HOME_VAR;
+
 use crate::{Harness, InstallArgs};
 
 /// The harnesses to wire and the notes to print. `--target` given: those of them `detected`, in order and deduped;
@@ -17,7 +19,7 @@ pub(crate) fn choose_targets(
     }
     if detected.is_empty() {
         let folders: Vec<&str> = Harness::ALL.iter().map(|harness| harness.folder()).collect();
-        let note = format!("no harness found (looked for {} in HOME); no skill wired", folders.join(", "));
+        let note = format!("no harness found (looked for {} in {HOME_VAR}); no skill wired", folders.join(", "));
         return (Vec::new(), vec![note]);
     }
     if args.yes {
@@ -40,7 +42,7 @@ fn named_targets(targets: &[Harness], detected: &[Harness]) -> (Vec<Harness>, Ve
     let mut notes = Vec::new();
     for &harness in targets {
         if !detected.contains(&harness) {
-            let note = format!("{} not found (no {} folder in HOME); not wired", harness.name(), harness.folder());
+            let note = format!("{} not found (no {} folder in {HOME_VAR}); not wired", harness.name(), harness.folder());
             if !notes.contains(&note) {
                 notes.push(note);
             }

@@ -3,7 +3,8 @@
 use serde::Serialize;
 
 /// What a `Loosening` reports; its serialized names are the report's names. `about` is a rule id for every kind but
-/// the two set kinds, where it is the set's name.
+/// these: the set's name for the two set kinds, the kit's name for `kit_changed`, and the word "approvals" for
+/// `approvals_weakened`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub enum LooseningKind {
     /// A rule in force at the base is in neither `rules` nor `not_applicable_rules` now (removed, turned off, or
@@ -52,4 +53,47 @@ pub enum LooseningKind {
     /// A baseline set is taken at a lower version now. `before` and `after` hold the base's and now's versions.
     #[serde(rename = "set_older")]
     SetOlder,
+    /// A threshold param (`max_complexity`, `max_lines`, `max_nesting`, `max_ratio`, `floor`) is a higher number
+    /// now. `before` and `after` hold the param with its value as TOML writes it, e.g. "max_lines = 100", so a
+    /// reader can tell which param it was.
+    #[serde(rename = "threshold_raised")]
+    ThresholdRaised,
+    /// A lint in a clippy rule's `params.allow` now that the base's lacks. `before` is None; `after` holds the lint.
+    #[serde(rename = "allow_added")]
+    AllowAdded,
+    /// Any other difference in one key of `params`. `before` and `after` hold the key with its value as TOML writes
+    /// it, e.g. `style = "strict"`, and are None on the side where the key is absent.
+    #[serde(rename = "params_changed")]
+    ParamsChanged,
+    /// The rule's `check` differs. `before` and `after` hold the base's and now's checks.
+    #[serde(rename = "check_changed")]
+    CheckChanged,
+    /// The rule's `engine` differs. `before` and `after` hold the engines' rule-file names.
+    #[serde(rename = "engine_changed")]
+    EngineChanged,
+    /// The rule's `config` differs. `before` and `after` hold the base's and now's configs, None where absent.
+    #[serde(rename = "config_changed")]
+    ConfigChanged,
+    /// The file the rule's `check` names differs in its bytes, the path unchanged. cli builds it from the files'
+    /// bytes; this crate never does. `before` is None; `after` holds the path.
+    #[serde(rename = "check_file_changed")]
+    CheckFileChanged,
+    /// The file the rule's `config` names differs in its bytes, the path unchanged. cli builds it from the files'
+    /// bytes; this crate never does. `before` is None; `after` holds the path.
+    #[serde(rename = "config_file_changed")]
+    ConfigFileChanged,
+    /// The rule's `kind` moved from quality to security. `before` holds "quality" and `after` "security".
+    #[serde(rename = "kind_to_security")]
+    KindToSecurity,
+    /// The rule now reports only what a change adds (`only_with_base` false to true). `before` and `after` are None.
+    #[serde(rename = "only_with_base_added")]
+    OnlyWithBaseAdded,
+    /// A kit's `paths` differ as written; `about` is the kit's name. `before` and `after` hold the base's and now's
+    /// patterns joined with ", ".
+    #[serde(rename = "kit_changed")]
+    KitChanged,
+    /// The base's `[approvals]` is gone, or its `by` moved from signature to author; `about` is "approvals".
+    /// `before` holds the base's `by` ("author" or "signature"); `after` holds now's, None when it has none.
+    #[serde(rename = "approvals_weakened")]
+    ApprovalsWeakened,
 }

@@ -43,17 +43,20 @@ These are properties of the code, not of how it is deployed.
   starts git itself. The repository's own rule file holds the line for Tao's own code: a rule reports any code
   outside `procio` that starts a process. It does not read `ccvcslib`, which is a dependency.
 - **It does not edit what it checks.** `cctao check` and `cctao rules` write to stdout and stderr. `cctao check` creates
-  temporary files in the system's temporary folder for twelve kinds of rule, and only for them:
+  temporary files in the system's temporary folder for thirteen kinds of rule, and only for them:
   - an ast-grep rule that gets as far as its scan (each one, with or without `params`): a copy of its rule file
     with its params filled in, `cctao-ast-grep-<pid>-<n>.yml`;
   - a SwiftLint rule with `max_complexity` or `max_lines`: the threshold as a SwiftLint config,
     `cctao-swiftlint-<pid>-<n>.yml`;
   - a clippy rule with `max_nesting`: a new folder `cctao-clippy-<pid>-<n>` holding one `clippy.toml` with the
-    threshold;
+    threshold, and one more such folder for a shared clippy pass that holds the rule, removed when the pass ends;
   - a Periphery rule that gets as far as its run: a new folder `cctao-periphery-<pid>-<n>` holding the package's
     build and its index, a scratch path for each local package's manifest reading, SwiftPM's description of the
     package and an empty Periphery config. Nothing is built in
     the repository or in DerivedData;
+  - a swift-package rule that gets as far as its run: a new folder of the same name, `cctao-periphery-<pid>-<n>`,
+    holding `build`, the scratch path SwiftPM is given for each manifest it reads. Nothing is written in the
+    package's `.build`;
   - a PMD rule that gets as far as its run: the list of the files PMD is to read, `cctao-pmd-files-<pid>-<n>.txt`;
   - a detekt rule that gets as far as its run: a config layer, `cctao-detekt-<pid>-<n>.yml`, and an empty file,
     `cctao-detekt-report-<pid>-<n>.sarif`, which detekt is told to write its report to;
@@ -72,14 +75,15 @@ These are properties of the code, not of how it is deployed.
 
   Each is created new, never opened over an existing file or folder, and removed when the run of that rule ends
   (the dart package as soon as its probe has run). A folder is removed with the files Tao wrote in it;
-  PHPStan's `cache` and everything in the Periphery folder are removed too. If an engine left anything else in one
-  of the other folders, that folder stays, with what the engine left. If `cctao` is killed in between, it is left
-  there. No config file of the repository is written. A ruff threshold is passed as an argument, and a ShellCheck,
-  git, pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, ESLint, mypy, RuboCop, actionlint,
-  sqlfluff or yamllint rule writes no file. The runs are told to write no cache: mypy with
-  `--cache-dir=/dev/null`, PMD with `--no-cache`, RuboCop with `--cache false` (and `--no-server`, so it starts no
-  server) and stylelint with `--no-cache`. What an engine keeps for itself outside the repository, as dart keeps
-  its analysis cache under `~/.dartServer`, is that engine's own. A
+  PHPStan's `cache` and everything in the Periphery and swift-package folders are removed too. If an engine left
+  anything else in one of the other folders, that folder stays, with what the engine left. If `cctao` is killed in
+  between, it is left there. No config file of the repository is written. A ruff threshold is passed as an argument,
+  and a ShellCheck, git, pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, ESLint, mypy, RuboCop,
+  actionlint, sqlfluff, yamllint or cargo-metadata rule writes no file. The runs are told to write no cache: mypy with
+  `--cache-dir=/dev/null` (`nul` on Windows), PMD with `--no-cache`, RuboCop with `--cache false` (and, off
+  Windows, `--no-server`, so it starts no server; on Windows RuboCop has none) and stylelint with `--no-cache`.
+  What an engine keeps for itself outside the repository, as dart keeps its analysis cache under `~/.dartServer`,
+  is that engine's own. A
   golangci-lint run passes `--fix=false`, so a repository config that asks golangci-lint to fix cannot edit the
   code, and runs go with `GOFLAGS` removed, so go does not rewrite `go.mod` or `go.sum`. A stylelint config that
   turns on `fix` would make stylelint rewrite the files it checks, so `cctao` asks stylelint for the config of each
@@ -89,10 +93,13 @@ These are properties of the code, not of how it is deployed.
   `.rubocop` file, which RuboCop reads as more options, and `RUBOCOP_OPTS` is set empty for the check and the runs
   after it, so neither can add an option to them, such as one that writes a file. A rule that is refused, or
   that covers no file, writes none either. Besides these, `cctao check` appends one line to its savings log,
-  `~/.local/state/cctao/savings.jsonl`, when an engine ran for a rule other than a `watch` rule, making that
-  folder when it is missing.
-  The line holds the time, the rule file's folder as an absolute path, the verb and two token counts; no code and no
-  finding. And each `cctao check` that ends in a report (every exit but 2) appends one line to its repository's
+  `~/.local/state/cctao/savings.jsonl`, when it counted an engine run for a rule other than a `watch` rule in its
+  `CODETEAM_SESSION` (a run the session counted before is not counted again), making that folder when it is missing.
+  The line holds the time, the rule file's folder as an absolute path, the verb, two token counts and the session; no
+  code and no finding. With it, the check appends the keys of the runs it counted to
+  `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`, which the next check in that session reads. A key is a
+  hash of the rule id, the engine and the checked files' paths and contents, and it holds no code. A session name
+  that is not a plain file name is never used as a path, and no link on the store's path is read or written through. And each `cctao check` that ends in a report (every exit but 2) appends one line to its repository's
   telemetry file, `~/.local/state/cctao/telemetry/<root>.jsonl`, making those folders when they are missing
   ([`OUTPUT.md`](docs/reference/OUTPUT.md#the-telemetry-file)). That line does hold findings: the rule file's folder as
   an absolute path, the commit ids of HEAD and the base, and each rule's kept findings with their paths, lines and
@@ -102,9 +109,10 @@ These are properties of the code, not of how it is deployed.
   regular-expression syntax) and their support crates, and on Unix `libc`, for the calls that open a file without
   following a symlink: an ast-grep rule file, the first bytes of a file that may be a shell script, the savings
   log and the telemetry file.
-- **A check reads nothing back between runs.** There is no cache and no background process. The files Tao
+- **A check reads back only its session's keys between runs.** There is no cache and no background process. The files Tao
   keeps are the record `cctao install` writes (see [What install touches](#what-install-touches)) and the savings
-  log and the telemetry files above, which it only appends to and never reads. It reads one file of the user's,
+  log and the telemetry files above, which it only appends to and never reads, and each session's keys file under
+  `~/.local/state/cctao/sessions/`, which a check reads and appends to. It reads one file of the user's,
   `~/.config/cctao/config.toml`, for the switch that turns the savings line off, and never writes it.
 - **git is pointed at one repository.** git runs with the variables that could redirect it to another repository,
   index or object store removed, with credential prompts turned off, and without taking the index lock.
@@ -131,10 +139,10 @@ repository's own, and ast-grep runs whatever it holds over the code. Running `cc
 that repository's instructions.
 
 **The engines are trusted programs.** Tao runs each engine's program with your privileges: git, cargo (with
-`cargo-clippy` and `clippy-driver`), SwiftLint, ruff, ast-grep, ShellCheck, pylint, clang-tidy, golangci-lint and
-go, gitleaks, cargo-audit, vulture, Periphery and swift, ESLint, mypy, PMD, detekt, RuboCop, PHPStan and php, dart,
-actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint-cli2 (the program of the engine
-`markdownlint`). It looks for each in the absolute entries of your `PATH`, skipping an empty or relative entry, and
+`cargo-clippy` and `clippy-driver`, and alone for cargo-metadata), SwiftLint, ruff, ast-grep, ShellCheck, pylint,
+clang-tidy, golangci-lint and go, gitleaks, cargo-audit, vulture, Periphery and swift (and swift alone for
+swift-package), ESLint, mypy, PMD, detekt, RuboCop, PHPStan and php, dart, actionlint, sqlfluff, hadolint, yamllint,
+Vale, stylelint and markdownlint-cli2 (the program of the engine `markdownlint`). It looks for each in the absolute entries of your `PATH`, skipping an empty or relative entry, and
 runs whatever is there, by the full path it found. On Windows it tries each name with the extensions your `PATHEXT`
 lists, in order (`.COM;.EXE;.BAT;.CMD` when it lists none). A name it does not find is never started, so the system
 does not go looking for it in the working folder. Two are found another way:
@@ -154,8 +162,8 @@ Some of them start programs of their own, which they find on `PATH` themselves: 
 is on `PATH`, and the rule is not available when it is not); actionlint runs `shellcheck` or `pyflakes` for a rule
 whose check is that name, and neither for any other check. PMD and detekt each start a Java they find for
 themselves; `cctao` looks for none. Whoever controls `PATH` (on Windows, `PATHEXT` too) controls what runs. There is
-no sandbox. The twenty-eighth engine, Tessera, is the exception: a rule that names it is reported not available, and
-`cctao` neither looks for it nor runs it.
+no sandbox. One engine, Tessera, is the exception: a rule that names it is reported not available, and `cctao`
+neither looks for it nor runs it.
 
 **The engines get your environment, with a few variables changed.** Tao sets and removes the variables
 listed here and no others, so every other variable reaches the engine as you set it:
@@ -168,8 +176,8 @@ listed here and no others, so every other variable reaches the engine as you set
   `GIT_OPTIONAL_LOCKS=0` are set, so it asks for no credentials and takes no index lock, and `LC_ALL=C` is set, so
   its messages read the same in every locale. The git that `cctao baseline test` runs in its case repositories goes
   through `procio`, with twelve of those seventeen removed and the same three set;
-- clippy, for a rule with `max_nesting`: `CLIPPY_CONF_DIR` is set to Tao's temporary folder, which holds the
-  `clippy.toml` clippy then reads;
+- clippy, for a rule with `max_nesting`, or a shared clippy pass that holds one: `CLIPPY_CONF_DIR` is set to Tao's
+  temporary folder, which holds the `clippy.toml` clippy then reads;
 - ShellCheck: `SHELLCHECK_OPTS` is removed, since ShellCheck reads it as more options, which could silence a rule;
 - golangci-lint: `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOSUMDB=off` are set and `GOFLAGS` is removed, which
   keeps go local and its module files unwritten, and `PWD` is set to the folder golangci-lint runs in, which it
@@ -213,6 +221,13 @@ repository. The build goes to Tao's temporary folder, and with `--disable-automa
 no dependency; a source-control or registry dependency, or a binary target with a `url`, in any of those manifests
 makes the rule not available before anything is built.
 
+**A swift-package rule runs each Package.swift it reads.** To learn a package's path dependencies,
+`swift package dump-package` runs the package's `Package.swift`, which is Swift code that runs as you, as `swift build`
+does. It reads only the `Package.swift` files git lists in the rule file's folder that the rule covers. dump-package
+resolves no dependency, so nothing is fetched and nothing is built. SwiftPM is given a scratch path in Tao's
+temporary folder, so it writes nothing in the package's `.build`. A cargo-metadata rule runs
+`cargo metadata --no-deps --offline`, which reads the manifests, builds nothing and fetches nothing.
+
 **A golangci-lint rule loads the code with go.** go runs with `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOSUMDB=off`,
 so it downloads no toolchain and no module and looks up no checksum; code that needs a module not already on the
 machine fails its rule.
@@ -251,7 +266,9 @@ does. Except for the exceptions below, Tao passes no flag that turns that off, s
 reports. The exceptions:
 
 - for a clippy rule with `max_nesting`, `CLIPPY_CONF_DIR` points that run at Tao's temporary `clippy.toml`,
-  which clippy reads in place of the repository's own;
+  which clippy reads in place of the repository's own. A shared clippy pass carries it only when no package of the
+  workspace has a `clippy.toml` or `.clippy.toml` of the repository's own at or above its folder, so the pass's
+  other rules never read Tao's file in place of one of the repository's;
 - a SwiftLint run given `--config` (the rule's own `config`, or Tao's threshold file) reads those files in
   place of its own config search;
 - a ShellCheck run passes `--norc` unless the rule gives a `config`, so the repository's `.shellcheckrc` is not
@@ -269,8 +286,8 @@ reports. The exceptions:
   lists anything, since gitleaks would apply those whatever it is told;
 - a cargo-audit rule fails when cargo-audit's report shows it applied an `audit.toml` (settings other than its
   defaults), since that file's `ignore` list would silence advisories outside the rule file;
-- a vulture run passes `--config=/dev/null`, so the `[tool.vulture]` table of the repository's `pyproject.toml` is
-  not read;
+- a vulture run passes `--config=/dev/null` (`nul` on Windows), so the `[tool.vulture]` table of the repository's
+  `pyproject.toml` is not read;
 - a Periphery run passes `--config` naming an empty file Tao writes, so the package's `.periphery.yml` is not
   read;
 - an ESLint run passes `--no-inline-config` and `--no-ignore`, so an `eslint-disable` comment and the config's
@@ -298,8 +315,8 @@ reports. The exceptions:
   an `exclude` key or an `ignore` value, or is read from outside the repository (a `package:` include apart),
   since dart cannot be told to pass over any of these;
 - an actionlint run always names its config with `-config-file=`: the rule's `config`, else
-  `.github/actionlint.yaml` or `.github/actionlint.yml` at the top of the repository, else `/dev/null`. The rule
-  fails when that config holds an `ignore`, which actionlint would apply whatever it is told;
+  `.github/actionlint.yaml` or `.github/actionlint.yml` at the top of the repository, else `/dev/null` (`nul` on
+  Windows). The rule fails when that config holds an `ignore`, which actionlint would apply whatever it is told;
 - a sqlfluff run passes `--disable-noqa` and `--disregard-sqlfluffignores`, and empty `--exclude-rules=` and
   `--ignore=`, so `-- noqa` comments, `.sqlfluffignore` files and a config's `exclude_rules` and `ignore` silence
   nothing;
@@ -315,10 +332,11 @@ reports. The exceptions:
   `StylesPath` and the `Vocab` from the repository's config, so that config's skip keys, its sections and their
   `Style.Rule = NO` lines do not apply. A config Vale would read from outside the repository makes the rule not
   available;
-- a stylelint run passes `--ignore-disables`, `--ignore-path=/dev/null` and `--disable-default-ignores` and is
-  pointed at an empty suppressions file Tao writes, so `stylelint-disable` comments, a `.stylelintignore`
-  and a `stylelint-suppressions.json` silence nothing. The rule fails when the config turns the check off for
-  some of its files, turns on `quiet` or `fix`, or leaves one of its files out through `ignoreFiles`;
+- a stylelint run passes `--ignore-disables`, `--ignore-path=/dev/null` (`nul` on Windows) and
+  `--disable-default-ignores` and is pointed at an empty suppressions file Tao writes, so `stylelint-disable`
+  comments, a `.stylelintignore` and a `stylelint-suppressions.json` silence nothing. The rule fails when the config
+  turns the check off for some of its files, turns on `quiet` or `fix`, or leaves one of its files out through
+  `ignoreFiles`;
 - a markdownlint-cli2 run is given an options module Tao writes, which turns inline config off, so
   `<!-- markdownlint-disable -->` comments and their other forms silence nothing. The rule fails when the
   repository has an options file of its own (`.markdownlint-cli2.jsonc`, `.yaml`, `.cjs` or `.mjs`) in the rule
@@ -423,8 +441,8 @@ turns off. Try a new rule on a file you know breaks it.
   `PATHEXT` names too). When it is there and executable (on Windows any file counts), an ESLint rule runs it, not
   the `eslint` on your `PATH`: it is the repository's code, as its ESLint config is. Remove the folder's
   `node_modules`, or leave ESLint rules out with `--rules <path>`, if you would not run that code.
-- Expect a clippy or Periphery rule to build the code. If you would not build the repository, do not check it with
-  either.
+- Expect a clippy or Periphery rule to build the code, and a swift-package rule to run each `Package.swift` it reads.
+  If you would not build the repository, do not check it with any of them.
 - Use a rule file of your own with `--rules <path>` when you want your rules and not the repository's.
 - Run it where a build of that code would be safe: a container, a virtual machine or a throwaway account.
 
@@ -479,7 +497,7 @@ disclose once a fix is out. We are glad to credit reporters. There is no bug bou
 
 | Version | Supported |
 |---|---|
-| The latest release on `main` (0.5.x) | Yes. A fix ships as the next release |
+| The latest release on `main` (0.6.x) | Yes. A fix ships as the next release |
 | Earlier releases | No. Move to the latest |
 | The `develop` branch | No. It moves fast and promises nothing |
 

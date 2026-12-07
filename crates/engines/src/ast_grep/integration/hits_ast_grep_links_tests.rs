@@ -31,28 +31,22 @@ fn run_case(name: &str, source_inside: bool, hard_link: bool) -> (Result<Vec<Hit
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] });
     fs::remove_dir_all(&root).unwrap();
     (got, seen.into_inner())
 }
 
-// `rule_yaml_text` reads the hard-link count on unix only.
-#[cfg(unix)]
 fn assert_refused(got: Result<Vec<Hit>, Stop>, seen: Vec<Cmd>) {
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule link.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link".to_string() }));
     assert!(seen.is_empty());
 }
 
-// `rule_yaml_text` reads the hard-link count on unix only.
-#[cfg(unix)]
 #[test]
 fn hard_link_to_outside_yaml_is_refused_without_running() {
     let (got, seen) = run_case("outside", false, true);
     assert_refused(got, seen);
 }
 
-// `rule_yaml_text` reads the hard-link count on unix only.
-#[cfg(unix)]
 #[test]
 fn hard_link_with_both_names_inside_is_refused_without_running() {
     // cctao cannot tell where the other links are, so any second link is refused.

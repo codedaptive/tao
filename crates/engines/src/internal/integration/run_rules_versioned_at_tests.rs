@@ -1,4 +1,4 @@
-//! ZIT for versioned rule runs: real engines check files made in a temporary repository.
+//! Zone integration test for versioned rule runs: real engines check files made in a temporary repository.
 
 use procio::{Cmd, Output};
 use rules::{Engine, RuleFile, RuleOutcome};

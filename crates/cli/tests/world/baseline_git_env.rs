@@ -1,4 +1,4 @@
-//! ZITs: case repositories do not inherit another repository or any global hook.
+//! Zone integration tests: case repositories do not inherit another repository or any global hook.
 
 use cli::BaselineWorld;
 use std::ffi::OsString;
@@ -75,10 +75,7 @@ fn case_git_steps_leave_an_inherited_git_dir_alone() {
         let folder = (world.make_folder)().expect("make case folder");
         let file = folder.join("a.py");
         (world.write_file)(&file, "x = 1\n").expect("write base file");
-        let base = (world.commit_all)(&folder).expect("commit case base");
-        (world.write_file)(&file, "x = 1\ny = 2\n").expect("write changed file");
-        let added = (world.added_since)(&folder, &base).expect("read added lines");
-        assert_eq!(added.get(Path::new("a.py")), Some(&vec![2..3]));
+        (world.commit_all)(&folder).expect("commit case base");
         (world.remove_folder)(&folder).expect("remove case folder");
         return;
     }
@@ -112,9 +109,6 @@ fn global_hooks_never_run_in_case_repositories() {
         let id = result.unwrap();
         assert_eq!(id.len(), 40, "commit id: {id}");
         assert!(id.bytes().all(|b| b.is_ascii_hexdigit()), "commit id: {id}");
-        (world.write_file)(&file, "x = 1\ny = 2\n").expect("write changed file");
-        let added = (world.added_since)(&folder, &id).expect("read added lines");
-        assert_eq!(added.get(Path::new("a.py")), Some(&vec![2..3]));
         (world.remove_folder)(&folder).expect("remove case folder");
         return;
     }

@@ -1,4 +1,4 @@
-//! ZIT for an unknown ruff selector: real ruff runs on files the test made.
+//! Zone integration test for an unknown ruff selector: real ruff runs on files the test made.
 
 use procio::Cmd;
 use rules::{Engine, RuleFile, RuleOutcome};

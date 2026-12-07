@@ -80,7 +80,7 @@ impl Repo {
 
     fn stub(&self, body: &str) {
         let path = self.dir.join("stubs/ruff");
-        fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::write(&path, format!("#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.4'; exit 0;; esac\n{body}\n")).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
@@ -90,7 +90,8 @@ impl Repo {
         ));
     }
 
-    /// Runs the built cctao with PATH = the stubs folder and HOME = the test's temp home.
+    /// Runs the built cctao with PATH = the stubs folder and the home folder's variable (`HOME_VAR`) = the test's temp
+    /// home.
     fn check(&self, args: &[&str]) -> Output {
         let mut check_args = vec!["check"];
         check_args.extend_from_slice(args);
@@ -104,7 +105,8 @@ impl Drop for Repo {
     }
 }
 
-/// Runs `program` with only the variables set here; HOME is set when `home` is given.
+/// Runs `program` with only the variables set here; the home folder's variable (`HOME_VAR`) and CODETEAM_SESSION are
+/// set when `home` is given.
 fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&Path>, git_setup: bool) -> Output {
     let mut env: Vec<(OsString, OsString)> = vec![
         ("PATH".into(), path.into()),
@@ -113,7 +115,8 @@ fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&P
         ("GIT_CEILING_DIRECTORIES".into(), dir.parent().unwrap().as_os_str().into()),
     ];
     if let Some(home) = home {
-        env.push(("HOME".into(), home.as_os_str().into()));
+        env.push((engines::HOME_VAR.into(), home.as_os_str().into()));
+        env.push(("CODETEAM_SESSION".into(), "test-session".into()));
     }
     if git_setup {
         env.extend([
@@ -179,7 +182,8 @@ fn savings_repo() -> (Repo, PathBuf) {
     (repo, home)
 }
 
-fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
+/// One check of the savings repository in `session`; a check repeated in one session and HOME counts its run 0.
+fn savings_check(repo: &Repo, home: &Path, session: &str, args: &[&str]) -> Output {
     let mut check_args = vec!["check"];
     check_args.extend_from_slice(args);
     procio::run(&Cmd {
@@ -187,7 +191,8 @@ fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
         cwd: Some(repo.dir.clone()),
         env: vec![
             ("PATH".into(), repo.dir.join("stubs").into_os_string()),
-            ("HOME".into(), home.as_os_str().into()),
+            (engines::HOME_VAR.into(), home.as_os_str().into()),
+            ("CODETEAM_SESSION".into(), session.into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
             ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
             ("GIT_CEILING_DIRECTORIES".into(), repo.dir.parent().unwrap().as_os_str().into()),
@@ -200,7 +205,7 @@ fn savings_check(repo: &Repo, home: &Path, args: &[&str]) -> Output {
 #[test]
 fn savings_json_counts_raw_ruff_output_exactly() {
     let (repo, home) = savings_repo();
-    let stdout = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let stdout = text(&savings_check(&repo, &home, "test-session", &["--json"]), 0);
     let (body, saved) = printed_body(&stdout);
     let chars = body.chars().count();
     assert_eq!(saved["output_chars"], chars);
@@ -226,7 +231,7 @@ fn savings_json_counts_unicode_raw_ruff_output_in_characters() {
     assert_eq!(raw.chars().count(), 101);
     assert_eq!(raw.len(), 108);
     repo.stub(&format!("printf '%s' '{raw}'\nexit 0"));
-    let stdout = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let stdout = text(&savings_check(&repo, &home, "test-session", &["--json"]), 0);
     let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(value["saved"]["baseline_chars"], 101);
     assert_eq!(value["saved"]["baseline_tokens"], 25);
@@ -235,19 +240,19 @@ fn savings_json_counts_unicode_raw_ruff_output_in_characters() {
 #[test]
 fn savings_text_line_and_json_savings_each_follow_their_printed_body() {
     let (repo, home) = savings_repo();
-    let json = text(&savings_check(&repo, &home, &["--json"]), 0);
+    let json = text(&savings_check(&repo, &home, "json-session", &["--json"]), 0);
     let (body, saved) = printed_body(&json);
     let chars = body.chars().count();
     assert_eq!(saved["output_chars"], chars);
     let tokens = output_tokens(chars);
     let tokens_saved = 93usize.saturating_sub(tokens);
-    let stdout = text(&savings_check(&repo, &home, &[]), 0);
+    let stdout = text(&savings_check(&repo, &home, "text-session", &[]), 0);
     // Text and JSON have different output sizes; each saving uses its own report size.
     assert_eq!(saved["output_tokens"], tokens);
     assert_eq!(saved["tokens_saved"], tokens_saved);
     assert_eq!(saved["percent"], percent(tokens_saved, 93));
     let (line, text_body) = stdout.split_once('\n').unwrap();
-    assert!(text_body.starts_with("engines: ruff (version unknown)\n"), "{stdout}");
+    assert!(text_body.starts_with("engines: ruff 0.17.4\n"), "{stdout}");
     let text_tokens = output_tokens(text_body.chars().count());
     let text_saved = 93usize.saturating_sub(text_tokens);
     assert_eq!(percent(53, 93), 56);
@@ -259,8 +264,8 @@ fn savings_config_disables_the_text_line() {
     let (repo, home) = savings_repo();
     fs::create_dir_all(home.join(".config/cctao")).unwrap();
     fs::write(home.join(".config/cctao/config.toml"), "savings_line = false\n").unwrap();
-    let stdout = text(&savings_check(&repo, &home, &[]), 0);
-    assert!(stdout.starts_with("engines: ruff (version unknown)\n0 findings"), "{stdout}");
+    let stdout = text(&savings_check(&repo, &home, "test-session", &[]), 0);
+    assert!(stdout.starts_with("engines: ruff 0.17.4\n0 findings"), "{stdout}");
     assert!(!stdout.contains("tokens saved"), "{stdout}");
 }
 
@@ -269,10 +274,13 @@ fn savings_log_appends_one_line_per_check() {
     let (repo, home) = savings_repo();
     let log = home.join(".local/state/cctao/savings.jsonl");
     assert!(!log.exists());
-    text(&savings_check(&repo, &home, &[]), 0);
+    text(&savings_check(&repo, &home, "first-session", &[]), 0);
     assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 1);
-    text(&savings_check(&repo, &home, &["--json"]), 0);
-    assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 2);
+    text(&savings_check(&repo, &home, "second-session", &["--json"]), 0);
+    let lines = fs::read_to_string(&log).unwrap();
+    let sessions: Vec<serde_json::Value> =
+        lines.lines().map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap()["session"].clone()).collect();
+    assert_eq!(sessions, ["first-session", "second-session"]);
 }
 
 #[test]
@@ -348,7 +356,7 @@ fn base_head_discards_finding_on_unchanged_line() {
     repo.git(&["add", "a.py"]);
     repo.git(&["commit", "-qm", "base"]);
     repo.diagnostic(1);
-    let stdout = text(&repo.check(&["--base", "HEAD"]), 0);
+    let stdout = text(&repo.check(&["--base", "HEAD", "--added-lines"]), 0);
     assert!(!stdout.contains("a.py:1:8"), "{stdout}");
     assert!(stdout.contains("0 findings"), "{stdout}");
     assert_eq!(stdout.lines().last(), Some("next: nothing to do"));
@@ -361,7 +369,7 @@ fn base_head_keeps_finding_on_added_line() {
     repo.git(&["commit", "-qm", "base"]);
     fs::write(repo.dir.join("a.py"), "import os\nimport sys\n").unwrap();
     repo.diagnostic(2);
-    let stdout = text(&repo.check(&["--base", "HEAD"]), 1);
+    let stdout = text(&repo.check(&["--base", "HEAD", "--added-lines"]), 1);
     assert!(stdout.contains("a.py:2:8  error quality python-lint"), "{stdout}");
     let next = format!(
         "next: fix the findings above, or add an approved [[exception]] with its expires date to {}",
@@ -392,7 +400,7 @@ fn json_is_one_object_with_report_exit_and_next() {
 #[test]
 fn bad_base_reports_usage_error() {
     let repo = Repo::new(QUALITY);
-    let output = repo.check(&["--base", "nosuchrev"]);
+    let output = repo.check(&["--base", "nosuchrev", "--added-lines"]);
     assert_eq!(output.code, Some(2));
     assert!(output.stdout.is_empty());
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -413,7 +421,7 @@ fix = "Choose a supported check."
 "#);
     repo.write("a.py", "import os\n");
     repo.commit("unknown check");
-    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     let stdout = String::from_utf8(output.stdout).unwrap();
     if !crate::on_cctao_path::on_cctao_path("ruff") {
         assert_eq!(output.code, Some(3), "{stdout}");
@@ -425,7 +433,7 @@ fix = "Choose a supported check."
     let why = stdout.lines().find_map(|line| line.strip_prefix("not available: unknown-check (ruff): ")).expect("not available line");
     // The version is machine-specific, so it is read from the same ruff cctao runs for this expected value only;
     // for ruff's `ruff X.Y.Z` output, word nth(1) is the same word engines' `version_word` takes.
-    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(version_output.code, Some(0));
     let version_stdout = String::from_utf8(version_output.stdout).unwrap();
     let version = version_stdout.split_whitespace().nth(1).expect("ruff version");
@@ -452,7 +460,7 @@ fix = "Remove the unsupported parameter."
 "#);
     repo.write("a.py", "import os\n");
     repo.commit("unsupported parameter");
-    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let output = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     let stdout = String::from_utf8(output.stdout).unwrap();
     if !crate::on_cctao_path::on_cctao_path("ruff") {
         assert_eq!(output.code, Some(3), "{stdout}");
@@ -465,13 +473,13 @@ fix = "Remove the unsupported parameter."
     assert_eq!(stdout.lines().last(), Some("next: see the engine output above"));
     assert!(!stdout.contains("[cctao] tokens saved"), "{stdout}");
     // The version is machine-specific, so it is read from the same ruff cctao runs for this expected value only.
-    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let version_output = crate::run_clean::run_clean("ruff", &["--version"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(version_output.code, Some(0));
     let version_stdout = String::from_utf8(version_output.stdout).unwrap();
     let version = version_stdout.split_whitespace().nth(1).expect("ruff version");
     // A refused param fails the rule, but ruff was found, so it stays listed.
     assert!(stdout.lines().any(|line| line == format!("engines: ruff {version}")), "{stdout}");
-    let json = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), crate::env::cctao_env(None, home.path()));
+    let json = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(json.code, Some(5), "{}", String::from_utf8_lossy(&json.stderr));
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(value["engines"], serde_json::json!([{ "engine": "ruff", "version": version }]), "{}", String::from_utf8_lossy(&json.stdout));

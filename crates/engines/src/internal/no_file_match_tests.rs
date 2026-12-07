@@ -34,8 +34,8 @@ fn a_rule_matching_only_an_untracked_file_is_not_flagged() {
 
 #[test]
 fn a_rule_matching_only_an_ignored_file_is_flagged() {
-    // An ignored build/c.py is in neither of git's listings (the ZIT tests/no_file_flag.rs proves that with a
-    // .gitignore), so the listings given here leave it out.
+    // An ignored build/c.py is in neither of git's listings (the zone integration test tests/no_file_flag.rs proves
+    // that with a .gitignore), so the listings given here leave it out.
     let files = listed(&["src/a.py", "docs/readme.md"], &["lib/b.py"]);
     assert!(no_file_match(&rule("paths = [\"build/**\"]"), &files));
 }

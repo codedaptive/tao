@@ -12,7 +12,7 @@ Code Chi Tao (`cctao`) checks code against the rules a repository has chosen to 
 each finding with the fix the rule's author wrote. It runs the linters you already have (clippy, SwiftLint, ruff,
 ast-grep) as programs, reads their answers into one report, and never edits the code.
 
-[![release](https://img.shields.io/github/v/tag/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
+[![release](https://img.shields.io/github/v/release/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
 ![platforms](https://img.shields.io/badge/platforms-macOS-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
@@ -35,8 +35,10 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
   code meet the rules here, and if not, what do I change?"
 - **A team with house rules** that a stock linter cannot say ("no stored Bool on a persisted type", "only this
   folder may start git"), written once as ast-grep rules and enforced beside the stock lints.
-- **A team turning a rule on in old code:** `--base <rev>` reports only what was added since a commit, so a rule can
-  stop new cases before the old ones are cleaned up.
+- **A team turning a rule on in old code:** `--base <rev>` reports only what the change since that commit caused:
+  rules with findings are run again on that commit and the findings it already had are left out, so a rule can stop
+  new cases before the old ones are cleaned up. Add `--added-lines` to report only findings on lines added since
+  then, without running the base.
 - **A script or CI step that decides what blocks:** the exit code says what kind of result it was, and security
   findings have their own code that never refuses.
 
@@ -47,9 +49,9 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
   when its `check` or `params` were refused, never clean.
 - **Not a fixer or a formatter.** It never edits the code it checks. There is no `--fix`.
 - **Not a gate.** It reports and sets an exit code. What a finding blocks belongs to whoever calls it.
-- **Not a service.** No daemon, no cache, no network code, nothing read back between runs. A check only appends
-  lines it never reads: one to a savings log (see [Tokens saved](#tokens-saved)) and one to a telemetry file (see
-  [The telemetry file](#the-telemetry-file)).
+- **Not a service.** No daemon, no cache, no network code. The one thing a check reads back is its session's list of
+  the engine runs it already counted (see [Tokens saved](#tokens-saved)). Otherwise it only appends lines it never
+  reads: one to a savings log and one to a telemetry file (see [The telemetry file](#the-telemetry-file)).
 - **Not an installer for the engines.** You install clippy, SwiftLint, ruff and ast-grep yourself.
 
 ## Install
@@ -85,7 +87,7 @@ cargo build --release --locked
 - It replaces only the files its own record names. Anything else already at one of those paths is kept, and
   install says so.
 - Install records what it placed in `~/.local/state/cctao/installed`, and `uninstall` reads that record.
-  A check reads nothing back between runs.
+  A check reads back only its session's keys between runs (see [Tokens saved](#tokens-saved)).
 
 Install prints one line for each thing it placed or skipped. It exits 0 when it is done, skips included, and 1
 when a step failed, with the cause and what to do next.
@@ -196,7 +198,8 @@ next: fix the findings above, or add an approved [[exception]] with its expires 
 ```
 
 The first line estimates the tokens this answer saved against reading ruff's raw output; your numbers will differ
-(see [Tokens saved](#tokens-saved)). Then each finding: where, how severe, which kind, which rule and who owns the
+(see [Tokens saved](#tokens-saved)). It appears only with a non-empty `CODETEAM_SESSION` in the environment; without
+one there is no such line. Then each finding: where, how severe, which kind, which rule and who owns the
 file; ruff's own message; and the fix from the rule file. Change `x == None` to `x is None` and run it again. The
 exit code is 0:
 
@@ -210,16 +213,22 @@ next: nothing to do
 
 ## Tokens saved
 
-When an engine ran for a rule other than a `watch` rule, `cctao check`'s text output opens with an estimate of the
-tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
+When `CODETEAM_SESSION` is a plain file name and an engine run for a rule other than a `watch` rule counted, `cctao check`'s
+text output opens with an estimate of the tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
 bound, the saving against reading that output whole, and it is never below 0. The line ends by asking an AI agent
 reading it to tell the user the total for the turn.
 
 - A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
-- `--json` carries the same estimate, and what it counted, as `saved`.
+- An engine run counts once per session: run again on the same files, it counts 0; change a file it checked and it
+  counts again. The runs a session counted are kept in `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`.
+- `--json` carries the same estimate, and what it counted, as `saved`. With no `CODETEAM_SESSION`, an empty one, or
+  one that is not a plain file name (it has a `/`, `\`, `:`, NUL or `..`), nothing is counted: no line, no log, and
+  `saved` with every count 0.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
-- Each check that ran an engine for a rule other than a `watch` rule appends one line (time, folder, verb, output
-  and baseline tokens) to `~/.local/state/cctao/savings.jsonl`. cctao never reads it back.
+- Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
+  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off ([What
+  cctao keeps](#what-cctao-keeps)); `cctao check` never reads it back. A check whose every run was already counted in the
+  session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
 
@@ -228,28 +237,54 @@ The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](d
 Each `cctao check` that ends in a report appends one JSON line, after it has printed, to
 `~/.local/state/cctao/telemetry/<root>.jsonl`. `<root>` is the id of the commit HEAD's first-parent line starts
 from, so every clone and worktree of a repository writes to the same file. The line holds the run (time, version,
-the rule file's folder, HEAD, the base, `--kind`, the paths, the exit code, the engines that ran) and, for each rule,
+the rule file's folder, HEAD, the base and its mode, `--kind`, the paths, the exit code, the engines that ran) and, for each rule,
 its severity, what it came to, and its kept findings: path, line and the engine's message. A `watch` rule's
 findings are reported nowhere else.
 
-- cctao never reads the file, and no output names it. `cctao uninstall` leaves it.
+- `cctao check` never reads the file, and its output never names it; only `cctao state` reads it, to show what it
+  holds. `cctao uninstall` leaves it.
 - A run that exits 2 writes no line, and neither do `cctao rules`, `cctao baseline test` or install. With no `HOME`, before
   the first commit, or when the file cannot be written, there is no line, nothing is said, and the output and exit
   code are the same.
 - A shallow clone writes a file of its own. Two repositories that share a root commit, such as a fork that kept its
   history, share one. In a history with more than one root, a branch whose first-parent line ends in another root
-  writes another file. The file has no size bound.
+  writes another file. Its size is bounded as below.
 
 The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#the-telemetry-file).
+
+## What cctao keeps
+
+cctao keeps its files in `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows): `savings.jsonl`,
+`telemetry/<root>.jsonl` (one per repository), `sessions/<session>.keys` and `installed`. `cctao state` shows where
+that folder is and what each file holds; `--json` gives the same as one object.
+
+- **What a line holds:** a savings line has the time, folder, verb, output and baseline tokens and session. A
+  telemetry line has the time, version, folder, head, base and its mode, kind, paths, exit, engines, and each rule's
+  state with its findings' path, line and message. A keys line has a rule, its engine and hashes of the files its
+  run read.
+- **The bound:** each log holds at most 16 MiB. A line that would pass it renames the file to `<name>.1`, replacing
+  the old one, so each log takes at most 32 MiB. When `<name>.1` is a link or not a regular file the rename is refused and nothing is
+  written. A keys file past 16 MiB starts anew, and keys files unchanged for 30 days are removed when a check writes
+  keys.
+- **The switch:** `cctao state off` writes `state = false` to `~/.config/cctao/config.toml`, and `cctao state on`
+  writes `state = true`; other keys and comments are kept, and a file that does not parse is exit 2 with "fix or
+  remove <file>". A `config.toml` that is a symbolic link (on Windows any reparse point) or not a regular file, or a
+  `.config` or `.config/cctao` that is a link or not a folder, is refused the same way, exit 2 with the why and "fix
+  or remove <the entry refused>", and nothing is written; `cctao check` still reads the file through a link. With
+  recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no telemetry line, no
+  keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
+  recording: install and uninstall still write it.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `cctao check [--rules <path>] [--base <rev>] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
+| `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
 | `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether its engine is available, the baseline rules that are not applicable here with why, the exceptions in force and those expired. Runs no engine |
 | `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](docs/reference/OUTPUT.md#cctao-rules---loosened). Runs no engine |
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
+| `cctao state [--json]` | Shows the state folder and what each file in it holds (see [What cctao keeps](#what-cctao-keeps)) |
+| `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
 | `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Places the binary and offers the harness skill (see [Install](#install)) |
 | `cctao uninstall` | Removes what install placed |
 | `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
@@ -258,7 +293,8 @@ The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#t
 | Flag | Meaning |
 |---|---|
 | `--rules <path>` | The rule file to read. Without it: `tao.toml` at the top of the git repository that holds the current folder |
-| `--base <rev>` | A commit, branch or tag. Only findings on lines added since it are reported: lines that differ between that commit and your working tree, committed or not, and every line of an untracked file git does not ignore. Without it, a rule with `only_with_base = true` reports nothing and is not applicable (counted in text, listed in `not_applicable` in JSON). With `cctao rules --loosened`, the commit whose rule file the working one is compared with |
+| `--base <rev>` | A commit, branch or tag. Only the findings the change since it caused are reported: each rule that found something is run again on that commit with the same paths, and a finding it already had there is left out. Change rules (the git engine, ast-grep count mode) are not run on the base. A rule that fails or is not available on the base is failed, `on the base <commit id>: <why>`, exit 5. Without it, a rule with `only_with_base = true` reports nothing and is not applicable (counted in text, listed in `not_applicable` in JSON). With `cctao rules --loosened`, the commit whose rule file the working one is compared with |
+| `--added-lines` | Only with `--base`: keep a finding only on a line added since that commit (lines that differ between it and your working tree, committed or not, and every line of an untracked file git does not ignore); nothing runs on the base. Without `--base` it is exit 2, `--added-lines needs --base <rev>` |
 | `--kind quality\|security` | Run only the rules of that kind. `--kind security` is the security rules alone over the tree |
 | `--json` | Print the report as one JSON object on one line |
 | `<path>...` | Files or folders. Findings are cut to these paths. The engines still run over the rule file's whole folder |
@@ -298,8 +334,8 @@ expires = "2027-03-31"
 | Key of a `[[rule]]` | Meaning |
 |---|---|
 | `id` | The rule's name in every report: lower-case letters, digits and `-`, unique in the file |
-| `engine` | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `pylint`, `clang-tidy`, `golangci-lint`, `gitleaks`, `cargo-audit`, `vulture`, `periphery`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `actionlint`, `sqlfluff`, `hadolint`, `yamllint`, `vale`, `stylelint`, `markdownlint` or `tessera` (what each runs: [Engines](#engines)) |
-| `check` | What the engine is asked. clippy: one lint the toolchain lists (`clippy::bool_comparison`), or `warnings` for every warning clippy reports; not a lint group. SwiftLint: one rule identifier (`force_cast`). ruff: a rule code, a code prefix or `ALL` (`E711`, `E7`), or several joined by commas. ast-grep: the path of a rule file inside the rule file's folder. ShellCheck: one code (`SC2086`). git: `test_ratio`. pylint: one message id (`C0121`). clang-tidy: one check name (`bugprone-branch-clone`). golangci-lint: linter names (`staticcheck`, or `staticcheck,govet`). gitleaks: rule ids (`aws-access-token`, or several joined by commas). cargo-audit: an advisory id (`RUSTSEC-2023-0071`) or a kind (`vulnerability`, `unmaintained`, `unsound`, `notice`, `all`). vulture: one code (`V104`). Periphery: one result hint (`unused`) or `all`. ESLint: one rule id (`no-var`). mypy: one error code (`arg-type`). PMD: Java rule or category references (`category/java/bestpractices.xml/UnusedPrivateField`). detekt: rule or rule-set names (`MagicNumber`). RuboCop: full cop names (`Lint/UselessAssignment`). PHPStan: a level (`0` to `10`, or `max`). dart: one diagnostic code or lint name (`unused_local_variable`). actionlint: one kind (`expression`). sqlfluff: one rule code, name or group (`LT01`). hadolint: one `DL` code (`DL3006`). yamllint: one rule id (`line-length`). Vale: one rule (`Vale.Spelling`). stylelint: one rule name (`color-no-invalid-hex`). markdownlint: one rule id or alias (`MD013`) |
+| `engine` | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `pylint`, `clang-tidy`, `golangci-lint`, `gitleaks`, `cargo-audit`, `vulture`, `periphery`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `actionlint`, `sqlfluff`, `hadolint`, `yamllint`, `vale`, `stylelint`, `markdownlint`, `cargo-metadata`, `swift-package` or `tessera` (what each runs: [Engines](#engines)) |
+| `check` | What the engine is asked. clippy: one lint the toolchain lists (`clippy::bool_comparison`), or `warnings` for every warning clippy reports; not a lint group. SwiftLint: one rule identifier (`force_cast`). ruff: a rule code, a code prefix or `ALL` (`E711`, `E7`), or several joined by commas. ast-grep: the path of a rule file inside the rule file's folder. ShellCheck: one code (`SC2086`). git: `test_ratio` or `co_change`. pylint: one message id (`C0121`). clang-tidy: one check name (`bugprone-branch-clone`). golangci-lint: linter names (`staticcheck`, or `staticcheck,govet`). gitleaks: rule ids (`aws-access-token`, or several joined by commas). cargo-audit: an advisory id (`RUSTSEC-2023-0071`) or a kind (`vulnerability`, `unmaintained`, `unsound`, `notice`, `all`). vulture: one code (`V104`). Periphery: one result hint (`unused`) or `all`. ESLint: one rule id (`no-var`). mypy: one error code (`arg-type`). PMD: Java rule or category references (`category/java/bestpractices.xml/UnusedPrivateField`). detekt: rule or rule-set names (`MagicNumber`). RuboCop: full cop names (`Lint/UselessAssignment`). PHPStan: a level (`0` to `10`, or `max`). dart: one diagnostic code or lint name (`unused_local_variable`). actionlint: one kind (`expression`). sqlfluff: one rule code, name or group (`LT01`). hadolint: one `DL` code (`DL3006`). yamllint: one rule id (`line-length`). Vale: one rule (`Vale.Spelling`). stylelint: one rule name (`color-no-invalid-hex`). markdownlint: one rule id or alias (`MD013`). cargo-metadata and swift-package: `layers` |
 | `fix` | The text shown with each finding |
 | `severity` | `error` (the default), `warning` or `watch`. A `watch` rule runs, but nothing it finds is reported and it never sets an exit code |
 | `kind` | `quality` (the default) or `security`. A security rule needs a top-level `owner` |
@@ -308,7 +344,7 @@ expires = "2027-03-31"
 | `kits` | The rule applies only inside the named kits |
 | `outside_kits` | The rule applies everywhere except inside the named kits: "this is named only inside kit Y" |
 | `config` | The engine's own config file, passed to SwiftLint, ruff, ShellCheck, pylint, clang-tidy, golangci-lint, gitleaks, ESLint, RuboCop, sqlfluff or stylelint as written; for mypy, detekt, PHPStan, actionlint, hadolint, yamllint and Vale, the config the run is built on, in place of the one `cctao` would find in the repository. The other engines take none, and a markdownlint rule that names one fails |
-| `params` | Values for the engine: names filled into an ast-grep rule (such as a list of type names), `allow` (lints left out) and `max_nesting` for clippy, `max_complexity` for ruff and swiftlint, `max_lines` for swiftlint, `max_ratio`, `floor` and `test_paths` for git. Every other engine takes none |
+| `params` | Values for the engine: names filled into an ast-grep rule (such as a list of type names), `allow` (lints left out) and `max_nesting` for clippy, `max_complexity` for ruff and swiftlint, `max_lines` for swiftlint, `max_ratio`, `floor` and `test_paths` for git's `test_ratio`, `changed` and `with` for git's `co_change`, `layers` and `place` for cargo-metadata and swift-package. Every other engine takes none |
 
 `version = 1` is required, and so are a rule's `id`, `engine`, `check` and `fix`. A kit is a named set of paths,
 `[kits.<name>]`, with an optional `owner`. A finding's owner is the owner of the first kit that holds its file, else
@@ -373,7 +409,7 @@ available or not applicable.
 | `ruff` | `ruff check` in the rule file's folder | Python |
 | `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
 | `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
-| `git` | Its own count of the lines a change adds against the `--base` commit, from git's added-line diff and the untracked files git does not ignore (counted whole) | How much test a change adds for its code (`test_ratio`). Needs `--base` |
+| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
 | `pylint` | `pylint` in the rule file's folder, with only the rule's message on | Python |
 | `clang-tidy` | `clang-tidy` on the C-family sources git lists that the rule covers, with only the rule's check on; each source needs a `compile_commands.json` or `compile_flags.txt` | C, C++, Objective-C, Objective-C++ |
 | `golangci-lint` | `golangci-lint run` in the rule file's folder, with only the rule's linters on, and go kept from downloading anything | Go |
@@ -395,14 +431,19 @@ available or not applicable.
 | `vale` | `vale` on the files git lists that the rule covers, in the formats Vale reads, with only the rule's rule, through a config of its own built from the repository's | Prose, and the comments in code |
 | `stylelint` | `stylelint` on the CSS files git lists that the rule covers, after asking what its config is for each file | CSS |
 | `markdownlint` | `markdownlint-cli2` on the Markdown files git lists that the rule covers, under the repository's own markdownlint config | Markdown |
+| `cargo-metadata` | `cargo metadata --no-deps --offline` for each `Cargo.toml` git lists that the rule covers; nothing is fetched or built | The layers of a Rust workspace: no package depends, by path, on a package in a higher layer (`layers`) |
+| `swift-package` | `swift package dump-package` in the folder of each `Package.swift` git lists that the rule covers, which runs that manifest; nothing is fetched or built | The layers of Swift packages, the same check (`layers`) |
 | `tessera` | Nothing | Not available today |
 
 Engines are run as programs. Rules on the same engine with the same `config` and `params` share one run where the
 engine can answer each of them in it, so ten ruff rules for ten codes can be one ruff run; each rule still keeps
-only its own findings. A rule whose params reach the engine through a temporary file or folder runs alone, even with
-identical params: a SwiftLint rule with `max_complexity` or `max_lines`, a clippy rule with `max_nesting`, an
-ast-grep rule with `params`. Only clippy, SwiftLint, ruff and ast-grep rules share a run; a rule of any other engine
-always runs alone.
+only its own findings. A rule whose params reach the engine through a temporary file runs alone, even with
+identical params: a SwiftLint rule with `max_complexity` or `max_lines`, an ast-grep rule with `params`. A clippy
+rule with `max_nesting` shares the one `cargo clippy` pass of the rule file's clippy rules, unless the repository
+has a `clippy.toml` of its own, another rule of the pass sets a different threshold, or a
+`clippy::excessive_nesting` rule of the pass sets none; then it runs alone
+([`ENGINES.md`](docs/reference/ENGINES.md#clippy)). Only clippy, SwiftLint, ruff and ast-grep rules share a run; a
+rule of any other engine always runs alone.
 Tao links no engine and takes
 its findings only from what the engine prints. The report shows the rule's own `severity` and `fix`; the engine's
 own severity for a finding is not read.
@@ -426,8 +467,8 @@ engine, a dart rule a Dart package, and a sqlfluff rule a dialect set in the rep
 that needs type resolution cannot run, since `cctao` gives detekt no classpath; detekt's `Deprecation` rule, for
 calls to deprecated Kotlin code, is one of those. Each is reported "not available" with the reason.
 
-**git rules and ast-grep count mode need `--base`.** A git rule counts the lines a change
-adds against the commit `--base` names. An ast-grep rule in count mode (`params.count`) counts each file's setup and
+**git rules and ast-grep count mode need `--base`.** A git rule judges the change since the commit `--base` names:
+`test_ratio` counts the lines it adds, and `co_change` the files it touches. An ast-grep rule in count mode (`params.count`) counts each file's setup and
 test lines whole, and reports a file the change adds lines to, at its first added line, against that commit. Without `--base`, one that gets as
 far as its run is reported "not available" with the reason `reports only what a change adds; run with --base`.
 
@@ -490,9 +531,11 @@ What Tao takes from the others:
   available" today (see above). Nothing else in Tao needs Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
-With none of them installed, `cctao` checks a plain git repository. Its one setting outside the rule file is the savings
-switch in `~/.config/cctao/config.toml`. It reads no environment variable of its own beyond `HOME`, which places
-that file, the savings log and the telemetry file; it finds git and the engines on `PATH` (ESLint first in the rule file's folder's
+With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the
+savings switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads two environment variables
+of its own: `HOME`, which places that file, the savings log, the session keys and the telemetry file, and
+`CODETEAM_SESSION`, which names the session a tokens-saved count belongs to and changes nothing else (see
+[Tokens saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
 ## For AI agents
@@ -524,11 +567,9 @@ make test-one DIR=crates/rules    # one crate
 make accept                       # the acceptance checks, with a report
 ```
 
-`make accept` builds the binary and runs it against the real engines on throwaway repositories. Then it runs the
-unit and integration tests on a Windows machine at the same commit, which needs `ssh` to that machine and a push of
-a throwaway branch to `origin`. It writes a report to `target/accept-report.md` (`ACCEPT_REPORT=<file>` for another
-place), whose head says how the Windows run went. It fails when a check fails or does not run, for example when an
-engine is not installed, and when the Windows run finds a failing test or cannot be made.
+`make accept` builds the binary and runs it against the real engines on throwaway repositories. It writes a report
+to `target/accept-report.md` (`ACCEPT_REPORT=<file>` for another place). It fails when a check fails or does not run,
+for example when an engine is not installed.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -539,9 +580,11 @@ Tao runs other programs with your privileges, and the rule file decides what the
 
 ## Platforms
 
-Tao runs on macOS. Its acceptance checks run the built binary there against every engine it runs (see
-[Engines](#engines)), each one the real program. The engine versions it is tested with are listed in
-[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-050-was-accepted-with).
+Tao is built and tested on macOS: its acceptance checks run the built binary there against every engine it runs
+(see [Engines](#engines)), each one the real program, and the whole test suite runs there. The code also type-checks
+for Windows (`x86_64-pc-windows-msvc`) and Linux (`x86_64-unknown-linux-gnu`), but its tests have not been run on those
+platforms. The engine versions it is tested with are listed in
+[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-engines-version-070-was-accepted-with).
 
 ## License
 

@@ -1,30 +1,60 @@
 //! cctao's run: the command line to an exit code, `cctao rules` from finding the rule file to the listing or to what it
-//! loosened since a base, `cctao check` from finding the rule file to the report, `cctao baseline test` from the sets'
-//! rules to each case's verdict, and `cctao install` and `uninstall` on the disk.
+//! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
+//! from the sets' rules to each case's verdict, `cctao install` and `uninstall` on the disk, and `cctao state` from what
+//! it finds under the home folder to its text or JSON, or to the recording switch it sets.
+//! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
 
 mod append_telemetry;
+mod approval_check_at;
+mod approval_verdict;
 mod availability_at;
+mod base_compared;
 mod base_error;
+mod base_ids;
+mod base_rule_file_from_bytes;
+mod base_usage_error;
 mod baseline_world;
 mod baseline_world_real;
 mod case_path;
 mod case_rel_path;
 mod case_rule;
+mod char_count;
+mod commit_pick;
+mod commit_reads;
+mod commit_step;
+mod check_report;
 mod check_world;
 mod check_world_real;
 mod discover_rule_file;
+mod exception_pick;
+mod exception_verdict;
+mod file_bytes_loosenings;
+mod file_bytes_pick;
 mod first_parent_root;
+mod fnv1a_64;
+mod folder_relative;
+mod gather_state;
+mod git_blob_at;
+mod git_commit_details;
+mod git_commit_signature;
+mod git_commits_between;
 mod git_rev_parse;
 mod git_toplevel;
 mod judge_case;
 mod leftover_folders_next;
+mod loosened_entries;
 mod now_secs;
 mod oid_of_revision;
 mod only_paths;
+mod outside_copy_next;
+mod pick_commit;
 mod read_base_rule_file;
+mod read_history;
+mod record_by_hand_next;
 mod report_engines;
 mod resolve_base;
 mod rule_counts;
+mod rule_file_pick;
 mod rules_not_applicable;
 mod rules_world;
 mod rules_world_real;
@@ -34,20 +64,42 @@ mod run_case;
 mod run_change_case;
 mod run_check;
 mod run_install;
+mod run_key;
 mod run_loosened;
 mod run_rules;
+mod run_state;
 mod run_uninstall;
 mod select_rules;
+mod session_counts;
 mod unrecorded_next;
+mod who_of;
 mod write_case_files;
+mod write_check_json;
+mod write_check_text;
 mod write_failure;
 mod write_problems;
 mod write_usage_error;
 
 #[cfg(test)]
+mod fnv1a_64_tests;
+#[cfg(test)]
+mod run_key_tests;
+#[cfg(test)]
+mod approval_check_at_tests;
+#[cfg(test)]
+mod approval_verdict_tests;
+#[cfg(test)]
 mod availability_at_tests;
 #[cfg(test)]
+mod base_compared_tests;
+#[cfg(test)]
 mod base_error_tests;
+#[cfg(test)]
+mod base_ids_tests;
+#[cfg(test)]
+mod base_rule_file_from_bytes_tests;
+#[cfg(test)]
+mod base_usage_error_tests;
 #[cfg(test)]
 mod case_path_tests;
 #[cfg(test)]
@@ -55,9 +107,23 @@ mod case_rel_path_tests;
 #[cfg(test)]
 mod case_rule_tests;
 #[cfg(test)]
+mod char_count_tests;
+#[cfg(test)]
+mod check_report_tests;
+#[cfg(test)]
 mod check_world_tests;
 #[cfg(test)]
 mod discover_rule_file_tests;
+#[cfg(test)]
+mod exception_pick_tests;
+#[cfg(test)]
+mod exception_verdict_tests;
+#[cfg(test)]
+mod file_bytes_loosenings_tests;
+#[cfg(test)]
+mod file_bytes_pick_tests;
+#[cfg(test)]
+mod folder_relative_tests;
 #[cfg(test)]
 mod first_parent_root_tests;
 #[cfg(test)]
@@ -71,11 +137,19 @@ mod oid_of_revision_tests;
 #[cfg(test)]
 mod only_paths_tests;
 #[cfg(test)]
+mod outside_copy_next_tests;
+#[cfg(test)]
+mod pick_commit_tests;
+#[cfg(test)]
 mod read_base_rule_file_tests;
+#[cfg(test)]
+mod record_by_hand_next_tests;
 #[cfg(test)]
 mod report_engines_tests;
 #[cfg(test)]
 mod resolve_base_tests;
+#[cfg(test)]
+mod rule_file_pick_tests;
 #[cfg(test)]
 mod rules_not_applicable_tests;
 #[cfg(test)]
@@ -111,6 +185,8 @@ mod select_rules_tests;
 #[cfg(test)]
 mod unrecorded_next_tests;
 #[cfg(test)]
+mod who_of_tests;
+#[cfg(test)]
 mod write_case_files_tests;
 #[cfg(test)]
 mod write_failure_tests;
@@ -119,6 +195,7 @@ mod write_problems_tests;
 #[cfg(test)]
 mod write_usage_error_tests;
 
+pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;

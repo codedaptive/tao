@@ -1,5 +1,5 @@
-//! ZIT for engine_hits.rs: an available engine goes to an adapter that reads the disk, given a folder that does not
-//! exist.
+//! Zone integration tests for engine_hits.rs: an available engine goes to an adapter that reads the disk, given a
+//! folder that does not exist.
 
 use crate::engine_hits_tests::hits_of;
 use crate::types::Stop;

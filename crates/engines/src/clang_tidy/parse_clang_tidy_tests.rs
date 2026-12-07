@@ -23,13 +23,13 @@ fn why(why: &str) -> Result<Vec<Hit>, ParseError> {
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 const ELSEWHERE: &str = if cfg!(windows) { "C:/elsewhere" } else { "/elsewhere" };
 
-// The capture's paths are macOS absolute paths.
-#[cfg(unix)]
 #[test]
 fn parse_clang_tidy_capture_cases() {
-    let out = Output { code: Some(0), stdout: include_bytes!("fixtures/one_finding.txt").to_vec(), stderr: Vec::new() };
+    let folder = if cfg!(windows) { "C:/private/tmp/clang-tidy-fixtures.H87jA4/find" } else { FIND };
+    let stdout = include_str!("fixtures/one_finding.txt").replace(FIND, folder).into_bytes();
+    let out = Output { code: Some(0), stdout, stderr: Vec::new() };
     let expected = Ok(vec![hit("a.c", 1, 22, "statement should be inside braces")]);
-    assert_eq!(parse_clang_tidy(&out, BRACES, Path::new(FIND), Path::new(FIND)), expected);
+    assert_eq!(parse_clang_tidy(&out, BRACES, Path::new(folder), Path::new(folder)), expected);
 }
 
 #[test]

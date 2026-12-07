@@ -1,7 +1,7 @@
-//! `detect_harnesses`: the harnesses whose folder is in HOME.
+//! `detect_harnesses`: the harnesses whose folder is in the home folder.
 //!
 //! No sibling unit test: it reads the disk, which a unit test may not, so the zone integration target
-//! `tests/install` (harnesses.rs) proves it on a temporary HOME.
+//! `tests/install` (harnesses.rs) proves it on a temporary home folder.
 
 use std::path::Path;
 

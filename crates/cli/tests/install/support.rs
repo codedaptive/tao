@@ -1,9 +1,33 @@
 use cli::{run_install, run_uninstall, Harness, InstallArgs, InstallHost};
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+pub struct RemovalHook<F> {
+    pub trigger: String,
+    pub pending: Vec<u8>,
+    pub action: F,
+    pub result: Option<io::Result<()>>,
+}
+
+impl<F: FnMut() -> io::Result<()>> Write for RemovalHook<F> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.pending.extend_from_slice(bytes);
+        while let Some(end) = self.pending.iter().position(|byte| *byte == b'\n') {
+            if self.result.is_none() && self.pending[..end] == *self.trigger.as_bytes() {
+                self.result = Some((self.action)());
+            }
+            self.pending.drain(..=end);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 pub const EXE_BYTES: &[u8] = b"fake cctao executable\n";
@@ -27,7 +51,7 @@ impl Fixture {
         fs::create_dir(&home).unwrap();
         fs::create_dir(&cwd).unwrap();
         fs::create_dir(&path).unwrap();
-        let exe = root.join("source/cctao");
+        let exe = root.join("source").join("cctao");
         executable(&exe, EXE_BYTES);
         let host = InstallHost {
             home,
@@ -64,7 +88,17 @@ impl Drop for Fixture {
 pub fn executable(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, bytes).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    // Unix file mode: Windows starts a program by its extension, so the file needs no mode there.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+/// Where install places the binary under `home`: `.local/bin/cctao`, `cctao.exe` on Windows.
+pub fn binary(home: &Path) -> PathBuf {
+    home.join(".local").join("bin").join(if cfg!(windows) { "cctao.exe" } else { "cctao" })
 }
 
 pub fn detected(fixture: &Fixture) {
@@ -73,7 +107,7 @@ pub fn detected(fixture: &Fixture) {
 }
 
 pub fn skill(base: &Path, folder: &str) -> PathBuf {
-    base.join(folder).join("skills/cctao/SKILL.md")
+    base.join(folder).join("skills").join("cctao").join("SKILL.md")
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -102,6 +136,14 @@ pub fn snapshot(root: &Path) -> BTreeMap<PathBuf, Entry> {
     let mut result = BTreeMap::new();
     visit(root, root, &mut result);
     result
+}
+
+#[cfg(windows)]
+pub fn folder_link(target: &std::path::Path, link: &std::path::Path) {
+    let native = |path: &std::path::Path| path.components().collect::<PathBuf>().into_os_string();
+    let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
+    let made = procio::run(&procio::Cmd { args, ..procio::Cmd::new("cmd") }).unwrap();
+    assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
 }
 
 pub fn interactive_install(

@@ -1,14 +1,14 @@
 //! `shares_with`: whether two rules can be answered by one shared run of their engine.
 
-use crate::entry::{Params, Reach};
+use crate::entry::{Params, Reach, Threshold};
 use crate::entry_of::entry_of;
 use crate::ruff::ruff_selects;
 use rules::{Engine, Rule};
 
 /// True when one run of the engine over both checks gives each rule exactly the hits it would get alone. Both rules
-/// must name the same engine, `config` and `params` (clippy's `allow` is a param and changes what the run reports),
-/// and their params must not reach the engine through a temporary file or folder (`writes_temp_params`); then by
-/// engine:
+/// must name the same engine and `config`, their params must agree (`params_share`; clippy's `allow` is a param and
+/// changes what the run reports) and must not reach the engine through a temporary file (`writes_temp_params`); then
+/// by engine:
 /// - Clippy: the checks are equal (one check, one run, the same reading), or neither is `warnings`, which reads every
 ///   warning, so another rule's `--warn` would add to it.
 /// - Ruff: the checks are equal, or neither selects RUF100, they do not overlap (`ruff_overlap`) and they do not split
@@ -22,10 +22,10 @@ use rules::{Engine, Rule};
 /// - ShellCheck: never. The shared run finds each rule's own check run by its pick argument (`pick_at`), and
 ///   shellcheck's check run carries none (the check is never passed), so a group would run it as a helper command
 ///   and count it on no rule.
-/// - Git: never. A git rule makes one count of the change for itself, so there is no run to share.
+/// - Git: never. A git rule reads the change for itself, so there is no run to share.
 /// - Tessera, and every engine with no arm of its own: never, so a new engine runs alone until it is named here.
 pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
-    if a.engine != b.engine || a.config != b.config || a.params != b.params || writes_temp_params(a) {
+    if a.engine != b.engine || a.config != b.config || !params_share(a, b) || writes_temp_params(a) {
         return false;
     }
     match a.engine {
@@ -74,13 +74,47 @@ fn ruff_splits_a_pair(a: &str, b: &str) -> bool {
     })
 }
 
-/// True when cctao writes the rule's params into a temporary file or folder for its run: the entry's thresholds reach
-/// it by `Reach::File` or `Reach::Dir` and the rule names one of them. Each call makes a new path
-/// (`cctao-<name>-<pid>-<n>`, or clippy's `CLIPPY_CONF_DIR`), so two rules' check commands never match as one shared run.
-/// A `Reach::Arg` threshold is the same argument for every rule and still shares.
+/// True when the params of `a` and `b` can go to one run. For an entry whose thresholds reach it by `Reach::Dir` (one
+/// folder, set in the environment, serves the whole shared run), the params other than the thresholds must be equal,
+/// and each threshold must agree (`threshold_agrees`). For every other entry the params must be equal whole.
+fn params_share(a: &Rule, b: &Rule) -> bool {
+    let Params::Thresholds { thresholds, reach: Reach::Dir { .. }, .. } = entry_of(a.engine).params else {
+        return a.params == b.params;
+    };
+    let others = |rule: &Rule| {
+        let mut params = rule.params.clone();
+        for threshold in thresholds {
+            params.remove(threshold.name);
+        }
+        params
+    };
+    others(a) == others(b) && thresholds.iter().all(|threshold| threshold_agrees(threshold, a, b))
+}
+
+/// True when `threshold` lets `a` and `b` share one run: both set it to the same value, neither sets it, or one sets
+/// it and the other's check is not the threshold's check. The other rule would be judged at the group's threshold,
+/// where alone its lint has none (clippy's `excessive_nesting` is off without `excessive-nesting-threshold`).
+fn threshold_agrees(threshold: &Threshold, a: &Rule, b: &Rule) -> bool {
+    match (a.params.get(threshold.name), b.params.get(threshold.name)) {
+        (Some(x), Some(y)) => x == y,
+        (Some(_), None) => !is_threshold_check(threshold, b),
+        (None, Some(_)) => !is_threshold_check(threshold, a),
+        (None, None) => true,
+    }
+}
+
+/// True when the rule's check, read with every `-` as `_` as `threshold_of` reads it, is the threshold's check.
+fn is_threshold_check(threshold: &Threshold, rule: &Rule) -> bool {
+    rule.check.replace('-', "_") == threshold.check
+}
+
+/// True when cctao writes the rule's params into a temporary file for its run: the entry's thresholds reach it by
+/// `Reach::File` and the rule names one of them. Each call makes a new path (`cctao-<name>-<pid>-<n>`), so two rules'
+/// check commands never match as one shared run. A `Reach::Arg` threshold is the same argument for every rule and
+/// still shares; a `Reach::Dir` threshold reaches the run through the environment, one folder for the shared run.
 fn writes_temp_params(rule: &Rule) -> bool {
     match entry_of(rule.engine).params {
-        Params::Thresholds { thresholds, reach: Reach::File { .. } | Reach::Dir { .. }, .. } => {
+        Params::Thresholds { thresholds, reach: Reach::File { .. }, .. } => {
             thresholds.iter().any(|threshold| rule.params.contains_key(threshold.name))
         }
         _ => false,

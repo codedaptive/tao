@@ -1,8 +1,11 @@
 //! Shell file discovery against real throwaway git repositories.
 
+use crate::integration::link_folder::link_folder;
 use crate::shellcheck::shell_files;
 use crate::types::Stop;
 use std::fs;
+// Unix only: used by the symlink tests; Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
@@ -57,6 +60,8 @@ fn tracked_file_deleted_from_disk_is_not_listed() {
     fs::remove_dir_all(root).unwrap();
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn tracked_symlink_is_excluded_but_its_tracked_target_is_listed() {
     let root = repo("tracked-link");
@@ -67,6 +72,8 @@ fn tracked_symlink_is_excluded_but_its_tracked_target_is_listed() {
     fs::remove_dir_all(root).unwrap();
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn untracked_symlink_is_excluded_but_its_tracked_target_is_listed() {
     let root = repo("untracked-link");
@@ -77,6 +84,8 @@ fn untracked_symlink_is_excluded_but_its_tracked_target_is_listed() {
     fs::remove_dir_all(root).unwrap();
 }
 
+// Unix only: Windows makes a file symlink only with a privilege.
+#[cfg(unix)]
 #[test]
 fn extensionless_symlink_is_excluded_but_its_shebang_target_is_listed() {
     let root = repo("extensionless-link");
@@ -95,6 +104,8 @@ fn subfolder_paths_are_relative_and_exclude_outside_targets_and_symlinks() {
     fs::write(root.join("top.sh"), "echo top\n").unwrap();
     git(&root, &["add", "sub/s.sh", "top.sh"]);
     fs::write(root.join("sub/t.sh"), "echo t\n").unwrap();
+    // Windows makes a file symlink only with a privilege, so there the link is left out and the listing is the same.
+    #[cfg(unix)]
     symlink("../top.sh", root.join("sub/out.sh")).unwrap();
     assert_files(&fs::canonicalize(root.join("sub")).unwrap(), &["s.sh", "t.sh"]);
     fs::remove_dir_all(root).unwrap();
@@ -114,7 +125,7 @@ fn a_tracked_script_under_a_symlinked_folder_is_not_listed() {
     fs::remove_file(repo.join("sub/x.sh")).unwrap();
     fs::remove_dir(repo.join("sub")).unwrap();
     fs::write(root.join("outside/x.sh"), "echo outside\n").unwrap();
-    symlink("../outside", repo.join("sub")).unwrap();
+    link_folder(&root.join("outside"), &repo.join("sub"));
     assert_files(&repo, &["a.sh"]);
     fs::remove_dir_all(root).unwrap();
 }

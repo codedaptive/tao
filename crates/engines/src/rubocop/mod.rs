@@ -7,6 +7,7 @@ mod cop_excludes;
 mod inspected_files;
 mod left_out;
 mod parse_rubocop;
+mod rubocop_args;
 mod rubocop_entry;
 mod rubocop_probe;
 mod rubocop_refusal;
@@ -19,11 +20,19 @@ mod with_rubocop_env;
 #[cfg(test)]
 mod cop_excludes_tests;
 #[cfg(test)]
+mod folder;
+#[cfg(test)]
 mod inspected_files_tests;
 #[cfg(test)]
 mod left_out_tests;
 #[cfg(test)]
 mod parse_rubocop_tests;
+#[cfg(test)]
+mod row;
+#[cfg(test)]
+mod rows;
+#[cfg(test)]
+mod rubocop_args_tests;
 #[cfg(test)]
 mod rubocop_entry_tests;
 #[cfg(test)]
@@ -43,6 +52,7 @@ pub(crate) use cop_excludes::cop_excludes;
 pub(crate) use inspected_files::inspected_files;
 pub(crate) use left_out::left_out;
 pub use parse_rubocop::parse_rubocop;
+pub(crate) use rubocop_args::rubocop_args;
 pub use rubocop_entry::RUBOCOP;
 pub(crate) use rubocop_probe::rubocop_probe;
 pub(crate) use rubocop_refusal::rubocop_refusal;

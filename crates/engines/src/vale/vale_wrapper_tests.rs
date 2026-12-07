@@ -1,5 +1,5 @@
-//! Unit test for vale_wrapper.rs: the exact wrapper text, with and without StylesPath and Vocab; a value with a line break
-//! or a StylesPath that is not UTF-8 (on unix only) is Err naming it.
+//! Unit tests for vale_wrapper.rs: the exact wrapper text, with and without StylesPath and Vocab; a value with a line break
+//! or a StylesPath that is not UTF-8 is Err naming it.
 
 use super::{vale_wrapper, ValeConfig};
 use std::path::PathBuf;
@@ -52,16 +52,12 @@ fn vale_wrapper_cases() {
     }
 }
 
-// Unix only: the non-UTF-8 StylesPath is built from raw bytes with OsStrExt::from_bytes, which only unix has.
-#[cfg(unix)]
 #[test]
 fn vale_wrapper_refuses_a_styles_path_not_utf8() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
     let config = ValeConfig {
         styles: vec!["Vale".to_string(), "Other".to_string()],
         vocab: Vec::new(),
-        paths: vec![PathBuf::from(OsStr::from_bytes(b"/repo/st\xffyles"))],
+        paths: vec![crate::not_unicode_path::not_unicode_path("/repo/st", "yles")],
         files: vec![PathBuf::from("/repo/.vale.ini")],
     };
     let expected = Err("the Vale StylesPath /repo/st\u{fffd}yles is not UTF-8, so cctao cannot write it into a config".to_string());

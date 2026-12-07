@@ -9,7 +9,8 @@ const CONFIG_NAMES: [&str; 2] = [".github/actionlint.yaml", ".github/actionlint.
 
 /// `folder.join(rule_config)` when the rule names a config, whether or not it exists: a missing one is reported when
 /// cctao reads it. Otherwise the first of `CONFIG_NAMES` under `top` (the git top) that `exists`; None when none does, and
-/// the flow then passes `/dev/null`, so actionlint never discovers a file cctao did not read.
+/// the flow then passes the null device (`/dev/null`, `nul` on Windows), so actionlint never discovers a file cctao did
+/// not read.
 pub(crate) fn actionlint_config(
     rule_config: Option<&str>,
     folder: &Path,

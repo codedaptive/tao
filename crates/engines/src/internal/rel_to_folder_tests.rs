@@ -70,6 +70,7 @@ fn a_plain_disk_path_is_placed_under_a_verbatim_folder() {
     }
 }
 
+// Unix only: Unix has no verbatim prefix, so `\\?\` is plain text there; the Windows rows above strip it.
 #[cfg(unix)]
 #[test]
 fn a_verbatim_folder_is_not_stripped_on_unix() {

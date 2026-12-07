@@ -1,8 +1,5 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use engines::{availability_in, entry_of, run_rules_versioned_at, Availability};
@@ -10,6 +7,8 @@ use rules::{Engine, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 struct TempFolder(PathBuf);
 
@@ -80,10 +79,7 @@ fix = "Quote the variable."
     // proves that flow.
 
     let path = PathGuard(std::env::var_os("PATH"));
-    let without_shellcheck = std::env::join_paths(std::env::split_paths(path.0.as_ref().unwrap()).filter(|dir| {
-        !dir.join("shellcheck").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    })).unwrap();
-    std::env::set_var("PATH", without_shellcheck);
+    std::env::set_var("PATH", path_without::path_without(path.0.as_ref().unwrap(), "shellcheck"));
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].rule, "quote");

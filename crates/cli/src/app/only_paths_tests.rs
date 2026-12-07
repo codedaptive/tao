@@ -98,12 +98,20 @@ fn the_folder_itself_is_the_whole_tree() {
     assert_eq!(only, Vec::<RelPath>::new());
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 #[test]
 fn a_path_that_is_not_utf8_is_a_usage_error() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
-    let bad = PathBuf::from(OsStr::from_bytes(b"a\xff.py"));
+    // On unix the byte 0xff, on Windows an unpaired surrogate: neither is valid Unicode.
+    #[cfg(unix)]
+    let bad = PathBuf::from(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(b"a\xff.py"));
+    #[cfg(windows)]
+    let bad = PathBuf::from(<std::ffi::OsString as std::os::windows::ffi::OsStringExt>::from_wide(&[
+        u16::from(b'a'),
+        0xD800,
+        u16::from(b'.'),
+        u16::from(b'p'),
+        u16::from(b'y'),
+    ]));
     let got = only_paths(&[bad], Path::new("/repo"), Path::new("/repo"));
     assert_eq!(
         got.unwrap_err().fix,

@@ -4,3 +4,6 @@ mod run_check_covers_nothing_tests;
 mod run_check_engines_tests;
 mod run_check_home_tests;
 mod run_check_kind_not_applicable_tests;
+mod state_bound_tests;
+mod state_show_tests;
+mod state_switch_tests;

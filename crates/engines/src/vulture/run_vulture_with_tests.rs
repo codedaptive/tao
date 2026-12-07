@@ -1,5 +1,6 @@
 use super::{run_vulture_with::run_vulture_with, VULTURE};
 use crate::host::Host;
+use crate::null_device::null_device;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output};
 use rules::{RelPath, RuleFile};
@@ -7,11 +8,13 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+const NO_CONFIG: &str = concat!("--config=", null_device!());
+
 #[test]
 fn run_vulture_with_adds_exclusions_or_stops_before_running() {
     let cases = [
-        ("nothing ignored", Ok(vec![]), Some(vec!["--config=/dev/null", "."])),
-        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec!["--config=/dev/null", "--exclude=/w/py/.venv/*", "."])),
+        ("nothing ignored", Ok(vec![]), Some(vec![NO_CONFIG, "."])),
+        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec![NO_CONFIG, "--exclude=/w/py/.venv/*", "."])),
         ("comma", Ok(vec![(PathBuf::from("/w/py/a,b.py"), false)]), None),
     ];
     let mut failed = Vec::new();
@@ -25,7 +28,7 @@ fn run_vulture_with_adds_exclusions_or_stops_before_running() {
                 Ok(Output { code: Some(3), stdout: b"example.py:1: unused function 'dead' (60% confidence)\n".to_vec(), stderr: vec![] })
             };
             let on_path = |_: &str| -> bool { panic!("run_vulture_with does not look up PATH") };
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
+            let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
             let ignored = |path: &Path| { assert_eq!(path, folder); entries.clone() };
             let got = run_vulture_with(&ignored, &VULTURE, &file.rules[0], folder, &host);
             let commands = seen.into_inner();

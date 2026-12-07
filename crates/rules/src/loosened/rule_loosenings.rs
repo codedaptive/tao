@@ -1,5 +1,8 @@
 //! `rule_loosenings`: the rules a change took out of force or loosened.
 
+use super::field_loosenings::field_loosenings;
+use super::param_loosenings::param_loosenings;
+use super::rule_loosening::rule_loosening;
 use super::{Loosening, LooseningKind};
 use crate::{Rule, RuleFile, Severity};
 
@@ -12,9 +15,9 @@ pub(super) fn rule_loosenings(base: &RuleFile, now: &RuleFile) -> Vec<Loosening>
         if let Some(later) = now.rules.iter().find(|later| later.id == rule.id) {
             changed_rule(rule, later, &mut found);
         } else if let Some(later) = now.not_applicable_rules.iter().find(|later| later.id == rule.id) {
-            found.push(loosening(LooseningKind::RuleNotApplicable, rule, None, later.not_applicable.clone()));
+            found.push(rule_loosening(LooseningKind::RuleNotApplicable, rule, None, later.not_applicable.clone()));
         } else {
-            found.push(loosening(LooseningKind::RuleGone, rule, None, None));
+            found.push(rule_loosening(LooseningKind::RuleGone, rule, None, None));
         }
     }
     found
@@ -23,38 +26,37 @@ pub(super) fn rule_loosenings(base: &RuleFile, now: &RuleFile) -> Vec<Loosening>
 /// A rule still in force: SeverityLowered, then a PathRemoved per base pattern missing from now's non-empty `paths`,
 /// then PathsLimited when `paths` went from empty to not, then an ExcludeAdded per new exclude pattern; then the same
 /// for kits: a KitRemoved per base kit missing from now's non-empty `kits`, KitsLimited when `kits` went from empty
-/// to not, and an OutsideKitAdded per new `outside_kits` kit.
+/// to not, and an OutsideKitAdded per new `outside_kits` kit; then what `param_loosenings` finds in `params`; then
+/// what `field_loosenings` finds in `check`, `engine`, `config`, `kind` and `only_with_base`.
 fn changed_rule(base: &Rule, now: &Rule, found: &mut Vec<Loosening>) {
     if rank(now.severity) < rank(base.severity) {
         let (before, after) = (base.severity.name(), now.severity.name());
-        found.push(loosening(LooseningKind::SeverityLowered, base, Some(before.to_string()), Some(after.to_string())));
+        found.push(rule_loosening(LooseningKind::SeverityLowered, base, Some(before.to_string()), Some(after.to_string())));
     }
     if !now.paths.is_empty() {
         for pattern in base.paths.iter().filter(|pattern| !now.paths.contains(pattern)) {
-            found.push(loosening(LooseningKind::PathRemoved, base, Some(pattern.clone()), None));
+            found.push(rule_loosening(LooseningKind::PathRemoved, base, Some(pattern.clone()), None));
         }
         if base.paths.is_empty() {
-            found.push(loosening(LooseningKind::PathsLimited, base, None, Some(now.paths.join(", "))));
+            found.push(rule_loosening(LooseningKind::PathsLimited, base, None, Some(now.paths.join(", "))));
         }
     }
     for pattern in now.exclude.iter().filter(|pattern| !base.exclude.contains(pattern)) {
-        found.push(loosening(LooseningKind::ExcludeAdded, base, None, Some(pattern.clone())));
+        found.push(rule_loosening(LooseningKind::ExcludeAdded, base, None, Some(pattern.clone())));
     }
     if !now.kits.is_empty() {
         for kit in base.kits.iter().filter(|kit| !now.kits.contains(kit)) {
-            found.push(loosening(LooseningKind::KitRemoved, base, Some(kit.clone()), None));
+            found.push(rule_loosening(LooseningKind::KitRemoved, base, Some(kit.clone()), None));
         }
         if base.kits.is_empty() {
-            found.push(loosening(LooseningKind::KitsLimited, base, None, Some(now.kits.join(", "))));
+            found.push(rule_loosening(LooseningKind::KitsLimited, base, None, Some(now.kits.join(", "))));
         }
     }
     for kit in now.outside_kits.iter().filter(|kit| !base.outside_kits.contains(kit)) {
-        found.push(loosening(LooseningKind::OutsideKitAdded, base, None, Some(kit.clone())));
+        found.push(rule_loosening(LooseningKind::OutsideKitAdded, base, None, Some(kit.clone())));
     }
-}
-
-fn loosening(kind: LooseningKind, rule: &Rule, before: Option<String>, after: Option<String>) -> Loosening {
-    Loosening { kind, about: rule.id.clone(), before, after }
+    param_loosenings(base, now, found);
+    field_loosenings(base, now, found);
 }
 
 /// Severity has no order of its own; a higher rank counts for more.

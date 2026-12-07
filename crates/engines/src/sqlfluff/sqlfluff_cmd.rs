@@ -10,11 +10,15 @@ use std::path::{Path, PathBuf};
 /// a templater) the repository does not name.
 const REMOVED: [&str; 3] = ["XDG_CONFIG_HOME", "PYTHONPATH", "PYTHONUSERBASE"];
 
+/// Variables set to the repository's top: `HOME`, and on Windows `USERPROFILE` too, where Python finds `~` from
+/// USERPROFILE and not from HOME.
+const HOMES: &[&str] = if cfg!(windows) { &["HOME", "USERPROFILE"] } else { &["HOME"] };
+
 /// `entry_cmd`'s command for `check` and `config` in `cwd` (the program, `entry.args`, `--rules=<check>`,
 /// `--config=<config>` when given), then `--`, then each of `files` as given, relative to `cwd`; the `--` keeps a
-/// file named `-x.sql` from being read as an option. `HOME` is set to `home`, the repository's top: sqlfluff reads
-/// `~`'s configs and walks folder configs from the common path of `~` and each file down to the file's folder, so it
-/// reads no config above the top (measured); `REMOVED` are taken out.
+/// file named `-x.sql` from being read as an option. `HOMES` are set to `home`, the repository's top, so `~` is the
+/// top: sqlfluff reads `~`'s configs and walks folder configs from the common path of `~` and each file down to the
+/// file's folder, so it reads no config above the top (measured); `REMOVED` are taken out.
 pub(crate) fn sqlfluff_cmd(
     entry: &Entry,
     check: &str,
@@ -26,7 +30,7 @@ pub(crate) fn sqlfluff_cmd(
     let mut cmd = entry_cmd(entry, OsStr::new(check), &[], config, cwd);
     cmd.args.push("--".into());
     cmd.args.extend(files.iter().map(|file| file.clone().into_os_string()));
-    cmd.env.push(("HOME".into(), home.into()));
+    cmd.env.extend(HOMES.iter().map(|name| (name.into(), home.into())));
     cmd.env_remove.extend(REMOVED.map(OsString::from));
     cmd
 }

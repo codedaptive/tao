@@ -1,16 +1,17 @@
-#![cfg(unix)]
-
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
+#[path = "support/fake_program.rs"]
+mod fake_program;
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/path_without.rs"]
+mod path_without;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -49,13 +50,8 @@ fn old_markdownlint_no_file_before_floor() {
             git_support::git(&folder.0, &["init", "-q"], b"");
             let bin = folder.0.join("bin");
             fs::create_dir(&bin).unwrap();
-            for (program, script) in [
-                ("markdownlint-cli2", "#!/bin/sh\necho 'markdownlint-cli2 v0.24.1 (markdownlint v0.42.1)'\nexit 2\n"),
-                ("node", "#!/bin/sh\nexit 0\n"),
-            ] {
-                fs::write(bin.join(program), script).unwrap();
-                fs::set_permissions(bin.join(program), fs::Permissions::from_mode(0o755)).unwrap();
-            }
+            fake_program::fake_program(&bin, "markdownlint-cli2", &["markdownlint-cli2 v0.24.1 (markdownlint v0.42.1)"], 2);
+            fake_program::fake_program(&bin, "node", &[], 0);
             let guard = PathGuard(std::env::var_os("PATH"));
             std::env::set_var("PATH", std::env::join_paths(std::iter::once(bin)
                 .chain(std::env::split_paths(guard.0.as_ref().unwrap()))).unwrap());
@@ -154,10 +150,7 @@ fn markdownlint_rule_reports_findings_configs_and_availability() {
             let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "no-markdown-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
-                let without_engine = std::env::join_paths(std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
-                    !dir.join("markdownlint-cli2").metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                })).unwrap();
-                std::env::set_var("PATH", without_engine);
+                std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;

@@ -4,8 +4,11 @@
 
 mod common;
 
-use report::{build_report_with_no_files, CoversNothing, NotApplicable};
-use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
+use report::{
+    build_report_with_no_files, build_report_with_no_files_checked, ApprovalCheck, ApprovalsReport, CoversNothing,
+    NotApplicable, Silenced, Unverified,
+};
+use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -46,6 +49,33 @@ fn no_base_keeps_every_finding_without_touching_the_folder() {
     assert_eq!(places, vec![("a.rs", Some(5)), ("b.rs", Some(1))]);
     assert_eq!((report.counts.findings, report.counts.warnings), (2, 2));
     assert_eq!(report.base, None);
+    assert_eq!(report.base_mode, None);
+}
+
+#[test]
+fn no_base_carries_the_given_approval_check() {
+    let mut a = Exception::new("r", "a.rs", "reason a", "approver a");
+    a.expires = Some(Date::new(9999, 12, 31).unwrap());
+    let mut b = Exception::new("r", "b.rs", "reason b", "approver b");
+    b.expires = Some(Date::new(9999, 12, 31).unwrap());
+    let mut rules = RuleFile::new(PathBuf::from("/no/such/folder/for/report/tests"));
+    rules.exceptions = vec![a.clone(), b.clone()];
+    let check = ApprovalCheck {
+        by: Some(ApprovalsBy::Author), checked: true, unverified: vec![(a, "author mismatch".into())],
+    };
+    let outcomes = vec![("r".into(), RuleOutcome::Findings(vec![finding("a.rs", 1), finding("b.rs", 2)]))];
+    // The CLI does not check approvals without a base, but this entry must carry the check it is given.
+    let report = build_report_with_no_files_checked(&rules, outcomes, None, vec![], &check).unwrap();
+
+    assert_eq!(report.findings, vec![finding("a.rs", 1)]);
+    assert_eq!(report.silenced, vec![Silenced { finding: finding("b.rs", 2), exception: b }]);
+    assert_eq!(report.unverified, vec![Unverified {
+        rule: "r".into(), path: RelPath::new("a.rs"), what: None, expires: "9999-12-31".into(),
+        reason: "reason a".into(), approved: "approver a".into(), why: "author mismatch".into(),
+    }]);
+    assert_eq!(report.counts.unverified, 1);
+    assert_eq!(report.approvals, ApprovalsReport { by: Some(ApprovalsBy::Author), checked: true });
+    assert_eq!(report.exceptions_in_force, 2);
 }
 
 #[test]

@@ -4,7 +4,9 @@ use procio::Output;
 
 /// For a probe that exited 0: on stdout's first non-empty line, the first whitespace-separated word that starts with
 /// an ASCII digit, with any trailing `,` or `)` trimmed ("ruff 0.17.4" and "0.59.1" alike). `None` for any other
-/// exit, or when that line has no such word.
+/// exit, or when that line has no such word. It is the one reader for every engine whose version is that first-line
+/// word; an engine whose output has another shape keeps its own reader beside its entry (`clang_tidy_version`,
+/// `shellcheck_version`).
 pub fn version_word(out: &Output) -> Option<String> {
     if out.code != Some(0) {
         return None;

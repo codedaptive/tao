@@ -1,31 +1,52 @@
 //! `run_uninstall`: `cctao uninstall` from the install record to the exit code.
 //!
 //! `failed`, the two lines it writes on a failure, is unit-tested in the sibling run_uninstall_tests.rs; the disk steps
-//! it runs are covered by the zone integration target `tests/install` (uninstall.rs) on a temporary HOME. The removal
-//! order is the pure `uninstall_order`, which has its own unit tests.
+//! it runs are covered by the zone integration target `tests/install` (uninstall.rs) on a temporary home folder. The
+//! removal order is the pure `uninstall_order`, which has its own unit tests.
 
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
 
-use crate::install::{apply_uninstall, parse_record, read_record_text, uninstall_order};
+use crate::install::{
+    apply_uninstall, check_state_folders, parse_record, read_record_text, recheck_state_folders, remove_running_binary,
+    uninstall_order,
+};
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
 use super::leftover_folders_next::leftover_folders_next;
+use super::outside_copy_next::outside_copy_next;
+use super::record_by_hand_next::record_by_hand_next;
 
 /// Removes what the record at `.local/state/cctao/installed` names (`apply_uninstall`: files by path, folders install
 /// made once they are empty), one line on `out` per removal, in `uninstall_order`'s two stages. The first removes the
-/// files, the folders that do not hold the record and then the record itself: a failure there leaves the record, and
-/// the `next:` line says to run uninstall again. The second removes the folders that hold the record: a failure
-/// there comes after the record is gone, and the `next:` line (`leftover_folders_next`) names every folder of this
-/// stage still there (`left_folders`), else the state folder, to remove by hand only if it is empty. No record: nothing
-/// is removed, a line on `out` says so, and it returns 0.
-/// The record is read through `read_record_text`, so a symbolic link or anything else that is not a plain file at its
-/// path is refused, nothing is removed and nothing it points at is read. Returns 0 when done; 1 when the record is
-/// refused or cannot be read or a removal fails, with the `failed` text on `err`. Write errors on `out` and `err` are
-/// ignored.
+/// files, the folders that do not hold the record and then the record itself; the second removes the folders that
+/// hold the record. No record: nothing is removed, a line on `out` says so, and it returns 0.
+/// The `next:` line on a failure depends on what is gone by then:
+/// - a file before the running binary (`host.exe`): run uninstall again (`AGAIN`);
+/// - the running binary itself (`remove_running_binary`, which on Windows moves it into the temporary folder when it
+///   cannot be deleted): `outside_copy_next` on Windows, else `AGAIN`;
+/// - after the binary, before the record is gone: `record_by_hand_next`, naming the record and every recorded folder
+///   still there (`left_folders`), first stage then second;
+/// - after the record is gone: `leftover_folders_next`, naming every second-stage folder still there, else the state
+///   folder.
+/// When the record does not name the running binary, any first-stage failure is `AGAIN`.
+/// Before the record is read, `check_state_folders` looks at `.local`, `.local/state` and `.local/state/cctao` under
+/// the home folder, outermost first, up to the first not there: a symbolic link (on Windows, any reparse point) or
+/// anything else that is not a folder fails the run with `AGAIN`, record or not, and nothing is read or removed.
+/// The record is read through `read_record_text`, so a symbolic link (on Windows, any reparse point) or anything else
+/// that is not a plain file at its path is refused, nothing is removed and nothing it points at is read.
+/// `recheck_state_folders` looks at the state folders again after the read, where a refusal is `AGAIN` with nothing
+/// removed, and before the record and the folders that hold it are removed, where a refusal has the `next:` line a
+/// failure removing the record has and leaves the record and those folders. Returns 0 when done; 1 when a state
+/// folder or the record is refused or cannot be read or a removal fails, with the `failed` text on `err`. Write
+/// errors on `out` and `err` are ignored.
 pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let paths = InstallPaths::under(&host.home);
+    let mut looked = match check_state_folders(&host.home, &paths.state_dir) {
+        Ok(looked) => looked,
+        Err(e) => return failed(&e.to_string(), AGAIN, err),
+    };
     let text = match read_record_text(&paths.record) {
         Ok(Some(text)) => text,
         Ok(None) => {
@@ -34,9 +55,29 @@ pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Writ
         }
         Err(e) => return failed(&e.to_string(), AGAIN, err),
     };
-    let (first, second) = uninstall_order(&parse_record(&text), &paths.record);
-    if let Err(e) = apply_uninstall(&first, out) {
+    if let Err(e) = recheck_state_folders(&mut looked) {
         return failed(&e.to_string(), AGAIN, err);
+    }
+    let (first, second) = uninstall_order(&parse_record(&text), &paths.record, &host.exe);
+    // `uninstall_order` puts the record last of the first stage.
+    let (files, record) = first.split_at(first.len() - 1);
+    let running = files.iter().position(|entry| *entry == RecordEntry::File(host.exe.clone()));
+    if let Err(e) = apply_uninstall(&files[..running.unwrap_or(files.len())], out) {
+        return failed(&e.to_string(), AGAIN, err);
+    }
+    let by_hand = |rest: &[RecordEntry]| record_by_hand_next(&paths.record, &left_folders(rest.iter().chain(&second)));
+    if let Some(at) = running {
+        if let Err(e) = remove_running_binary(&host.exe, out) {
+            let next = if cfg!(windows) { outside_copy_next(&paths.bin_dir) } else { AGAIN.to_string() };
+            return failed(&e.to_string(), &next, err);
+        }
+        if let Err(e) = apply_uninstall(&files[at + 1..], out) {
+            return failed(&e.to_string(), &by_hand(&files[at + 1..]), err);
+        }
+    }
+    if let Err(e) = recheck_state_folders(&mut looked).and_then(|()| apply_uninstall(record, out)) {
+        let next = running.map_or_else(|| AGAIN.to_string(), |at| by_hand(&files[at + 1..]));
+        return failed(&e.to_string(), &next, err);
     }
     match apply_uninstall(&second, out) {
         Ok(()) => 0,
@@ -50,11 +91,11 @@ pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Writ
     }
 }
 
-/// Every folder of the second stage still there, in `second`'s order (deepest first). A folder counts as left unless
-/// `fs::symlink_metadata` says it is not found: one whose state cannot be read is still named, since it may be there.
-fn left_folders(second: &[RecordEntry]) -> Vec<&Path> {
-    second
-        .iter()
+/// Every folder in `entries` still there, in their order. A folder counts as left unless `fs::symlink_metadata` says
+/// it is not found: one whose state cannot be read is still named, since it may be there.
+fn left_folders<'a>(entries: impl IntoIterator<Item = &'a RecordEntry>) -> Vec<&'a Path> {
+    entries
+        .into_iter()
         .filter_map(|entry| match entry {
             RecordEntry::Dir(dir) => Some(dir.as_path()),
             _ => None,

@@ -1,9 +1,10 @@
 //! Tests of crates/cli/src/app/rules_world_real.rs: the `exists`, `read` and `toplevel` seams of `RulesWorld::real()`
-//! are wired to their real functions. The file mixes kinds, each case marked: RITs (cli→ccvcslib/rules, kept beside
-//! their caller) and a ZIT. `exists` and `read` are real disk functions, so the only way to tell them from a stub is to
-//! use them on the disk: the tests use a throwaway folder under the system temp folder and remove it. `toplevel` asks
-//! git through ccvcslib (found on PATH); on a folder that does not exist the spawn fails before git starts, so the
-//! answer is Unavailable. One case makes a throwaway git repository and removes it.
+//! are wired to their real functions. The file mixes kinds, each case marked: cross-crate integration tests
+//! (cli→ccvcslib/rules, kept beside their caller) and a zone integration test. `exists` and `read` are real disk
+//! functions, so the only way to tell them from a stub is to use them on the disk: the tests use a throwaway folder
+//! under the system temp folder and remove it. `toplevel` asks git through ccvcslib (found on PATH); on a folder that
+//! does not exist the spawn fails before git starts, so the answer is Unavailable. One case makes a throwaway git
+//! repository and removes it.
 
 use cli::RulesWorld;
 use std::fs;
@@ -98,7 +99,7 @@ fn read_of_a_missing_file_is_one_problem_at_line_zero() {
     assert!(problems[0].what.starts_with("cannot read"), "what: {}", problems[0].what);
 }
 
-/// RIT: the real toplevel seam (through ccvcslib) returns git's repository top in native form.
+/// Cross-crate integration test: the real toplevel seam (through ccvcslib) returns git's repository top in native form.
 #[test]
 fn toplevel_of_a_repository_is_native() {
     let dir = TempFolder::new("toplevel-native");
@@ -137,7 +138,8 @@ fn toplevel_of_a_repository_is_native() {
     }
 }
 
-/// RIT: git is asked (ccvcslib's git_working_copy_root.rs, through crates/cli/src/app/git_toplevel.rs).
+/// Cross-crate integration test: git is asked (ccvcslib's git_working_copy_root.rs, through
+/// crates/cli/src/app/git_toplevel.rs).
 #[test]
 fn toplevel_of_a_missing_folder_is_an_error() {
     let world = RulesWorld::real();

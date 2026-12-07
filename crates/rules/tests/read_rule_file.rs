@@ -1,4 +1,4 @@
-//! ZIT (rule 11): rule-file reading and parsing work with the rest of the rules crate. Disk-backed tests use a
+//! Zone integration test: rule-file reading and parsing work with the rest of the rules crate. Disk-backed tests use a
 //! `tao.toml` in a throwaway folder; expiry tests parse strings directly. The tests cover check-file resolution,
 //! rule scopes, exception matching and expiry, and problems with their locations.
 

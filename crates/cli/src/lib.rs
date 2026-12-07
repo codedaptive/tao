@@ -1,21 +1,48 @@
 //! cctao's library: argument parsing, the rule-file listing and what it loosened since a base, cctao check and its
-//! savings estimate, the files under HOME (the savings config switch and log, and the telemetry file), cctao baseline
-//! test, install and the run; the binary in main.rs is a thin shell.
+//! savings estimate, the files under the home folder (the user's config, the savings log, the telemetry file and the
+//! bound on them), cctao baseline test, install, the accept report's head line and tested-lines row, and the run; the
+//! binary in main.rs is a thin shell.
 
+mod accept_head_line;
+mod accept_row;
 mod app;
 mod args;
+#[cfg(windows)]
+mod file_flag_open_reparse_point;
 mod home_files;
+mod home_folder;
 mod install;
+// Unix has no FILE_ATTRIBUTE_REPARSE_POINT, so only Windows code calls it (metadata_refusal at the look, and the
+// handle checks); test builds compile it so its unit test runs on every platform.
+#[cfg(any(windows, test))]
+mod is_reparse_point;
+mod look_refusal;
+mod metadata_refusal;
 mod output;
+mod write_through_temp;
 
+#[cfg(test)]
+mod accept_head_line_tests;
+#[cfg(test)]
+mod accept_row_tests;
+#[cfg(test)]
+mod home_folder_tests;
+#[cfg(test)]
+mod is_reparse_point_tests;
+#[cfg(test)]
+mod look_refusal_tests;
+
+pub use accept_head_line::accept_head_line;
+pub use accept_row::accept_row;
 pub use app::{
-    discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaselineWorld,
-    CheckWorld, RulesWorld,
+    discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
+    BaselineWorld, CheckWorld, RulesWorld,
 };
-pub use args::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, UsageError, USAGE};
-pub use home_files::{append_savings_log, savings_line_on, savings_log_line};
+pub use args::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, StateArgs, UsageError, USAGE};
+pub use home_files::{append_savings_log, savings_log_line, StateBound};
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
 pub use output::{
     check_json, exit_code, failed_tails, loosened_json, loosened_text, next_step, problem_line, problems_json,
-    rules_json, rules_text, saved_json, savings_from, tokens_saved_line, version_text, RuleCount, Savings,
+    rules_json, rules_text, saved_json, savings_from, tokens_saved_line, version_text, LooseningEntry, RuleCount,
+    Savings, Who,
 };
