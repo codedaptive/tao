@@ -31,8 +31,10 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
   code meet the rules here, and if not, what do I change?"
 - **A team with house rules** that a stock linter cannot say ("no stored Bool on a persisted type", "only this
   folder may start git"), written once as ast-grep rules and enforced beside the stock lints.
-- **A team turning a rule on in old code:** `--base <rev>` reports only what was added since a commit, so a rule can
-  stop new cases before the old ones are cleaned up.
+- **A team turning a rule on in old code:** `--base <rev>` reports only what the change since that commit caused:
+  rules with findings are run again on that commit and the findings it already had are left out, so a rule can stop
+  new cases before the old ones are cleaned up. Add `--added-lines` to report only findings on lines added since
+  then, without running the base.
 - **A script or CI step that decides what blocks:** the exit code says what kind of result it was, and security
   findings have their own code that never refuses.
 
@@ -230,7 +232,7 @@ The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](d
 Each `cctao check` that ends in a report appends one JSON line, after it has printed, to
 `~/.local/state/cctao/telemetry/<root>.jsonl`. `<root>` is the id of the commit HEAD's first-parent line starts
 from, so every clone and worktree of a repository writes to the same file. The line holds the run (time, version,
-the rule file's folder, HEAD, the base, `--kind`, the paths, the exit code, the engines that ran) and, for each rule,
+the rule file's folder, HEAD, the base and its mode, `--kind`, the paths, the exit code, the engines that ran) and, for each rule,
 its severity, what it came to, and its kept findings: path, line and the engine's message. A `watch` rule's
 findings are reported nowhere else.
 
@@ -248,7 +250,7 @@ The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#t
 
 | Command | What it does |
 |---|---|
-| `cctao check [--rules <path>] [--base <rev>] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
+| `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
 | `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether its engine is available, the baseline rules that are not applicable here with why, the exceptions in force and those expired. Runs no engine |
 | `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](docs/reference/OUTPUT.md#cctao-rules---loosened). Runs no engine |
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
@@ -260,7 +262,8 @@ The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#t
 | Flag | Meaning |
 |---|---|
 | `--rules <path>` | The rule file to read. Without it: `tao.toml` at the top of the git repository that holds the current folder |
-| `--base <rev>` | A commit, branch or tag. Only findings on lines added since it are reported: lines that differ between that commit and your working tree, committed or not, and every line of an untracked file git does not ignore. Without it, a rule with `only_with_base = true` reports nothing and is not applicable (counted in text, listed in `not_applicable` in JSON). With `cctao rules --loosened`, the commit whose rule file the working one is compared with |
+| `--base <rev>` | A commit, branch or tag. Only the findings the change since it caused are reported: each rule that found something is run again on that commit with the same paths, and a finding it already had there is left out. Change rules (the git engine, ast-grep count mode) are not run on the base. A rule that fails or is not available on the base is failed, `on the base <commit id>: <why>`, exit 5. Without it, a rule with `only_with_base = true` reports nothing and is not applicable (counted in text, listed in `not_applicable` in JSON). With `cctao rules --loosened`, the commit whose rule file the working one is compared with |
+| `--added-lines` | Only with `--base`: keep a finding only on a line added since that commit (lines that differ between it and your working tree, committed or not, and every line of an untracked file git does not ignore); nothing runs on the base. Without `--base` it is exit 2, `--added-lines needs --base <rev>` |
 | `--kind quality\|security` | Run only the rules of that kind. `--kind security` is the security rules alone over the tree |
 | `--json` | Print the report as one JSON object on one line |
 | `<path>...` | Files or folders. Findings are cut to these paths. The engines still run over the rule file's whole folder |

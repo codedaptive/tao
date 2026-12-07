@@ -40,9 +40,10 @@ SPEC-engines-common.md.
   with the why "no file its engine checks". Neither is ever plain clean. Where the engine walks the folder itself
   (ruff, pylint, vulture, SwiftLint; SPEC-engines, The files an engine checks), cctao cannot tell, and only the
   paths test above applies.
-- **Which outcome wins, for every engine:** first a refusal, which fails the rule (a
-  malformed check, a param the engine does not take, a `config` for an engine that takes none); then no file (covers nothing, or not applicable for a baseline
-  rule; with no file under the paths given, not applicable for any rule, as below); then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
+- **Which outcome wins, for every engine:** first a refusal, which fails the rule (a malformed check, a param the
+  engine does not take, a `config` for an engine that takes none); then no file (covers nothing, or not applicable
+  for a baseline rule; with no file under the paths given, not applicable for any rule, as below); then not
+  available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
   with a bad param fails even where its paths match no file, and a rule matching no file is never reported "not
   available" for an engine that is not installed. Two more consequences: a refused rule
   on an absent engine is failed, not not available; and an `only_with_base` rule run without `--base` is not
