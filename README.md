@@ -237,7 +237,8 @@ the rule file's folder, HEAD, the base and its mode, `--kind`, the paths, the ex
 its severity, what it came to, and its kept findings: path, line and the engine's message. A `watch` rule's
 findings are reported nowhere else.
 
-- cctao never reads the file, and no output names it. `cctao uninstall` leaves it.
+- `cctao check` never reads the file, and its output never names it; only `cctao state` reads it, to show what it
+  holds. `cctao uninstall` leaves it.
 - A run that exits 2 writes no line, and neither do `cctao rules`, `cctao baseline test` or install. With no `HOME`, before
   the first commit, or when the file cannot be written, there is no line, nothing is said, and the output and exit
   code are the same.
@@ -263,10 +264,11 @@ that folder is and what each file holds; `--json` gives the same as one object.
   keys.
 - **The switch:** `cctao state off` writes `state = false` to `~/.config/cctao/config.toml`, and `cctao state on`
   writes `state = true`; other keys and comments are kept, and a file that does not parse is exit 2 with "fix or
-  remove". A `config.toml` that is a symbolic link (on Windows any reparse point), or a link at `.config` or
-  `.config/cctao`, is refused the same way, exit 2 with the why and "fix or remove", and nothing is written; `cctao
-  check` still reads the file through a link. With recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no
-  telemetry line, no keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
+  remove <file>". A `config.toml` that is a symbolic link (on Windows any reparse point) or not a regular file, or a
+  `.config` or `.config/cctao` that is a link or not a folder, is refused the same way, exit 2 with the why and "fix
+  or remove <the entry refused>", and nothing is written; `cctao check` still reads the file through a link. With
+  recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no telemetry line, no
+  keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
   recording: install and uninstall still write it.
 
 ## Commands

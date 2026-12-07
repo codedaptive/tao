@@ -331,8 +331,9 @@ savings_line = false
 
 The line and its ask go; `saved` and the log stay. `savings_line` and `state` are the file's keys; `cctao state
 off|on` writes `state` and keeps every other key and comment (README, What cctao keeps); it refuses, exit 2 with
-"fix or remove" and nothing written, a `config.toml` that is a symbolic link (on Windows any reparse point) or a
-link at `.config` or `.config/cctao`, while reading follows a link. A missing file, or no `HOME`, leaves the line
+`fix or remove <the entry refused>` and nothing written, a `config.toml` that is a symbolic link (on Windows any
+reparse point) or not a regular file, or a `.config` or `.config/cctao` that is a link or not a folder, while
+reading follows a link. A missing file, or no `HOME`, leaves the line
 and recording on. A file cctao cannot read, that is not TOML, that has another key, or whose `savings_line` is not
 `true` or `false` leaves both on and prints one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml:
 <why>`, once the report is printed. Each `cctao check` that builds a report reads the file once, whatever K is, in
@@ -347,7 +348,8 @@ text and under `--json` alike; it never changes the exit code.
 ```
 
 `time` is UTC to the second, `folder` is the rule file's folder as an absolute path, and `session` is
-`CODETEAM_SESSION`, JSON-escaped. cctao only appends to the log and never reads it. With no `HOME`, or K 0
+`CODETEAM_SESSION`, JSON-escaped. `cctao check` only appends to the log and never reads it; `cctao state` reads
+it to show what it holds. With no `HOME`, or K 0
 (`CODETEAM_SESSION` unset, empty or not a plain file name, or every run already counted in this session), there is no
 log line, and a log that cannot be written changes nothing in the run.
 `cctao uninstall` does not remove it.
@@ -410,7 +412,8 @@ A `watch` rule's findings, and what its engine came to, are in this file and now
 [`cctao check`, as text](#cctao-check-as-text)). The line carries no fix text, owner or column: those are the rule's and
 the rule file's, which the commit holds.
 
-cctao only appends to the file and never reads it, and no output names it. `cctao uninstall` does not remove it.
+`cctao check` only appends to the file, never reads it, and its output never names it; `cctao state` reads it to
+show what it holds. `cctao uninstall` does not remove it.
 
 What the file cannot tell apart:
 

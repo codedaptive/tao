@@ -3,8 +3,9 @@
 # crates/cli/tests/validation through test_one.sh, as before, so the tests print on the terminal as they did; one line
 # naming the report follows. Each acceptance case writes its part into a temporary folder this script names in
 # ACCEPT_PARTS (crates/cli/tests/validation: check_new.rs names the part, check_drop.rs writes it). Then it writes
-# the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao and engine versions the
-# cases saw), one section per check, the tested lines and what this run proved, and a last line of totals.
+# the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao version and each
+# engine's version with its tested line or untested), one section per check, the tested lines and what this run
+# proved, and a last line of totals.
 # Every case that crates/cli/tests/validation/checks.txt
 # lists is in the report, in its order: with its part (PASS, FAIL, NOT RUN (<why>), or OFF <platform> (<why>) for a
 # case kept off this platform), FAIL named missing when it wrote none (a filtered run, a test target that did not
