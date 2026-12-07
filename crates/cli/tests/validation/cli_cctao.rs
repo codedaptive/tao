@@ -129,11 +129,11 @@ fn availability_listing(json: bool) -> Output {
     {
         use std::os::unix::fs::PermissionsExt;
         let ruff = stub_dir.join("ruff");
-        fs::write(&ruff, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::write(&ruff, "#!/bin/sh\necho 'ruff 0.17.4'\n").unwrap();
         fs::set_permissions(&ruff, fs::Permissions::from_mode(0o755)).unwrap();
     }
     #[cfg(windows)]
-    fs::write(stub_dir.join("ruff.cmd"), "@exit /b 0\n").unwrap();
+    fs::write(stub_dir.join("ruff.cmd"), "@echo ruff 0.17.4\r\n@exit /b 0\r\n").unwrap();
     let args: &[&str] = if json {
         &["rules", "--rules", "tao.toml", "--json"]
     } else {

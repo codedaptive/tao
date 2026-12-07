@@ -3,6 +3,7 @@
 mod append_savings_log_tests;
 mod folder_link;
 mod read_under_home_tests;
+mod read_user_config_tests;
 // Junctions exercise Windows reparse-point metadata without requiring symlink privileges.
 #[cfg(windows)]
 mod reparse_look_tests;
@@ -10,4 +11,3 @@ mod reparse_look_tests;
 // and returns true.
 #[cfg(unix)]
 mod same_file_tests;
-mod savings_line_on_tests;

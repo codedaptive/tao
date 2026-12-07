@@ -1,5 +1,5 @@
-//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, approval check, home folder, clock and
-//! CODETEAM_SESSION.
+//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, approval check, home folder, clock,
+//! CODETEAM_SESSION and the default bound.
 
 use super::approval_check_at::approval_check_at;
 use super::availability_at::availability_at;
@@ -13,6 +13,7 @@ use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
 use super::{BaseError, CheckWorld};
 use crate::home_folder::home_folder;
+use crate::StateBound;
 use report::{ApprovalCheck, Oid};
 use rules::RuleFile;
 use std::path::Path;
@@ -22,7 +23,7 @@ impl CheckWorld<'static> {
     /// `engines::run_rules_versioned_at`, `engines::run_rules_at_base`, `availability_at`,
     /// `report::build_report_with_no_files_checked`, `report::build_report_compared_checked`, `approvals`
     /// (`approval_check_at` over git through ccvcslib), the home folder (`home_folder`: HOME; USERPROFILE on Windows),
-    /// the clock (`now_secs`) and CODETEAM_SESSION (`session`). Tests pass closures.
+    /// the clock (`now_secs`), CODETEAM_SESSION (`session`) and `StateBound::DEFAULT`. Tests pass closures.
     pub fn real() -> CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
@@ -38,6 +39,7 @@ impl CheckWorld<'static> {
             home: &home_folder,
             now: &now_secs,
             session: &session,
+            bound: StateBound::DEFAULT,
         }
     }
 }

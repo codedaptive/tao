@@ -1,6 +1,7 @@
 //! cctao's run: the command line to an exit code, `cctao rules` from finding the rule file to the listing or to what it
 //! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
-//! from the sets' rules to each case's verdict, and `cctao install` and `uninstall` on the disk.
+//! from the sets' rules to each case's verdict, `cctao install` and `uninstall` on the disk, and `cctao state` from what
+//! it finds under the home folder to its text or JSON, or to the recording switch it sets.
 //! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
 
 mod append_telemetry;
@@ -30,6 +31,7 @@ mod exception_verdict;
 mod file_bytes_loosenings;
 mod file_bytes_pick;
 mod folder_relative;
+mod gather_state;
 mod first_parent_root;
 mod fnv1a_64;
 mod git_blob_at;
@@ -65,6 +67,7 @@ mod run_install;
 mod run_key;
 mod run_loosened;
 mod run_rules;
+mod run_state;
 mod run_uninstall;
 mod select_rules;
 mod session_counts;

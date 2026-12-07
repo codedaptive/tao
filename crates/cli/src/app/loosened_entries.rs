@@ -14,6 +14,7 @@ use super::folder_relative::folder_relative;
 use super::read_history::read_history;
 use super::rule_file_pick::rule_file_pick;
 use super::who_of::who_of;
+use super::RulesWorld;
 use crate::{LooseningEntry, UsageError};
 use ccvcslib::VcsError;
 use report::Oid;
@@ -22,29 +23,30 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid` (SPEC-baseline, "What a
-/// change loosened"): `rules::loosened`'s list, then the files whose bytes changed (`file_bytes_loosenings`, now's
-/// read with `now_bytes`), each with the commit that made it among those from `base_oid` to HEAD, or why none is
+/// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid`, the commit the `--base`
+/// revision `rev` names (SPEC-baseline, "What a change loosened"); git and the disk are read through `world`:
+/// `rules::loosened`'s list, then the files whose bytes changed (`file_bytes_loosenings`, now's read with
+/// `world.now_bytes`), each with the commit that made it among those from `base_oid` to HEAD, or why none is
 /// named (`who_of`). An exception the change brings (`rules::brought_exceptions`) is picked by `exception_pick`, and
 /// under a governing `[approvals]` (`rules::governing_approvals`) also carries `verified` or `not verified: <why>`
 /// (`exception_verdict`); a file's change by `file_bytes_pick`; every other loosening by `rule_file_pick`. git is
 /// asked in the rule file's folder (an empty parent is "."), each file once per commit, at the path it was read as:
-/// a rooted path a rule names is read as `folder_relative` makes it from the canonical repository top (`toplevel`,
-/// asked only when a rule names one), folder and file. Err is a usage error: `file_bytes_loosenings`' own for a file
-/// a rule names that is outside the repository or that git cannot read at the base, else "git could not read the
-/// commits since base '<rev>'" with `HEAD names no commit` or git's words.
-#[allow(clippy::too_many_arguments)] // the git and disk reads, the rule file and its base, and the two sides compared
+/// a rooted path a rule names is read as `folder_relative` makes it from the canonical repository top
+/// (`world.toplevel`, asked only when a rule names one), folder and file. Err is a usage error:
+/// `file_bytes_loosenings`' own for a file a rule names that is outside the repository or that git cannot read at the
+/// base, else "git could not read the commits since base '<rev>'" with `HEAD names no commit` or git's words.
 pub(crate) fn loosened_entries(
-    reads: &CommitReads,
-    rev_parse: &dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
-    toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
-    now_bytes: &dyn Fn(&Path) -> Option<Vec<u8>>,
+    world: &RulesWorld,
     path: &Path,
-    base_oid: &Oid,
-    rev: &str,
-    base: &RuleFile,
-    now: &RuleFile,
+    (base_oid, rev): (&Oid, &str),
+    (base, now): (&RuleFile, &RuleFile),
 ) -> Result<Vec<LooseningEntry>, UsageError> {
+    let reads = CommitReads {
+        commits_between: world.commits_between,
+        commit_details: world.commit_details,
+        commit_signature: world.commit_signature,
+        blob_at: world.blob_at,
+    };
     let folder = match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent,
         _ => Path::new("."),
@@ -55,8 +57,8 @@ pub(crate) fn loosened_entries(
         what: format!("git could not read the commits since base '{rev}': {g}"),
         fix: "Run cctao rules inside a git repository to use --base.".to_string(),
     };
-    let head = rev_parse(folder, "HEAD").map_err(|g| git(&g))?.ok_or_else(|| git(&"HEAD names no commit"))?;
-    let steps = read_history(reads, folder, &name, base_oid, &head).map_err(|g| git(&g))?;
+    let head = (world.rev_parse)(folder, "HEAD").map_err(|g| git(&g))?.ok_or_else(|| git(&"HEAD names no commit"))?;
+    let steps = read_history(&reads, folder, &name, base_oid, &head).map_err(|g| git(&g))?;
     let by = rules::governing_approvals(base, now).map(|a| a.by);
     let signature = |id: &Oid| (reads.commit_signature)(folder, id);
     let mut entries = rule_file_entries(base, now, &steps, by, &signature).map_err(|g| git(&g))?;
@@ -70,9 +72,9 @@ pub(crate) fn loosened_entries(
         blobs.borrow_mut().insert(key, bytes.clone());
         Ok(bytes)
     };
-    let at_now = |file: &str| now_bytes(&folder.join(file));
+    let at_now = |file: &str| (world.now_bytes)(&folder.join(file));
     let inside = |file: &str| -> Result<Option<String>, VcsError> {
-        let top = toplevel(folder)?;
+        let top = (world.toplevel)(folder)?;
         Ok(folder_relative(&canonical_near(&top), &canonical_near(folder), &canonical_near(Path::new(file))))
     };
     for (loosening, file) in file_bytes_loosenings(base, now, &|file| blob(base_oid, file), &at_now, &inside)? {

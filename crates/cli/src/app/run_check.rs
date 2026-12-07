@@ -13,7 +13,7 @@ use super::write_check_text::write_check_text;
 use super::write_failure::write_failure;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
-use crate::home_files::{append_session_keys, TelemetryRun};
+use crate::home_files::{append_session_keys, read_user_config, TelemetryRun};
 use crate::{append_savings_log, check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
 use report::{ApprovalCheck, Oid};
@@ -27,34 +27,28 @@ const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks
 
 /// Finds and reads the rule file, keeps the rules and not-applicable rules of `--kind`, turns the paths into paths
 /// under the rule file's folder and resolves `--base` before any engine runs; then runs the rules, given the base
-/// commit when `--base` is given, and prints the report (`check_report`): with `--base` alone, by the comparison, the
-/// rules with findings run again on the base commit; with `--added-lines` too, by the added lines, nothing run on the
-/// base. A rule that failed or was not available on the base is a failed rule (exit 5), and then `next:` adds that
-/// `--added-lines` checks the change without running the base. Only the head's runs count savings and write session
-/// keys. The report carries only the engines found for the rule file's folder and probed for a version, each with its
-/// version or none; the report is given each rule the engines found no file for, as (rule id, the engines' why), and
-/// the approval check: with `--base`, `approvals` judges each exception the change brings, and a git error or a base
-/// rule file it cannot read is a usage error (exit 2) and the base rule file's problems are listed labelled
-/// `<path> (at <rev>)` (exit 2); without one nothing is checked. As text it is report's text: the kept findings, one
-/// line per not-available rule, one per failed rule, one per covers-nothing rule, one per expired exception, one per unverified exception
-/// (`unverified: <rule> <path> (<why>)`), then the `engines:` line listing those engines (absent when there are none),
-/// then the counts line, which ends with the not-applicable, the covers-nothing, the expired and then the unverified
-/// count (a not-applicable rule gets no line, only that count); then each failed rule's stderr tail and a `next:` line.
-/// As JSON it is one object (the `engines` field) carrying `exit` and `next` (the tails are its failed rules'
-/// `stderr_tail`). Either way it returns the report's exit code. An engine run is
-/// counted once per CODETEAM_SESSION that is a plain file name (`session_counts`): unset, empty or not plain, K is 0,
-/// so there is no tokens-saved line, no switch read and no log line, and `saved` has every chars 0; a run the session
-/// counted before counts 0. The text opens with the tokens-saved line when at least one engine run was counted and the
-/// switch under the home folder is on; the JSON object always carries `saved`. When at least one was counted, text or
-/// JSON, the switch is read, so a config it cannot use warns once on `err` (under `--json` its value changes nothing),
-/// one line goes to the savings log under the home folder, naming the rule file's folder as an absolute path and the
-/// session, and the new runs' keys go to the session's store under the home folder. After printing, with the home
-/// folder set and a HEAD that names a commit, one line goes to the telemetry file under the home folder, named after
-/// HEAD's first-parent root. A rule file that
-/// cannot be found, a path outside its folder, a base that does not resolve or a report that cannot be built is a usage
-/// error on `err` (and, under `--json`, an `{"error", "exit", "next"}` object on `out`); a rule file with problems
-/// lists them on `out`. Both exit 2, with no savings line, no log line, no session keys and no telemetry line. Write
-/// errors are ignored: a closed pipe is not cctao's failure.
+/// commit when `--base` is given, and prints the report (`check_report`): with `--base` alone by the comparison, the
+/// rules with findings run again on the base commit; with `--added-lines` too by the added lines. A rule that failed
+/// or was not available on the base is a failed rule (exit 5), and `next:` adds that `--added-lines` checks the
+/// change without running the base. The report carries the engines found for the rule file's folder, each with its
+/// version or none, the rules the engines found no file for, and the approval check: with `--base`, `approvals`
+/// judges each exception the change brings (a git error or an unreadable base rule file is a usage error, exit 2; the
+/// base rule file's problems are listed labelled `<path> (at <rev>)`, exit 2); without one nothing is checked. Text is
+/// report's text, each failed rule's stderr tail and a `next:` line; JSON is one object carrying `exit`, `next` and
+/// `saved`. Returns the report's exit code.
+///
+/// The user's config (`read_user_config`) is read once. Its `state` off means recording off: no session is taken,
+/// so nothing is counted (`saved` has every chars 0), and no savings log line, session keys or telemetry line is
+/// written. A config it cannot use prints `cctao: ignoring ~/.config/cctao/config.toml: <why>` on `err` once a report
+/// is printed, and the defaults (recording on) are used. With recording on, an engine run is counted once per
+/// CODETEAM_SESSION that is a plain file name (`session_counts`); the text opens with the tokens-saved line when one
+/// was counted and `savings_line` is on; when one was counted, a line goes to the savings log (the rule file's folder,
+/// absolute, and the session) and the new runs' keys to the session's store, both within `world.bound` at
+/// `world.now`. After printing, with a HEAD that names a commit, one line goes to the telemetry file under the home
+/// folder (`append_telemetry`). A rule file that cannot be found, a path outside its folder, a base that does not
+/// resolve or a report that cannot be built is a usage error on `err` (and, under `--json`, an `{"error", "exit",
+/// "next"}` object on `out`); a rule file with problems lists them on `out`. Both exit 2 and write nothing under the
+/// home folder. Write errors are ignored: a closed pipe is not cctao's failure.
 pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let path = match discover_rule_file(args.rules.as_deref(), cwd, &|| (world.toplevel)(cwd), world.exists) {
         Ok(path) => path,
@@ -80,7 +74,9 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let checked = (world.run_rules)(&rf, cwd, &only, base.as_ref().map(|(_, oid)| oid.as_str()));
     let folder = cwd.join(&rf.folder);
     let home = (world.home)();
-    let session = (world.session)();
+    let config = read_user_config(home.as_deref());
+    let recording = config.as_ref().map_or(true, |config| config.state);
+    let session = (world.session)().filter(|_| recording);
     let (counts, keys) = session_counts(&checked.runs, &rf, &folder, home.as_deref(), session.as_deref());
     let causes: HashMap<String, NotAvailableCause> =
         checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.not_available_cause?))).collect();
@@ -100,25 +96,26 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
     let next = next_step(exit, base_failed.then_some(BASE_FAILED_FIX), &path, &pairs, args.json);
+    if let Err(why) = &config {
+        let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
+    }
     let savings = if args.json {
-        write_check_json(check_json(&report, exit, &next), &counts, home.as_deref(), out, err)
+        write_check_json(check_json(&report, exit, &next), &counts, out)
     } else {
-        write_check_text(
-            &format!("{}{}next: {next}\n", report::render_text(&report), failed_tails(&report)),
-            &counts,
-            home.as_deref(),
-            out,
-            err,
-        )
+        let body = format!("{}{}next: {next}\n", report::render_text(&report), failed_tails(&report));
+        write_check_text(&body, &counts, config.map_or(true, |config| config.savings_line), out)
     };
     if let Some(session) = session.filter(|_| savings.engine_runs >= 1) {
-        let line = savings_log_line((world.now)(), &folder, savings.output_tokens, savings.baseline_tokens, &session);
-        append_savings_log(home.as_deref(), &line);
-        append_session_keys(home.as_deref(), &session, &keys);
+        let now = (world.now)();
+        let line = savings_log_line(now, &folder, savings.output_tokens, savings.baseline_tokens, &session);
+        append_savings_log(home.as_deref(), &line, world.bound.log_bytes);
+        append_session_keys(home.as_deref(), &session, &keys, &world.bound, now);
     }
-    let base = base.as_ref().map(|(_, oid)| oid.as_str());
-    let run = TelemetryRun { folder: &folder, base, kind: args.kind, paths: &only, exit };
-    append_telemetry(&run, &report, home.as_deref(), world);
+    if recording {
+        let base = base.as_ref().map(|(_, oid)| oid.as_str());
+        let run = TelemetryRun { folder: &folder, base, kind: args.kind, paths: &only, exit };
+        append_telemetry(&run, &report, home.as_deref(), world);
+    }
     exit
 }
 

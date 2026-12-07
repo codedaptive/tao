@@ -76,6 +76,7 @@ fn world() -> CheckWorld<'static> {
         home: &|| None,
         now: &|| 0,
         session: &|| None,
+        bound: crate::StateBound::DEFAULT,
     }
 }
 

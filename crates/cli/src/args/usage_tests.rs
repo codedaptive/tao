@@ -1,4 +1,4 @@
-//! ZUT for usage.rs: command, rule-file, no-short-name, no-link, savings and exit-code help as whole lines; the
+//! ZUT for usage.rs: command, rule-file, no-short-name, no-link, savings, state and exit-code help as whole lines; the
 //! loosened exits by their tokens.
 
 use super::USAGE;
@@ -62,6 +62,16 @@ fn has_the_install_line() {
 #[test]
 fn has_the_uninstall_line() {
     assert!(has_line("cctao uninstall"));
+}
+
+#[test]
+fn has_the_state_lines_the_folders_and_the_bound() {
+    assert!(has_line("cctao state [--json]"));
+    assert!(has_line("cctao state off|on"));
+    for token in ["~/.local/state/cctao", "~/.config/cctao/config.toml", "state = false", "state = true"] {
+        assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
+    }
+    assert!(has_line("Each log holds at most 16 MiB, one older file kept; keys files unchanged for 30 days are removed."));
 }
 
 #[test]
