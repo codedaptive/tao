@@ -46,9 +46,9 @@ fn append(home: &Path, folders: &[&str], file_name: &str, line: &str) -> io::Res
 
 /// Makes `folder` when nothing is there; refuses what `metadata_refusal` refuses as a folder: on Windows any reparse
 /// point (a junction included), a symbolic link, or anything that is not a folder. The look uses `symlink_metadata`,
-/// so a link there is not followed. The folders above it are checked one at a time by `append`, from the home folder
-/// down; the home folder itself is not looked at.
-fn ensure_folder(folder: &Path) -> io::Result<()> {
+/// so a link there is not followed. Its callers (`append`, `write_state_switch`) check the folders above it one at a
+/// time, from the home folder down; the home folder itself is not looked at.
+pub(crate) fn ensure_folder(folder: &Path) -> io::Result<()> {
     match fs::symlink_metadata(folder) {
         Ok(looked) if metadata_refusal(&looked, true).is_none() => Ok(()),
         Ok(_) => Err(refusal(folder)),

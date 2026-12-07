@@ -1,9 +1,11 @@
 //! `write_through_temp`: puts a whole file at a path through a temporary file beside it, never a partial one.
 //!
-//! No sibling ZUT: it writes to the disk, which a unit test may not (rule 11), so the zone integration target
+//! No sibling ZUT: it writes to the disk, which a unit test may not (rule 11). The zone integration target
 //! `tests/install` proves it on a temporary home folder: placement.rs and harnesses.rs for the files install places,
 //! record.rs for the install record `run_install` writes through it, and, on unix, temp_mode.rs for the temporary
-//! file's mode and end_modes.rs for the placed files' modes under umask 002 and 077. Off unix no mode is set.
+//! file's mode and end_modes.rs for the placed files' modes under umask 002 and 077. The ZIT
+//! app/integration/state_switch_tests.rs proves it through `write_state_switch`, which writes the user's config with
+//! it. Off unix no mode is set.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
@@ -16,18 +18,19 @@ const TEMP_MODE: u32 = 0o600;
 /// Copies `source` into a new temporary file beside `dest` and renames it over `dest`, so `dest` is either what it
 /// was or the whole new file. The temporary file is `.<name>.<pid>.<n>.installing` (`name` is `dest`'s file name,
 /// `pid` this process's id, `n` counting up from 0 past names already taken); it is created exclusively and written
-/// through that handle, so nothing already there, a symlink included, is followed or overwritten. On unix the
-/// temporary file is created and then set to 0o600 through that handle while it is written; after the copy and
-/// before the rename it is set to 0o755 with `executable`, else 0o644 (S-43). Both modes are set explicitly through
-/// the handle, so the umask does not reduce them. On Windows no mode is set: Windows starts a program by its
-/// extension, and a new file takes its folder's access list (SPEC-platforms). On a failure only the temporary file
-/// this call created is removed, and the error returned is `<dest>: <error>` with the error's kind, so a failed
-/// write names the file (on Windows, a placed `cctao.exe` another cctao runs from cannot be replaced).
-pub(crate) fn write_through_temp(dest: &Path, source: &mut dyn Read, executable: bool) -> io::Result<()> {
+/// through that handle, so nothing already there, a symlink included, is followed or overwritten. The rename replaces
+/// whatever is at `dest`, a symlink included, and never writes through it. On unix the temporary file is created and
+/// then set to 0o600 through that handle while it is written; after the copy and before the rename it is set to
+/// `mode`, the mode the file ends with. Both modes are set explicitly through the handle, so the umask does not reduce
+/// them. On Windows no mode is set and `mode` is not used: Windows starts a program by its extension, and a new file
+/// takes its folder's access list (SPEC-platforms). On a failure only the temporary file this call created is removed,
+/// and the error returned is `<dest>: <error>` with the error's kind, so a failed write names the file (on Windows, a
+/// placed `cctao.exe` another cctao runs from cannot be replaced).
+pub(crate) fn write_through_temp(dest: &Path, source: &mut dyn Read, mode: u32) -> io::Result<()> {
     let (temp, mut file) = create_temp(dest).map_err(|e| naming(dest, &e))?;
     let written = set_mode(&file, TEMP_MODE)
         .and_then(|()| io::copy(source, &mut file))
-        .and_then(|_| set_mode(&file, final_mode(executable)));
+        .and_then(|_| set_mode(&file, mode));
     drop(file);
     let result = written.and_then(|()| fs::rename(&temp, dest));
     if result.is_err() {
@@ -63,11 +66,6 @@ fn create_temp(dest: &Path) -> io::Result<(PathBuf, File)> {
             Err(e) => return Err(e),
         }
     }
-}
-
-/// The mode a placed file ends with (S-43): 0o755 for the binary, 0o644 for skill files and the install record.
-fn final_mode(executable: bool) -> u32 {
-    if executable { 0o755 } else { 0o644 }
 }
 
 /// Sets `file` to exactly `mode`; set_permissions on the handle is not reduced by the umask, as a create mode is.

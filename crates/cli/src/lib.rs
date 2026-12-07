@@ -16,6 +16,7 @@ mod is_reparse_point;
 mod look_refusal;
 mod metadata_refusal;
 mod output;
+mod write_through_temp;
 
 #[cfg(test)]
 mod home_folder_tests;

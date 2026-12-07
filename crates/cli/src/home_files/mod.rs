@@ -52,6 +52,7 @@ pub use append_savings_log::append_savings_log;
 pub(crate) use append_session_keys::append_session_keys;
 pub(crate) use append_telemetry_line::append_telemetry_line;
 pub(crate) use append_under_home::append_under_home;
+use append_under_home::ensure_folder;
 pub(crate) use config_path::config_path;
 pub(crate) use folder_under_home::folder_under_home;
 use parse_user_config::parse_user_config;

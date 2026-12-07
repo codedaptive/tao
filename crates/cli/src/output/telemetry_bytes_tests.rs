@@ -1,6 +1,6 @@
 //! ZUT for telemetry_bytes.rs: files read, with and without an older file, and files not read.
 
-use super::state_facts::{Entry, LogFacts, Seen};
+use super::{Entry, LogFacts, Seen};
 use super::telemetry_bytes::telemetry_bytes;
 use std::path::PathBuf;
 

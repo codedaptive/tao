@@ -15,10 +15,10 @@ use std::time::UNIX_EPOCH;
 const TELEMETRY_FOLDERS: [&str; 4] = [".local", "state", "cctao", "telemetry"];
 
 /// The facts under `home`, `kept` None when there is no home folder (None or empty). It reads only sizes, line counts,
-/// modified times, each log's last line's `time` and `folder`, and the config as `read_user_config` reads it; it
-/// creates and writes nothing and asks git nothing. Each folder from the home folder down and each file is looked at
-/// with `symlink_metadata` and refused as `metadata_refusal` refuses it, so no link is followed; a log is read as
-/// `read_under_home` reads it. Everything under a folder not there, or refused, is shown as that folder is.
+/// modified times, each log's last line's `time` and `folder`, and the config as `read_user_config` reads it (a link
+/// followed); it creates and writes nothing and asks git nothing. Each state folder from the home folder down and each
+/// file in them is looked at with `symlink_metadata` and refused as `metadata_refusal` refuses it, so no link there is
+/// followed; a log is read as `read_under_home` reads it. Under a folder not there, or refused, all is shown as it is.
 pub(crate) fn gather_state(home: Option<&Path>) -> StateFacts {
     let kept = home.filter(|home| !home.as_os_str().is_empty()).map(kept_facts);
     StateFacts { home_var: HOME_VAR, bound: StateBound::DEFAULT, kept }

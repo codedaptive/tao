@@ -1,7 +1,7 @@
 //! `state_text`: what `cctao state` prints as text.
 
 use super::size_text::size_text;
-use super::state_facts::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
+use super::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
 use super::telemetry_bytes::telemetry_bytes;
 use crate::home_files::utc_rfc3339;
 use std::fmt::Write;

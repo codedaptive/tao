@@ -1,7 +1,7 @@
 //! ZUT for state_json.rs: given sizes and lines, the JSON of `cctao state --json`: everything there, nothing there, a
 //! refused state folder, and no home folder. The facts are state_text_tests.rs's.
 
-use super::state_facts::Seen;
+use super::Seen;
 use super::state_json::state_json;
 use super::state_text_tests::{everything, no_home, under_folder};
 use serde_json::{json, Value};

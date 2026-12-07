@@ -104,6 +104,28 @@ fn state_switch_preserves_config_bytes_except_the_state_value() {
     }
 }
 
+// Unix can create symlinks without the privilege needed for Windows reparse points.
+#[cfg(unix)]
+#[test]
+fn state_switch_refuses_a_linked_config_without_writing_through_it() {
+    let home = Home::new();
+    let outside = Home::new();
+    let target = outside.0.join("config.toml");
+    let input = b"savings_line = false\n";
+    fs::write(&target, input).unwrap();
+    let path = home.config("");
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+
+    let (code, _, err) = set(&home.0, false);
+    assert_eq!(code, 2);
+    assert!(err.contains(&format!("fix or remove {}", path.display())), "{err}");
+    assert!(err.contains("symbolic link"), "{err}");
+    assert_eq!(fs::read(&target).unwrap(), input);
+    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
+    assert_eq!(fs::read_link(&path).unwrap(), target);
+}
+
 #[test]
 fn state_switch_refuses_invalid_toml_without_modifying_it() {
     let home = Home::new();
