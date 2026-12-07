@@ -28,8 +28,9 @@ use std::path::{Path, PathBuf};
 /// that cannot be canonicalized, or a folder outside the repository, is `ReportError::Folder`.
 ///
 /// `no_files` holds the rules the engines found no file for, each as (rule id, the engines' why). A flagged rule of
-/// the repository's own is listed under `covers_nothing`; a flagged baseline rule (its id starts "tm-") is listed under
-/// `not_applicable` with that why. A rule set aside as not applicable keeps its own reason, and with no base an
+/// the repository's own is listed under `covers_nothing` unless its why is `rules::NO_FILE_UNDER_PATHS_WHY`; a flagged
+/// baseline rule (its id starts "tm-"), or any flagged rule with that why, under `not_applicable` with that why. A rule
+/// set aside as not applicable keeps its own reason, and with no base an
 /// `only_with_base` rule keeps "reports only what a change adds; run with --base", whatever the flag. The outcomes of a
 /// flagged rule of `rules.rules` are dropped, a failed one included, so the caller flags only a rule its engine settled
 /// as having no file (engines tests a refusal first); a flagged rule set aside in `not_applicable_rules` keeps its own
