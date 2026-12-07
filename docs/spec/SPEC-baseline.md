@@ -42,11 +42,11 @@ SPEC-engines-common.md.
   paths test above applies.
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a
   malformed check, a param the engine does not take, a `config` for an engine that takes none); then no file (covers nothing, or not applicable for a baseline
-  rule); then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
+  rule; with no file under the paths given, not applicable for any rule, as below); then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
   with a bad param fails even where its paths match no file, and a rule matching no file is never reported "not
   available" for an engine that is not installed. Two more consequences: a refused rule
   on an absent engine is failed, not not available; and an `only_with_base` rule run without `--base` is not
-  applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions: ast-grep's
+  applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions to the order: ast-grep's
   `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
   its file list comes from git.

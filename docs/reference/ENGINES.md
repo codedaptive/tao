@@ -352,6 +352,10 @@ The report shows such a rule by where it comes from:
   `Cargo.lock` it covers, a clang-tidy rule that covers files but no C-family source, or a rule of an engine in the
   table above that covers files but none of that kind; an ESLint or RuboCop rule settled after its run has the why
   given above. It does not change the exit code.
+- **A rule with no file under the paths given is not applicable,** whichever of the two it is: it has files in the
+  rule file's folder, but none under the paths given to `cctao check`. JSON lists it under `not_applicable` with the
+  why `no file of the rule under the paths given`; it is never under `covers_nothing` and does not change the exit
+  code.
 
 A refused rule is not such a rule: it is settled first and is failed, whatever it covers. A rule with
 `only_with_base = true`, run without `--base`, is not applicable for want of `--base` whatever it covers,
