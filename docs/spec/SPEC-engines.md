@@ -102,7 +102,8 @@ narrow check runs a narrow engine; say per engine which cannot."
   outcome is not applicable, with the why "no file of the rule under the paths given". That holds for a repository's
   own rule too, so it is never "covers nothing" and never exit 6: the rule file is not at fault. It is not clean
   either, since nothing was checked (SPEC-baseline, Which rules apply). The rule's files are listed as the no-file
-  check lists them: tracked, and untracked but not ignored.
+  check lists them: tracked, and untracked but not ignored. The report lists such a rule as not applicable, with
+  this why, whether it is the repository's own or a baseline rule; never as covering nothing.
 - **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
   before coding it, as with the default file sets. A row whose narrowed run does not give the same answer moves to
   "cannot", and the hand-back names it.

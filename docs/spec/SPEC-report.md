@@ -187,7 +187,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   nothing. Done when the text has no `not applicable:` line and, on that repository, `cctao check` prints
   less than the engines' raw output (the tokens-saved line shows a saving above 0).
 - The other lists keep one line per entry: `covers nothing: <rule> (<engine>)` (exit 6, the repository's own rule
-  to fix) and `expired: <rule> <path> (expired <date>)`, each with its count in the counts line.
+  to fix; never a rule whose why is "no file of the rule under the paths given": that rule, own or baseline, is
+  listed under `not_applicable` with that why and does not count toward exit 6; SPEC-engines, No file under the
+  paths) and `expired: <rule> <path> (expired <date>)`, each with its count in the counts line.
 
 ## WO-report-5: watch rules (Tao plan step 4.2; CHARTER-tao, always true 7)
 - A rule whose severity is `watch` (SPEC-rules WO-rules-9) runs as any rule does. Every outcome of it is set apart

@@ -95,7 +95,9 @@ the repository's own, and is counted as not applicable when it comes from a base
 picks the files for, such as ShellCheck, clang-tidy or mypy, that covers files but none of that engine's kind; an
 ESLint or RuboCop rule settled after its run has a why of its own). A
 rule with `only_with_base = true` run without `--base` is not applicable for want of `--base` whatever it covers
-([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)).
+([`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). A rule with files in the rule file's folder but none under
+the paths given to `cctao check` is not run and is not applicable, one of the repository's own or not, with the why
+`no file of the rule under the paths given`; it is never on a `covers nothing:` line and never makes the exit 6.
 
 A rule at severity `watch` runs as any rule does, and nothing it gives is reported, in text or in `--json`: its
 findings, kept or silenced, its `not available:` or `failed:` outcome, and its place among the rules that cover
