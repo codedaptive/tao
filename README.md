@@ -222,8 +222,8 @@ reading it to tell the user the total for the turn.
   `saved` with every count 0.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
 - Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
-  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, which cctao never reads back, unless
-  recording is off ([What cctao keeps](#what-cctao-keeps)). A check whose every run was already counted in the
+  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off ([What
+  cctao keeps](#what-cctao-keeps)); cctao never reads it back. A check whose every run was already counted in the
   session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
@@ -258,12 +258,14 @@ that folder is and what each file holds; `--json` gives the same as one object.
   state with its findings' path, line and message. A keys line has a rule, its engine and hashes of the files its
   run read.
 - **The bound:** each log holds at most 16 MiB. A line that would pass it renames the file to `<name>.1`, replacing
-  the old one, so each log takes at most 32 MiB. When `<name>.1` is a link the rename is refused and nothing is
+  the old one, so each log takes at most 32 MiB. When `<name>.1` is a link or not a regular file the rename is refused and nothing is
   written. A keys file past 16 MiB starts anew, and keys files unchanged for 30 days are removed when a check writes
   keys.
 - **The switch:** `cctao state off` writes `state = false` to `~/.config/cctao/config.toml`, and `cctao state on`
   writes `state = true`; other keys and comments are kept, and a file that does not parse is exit 2 with "fix or
-  remove". With recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no
+  remove". A `config.toml` that is a symbolic link (on Windows any reparse point), or a link at `.config` or
+  `.config/cctao`, is refused the same way, exit 2 with the why and "fix or remove", and nothing is written; `cctao
+  check` still reads the file through a link. With recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no
   telemetry line, no keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
   recording: install and uninstall still write it.
 
@@ -505,8 +507,9 @@ one works alone.
 - **Mortar.** Tao needs nothing from Mortar and never runs it.
 
 With neither installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
-switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads no environment variable of its own beyond `HOME`, which places
-that file, the savings log and the telemetry file; it finds git and the engines on `PATH` (ESLint first in the rule file's folder's
+switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads no environment variable of its own
+beyond `HOME`, which places that file, the savings log and the telemetry file; it finds git and the engines on
+`PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
 ## For AI agents

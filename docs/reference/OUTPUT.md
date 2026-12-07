@@ -330,12 +330,13 @@ savings_line = false
 ```
 
 The line and its ask go; `saved` and the log stay. `savings_line` and `state` are the file's keys; `cctao state
-off|on` writes `state` and keeps every other key and comment (README, What cctao keeps). A missing file, or no
-`HOME`, leaves the line on. A file cctao cannot read, that is not TOML, that has another key, or whose
-`savings_line` is not `true` or `false` leaves the line on and prints one line on stderr,
-`cctao: ignoring ~/.config/cctao/config.toml: <why>`. The file is read only when at least one engine run for a rule
-other than a `watch` rule counted (K is at least 1), in text and under `--json` alike, and it never changes
-the exit code.
+off|on` writes `state` and keeps every other key and comment (README, What cctao keeps); it refuses, exit 2 with
+"fix or remove" and nothing written, a `config.toml` that is a symbolic link (on Windows any reparse point) or a
+link at `.config` or `.config/cctao`, while reading follows a link. A missing file, or no `HOME`, leaves the line
+and recording on. A file cctao cannot read, that is not TOML, that has another key, or whose `savings_line` is not
+`true` or `false` leaves both on and prints one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml:
+<why>`, once the report is printed. Each `cctao check` that builds a report reads the file once, whatever K is, in
+text and under `--json` alike; it never changes the exit code.
 
 **The log.** Each `cctao check` that produced a report and counted at least one engine run for a rule other than a `watch` rule
 (K is at least 1), as text or JSON and whatever `savings_line` says, unless recording is off, appends one line to
@@ -585,8 +586,11 @@ next: nothing to do
 
 Each rule line is the id, the engine, the kind, the severity, the scope and the availability. The scope is the
 rule's `paths` (`all files` when it has none), then `exclude:`, `kits:` and `outside kits:`, each only when the
-rule has it. Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, the
-same look `cctao check` makes; no engine is run. Each exception line is the rule, the path, `what:`
+rule has it. Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, then
+the engine's version probe, once per engine per command, the same look `cctao check` makes; no rule is run. A version
+outside the engine's tested lines is not available with the why `<engine> <version> is not a version cctao <cctao
+version> was tested with (<lines>); install one of those, or a cctao tested with <version>`, and one the probe cannot
+read with `cannot read <engine>'s version, so cctao cannot tell it was tested`. Each exception line is the rule, the path, `what:`
 when the exception has one, who approved it and the reason.
 
 The exceptions are judged on today's date in UTC, as `cctao check` judges them: in force are those that have not

@@ -22,7 +22,9 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   that `cctao` was started with; an empty or relative entry is skipped. ESLint is the exception: `cctao` first looks for
   `node_modules/.bin/eslint` in the rule file's folder ([eslint](#eslint)). ESLint, stylelint and
   markdownlint-cli2 also need `node` on `PATH`. `cctao check`, its engines line and `cctao rules` all give the same
-  answer, for the rule file's folder; `cctao rules` gives it per rule without running anything.
+  answer, for the rule file's folder; `cctao rules` gives it per rule. To give it, each of them runs the engine's
+  version probe, once per engine per command, and an engine found at a version outside its tested lines, or whose
+  version cannot be read, is not available (Only a tested version runs, below).
 - **Run as a program, never through a shell.** Each argument is passed as one argument, as written, except a
   repository path an engine receives as an operand: `cctao` gives a relative path as `./<path>` (the folder itself as
   `.`, an absolute path as it is), or after the engine's `--` where it takes one, so a file or folder named like an
