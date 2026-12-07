@@ -1,7 +1,7 @@
 //! ZUT for state_text.rs: given sizes and lines, the text of `cctao state`: everything there, nothing there, a refused
 //! state folder, and no home folder. The facts are shared with state_json_tests.rs.
 
-use super::state_facts::{Entry, KeptFacts, KeysFacts, LastLine, LogFacts, Seen, StateFacts};
+use super::{Entry, KeptFacts, KeysFacts, LastLine, LogFacts, Seen, StateFacts};
 use super::state_text::state_text;
 use crate::home_files::StateBound;
 use std::path::PathBuf;

@@ -12,8 +12,9 @@ use engines::HOME_VAR;
 
 use crate::install::{
     apply_install, check_state_folders, choose_targets, detect_harnesses, make_dirs, parse_record, plan_install,
-    read_record_text, recheck_state_folders, record_text, unrecordable_path, write_through_temp,
+    read_record_text, recheck_state_folders, record_text, unrecordable_path,
 };
+use crate::write_through_temp::write_through_temp;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
 
 use super::unrecorded_next::unrecorded_next;
@@ -82,7 +83,7 @@ pub fn run_install(
     if let Err(e) = recheck_state_folders(&mut looked) {
         return failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
-    let written = write_through_temp(&paths.record, &mut record_text(&placed).as_bytes(), false);
+    let written = write_through_temp(&paths.record, &mut record_text(&placed).as_bytes(), RECORD_MODE);
     match (applied, written) {
         (Ok(()), Ok(())) => 0,
         (Err(e), Ok(())) => failed(&e.to_string(), AGAIN, err),
@@ -94,6 +95,9 @@ pub fn run_install(
 fn read_record(record: &Path) -> io::Result<Vec<RecordEntry>> {
     Ok(read_record_text(record)?.map_or_else(Vec::new, |text| parse_record(&text)))
 }
+
+/// The mode the install record ends with (S-43): it is only read, so 0o644.
+const RECORD_MODE: u32 = 0o644;
 
 /// The `next:` line when the record cannot be read, before any step.
 const UNREAD: &str = "Fix the cause above and run cctao install again; nothing was placed.";

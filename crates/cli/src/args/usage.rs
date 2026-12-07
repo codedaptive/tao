@@ -5,10 +5,10 @@
 /// engine ran for a rule other than a watch rule (characters / 4, an upper bound), each engine run counted once per
 /// session (its keys in ~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys), the `savings_line` switch in
 /// ~/.config/cctao/config.toml, and the log at ~/.local/state/cctao/savings.jsonl, written under the same conditions
-/// by a check that prints its report. Then the state paragraph: what `cctao state` shows, where the state folder and
-/// the config are, what `cctao state off` and `on` write, and the bound on what is kept. Last, cctao check's exit
-/// codes, one line each, worded from OUTPUT.md's "Exit codes" table plus 6 (SPEC-baseline "Which rules apply"), and the
-/// order in which the first that applies wins; then one line for the exit codes of `cctao rules --loosened`.
+/// by a check that prints its report, unless recording is off. Then the state paragraph: what `cctao state` shows,
+/// where the state folder and the config are, what `cctao state off` and `on` write, and the bound on what is kept.
+/// Last, cctao check's exit codes, one line each, worded from OUTPUT.md's "Exit codes" table plus 6 (SPEC-baseline
+/// "Which rules apply"), and the order in which the first that applies wins; then one line for the exit codes of `cctao rules --loosened`.
 pub const USAGE: &str = "\
 usage:
 cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
@@ -31,7 +31,7 @@ Each engine run counts once per session: the same rule and engine on the same fi
 check whose runs all count 0 has no line. The session's keys are kept in
 ~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys.
 savings_line = false in ~/.config/cctao/config.toml turns the line and its ask off; the JSON saved object stays.
-Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl.
+Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl unless recording is off.
 
 cctao state shows where cctao keeps its files and what they hold: the state folder ~/.local/state/cctao (the
 savings log, one telemetry file per repository in telemetry/, each session's keys in sessions/, the install record)

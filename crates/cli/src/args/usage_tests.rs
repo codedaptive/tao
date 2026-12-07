@@ -104,7 +104,7 @@ fn savings_contract_explains_the_switch_and_json() {
 
 #[test]
 fn savings_contract_names_the_savings_log() {
-    assert!(has_line("Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl."));
+    assert!(has_line("Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl unless recording is off."));
 }
 
 #[test]

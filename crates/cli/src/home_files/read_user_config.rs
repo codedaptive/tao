@@ -5,7 +5,8 @@ use super::{config_path, parse_user_config, UserConfig};
 use std::io::ErrorKind;
 use std::path::Path;
 
-/// The config under `home` (`config_path`), the file read as the user's own (a link followed). The defaults when
+/// The config under `home` (`config_path`), read as the user's own file: a link there is followed (the switch,
+/// `write_state_switch`, refuses one and never writes through it). The defaults when
 /// there is no home folder (None or empty) or no file; `Err(why)`, one line, when the file cannot be read, is not
 /// UTF-8 or does not parse (`parse_user_config`). Prints nothing and writes nothing.
 pub(crate) fn read_user_config(home: Option<&Path>) -> Result<UserConfig, String> {

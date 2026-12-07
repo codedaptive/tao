@@ -75,12 +75,14 @@ fn has(line: &str, tokens: &[&str]) {
 
 #[test]
 fn state_show_reads_home_without_writing() {
-    let mut cases = vec![("populated", false), ("populated", true), ("empty", false), ("empty", true),
-        ("off", false), ("off", true)];
-    #[cfg(unix)]
-    cases.extend([("link", false), ("link", true)]);
+    let cases: Vec<(&str, bool)> = [("populated", false), ("populated", true), ("empty", false), ("empty", true),
+        ("off", false), ("off", true)]
+        .into_iter()
+        .chain(if cfg!(unix) { vec![("link", false), ("link", true)] } else { vec![] })
+        .collect();
     for (case, json) in cases {
         let home = Home::new();
+        #[cfg(unix)]
         let outside = Home::new();
         let state = home.0.join(".local/state/cctao");
         let config = home.0.join(".config/cctao/config.toml");

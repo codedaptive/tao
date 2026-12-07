@@ -1,6 +1,6 @@
 //! `state_json`: what `cctao state --json` prints, as one JSON object.
 
-use super::state_facts::{Entry, LogFacts, Seen, StateFacts};
+use super::{Entry, LogFacts, Seen, StateFacts};
 use super::telemetry_bytes::telemetry_bytes;
 use crate::home_files::utc_rfc3339;
 use serde_json::{json, Map, Value};
