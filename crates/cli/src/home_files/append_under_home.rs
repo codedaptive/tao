@@ -23,8 +23,9 @@ use std::os::windows::fs::MetadataExt;
 /// also refused (on unix at the open; on Windows by the handle check, which refuses every reparse point again; see
 /// `open_file`); a file swapped for another regular file after its look is caught on unix and not on Windows. A folder
 /// swapped for a link after its look and before the file is opened is not caught. The home folder itself is not looked
-/// at. Returns whether the line was written: false, and nothing written, when there is no home folder or it is empty,
-/// on a refusal, or on any failure, which is otherwise silent.
+/// at. Returns whether the complete line was written: false when there is no home folder or it is empty, on a refusal,
+/// or on any failure, which is otherwise silent. Nothing is written in those cases except a failure of the `write_all`
+/// itself, which can leave a prefix of the line in the file, with no rollback.
 pub(crate) fn append_under_home(home: Option<&Path>, folders: &[&str], file_name: &str, line: &str) -> bool {
     // These files are a convenience: a check never fails or prints because one could not be written.
     home.filter(|home| !home.as_os_str().is_empty())

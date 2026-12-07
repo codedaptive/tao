@@ -68,7 +68,9 @@ mod run_clean;
 mod swift_install;
 mod swift_install_find;
 mod temp_home;
+mod write_head_into;
 mod write_head_once;
+mod write_head_once_lines;
 // The Windows session variables, shared with the world target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;

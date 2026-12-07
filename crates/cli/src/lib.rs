@@ -1,7 +1,10 @@
 //! cctao's library: argument parsing, the rule-file listing and what it loosened since a base, cctao check and its
 //! savings estimate, the files under the home folder (the user's config, the savings log, the telemetry file and the
-//! bound on them), cctao baseline test, install and the run; the binary in main.rs is a thin shell.
+//! bound on them), cctao baseline test, install, the accept report's head line and tested-lines row, and the run; the
+//! binary in main.rs is a thin shell.
 
+mod accept_head_line;
+mod accept_row;
 mod app;
 mod args;
 #[cfg(windows)]
@@ -19,12 +22,18 @@ mod output;
 mod write_through_temp;
 
 #[cfg(test)]
+mod accept_head_line_tests;
+#[cfg(test)]
+mod accept_row_tests;
+#[cfg(test)]
 mod home_folder_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
 #[cfg(test)]
 mod look_refusal_tests;
 
+pub use accept_head_line::accept_head_line;
+pub use accept_row::accept_row;
 pub use app::{
     discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
     BaselineWorld, CheckWorld, RulesWorld,
