@@ -223,7 +223,7 @@ reading it to tell the user the total for the turn.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
 - Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
   output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off ([What
-  cctao keeps](#what-cctao-keeps)); cctao never reads it back. A check whose every run was already counted in the
+  cctao keeps](#what-cctao-keeps)); `cctao check` never reads it back. A check whose every run was already counted in the
   session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
