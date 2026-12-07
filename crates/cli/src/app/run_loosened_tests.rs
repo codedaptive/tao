@@ -22,6 +22,14 @@ check = "clippy::all"
 fix = "Do what clippy says."
 "#;
 
+const AST_RULE: &str = r#"version = 1
+[[rule]]
+id = "shape"
+engine = "ast-grep"
+check = "../outside.yml"
+fix = "fix"
+"#;
+
 /// What git answers for the base: each arm read_base_rule_file takes.
 #[derive(Clone, Copy)]
 enum Base {
@@ -78,7 +86,12 @@ fn loosened(base: Base, now: Option<&'static str>, history: bool) -> (u8, String
         }
     };
     let blob_at = |folder: &Path, oid: &Oid, path: &str| -> Result<Option<Vec<u8>>, VcsError> {
-        assert_eq!((folder, path), (Path::new("/repo"), "tao.toml"));
+        assert_eq!(folder, Path::new("/repo"));
+        if path == "../outside.yml" {
+            assert_eq!(oid.as_str(), OID);
+            return Err(git_error());
+        }
+        assert_eq!(path, "tao.toml");
         if oid.as_str() == HEAD {
             return Ok(now.map(|text| text.as_bytes().to_vec()));
         }
@@ -137,9 +150,10 @@ fn each_outcome_with_its_exit_and_text() {
          next: have each loosening above approved, or undo it in {rf}\n"
     );
     let loosened_none = format!("rule file: {rf}\nbase: v1\nloosened (0):\nnext: nothing to do\n");
-    let rows: [(&str, Base, Option<&'static str>, bool, u8, &str, &str); 10] = [
+    let rows: [(&str, Base, Option<&'static str>, bool, u8, &str, &str); 11] = [
         ("rev names nothing", Base::NoCommit, Some(ONE_RULE), true, 2, "",
-         "cctao: base 'v1' does not name a commit\nnext: Pass a commit, branch or tag that exists, e.g. --base main.\n"),
+         "cctao: base 'v1' does not name a commit\n\
+          next: Pass a commit, branch or tag that exists, e.g. --base main.\n"),
         ("rev_parse git error", Base::RevGitError, Some(ONE_RULE), true, 2, "",
          "cctao: git could not resolve base 'v1': fatal: boom\n\
           next: Run cctao rules inside a git repository to use --base.\n"),
@@ -157,6 +171,9 @@ fn each_outcome_with_its_exit_and_text() {
         ("commits since the base unreadable", Base::Text(ONE_RULE), Some("version = 1\n"), false, 2, "",
          "cctao: git could not read the commits since base 'v1': fatal: boom\n\
           next: Run cctao rules inside a git repository to use --base.\n"),
+        ("rule check file unreadable", Base::Text(AST_RULE), Some(AST_RULE), true, 2, "",
+         "cctao: rule shape: git could not read ../outside.yml at the base: fatal: boom\n\
+          next: Keep each file a rule's check or config names inside the repository, or leave --loosened out.\n"),
         ("something loosened", Base::Text(ONE_RULE), Some("version = 1\n"), true, 1, &loosened_one, ""),
         ("nothing loosened", Base::Text(ONE_RULE), Some(ONE_RULE), true, 0, &loosened_none, ""),
     ];

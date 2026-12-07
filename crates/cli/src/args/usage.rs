@@ -10,7 +10,7 @@
 /// one line for the exit codes of `cctao rules --loosened`.
 pub const USAGE: &str = "\
 usage:
-cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]
+cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 cctao rules [--rules <path>] [--json]
 cctao rules --loosened --base <rev> [--rules <path>] [--json]
 cctao baseline test [--set <name@version>] [--json]

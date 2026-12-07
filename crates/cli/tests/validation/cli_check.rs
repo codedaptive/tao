@@ -356,7 +356,7 @@ fn base_head_discards_finding_on_unchanged_line() {
     repo.git(&["add", "a.py"]);
     repo.git(&["commit", "-qm", "base"]);
     repo.diagnostic(1);
-    let stdout = text(&repo.check(&["--base", "HEAD"]), 0);
+    let stdout = text(&repo.check(&["--base", "HEAD", "--added-lines"]), 0);
     assert!(!stdout.contains("a.py:1:8"), "{stdout}");
     assert!(stdout.contains("0 findings"), "{stdout}");
     assert_eq!(stdout.lines().last(), Some("next: nothing to do"));
@@ -369,7 +369,7 @@ fn base_head_keeps_finding_on_added_line() {
     repo.git(&["commit", "-qm", "base"]);
     fs::write(repo.dir.join("a.py"), "import os\nimport sys\n").unwrap();
     repo.diagnostic(2);
-    let stdout = text(&repo.check(&["--base", "HEAD"]), 1);
+    let stdout = text(&repo.check(&["--base", "HEAD", "--added-lines"]), 1);
     assert!(stdout.contains("a.py:2:8  error quality python-lint"), "{stdout}");
     let next = format!(
         "next: fix the findings above, or add an approved [[exception]] with its expires date to {}",
@@ -400,7 +400,7 @@ fn json_is_one_object_with_report_exit_and_next() {
 #[test]
 fn bad_base_reports_usage_error() {
     let repo = Repo::new(QUALITY);
-    let output = repo.check(&["--base", "nosuchrev"]);
+    let output = repo.check(&["--base", "nosuchrev", "--added-lines"]);
     assert_eq!(output.code, Some(2));
     assert!(output.stdout.is_empty());
     let stderr = String::from_utf8(output.stderr).unwrap();

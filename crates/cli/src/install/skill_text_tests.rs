@@ -13,7 +13,7 @@ fn front_matter_names_the_skill_and_describes_it_on_one_line() {
 
 #[test]
 fn teaches_both_commands_as_cctao() {
-    for token in ["`cctao check", "`cctao rules", "tao.toml"] {
+    for token in ["`cctao check [--base <rev> [--added-lines]]", "`cctao rules", "tao.toml"] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
 }

@@ -1,12 +1,10 @@
 //! `BaselineWorld::real`: the world wired to the sets built into cctao, case folders under the system temp folder, the
-//! real disk, the case's git repository made, staged, committed and diffed through ccvcslib, and the real engines.
+//! real disk, the case's git repository made, staged and committed through ccvcslib, and the real engines.
 
 use super::BaselineWorld;
-use ccvcslib::{ChangesSince, GitEnvPolicy, GitVcs, Revision, Vcs};
-use std::collections::BTreeMap;
+use ccvcslib::{GitEnvPolicy, GitVcs, Vcs};
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::LazyLock;
@@ -22,9 +20,8 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 impl BaselineWorld<'static> {
     /// The real world: the sets and ready marks of `rules::baseline_sets`, a set's rules from `rules::baseline_rules`,
     /// each case folder a new git repository under the system temp folder (ccvcslib's `make_repository`), `fs` for
-    /// writing and removing, staging, a change case's base commit, added lines and changed files through ccvcslib
-    /// (`stage_all`, `commit_index`, `added_lines`, `changes`), and `engines::run_rules_versioned_at`. Tests pass
-    /// closures.
+    /// writing and removing, staging and a change case's base commit through ccvcslib (`stage_all`, `commit_index`),
+    /// and `engines::run_rules_versioned_at`. Tests pass closures.
     pub fn real() -> BaselineWorld<'static> {
         BaselineWorld {
             default_sets: &SETS,
@@ -32,7 +29,6 @@ impl BaselineWorld<'static> {
             make_folder: &make_folder,
             write_file: &write_file,
             commit_all: &commit_all,
-            added_since: &added_since,
             remove_folder: &|folder| fs::remove_dir_all(folder),
             run_rules: &engines::run_rules_versioned_at,
         }
@@ -71,24 +67,7 @@ fn commit_all(folder: &Path) -> io::Result<String> {
         .map_err(|e| io::Error::other(format!("git commit: {e}")))
 }
 
-/// Stages every file in `folder` (`stage_all`, as `commit_all` does), so a new file's lines count as added, then the
-/// lines each file gained since `base`, from ccvcslib's `added_lines` over the whole folder: each file's path relative
-/// to the folder, its added lines as 1-based half-open ranges (none when it only lost lines). A file added since the
-/// base (from `changes`) counts whole, `1..u32::MAX`, through `report::fold_added_files`, so one added empty or binary,
-/// which git gives no added lines, still counts.
-fn added_since(folder: &Path, base: &str) -> io::Result<BTreeMap<PathBuf, Vec<Range<u32>>>> {
-    VCS.stage_all(folder).map_err(|e| io::Error::other(format!("git add: {e}")))?;
-    let base = Revision(base.to_string());
-    let added = VCS.added_lines(folder, &base, &[]).map_err(|e| io::Error::other(format!("git diff: {e}")))?;
-    let mut lines: BTreeMap<_, _> =
-        added.into_iter().map(|file| (file.path, file.lines.iter().map(|l| l.start..l.end).collect())).collect();
-    let changes = VCS.changes(folder, &ChangesSince::Revision(base));
-    let changes = changes.map_err(|e| io::Error::other(format!("git diff: {e}")))?;
-    report::fold_added_files(&mut lines, changes.map_or_else(Vec::new, |c| c.paths));
-    Ok(lines)
-}
-
-/// The git every case folder is made, staged, committed and diffed with, under the environment policy the rest of cctao
+/// The git every case folder is made, staged and committed with, under the environment policy the rest of cctao
 /// uses.
 const VCS: GitVcs = GitVcs { policy: GitEnvPolicy::Lifecycle };
 

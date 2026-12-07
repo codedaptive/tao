@@ -1,4 +1,4 @@
-//! ZUT for parse_check_args.rs: the four flags, paths in order, the kind names, and the usage errors.
+//! ZUT for parse_check_args.rs: the five flags, paths in order, the kind names, and the usage errors.
 
 use std::path::PathBuf;
 
@@ -17,7 +17,7 @@ fn error(what: &str, fix: &str) -> UsageError {
 fn nothing_is_the_default() {
     assert_eq!(
         parse(&[]),
-        Ok(CheckArgs { rules: None, base: None, kind: None, json: false, paths: vec![] })
+        Ok(CheckArgs { rules: None, base: None, added_lines: false, kind: None, json: false, paths: vec![] })
     );
 }
 
@@ -28,6 +28,7 @@ fn every_flag_and_paths_in_order() {
         Ok(CheckArgs {
             rules: Some(PathBuf::from("t.toml")),
             base: Some("main".to_string()),
+            added_lines: false,
             kind: Some(rules::Kind::Security),
             json: true,
             paths: vec![PathBuf::from("b.rs"), PathBuf::from("a.rs"), PathBuf::from("c")],
@@ -68,5 +69,16 @@ fn flag_equals_value_is_an_unknown_flag() {
     assert_eq!(
         parse(&["--base=main"]),
         Err(error("unknown flag '--base=main' for cctao check", "Run cctao help to see the flags of cctao check."))
+    );
+}
+
+#[test]
+fn added_lines_with_base() {
+    let with_base = Ok(CheckArgs { base: Some("main".to_string()), added_lines: true, ..CheckArgs::default() });
+    assert_eq!(parse(&["--base", "main", "--added-lines"]), with_base);
+    assert_eq!(parse(&["--added-lines", "--base", "main"]), with_base);
+    assert_eq!(
+        parse(&["--added-lines"]),
+        Err(error("--added-lines given without --base", "--added-lines needs --base <rev>"))
     );
 }

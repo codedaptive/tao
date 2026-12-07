@@ -1,16 +1,17 @@
 //! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, the approval check, the home folder, the clock and
-//! the CODETEAM_SESSION variable, as eleven seams.
+//! the CODETEAM_SESSION variable, as thirteen seams.
 
 use super::BaseError;
 use ccvcslib::VcsError;
 use engines::{Availability, CheckedRules};
 use report::{ApprovalCheck, Oid, Report, ReportError};
-use rules::{Engine, Problem, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
 
 /// `CheckWorld::real()` wires `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through
-/// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one), `availability_at`,
-/// `report::build_report_with_no_files_checked`, `approval_check_at` over git through ccvcslib, the home folder from the environment (HOME; USERPROFILE on Windows), the
+/// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one),
+/// `engines::run_rules_at_base`, `availability_at`, `report::build_report_with_no_files_checked`,
+/// `report::build_report_compared_checked`, `approval_check_at` over git through ccvcslib, the home folder from the environment (HOME; USERPROFILE on Windows), the
 /// system clock and CODETEAM_SESSION from the environment; a unit test passes closures, so `cctao check` is tested
 /// without running git or an engine, reading the disk or the environment, or looking at PATH.
 pub struct CheckWorld<'a> {
@@ -27,16 +28,33 @@ pub struct CheckWorld<'a> {
     /// characters its counted run printed; and each distinct engine the rules name, once, with its version (None when
     /// it could not be read).
     pub run_rules: &'a dyn Fn(&RuleFile, &Path, &[RelPath], Option<&str>) -> CheckedRules,
+    /// The rules of the ids given (the last argument) run on a copy of the base commit (the fourth, its full id),
+    /// for the comparison: the rule file, the folder and the paths are those the head run got. Each held rule's run
+    /// in rule-file order, then a failed run for each id the rule file lacks, and each engine they name with its
+    /// version.
+    pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String]) -> CheckedRules,
     /// Whether cctao finds an engine for a rule file in the folder given (its program, from the folder's
     /// node_modules/.bin for ESLint, else PATH); nothing is run.
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
-    /// The report of the outcomes, new findings only when given `(repository, base commit)`; the fourth argument is
-    /// the rules the engines found no file for, each (rule id, the engines' why), in run order; the last is the
-    /// approval check, whose unverified exceptions silence nothing.
+    /// The report of the outcomes, new findings only, by the added lines, when given `(repository, base commit)`; the
+    /// fourth argument is the rules the engines found no file for, each (rule id, the engines' why), in run order; the
+    /// last is the approval check, whose unverified exceptions silence nothing.
     pub build_report: &'a dyn Fn(
         &RuleFile,
         Vec<(String, RuleOutcome)>,
         Option<(&Path, &Oid)>,
+        Vec<(String, String)>,
+        &ApprovalCheck,
+    ) -> Result<Report, ReportError>,
+    /// The report of the outcomes by the comparison against `(repository, base commit)`: only the findings the change
+    /// caused are new, judged against the base findings (the fourth argument); the fifth is the rules the engines
+    /// found no file for, each (rule id, the engines' why), in run order; the last is the approval check, as for
+    /// `build_report`.
+    pub build_report_compared: &'a dyn Fn(
+        &RuleFile,
+        Vec<(String, RuleOutcome)>,
+        (&Path, &Oid),
+        Vec<Finding>,
         Vec<(String, String)>,
         &ApprovalCheck,
     ) -> Result<Report, ReportError>,

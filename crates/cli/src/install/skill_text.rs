@@ -23,8 +23,9 @@ The rules come from `tao.toml` at the top of the git repository.
 
 ## Commands
 
-- `cctao check [--base <rev>] [--json] [<path>...]`: check the repository, or only the paths given. With
-  `--base`, only violations new since that commit are reported. `--json` prints the report as JSON.
+- `cctao check [--base <rev> [--added-lines]] [--json] [<path>...]`: check the repository, or only the paths
+  given. With `--base`, only what the change since that commit caused is reported; `--added-lines` keeps only the
+  findings on lines it added. `--json` prints the report as JSON.
 - `cctao rules`: list the rules in force and whether each one's engine is available.
 - `cctao rules --loosened --base <rev>`: list what the rule file loosened since that commit; exit 0 nothing, 1
   something loosened, 2 a bad --base or rule file.

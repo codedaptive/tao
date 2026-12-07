@@ -110,10 +110,21 @@ fn check_at(path: &str, blob: Blob, now: &str) -> (Result<ApprovalCheck, BaseErr
 fn approval_check_at_reads_the_base_as_loosened_does_and_checks_the_brought_exceptions() {
     let brought = format!("{RULE}{APPROVALS}{EXCEPTION}");
     let base_approvals = format!("{RULE}{APPROVALS}");
-    let ann = Exception { expires: Date::parse("2099-12-31"), ..Exception::new("q", "a.py", "legacy", "Ann <ann@example.org>") };
+    let new_approver = brought.replace("Ann <ann@example.org>", "Carol <carol@example.org>");
+    let ann = Exception {
+        expires: Date::parse("2099-12-31"),
+        ..Exception::new("q", "a.py", "legacy", "Ann <ann@example.org>")
+    };
     let git_fix = "Check that git runs here and that v1 and HEAD are commits of this repository.";
-    let rows: [(&str, &str, Blob, &str, Result<ApprovalCheck, BaseError>, bool); 6] = [
-        ("base file missing, no [approvals]", "/repo/tao.toml", Blob::Missing, RULE, Ok(ApprovalCheck::default()), false),
+    let rows: [(&str, &str, Blob, &str, Result<ApprovalCheck, BaseError>, bool); 7] = [
+        (
+            "base file missing, no [approvals]",
+            "/repo/tao.toml",
+            Blob::Missing,
+            RULE,
+            Ok(ApprovalCheck::default()),
+            false,
+        ),
         (
             "base file not TOML",
             "/repo/tao.toml",
@@ -168,7 +179,24 @@ fn approval_check_at_reads_the_base_as_loosened_does_and_checks_the_brought_exce
             Ok(ApprovalCheck {
                 by: Some(ApprovalsBy::Author),
                 checked: true,
-                unverified: vec![(ann, "author bob@example.org is not the approver ann@example.org".to_string())],
+                unverified: vec![(
+                    ann.clone(), "author bob@example.org is not the approver ann@example.org".to_string(),
+                )],
+            }),
+            true,
+        ),
+        (
+            "only the approver changed, by another author",
+            "/repo/tao.toml",
+            Blob::Bytes(brought.as_bytes()),
+            &new_approver,
+            Ok(ApprovalCheck {
+                by: Some(ApprovalsBy::Author),
+                checked: true,
+                unverified: vec![(
+                    Exception { approved: "Carol <carol@example.org>".to_string(), ..ann },
+                    "author bob@example.org is not the approver carol@example.org".to_string(),
+                )],
             }),
             true,
         ),

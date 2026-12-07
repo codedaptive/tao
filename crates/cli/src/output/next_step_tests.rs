@@ -189,8 +189,14 @@ fn exit_4_raises_the_security_findings() {
 }
 
 #[test]
-fn exit_5_and_unknown_codes_point_at_the_output() {
-    assert_eq!(step(5, Some("Write it."), &[absent(Engine::Ruff)]), "see the engine output above");
+fn exit_5_gives_the_base_fix_else_points_at_the_engine_output() {
+    let base_fix = "see the engine output above; --added-lines checks the change without running the base";
+    assert_eq!(step(5, Some(base_fix), &[absent(Engine::Ruff)]), base_fix);
+    assert_eq!(step(5, None, &[absent(Engine::Ruff)]), "see the engine output above");
+}
+
+#[test]
+fn unknown_codes_point_at_the_output() {
     assert_eq!(step(7, Some("Write it."), &[absent(Engine::Ruff)]), "see the output above");
     assert_eq!(step(255, None, &[]), "see the output above");
 }

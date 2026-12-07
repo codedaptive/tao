@@ -1,6 +1,6 @@
 //! house@2's Python citation rule reads a test's strings: a Python file committed with a test_* function holding no
 //! citation, then changed to add a citing string inside that test and another in a plain function, is checked against
-//! the base with the real ast-grep. The string in the test alone is reported; the one outside test code is left. Only
+//! the base by its added lines (`--added-lines`) with the real ast-grep. The string in the test alone is reported; the one outside test code is left. Only
 //! when ast-grep is not on the PATH `cctao` gets is the case NOT RUN, with `cctao`'s own reason.
 
 use crate::absent_engine_reason::absent_engine_reason;
@@ -50,7 +50,7 @@ fn a_citing_string_in_a_python_test_is_reported() {
     repo.write("tests/test_meter.py", CHANGED);
     repo.commit("adds a citing string in code and in the test");
 
-    let args = ["check", "--json", "--base", base.as_str()];
+    let args = ["check", "--json", "--base", base.as_str(), "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["ast-grep"], RULE) {

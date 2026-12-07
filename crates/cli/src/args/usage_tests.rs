@@ -9,7 +9,9 @@ fn has_line(line: &str) -> bool {
 
 #[test]
 fn has_the_check_line() {
-    assert!(has_line("cctao check [--rules <path>] [--base <rev>] [--kind quality|security] [--json] [<path>...]"));
+    assert!(has_line(
+        "cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]"
+    ));
 }
 
 #[test]

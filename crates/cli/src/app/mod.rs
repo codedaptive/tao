@@ -1,14 +1,17 @@
 //! cctao's run: the command line to an exit code, `cctao rules` from finding the rule file to the listing or to what it
-//! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test` from the sets'
-//! rules to each case's verdict, and `cctao install` and `uninstall` on the disk.
+//! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
+//! from the sets' rules to each case's verdict, and `cctao install` and `uninstall` on the disk.
 //! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
 
 mod append_telemetry;
 mod approval_check_at;
 mod approval_verdict;
 mod availability_at;
+mod base_compared;
 mod base_error;
+mod base_ids;
 mod base_rule_file_from_bytes;
+mod base_usage_error;
 mod baseline_world;
 mod baseline_world_real;
 mod case_path;
@@ -18,6 +21,7 @@ mod char_count;
 mod commit_pick;
 mod commit_reads;
 mod commit_step;
+mod check_report;
 mod check_world;
 mod check_world_real;
 mod discover_rule_file;
@@ -83,9 +87,15 @@ mod approval_verdict_tests;
 #[cfg(test)]
 mod availability_at_tests;
 #[cfg(test)]
+mod base_compared_tests;
+#[cfg(test)]
 mod base_error_tests;
 #[cfg(test)]
+mod base_ids_tests;
+#[cfg(test)]
 mod base_rule_file_from_bytes_tests;
+#[cfg(test)]
+mod base_usage_error_tests;
 #[cfg(test)]
 mod case_path_tests;
 #[cfg(test)]
@@ -94,6 +104,8 @@ mod case_rel_path_tests;
 mod case_rule_tests;
 #[cfg(test)]
 mod char_count_tests;
+#[cfg(test)]
+mod check_report_tests;
 #[cfg(test)]
 mod check_world_tests;
 #[cfg(test)]

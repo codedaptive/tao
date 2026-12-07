@@ -2,13 +2,16 @@
 //! engines), and `BaselineWorld::real()` (git, disk, rules, engines), on folders the tests make under the system temp
 //! folder and remove, or on paths under it that do not exist. This target holds both kinds beside their caller,
 //! because there is no separate group for tests between crates: RITs (cli→procio/rules/engines/report) and ZITs. Each
-//! file and case says which. `approvals_real` checks approvals and provenance on real git histories;
-//! `baseline_git_env` checks isolation from inherited git settings; `check_base_real` runs
-//! the binary against a git rule with and without a base; `baseline_change_real` runs a change-only baseline rule
-//! against real bases. `rules_loosened_real` compares rule files against real git bases; `rules_not_applicable_real`
-//! compares the rules listing with a check in a throwaway repository. `telemetry_real` checks telemetry on real git histories.
+//! file and case says which. `approvals_real` checks approvals and provenance on real git histories through the built
+//! cctao; `approvals_new_approver` checks approver changes (both use `approvals_repo`); `baseline_git_env` checks
+//! isolation from inherited git settings; `check_base_real` runs the binary against a git rule with and without a
+//! base; `baseline_change_real` runs a change-only baseline rule against real bases. `rules_loosened_real` compares
+//! rule files against real git bases; `rules_not_applicable_real` compares the rules listing with a check in a
+//! throwaway repository. `telemetry_real` checks telemetry on real git histories.
 
+mod approvals_new_approver;
 mod approvals_real;
+mod approvals_repo;
 mod baseline_change_real;
 mod baseline_git_env;
 mod baseline_world_real;
@@ -19,3 +22,6 @@ mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;
 mod telemetry_real;
+// The Windows session variables, shared with the validation target.
+#[path = "../support/windows_session.rs"]
+mod windows_session;

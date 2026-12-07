@@ -1,6 +1,6 @@
 //! house@2's citation rule reports only what a change adds: a Rust file committed with a comment citing a register
-//! number, then changed to add unrelated code and a second citing comment, is checked against the base with the real
-//! ast-grep. The new comment's line alone is reported; the old one, in the same touched file, is not. Without a base
+//! number, then changed to add unrelated code and a second citing comment, is checked against the base by its added lines
+//! (`--added-lines`) with the real ast-grep. The new comment's line alone is reported; the old one, in the same touched file, is not. Without a base
 //! the rule is not applicable. Only when ast-grep is not on the PATH `cctao` gets is the case NOT RUN, with
 //! `cctao`'s own reason.
 
@@ -49,7 +49,7 @@ fn an_old_citation_in_a_touched_file_is_not_reported() {
     repo.write("src/meter.rs", CHANGED);
     repo.commit("adds a function and a new citation");
 
-    let args = ["check", "--json", "--base", base.as_str()];
+    let args = ["check", "--json", "--base", base.as_str(), "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["ast-grep"], RULE) {

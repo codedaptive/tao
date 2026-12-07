@@ -1,7 +1,8 @@
-//! ZUT for telemetry_line: the whole line from given run fields and a given report, keys in the contract's order.
+//! ZUT for telemetry_line: the whole line from given run fields and a given report, keys in the contract's order;
+//! `base_mode` is the report's, null without a base.
 
 use super::{TelemetryRun, telemetry_line};
-use report::{EngineVersion, RecordFinding, Report, RuleRecord, RuleState};
+use report::{BaseMode, EngineVersion, RecordFinding, Report, RuleRecord, RuleState};
 use rules::{Engine, Kind, RelPath};
 use std::path::Path;
 
@@ -19,6 +20,7 @@ fn telemetry_line_writes_the_run_and_the_report_in_order() {
             findings: vec![RecordFinding { path: RelPath::new("src/a.py"), line: Some(3), what: "eval used".to_owned() }],
             silenced: 0,
         }],
+        base_mode: Some(BaseMode::Compare),
         ..Report::default()
     };
     let whole_tree = TelemetryRun { folder: Path::new("/work/repo"), base: None, kind: None, paths: &[], exit: 0 };
@@ -27,10 +29,10 @@ fn telemetry_line_writes_the_run_and_the_report_in_order() {
             "whole tree, no base or kind, empty report",
             whole_tree,
             &Report::default(),
-            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/repo","head":"def456","base":null,"kind":null,"paths":[],"exit":0,"engines":[],"rules":[]}"#,
+            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/repo","head":"def456","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[],"rules":[]}"#,
         ),
         (
-            "base, kind security, two paths, one engine and one rule",
+            "base compared, kind security, two paths, one engine and one rule",
             TelemetryRun {
                 folder: Path::new("/work/repo"),
                 base: Some("abc123"),
@@ -39,13 +41,13 @@ fn telemetry_line_writes_the_run_and_the_report_in_order() {
                 exit: 1,
             },
             &one_rule,
-            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/repo","head":"def456","base":"abc123","kind":"security","paths":["src/a.py","src/b.py"],"exit":1,"engines":[{"engine":"ruff","version":"0.6.0"}],"rules":[{"rule":"no-eval","engine":"ruff","severity":"error","state":"ran","why":null,"findings":[{"path":"src/a.py","line":3,"what":"eval used"}],"silenced":0}]}"#,
+            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/repo","head":"def456","base":"abc123","base_mode":"compare","kind":"security","paths":["src/a.py","src/b.py"],"exit":1,"engines":[{"engine":"ruff","version":"0.6.0"}],"rules":[{"rule":"no-eval","engine":"ruff","severity":"error","state":"ran","why":null,"findings":[{"path":"src/a.py","line":3,"what":"eval used"}],"silenced":0}]}"#,
         ),
         (
             "a quote in the folder is escaped",
             TelemetryRun { folder: Path::new("/work/a\"b"), base: None, kind: None, paths: &[], exit: 0 },
             &Report::default(),
-            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/a\"b","head":"def456","base":null,"kind":null,"paths":[],"exit":0,"engines":[],"rules":[]}"#,
+            r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/a\"b","head":"def456","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[],"rules":[]}"#,
         ),
     ];
     for (case, run, report, expected) in rows {
