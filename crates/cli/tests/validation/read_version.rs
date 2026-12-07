@@ -1,11 +1,11 @@
 //! `read_version`: an independent reader of the version word an engine's version probe printed, written out here by
 //! hand so the acceptance cases check cctao's reading against a second one. Each arm follows the engines reader it
-//! names, with these differences: it reads one text, `printed` (`probed_version_with` passes stdout, `write_head_once`
-//! stdout else stderr), where engines' readers read stdout alone and `swift_version` tries stdout, then stderr, each
-//! on its own; it does not look at the exit code (its callers do), where engines' readers return None for a failed
-//! probe (all but `markdownlint_version`, which ignores it); and it keeps a word only when it starts with an ASCII
-//! digit, which engines' `pmd_version`, `shellcheck_version` and `swift_version` do not require (shellcheck's
-//! requires only that it be non-empty).
+//! names, with these differences: it reads one text, `printed` (`probed_version_with` passes stdout;
+//! `write_head_into`'s `version`, stdout else stderr), where engines' readers read stdout alone and `swift_version`
+//! tries stdout, then stderr, each on its own; it does not look at the exit code (its callers do), where engines'
+//! readers return None for a failed probe (all but `markdownlint_version`, which ignores it); and it keeps a word only
+//! when it starts with an ASCII digit, which engines' `pmd_version`, `shellcheck_version` and `swift_version` do not
+//! require (shellcheck's requires only that it be non-empty).
 
 use std::path::Path;
 
