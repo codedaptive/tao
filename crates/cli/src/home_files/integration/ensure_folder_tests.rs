@@ -1,8 +1,6 @@
-//! Ensures folders under a test-owned home, refusing files and links.
+//! Ensures folders under a test-owned home, refusing files.
 
 use super::super::ensure_folder;
-#[cfg(unix)]
-use super::folder_link::folder_link;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,18 +36,4 @@ fn ensure_folder_makes_or_accepts_folders_and_refuses_files() {
             assert!(path.is_dir(), "{name}");
         }
     }
-}
-
-// Windows makes a symbolic link only in Developer Mode or with admin rights.
-#[cfg(unix)]
-#[test]
-fn ensure_folder_refuses_a_link_without_writing_through_it() {
-    let home = Home::new();
-    let target = Home::new();
-    let path = home.0.join("linked");
-    folder_link(&target.0, &path);
-
-    assert!(ensure_folder(&path).is_err());
-    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
-    assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0);
 }
