@@ -29,6 +29,7 @@ mod exception_pick;
 mod exception_verdict;
 mod file_bytes_loosenings;
 mod file_bytes_pick;
+mod folder_relative;
 mod first_parent_root;
 mod fnv1a_64;
 mod git_blob_at;
@@ -118,6 +119,8 @@ mod exception_verdict_tests;
 mod file_bytes_loosenings_tests;
 #[cfg(test)]
 mod file_bytes_pick_tests;
+#[cfg(test)]
+mod folder_relative_tests;
 #[cfg(test)]
 mod first_parent_root_tests;
 #[cfg(test)]

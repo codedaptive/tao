@@ -1,4 +1,4 @@
-//! RIT: `cctao rules --loosened` compares working files with real git commits in disposable repositories.
+//! ZIT: `cctao rules --loosened` compares working files with real git commits in disposable repositories.
 //! RuleNotApplicable is covered with a real rule file; SetOlder is covered only by ZUTs (the cli formatter ZUTs, and
 //! rules' own set_loosenings_tests.rs), because only version 1 of each set exists.
 
@@ -355,7 +355,7 @@ fn unreadable_check_file(case: &str) {
     let path = match case {
         "parent" => "../outside.yml",
         "config" => "../outside.toml",
-        "absolute" => &absolute,
+        "outside" => &absolute,
         "dash" => "-x.yml",
         _ => unreachable!(),
     };
@@ -378,6 +378,10 @@ fn unreadable_check_file(case: &str) {
     } else {
         assert!(err.contains("cctao: rule shape:"), "{case}: stdout: {out}\nstderr: {err}");
         assert!(err.contains(path), "{case}: stderr: {err}");
+        if case == "outside" {
+            assert!(err.contains("has no copy in git at the base"), "{case}: stderr: {err}");
+            assert!(err.contains("it is outside the repository"), "{case}: stderr: {err}");
+        }
         let fix = concat!(
             "next: Keep each file a rule's check or config names inside the repository, ",
             "or leave --loosened out.\n"
@@ -387,8 +391,64 @@ fn unreadable_check_file(case: &str) {
 }
 row!(parent_check_file_is_refused, unreadable_check_file, "parent");
 row!(config_file_is_refused, unreadable_check_file, "config");
-row!(absolute_check_file_is_refused, unreadable_check_file, "absolute");
+row!(outside_absolute_check_file_is_refused, unreadable_check_file, "outside");
 row!(dash_check_file_is_refused, unreadable_check_file, "dash");
+
+fn absolute_inside_file(case: &str) {
+    let repo = Repo::new(true);
+    let config = case == "config";
+    let relative = if config { "ruff.toml" } else { "rules/x.yml" };
+    fs::create_dir_all(repo.repo.join("rules")).unwrap();
+    let file = repo.repo.join(relative);
+    let named = if case == "alias" {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&repo.repo, repo.temp.0.join("alias")).unwrap();
+        repo.temp.0.join("alias").join(relative)
+    } else {
+        file.clone()
+    };
+    let path = named.to_str().unwrap().replace('\\', "/");
+    let rule = if config { "engine = \"ruff\"\ncheck = \"E501\"\nconfig" } else { "engine = \"ast-grep\"\ncheck" };
+    let text = format!(
+        "version = 1\n[[rule]]\nid = \"shape\"\n{rule} = {}\nfix = \"fix\"\n",
+        serde_json::to_string(&path).unwrap()
+    );
+    let (before, after, kind) = if config {
+        ("line-length = 88\n", "line-length = 100\n", "config_file_changed")
+    } else {
+        ("id: shape\nrule:\n  pattern: old\n", "id: shape\nrule:\n  pattern: new\n", "check_file_changed")
+    };
+    fs::write(&file, before).unwrap();
+    let base = repo.commit(Some(&text));
+    fs::write(&file, after).unwrap();
+
+    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--json"]);
+    assert_eq!(code, 1, "{case}: stdout: {out}\nstderr: {err}");
+    let value: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(value["loosened"], json!([{
+        "kind": kind, "about": "shape", "after": path, "who": null, "why": "not committed"
+    }]));
+    assert!(err.is_empty(), "{case}: stderr: {err}");
+
+    if case == "check" {
+        repo.commit(None);
+        let commit = repo.git(&["rev-parse", "HEAD"]);
+        let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--json"]);
+        assert_eq!(code, 1, "{case}: stdout: {out}\nstderr: {err}");
+        let value: Value = serde_json::from_str(&out).unwrap();
+        let entries = value["loosened"].as_array().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["kind"], "check_file_changed");
+        assert_eq!(entries[0]["about"], "shape");
+        assert_eq!(entries[0]["after"], path);
+        assert_eq!(entries[0]["who"]["commit"], commit);
+        assert!(err.is_empty(), "{case}: stderr: {err}");
+    }
+}
+row!(absolute_inside_check_file_is_read, absolute_inside_file, "check");
+row!(absolute_inside_config_file_is_read, absolute_inside_file, "config");
+#[cfg(unix)]
+row!(symlinked_alias_inside_is_read, absolute_inside_file, "alias");
 
 #[derive(Clone, Copy)]
 enum ErrorCase { MissingRevision, MissingFile, InvalidBaseToml, InvalidBaseCheck, InvalidNow, MissingBase, BaseAlone, OutsideGit }
