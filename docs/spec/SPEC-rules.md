@@ -159,7 +159,7 @@ by = "author"        # or "signature"
   approvers).
 - **What git must answer:**
   - each commit between the base and the head, and each commit's author, from ccvcslib's `commits_between` and
-    `commit_details` (v0.3.0 and later; Tao's pin is v0.5.0 since develop 413e2b9);
+    `commit_details` (v0.3.0 and later; Tao's pin is v0.6.2 since develop d932f45);
   - a commit's signature verdict and its signer, as `git log -1 --format=%G?%n%GS` gives them, from ccvcslib's
     `commit_signature` (v0.5.0 and later).
 - **Not decided here:** who may approve. As SPEC-baseline says of `--loosened`, cctao reports and the caller decides.

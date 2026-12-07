@@ -333,11 +333,11 @@ The line and its ask go; `saved` and the log stay. `savings_line` and `state` ar
 off|on` writes `state` and keeps every other key and comment (README, What cctao keeps); it refuses, exit 2 with
 `fix or remove <the entry refused>` and nothing written, a `config.toml` that is a symbolic link (on Windows any
 reparse point) or not a regular file, or a `.config` or `.config/cctao` that is a link or not a folder, while
-reading follows a link. A missing file, or no `HOME`, leaves the line
-and recording on. A file cctao cannot read, that is not TOML, that has another key, or whose `savings_line` is not
-`true` or `false` leaves both on and prints one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml:
-<why>`, once the report is printed. Each `cctao check` that builds a report reads the file once, whatever K is, in
-text and under `--json` alike; it never changes the exit code.
+reading follows a link. A missing file, or no `HOME`, leaves the line and recording on. A file cctao cannot read,
+that is not TOML, that has another key, or whose `savings_line` is not `true` or `false` leaves both on and prints
+one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml: <why>`, once the report is printed. Each
+`cctao check` that builds a report reads the file once, whatever K is, in text and under `--json` alike; it never
+changes the exit code.
 
 **The log.** Each `cctao check` that produced a report and counted at least one engine run for a rule other than a `watch` rule
 (K is at least 1), as text or JSON and whatever `savings_line` says, unless recording is off, appends one line to

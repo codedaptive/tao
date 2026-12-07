@@ -2,7 +2,7 @@
 
 Governed by: MISSION-temperare-2026-11-16.md (What 2; Must match 3, 5, 6; Done 1, 3, 4; Open 1); slop is one more
 adapter here. Depends on procio, rules and ccvcslib (Tao plan step 2: every git question, engines-ccvcslib, develop
-ec9844e; the workspace pin is v0.5.0 since develop 413e2b9). Every third-party engine runs as a program through
+ec9844e; the workspace pin is v0.6.2 since develop d932f45). Every third-party engine runs as a program through
 `procio::run`; none is linked. engines never applies exceptions, never filters by base commit and never picks an
 exit code: that is report's and cli's.
 
@@ -96,8 +96,12 @@ narrow check runs a narrow engine; say per engine which cannot."
   run as before, over the folder, its findings cut. ENGINES.md names it with its reason.
 - **The engine's own exclusions hold:** a narrowed run never checks a file the whole run would leave out. Where an
   engine checks a file it is given by name even when its own settings exclude it, the adapter passes the engine's
-  flag that keeps them (ruff's and SwiftLint's `--force-exclude`, RuboCop's `--force-exclusion`). An engine with no
+  flag that keeps them (ruff's `--force-exclude`, RuboCop's `--force-exclusion`). An engine with no
   such flag is given only folders, or is not narrowed.
+- **What the adapter judges, it judges over the paths.** A narrowed rule's own checks of its files are made over the
+  files under `only` alone: markdownlint's reading of the configs that apply, stylelint's printed config for each
+  file, and RuboCop's search for a file its stock config inspects and the repository's config left out. A file
+  outside the paths neither stops nor fails the rule, since the narrowed run never reads it.
 - **No file under the paths:** a rule none of whose files lies under `only` is not run, whatever its engine. Its
   outcome is not applicable, with the why "no file of the rule under the paths given". That holds for a repository's
   own rule too, so it is never "covers nothing" and never exit 6: the rule file is not at fault. It is not clean
@@ -110,21 +114,23 @@ narrow check runs a narrow engine; say per engine which cannot."
 
 | Engine | Narrowed by |
 |---|---|
-| ruff | the paths as arguments, in place of `.`, with `--force-exclude` |
-| SwiftLint | the paths as arguments, with `--force-exclude` |
+| ruff | the folders holding the paths (`.` at the top; a folder under another dropped), in place of `.`, with `--force-exclude`: ruff applies its config's `include` only to files it finds in a folder, never to a file it is named |
 | ast-grep | the paths as arguments to `scan` |
 | pylint | the paths as arguments, in place of `.`, except a rule whose check compares modules (`duplicate-code`, `cyclic-import`): that rule cannot, and runs apart (below) |
-| ESLint | the paths as arguments, in place of `.`; ESLint keeps its ignores for files it is given |
-| mypy | the paths as arguments (it still follows imports, as before) |
+| ESLint | the paths as arguments, in place of `.`; `--no-ignore` is kept, and it turns ESLint's ignores off for a named file as for a folder, as in the whole run |
 | RuboCop | the paths as arguments, in place of `.`, with `--force-exclusion` |
-| PHPStan | the paths as arguments to `analyse` |
 | PMD | the paths as its input |
 | detekt | the paths as its input |
 | Dart | the paths as arguments, in place of `.` |
-| golangci-lint | the Go packages that hold the paths (`./<folder>` each), in place of `./...`: Go is checked a package at a time |
+| golangci-lint | the Go packages that hold the paths (`./<folder>` each, `./<folder>/...` for a folder), in place of `./...`: Go is checked a package at a time. A pattern that matches no Go file is left out; when none is left, the rule is not applicable |
 | clippy | the Cargo packages that hold the paths (`-p <package>` each): a check finer than a package cannot be narrowed, and cargo still builds what they depend on |
-| gitleaks | each path given to `gitleaks dir`, one run per path |
-| ShellCheck, Clang-Tidy, markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
+| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder |
+| markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
+| SwiftLint | **cannot:** given no Swift file it says `No lintable files found`, and it lints a named file its `included` leaves out |
+| PHPStan | **cannot:** a function in a file it is not given goes unresolved |
+| ShellCheck | **cannot:** it follows a sourced script only when that script is given too |
+| Clang-Tidy | **cannot:** a header's findings come through the sources that include it |
+| mypy | **cannot:** a module found only through its file stops resolving |
 | vulture, Periphery | **cannot:** code nothing uses is a question about the whole program; a narrower input shows code used elsewhere as unused |
 | cargo-audit | **cannot:** it reads one `Cargo.lock` |
 | cargo-metadata, swift-package | **cannot:** the layers are a question about the whole package graph |
@@ -168,10 +174,11 @@ signature in its hand-back. The function runs nothing on the working tree and fi
     `compile_flags.txt` in a source's folder or one above it. Its paths name the head's sources and headers, usually
     absolutely. Linked, it would compile the base's sources against the head's headers, and a changed header that
     breaks an unchanged source would read as old. So a file of either name that would be linked is written into the
-    copy instead. In it, each path that names a place under the head's top is made to name the same place under the
-    copy's top, so the base run reads the base's sources and headers. A relative path taken from a folder the copy
-    links is made absolute first, since `..` from a link leads back into the head. engines names how it rewrites in
-    its hand-back.
+    copy instead. Only an entry that is itself one of those two files is written in, a link at the top into `build/`
+    included; one inside a linked folder stays linked. In it, each path that names a place under the head's top is
+    made to name the same place under the copy's top, so the base run reads the base's sources and headers. A
+    relative path taken from a folder the copy links is made absolute first, since `..` from a link leads back into
+    the head. engines names how it rewrites in its hand-back.
   - On unix a link is a symbolic link. On Windows a folder's link is a junction and a file's is a hard link; neither
     needs a special right.
   - An engine that would build into a linked folder over the head's own build is given a build folder of its own in
@@ -194,9 +201,9 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   `node_modules/.bin`; after the run, the copy is gone and the head's linked folders are whole; a file renamed
   since the base is cut by `only` under its base path. On Windows, the same with junctions and hard links.
   - A checked-out submodule is linked as one entry, not as its files.
-  - (ADR 0024) An ignored `compile_commands.json` naming the head's paths is copied, not linked. clang-tidy's base
-    run reads the base's version of a header changed since the base, and the head's database is unchanged after the
-    run. Where clang-tidy is not installed, the case asserts NotAvailable.
+  - (ADR 0024) An ignored `compile_commands.json` naming the head's paths is copied, not linked; the case's file may
+    be a link at the top into an ignored `build/`. clang-tidy's base run reads the base's version of a header changed
+    since the base, and the head's database is unchanged after the run. Where clang-tidy is not installed, the case asserts NotAvailable.
 
 ## Tests (rule 11)
 - ZUT: every argument builder; every parser on captured engine output (real output captured once into fixtures);
