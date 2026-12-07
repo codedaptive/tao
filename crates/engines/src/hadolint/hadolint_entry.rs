@@ -52,6 +52,7 @@ pub static HADOLINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.15"],
     refuse: hadolint_refusal,
     unknown: |_, _| None,
     read: parse_hadolint,

@@ -62,6 +62,7 @@ pub static MARKDOWNLINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--help"], read: markdownlint_version, wrap: None }),
+    lines: &["0.24"],
     refuse: markdownlint_refusal,
     unknown: |_, _| None,
     read: parse_markdownlint,

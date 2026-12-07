@@ -31,7 +31,8 @@ use rules::Engine;
 ///
 /// Not narrowed (`Narrow::Cannot`): PHPStan learns a function or class it is not given only through the config's
 /// autoload and scan settings, so a list cut to the paths can change the findings in a file under them (a call to a
-/// function defined in a file left out reads `Function <name> not found`). It runs over the rule's files, its findings
+/// function defined in a file left out reads `Function <name> not found`; recorded on PHPStan 2.3.7: with the file
+/// list cut, an `expects int, string given` finding turned into `Function helper not found`). It runs over the rule's files, its findings
 /// cut to the paths afterwards.
 ///
 /// Only the rule's in-scope `.php` files are passed (`source_files` with `is_php_source`); PHPStan sees the rest of the code only as the
@@ -55,6 +56,7 @@ pub static PHPSTAN: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.3"],
     refuse: phpstan_refusal,
     unknown: unknown_level,
     read: parse_phpstan,

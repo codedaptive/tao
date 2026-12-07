@@ -26,9 +26,12 @@ fn package_cut_cases() {
     let no_manifest = paths(&["src/lib.rs", "src/other.rs"]);
     let go_listing = paths(&["go.mod", "top.go", "one/main.go", "one/other.go", "one/deep/deep.go", "two/main.go"]);
     let go = paths(&["go.mod", "one/deep/deep.go", "one/main.go", "one/other.go", "top.go", "two/main.go"]);
-    let python = paths(&["py/a.py", "py/b.py", "other/c.py"]);
+    // A Python folder: its listing holds a file ruff does not check; the checked files are the ruff files.
+    let py_listing =
+        paths(&["a.py", "notes.txt", "other/e.py", "pyproject.toml", "sub/c.py", "sub/deep/d.pyi", "sub/notes.txt"]);
+    let python = paths(&["a.py", "other/e.py", "pyproject.toml", "sub/c.py", "sub/deep/d.pyi"]);
     // (case, engine, listing, checked files, only, expected)
-    let rows: [(&str, Engine, &[RelPath], &[RelPath], &[&str], &[&str]); 13] = [
+    let rows: [(&str, Engine, &[RelPath], &[RelPath], &[&str], &[&str]); 16] = [
         ("clippy: no only keeps every file", Engine::Clippy, &cargo_listing, &rust, &[], &[
             "build.rs",
             "one/inner/src/lib.rs",
@@ -69,8 +72,22 @@ fn package_cut_cases() {
             "one/other.go",
         ]),
         ("golangci-lint: nothing under the paths", Engine::GolangciLint, &go_listing, &go, &["three"], &[]),
-        ("ruff: only the files under the paths", Engine::Ruff, &python, &python, &["py/a.py"], &["py/a.py"]),
-        ("ruff: a folder", Engine::Ruff, &python, &python, &["py"], &["py/a.py", "py/b.py"]),
+        ("ruff: a top-level file gives every file", Engine::Ruff, &py_listing, &python, &["a.py"], &[
+            "a.py",
+            "other/e.py",
+            "pyproject.toml",
+            "sub/c.py",
+            "sub/deep/d.pyi",
+        ]),
+        ("ruff: a nested file gives its folder and below, not a sibling", Engine::Ruff, &py_listing, &python, &["sub/c.py"], &[
+            "sub/c.py",
+            "sub/deep/d.pyi",
+        ]),
+        ("ruff: a folder gives the files under it", Engine::Ruff, &py_listing, &python, &["sub/deep"], &["sub/deep/d.pyi"]),
+        ("ruff: a named file ruff does not check widens nothing", Engine::Ruff, &py_listing, &python, &["notes.txt"], &[]),
+        ("ruff: a dropped file beside a kept one", Engine::Ruff, &py_listing, &python, &["sub/notes.txt", "other/e.py"], &[
+            "other/e.py",
+        ]),
     ];
     for (case, engine, listing, files, only, expected) in rows {
         assert_eq!(package_cut(engine, listing, files.to_vec(), &paths(only)), paths(expected), "{case}");

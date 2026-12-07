@@ -23,7 +23,10 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `node_modules/.bin/eslint` in the rule file's folder ([eslint](#eslint)). ESLint, stylelint and
   markdownlint-cli2 also need `node` on `PATH`. `cctao check`, its engines line and `cctao rules` all give the same
   answer, for the rule file's folder; `cctao rules` gives it per rule without running anything.
-- **Run as a program, never through a shell.** Each argument is passed as one argument, as written.
+- **Run as a program, never through a shell.** Each argument is passed as one argument, as written, except a
+  repository path an engine receives as an operand: `cctao` gives a relative path as `./<path>` (the folder itself as
+  `.`, an absolute path as it is), or after the engine's `--` where it takes one, so a file or folder named like an
+  option (`--fix`, `-x`) is never read as one. Findings name paths relative to the rule file's folder either way.
 - **A rule's value is passed as a value, not as an option.** A `check`, `config` or `params.allow` value that
   begins with `-` is a problem in the rule file, and nothing runs. Each value reaches the engine joined to its own
   flag, as in `--select=<check>`, so the engine reads it as that flag's value. Where an engine has no such flag, the
@@ -66,8 +69,11 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   findings cut. A rule with no file under the paths is not applicable: no file of the rule under the paths given
   ([below](#a-rule-that-covers-no-file)). The run's savings key holds only the files it checked. Each engine is
   narrowed so:
-  - **The paths in place of `.`:** ruff (with `--force-exclude`), pylint, RuboCop (with `--force-exclusion`), ESLint
-    (`--no-ignore` kept) and Dart. ast-grep is given them after `scan`.
+  - **The paths in place of `.`:** pylint, RuboCop (with `--force-exclusion`), ESLint (`--no-ignore` kept) and Dart.
+    ast-grep is given them after `scan`.
+  - **The folders holding the paths, in place of `.`:** ruff, with `--force-exclude`. Each file given becomes its
+    folder (`.` at the top), and a folder under another is dropped. Ruff applies its config's `include` only to files
+    it finds in a folder, never to a file it is named.
   - **Its file input cut to the files under the paths:** PMD and detekt, and markdownlint-cli2, yamllint, actionlint,
     Hadolint, Vale, stylelint and SQLFluff.
   - **By package or by path,** in each engine's section: clippy, golangci-lint and gitleaks.
@@ -116,6 +122,13 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
   in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
   markdownlint rule that is not on `cctao`'s list (below).
+- **Only a tested version runs.** `cctao` runs an engine only at a version in one of its tested lines (major.minor;
+  clippy's line has three parts, `0.1.95`). A version in no listed line, or one `cctao` cannot read, makes every rule
+  of that engine not available (exit 3), never clean. Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
+  cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
+  gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
+  phpstan 2.3; pmd 7.29; pylint 4.1; rubocop 1.92; ruff 0.17; shellcheck 0.11; sqlfluff 4.5; stylelint 18.1;
+  swift-package (swift) 6.4; swiftlint 0.65; vale 3.28; vulture 2.16; yamllint 1.38. Tessera: none (never available).
 - **No time limit.** `cctao` waits for an engine as long as it runs. The git questions `cctao` asks through `ccvcslib`
   (the top of the repository, the files git lists, the lines a change adds) are the exception: git is stopped once
   it is stuck for 10 seconds or has run for 60, and the question fails. The rule that asked fails, or `cctao` stops
@@ -347,7 +360,8 @@ engine checks among those git lists, runs nothing, whether or not the engine is 
 Each is a regular file, never a symlink.
 
 The files a run lists for its key (`RuleRun.files`) are each engine's own default set; with paths given and the run
-narrowed, only those under the paths (for clippy and golangci-lint, every file of a package holding one). For the
+narrowed, only those under the paths (for clippy and golangci-lint, every file of a package holding one; for ruff,
+every file under the folders it is given). For the
 engines above it is the set shown. For the engines that walk the rule file's folder themselves:
 
 | Engine | The files its run lists |
@@ -435,9 +449,11 @@ list of its files git gives, fails, and the others run as they do when git canno
   One more command, `cargo metadata --no-deps --format-version 1 --offline`, runs there only when a rule with
   `max_nesting` could share the pass (below) or when paths are given (next).
 - **Paths given.** `cctao` runs `cargo metadata --no-deps --format-version 1 --offline` in the Cargo root (not
-  counted), then lints only the packages holding the paths: `-p <package>` each, before `--`. A check finer than a
-  package cannot be narrowed, and cargo still builds what they depend on. When no path lies in a package, the rule is
-  not applicable.
+  counted), then lints only the packages holding the paths that a run with no `-p` lints: the workspace default
+  members `cargo metadata` lists for that folder (in a member's folder, that member alone). `-p <package>` each, before
+  `--`. A path only in another member is left out, as the whole run leaves it out. A check finer than a package cannot
+  be narrowed, and cargo still builds what they depend on. When no path lies in such a package, the rule is not
+  applicable. A cargo that prints no `workspace_default_members` (older than 1.71) fails the rule.
 - **`check`:**
   - one lint that `clippy-driver -W help` lists, such as `clippy::bool_comparison` or the compiler's own
     `unused_variables`. `-` and `_` are read alike, so `clippy::bool-comparison` is the same lint. Messages with
@@ -529,6 +545,8 @@ list of its files git gives, fails, and the others run as they do when git canno
   ```
 
   `--no-cache` keeps ruff from leaving a `.ruff_cache` folder in the code it checks.
+- **Paths given:** the folders holding the paths replace `.`, with `--force-exclude`. Findings are cut to the paths,
+  and the key lists every ruff file under those folders.
 - **`check`:** a ruff selector made of rule codes:
   - a rule code, such as `E711`;
   - a code prefix, such as `E7` or `F`, for every rule whose code starts with it;

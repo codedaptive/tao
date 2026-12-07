@@ -86,11 +86,12 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
     let said = "Requested rule no-such-rule not found in rules".to_string();
     // (case, only, the answer to every run, the outcome, the last argument of each run, the count: the SARIF log is
     // 49667 characters, the unknown-rule stderr 110)
-    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize); 4] = [
+    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize); 5] = [
         ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667),
-        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["config.py"], 49667),
-        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["config.py", "lib"], 99334),
-        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["config.py"], 110),
+        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667),
+        ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667),
+        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334),
+        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["./config.py"], 110),
     ];
     for (case, only, answer, want, lasts, raw) in rows {
         let check = if want.is_ok() { "aws-access-token" } else { "no-such-rule" };

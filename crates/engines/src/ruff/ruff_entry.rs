@@ -17,8 +17,9 @@ use rules::Engine;
 /// range or on another check, and any other param, make the rule `Failed` before running (`threshold_run`,
 /// `param_args`).
 ///
-/// Narrowed (`Narrow::Paths`): with paths given, the trailing `.` is replaced by `--force-exclude` and the paths, so
-/// ruff checks only them, and a file its own config excludes stays excluded when it is named.
+/// Narrowed (`Narrow::Paths`): with paths given, the trailing `.` is replaced by `--force-exclude` and the folders
+/// holding the paths (`ruff_folders`, each as `./<path>`, `.` as it is), so ruff walks those folders and applies its
+/// config's `include` and excludes as the whole run does; a file named to it would skip `include`.
 pub static RUFF: Entry = Entry {
     name: "ruff",
     engine: Engine::Ruff,
@@ -41,6 +42,7 @@ pub static RUFF: Entry = Entry {
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["0.17"],
     refuse: ruff_refusal,
     unknown: unknown_selector,
     read: parse_ruff,

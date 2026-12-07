@@ -30,8 +30,8 @@ use std::path::Path;
 ///    names; cargo-audit by its Cargo.lock), as `Stop::NoFiles`, before availability;
 /// 2b. inside `hits`, a rule with `only_with_base` and no `host.base`: `engine_hits` gives it `Stop::NotAvailable`
 ///    with `rules::ONLY_WITH_BASE_WHY`, so its run is `NotAvailable` with cause `Other` and no count;
-/// 3. an engine that is not available, or older than the release its list of codes was taken from (`list_floor`),
-///    inside `hits`;
+/// 3. an engine that is not available, whose version is in none of its tested lines or was not read (`tested_why`), or
+///    is older than the release its list of codes was taken from (`list_floor`), inside `hits`;
 /// 4. the run, inside `hits`.
 ///
 /// Nothing runs or is looked up for a rule settled by 1, 2 or 2a, not even its engine's availability, and it joins
@@ -47,8 +47,9 @@ use std::path::Path;
 /// Each run carries the files it checked (`RuleRun::files`): empty for a rule settled by 1, 2 or 2a, and for every
 /// rule when `folder` is unresolved, since then nothing ran; for every other rule, `checked_files` of its own rule and
 /// run over `files` and `scripts`, cut to the paths given when the rule `narrows` (for clippy and golangci-lint, the
-/// files of the packages holding them) and whole otherwise (a pylint check that runs apart, and a gitleaks rule given
-/// a path that holds its own settings, run over the folder, so list the folder's); a run with no listing keeps `None`,
+/// files of the packages holding them; for ruff, the files under the folders it was given) and whole otherwise
+/// (a pylint check that runs apart, and a gitleaks rule given a path that holds its own settings, run over the
+/// folder, so list the folder's); a run with no listing keeps `None`,
 /// except cargo-audit's, which lists its Cargo.lock from disk whatever git lists. In a shared group each member gets
 /// its own files, but the carrier, the member its shared run's characters are counted on (`raw_chars` Some), gets the
 /// sorted, deduplicated union of every member's listed files, a superset of what the counted run checked, never

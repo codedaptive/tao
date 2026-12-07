@@ -30,6 +30,10 @@ use rules::Engine;
 /// module or no Python file is `Failed` for `syntax` too. `--cache-dir=` the null device writes no cache and
 /// `--install-types` is never passed, so nothing reaches the network and no environment needs setting. A mypy rule
 /// takes no params and shares no run with another rule.
+///
+/// Not narrowed (`Narrow::Cannot`): a module mypy finds only because its file was given stops resolving when that file
+/// is left out, so its callers turn into import-not-found errors. It runs over the rule's files, its findings cut to
+/// the paths afterwards.
 pub static MYPY: Entry = Entry {
     name: "mypy",
     engine: Engine::Mypy,
@@ -43,6 +47,7 @@ pub static MYPY: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.4"],
     refuse: mypy_refusal,
     unknown: unknown_code,
     read: parse_mypy,

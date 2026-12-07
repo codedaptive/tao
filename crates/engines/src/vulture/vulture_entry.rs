@@ -49,6 +49,7 @@ pub static VULTURE: Entry = Entry {
     after: &["."],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.16"],
     refuse: vulture_refusal,
     unknown: |_, _| None,
     read: parse_vulture,

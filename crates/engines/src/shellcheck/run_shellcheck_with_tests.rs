@@ -37,6 +37,7 @@ fn entry(params: Params) -> Entry {
         after: &[],
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
+        lines: &[],
         refuse: shellcheck_refusal,
         unknown: |_: &Output, _: &str| None,
         read: parse_shellcheck,

@@ -148,7 +148,7 @@ fn the_scan_is_narrowed_to_the_paths_given() {
     let seen = seen.unwrap();
     assert_eq!(got.map(|hits| hits.len()), Ok(4));
     let rule = seen.rule.to_str().unwrap();
-    assert_eq!(seen.cmd.args, ["scan", "--rule", rule, "--json=stream", "src", "a.js"]);
+    assert_eq!(seen.cmd.args, ["scan", "--rule", rule, "--json=stream", "./src", "./a.js"]);
 }
 
 #[test]

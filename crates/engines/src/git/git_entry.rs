@@ -42,6 +42,7 @@ pub static GIT: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.56"],
     refuse: git_refusal,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: "git output is never read: the git entry's flow reads the change".to_string() }),

@@ -1,7 +1,7 @@
 //! The engine entry: one engine described as data (its program, how a rule's check, params and thresholds reach it,
 //! how its version is read, its reader and its flow), and the machinery every entry shares: the command, the param
 //! arguments, the flow's params check, the threshold's arguments and its temporary file or folder, the version word,
-//! the too-old why, the list floor and the standard flow.
+//! the too-old why, the tested-version why, the list floor and the standard flow.
 
 mod entry;
 mod entry_cmd;
@@ -26,6 +26,7 @@ mod temp_dir_write;
 mod temp_file;
 mod temp_file_drop;
 mod temp_file_write;
+mod tested_why;
 mod threshold;
 mod threshold_of;
 mod threshold_run;
@@ -56,6 +57,8 @@ mod param_why_tests;
 #[cfg(test)]
 mod run_plain_tests;
 #[cfg(test)]
+mod tested_why_tests;
+#[cfg(test)]
 mod threshold_of_tests;
 #[cfg(test)]
 mod threshold_run_tests;
@@ -85,6 +88,7 @@ pub(crate) use run_fn::RunFn;
 pub(crate) use run_plain::run_plain;
 pub use temp_dir::TempDir;
 pub use temp_file::TempFile;
+pub(crate) use tested_why::tested_why;
 pub use threshold::Threshold;
 pub(crate) use threshold_of::threshold_of;
 pub(crate) use threshold_run::threshold_run;

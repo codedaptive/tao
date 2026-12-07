@@ -20,11 +20,15 @@ fn os(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
 }
 
-/// `cargo metadata`'s answer for a virtual workspace at `W` with members one, two and one/inner.
+/// `cargo metadata`'s answer for a virtual workspace at `W` with members one, two, one/inner and two/extra, every one a
+/// default member but extra.
 fn metadata() -> Vec<u8> {
-    let package = |name: &str, dir: &str| format!(r#"{{"name":"{name}","manifest_path":"{W}/{dir}/Cargo.toml","dependencies":[]}}"#);
-    let packages = [package("one", "one"), package("two", "two"), package("inner", "one/inner")].join(",");
-    format!(r#"{{"packages":[{packages}]}}"#).into_bytes()
+    let package = |name: &str, dir: &str| {
+        format!(r#"{{"name":"{name}","id":"{name}#0.1.0","manifest_path":"{W}/{dir}/Cargo.toml","dependencies":[]}}"#)
+    };
+    let packages = [package("one", "one"), package("two", "two"), package("inner", "one/inner"), package("extra", "two/extra")].join(",");
+    let defaults = r#"["one#0.1.0","two#0.1.0","inner#0.1.0"]"#;
+    format!(r#"{{"packages":[{packages}],"workspace_default_members":{defaults}}}"#).into_bytes()
 }
 
 #[test]
@@ -38,14 +42,16 @@ fn package_cmd_cases() {
     };
     let none = Err(Stop::NoFiles { why: rules::NO_FILE_UNDER_PATHS_WHY.to_string() });
     // (case, only, the command's arguments or the stop, whether cargo metadata ran)
-    let rows: [(&str, &[&str], Result<Vec<OsString>, Stop>, bool); 7] = [
+    let rows: [(&str, &[&str], Result<Vec<OsString>, Stop>, bool); 9] = [
         ("no paths: the command as built", &[], Ok(os(&CHECK)), false),
         ("a file: its package", &["one/src/lib.rs"], with(&["one"]), true),
         ("two files of one package: it once", &["one/src/lib.rs", "one/src/other.rs"], with(&["one"]), true),
         ("a nested package's file: the nearest package", &["one/inner/src/lib.rs"], with(&["inner"]), true),
         ("a folder: its package and those under it, in path order", &["two/src/lib.rs", "one"], with(&["two", "one", "inner"]), true),
         ("a path in no package beside one that is", &["build.rs", "two/src"], with(&["two"]), true),
-        ("no path in a package: not run", &["build.rs"], none, true),
+        ("no path in a package: not run", &["build.rs"], none.clone(), true),
+        ("a path only in a member that is not a default: not run", &["two/extra/src/lib.rs"], none, true),
+        ("a folder holding a default and a non-default member: the default alone", &["two"], with(&["two"]), true),
     ];
     for (case, only, want, probed) in rows {
         let seen = RefCell::new(Vec::new());

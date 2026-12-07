@@ -42,6 +42,11 @@ pub struct Entry {
     pub narrow: Narrow,
     /// How the engine's version is read; `None` when it is never read (an engine that never runs).
     pub version: Option<VersionProbe>,
+    /// The release lines cctao is tested on with this engine, each the major and minor version of a release whose
+    /// acceptance examples passed on the proof machine (`"0.17"` for ruff 0.17.4); clippy's is `0.1` and the
+    /// toolchain's minor, three parts (`"0.1.95"`). A version the probe reads outside every line makes the engine not
+    /// available. Empty for an engine that is never available (Tessera).
+    pub lines: &'static [&'static str],
     /// Why cctao refuses a check before anything runs (a check whose findings cctao could not match back to it); `None`
     /// to run it. An engine that refuses nothing gives a function returning `None`.
     pub refuse: fn(&str) -> Option<String>,

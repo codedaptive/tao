@@ -26,9 +26,9 @@ use rules::Engine;
 /// lints; otherwise it runs alone. A changed `CLIPPY_CONF_DIR` makes cargo lint again, so a cached run
 /// is never replayed (verified on clippy 0.1.95).
 ///
-/// Narrowed (`Narrow::Flow`): with paths given, `hits_clippy` lints only the Cargo packages holding them
-/// (`package_cmd`, `-p <name>` each ahead of the `--`). A check finer than a package cannot be narrowed, and cargo
-/// still builds what those packages depend on.
+/// Narrowed (`Narrow::Flow`): with paths given, `hits_clippy` lints only the packages holding them that a run with no
+/// `-p` lints, the workspace default members (`package_cmd`, `-p <name>` each ahead of the `--`). A check finer than a
+/// package cannot be narrowed, and cargo still builds what those packages depend on.
 pub static CLIPPY: Entry = Entry {
     name: "clippy",
     engine: Engine::Clippy,
@@ -51,6 +51,7 @@ pub static CLIPPY: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["clippy", "--version"], read: version_word, wrap: None }),
+    lines: &["0.1.95"],
     refuse: clippy_refusal,
     unknown: |_, _| None,
     read: parse_clippy,

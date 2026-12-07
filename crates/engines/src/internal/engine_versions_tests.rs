@@ -1,6 +1,7 @@
 //! ZUT for engine_versions.rs: each distinct engine once, in first-appearance order, probed through a fake host only
 //! when it is available and the folder resolved; nothing runs.
 
+use crate::engine_version::engine_version;
 use crate::engine_versions::engine_versions;
 use crate::host::Host;
 use crate::types::EngineVersion;
@@ -66,7 +67,7 @@ fn each_engine_once_in_first_appearance_order_with_one_probe_each() {
     let seen = RefCell::new(Vec::new());
     let run = probes(&seen);
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
-    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host), vec![
+    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, Some("0.17.4")),
         version(Engine::SwiftLint, Some("0.59.1")),
         version(Engine::Tessera, None),
@@ -79,7 +80,7 @@ fn an_absent_engine_and_tessera_are_none_with_no_probe_run() {
     let seen = RefCell::new(Vec::new());
     let run = probes(&seen);
     let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), base: None, only: &[] };
-    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host), vec![
+    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, Some("0.17.4")),
         version(Engine::SwiftLint, None),
         version(Engine::Tessera, None),
@@ -92,7 +93,7 @@ fn an_unresolved_folder_gives_every_engine_none_with_no_probe_run() {
     let seen = RefCell::new(Vec::new());
     let run = probes(&seen);
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
-    assert_eq!(engine_versions(&file(), None, &host), vec![
+    assert_eq!(engine_versions(&file(), None, &host, engine_version), vec![
         version(Engine::Ruff, None),
         version(Engine::SwiftLint, None),
         version(Engine::Tessera, None),
@@ -109,7 +110,7 @@ fn a_probe_that_fails_gives_none_for_its_engine_only() {
         Ok(Output { code: Some(0), stdout: b"0.59.1\n".to_vec(), stderr: vec![] })
     };
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
-    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host), vec![
+    assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, None),
         version(Engine::SwiftLint, Some("0.59.1")),
         version(Engine::Tessera, None),
@@ -122,6 +123,6 @@ fn the_probes_leave_the_count_untouched() {
     let run = probes(&seen);
     let raw_chars = Cell::new(None);
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] };
-    engine_versions(&file(), Some(Path::new(FOLDER)), &host);
+    engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version);
     assert_eq!(raw_chars.get(), None);
 }

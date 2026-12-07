@@ -60,6 +60,7 @@ pub static DETEKT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["1.23"],
     refuse: detekt_refusal,
     unknown: unknown_rule,
     read: parse_detekt,

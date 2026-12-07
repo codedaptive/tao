@@ -17,15 +17,17 @@ use std::path::Path;
 ///   tracked and untracked-not-ignored files). No listing gives `None`, not known;
 /// - the listed files `rule.applies` to that the engine's file type keeps: an engine given files one by one
 ///   keeps those its `engine_keep` predicate does, and so do cargo-metadata and swift-package, whose checked files
-///   are the manifests in scope (Cargo.toml, Package.swift); clippy, which checks its whole crate, the Rust sources;
-///   ruff, pylint and vulture, which walk the folder, each its own default set: ruff `is_ruff_file`, pylint
-///   `is_python_source`, vulture `is_vulture_file` (`kept_by` gives each); every other engine
+///   are the manifests in scope (Cargo.toml, Package.swift); clippy, which checks its whole crate, the Rust sources
+///   (the listing's, so those of non-default workspace members too, which the run does not lint); ruff, pylint and
+///   vulture, which walk the folder, each its own default set: ruff `is_ruff_file`, pylint `is_python_source`,
+///   vulture `is_vulture_file` (`kept_by` gives each); every other engine
 ///   (SwiftLint, ast-grep, ESLint, Tessera, golangci-lint, git, Periphery, Gitleaks, RuboCop, and ShellCheck, whose
 ///   scripts are already chosen) every file in scope;
 /// - then, with a non-empty `only` (the paths a narrowed run was given, relative to the folder), those files cut by
 ///   `package_cut`: the files under the paths, and for clippy and golangci-lint every file of a package holding one,
-///   since they check whole packages. A run over the folder (its engine cannot narrow, its check runs apart, a gitleaks path
-///   holds its own settings, or no `only`) is given `only` empty and keeps its whole set.
+///   since they check whole packages, and for ruff every file under the folders it was given (`ruff_folders`). A
+///   run over the folder (its engine cannot narrow, its check runs apart, a gitleaks path holds its own settings, or
+///   no `only`) is given `only` empty and keeps its whole set.
 pub(crate) fn checked_files(
     rule: &Rule,
     run: &RuleRun,

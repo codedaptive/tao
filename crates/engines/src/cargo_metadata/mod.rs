@@ -1,7 +1,8 @@
 //! The cargo-metadata adapter: the layer direction read from cargo's own answer for each Cargo.toml. Its entry
 //! (`CARGO_METADATA`) and the flow it runs for one rule (`run_cargo_metadata`), its command (`cargo_metadata_cmd`), the
-//! two readers of its JSON (each package's manifest alone, `workspace_manifests`; the packages with their path
-//! dependencies, `parse_cargo_metadata`, into `CargoPackage`), and whether a file is a manifest (`is_cargo_manifest`).
+//! two readers of its JSON (each package's manifest alone, `workspace_manifests`; the packages with their ids,
+//! default-member flags and path dependencies, `parse_cargo_metadata`, into `CargoPackage`), and whether a file is a
+//! manifest (`is_cargo_manifest`).
 //! The command is the crate's one `cargo metadata` run: clippy's conf check (`clippy_conf_free`) runs it too and reads
 //! its answer through `workspace_manifests`.
 

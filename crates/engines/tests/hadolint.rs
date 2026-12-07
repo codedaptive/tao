@@ -231,26 +231,26 @@ fn old_hadolint_matching_file_before_floor() {
     in_own_process("old_hadolint_matching_file_before_floor", || old_hadolint_row("matching-file", "Dockerfile", true));
 }
 
-/// One row with hadolint 2.14.0, below the floor, with PATH a folder holding only git and the hadolint stub; `file` is the one source file the row adds.
+/// One row with hadolint 2.15.0, inside the tested line 2.15 and below the floor, with PATH a folder holding only git and the hadolint stub; `file` is the one source file the row adds.
 fn old_hadolint_row(name: &str, file: &str, old_floor: bool) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let repo = Repo::new(name);
     let _path = PathGuard::git_only(&repo);
-    fake_program::fake_program(&repo.0.join("bin"), "hadolint", &["Haskell Dockerfile Linter 2.14.0"], 0);
+    fake_program::fake_program(&repo.0.join("bin"), "hadolint", &["Haskell Dockerfile Linter 2.15.0"], 0);
     repo.write(file, "FROM ubuntu\n");
     repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"DL3006\"\npaths = [\"**\"]\nfix = \"Tag the image.\"\n");
     let rules = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
     let checked = run_rules_versioned_at(&rules, &repo.0, &[], None);
     assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
     assert_eq!(checked.engines[0].engine, Engine::Hadolint, "{name}");
-    assert_eq!(checked.engines[0].version.as_deref(), Some("2.14.0"), "{name}");
+    assert_eq!(checked.engines[0].version.as_deref(), Some("2.15.0"), "{name}");
     assert_eq!(checked.runs.len(), 1, "{name}: {:?}", checked.runs);
     let run = &checked.runs[0];
     if old_floor {
         assert_eq!(run.no_files, None, "{name}: {run:?}");
         assert_eq!(run.not_available_cause, Some(NotAvailableCause::Other), "{name}: {run:?}");
         let RuleOutcome::NotAvailable { why, .. } = &run.outcome else { panic!("{name}: {run:?}") };
-        assert_eq!(why, "hadolint 2.14.0 is older than hadolint 2.15.1, the release cctao's list of hadolint codes was taken from", "{name}");
+        assert_eq!(why, "hadolint 2.15.0 is older than hadolint 2.15.1, the release cctao's list of hadolint codes was taken from", "{name}");
     } else {
         assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}: {run:?}");
         assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}");

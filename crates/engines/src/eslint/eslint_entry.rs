@@ -7,7 +7,7 @@ use rules::Engine;
 /// `eslint --format json --no-inline-config --no-ignore --pass-on-unpruned-suppressions
 /// --no-error-on-unmatched-pattern [--config=<config>] --rule {"<check>":"error"} .` run in the rule file's folder,
 /// read by `parse_eslint`; `run_eslint_with` adds the `--rule` pair. Narrowed (`Narrow::Paths`): with paths given,
-/// they replace the trailing `.`.
+/// they replace the trailing `.`, each as `./<path>`.
 ///
 /// The check is one ESLint rule id (`no-var`, `@typescript-eslint/no-explicit-any`), passed as a severity-only
 /// `--rule`, so the options the config gives that rule are kept; findings are matched by their `ruleId`. A check that
@@ -19,8 +19,9 @@ use rules::Engine;
 /// Suppressions: `eslint-disable` and other inline config comments are off (`--no-inline-config`), so
 /// `--report-unused-disable-directives` would have nothing to report and is not passed. The config's `ignores` are
 /// off (`--no-ignore`), for a file it is given by name as for the folder, so a narrowed run lints what the whole run
-/// lints under the paths; ESLint's defaults still leave out `node_modules`, and a hit in a file git ignores is dropped
-/// by the flow. Findings `eslint-suppressions.json` hides are read from `suppressedMessages`, with
+/// lints under the paths; ESLint's defaults still leave out `node_modules` (run on ESLint v10.15.0: `--no-ignore .`
+/// skips it, and `--no-ignore node_modules/pkg/b.js` lints nothing and warns the file is ignored by default), and a hit
+/// in a file git ignores is dropped by the flow. Findings `eslint-suppressions.json` hides are read from `suppressedMessages`, with
 /// `--pass-on-unpruned-suppressions` so its stale entries do not fail the run. ESLint 10 does not read
 /// `.eslintignore`.
 ///
@@ -53,6 +54,7 @@ pub static ESLINT: Entry = Entry {
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: eslint_version, wrap: None }),
+    lines: &["10.15"],
     refuse: eslint_refusal,
     unknown: eslint_unknown,
     read: parse_eslint,

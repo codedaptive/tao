@@ -5,6 +5,7 @@
 use super::{error_lines, gitleaks_sources, settings_held, suppression_why};
 use crate::entry::{run_plain, Entry};
 use crate::host::Host;
+use crate::operand::operand;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule};
@@ -24,7 +25,8 @@ const CONFIG: &str = ".gitleaks.toml";
 /// Then the sources: `.` alone, the folder as a whole, when `host.only` is empty or `settings_held` says a path holds a
 /// `.gitleaks.toml` or `.gitleaksignore` of its own (the run over the folder, whose findings `rule_run_of` cuts to the
 /// paths); else the paths `gitleaks_sources` gives. For each source in order, `run_plain` with the command's trailing
-/// `.` replaced by the source, so gitleaks scans that path and names each finding from the folder; the first run
+/// `.` replaced by the source as an operand (`operand`: `./<path>`, so a name starting with `-` is never read as an
+/// option; `.` stays `.`), so gitleaks scans that path and names each finding from the folder; the first run
 /// that stops ends the rule, and the hits of every run are the rule's. A narrowed run with no config of the rule's
 /// own is given `--config=.gitleaks.toml` when the folder holds one: gitleaks reads `.gitleaks.toml` from the path it
 /// scans, so without it a path's run would not read the folder's config the run over the folder reads.
@@ -52,7 +54,7 @@ pub(crate) fn run_gitleaks(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {
             let mut cmd = cmd.clone();
             if let Some(last) = cmd.args.last_mut() {
-                *last = OsString::from(source.as_str());
+                *last = operand(Path::new(source.as_str()));
             }
             cmd.env_remove.extend(["GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"].map(OsString::from));
             let out = (host.run)(&cmd)?;

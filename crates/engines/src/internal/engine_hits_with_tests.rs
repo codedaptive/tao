@@ -1,5 +1,5 @@
 //! ZUT for engine_hits_with: ShellCheck's script scope settles first, then a base-marked rule's missing base, both
-//! before availability.
+//! before availability; then the probed version's tested lines, then the list floor.
 //! The base-present, no-script, and unmarked rows are regression guards; the off-path row guards that the missing base
 //! settles before the PATH lookup. An ESLint rule with no node on PATH stops naming node, and nothing runs.
 
@@ -7,7 +7,7 @@ use crate::engine_hits_with::engine_hits_with;
 use crate::host::Host;
 use crate::types::{EngineVersion, Stop};
 use procio::{Cmd, Output};
-use rules::{Engine, RuleFile};
+use rules::RuleFile;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
@@ -86,28 +86,40 @@ fn eslint_without_node_is_not_on_path_naming_node() {
 }
 
 #[test]
-fn an_engine_older_than_its_list_settles_after_no_file_and_base_before_lookup() {
+fn a_probed_version_settles_after_no_file_base_and_lookup_tested_lines_before_the_list() {
     // The no-file row exercises ShellCheck only: its lister is the one a ZUT can fake. hadolint's, detekt's and
-    // markdownlint's no-file steps sit before the floor in the same function too, but their listers run git: the ZITs
-    // `old_hadolint_no_file_before_floor` (tests/hadolint.rs), `old_detekt_no_file_before_floor` (tests/detekt.rs) and
-    // `old_markdownlint_no_file_before_floor` (tests/markdownlint_cli2.rs) prove an old engine with no files there.
+    // markdownlint's no-file steps sit before the tested check and the floor in the same function too, but their
+    // listers run git: the ZITs `old_hadolint_no_file_before_floor` (tests/hadolint.rs),
+    // `old_detekt_no_file_before_floor` (tests/detekt.rs) and `old_markdownlint_no_file_before_floor`
+    // (tests/markdownlint_cli2.rs) prove an old engine with no files there. The folder does not exist, so the hadolint
+    // row's listing fails before git starts and falls through.
+    let untested = |name: &str, version: &str, line: &str| Stop::NotAvailable {
+        why: format!(
+            "{name} {version} is not a version cctao {} was tested with ({line}); install one of those, or a cctao \
+             tested with {version}",
+            env!("CARGO_PKG_VERSION")
+        ),
+    };
     let cases = [
-        ("older", "0.10.0", vec!["src/a.sh"], "", Some("abc123"), Stop::NotAvailable { why: "shellcheck 0.10.0 is older than shellcheck 0.11.0, the release cctao's list of shellcheck codes was taken from".into() }, vec![]),
-        ("no files", "0.10.0", vec![], "", Some("abc123"), Stop::NoFiles { why: "no file its engine checks".into() }, vec![]),
-        ("missing base", "0.10.0", vec!["src/a.sh"], "only_with_base = true", None, Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }, vec![]),
-        ("at floor", "0.11.0", vec!["src/a.sh"], "", Some("abc123"), Stop::NotOnPath { program: "shellcheck".into() }, vec!["shellcheck"]),
+        ("untested", "shellcheck", "SC2086", Some("0.10.0"), vec!["src/a.sh"], "", Some("abc123"), true, untested("shellcheck", "0.10.0", "0.11"), vec!["shellcheck"]),
+        ("no files", "shellcheck", "SC2086", Some("0.10.0"), vec![], "", Some("abc123"), true, Stop::NoFiles { why: "no file its engine checks".into() }, vec![]),
+        ("missing base", "shellcheck", "SC2086", Some("0.10.0"), vec!["src/a.sh"], "only_with_base = true", None, true, Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }, vec![]),
+        ("tested, not on PATH", "shellcheck", "SC2086", Some("0.11.0"), vec!["src/a.sh"], "", Some("abc123"), false, Stop::NotOnPath { program: "shellcheck".into() }, vec!["shellcheck"]),
+        ("untested, not on PATH", "ruff", "E711", Some("0.16.0"), vec![], "", None, false, Stop::NotOnPath { program: "ruff".into() }, vec!["ruff"]),
+        ("unread", "ruff", "E711", None, vec![], "", None, true, Stop::NotAvailable { why: "cannot read ruff's version, so cctao cannot tell it was tested".into() }, vec!["ruff"]),
+        ("tested, below the list", "hadolint", "DL3008", Some("2.15.0"), vec![], "", None, true, Stop::NotAvailable { why: "hadolint 2.15.0 is older than hadolint 2.15.1, the release cctao's list of hadolint codes was taken from".into() }, vec!["hadolint"]),
     ];
     let mut wrong = Vec::new();
-    for (name, version, scripts, mark, base, expected, lookups) in cases {
-        let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"shellcheck\"\ncheck = \"SC2086\"\npaths = [\"src/**\"]\nfix = \"f\"\n{mark}\n");
+    for (name, engine, check, version, scripts, mark, base, found, expected, lookups) in cases {
+        let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\npaths = [\"src/**\"]\nfix = \"f\"\n{mark}\n");
         let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
-        let versions = [EngineVersion { engine: Engine::ShellCheck, version: Some(version.into()) }];
+        let versions = [EngineVersion { engine: rule.engine, version: version.map(str::to_string) }];
         let seen = RefCell::new(Vec::new());
-        let on_path = |program: &str| { seen.borrow_mut().push(program.to_string()); false };
+        let on_path = |program: &str| { seen.borrow_mut().push(program.to_string()); found };
         let run = |cmd: &Cmd| panic!("{name}: nothing may run: {cmd:?}");
         let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base, only: &[] };
         let list = |_: &Path| Ok(scripts.iter().map(|path| PathBuf::from(*path)).collect());
-        let got = engine_hits_with(&rule, Ok(Path::new(".")), &host, &versions, &list);
+        let got = engine_hits_with(&rule, Ok(Path::new("/no/such/engines-zut-folder")), &host, &versions, &list);
         let seen = seen.into_inner();
         if got != Err(expected.clone()) || seen != lookups {
             wrong.push(format!("{name}: got {got:?} after {seen:?}; expected {expected:?} after {lookups:?}"));

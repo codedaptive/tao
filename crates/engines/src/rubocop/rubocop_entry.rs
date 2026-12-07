@@ -38,10 +38,10 @@ use rules::Engine;
 ///   `Failed`, naming the file.
 /// - a `.rubocop` file in the folder, which rubocop reads as extra command-line options: `Failed` before any run.
 ///
-/// Narrowed (`Narrow::Paths`): with paths given, `--force-exclusion` and the paths replace the trailing `.`, so rubocop
-/// inspects only them, and a file its config's `AllCops` `Exclude` names stays excluded when it is named; a file that
-/// is not Ruby to rubocop's config is not inspected. The stock target list stays over the whole folder, and only its
-/// files under the paths are judged left out (`run_rubocop_with`).
+/// Narrowed (`Narrow::Paths`): with paths given, `--force-exclusion` and the paths (each as `./<path>`) replace the
+/// trailing `.`, so rubocop inspects only them, and a file its config's `AllCops` `Exclude` names stays excluded when
+/// it is named; a file that is not Ruby to rubocop's config is not inspected. The stock target list stays over the
+/// whole folder, and only its files under the paths are judged left out (`run_rubocop_with`).
 ///
 /// Limits: two cases the probes do not see. A `.rubocop.yml` in a subfolder applies its own todo file and Excludes
 /// to the files under it, but `rubocop --show-cops --debug` prints the config of the rule's folder only. A cop's
@@ -74,6 +74,7 @@ pub static RUBOCOP: Entry = Entry {
         read: version_word,
         wrap: Some(with_rubocop_env),
     }),
+    lines: &["1.92"],
     refuse: rubocop_refusal,
     unknown: unrecognized_cop,
     read: parse_rubocop,

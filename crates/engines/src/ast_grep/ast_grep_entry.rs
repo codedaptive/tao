@@ -14,8 +14,8 @@ use rules::Engine;
 /// test function outnumber those inside one is reported at its first added line (`count_ast_grep`, which reads the
 /// JSON with `parse_count_matches`); it needs the check's base, and is not available without one.
 ///
-/// Narrowed (`Narrow::Paths`): with paths given, they follow `--json=stream`, so `scan` reads only them;
-/// `hits_ast_grep` narrows its own command. Count mode judges the change as a whole and runs over the folder
+/// Narrowed (`Narrow::Paths`): with paths given, they follow `--json=stream`, each as `./<path>`, so `scan`
+/// reads only them; `hits_ast_grep` narrows its own command. Count mode judges the change as a whole and runs over the folder
 /// whatever the paths (`narrows`).
 pub static AST_GREP: Entry = Entry {
     name: "ast-grep",
@@ -30,6 +30,7 @@ pub static AST_GREP: Entry = Entry {
     after: &["--json=stream"],
     narrow: Narrow::Paths { whole: &[], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["0.51"],
     refuse: |_| None,
     unknown: |_, _| None,
     read: |out, _check, cwd, folder| parse_ast_grep(out, cwd, folder),

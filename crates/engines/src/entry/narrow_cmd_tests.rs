@@ -1,6 +1,6 @@
-//! ZUT for narrow_cmd.rs: the argv of the fake entry (`lint check --select=E711 .`, a ruff entry) under each way of
-//! narrowing, with `only` written by hand under a folder that does not exist, so no entry is a folder on disk.
-//! Nothing runs.
+//! ZUT for narrow_cmd.rs: the argv of the fake entry (`lint check --select=E711 .`, a ruff entry, so it is given the
+//! folders that hold its files) under each way of narrowing, with `only` written by hand under a folder that does not
+//! exist, so no entry is a folder on disk. Nothing runs.
 
 use super::entry_cmd_tests::fake_entry;
 use super::{entry_cmd, narrow_cmd, Entry, Narrow, Params, Pick};
@@ -20,10 +20,11 @@ fn narrow_cmd_cases() {
     let cwd = Narrow::Paths { whole: &[], flags: &["--force-exclude"] };
     let not_tail = Narrow::Paths { whole: &["src"], flags: &[] };
     let unchanged: &[&str] = &["check", "--select=E711", "."];
-    let cases: [(&str, Entry, &[&str], &[&str]); 8] = [
-        ("whole `.` replaced by the flags and paths", entry(dot, &["."]), &["src/a.py", "b.pyi"], &["check", "--select=E711", "--force-exclude", "src/a.py", "b.pyi"]),
-        ("no whole: flags and paths appended", entry(cwd, &[]), &["src/a.py"], &["check", "--select=E711", "--force-exclude", "src/a.py"]),
-        ("a path the engine does not check is left out", entry(dot, &["."]), &["README.md", "src/a.py"], &["check", "--select=E711", "--force-exclude", "src/a.py"]),
+    let cases: [(&str, Entry, &[&str], &[&str]); 9] = [
+        ("whole `.` replaced by the flags and the files' folders, `.` holding `src`", entry(dot, &["."]), &["src/a.py", "b.pyi"], &["check", "--select=E711", "--force-exclude", "."]),
+        ("option-like folder names as operands", entry(dot, &["."]), &["--fix/inside.py", "-x/a.py"], &["check", "--select=E711", "--force-exclude", "./--fix", "./-x"]),
+        ("no whole: flags and the file's folder appended", entry(cwd, &[]), &["src/a.py"], &["check", "--select=E711", "--force-exclude", "./src"]),
+        ("a path the engine does not check gives no folder", entry(dot, &["."]), &["README.md", "src/a.py"], &["check", "--select=E711", "--force-exclude", "./src"]),
         ("no path the engine is given: unchanged", entry(dot, &["."]), &["README.md"], unchanged),
         ("whole not the command's tail: unchanged", entry(not_tail, &["."]), &["src/a.py"], unchanged),
         ("Cannot: unchanged", entry(Narrow::Cannot, &["."]), &["src/a.py"], unchanged),

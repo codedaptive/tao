@@ -56,6 +56,7 @@ pub static ACTIONLINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["-version"], read: version_word, wrap: None }),
+    lines: &["1.7"],
     refuse: actionlint_refusal,
     unknown: unknown_kind,
     read: parse_actionlint,

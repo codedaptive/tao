@@ -32,6 +32,7 @@ pub static CARGO_METADATA: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["1.95"],
     refuse: |check| layers_refusal("cargo-metadata", check),
     unknown: |_, _| None,
     read: |_, _, _, _| {

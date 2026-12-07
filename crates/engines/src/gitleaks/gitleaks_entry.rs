@@ -23,8 +23,9 @@ use rules::Engine;
 /// the environment, so a caller's cannot replace the rule's config, and keeps only error lines of gitleaks' stderr.
 /// Nothing gitleaks does here reaches the network. Gitleaks rules never share a run: `shares_with` has no arm for it.
 ///
-/// Narrowed (`Narrow::Flow`): with paths given, `run_gitleaks` runs `gitleaks dir <path>` once per path in place of
-/// `.` (over the folder when a path holds gitleaks settings of its own, `settings_held`), the hits of all runs together and their characters summed.
+/// Narrowed (`Narrow::Flow`): with paths given, `run_gitleaks` runs `gitleaks dir ./<path>` once per path in place
+/// of `.` (over the folder when a path holds gitleaks settings of its own, `settings_held`), the hits of all runs
+/// together and their characters summed.
 pub static GITLEAKS: Entry = Entry {
     name: "gitleaks",
     engine: Engine::Gitleaks,
@@ -38,6 +39,7 @@ pub static GITLEAKS: Entry = Entry {
     after: &["."],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["8.30"],
     refuse: gitleaks_refusal,
     unknown: unknown_rule_id,
     read: parse_gitleaks,
