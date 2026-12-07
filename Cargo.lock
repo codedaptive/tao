@@ -29,8 +29,8 @@ dependencies = [
 
 [[package]]
 name = "ccvcslib"
-version = "0.5.0"
-source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.5.0#0c677d9b8ee10e90994bb8e9ed4df1ec899ac6f9"
+version = "0.6.2"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.6.2#3b33dfd25be56ae18ed57bdc45e7c9426e26231a"
 dependencies = [
  "libc",
 ]

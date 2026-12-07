@@ -10,7 +10,9 @@ built into `cctao` that the file takes ([Baseline sets](#baseline-sets)).
 - `--rules <path>` names another file, anywhere. A relative path is taken from the current folder.
 - Every path inside the file (a rule's `paths`, a kit's `paths`, an exception's `path`, an ast-grep `check`, a
   `config`) is relative to the folder the rule file is in. The engines check that folder, and every finding's path
-  in a report is relative to it.
+  in a report is relative to it. `cctao rules --loosened` reads an absolute `check` or `config` inside the
+  repository as its path relative to the rule file's folder; `cctao check` still refuses an absolute ast-grep
+  `check` ([`ENGINES.md`](ENGINES.md)).
 
 ## A whole file
 

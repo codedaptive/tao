@@ -64,9 +64,10 @@ In order:
    found ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). Approvals are checked only with `--base` and an
    `[approvals]` table that governs. An unverified exception silences nothing: its findings are kept. An exception
    both expired and unverified is on both lines. Under `--base`, an exception the change brings is checked, and so
-   is one whose approver alone is new: the base holds an exception for the same rule and path, and none of those
-   names the approver's email. Such an exception is listed here as unverified when its commit is not its approver's.
-   `cctao rules --loosened` does not list it, since it loosens nothing. A change that only corrects an approver's
+   is one whose approver alone is new: the base holds an exception that covers it (the same rule and path, with the
+   same `what` or none), and none of those covering exceptions names the approver's email. Such an exception is
+   listed here as unverified when its commit is not its approver's. `cctao rules --loosened` does not list it, since
+   a covered exception loosens nothing; one no base exception covers is added, and `--loosened` lists it. A change that only corrects an approver's
    name, with the same email, is not checked.
 7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
@@ -752,8 +753,11 @@ or `--base is only for cctao rules --loosened`. The errors of the base:
 - `git could not read the commits since base '<rev>': <why>`, when git cannot list or read the commits since the
   base, fix `Run cctao rules inside a git repository to use --base.`;
 - `rule <id>: git could not read <file> at the base: <why>`, when a file a rule's `check` or `config` names cannot be
-  read at the base (one above the repository's top among them), fix `Keep each file a rule's check or config names
-  inside the repository, or leave --loosened out.`
+  read at the base (one above the repository's top among them; a file inside it named by an absolute path is read as
+  its path relative to the rule file's folder), fix `Keep each file a rule's check or config names inside the
+  repository, or leave --loosened out.`;
+- `rule <id>: <file> has no copy in git at the base: it is outside the repository`, when an absolute path a rule's
+  `check` or `config` names lies outside the repository, with the same fix.
 
 Each is two lines on stderr, and with `--json` also the object on stdout
 ([Errors that stop a run, as JSON](#errors-that-stop-a-run-as-json)). A problem in the rule file at the base is
