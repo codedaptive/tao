@@ -1,11 +1,12 @@
 //! The engine entry: one engine described as data (its program, how a rule's check, params and thresholds reach it,
 //! how its version is read, its reader and its flow), and the machinery every entry shares: the command, the param
 //! arguments, the flow's params check, the threshold's arguments and its temporary file or folder, the version word,
-//! the too-old why, the tested-version why, the list floor and the standard flow.
+//! the too-old why, the tested line, the tested-version why, the list floor and the standard flow.
 
 mod entry;
 mod entry_cmd;
 mod flow_check;
+mod line_of;
 mod list_floor;
 mod list_version;
 mod narrow;
@@ -26,6 +27,7 @@ mod temp_dir_write;
 mod temp_file;
 mod temp_file_drop;
 mod temp_file_write;
+mod tested_line;
 mod tested_why;
 mod threshold;
 mod threshold_of;
@@ -57,6 +59,8 @@ mod param_why_tests;
 #[cfg(test)]
 mod run_plain_tests;
 #[cfg(test)]
+mod tested_line_tests;
+#[cfg(test)]
 mod tested_why_tests;
 #[cfg(test)]
 mod threshold_of_tests;
@@ -72,6 +76,7 @@ mod whole_in_tests;
 pub use entry::Entry;
 pub use entry_cmd::entry_cmd;
 pub(crate) use flow_check::flow_check;
+pub(crate) use line_of::line_of;
 pub(crate) use list_floor::list_floor;
 pub(crate) use list_version::list_version;
 pub use narrow::Narrow;
@@ -88,6 +93,7 @@ pub(crate) use run_fn::RunFn;
 pub(crate) use run_plain::run_plain;
 pub use temp_dir::TempDir;
 pub use temp_file::TempFile;
+pub use tested_line::tested_line;
 pub(crate) use tested_why::tested_why;
 pub use threshold::Threshold;
 pub(crate) use threshold_of::threshold_of;
