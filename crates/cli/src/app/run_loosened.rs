@@ -1,7 +1,6 @@
 //! `run_loosened`: `cctao rules --loosened --base <rev>`, from finding the rule file to what it loosened since `<rev>`.
 
 use super::base_error::BaseError;
-use super::commit_reads::CommitReads;
 use super::discover_rule_file::discover_rule_file;
 use super::loosened_entries::loosened_entries;
 use super::read_base_rule_file::read_base_rule_file;
@@ -43,13 +42,7 @@ pub(crate) fn run_loosened(
         Ok(now) => now,
         Err(problems) => return write_problems(&path, &problems, args.json, out),
     };
-    let reads = CommitReads {
-        commits_between: world.commits_between,
-        commit_details: world.commit_details,
-        commit_signature: world.commit_signature,
-        blob_at: world.blob_at,
-    };
-    match loosened_entries(&reads, world.rev_parse, world.toplevel, world.now_bytes, &path, &oid, rev, &base, &now) {
+    match loosened_entries(world, &path, (&oid, rev), (&base, &now)) {
         Ok(list) => write_list(&path, rev, &list, args.json, out),
         Err(e) => write_failure(&e, args.json, out, err),
     }

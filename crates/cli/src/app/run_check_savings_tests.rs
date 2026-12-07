@@ -97,7 +97,7 @@ pub(super) fn world() -> CheckWorld<'static> {
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
         approvals: &|_, _, _, _| unreachable!("approvals"),
-        home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()),
+        home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()), bound: crate::StateBound::DEFAULT,
     }
 }
 

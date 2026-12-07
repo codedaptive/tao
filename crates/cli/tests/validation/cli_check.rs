@@ -80,7 +80,7 @@ impl Repo {
 
     fn stub(&self, body: &str) {
         let path = self.dir.join("stubs/ruff");
-        fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::write(&path, format!("#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.4'; exit 0;; esac\n{body}\n")).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
@@ -252,7 +252,7 @@ fn savings_text_line_and_json_savings_each_follow_their_printed_body() {
     assert_eq!(saved["tokens_saved"], tokens_saved);
     assert_eq!(saved["percent"], percent(tokens_saved, 93));
     let (line, text_body) = stdout.split_once('\n').unwrap();
-    assert!(text_body.starts_with("engines: ruff (version unknown)\n"), "{stdout}");
+    assert!(text_body.starts_with("engines: ruff 0.17.4\n"), "{stdout}");
     let text_tokens = output_tokens(text_body.chars().count());
     let text_saved = 93usize.saturating_sub(text_tokens);
     assert_eq!(percent(53, 93), 56);
@@ -265,7 +265,7 @@ fn savings_config_disables_the_text_line() {
     fs::create_dir_all(home.join(".config/cctao")).unwrap();
     fs::write(home.join(".config/cctao/config.toml"), "savings_line = false\n").unwrap();
     let stdout = text(&savings_check(&repo, &home, "test-session", &[]), 0);
-    assert!(stdout.starts_with("engines: ruff (version unknown)\n0 findings"), "{stdout}");
+    assert!(stdout.starts_with("engines: ruff 0.17.4\n0 findings"), "{stdout}");
     assert!(!stdout.contains("tokens saved"), "{stdout}");
 }
 

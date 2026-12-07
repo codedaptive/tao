@@ -1,7 +1,8 @@
-//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, the approval check, the home folder, the clock and
-//! the CODETEAM_SESSION variable, as thirteen seams.
+//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, the approval check, the home folder, the clock,
+//! the CODETEAM_SESSION variable and the bound on the state folder, as fourteen seams.
 
 use super::BaseError;
+use crate::StateBound;
 use ccvcslib::VcsError;
 use engines::{Availability, CheckedRules};
 use report::{ApprovalCheck, Oid, Report, ReportError};
@@ -12,7 +13,7 @@ use std::path::{Path, PathBuf};
 /// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one),
 /// `engines::run_rules_at_base`, `availability_at`, `report::build_report_with_no_files_checked`,
 /// `report::build_report_compared_checked`, `approval_check_at` over git through ccvcslib, the home folder from the environment (HOME; USERPROFILE on Windows), the
-/// system clock and CODETEAM_SESSION from the environment; a unit test passes closures, so `cctao check` is tested
+/// system clock, CODETEAM_SESSION from the environment and `StateBound::DEFAULT`; a unit test passes closures, so `cctao check` is tested
 /// without running git or an engine, reading the disk or the environment, or looking at PATH.
 pub struct CheckWorld<'a> {
     /// The top of the repository holding a folder.
@@ -63,7 +64,7 @@ pub struct CheckWorld<'a> {
     /// not verified, with its why (SPEC-rules WO-rules-10). Err is a usage error (git's words, or a base rule file that
     /// cannot be read) or the base rule file's problems labelled `<path> (at <rev>)`.
     pub approvals: &'a dyn Fn(&Path, &RuleFile, &Oid, &str) -> Result<ApprovalCheck, BaseError>,
-    /// The user's home folder, where the savings switch and log and the telemetry file live; None when its variable
+    /// The user's home folder, where the user's config and the state folder live; None when its variable
     /// (HOME; USERPROFILE on Windows) is unset or empty.
     pub home: &'a dyn Fn() -> Option<PathBuf>,
     /// Seconds since the Unix epoch, for the savings log line and the telemetry line.
@@ -73,4 +74,7 @@ pub struct CheckWorld<'a> {
     /// names the session on the log line. Any value is passed through: one that is empty or not a plain file name
     /// counts nothing (`session_counts`).
     pub session: &'a dyn Fn() -> Option<String>,
+    /// The bound on the state folder: the size at which a log file rotates and a session's keys file starts anew,
+    /// and how long a keys file may stay unchanged before a check that writes keys removes it.
+    pub bound: StateBound,
 }

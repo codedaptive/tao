@@ -251,7 +251,7 @@ fn json_invalid_toml_warns_once_when_an_engine_ran() {
 }
 
 #[test]
-fn json_bad_config_is_not_read_when_no_engine_ran() {
+fn json_bad_config_warns_when_no_engine_ran() {
     let home = Home::new();
     home.config("colour = true\n");
     let home_path = || Some(home.0.clone());
@@ -260,7 +260,7 @@ fn json_bad_config_is_not_read_when_no_engine_ran() {
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!(code, 0);
     assert_eq!(serde_json::from_str::<serde_json::Value>(&out).unwrap()["saved"]["engine_runs"], 0);
-    assert_eq!(err, "");
+    assert_eq!(err, "cctao: ignoring ~/.config/cctao/config.toml: unknown key `colour`\n");
 }
 
 #[test]
@@ -331,7 +331,7 @@ fn no_session_counts_nothing_and_writes_no_log() {
         let session_value = || session.map(str::to_string);
         let w = CheckWorld { home: &home_path, now: &|| 1795680000, session: &session_value, rev_parse: &three_commits, run_rules: &runs, ..world() };
         let counted = session == Some("test-session");
-        let warning = if counted { "cctao: ignoring ~/.config/cctao/config.toml: unknown key `extra`\n" } else { "" };
+        let warning = "cctao: ignoring ~/.config/cctao/config.toml: unknown key `extra`\n";
         let mut outputs = Vec::new();
         for json in [false, true] {
             let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);

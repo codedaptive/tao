@@ -29,6 +29,7 @@ fn world<'a>(
         home: &|| unreachable!("home"),
         now: &|| unreachable!("now"),
         session: &|| None,
+        bound: crate::StateBound::DEFAULT,
     }
 }
 
