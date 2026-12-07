@@ -63,7 +63,11 @@ In order:
    `unverified: no-unwrap src/main.rs (no good signature)`, in rule-file order. `<why>` is what the approval check
    found ([`RULE_FILE.md`](RULE_FILE.md#approvals-approvals)). Approvals are checked only with `--base` and an
    `[approvals]` table that governs. An unverified exception silences nothing: its findings are kept. An exception
-   both expired and unverified is on both lines.
+   both expired and unverified is on both lines. Under `--base`, an exception the change brings is checked, and so
+   is one whose approver alone is new: the base holds an exception for the same rule and path, and none of those
+   names the approver's email. Such an exception is listed here as unverified when its commit is not its approver's.
+   `cctao rules --loosened` does not list it, since it loosens nothing. A change that only corrects an approver's
+   name, with the same email, is not checked.
 7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
    rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
@@ -197,6 +201,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
 | `failed` | Each rule that failed: `rule`, `engine`, `code` (the engine's exit code, or `null` when it had none or was not run), `stderr_tail` (the last 20 lines of what explains the failure: the engine's stderr, or `cctao`'s own reason when the engine printed none or was not run) |
 | `base` | The full id of the commit `--base` named. Present only with `--base` |
+| `base_mode` | `"compare"` with `--base`, `"added_lines"` with `--base --added-lines`, `null` without a base |
 | `date` | The day of the check in UTC, as `YYYY-MM-DD`. Always present |
 | `engines` | Always present: one `{ "engine", "version" }` entry per engine that ran (as for the text line: found and asked its version, whatever its rules came to), in the order the rule file first names each; `engine` is the rule-file name, `version` a string, or `null` when the found engine gave none. An absent engine is left out; its rules are under `not_available`, or under `failed` when refused. `[]` when no engine ran |
 | `saved` | The tokens-saved estimate and what it counted. Always present on a report, whatever the user configuration says; shown in full under [Tokens saved](#tokens-saved) |
@@ -377,6 +382,7 @@ The line is one JSON object, with its keys in this order:
 | `folder` | The rule file's folder, as an absolute path |
 | `head` | The id of the commit HEAD names |
 | `base` | The id of the commit `--base` named; `null` without `--base` |
+| `base_mode` | `"compare"`, `"added_lines"`, or `null` without `--base`; the format stays 1 |
 | `kind` | `quality` or `security`, as `--kind` gave it; `null` without `--kind` |
 | `paths` | Each path given to `cctao check`, relative to the rule file's folder; `[]` for the whole tree |
 | `exit` | The exit code |
@@ -475,7 +481,7 @@ for exit 6:
 | 2 | The fix for the error |
 | 3 | `install <engine>, <engine> (or run without those rules)`, naming each engine missing from PATH; any other reason is `<engine>: <reason>` |
 | 4 | `raise the security findings with their owner; work goes on` |
-| 5 | `see the engine output above` |
+| 5 | `see the engine output above`; when a rule failed on the base: `see the engine output above; --added-lines checks the change without running the base` |
 | 6 | `fix the paths of each rule that covers nothing above, or remove it from <rule file>`; under `--json`, `next` is `fix the paths of each rule in covers_nothing, or remove it from <rule file>` |
 
 For exit 3 the engines are named as a rule file names them (`clippy`, `golangci-lint`, `markdownlint`, and so
@@ -507,8 +513,14 @@ For exit 5 the output meant is the `stderr of <rule> (<engine>):` lines of the t
 
 ## New findings only: `--base`
 
-With `--base <rev>`, a finding is kept only when it is new since that commit. A finding with a line is new when
-that line was added since the commit:
+With `--base <rev>`, cctao runs the rules on the working tree, then runs each rule that found something again on
+`<rev>` with the same paths, and keeps a finding only when the change caused it: one the base already had is left
+out, even when its line moved. Change rules (the git engine, ast-grep count mode) are not run on the base. If a rule
+fails or is not available on the base, the report lists it as failed with `on the base <commit id>: <why>`, exit 5.
+
+`--added-lines` (only with `--base`) keeps a finding only on a line added since `<rev>`, and nothing runs on the
+base. `--added-lines` without `--base` is exit 2: `--added-lines needs --base <rev>`. With `--added-lines`, a finding
+with a line is new when that line was added since the commit:
 
 - a line that differs between the commit and your working tree, committed or not;
 - any line of an untracked file that git does not ignore, or of a file added since the commit;
@@ -738,7 +750,10 @@ or `--base is only for cctao rules --loosened`. The errors of the base:
 - `no rule file <file> at base '<rev>'`, fix `Pass a --base that has <file>, or leave --loosened out.`;
 - `<file> at base '<rev>' is not UTF-8 text`, fix `Pass a --base whose <file> is UTF-8 text, or leave --loosened out.`;
 - `git could not read the commits since base '<rev>': <why>`, when git cannot list or read the commits since the
-  base, or a file a rule names at one of them, fix `Run cctao rules inside a git repository to use --base.`
+  base, fix `Run cctao rules inside a git repository to use --base.`;
+- `rule <id>: git could not read <file> at the base: <why>`, when a file a rule's `check` or `config` names cannot be
+  read at the base (one above the repository's top among them), fix `Keep each file a rule's check or config names
+  inside the repository, or leave --loosened out.`
 
 Each is two lines on stderr, and with `--json` also the object on stdout
 ([Errors that stop a run, as JSON](#errors-that-stop-a-run-as-json)). A problem in the rule file at the base is

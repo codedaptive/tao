@@ -16,6 +16,9 @@ path. Owner: the orchestrator (`Makefile`, `crates/cli/tests/validation`). Both 
   `windows`, and `<why>` is the gate's reason: what the platform lacks. A gated check still writes its part, saying
   OFF, so a check kept off a platform can be told apart from one that wrote nothing. OFF is not NOT RUN: it changes
   no exit code.
+- **Done 2 runs both compare modes,** each its own case and part: `--base <rev>` alone (the engines run on the
+  base and the head; only the added violation is reported) and `--base <rev> --added-lines` (SPEC-cli, check). Each
+  passes only when the base's violation is left out and the added one reported.
 - Every case `checks.txt` lists writes exactly one part. A case with no part is a failed check, named as missing.
 - Last line: `N passed, F failed, R not run, O off`. The file is written even when a check fails.
 - Test output on the terminal stays as today.

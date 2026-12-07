@@ -57,7 +57,9 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 - `cctao rules --loosened --base <rev>` (SPEC-baseline, What a change loosened): since milestone tao 10 (ADR 0012)
   every loosening carries `who`, and a checked exception carries `approval`. cli finds both through ccvcslib, as above
   for `--base`, and reads the bytes of each file a rule's `check` or `config` names at the base
-  (`file_bytes_at_revision`) and now, for `check_file_changed` and `config_file_changed`. A file outside the
+  (`file_bytes_at_revision`) and now, for `check_file_changed` and `config_file_changed`. An absolute path
+  inside the repository is accepted: cli makes it relative to the rule file's folder and reads it as that path, at
+  the base and now. A file outside the
   repository (above its top, or an absolute path elsewhere) has no copy in git at the base. So cctao cannot say
   whether it changed, and saying nothing would be a clean answer it cannot give. Such a file is exit 2 (ADR 0023),
   as any git error reading a rule's file at the base is. The error names the rule, the file and git's words, with
