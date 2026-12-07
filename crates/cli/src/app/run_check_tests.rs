@@ -288,9 +288,9 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         run_bases.borrow_mut().push(base.map(str::to_string));
         CheckedRules { runs: vec![], engines: vec![] }
     };
-    let bases = RefCell::new(Vec::new());
+    let plain = RefCell::new(Vec::new());
     let build_report = |_: &RuleFile, _: Outcomes, base: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
-        bases.borrow_mut().push(base.map(|(top, oid)| (top.to_path_buf(), oid.as_str().to_string())));
+        plain.borrow_mut().push(base.map(|(top, oid)| (top.to_path_buf(), oid.as_str().to_string())));
         Ok(report(vec![], vec![]))
     };
     let compared = RefCell::new(Vec::new());
@@ -307,26 +307,29 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
         ..world()
     };
-    let at = || (PathBuf::from("/repo"), HEX.to_string());
     let main = || vec![(PathBuf::from("/repo"), "main".to_string())];
-    type Row = (&'static str, Option<&'static str>, bool, usize, Vec<(PathBuf, String)>, Option<String>, Vec<Option<(PathBuf, String)>>, Vec<(PathBuf, String)>);
-    let rows: Vec<Row> = vec![
-        ("no base: git asked only for the rule file", None, false, 1, vec![], None, vec![None], vec![]),
-        ("--base main: the compared report", Some("main"), false, 2, main(), Some(HEX.to_string()), vec![], vec![at()]),
-        ("--base main --added-lines: the added-lines report", Some("main"), true, 2, main(), Some(HEX.to_string()), vec![Some(at())], vec![]),
+    let at = || (PathBuf::from("/repo"), HEX.to_string());
+    type Row = (&'static str, Option<&'static str>, bool, usize, Vec<(PathBuf, String)>, Option<String>);
+    type Reports = (Vec<Option<(PathBuf, String)>>, Vec<(PathBuf, String)>);
+    // This test asserts the base and flag run_check hands to check_report, seen as which builder gets which base;
+    // check_report_tests asserts what check_report builds from them.
+    let rows: Vec<(Row, Reports)> = vec![
+        (("no base: git asked only for the rule file", None, false, 1, vec![], None), (vec![None], vec![])),
+        (("--base main", Some("main"), false, 2, main(), Some(HEX.to_string())), (vec![], vec![at()])),
+        (("--base main --added-lines", Some("main"), true, 2, main(), Some(HEX.to_string())), (vec![Some(at())], vec![])),
     ];
-    for (name, base, added_lines, expected_tops, expected_revs, expected_run_base, expected_bases, expected_compared) in rows {
+    for ((name, base, added_lines, expected_tops, expected_revs, expected_run_base), (expected_plain, expected_compared)) in rows {
         tops.set(0);
         revs.borrow_mut().clear();
         run_bases.borrow_mut().clear();
-        bases.borrow_mut().clear();
+        plain.borrow_mut().clear();
         compared.borrow_mut().clear();
         let args = CheckArgs { base: base.map(str::to_string), added_lines, ..CheckArgs::default() };
         assert_eq!(check(&args, &w).0, 0, "{name}");
         assert_eq!(tops.get(), expected_tops, "{name}");
         assert_eq!(*revs.borrow(), expected_revs, "{name}");
         assert_eq!(*run_bases.borrow(), vec![expected_run_base], "{name}");
-        assert_eq!(*bases.borrow(), expected_bases, "{name}");
+        assert_eq!(*plain.borrow(), expected_plain, "{name}");
         assert_eq!(*compared.borrow(), expected_compared, "{name}");
     }
 }

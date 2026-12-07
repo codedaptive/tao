@@ -61,6 +61,8 @@ mod not_available_pairs;
 mod on_cctao_path;
 mod probed_version;
 mod probed_version_with;
+mod probe_failure;
+#[cfg(test)] mod probe_failure_tests;
 mod read_version;
 #[cfg(test)] mod read_version_tests;
 mod repo;
@@ -68,9 +70,12 @@ mod run_clean;
 mod swift_install;
 mod swift_install_find;
 mod temp_home;
+mod versions;
 mod write_head_into;
 mod write_head_once;
 mod write_head_once_lines;
+mod write_lines_txt;
+#[cfg(test)] mod write_lines_txt_tests;
 // The Windows session variables, shared with the world target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;
