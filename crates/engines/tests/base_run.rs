@@ -145,6 +145,96 @@ fn renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path() {
     assert_eq!(findings.iter().map(|finding| finding.path.clone()).collect::<Vec<_>>(), vec![RelPath::new("old.js")]);
 }
 
+#[cfg(unix)]
+mod compile_db_tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    struct CRepo {
+        root: PathBuf,
+        base: String,
+    }
+
+    impl CRepo {
+        fn new() -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "engines-base-c-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&root).unwrap();
+            let mut repo = Self { root, base: String::new() };
+            git_support::git(&repo.root, &["init", "-q"], b"");
+            git_support::git(&repo.root, &["config", "user.email", "fixture@example.invalid"], b"");
+            git_support::git(&repo.root, &["config", "user.name", "Fixture"], b"");
+            fs::create_dir(repo.root.join("inc")).unwrap();
+            fs::create_dir(repo.root.join("src")).unwrap();
+            fs::write(repo.root.join(".gitignore"), "build/\ncompile_commands.json\n").unwrap();
+            fs::write(repo.root.join("inc/h.h"), "#define H 1\n").unwrap();
+            fs::write(repo.root.join("src/a.c"), "#include \"h.h\"\nint f(int a) { if (a) return H; return 0; }\n").unwrap();
+            fs::write(repo.root.join("tao.toml"), "version = 1\n[[rule]]\nid = \"braces\"\nengine = \"clang-tidy\"\ncheck = \"readability-braces-around-statements\"\nkind = \"quality\"\nseverity = \"warning\"\nfix = \"Add braces around the statement.\"\n").unwrap();
+            git_support::git(&repo.root, &["add", "."], b"");
+            git_support::git(&repo.root, &["commit", "-qm", "base"], b"");
+            repo.base = String::from_utf8(git_support::git(&repo.root, &["rev-parse", "HEAD"], b""))
+                .unwrap().trim().to_owned();
+            repo
+        }
+
+        fn run(&self) -> engines::CheckedRules {
+            let repo = fs::canonicalize(&self.root).unwrap();
+            let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+            run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()])
+        }
+    }
+
+    impl Drop for CRepo {
+        fn drop(&mut self) { fs::remove_dir_all(&self.root).unwrap(); }
+    }
+
+    #[test]
+    fn compile_database_is_rewritten_so_the_base_run_reads_the_base_header() {
+        let repo = CRepo::new();
+        fs::write(repo.root.join("inc/h.h"), "#define G 1\n").unwrap();
+        git_support::git(&repo.root, &["add", "inc/h.h"], b"");
+        git_support::git(&repo.root, &["commit", "-qm", "head"], b"");
+        fs::create_dir(repo.root.join("build")).unwrap();
+        let source = repo.root.join("src/a.c");
+        let database = serde_json::json!([{
+            "directory": repo.root.join("build"),
+            "file": source,
+            "arguments": ["clang", "-I../inc", "-c", source]
+        }]).to_string().into_bytes();
+        fs::write(repo.root.join("build/compile_commands.json"), &database).unwrap();
+        symlink("build/compile_commands.json", repo.root.join("compile_commands.json")).unwrap();
+
+        let result = repo.run();
+        assert_eq!(fs::read(repo.root.join("build/compile_commands.json")).unwrap(), database);
+        assert!(fs::symlink_metadata(repo.root.join("compile_commands.json")).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_link(repo.root.join("compile_commands.json")).unwrap(), Path::new("build/compile_commands.json"));
+        assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
+        let outcome = &result.runs[0].outcome;
+        if procio::which("clang-tidy").is_none() {
+            assert!(matches!(outcome, RuleOutcome::NotAvailable { .. }), "{outcome:?}");
+        } else {
+            assert!(matches!(outcome, RuleOutcome::Findings(_)), "{outcome:?}");
+            let RuleOutcome::Findings(findings) = outcome else { unreachable!() };
+            assert_eq!(findings.len(), 1, "{outcome:?}");
+            assert_eq!(findings[0].path, RelPath::new("src/a.c"));
+            assert_eq!(findings[0].line(), Some(2));
+            assert_eq!(findings[0].what, "statement should be inside braces");
+        }
+    }
+
+    #[test]
+    fn an_unreadable_compile_database_fails_every_rule() {
+        let repo = CRepo::new();
+        fs::write(repo.root.join("compile_commands.json"), "not json").unwrap();
+        let result = repo.run();
+        assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
+        let outcome = &result.runs[0].outcome;
+        assert!(matches!(outcome, RuleOutcome::Failed { code: None, stderr, .. }
+            if stderr.starts_with("cannot rewrite compile_commands.json into the base copy: ")), "{outcome:?}");
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn windows_base_links_use_junctions_and_hard_links_and_leave_head_whole() {

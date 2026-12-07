@@ -7,6 +7,7 @@ use crate::failed::failed;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use procio::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule};
 use std::ffi::OsString;
@@ -18,9 +19,11 @@ const JAVA_OPTIONS: [&str; 3] = ["JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA
 /// The hits of `rule` under `folder` (canonical); a `RunFn`, the flow of `DETEKT`. The central `refused` has already
 /// settled the rule's refusals and params (detekt takes none), and availability is settled before the flow, so an
 /// absent detekt reads not on PATH whatever the well-formed check. Each step can stop the rule:
-/// 1. the Kotlin sources `kotlin_files` lists under `folder`, or its `Stop`; when `no_script` finds none the rule
-///    applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1 (`no_file_listed`) settles
-///    that before availability; this guard decides only when that listing failed and this one succeeds;
+/// 1. the Kotlin sources `kotlin_files` lists under `folder`, or its `Stop`, cut by `under_only` to those under
+///    `host.only` (all of them when it is empty; none under it is `under_only`'s `NoFiles`, and nothing runs); when
+///    `no_script` finds none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s
+///    step 1 (`no_file_listed`) settles that before availability; this guard decides only when that listing failed
+///    and this one succeeds;
 /// 2. a check with a part that is neither a rule nor a rule set of cctao's list is `detekt_unlisted`'s
 ///    `NotListed`, naming the part and the list's version; `stopped` adds the engine and its version. Nothing runs
 ///    for it, so a name cctao cannot pick is never clean;
@@ -34,9 +37,9 @@ const JAVA_OPTIONS: [&str; 3] = ["JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA
 /// 7. `run_plain` over a host whose `run` appends those arguments to the command, removes JAVA_TOOL_OPTIONS,
 ///    JDK_JAVA_OPTIONS and _JAVA_OPTIONS from its environment, runs it with `host.run`, then reads the report file
 ///    (a read error or an empty file is no report) and gives `detekt_output` of the two. JAVA_HOME is kept: a detekt
-///    that is not Homebrew's needs it to find its Java. `on_path`, `raw_chars` and `base` are `host`'s.
+///    that is not Homebrew's needs it to find its Java. `on_path`, `raw_chars`, `base` and `only` are `host`'s.
 pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let files = kotlin_files(folder)?;
+    let files = under_only(kotlin_files(folder)?, host.only)?;
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
@@ -63,5 +66,5 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         let sarif = std::fs::read(&report.path).ok().filter(|bytes| !bytes.is_empty());
         Ok(detekt_output(out, sarif))
     };
-    run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base })
+    run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only })
 }

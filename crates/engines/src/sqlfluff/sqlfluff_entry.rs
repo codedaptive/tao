@@ -1,7 +1,7 @@
 //! `SQLFLUFF`: the sqlfluff engine as an entry.
 
 use super::{parse_sqlfluff, run_sqlfluff, sqlfluff_refusal, unknown_rule};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// sqlfluff run by its own flow, `run_sqlfluff`, with the command `sqlfluff_cmd` builds:
@@ -38,7 +38,8 @@ use rules::Engine;
 /// `-- sqlfluff:rules:`, which sqlfluff applies after every command-line option with no switch to stop them. They are
 /// a gap for the next standard version: no standard@1 suppression rule reports them.
 ///
-/// No SQL file in the rule's scope is `NoFiles`, settled before availability (`engine_listed`). Exit 0 (clean, or only
+/// No SQL file in the rule's scope is `NoFiles`, settled before availability (`engine_listed`). Narrowed by its flow
+/// (`Narrow::Flow`): with paths given, only the files under them are passed. Exit 0 (clean, or only
 /// config warnings) and 1 (violations) are answers; 2 is a user error and anything else a crash, `Failed`. A file
 /// sqlfluff could not parse, template or lex is `Failed`, as is a file it was handed and did not report on (over
 /// `large_file_skip_byte_limit`, say: `unreported_files`). A sqlfluff rule takes no params and shares no run with
@@ -64,6 +65,7 @@ pub static SQLFLUFF: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: sqlfluff_refusal,
     unknown: unknown_rule,

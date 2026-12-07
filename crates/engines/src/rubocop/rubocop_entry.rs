@@ -1,7 +1,7 @@
 //! `RUBOCOP`: the rubocop engine as an entry.
 
 use super::{parse_rubocop, rubocop_args, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `rubocop --cache false --no-server --format json --ignore-disable-comments --only=<check> [--config=<config>] .`
@@ -38,6 +38,11 @@ use rules::Engine;
 ///   `Failed`, naming the file.
 /// - a `.rubocop` file in the folder, which rubocop reads as extra command-line options: `Failed` before any run.
 ///
+/// Narrowed (`Narrow::Paths`): with paths given, `--force-exclusion` and the paths replace the trailing `.`, so rubocop
+/// inspects only them, and a file its config's `AllCops` `Exclude` names stays excluded when it is named; a file that
+/// is not Ruby to rubocop's config is not inspected. The stock target list stays over the whole folder, and only its
+/// files under the paths are judged left out (`run_rubocop_with`).
+///
 /// Limits: two cases the probes do not see. A `.rubocop.yml` in a subfolder applies its own todo file and Excludes
 /// to the files under it, but `rubocop --show-cops --debug` prints the config of the rule's folder only. A cop's
 /// `Include` in the config can narrow it to fewer files than the stock one, but only `Exclude` lists are compared
@@ -63,6 +68,7 @@ pub static RUBOCOP: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclusion"] },
     version: Some(VersionProbe {
         args: &["--force-default-config", "--version"],
         read: version_word,

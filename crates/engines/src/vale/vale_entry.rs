@@ -1,7 +1,7 @@
 //! `VALE`: the Vale engine as an entry.
 
 use super::{parse_vale, run_vale, vale_refusal, vale_unknown};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `vale --no-global --output=JSON --filter=<vale_filter> --config=<wrapper> -- <files>`, run in the rule file's
@@ -20,7 +20,8 @@ use rules::Engine;
 /// Vale is pointed at a wrapper config cctao writes in a temporary folder and removes after the run (`vale_wrapper`):
 /// the repository's `StylesPath` and `Vocab`, `MinAlertLevel = suggestion` and `[*] BasedOnStyles = <the check's
 /// style>`. Only the rule's git-listed files in a format Vale reads are passed (`is_vale_source`); with none the rule
-/// is `NoFiles`, settled before availability (`engine_listed`, in `engine_hits_with`'s step 1).
+/// is `NoFiles`, settled before availability (`engine_listed`, in `engine_hits_with`'s step 1). Narrowed by its flow
+/// (`Narrow::Flow`): with paths given, only the files under them are passed.
 ///
 /// Exit codes: 0 with no error-level alert, 1 with one, 2 when Vale stops on an error. A check run writes that error
 /// to stderr as a JSON object (its warnings, such as W101 for a comment grammar not installed, are plain lines there
@@ -47,6 +48,7 @@ pub static VALE: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: vale_refusal,
     unknown: vale_unknown,

@@ -31,7 +31,7 @@ fn rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout() {
             };
             let on_path = |_: &str| -> bool { panic!("rubocop_probe looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None };
+            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
             let got = rubocop_probe(&["--list-target-files", "--force-default-config", "."], Path::new("/w/rb"), &host);
             assert_eq!(got, want, "{name}");
             assert_eq!(raw_chars.get(), None, "{name}: a probe is not the counted check run");

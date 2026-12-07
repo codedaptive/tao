@@ -62,7 +62,7 @@ fn conf_free(row: &Row) -> (bool, usize) {
         Ok(answer(&row.metadata, &root))
     };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, base: None };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] };
     let got = clippy_conf_free(&root.join("member"), &host);
     fs::remove_dir_all(&root).unwrap();
     (got, calls.get())

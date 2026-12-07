@@ -101,6 +101,31 @@ fn checked_files_cases() {
         ("cargo-audit with no listing", &audit, ran(&audit), None, None, Some(paths(&["Cargo.lock"]))),
     ];
     for (label, rule, run, files, scripts, expected) in cases {
-        assert_eq!(checked_files(rule, &run, files, scripts), expected, "{label}");
+        assert_eq!(checked_files(rule, &run, files, scripts, &[]), expected, "{label}");
+    }
+    // A narrowed run: the files in scope of the engine's type, cut to those an `only` entry covers (for clippy, the
+    // files of the package holding one).
+    let nested = paths(&["py/a.py", "py/sub/b.py", "py/subx/c.py", "py/d.txt", "other/e.py"]);
+    let workspace = paths(&["Cargo.toml", "one/Cargo.toml", "one/README.md", "one/src/lib.rs", "one/src/other.rs", "two/Cargo.toml", "two/src/lib.rs"]);
+    let cut: [(&str, &Rule, RuleRun, Option<&[RelPath]>, Option<&[RelPath]>, &[&str], Option<Vec<RelPath>>); 8] = [
+        ("a file entry", &ruff, ran(&ruff), Some(&nested), None, &["py/a.py"], Some(paths(&["py/a.py"]))),
+        ("a folder entry, not its look-alike", &ruff, ran(&ruff), Some(&nested), None, &["py/sub"], Some(paths(&["py/sub/b.py"]))),
+        ("two entries", &ruff, ran(&ruff), Some(&nested), None, &["py/a.py", "py/subx"], Some(paths(&["py/a.py", "py/subx/c.py"]))),
+        ("then scope", &ruff, ran(&ruff), Some(&nested), None, &["other"], Some(vec![])),
+        ("then file type", &ruff, ran(&ruff), Some(&nested), None, &["py/d.txt"], Some(vec![])),
+        ("the scripts cut", &shell, ran(&shell), None, Some(&scripts), &["lib"], Some(vec![])),
+        ("no listing stays unknown", &ruff, ran(&ruff), None, None, &["py"], None),
+        (
+            "clippy, the Rust sources of the package",
+            &clippy,
+            ran(&clippy),
+            Some(&workspace),
+            None,
+            &["one/src/lib.rs"],
+            Some(paths(&["one/src/lib.rs", "one/src/other.rs"])),
+        ),
+    ];
+    for (label, rule, run, files, scripts, only, expected) in cut {
+        assert_eq!(checked_files(rule, &run, files, scripts, &paths(only)), expected, "{label}");
     }
 }

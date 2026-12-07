@@ -1,7 +1,7 @@
 //! `YAMLLINT`: the yamllint engine as an entry.
 
 use super::{no_such_rule, parse_yamllint, run_yamllint, yamllint_refusal};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `yamllint -f parsable -d <data> -- <files>`, run in the rule file's folder by its own flow, `run_yamllint`, and read
@@ -20,6 +20,7 @@ use rules::Engine;
 /// The files passed are the rule's in-scope YAML files (`source_files` with `is_yaml_source`): yamllint's stock
 /// `yaml-files`, `*.yaml`, `*.yml` and `.yamllint`. A config's own `yaml-files` is not read: it steers only yamllint's
 /// walk of a folder, and cctao passes files, so a file it adds under another name is not checked (a stated limit).
+/// Narrowed by its flow (`Narrow::Flow`): with paths given, only the files under them are passed.
 ///
 /// cctao reads none of the repository's YAML: yamllint reads its own config, so `extends` chains and `ignore-from-file`
 /// files are yamllint's, and gitignore-style patterns in its own config are matched by yamllint; which files it is
@@ -54,6 +55,7 @@ pub static YAMLLINT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: yamllint_refusal,
     unknown: no_such_rule,

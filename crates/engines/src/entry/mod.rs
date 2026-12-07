@@ -8,6 +8,9 @@ mod entry_cmd;
 mod flow_check;
 mod list_floor;
 mod list_version;
+mod narrow;
+mod narrow_cmd;
+mod narrow_paths;
 mod param_arg;
 mod param_args;
 mod param_why;
@@ -43,6 +46,10 @@ mod list_floor_tests;
 #[cfg(test)]
 mod list_version_tests;
 #[cfg(test)]
+mod narrow_cmd_tests;
+#[cfg(test)]
+mod narrow_paths_tests;
+#[cfg(test)]
 mod param_args_tests;
 #[cfg(test)]
 mod param_why_tests;
@@ -64,6 +71,9 @@ pub use entry_cmd::entry_cmd;
 pub(crate) use flow_check::flow_check;
 pub(crate) use list_floor::list_floor;
 pub(crate) use list_version::list_version;
+pub use narrow::Narrow;
+pub(crate) use narrow_cmd::narrow_cmd;
+pub(crate) use narrow_paths::narrow_paths;
 pub use param_arg::ParamArg;
 pub(crate) use param_args::param_args;
 pub(crate) use param_why::param_why;

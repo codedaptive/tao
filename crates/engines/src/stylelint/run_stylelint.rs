@@ -11,7 +11,7 @@ use rules::Rule;
 use std::path::Path;
 
 /// `run_stylelint_with` given `source_files` with `is_css_source`, so stylelint is given the `.css` files git lists
-/// under `folder` that the rule applies to.
+/// under `folder` that the rule applies to, cut to the paths the check is given.
 pub(crate) fn run_stylelint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     run_stylelint_with(&|folder: &Path| source_files(folder, is_css_source), entry, rule, folder, host)
 }

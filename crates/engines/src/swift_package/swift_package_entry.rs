@@ -1,7 +1,7 @@
 //! `SWIFT_PACKAGE`: SwiftPM's dump-package as an entry, reading the layer direction of Swift packages.
 
 use super::{run_swift_package, swift_version};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::layers::{layers_refusal, read_layers};
 use crate::types::ParseError;
 use rules::Engine;
@@ -30,6 +30,7 @@ pub static SWIFT_PACKAGE: Entry = Entry {
     params: Params::Flow { check: |_, p| read_layers(p).map(drop) },
     config: None,
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: swift_version, wrap: None }),
     refuse: |check| layers_refusal("swift-package", check),
     unknown: |_, _| None,

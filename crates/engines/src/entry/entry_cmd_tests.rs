@@ -1,7 +1,7 @@
 //! ZUT for entry_cmd.rs: the argv of a fake entry of each pick kind; the config given, not given, and not taken by
 //! the entry. Also `fake_entry`, the entry the other entry ZUTs build on. Nothing runs.
 
-use super::{entry_cmd, run_plain, Entry, Params, Pick};
+use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick};
 use procio::Output;
 use rules::Engine;
 use std::ffi::OsString;
@@ -21,6 +21,7 @@ pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str
         params,
         config,
         after: &["."],
+        narrow: Narrow::Cannot,
         version: None,
         refuse: |_| None,
         unknown: |_: &Output, _: &str| None,

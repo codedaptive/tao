@@ -1,10 +1,10 @@
 //! ZUT for rubocop_entry.rs: the entry's names, the command `entry_cmd` builds from `RUBOCOP` with and without a
-//! config, and the version read from `rubocop --force-default-config --version`'s real output (`1.92.3`).
+//! config and with and without paths given (`narrow_cmd`), and the version read from `rubocop --force-default-config --version`'s real output (`1.92.3`).
 
 use super::{rubocop_args, RUBOCOP};
-use crate::entry::entry_cmd;
+use crate::entry::{entry_cmd, narrow_cmd};
 use procio::{Cmd, Output};
-use rules::Engine;
+use rules::{Engine, RelPath};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
@@ -14,14 +14,18 @@ fn rubocop_entry_builds_the_command_and_reads_the_version() {
     assert_eq!(RUBOCOP.needs, ["rubocop"]);
     assert_eq!(RUBOCOP.never, None);
     let fixed = rubocop_args(cfg!(windows));
-    let cases: [(&str, Option<&str>, Vec<&str>); 2] = [
-        ("no config", None, vec!["--only=Lint/UselessAssignment", "."]),
-        ("a config", Some("ci/rubocop.yml"), vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "."]),
+    let cases: [(&str, Option<&str>, &[&str], Vec<&str>); 4] = [
+        ("no config", None, &[], vec!["--only=Lint/UselessAssignment", "."]),
+        ("a config", Some("ci/rubocop.yml"), &[], vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "."]),
+        ("paths given", None, &["lib", "a.rb"], vec!["--only=Lint/UselessAssignment", "--force-exclusion", "lib", "a.rb"]),
+        ("paths given, a config", Some("ci/rubocop.yml"), &["a.rb"], vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "--force-exclusion", "a.rb"]),
     ];
     let mut failed = Vec::new();
-    for (name, config, tail) in cases {
+    for (name, config, only, tail) in cases {
         let result = std::panic::catch_unwind(|| {
+            let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
             let cmd = entry_cmd(&RUBOCOP, OsStr::new("Lint/UselessAssignment"), &[], config, Path::new("/w/rb"));
+            let cmd = narrow_cmd(&RUBOCOP, cmd, Path::new("/w/rb"), &only);
             let args: Vec<OsString> = fixed.iter().chain(tail.iter()).map(OsString::from).collect();
             assert_eq!(cmd.program, OsString::from("rubocop"), "{name}");
             assert_eq!(cmd.args, args, "{name}");

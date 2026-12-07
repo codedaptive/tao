@@ -1,13 +1,15 @@
 //! `DETEKT`: the detekt engine as an entry.
 
 use super::{detekt_refusal, parse_detekt, run_detekt, unknown_rule};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `detekt --input <files> --config [<config>,]<layer> --report sarif:<report>` run in the rule file's folder
 /// (`run_detekt`, `detekt_args`), the report file's SARIF log read by `parse_detekt`. The files are the Kotlin sources
 /// (`.kt`, `.kts`) the rule applies to, relative to the folder: tracked, and untracked but not ignored. What git
 /// ignores (build output, generated code) is never given, and detekt without `--input` would scan the whole folder.
+/// Narrowed (`Narrow::Flow`): with paths given, `--input` holds only the files under them (`run_detekt`); without a
+/// classpath detekt checks each file on its own, so the findings in them are the whole run's.
 ///
 /// A check is detekt rule names and rule-set names, comma-separated (`MagicNumber`, `style`), as detekt 1.23.8's
 /// built-in list writes them (`detekt_rules.txt`). A malformed name is refused before the run (`detekt_refusal`); a
@@ -56,6 +58,7 @@ pub static DETEKT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: detekt_refusal,
     unknown: unknown_rule,

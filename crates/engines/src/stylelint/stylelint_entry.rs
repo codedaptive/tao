@@ -1,7 +1,7 @@
 //! `STYLELINT`: the stylelint engine as an entry.
 
 use super::{parse_stylelint, run_stylelint, stylelint_refusal, stylelint_unknown};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -35,7 +35,8 @@ use rules::Engine;
 /// Files: cctao passes the `.css` files git lists under the folder that the rule applies to (`is_css_source`, any ASCII
 /// case), since `stylelint .` would lint every file there. Other syntaxes (SCSS, Less, CSS in HTML) need a
 /// `customSyntax` the repository installs, so they are not checked: a stated limit. A rule with no such file is settled
-/// as no file before availability (`engine_listed`). The probe costs one Node process per file, the price of never
+/// as no file before availability (`engine_listed`). Narrowed by its flow (`Narrow::Flow`): with paths given, only the
+/// files under them are probed and passed. The probe costs one Node process per file, the price of never
 /// letting a config rewrite a file or hide an exception for some files silently. The probes are not counted; the check
 /// run is.
 ///
@@ -62,6 +63,7 @@ pub static STYLELINT: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config="),
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: stylelint_refusal,
     unknown: stylelint_unknown,

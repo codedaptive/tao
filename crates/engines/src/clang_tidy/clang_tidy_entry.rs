@@ -1,7 +1,7 @@
 //! `CLANG_TIDY`: the clang-tidy engine as an entry.
 
 use super::{clang_tidy_refusal, clang_tidy_version, parse_clang_tidy, run_clang_tidy, unknown_check};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// clang-tidy run by its own flow, `run_clang_tidy`, with the command `clang_tidy_cmd` builds:
@@ -25,6 +25,7 @@ pub static CLANG_TIDY: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config-file="),
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: clang_tidy_version, wrap: None }),
     refuse: clang_tidy_refusal,
     unknown: unknown_check,

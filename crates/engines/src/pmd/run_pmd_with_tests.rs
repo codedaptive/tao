@@ -1,12 +1,13 @@
-//! ZUT for run_pmd_with.rs: `run_pmd_with(.., &PMD, ..)` with a fake lister and a host that records the command and
-//! the file list it names, answering with PMD 7.29.0's real violation log (fixtures/violation.sarif). Nothing runs;
-//! the only disk touched is the file list, written under the temporary folder and removed after the run.
+//! ZUT for run_pmd_with.rs: `run_pmd_with(.., &PMD, ..)` with a fake lister, with and without paths given, and a host
+//! that records the command and the file list it names, answering with PMD 7.29.0's real violation log
+//! (fixtures/violation.sarif). Nothing runs; the only disk touched is the file list, written under the temporary
+//! folder and removed after the run.
 
 use super::{run_pmd_with, PMD};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output};
-use rules::{RelPath, RuleFile};
+use rules::{RelPath, RuleFile, NO_FILE_UNDER_PATHS_WHY};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -30,14 +31,18 @@ fn run_pmd_with_hands_pmd_the_files_the_rule_applies_to() {
         code: None,
         stderr: "a,b/Foo.java: pmd reads ',' in --file-list as a separator, so cctao cannot hand it this file".into(),
     };
-    let rows: [(&str, Result<Vec<&str>, Stop>, Result<Vec<Hit>, Stop>, Option<&str>); 5] = [
-        ("one file applies", Ok(vec!["lib/Bar.java", "Foo.java"]), Ok(vec![hit.clone()]), Some("Foo.java\n")),
-        ("two files apply", Ok(vec!["Foo.java", "src/Foo.java"]), Ok(vec![hit]), Some("Foo.java\nsrc/Foo.java\n")),
-        ("none applies", Ok(vec!["lib/Bar.java"]), Err(no_files), None),
-        ("a kept path holds a comma", Ok(vec!["Foo.java", "a,b/Foo.java", "c,d/Foo.java"]), Err(comma), None),
-        ("the listing fails", Err(failed.clone()), Err(failed), None),
+    let under = Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.into() };
+    let rows: [(&str, Result<Vec<&str>, Stop>, &[&str], Result<Vec<Hit>, Stop>, Option<&str>); 7] = [
+        ("one file applies", Ok(vec!["lib/Bar.java", "Foo.java"]), &[], Ok(vec![hit.clone()]), Some("Foo.java\n")),
+        ("two files apply", Ok(vec!["Foo.java", "src/Foo.java"]), &[], Ok(vec![hit.clone()]), Some("Foo.java\nsrc/Foo.java\n")),
+        ("paths given: the files under them", Ok(vec!["Foo.java", "src/Foo.java", "srcx/Foo.java"]), &["src"], Ok(vec![hit]), Some("src/Foo.java\n")),
+        ("paths given: no file under them", Ok(vec!["Foo.java", "lib/Bar.java"]), &["src"], Err(under), None),
+        ("none applies", Ok(vec!["lib/Bar.java"]), &[], Err(no_files), None),
+        ("a kept path holds a comma", Ok(vec!["Foo.java", "a,b/Foo.java", "c,d/Foo.java"]), &[], Err(comma), None),
+        ("the listing fails", Err(failed.clone()), &[], Err(failed), None),
     ];
-    for (name, listed, want, list) in rows {
+    for (name, listed, only, want, list) in rows {
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let text = "version = 1\n[[rule]]\nid = \"f\"\nengine = \"pmd\"\ncheck = \"category/java/bestpractices.xml/UnusedPrivateField\"\nfix = \"f\"\npaths = [\"**/Foo.java\"]\n";
         let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
         let seen = RefCell::new(None);
@@ -49,7 +54,7 @@ fn run_pmd_with_hands_pmd_the_files_the_rule_applies_to() {
             Ok(Output { code: Some(4), stdout: include_bytes!("fixtures/violation.sarif").to_vec(), stderr: Vec::new() })
         };
         let on_path = |_: &str| -> bool { panic!("run_pmd_with looks nothing up on PATH") };
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &only };
         let lister = |folder: &Path| {
             assert_eq!(folder, Path::new(DIR), "{name}");
             listed.clone().map(|files| files.into_iter().map(PathBuf::from).collect())
