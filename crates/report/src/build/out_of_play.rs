@@ -1,7 +1,7 @@
 //! `out_of_play`: the rules the report lists as covering nothing or not applicable, and the ids it drops.
 
 use crate::{set_aside_why, CoversNothing, NotApplicable};
-use rules::{RuleFile, ONLY_WITH_BASE_WHY};
+use rules::{RuleFile, NO_FILE_UNDER_PATHS_WHY, ONLY_WITH_BASE_WHY};
 
 /// The start of every baseline set's rule id; a repository's own ids never start with it (rules' `check_id`).
 const BASELINE_PREFIX: &str = "tm-";
@@ -13,10 +13,11 @@ const BASELINE_PREFIX: &str = "tm-";
 /// holds: a rule that sits in `rules.not_applicable_rules`, told by its address in that list and not by its reason, is
 /// not applicable with `set_aside_why` (its own reason, "no reason given" when None); else, when `no_base`, a rule with
 /// `only_with_base` is not applicable with `rules::ONLY_WITH_BASE_WHY`; else a rule flagged in `no_files` (rule id,
-/// why; the first pair for an id counts) is not applicable with that why when its id starts "tm-" (a baseline set's),
-/// and otherwise (the repository's own) covers nothing. A flagged id that names no rule of the file is ignored: there
-/// is no engine or rule-file place to list it with. The third list holds the ids of the listed rules of `rules.rules`,
-/// in the same order: the rules whose outcomes the report drops. A set-aside rule is never in it. Pure.
+/// why; the first pair for an id counts) is not applicable with that why when its id starts "tm-" (a baseline set's)
+/// or its why is `rules::NO_FILE_UNDER_PATHS_WHY` (no file of the rule under the paths given), and otherwise (the
+/// repository's own) covers nothing. A flagged id that names no rule of the file is ignored: there is no engine or
+/// rule-file place to list it with. The third list holds the ids of the listed rules of `rules.rules`, in the same
+/// order: the rules whose outcomes the report drops. A set-aside rule is never in it. Pure.
 pub fn out_of_play<'a>(
     rules: &'a RuleFile,
     no_base: bool,
@@ -33,7 +34,9 @@ pub fn out_of_play<'a>(
                 continue;
             }
             (_, true, _) => not_applicable.push(listed(ONLY_WITH_BASE_WHY)),
-            (_, _, Some(why)) if rule.id.starts_with(BASELINE_PREFIX) => not_applicable.push(listed(why)),
+            (_, _, Some(why)) if rule.id.starts_with(BASELINE_PREFIX) || why == NO_FILE_UNDER_PATHS_WHY => {
+                not_applicable.push(listed(why));
+            }
             (_, _, Some(_)) => covers_nothing.push(CoversNothing { rule: rule.id.clone(), engine: rule.engine }),
             (_, _, None) => continue,
         }

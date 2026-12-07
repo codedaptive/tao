@@ -1,9 +1,9 @@
 //! Unit tests for out_of_play.rs: set-aside rules with their reason or "no reason given", base-only rules with and
-//! without a base, flagged baseline and own rules, unflagged and unknown ids, the first flag for an id, and the walk's
-//! rule-file order with the set-aside rules left out of the third list.
+//! without a base, flagged baseline and own rules including no file under the paths given, unflagged and unknown ids,
+//! the first flag for an id, and the walk's rule-file order with the set-aside rules left out of the third list.
 
 use crate::{out_of_play, CoversNothing, NotApplicable};
-use rules::{Engine, Rule, RuleFile};
+use rules::{Engine, Rule, RuleFile, NO_FILE_UNDER_PATHS_WHY};
 use std::path::PathBuf;
 
 const NEEDS_BASE: &str = "reports only what a change adds; run with --base";
@@ -66,11 +66,26 @@ fn a_flagged_baseline_rule_is_not_applicable_with_the_flag_why_and_dropped() {
     assert_eq!(out_of_play(&rules, false, &flagged), (vec![], listed, vec!["tm-swift-1"]));
 }
 
-#[test]
-fn a_flagged_own_rule_covers_nothing_and_is_dropped() {
-    let rules = file(vec![at(0, "house-x")], vec![]);
-    let flagged = flags(&[("house-x", "no file matched")]);
-    assert_eq!(out_of_play(&rules, false, &flagged), (vec![cn("house-x")], vec![], vec!["house-x"]));
+macro_rules! flagged_rule_cases {
+    ($( $name:ident: $id:literal, $why:expr => $expected:expr; )*) => {
+        $(
+            #[test]
+            fn $name() {
+                let rules = file(vec![at(0, $id)], vec![]);
+                let flagged = flags(&[($id, $why)]);
+                assert_eq!(out_of_play(&rules, false, &flagged), $expected);
+            }
+        )*
+    };
+}
+
+flagged_rule_cases! {
+    own_rule_with_no_file_under_paths_is_not_applicable: "house-x", NO_FILE_UNDER_PATHS_WHY =>
+        (vec![], vec![na("house-x", NO_FILE_UNDER_PATHS_WHY)], vec!["house-x"]);
+    baseline_rule_with_no_file_under_paths_is_not_applicable: "tm-swift-1", NO_FILE_UNDER_PATHS_WHY =>
+        (vec![], vec![na("tm-swift-1", NO_FILE_UNDER_PATHS_WHY)], vec!["tm-swift-1"]);
+    own_rule_with_another_why_covers_nothing: "house-x", "no file matched" =>
+        (vec![cn("house-x")], vec![], vec!["house-x"]);
 }
 
 #[test]
