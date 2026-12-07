@@ -167,14 +167,14 @@ fn a_thresholds_entry_with_no_threshold_given_runs_as_args_with_the_rules_config
     assert_eq!(ran[0].args, args.map(OsString::from).to_vec());
 }
 
-/// The check run narrowed to `host.only` by an entry that narrows by paths; the same entry with no `only`, and an entry
-/// that cannot narrow, run as built.
+/// The check run narrowed to `host.only` by an entry that narrows by paths (a ruff entry, so given the folder that holds
+/// the file); the same entry with no `only`, and an entry that cannot narrow, run as built.
 #[test]
 fn the_check_run_is_narrowed_to_the_hosts_only() {
     let paths = Entry { narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] }, ..lint() };
     let only = [RelPath::new("src/a.py")];
     let cases: [(&str, &Entry, &[RelPath], &[&str]); 3] = [
-        ("narrowed", &paths, &only, &["check", "--select=E711", "--force-exclude", "src/a.py"]),
+        ("narrowed to the file's folder", &paths, &only, &["check", "--select=E711", "--force-exclude", "./src"]),
         ("no only", &paths, &[], &["check", "--select=E711", "."]),
         ("cannot narrow", &lint(), &only, &["check", "--select=E711", "."]),
     ];

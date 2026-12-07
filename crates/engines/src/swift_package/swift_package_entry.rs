@@ -32,6 +32,7 @@ pub static SWIFT_PACKAGE: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: swift_version, wrap: None }),
+    lines: &["6.4"],
     refuse: |check| layers_refusal("swift-package", check),
     unknown: |_, _| None,
     read: |_, _, _, _| {

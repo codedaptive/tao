@@ -33,7 +33,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
     let fixed = ["--suppress-analytics", "analyze", "--format", "machine"];
     let rows: [(&str, &[&str], &[&str]); 3] = [
         ("no paths: the folder", &[], &["."]),
-        ("paths in place of the folder", &["lib/a.dart", "bin/main.dart"], &["lib/a.dart", "bin/main.dart"]),
+        ("paths in place of the folder", &["lib/a.dart", "bin/main.dart"], &["./lib/a.dart", "./bin/main.dart"]),
         ("no Dart file among the paths: the folder", &["README.md"], &["."]),
     ];
     for (name, only, tail) in rows {

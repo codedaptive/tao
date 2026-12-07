@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 /// 2. the rule's Cargo.toml files (`manifests_in_scope`), sorted, or its `Stop`;
 /// 3. for each one no earlier answer covered (compared canonical; one that cannot be canonicalized is `Failed`
 ///    naming it), `cargo_metadata_cmd` with its manifest, run in `folder` through `answered`, so a non-zero exit is
-///    `Failed` with its stderr; output `parse_cargo_metadata` cannot read is `parse_failed`'s `Failed`. The answer
+///    `Failed` with its stderr; output `parse_cargo_metadata` cannot read (a cargo before 1.71 prints no
+///    `workspace_default_members`, which it requires) is `parse_failed`'s `Failed`. The answer
 ///    covers the manifest asked about and each package's manifest, so a workspace's answer covers every member;
 /// 4. the packages' path dependencies judged by `layer_hits`.
 ///

@@ -31,6 +31,7 @@ pub static CARGO_AUDIT: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["0.23"],
     refuse: cargo_audit_refusal,
     unknown: |_, _| None,
     read: parse_cargo_audit,

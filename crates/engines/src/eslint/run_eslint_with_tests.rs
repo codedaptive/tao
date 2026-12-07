@@ -73,10 +73,10 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
     let rows = [
         Row { name: "the --rule pair before .", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
         Row { name: "paths given: the --rule pair before them", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &["example.js", "src"],
-              want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "example.js", "src"]), counted: true },
+              want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "./example.js", "./src"]), counted: true },
         Row { name: "paths given and a config: the --rule pair after the config, before the paths", check: "no-var", params: "config = \"lint.mjs\"\n", folder: NV, answer: (1, two_rules, b""),
               listing: None, only: &["example.js"], want: Ok(vec![no_var_hit()]),
-              args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--config=lint.mjs", "--rule", "{\"no-var\":\"error\"}", "example.js"]), counted: true },
+              args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--config=lint.mjs", "--rule", "{\"no-var\":\"error\"}", "./example.js"]), counted: true },
         Row { name: "listed hit kept", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["example.js"]), only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
         Row { name: "unlisted hit dropped", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Some(&["eslint.config.mjs"]), only: &[], want: Ok(vec![]), args: Some(NO_VAR_ARGS), counted: true },
         Row { name: "nothing linted", check: "no-var", params: "", folder: NV, answer: (0, include_bytes!("fixtures/no_files.json"), b""), listing: None, only: &[], want: no_file(), args: Some(NO_VAR_ARGS), counted: true },

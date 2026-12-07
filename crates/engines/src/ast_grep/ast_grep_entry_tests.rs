@@ -30,7 +30,7 @@ fn the_command_scans_with_the_rule_file_in_stream_json_from_the_folder() {
 fn the_command_is_narrowed_to_the_paths_given() {
     let rows: [(&str, &[&str], &[&str]); 2] = [
         ("no paths: the folder", &[], &["scan", "--rule", "r.yml", "--json=stream"]),
-        ("paths after the options", &["src", "a.js"], &["scan", "--rule", "r.yml", "--json=stream", "src", "a.js"]),
+        ("paths after the options", &["src", "a.js"], &["scan", "--rule", "r.yml", "--json=stream", "./src", "./a.js"]),
     ];
     for (name, only, want) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();

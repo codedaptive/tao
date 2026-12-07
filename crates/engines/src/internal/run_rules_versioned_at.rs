@@ -2,6 +2,7 @@
 //! each engine named.
 
 use crate::check_host::check_host;
+use crate::probed_version::probed_version;
 use crate::run_rules_versioned_with::run_rules_versioned_with;
 use crate::types::CheckedRules;
 use rules::{RelPath, RuleFile};
@@ -24,14 +25,15 @@ use std::path::Path;
 /// markdownlint rule with no Markdown file in them, is no findings with the `no_files` flag, even if its engine is
 /// absent; any other rule with `only_with_base` and no `base`, whose paths match a listed file or where no listing
 /// is made, is `NotAvailable` with `rules::ONLY_WITH_BASE_WHY`, whatever its engine, and its check never runs; an
-/// absent engine is `NotAvailable` with `availability_in`'s why; a check the engine does not know is `NotAvailable`
+/// absent engine, or one whose version is in none of its tested lines or cannot be read, is `NotAvailable` with
+/// `availability_in`'s why; a check the engine does not know is `NotAvailable`
 /// with a why naming the engine, its version and the check; an engine that ran but gave no answer is `Failed`;
 /// otherwise `Findings`, empty when clean. A run's `raw_chars` is what its check run printed, `None` when no run was
 /// counted for it; its `Some` values count the check runs, not the rules. `engines` is each distinct engine the
 /// rules name, once, in
 /// first-appearance order, with the version its probe read (`None` when the engine is not available, has no probe,
-/// the folder cannot be resolved, or the probe gave none). Each available engine is probed once per check, before
-/// the rules run; no `raw_chars` counts a probe.
+/// the folder cannot be resolved, or the probe gave none). Each available engine is probed before the rules run, once
+/// per engine and program for the process (`probed_version`); no `raw_chars` counts a probe.
 ///
 /// `base` is the commit the check compares against (cli's `--base`), as cli gives it, `None` without one. It goes into
 /// the check's host (`check_host`), and every rule's run is given it there (`Host::base`), a rule of a shared group
@@ -40,5 +42,5 @@ use std::path::Path;
 /// `rules::ONLY_WITH_BASE_WHY`; with one, it counts the change against it. For every rule that is neither marked
 /// `only_with_base` nor read by the git entry or ast-grep's count mode, the outcome is the same for any `base`.
 pub fn run_rules_versioned_at(file: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>) -> CheckedRules {
-    run_rules_versioned_with(file, repo, only, &check_host(base, &Cell::new(None)))
+    run_rules_versioned_with(file, repo, only, &check_host(base, &Cell::new(None)), probed_version)
 }

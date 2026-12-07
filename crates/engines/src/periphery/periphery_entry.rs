@@ -48,6 +48,7 @@ pub static PERIPHERY: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["3.8"],
     refuse: periphery_refusal,
     unknown: |_, _| None,
     read: parse_periphery,

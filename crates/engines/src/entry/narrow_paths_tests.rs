@@ -12,8 +12,8 @@ fn paths(list: &[&str]) -> Vec<RelPath> {
 #[test]
 fn narrow_paths_cases() {
     let cases: [(&str, Engine, &[&str], &[&str]); 4] = [
-        ("ruff's files kept, in order", Engine::Ruff, &["src/b.pyi", "src/a.py"], &["src/b.pyi", "src/a.py"]),
-        ("a file ruff does not check is dropped", Engine::Ruff, &["src/a.py", "README.md"], &["src/a.py"]),
+        ("ruff's files give their folder", Engine::Ruff, &["src/b.pyi", "src/a.py"], &["src"]),
+        ("a file ruff does not check gives no folder", Engine::Ruff, &["src/a.py", "README.md"], &["src"]),
         ("a name that is no folder on disk and no file it checks", Engine::Ruff, &["src"], &[]),
         ("an engine that keeps every file", Engine::SwiftLint, &["Info.plist", "src"], &["Info.plist", "src"]),
     ];

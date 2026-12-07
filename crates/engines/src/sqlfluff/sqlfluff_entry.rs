@@ -67,6 +67,7 @@ pub static SQLFLUFF: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["4.5"],
     refuse: sqlfluff_refusal,
     unknown: unknown_rule,
     read: parse_sqlfluff,

@@ -4,6 +4,7 @@
 pub(crate) mod absent_at_base;
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
+pub(crate) mod availability_with;
 pub(crate) mod base_checked;
 pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
@@ -64,6 +65,7 @@ pub(crate) mod open_entry_itself;
 // O_NOFOLLOW in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
 #[cfg(windows)]
 pub(crate) mod opened;
+pub(crate) mod operand;
 pub(crate) mod outside;
 pub(crate) mod own_copy;
 pub(crate) mod package_cut;
@@ -72,6 +74,7 @@ pub(crate) mod parts_below;
 pub(crate) mod paths_given;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
+pub(crate) mod probed_version;
 pub(crate) mod proc_error_copy;
 pub(crate) mod program_for;
 pub(crate) mod ran;
@@ -121,6 +124,8 @@ pub(crate) mod yaml;
 pub(crate) mod absent_at_base_tests;
 #[cfg(test)]
 pub(crate) mod availability_from_tests;
+#[cfg(test)]
+pub(crate) mod availability_with_tests;
 #[cfg(test)]
 pub(crate) mod base_copy_name_tests;
 #[cfg(test)]
@@ -199,6 +204,8 @@ pub(crate) mod not_unicode_path;
 pub(crate) mod null_device_str_tests;
 #[cfg(test)]
 pub(crate) mod null_device_tests;
+#[cfg(test)]
+pub(crate) mod operand_tests;
 #[cfg(test)]
 pub(crate) mod outside_tests;
 #[cfg(test)]

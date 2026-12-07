@@ -54,6 +54,7 @@ pub static GOLANGCI_LINT: Entry = Entry {
     after: &["./..."],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["2.15"],
     refuse: golangci_lint_refusal,
     unknown: unknown_linters,
     read: parse_golangci_lint,

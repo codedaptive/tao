@@ -6,6 +6,7 @@
 //! script, since its scripts are listed before the code is looked up in the list. A rule marked `only_with_base` with
 //! no base still has its engine probed, and no other host command or check runs.
 
+use crate::engine_version::engine_version;
 use crate::host::Host;
 use crate::run_rules_versioned_with::run_rules_versioned_with;
 use crate::types::{CheckedRules, EngineVersion, NotAvailableCause, RuleRun};
@@ -43,8 +44,8 @@ fn output(code: i32, stdout: &str, stderr: &str) -> Result<Output, ProcError> {
 #[test]
 fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
     let file = RuleFile::parse(RULES, Path::new(".")).unwrap();
-    // 1000 characters: "ruff 1.2.3 " (11) then 989 more.
-    let probe_stdout = format!("ruff 1.2.3 {}", "x".repeat(989));
+    // 1000 characters: "ruff 0.17.9 " (12) then 988 more.
+    let probe_stdout = format!("ruff 0.17.9 {}", "x".repeat(988));
     let probes = RefCell::new(0);
     let selects = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| {
@@ -64,7 +65,7 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
         }
     };
     let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), base: None, only: &[] };
-    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host);
+    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got, CheckedRules {
         runs: vec![
             RuleRun::new(
@@ -79,7 +80,7 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
                 RuleOutcome::NotAvailable {
                     rule: "too-old".into(),
                     engine: Engine::Ruff,
-                    why: "ruff 1.2.3 does not know the check `ZZZ999`: Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".into(),
+                    why: "ruff 0.17.9 does not know the check `ZZZ999`: Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".into(),
                 },
                 Some(64),
             )
@@ -99,7 +100,7 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
             .with_files(vec![]),
         ],
         engines: vec![
-            EngineVersion { engine: Engine::Ruff, version: Some("1.2.3".into()) },
+            EngineVersion { engine: Engine::Ruff, version: Some("0.17.9".into()) },
             EngineVersion { engine: Engine::Tessera, version: None },
         ],
     });
@@ -112,7 +113,7 @@ fn an_unresolved_folder_probes_nothing_and_fails_the_runs() {
     let file = RuleFile::parse(RULES, Path::new("no/such/engines-zut-folder")).unwrap();
     let run = |cmd: &Cmd| -> Result<Output, ProcError> { panic!("nothing may run: {cmd:?}") };
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
-    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host);
+    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got.engines, vec![
         EngineVersion { engine: Engine::Ruff, version: None },
         EngineVersion { engine: Engine::Tessera, version: None },
@@ -143,7 +144,7 @@ fix = "f"
         Ok(Output { code: Some(0), stdout: include_bytes!("../../shellcheck/fixtures/version.txt").to_vec(), stderr: vec![] })
     };
     let host = Host { run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), base: None, only: &[] };
-    let got = run_rules_versioned_with(&file, &repo, &[], &host);
+    let got = run_rules_versioned_with(&file, &repo, &[], &host, engine_version);
     fs::remove_dir_all(&repo).unwrap();
     assert_eq!(probes.get(), 1);
     assert_eq!(got, CheckedRules {
@@ -173,7 +174,7 @@ fix = "f"
         output(0, "ruff 0.17.4\n", "")
     };
     let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), base: None, only: &[] };
-    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host);
+    let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got, CheckedRules {
         runs: vec![RuleRun::new("base-only".into(), Engine::Ruff, RuleOutcome::NotAvailable {
             rule: "base-only".into(),

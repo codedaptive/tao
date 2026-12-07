@@ -36,9 +36,9 @@ use std::path::Path;
 ///    crate and what it depends on are built and that crate is linted. Its span paths are relative to the workspace
 ///    root that `locate-project` names, so the entry's reader reads them from there, canonicalized so it shares
 ///    `folder`'s form; a root that cannot be resolved is `Failed` before clippy runs. With `host.only` non-empty,
-///    `package_cmd` narrows the command to the Cargo packages holding the paths (`-p <name>` each, from a `cargo
-///    metadata` run that is not counted), or stops the rule `NoFiles` when no package holds one; with it empty the
-///    command lints as above. No `CARGO_TARGET_DIR` is set:
+///    `package_cmd` narrows the command to the default-member Cargo packages holding the paths (`-p <name>` each, from
+///    a `cargo metadata` run that is not counted), or stops the rule `NoFiles` when no default member holds one; with
+///    it empty the command lints as above. No `CARGO_TARGET_DIR` is set:
 ///    cargo builds in the repository's own `target/` (settled S-21). The clippy run is the counted check run
 ///    (`check_run`); the two runs before it are not. With a `max_nesting`, the check run's environment also holds
 ///    `CLIPPY_CONF_DIR`, naming the temporary folder whose `clippy.toml` holds the threshold; the folder is removed

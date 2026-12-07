@@ -90,7 +90,8 @@ fn engine_case(case: Case) {
     };
     let file = repo.rule(case.name, case.check, &scope);
     let cannot = matches!(case.engine, Engine::SwiftLint | Engine::Phpstan | Engine::ShellCheck | Engine::ClangTidy | Engine::Mypy);
-    if case.excluded && cannot {
+    let folder_walk = case.engine == Engine::Ruff;
+    if case.excluded && (cannot || folder_walk) {
         assert_narrow(&file, &repo.0, &[&inside, &excluded], &[&excluded, &inside, &outside], &inside, &outside, Some(&excluded));
     } else if case.excluded {
         assert_narrow(&file, &repo.0, &[&inside, &excluded], &[&excluded, &inside], &inside, &outside, Some(&excluded));
@@ -111,7 +112,18 @@ macro_rules! case {
 }
 
 case!(ruff_narrow, Ruff, "ruff", "E711", "py", "value = None\nif value == None:\n    pass\n", Some(("ruff.toml", "exclude = [\"excluded.py\"]\n")), true);
-case!(pylint_narrow, Pylint, "pylint", "C0121", "py", "value = None\nif value == None:\n    pass\n", None, false);
+
+#[test]
+fn ruff_named_file_checks_siblings_in_its_folder() {
+    let repo = Repo::new("ruff-siblings");
+    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    for path in ["sub/a.py", "sub/b.py", "outside.py"] {
+        repo.write(path, "value = None\nif value == None:\n    pass\n");
+    }
+    let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
+    assert_narrow(&file, &repo.0, &["sub/a.py"], &["sub/a.py", "sub/b.py"], "sub/a.py", "outside.py", None);
+}
+case!(pylint_narrow, Pylint, "pylint", "C0121", "py", "value = None\nif value == None:\n    pass\n", Some((".pylintrc", "[MAIN]\nignore=excluded.py\n")), true);
 case!(swiftlint_cannot_runs_over_the_folder, SwiftLint, "swiftlint", "force_cast", "swift", "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n", Some((".swiftlint.yml", "excluded:\n  - excluded.swift\n")), true);
 case!(ast_grep_narrow, AstGrep, "ast-grep", "names.yml", "js", "console.log(foo);\n", Some(("names.yml", "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n")), false);
 case!(eslint_narrow, Eslint, "eslint", "no-var", "js", "var x = 1;\nconsole.log(x);\n", Some(("eslint.config.mjs", "export default [];\n")), false);
@@ -131,6 +143,36 @@ case!(hadolint_narrow, Hadolint, "hadolint", "DL3006", "Dockerfile", "FROM ubunt
 case!(vale_narrow, Vale, "vale", "Vale.Spelling", "md", "A sentense here.\n", Some((".vale.ini", "StylesPath = styles\n[*.md]\nBasedOnStyles = Vale\n")), false);
 case!(stylelint_narrow, Stylelint, "stylelint", "color-no-invalid-hex", "css", "a { color: #fff1az; }\n", Some((".stylelintrc.json", r#"{"rules":{"color-no-invalid-hex":true}}"#)), false);
 case!(sqlfluff_narrow, Sqlfluff, "sqlfluff", "LT01", "sql", "SELECT a  FROM t\n", Some((".sqlfluff", "[sqlfluff]\ndialect = ansi\n")), false);
+
+#[test]
+fn rubocop_excluded_named_file_fails_whole_and_narrowed_runs() {
+    let repo = Repo::new("rubocop-excluded");
+    assert_eq!(availability_in(Engine::Rubocop, &repo.0), Availability::Available);
+    repo.write(".rubocop.yml", "AllCops:\n  Exclude:\n    - excluded.rb\n");
+    for path in ["inside.rb", "outside.rb", "excluded.rb"] {
+        repo.write(path, "def sample\n  first = 1\n  nil\nend\n");
+    }
+    let file = repo.rule("rubocop", "Lint/UselessAssignment", "paths = [\"*.rb\"]\n");
+    for paths in [&[][..], &[RelPath::new("inside.rb"), RelPath::new("excluded.rb")][..]] {
+        let result = run(&file, &repo.0, paths);
+        let RuleOutcome::Failed { stderr, .. } = result.outcome else {
+            panic!("expected Failed for {paths:?}: {:?}", result.outcome);
+        };
+        assert!(stderr.contains("excluded.rb"), "{paths:?}: {stderr}");
+    }
+}
+
+#[test]
+fn eslint_lints_a_config_ignored_file_given_by_name_as_the_whole_run_does() {
+    let repo = Repo::new("eslint-ignored");
+    assert_eq!(availability_in(Engine::Eslint, &repo.0), Availability::Available);
+    repo.write("eslint.config.mjs", "export default [{ ignores: [\"ignored.js\"] }];\n");
+    for path in ["inside.js", "ignored.js", "outside.js"] {
+        repo.write(path, "var x = 1;\nconsole.log(x);\n");
+    }
+    let file = repo.rule("eslint", "no-var", "paths = [\"*.js\"]\n");
+    assert_narrow(&file, &repo.0, &["inside.js", "ignored.js"], &["ignored.js", "inside.js"], "ignored.js", "outside.js", None);
+}
 
 #[test]
 fn shared_ruff_rules_narrow_together() {
@@ -157,7 +199,7 @@ fn shared_ruff_rules_narrow_together() {
     }
     let carriers: Vec<_> = narrow.iter().filter(|run| run.raw_chars.is_some()).collect();
     assert_eq!(carriers.len(), 1);
-    assert_eq!(carriers[0].files, Some(vec![RelPath::new("inside.py")]));
+    assert_eq!(carriers[0].files, Some(vec![RelPath::new("inside.py"), RelPath::new("outside.py")]));
 }
 
 #[test]
@@ -212,6 +254,86 @@ fn clippy_narrows_by_package() {
     assert_narrow(&file, &repo.0, &["one/src/lib.rs"], &["one/src/lib.rs", "one/src/other.rs"], "one/src/lib.rs", "two/src/lib.rs", None);
 }
 
+fn root_package_workspace(name: &str) -> Repo {
+    let repo = Repo::new(name);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    repo.write("Cargo.toml", "[package]\nname = \"top\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\nmembers = [\"m\"]\nresolver = \"2\"\n");
+    repo.write(".cargo/config.toml", "[net]\noffline = true\n");
+    repo.write("m/Cargo.toml", "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    for path in ["src/lib.rs", "m/src/lib.rs"] {
+        repo.write(path, "pub fn compare(value: bool) -> bool { value == true }\n");
+    }
+    repo
+}
+
+fn clippy_keeps_default_members(name: &str, only: &[&str], no_files: bool) {
+    let repo = root_package_workspace(name);
+    let file = repo.rule("clippy", "clippy::bool_comparison", "");
+    let whole = findings(&run(&file, &repo.0, &[]));
+    assert!(whole.iter().any(|hit| hit.path == RelPath::new("src/lib.rs")), "{whole:?}");
+    assert!(!whole.iter().any(|hit| hit.path == RelPath::new("m/src/lib.rs")), "{whole:?}");
+    let paths: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
+    let cut: Vec<_> = whole.into_iter().filter(|hit| paths.contains(&hit.path)).collect();
+    let narrowed = run(&file, &repo.0, &paths);
+    assert_eq!(findings(&narrowed), cut, "narrowed findings");
+    if no_files {
+        assert_eq!(narrowed.outcome, RuleOutcome::Findings(vec![]));
+        assert_eq!(narrowed.no_files.as_deref(), Some("no file of the rule under the paths given"));
+        assert_eq!(narrowed.raw_chars, None);
+        assert_eq!(narrowed.files, Some(vec![]));
+    }
+}
+
+macro_rules! default_members_case {
+    ($name:ident, $only:expr, $no_files:expr) => {
+        #[test]
+        fn $name() { clippy_keeps_default_members(stringify!($name), $only, $no_files); }
+    };
+}
+
+default_members_case!(clippy_path_in_a_non_default_member_is_not_applicable, &["m/src/lib.rs"], true);
+default_members_case!(clippy_paths_in_default_and_non_default_members, &["src/lib.rs", "m/src/lib.rs"], false);
+
+#[test]
+fn clippy_member_folder_as_cargo_root() {
+    let repo = root_package_workspace("clippy-member-root");
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"test\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"Fix it.\"\n", &repo.0.join("m")).unwrap();
+    let whole = findings(&run(&file, &repo.0, &[]));
+    assert!(whole.iter().any(|hit| hit.path == RelPath::new("src/lib.rs")), "{whole:?}");
+    let cut: Vec<_> = whole.into_iter().filter(|hit| hit.path == RelPath::new("src/lib.rs")).collect();
+    let narrowed = run(&file, &repo.0, &[RelPath::new("src/lib.rs")]);
+    assert_eq!(findings(&narrowed), cut, "narrowed findings");
+}
+
+fn ruff_config_include(name: &str, only: &str) {
+    let repo = Repo::new(name);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    repo.write("ruff.toml", "include = [\"inside/kept.py\", \"outside.py\"]\n");
+    for path in ["inside/kept.py", "inside/skipped.py", "outside.py"] {
+        repo.write(path, "value = None\nif value == None:\n    pass\n");
+    }
+    let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
+    let whole = findings(&run(&file, &repo.0, &[]));
+    for path in ["inside/kept.py", "outside.py"] {
+        assert!(whole.iter().any(|hit| hit.path == RelPath::new(path)), "{path}: {whole:?}");
+    }
+    assert!(!whole.iter().any(|hit| hit.path == RelPath::new("inside/skipped.py")), "{whole:?}");
+    let path = RelPath::new(only);
+    let cut: Vec<_> = whole.into_iter().filter(|hit| hit.path == path).collect();
+    let narrowed = run(&file, &repo.0, &[path]);
+    assert_eq!(findings(&narrowed), cut, "narrowed findings");
+}
+
+macro_rules! ruff_include_case {
+    ($name:ident, $path:literal) => {
+        #[test]
+        fn $name() { ruff_config_include(stringify!($name), $path); }
+    };
+}
+
+ruff_include_case!(ruff_named_file_outside_include_is_left_out, "inside/skipped.py");
+ruff_include_case!(ruff_named_file_inside_include_is_checked, "inside/kept.py");
+
 #[test]
 fn golangci_narrows_by_package() {
     let repo = Repo::new("golangci");
@@ -241,35 +363,26 @@ fn pylint_duplicate_code_runs_over_the_folder() {
 }
 
 #[test]
-fn own_rule_without_files_under_only_is_not_applicable() {
-    let repo = Repo::new("no-file");
-    repo.write("outside.py", "value = None\nif value == None: pass\n");
-    repo.write("inside.txt", "not Python\n");
-    let file = repo.rule("ruff", "E711", "paths = [\"*.py\"]\n");
-    let result = run(&file, &repo.0, &[RelPath::new("inside.txt")]);
-    assert_eq!(result.outcome, RuleOutcome::Findings(vec![]));
-    assert_eq!(result.no_files.as_deref(), Some("no file of the rule under the paths given"));
-    assert_eq!(result.raw_chars, None);
-    assert_eq!(result.files, Some(vec![]));
-}
-
-#[test]
 fn base_run_lists_only_base_files_under_the_path() {
     let repo = Repo::new("base");
     assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
     git::git(&repo.0, &["config", "user.email", "fixture@example.invalid"], b"");
     git::git(&repo.0, &["config", "user.name", "Fixture"], b"");
-    repo.write("inside.py", "value = None\nif value == None: pass\n");
+    repo.write("inside/a.py", "value = None\nif value == None: pass\n");
+    repo.write("inside/b.py", "value = 1\n");
     repo.write("outside.py", "value = None\nif value == None: pass\n");
     git::git(&repo.0, &["add", "."], b"");
     git::git(&repo.0, &["commit", "-qm", "base"], b"");
     let base = String::from_utf8(git::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap();
-    repo.write("inside.py", "value = None\n");
+    repo.write("inside/a.py", "value = None\n");
+    repo.write("inside/c.py", "value = 1\n");
     git::git(&repo.0, &["add", "."], b"");
     git::git(&repo.0, &["commit", "-qm", "head"], b"");
-    let file = repo.rule("ruff", "E711", "paths = [\"*.py\"]\n");
-    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside.py")], base.trim(), &["test".into()]);
+    let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
+    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside/a.py")], base.trim(), &["test".into()]);
     assert_eq!(result.runs.len(), 1);
-    assert_eq!(findings(&result.runs[0]).len(), 1);
-    assert_eq!(result.runs[0].files, Some(vec![RelPath::new("inside.py")]));
+    let hits = findings(&result.runs[0]);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].path, RelPath::new("inside/a.py"));
+    assert_eq!(result.runs[0].files, Some(vec![RelPath::new("inside/a.py"), RelPath::new("inside/b.py")]));
 }

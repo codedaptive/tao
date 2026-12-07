@@ -65,6 +65,7 @@ pub static STYLELINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["18.1"],
     refuse: stylelint_refusal,
     unknown: stylelint_unknown,
     read: parse_stylelint,

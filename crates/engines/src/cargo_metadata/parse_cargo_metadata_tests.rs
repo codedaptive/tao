@@ -1,9 +1,10 @@
 //! ZUT for parse_cargo_metadata.rs: two real cargo 1.95.0 answers (fixtures/commands.txt says how each was made) read
 //! to their packages, and each refused output an error quoting what cargo printed. `workspace.json` is a virtual
-//! workspace whose two packages, low and high, depend on each other by path, a dev-dependency included; `tao_workspace.json` is tao's
-//! own workspace, read here to its packages' manifests. The other outputs are hand-built. The checks it shares with
-//! `workspace_manifests` (exit, JSON, packages array, manifest_path) are proved in workspace_manifests_tests.rs; one
-//! row here shows their refusal reaches this reader.
+//! workspace whose two packages, low and high, both default members, depend on each other by path, a dev-dependency
+//! included; `tao_workspace.json` is tao's own workspace, read here to its packages' manifests. The other outputs are
+//! hand-built: each refused one lacks only what its label names, and one workspace has a default member and a member
+//! that is not. The checks it shares with `workspace_manifests` (exit, JSON, packages array, manifest_path) are proved
+//! in workspace_manifests_tests.rs; one row here shows their refusal reaches this reader.
 
 use super::{parse_cargo_metadata, CargoPackage};
 use procio::Output;
@@ -20,11 +21,25 @@ enum Want {
     Refused(&'static str),
 }
 
+/// A package of the `workspace` fixture: its id is the literal text cargo printed there.
 fn package(name: &str, path_dep: &str) -> CargoPackage {
     CargoPackage {
         name: name.to_string(),
+        id: format!("path+file://{PROBE}/{name}#0.1.0"),
+        default: true,
         manifest: PathBuf::from(format!("{PROBE}/{name}/Cargo.toml")),
         path_deps: vec![PathBuf::from(format!("{PROBE}/{path_dep}"))],
+    }
+}
+
+/// A hand-built package `name` at `W/name` with no dependencies.
+fn bare(name: &str, default: bool) -> CargoPackage {
+    CargoPackage {
+        name: name.to_string(),
+        id: format!("{name}#0.1.0"),
+        default,
+        manifest: PathBuf::from(format!("{W}/{name}/Cargo.toml")),
+        path_deps: Vec::new(),
     }
 }
 
@@ -41,18 +56,27 @@ fn tao_manifests() -> Vec<PathBuf> {
 
 #[test]
 fn parse_cargo_metadata_cases() {
-    let no_dependencies = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml"}}]}}"#);
-    let dependencies_string = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml","dependencies":"x"}}]}}"#);
-    let no_name = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml","dependencies":[]}}]}}"#);
+    let at = format!(r#""manifest_path":"{W}/a/Cargo.toml""#);
+    let defaults = r#""workspace_default_members":["a#0.1.0"]"#;
+    let no_dependencies = format!(r#"{{"packages":[{{"name":"a","id":"a#0.1.0",{at}}}],{defaults}}}"#);
+    let dependencies_string = format!(r#"{{"packages":[{{"name":"a","id":"a#0.1.0",{at},"dependencies":"x"}}],{defaults}}}"#);
+    let no_name = format!(r#"{{"packages":[{{"id":"a#0.1.0",{at},"dependencies":[]}}],{defaults}}}"#);
+    let no_id = format!(r#"{{"packages":[{{"name":"a",{at},"dependencies":[]}}],{defaults}}}"#);
+    let no_defaults = format!(r#"{{"packages":[{{"name":"a","id":"a#0.1.0",{at},"dependencies":[]}}]}}"#);
+    let entry = |name: &str| format!(r#"{{"name":"{name}","id":"{name}#0.1.0","manifest_path":"{W}/{name}/Cargo.toml","dependencies":[]}}"#);
+    let one_default = format!(r#"{{"packages":[{},{}],"workspace_default_members":["top#0.1.0"]}}"#, entry("top"), entry("m"));
     let mut rows: Vec<(&str, Output, Want)> = vec![
         ("no dependencies key", output(0, no_dependencies.as_bytes(), b""), Want::Refused("a/Cargo.toml")),
         ("dependencies not an array", output(0, dependencies_string.as_bytes(), b""), Want::Refused(r#""dependencies":"x""#)),
-        ("no name key", output(0, no_name.as_bytes(), b""), Want::Refused(r#""dependencies":[]"#)),
+        ("no name key", output(0, no_name.as_bytes(), b""), Want::Refused(r#"{"id":"a#0.1.0""#)),
+        ("no id key", output(0, no_id.as_bytes(), b""), Want::Refused(r#"{"name":"a","manifest_path""#)),
+        ("no workspace_default_members", output(0, no_defaults.as_bytes(), b""), Want::Refused(r#""dependencies":[]}]}"#)),
         (
             "relative manifest_path",
             output(0, br#"{"packages":[{"manifest_path":"w/Cargo.toml","dependencies":[]}]}"#, b""),
             Want::Refused("w/Cargo.toml"),
         ),
+        ("one default member of two", output(0, one_default.as_bytes(), b""), Want::Packages(vec![bare("top", true), bare("m", false)])),
     ];
     // The captures' paths are unix absolute paths, not absolute on Windows.
     if cfg!(unix) {

@@ -55,6 +55,7 @@ pub static SWIFTLINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
+    lines: &["0.65"],
     refuse: swiftlint_refusal,
     unknown: unknown_rule,
     read: parse_swiftlint,

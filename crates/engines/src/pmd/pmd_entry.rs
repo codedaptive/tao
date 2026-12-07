@@ -49,6 +49,7 @@ pub static PMD: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: pmd_version, wrap: None }),
+    lines: &["7.29"],
     refuse: pmd_refusal,
     unknown: unknown_ruleset,
     read: parse_pmd,

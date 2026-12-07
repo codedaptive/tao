@@ -19,6 +19,7 @@ const ENTRY: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &[],
     refuse: |_| None,
     unknown: |_, _| None,
     read: parse_clang_tidy,

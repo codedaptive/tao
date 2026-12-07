@@ -50,6 +50,7 @@ pub static VALE: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["3.28"],
     refuse: vale_refusal,
     unknown: vale_unknown,
     read: parse_vale,

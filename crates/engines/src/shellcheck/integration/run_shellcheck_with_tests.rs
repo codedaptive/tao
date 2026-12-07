@@ -53,6 +53,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
         after: &[],
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
+        lines: &[],
         refuse: shellcheck_refusal,
         unknown: |_, _| None,
         read: parse_shellcheck,

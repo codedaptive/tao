@@ -57,6 +57,7 @@ pub static YAMLLINT: Entry = Entry {
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    lines: &["1.38"],
     refuse: yamllint_refusal,
     unknown: no_such_rule,
     read: parse_yamllint,

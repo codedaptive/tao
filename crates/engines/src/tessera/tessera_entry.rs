@@ -22,6 +22,7 @@ pub static TESSERA: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: None,
+    lines: &[],
     refuse: |_| None,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: "tessera has no reader".to_string() }),

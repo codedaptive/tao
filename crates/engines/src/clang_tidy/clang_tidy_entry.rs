@@ -14,6 +14,10 @@ use rules::Engine;
 /// when the rule's config names it; otherwise `--config={}` keeps clang-tidy from reading one. A clang-tidy rule
 /// takes no params. clang-tidy reads only local files and needs no environment set to stay local: nothing reaches
 /// the network.
+///
+/// Not narrowed (`Narrow::Cannot`): a header's findings come only through the sources that include it, so a list cut
+/// to the paths drops the findings in a header under them whose including sources lie outside. It runs over the rule's
+/// sources, its findings cut to the paths afterwards.
 pub static CLANG_TIDY: Entry = Entry {
     name: "clang-tidy",
     engine: Engine::ClangTidy,
@@ -27,6 +31,7 @@ pub static CLANG_TIDY: Entry = Entry {
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: clang_tidy_version, wrap: None }),
+    lines: &["23.1"],
     refuse: clang_tidy_refusal,
     unknown: unknown_check,
     read: parse_clang_tidy,

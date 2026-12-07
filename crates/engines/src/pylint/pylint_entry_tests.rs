@@ -50,8 +50,8 @@ fn the_command_is_narrowed_to_the_paths_given() {
     let fixed = ["--persistent=n", "--output-format=json2", "--disable=all", "--enable=unknown-option-value,useless-option-value", "--enable=C0121"];
     let rows: [(&str, Option<&str>, &[&str], &[&str]); 4] = [
         ("no paths: the folder", None, &[], &["."]),
-        ("paths in place of the folder", None, &["src/a.py", "b.py"], &["src/a.py", "b.py"]),
-        ("a config stays ahead of the paths", Some("lint/pylint.rc"), &["a.py"], &["--rcfile=lint/pylint.rc", "a.py"]),
+        ("paths in place of the folder", None, &["src/a.py", "b.py"], &["./src/a.py", "./b.py"]),
+        ("a config stays ahead of the paths", Some("lint/pylint.rc"), &["a.py"], &["--rcfile=lint/pylint.rc", "./a.py"]),
         ("no Python file among the paths: the folder", None, &["README.md"], &["."]),
     ];
     for (name, config, only, tail) in rows {
