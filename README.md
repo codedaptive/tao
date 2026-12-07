@@ -222,8 +222,9 @@ reading it to tell the user the total for the turn.
   `saved` with every count 0.
 - `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
 - Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
-  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, which cctao never reads back. A
-  check whose every run was already counted in the session writes no line.
+  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, which cctao never reads back, unless
+  recording is off ([What cctao keeps](#what-cctao-keeps)). A check whose every run was already counted in the
+  session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
 
@@ -242,9 +243,29 @@ findings are reported nowhere else.
   code are the same.
 - A shallow clone writes a file of its own. Two repositories that share a root commit, such as a fork that kept its
   history, share one. In a history with more than one root, a branch whose first-parent line ends in another root
-  writes another file. The file has no size bound.
+  writes another file. Its size is bounded as below.
 
 The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#the-telemetry-file).
+
+## What cctao keeps
+
+cctao keeps its files in `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows): `savings.jsonl`,
+`telemetry/<root>.jsonl` (one per repository), `sessions/<session>.keys` and `installed`. `cctao state` shows where
+that folder is and what each file holds; `--json` gives the same as one object.
+
+- **What a line holds:** a savings line has the time, folder, verb, output and baseline tokens and session. A
+  telemetry line has the time, version, folder, head, base and its mode, kind, paths, exit, engines, and each rule's
+  state with its findings' path, line and message. A keys line has a rule, its engine and hashes of the files its
+  run read.
+- **The bound:** each log holds at most 16 MiB. A line that would pass it renames the file to `<name>.1`, replacing
+  the old one, so each log takes at most 32 MiB. When `<name>.1` is a link the rename is refused and nothing is
+  written. A keys file past 16 MiB starts anew, and keys files unchanged for 30 days are removed when a check writes
+  keys.
+- **The switch:** `cctao state off` writes `state = false` to `~/.config/cctao/config.toml`, and `cctao state on`
+  writes `state = true`; other keys and comments are kept, and a file that does not parse is exit 2 with "fix or
+  remove". With recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no
+  telemetry line, no keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
+  recording: install and uninstall still write it.
 
 ## Commands
 
@@ -254,6 +275,8 @@ The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#t
 | `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether its engine is available, the baseline rules that are not applicable here with why, the exceptions in force and those expired. Runs no engine |
 | `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](docs/reference/OUTPUT.md#cctao-rules---loosened). Runs no engine |
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
+| `cctao state [--json]` | Shows the state folder and what each file in it holds (see [What cctao keeps](#what-cctao-keeps)) |
+| `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
 | `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Places the binary and offers the harness skill (see [Install](#install)) |
 | `cctao uninstall` | Removes what install placed |
 | `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
@@ -481,8 +504,8 @@ one works alone.
   Nothing else in Tao needs Tessera.
 - **Mortar.** Tao needs nothing from Mortar and never runs it.
 
-With neither installed, `cctao` checks a plain git repository. Its one setting outside the rule file is the savings
-switch in `~/.config/cctao/config.toml`. It reads no environment variable of its own beyond `HOME`, which places
+With neither installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
+switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads no environment variable of its own beyond `HOME`, which places
 that file, the savings log and the telemetry file; it finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
