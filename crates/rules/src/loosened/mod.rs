@@ -4,6 +4,7 @@
 mod approvals_loosenings;
 mod brought_exceptions;
 mod brought_with_approvers;
+mod covers_exception;
 mod exception_loosenings;
 mod field_loosenings;
 mod governing_approvals;
@@ -23,6 +24,8 @@ mod approvals_loosenings_tests;
 mod brought_exceptions_tests;
 #[cfg(test)]
 mod brought_with_approvers_tests;
+#[cfg(test)]
+mod covers_exception_tests;
 #[cfg(test)]
 mod exception_loosenings_tests;
 #[cfg(test)]

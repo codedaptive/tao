@@ -1,6 +1,7 @@
 //! `brought_with_approvers`: the exceptions a change brings, new approvers included: the ones `[approvals]` checks.
 
-use super::exception_loosenings::{covers_exception, exception_loosenings};
+use super::covers_exception::covers_exception;
+use super::exception_loosenings::exception_loosenings;
 use super::new_approver::new_approver;
 use super::Loosening;
 use crate::{Exception, RuleFile};

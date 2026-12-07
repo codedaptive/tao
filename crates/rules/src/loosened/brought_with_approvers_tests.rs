@@ -58,6 +58,12 @@ fn added_later_or_newly_approved_exceptions_are_brought() {
             vec![about("y", ana)],
             vec![(0, found(LooseningKind::ExceptionAdded, None, "src/a.py (y)"))],
         ),
+        (
+            "other what, now's approver new against a coverer approved by another",
+            vec![about("x", ana), exception("src/a.py", bo, None)],
+            vec![about("y", ana)],
+            vec![(0, None)],
+        ),
     ];
     for (case, base, now, expected) in rows {
         let now = file(now);
