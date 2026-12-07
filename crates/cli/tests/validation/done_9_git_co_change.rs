@@ -58,7 +58,7 @@ fn a_co_change_without_its_pair_is_reported_with_its_rule_place_fix_and_version(
          (`cctao_path_for`)",
     );
     let (repo, base) = change_repo(false);
-    let args = ["check", "--base", base.as_str(), "--json"];
+    let args = ["check", "--base", base.as_str(), "--added-lines", "--json"];
     let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&["git"])));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["git"], RULE) {
@@ -90,7 +90,7 @@ fn a_co_change_with_its_pair_is_clean() {
          docs/INTERFACE.md; `--base <base>`; PATH is git's folder then the system folders (`cctao_path_for`)",
     );
     let (repo, base) = change_repo(true);
-    let args = ["check", "--base", base.as_str(), "--json"];
+    let args = ["check", "--base", base.as_str(), "--added-lines", "--json"];
     let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&["git"])));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 0, "a change with its pair is clean: {:#}\n{}", a.json, a.stderr);

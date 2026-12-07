@@ -1,5 +1,6 @@
 //! Done 2: new violations only. "With one violation at the base commit and one added after it, only the added one is
-//! reported." A violation in a new, untracked file is new too (S-14, S-19).
+//! reported." Checked by the added lines (`--base <base> --added-lines`). A violation in a new, untracked file is new too
+//! (S-14, S-19).
 
 use crate::check::Check;
 use crate::repo::Repo;
@@ -42,7 +43,7 @@ fn only_the_violation_added_after_the_base_is_reported() {
     let both = vec![(String::from("app.py"), 2), (String::from("app.py"), 6)];
     assert_eq!(all.places(), both, "both, with no base: {:#}", all.json);
 
-    let args = ["check", "--json", "--base", base.as_str()];
+    let args = ["check", "--json", "--base", base.as_str(), "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 1, "the added violation refuses: {:#}\n{}", a.json, a.stderr);
@@ -59,7 +60,7 @@ fn a_violation_in_a_new_untracked_file_is_new() {
     );
     let (repo, base) = repo_with_base();
     repo.write("fresh.py", "def fresh(z):\n    return z == None\n");
-    let args = ["check", "--json", "--base", base.as_str()];
+    let args = ["check", "--json", "--base", base.as_str(), "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.places(), vec![(String::from("fresh.py"), 2)], "the untracked file's violation only: {:#}", a.json);
@@ -72,7 +73,7 @@ fn a_base_that_does_not_resolve_is_a_usage_error() {
         "app.py with `x == None` at line 2 committed; --base names no-such-commit, which does not resolve",
     );
     let (repo, _) = repo_with_base();
-    let args = ["check", "--json", "--base", "no-such-commit"];
+    let args = ["check", "--json", "--base", "no-such-commit", "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 2, "never an empty report (SPEC-report WO-report-3, S-15): {:#}", a.json);

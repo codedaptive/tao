@@ -154,7 +154,7 @@ fn merged_history_records_first_parent_root_and_fields() {
     assert!(text.ends_with('\n'));
     assert_eq!(text.lines().count(), 1);
     let record: Value = serde_json::from_str(&text).unwrap();
-    let keys = ["format", "time", "version", "folder", "head", "base", "kind", "paths", "exit", "engines", "rules"];
+    let keys = ["format", "time", "version", "folder", "head", "base", "base_mode", "kind", "paths", "exit", "engines", "rules"];
     assert_eq!(record.as_object().unwrap().len(), keys.len());
     let positions: Vec<_> = keys.iter().map(|key| text.find(&format!("\"{key}\":")).unwrap()).collect();
     assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{text}");
@@ -162,6 +162,7 @@ fn merged_history_records_first_parent_root_and_fields() {
     assert_eq!(record["folder"], world.repo.to_str().unwrap());
     assert_eq!(record["head"], head);
     assert_eq!(record["base"], Value::Null);
+    assert_eq!(record["base_mode"], Value::Null);
     assert_eq!(record["kind"], Value::Null);
     assert_eq!(record["paths"], json!([]));
     assert_eq!(record["exit"], 0);

@@ -86,7 +86,7 @@ test_paths = ["tests/**"]
     fs::write(repo.join("tests/a_tests.rs"), "base test\none\ntwo\nthree\nfour\nfive\nsix\n").unwrap();
 
     let mut cmd = clean_command(env!("CARGO_BIN_EXE_cctao"), &repo, &home, &temp.0);
-    cmd.args = if with_base { vec!["check".into(), "--base".into(), base.into()] } else { vec!["check".into()] };
+    cmd.args = if with_base { vec!["check".into(), "--base".into(), base.into(), "--added-lines".into()] } else { vec!["check".into()] };
     let output = procio::run(&cmd).unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);

@@ -528,6 +528,6 @@ fn a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same()
     assert_eq!(fs::read_to_string(dir.join(&names[0])).unwrap(), format!(concat!(
         "{{\"format\":1,\"time\":\"2026-11-26T08:00:00Z\",\"version\":\"{}\",\"folder\":\"/repo\",",
         "\"head\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"base\":\"e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5\",",
-        "\"kind\":\"security\",\"paths\":[\"src/a.py\"],\"exit\":0,\"engines\":[],\"rules\":[]}}\n"
+        "\"base_mode\":\"compare\",\"kind\":\"security\",\"paths\":[\"src/a.py\"],\"exit\":0,\"engines\":[],\"rules\":[]}}\n"
     ), version));
 }

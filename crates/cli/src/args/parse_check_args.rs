@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use super::flag_value::flag_value;
 use super::{CheckArgs, UsageError};
 
-/// `--rules <path>`, `--base <rev>`, `--kind quality|security` and `--json`; every argument not starting with `-`
-/// is a path, kept in order. Any other flag is a usage error. A flag given twice keeps its last value here:
-/// `parse_args` reports the repeat.
+/// `--rules <path>`, `--base <rev>`, `--added-lines`, `--kind quality|security` and `--json`; every argument not
+/// starting with `-` is a path, kept in order. Any other flag is a usage error, and so is `--added-lines` without
+/// `--base`. A flag given twice keeps its last value here: `parse_args` reports the repeat.
 pub(super) fn parse_check_args(args: &[String]) -> Result<CheckArgs, UsageError> {
     let mut parsed = CheckArgs::default();
     let mut rest = args.iter();
@@ -16,6 +16,7 @@ pub(super) fn parse_check_args(args: &[String]) -> Result<CheckArgs, UsageError>
             "--rules" => parsed.rules = Some(PathBuf::from(flag_value("--rules", "<path>", &mut rest)?)),
             "--base" => parsed.base = Some(flag_value("--base", "<rev>", &mut rest)?),
             "--kind" => parsed.kind = Some(kind(&flag_value("--kind", "quality|security", &mut rest)?)?),
+            "--added-lines" => parsed.added_lines = true,
             "--json" => parsed.json = true,
             flag if flag.starts_with('-') => {
                 return Err(UsageError {
@@ -25,6 +26,12 @@ pub(super) fn parse_check_args(args: &[String]) -> Result<CheckArgs, UsageError>
             }
             path => parsed.paths.push(PathBuf::from(path)),
         }
+    }
+    if parsed.added_lines && parsed.base.is_none() {
+        return Err(UsageError {
+            what: "--added-lines given without --base".to_string(),
+            fix: "--added-lines needs --base <rev>".to_string(),
+        });
     }
     Ok(parsed)
 }

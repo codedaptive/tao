@@ -5,7 +5,7 @@
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use engines::{CheckedRules, RuleRun};
 use rules::{CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleOutcome, Severity};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -97,10 +97,16 @@ fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
         read.borrow_mut().push(set.to_string());
         (real.rules_of)(set)
     };
+    // A change rule's case runs twice, on its base and then after its change: the base run gives no finding, so
+    // every case comes to the engine being unavailable.
+    let on_base = Cell::new(false);
     let run_rules = |rf: &rules::RuleFile, _: &std::path::Path, _: &[RelPath], _: Option<&str>| {
         let rule = &rf.rules[0];
-        let outcome = RuleOutcome::NotAvailable {
-            rule: rule.id.clone(), engine: rule.engine, why: "engine unavailable".to_string(),
+        on_base.set(rule.only_with_base && !on_base.get());
+        let outcome = if on_base.get() {
+            RuleOutcome::Findings(Vec::new())
+        } else {
+            RuleOutcome::NotAvailable { rule: rule.id.clone(), engine: rule.engine, why: "engine unavailable".to_string() }
         };
         CheckedRules { runs: vec![RuleRun::new(rule.id.clone(), rule.engine, outcome, None)], engines: vec![] }
     };
@@ -109,7 +115,6 @@ fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
         make_folder: &|| Ok(PathBuf::from("/nonexistent-cctao-baseline-case")),
         write_file: &|_, _| Ok(()),
         commit_all: &|_| Ok("base".to_string()),
-        added_since: &|_, _| Ok(Default::default()),
         remove_folder: &|_| Ok(()),
         run_rules: &run_rules,
         ..real
@@ -139,60 +144,44 @@ fn real_sets_house_runs() {
     assert!(counts.contains(": 0 hold, 0 broken,"), "{counts}");
 }
 
-/// RIT: a required-param house rule runs both real cases with their own params.
+/// RIT: a required-param house change rule runs both real cases with their own params, each on its base and then
+/// after its change, in real case folders; the finding the failing case's change brings is kept.
 #[test]
 fn real_house_required_params_run_both_cases() {
     let target = "tm-house-unit-test-fakes-own-kit-python";
     let rule = rules::baseline_rules("house@1").unwrap().into_iter().find(|rule| rule.id == target).unwrap();
+    assert!(rule.only_with_base, "{target} is a change rule");
     let expected = &rule.cases().unwrap().expected;
     let line = u32::try_from(expected.line).unwrap();
+    let rules_of = |set: &str| {
+        assert_eq!(set, "house@1");
+        Ok(vec![rule.clone()])
+    };
     let seen = RefCell::new(Vec::new());
     let run_rules = |rf: &rules::RuleFile, _: &std::path::Path, _: &[RelPath], _: Option<&str>| {
         let rule = &rf.rules[0];
-        let outcome = if rule.id != target {
-            RuleOutcome::NotAvailable {
-                rule: rule.id.clone(), engine: rule.engine, why: "engine unavailable".to_string(),
-            }
+        let mut seen = seen.borrow_mut();
+        seen.push(rule.params.clone());
+        // The second run is the failing case's run after its change.
+        let findings = if seen.len() == 2 {
+            vec![Finding::new(
+                &expected.rule_id, (rule.engine, rule.kind, rule.severity), RelPath::new(&expected.path),
+                line, None, "fake finding", "fix it",
+            )]
         } else {
-            let mut seen = seen.borrow_mut();
-            seen.push(rule.params.clone());
-            let findings = if seen.len() == 1
-                && rule.params.get("own_package") == Some(&toml::Value::Array(vec!["ledger".into()]))
-            {
-                vec![Finding::new(
-                    &expected.rule_id, (rule.engine, rule.kind, rule.severity), RelPath::new(&expected.path),
-                    line, None, "fake finding", "fix it",
-                )]
-            } else {
-                Vec::new()
-            };
-            RuleOutcome::Findings(findings)
+            Vec::new()
         };
+        let outcome = RuleOutcome::Findings(findings);
         CheckedRules { runs: vec![RuleRun::new(rule.id.clone(), rule.engine, outcome, None)], engines: vec![] }
     };
-    let added_since = |_: &std::path::Path, _: &str| {
-        if seen.borrow().len() == 1 {
-            Ok([(PathBuf::from(&expected.path), vec![line..line + 1])].into())
-        } else {
-            Ok(Default::default())
-        }
-    };
-    let world = BaselineWorld {
-        make_folder: &|| Ok(PathBuf::from("/nonexistent-cctao-baseline-case")),
-        write_file: &|_, _| Ok(()),
-        commit_all: &|_| Ok("base".to_string()),
-        added_since: &added_since,
-        remove_folder: &|_| Ok(()),
-        run_rules: &run_rules,
-        ..BaselineWorld::real()
-    };
+    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real() };
     let args = BaselineArgs { set: Some("house@1".into()), json: false };
     let mut out = Vec::new();
     run_baseline_test(&args, &world, &mut out, &mut Vec::new());
     let out = String::from_utf8(out).unwrap();
     assert!(out.lines().any(|line| line == "house@1 tm-house-unit-test-fakes-own-kit-python (ast-grep): holds"), "{out}");
     let seen = seen.borrow();
-    assert_eq!(seen.len(), 2);
+    assert_eq!(seen.len(), 4);
     for params in seen.iter() {
         assert_eq!(params.get("own_package"), Some(&toml::Value::Array(vec!["ledger".into()])));
     }
@@ -281,9 +270,11 @@ fn run_baseline_test_rejects_escape_and_removes_folder() {
     assert!(!parent.0.join("escape.py").exists());
 }
 
-/// RIT: a change-only rule keeps the added-line finding and discards the unchanged-line finding.
+/// ZIT: a change-only rule runs on each case's committed base before its change is written, then after; a finding
+/// both runs give (same rule, path, line text and what) is dropped, and the one the change brings is kept, so both
+/// cases hold. Without the comparison, the project-wide finding every run gives would break both.
 #[test]
-fn run_baseline_test_filters_findings_to_lines_added_since_base() {
+fn run_baseline_test_keeps_only_findings_the_change_brings() {
     let mut rule = Rule::new("tm-change-adds-sleep", Engine::AstGrep, "sleep.yml");
     rule.only_with_base = true;
     rule.embedded_cases = Some(RuleCases {
@@ -302,16 +293,19 @@ fn run_baseline_test_filters_findings_to_lines_added_since_base() {
         folders.borrow_mut().push(TempFolder(folder.clone()));
         Ok(folder)
     };
+    let texts = RefCell::new(Vec::new());
     let run_rules = |_: &rules::RuleFile, folder: &std::path::Path, _: &[RelPath], _: Option<&str>| {
-        let text = fs::read_to_string(folder.join("a.py")).unwrap();
-        let findings = if text.contains("sleep") {
-            [1_u32, 2].into_iter().map(|line| Finding::new(
-                "tm-change-adds-sleep", (Engine::AstGrep, Kind::Quality, Severity::Error),
-                RelPath::new("a.py"), line, None, "sleep", "remove it",
-            )).collect()
-        } else {
-            Vec::new()
-        };
+        let place = (Engine::AstGrep, Kind::Quality, Severity::Error);
+        let text = fs::read_to_string(folder.join("a.py")).ok();
+        let mut findings =
+            vec![Finding::new("tm-change-adds-sleep", place, RelPath::new("pyproject.toml"), None::<u32>, None, "project", "f")];
+        if let Some(text) = &text {
+            for (n, _) in text.lines().enumerate().filter(|(_, line)| line.contains("sleep")) {
+                let line = u32::try_from(n + 1).unwrap();
+                findings.push(Finding::new("tm-change-adds-sleep", place, RelPath::new("a.py"), line, None, "sleep", "f"));
+            }
+        }
+        texts.borrow_mut().push(text);
         CheckedRules {
             runs: vec![RuleRun::new("tm-change-adds-sleep".into(), Engine::AstGrep, RuleOutcome::Findings(findings), None)],
             engines: Vec::new(),
@@ -326,15 +320,18 @@ fn run_baseline_test_filters_findings_to_lines_added_since_base() {
     for folder in folders.iter() {
         assert!(!folder.0.exists(), "case folder remains: {}", folder.0.display());
     }
+    let base = Some("x = 1\n".to_string());
+    let change = Some("x = 1\nsleep(1)\n".to_string());
+    assert_eq!(*texts.borrow(), vec![base.clone(), change, None, base]);
     assert_eq!(exit, 0, "output: {}", String::from_utf8_lossy(&out));
     assert!(String::from_utf8(out).unwrap().lines().any(|line| {
         line == "test@1 tm-change-adds-sleep (ast-grep): holds"
     }));
 }
 
-/// ZIT: a no-line finding on an added empty or binary file survives the change-case base filter.
+/// ZIT: a no-line finding on an added empty or binary file, which the run on the case's base did not give, is kept.
 #[test]
-fn run_baseline_test_keeps_no_line_findings_on_added_files() {
+fn run_baseline_test_keeps_new_no_line_findings_on_added_files() {
     let mut failures = Vec::new();
     for (path, text) in [("empty.txt", ""), ("binary.dat", "\0bin\n")] {
         let mut rule = Rule::new("tm-change-file", Engine::AstGrep, "file.yml");

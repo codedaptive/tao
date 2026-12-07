@@ -19,7 +19,8 @@ use std::path::Path;
 
 impl CheckWorld<'static> {
     /// The real world: `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through ccvcslib),
-    /// `engines::run_rules_versioned_at`, `availability_at`, `report::build_report_with_no_files_checked`, `approvals`
+    /// `engines::run_rules_versioned_at`, `engines::run_rules_at_base`, `availability_at`,
+    /// `report::build_report_with_no_files_checked`, `report::build_report_compared_checked`, `approvals`
     /// (`approval_check_at` over git through ccvcslib), the home folder (`home_folder`: HOME; USERPROFILE on Windows),
     /// the clock (`now_secs`) and CODETEAM_SESSION (`session`). Tests pass closures.
     pub fn real() -> CheckWorld<'static> {
@@ -29,8 +30,10 @@ impl CheckWorld<'static> {
             read: &RuleFile::read,
             rev_parse: &git_rev_parse,
             run_rules: &engines::run_rules_versioned_at,
+            run_rules_at_base: &engines::run_rules_at_base,
             availability: &availability_at,
             build_report: &report::build_report_with_no_files_checked,
+            build_report_compared: &report::build_report_compared_checked,
             approvals: &approvals,
             home: &home_folder,
             now: &now_secs,

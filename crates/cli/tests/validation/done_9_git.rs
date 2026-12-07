@@ -4,8 +4,8 @@
 //! with `max_ratio = 2`, `floor = 50` and `test_paths = ["tests/**"]`. The base commit holds only the rule file; the
 //! next adds src/lib.rs (10 lines of code) and tests/lib_test.rs (60 lines of test): 60 is past the floor and 6 to 1 is
 //! over 2, so the change gets one finding, at the first added line of the test file with the most added lines, which
-//! has no column. The reported case runs `cctao check --base <base>` with PATH the folder that gives it git
-//! (`cctao_path_for`) then the system folders, so cctao runs the first git on the PATH `probed_version` uses. The
+//! has no column. The reported case runs `cctao check --base <base> --added-lines` with PATH the folder that gives it
+//! git (`cctao_path_for`) then the system folders, so cctao runs the first git on the PATH `probed_version` uses. The
 //! off-PATH case gives PATH a folder the test made, which holds no git, and names the rule file with `--rules`,
 //! since without it cctao finds the rule file through git, a usage error with no git (exit 2). It gives no `--base`, so
 //! with git present the rule would be not available too (ONLY_WITH_BASE_WHY); the case therefore asserts the reason,
@@ -67,7 +67,7 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
          (`cctao_path_for`)",
     );
     let (repo, base) = ratio_repo();
-    let args = ["check", "--base", base.as_str(), "--json"];
+    let args = ["check", "--base", base.as_str(), "--added-lines", "--json"];
     let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&["git"])));
     check.saw_cctao(&args, a.code, &a.json);
     if let Some(why) = absent_engine_reason(&a, &["git"], RULE) {

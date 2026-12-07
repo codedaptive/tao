@@ -8,30 +8,7 @@ use std::path::{Path, PathBuf};
 
 use engines::HOME_VAR;
 
-/// The variables `clean_env` passes on Windows when the parent has them: SystemRoot, TEMP and TMP, then the
-/// machine-wide variables of a Windows session. TEMP and TMP pass from the parent unchanged: they are scratch space,
-/// not where cctao or an engine keeps a user's own files, so the per-user variables a test replaces are USERPROFILE,
-/// APPDATA and LOCALAPPDATA alone (`cctao_env` sets them under the test's home), and a child's `std::env::temp_dir()`,
-/// which reads TMP and TEMP on Windows, is the parent's (SPEC-platforms, The home folder).
-const WINDOWS_SESSION: &[&str] = &[
-    "SystemRoot",
-    "TEMP",
-    "TMP",
-    "windir",
-    "SystemDrive",
-    "ProgramData",
-    "ProgramFiles",
-    "ProgramFiles(x86)",
-    "ProgramW6432",
-    "CommonProgramFiles",
-    "CommonProgramFiles(x86)",
-    "ALLUSERSPROFILE",
-    "PUBLIC",
-    "PATHEXT",
-    "OS",
-    "PROCESSOR_ARCHITECTURE",
-    "NUMBER_OF_PROCESSORS",
-];
+use crate::windows_session::WINDOWS_SESSION;
 
 /// The variables for one run. `path` replaces PATH whole (Done 4 runs with a PATH that lacks an engine).
 pub fn clean_env(path: Option<&str>) -> Vec<(String, String)> {

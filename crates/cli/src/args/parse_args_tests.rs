@@ -106,6 +106,10 @@ fn a_flag_given_twice() {
         parse(&["check", "--json", "src", "--json"]),
         Err(error("--json given twice", "Give --json once."))
     );
+    assert_eq!(
+        parse(&["check", "--base", "main", "--added-lines", "--added-lines"]),
+        Err(error("--added-lines given twice", "Give --added-lines once."))
+    );
 }
 
 #[test]

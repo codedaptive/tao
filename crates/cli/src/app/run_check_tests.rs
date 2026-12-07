@@ -59,8 +59,8 @@ fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &Ap
     Ok(report(vec![], vec![]))
 }
 
-/// A world that finds and reads the rule file, runs no rule, reports nothing and has no HOME; `rev_parse` and
-/// `approvals` panic.
+/// A world that finds and reads the rule file, runs no rule, on the base neither, reports nothing in either mode and
+/// has no HOME; `rev_parse` and `approvals` panic.
 fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top,
@@ -68,8 +68,10 @@ fn world() -> CheckWorld<'static> {
         read: &read,
         rev_parse: &|_, _| unreachable!("rev_parse"),
         run_rules: &no_runs,
+        run_rules_at_base: &|_, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
         availability: &|_, _| engines::Availability::Available,
         build_report: &clean,
+        build_report_compared: &|_, _, _, _, _, _| Ok(report(vec![], vec![])),
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
@@ -293,7 +295,7 @@ fn no_base_asks_git_only_for_the_rule_file_and_runs_and_reports_without_a_base()
 }
 
 #[test]
-fn a_resolved_base_reaches_the_rules_as_the_commit_and_the_report_as_the_top_and_the_commit() {
+fn a_resolved_base_compares_unless_added_lines_and_reaches_every_run_and_report_as_the_commit() {
     let rev_parse = |top: &Path, rev: &str| {
         assert_eq!((top, rev), (Path::new("/repo"), "main"));
         Ok(Oid::parse(HEX))
@@ -301,6 +303,13 @@ fn a_resolved_base_reaches_the_rules_as_the_commit_and_the_report_as_the_top_and
     let run_bases = RefCell::new(Vec::new());
     let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], base: Option<&str>| {
         run_bases.borrow_mut().push(base.map(str::to_string));
+        let q = RuleRun::new("q".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None);
+        let s = RuleRun::new("s".to_string(), Engine::AstGrep, RuleOutcome::Findings(vec![]), None);
+        CheckedRules { runs: vec![q, s], engines: vec![] }
+    };
+    let at_base = RefCell::new(Vec::new());
+    let run_rules_at_base = |_: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]| {
+        at_base.borrow_mut().push((repo.to_path_buf(), only.to_vec(), base.to_string(), ids.to_vec()));
         CheckedRules { runs: vec![], engines: vec![] }
     };
     let bases = RefCell::new(Vec::new());
@@ -308,16 +317,82 @@ fn a_resolved_base_reaches_the_rules_as_the_commit_and_the_report_as_the_top_and
         bases.borrow_mut().push(base.map(|(top, oid)| (top.to_path_buf(), oid.as_str().to_string())));
         Ok(report(vec![], vec![]))
     };
+    let compared = RefCell::new(Vec::new());
+    let build_report_compared = |_: &RuleFile, _: Outcomes, (top, oid): (&Path, &Oid), _: Vec<Finding>, _: NoFiles, _: &ApprovalCheck| {
+        compared.borrow_mut().push((top.to_path_buf(), oid.as_str().to_string()));
+        Ok(report(vec![], vec![]))
+    };
     let w = CheckWorld {
         rev_parse: &rev_parse,
         run_rules: &run_rules,
+        run_rules_at_base: &run_rules_at_base,
         build_report: &build_report,
+        build_report_compared: &build_report_compared,
         approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
         ..world()
     };
-    assert_eq!(check(&CheckArgs { base: Some("main".to_string()), ..CheckArgs::default() }, &w).0, 0);
-    assert_eq!(*run_bases.borrow(), vec![Some("0123456789abcdef0123456789abcdef01234567".to_string())]);
-    assert_eq!(*bases.borrow(), vec![Some((PathBuf::from("/repo"), HEX.to_string()))]);
+    let top_and_commit = || (PathBuf::from("/repo"), HEX.to_string());
+    let base_run = vec![(PathBuf::from("/repo"), vec![RelPath::new("a.py")], HEX.to_string(), vec!["q".to_string()])];
+    type Row = (&'static str, bool, Vec<(PathBuf, Vec<RelPath>, String, Vec<String>)>, Vec<Option<(PathBuf, String)>>, Vec<(PathBuf, String)>);
+    let rows: Vec<Row> = vec![
+        ("--base compares", false, base_run, vec![], vec![top_and_commit()]),
+        ("--base --added-lines", true, vec![], vec![Some(top_and_commit())], vec![]),
+    ];
+    for (name, added_lines, expected_at_base, expected_bases, expected_compared) in rows {
+        run_bases.borrow_mut().clear();
+        at_base.borrow_mut().clear();
+        bases.borrow_mut().clear();
+        compared.borrow_mut().clear();
+        let args = CheckArgs { base: Some("main".to_string()), added_lines, paths: vec![PathBuf::from("a.py")], ..CheckArgs::default() };
+        check(&args, &w);
+        assert_eq!(*run_bases.borrow(), vec![Some(HEX.to_string())], "{name}");
+        assert_eq!(*at_base.borrow(), expected_at_base, "{name}");
+        assert_eq!(*bases.borrow(), expected_bases, "{name}");
+        assert_eq!(*compared.borrow(), expected_compared, "{name}");
+    }
+}
+
+#[test]
+fn a_rule_failed_on_the_base_exits_5_and_names_added_lines_next() {
+    let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        let q = RuleRun::new("q".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None);
+        CheckedRules { runs: vec![q], engines: vec![] }
+    };
+    let run_rules_at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| {
+        let outcome = RuleOutcome::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
+        CheckedRules { runs: vec![RuleRun::new("q".to_string(), Engine::Ruff, outcome, None)], engines: vec![] }
+    };
+    let failed_report = |_: &RuleFile, outcomes: Outcomes, _: (&Path, &Oid), _: Vec<Finding>, _: NoFiles, _: &ApprovalCheck| {
+        let mut r = report(vec![], vec![]);
+        for (_, outcome) in outcomes {
+            if let RuleOutcome::Failed { rule, engine, code, stderr } = outcome {
+                r.failed.push(Failed { rule, engine, code, stderr_tail: stderr });
+                r.counts.failed += 1;
+            }
+        }
+        Ok(r)
+    };
+    let w = CheckWorld {
+        rev_parse: &|_, _| Ok(Oid::parse(HEX)),
+        run_rules: &run_rules,
+        run_rules_at_base: &run_rules_at_base,
+        build_report_compared: &failed_report,
+        approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
+        ..world()
+    };
+    let next = "see the engine output above; --added-lines checks the change without running the base";
+    for json in [false, true] {
+        let (code, out, err) = check(&CheckArgs { base: Some("main".to_string()), json, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (5, ""), "json {json}");
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(value["next"], next);
+            assert_eq!(value["failed"][0]["stderr_tail"], format!("on the base {HEX}: boom"));
+        } else {
+            assert!(out.contains(&format!("  on the base {HEX}: boom\n")), "{out}");
+            assert_eq!(out.lines().last(), Some(format!("next: {next}").as_str()), "{out}");
+        }
+    }
 }
 
 #[test]
@@ -426,10 +501,10 @@ fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
         fix: "Write `version = 1`.".to_string(),
     };
     let base_problems = BaseError::Problems(PathBuf::from("/repo/tao.toml (at main)"), vec![version_2]);
-    type Row<'a> = (&'a str, Option<&'a str>, Result<ApprovalCheck, BaseError>, u8, &'a str, &'a str, Option<ApprovalCheck>, usize);
+    type Row<'a> = (&'a str, Option<&'a str>, Result<ApprovalCheck, BaseError>, u8, &'a str, &'a str, Option<(&'a str, ApprovalCheck)>, usize);
     let rows: [Row; 4] = [
-        ("no base: now's by, nothing checked", None, Ok(checked()), 0, "", "", Some(not_checked), 1),
-        ("a base: the seam's check as given", Some("main"), Ok(checked()), 0, "", "", Some(checked()), 1),
+        ("no base: now's by, nothing checked", None, Ok(checked()), 0, "", "", Some(("build_report", not_checked)), 1),
+        ("a base: the seam's check as given, to the compared report", Some("main"), Ok(checked()), 0, "", "", Some(("build_report_compared", checked())), 1),
         (
             "a base, git fails",
             Some("main"),
@@ -467,7 +542,11 @@ fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
         };
         let seen = RefCell::new(None);
         let build_report = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, check: &ApprovalCheck| {
-            *seen.borrow_mut() = Some(check.clone());
+            *seen.borrow_mut() = Some(("build_report", check.clone()));
+            Ok(report(vec![], vec![]))
+        };
+        let build_report_compared = |_: &RuleFile, _: Outcomes, _: (&Path, &Oid), _: Vec<Finding>, _: NoFiles, check: &ApprovalCheck| {
+            *seen.borrow_mut() = Some(("build_report_compared", check.clone()));
             Ok(report(vec![], vec![]))
         };
         let w = CheckWorld {
@@ -475,6 +554,7 @@ fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
             rev_parse: &|_, _| Ok(Oid::parse(HEX)),
             run_rules: &run_rules,
             build_report: &build_report,
+            build_report_compared: &build_report_compared,
             approvals: &approvals,
             ..world()
         };

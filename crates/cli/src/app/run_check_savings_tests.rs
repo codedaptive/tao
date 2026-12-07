@@ -4,8 +4,8 @@ use super::{run_check, CheckWorld};
 use crate::CheckArgs;
 use engines::{CheckedRules, RuleRun};
 use ccvcslib::VcsError;
-use report::{ApprovalCheck, Oid, Report, ReportError};
-use rules::{Engine, Problem, RelPath, RuleFile, RuleOutcome};
+use report::{ApprovalCheck, BaseMode, Oid, Report, ReportError};
+use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -78,11 +78,24 @@ fn clean(
     Ok(Report::default())
 }
 
+/// A clean report by the comparison, as `build_report_compared_checked` marks it.
+fn compared(
+    _: &RuleFile,
+    _: Vec<(String, RuleOutcome)>,
+    _: (&Path, &Oid),
+    _: Vec<Finding>,
+    _: Vec<(String, String)>,
+    _: &ApprovalCheck,
+) -> Result<Report, ReportError> {
+    Ok(Report { base_mode: Some(BaseMode::Compare), ..Report::default() })
+}
+
 pub(super) fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
-        availability: &|_, _| engines::Availability::Available, build_report: &clean,
+        run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
+        availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()),
     }

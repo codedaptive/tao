@@ -1,6 +1,7 @@
 //! `run_check`: `cctao check`, from finding the rule file to the report and its exit code.
 
 use super::append_telemetry::append_telemetry;
+use super::check_report::check_report;
 use super::discover_rule_file::discover_rule_file;
 use super::only_paths::only_paths;
 use super::report_engines::report_engines;
@@ -21,14 +22,21 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
 
+/// exit 5's next step when a rule failed on the base: `--added-lines` checks the change without the base run.
+const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks the change without running the base";
+
 /// Finds and reads the rule file, keeps the rules and not-applicable rules of `--kind`, turns the paths into paths
-/// under the rule file's folder and resolves `--base` before any engine runs; then runs the rules, against the base
-/// commit when `--base` is given, and prints the report, which carries only the engines found for the rule file's
-/// folder and probed for a version, each with its version or none; the report is given each rule the engines found no
-/// file for, as (rule id, the engines' why), and the approval check: with `--base`, `approvals` judges each exception
-/// the change brings, and a git error or a base rule file it cannot read is a usage error (exit 2) and the base rule
-/// file's problems are listed labelled `<path> (at <rev>)` (exit 2); without one nothing is checked. As text it is report's text: the kept findings, one line per not-available
-/// rule, one per failed rule, one per covers-nothing rule, one per expired exception, one per unverified exception
+/// under the rule file's folder and resolves `--base` before any engine runs; then runs the rules, given the base
+/// commit when `--base` is given, and prints the report (`check_report`): with `--base` alone, by the comparison, the
+/// rules with findings run again on the base commit; with `--added-lines` too, by the added lines, nothing run on the
+/// base. A rule that failed or was not available on the base is a failed rule (exit 5), and then `next:` adds that
+/// `--added-lines` checks the change without running the base. Only the head's runs count savings and write session
+/// keys. The report carries only the engines found for the rule file's folder and probed for a version, each with its
+/// version or none; the report is given each rule the engines found no file for, as (rule id, the engines' why), and
+/// the approval check: with `--base`, `approvals` judges each exception the change brings, and a git error or a base
+/// rule file it cannot read is a usage error (exit 2) and the base rule file's problems are listed labelled
+/// `<path> (at <rev>)` (exit 2); without one nothing is checked. As text it is report's text: the kept findings, one
+/// line per not-available rule, one per failed rule, one per covers-nothing rule, one per expired exception, one per unverified exception
 /// (`unverified: <rule> <path> (<why>)`), then the `engines:` line listing those engines (absent when there are none),
 /// then the counts line, which ends with the not-applicable, the covers-nothing, the expired and then the unverified
 /// count (a not-applicable rule gets no line, only that count); then each failed rule's stderr tail and a `next:` line.
@@ -76,23 +84,22 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let (counts, keys) = session_counts(&checked.runs, &rf, &folder, home.as_deref(), session.as_deref());
     let causes: HashMap<String, NotAvailableCause> =
         checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.not_available_cause?))).collect();
-    let no_files = checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.no_files.clone()?))).collect();
-    let outcomes = checked.runs.into_iter().map(|run| (run.rule, run.outcome)).collect();
     let base_at = base.as_ref().map(|(top, oid)| (top.as_path(), oid));
-    let mut report = match (world.build_report)(&rf, outcomes, base_at, no_files, &check) {
-        Ok(report) => report,
-        Err(r) => {
-            let e = UsageError {
-                what: format!("cannot build the report: {r}"),
-                fix: "Check that the rule file's folder is inside the repository and git runs here.".to_string(),
-            };
-            return write_failure(&e, args.json, out, err);
-        }
-    };
+    let (mut report, base_failed) =
+        match check_report(world, &rf, (cwd, &only), base_at, args.added_lines, checked.runs, &check) {
+            Ok(built) => built,
+            Err(r) => {
+                let e = UsageError {
+                    what: format!("cannot build the report: {r}"),
+                    fix: "Check that the rule file's folder is inside the repository and git runs here.".to_string(),
+                };
+                return write_failure(&e, args.json, out, err);
+            }
+        };
     report.engines = report_engines(checked.engines, &|engine| (world.availability)(engine, &folder));
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
-    let next = next_step(exit, None, &path, &pairs, args.json);
+    let next = next_step(exit, base_failed.then_some(BASE_FAILED_FIX), &path, &pairs, args.json);
     let savings = if args.json {
         write_check_json(check_json(&report, exit, &next), &counts, home.as_deref(), out, err)
     } else {

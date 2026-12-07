@@ -27,6 +27,7 @@
 
 mod baseline_test_cmd;
 mod baseline_test_real_ruff;
+mod check_base_compare;
 mod check_text_na_count_real_engines;
 mod cli_cctao;
 // Unix only: its engine stubs are sh scripts and its PATH is the stubs folder alone.
@@ -68,6 +69,9 @@ mod swift_install;
 mod swift_install_find;
 mod temp_home;
 mod write_head_once;
+// The Windows session variables, shared with the world target.
+#[path = "../support/windows_session.rs"]
+mod windows_session;
 
 mod done_1_clippy;
 mod done_1_swiftlint;

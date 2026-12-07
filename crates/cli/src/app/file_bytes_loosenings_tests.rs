@@ -1,8 +1,9 @@
 //! ZUT for file_bytes_loosenings.rs: rule files built in code, the files' bytes at the base and now from literal
-//! tables; the base read of `err.yml` is a git error.
+//! tables; the base read of `../x.yml` is a git error, and an absolute path is never read at the base.
 
 use super::file_bytes_loosenings::file_bytes_loosenings;
-use ccvcslib::VcsError;
+use ccvcslib::{VcsError, VcsFailure};
+use crate::UsageError;
 use rules::{Engine, Loosening, LooseningKind as K, Rule, RuleFile};
 use std::path::PathBuf;
 
@@ -38,16 +39,19 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
     let x_old: Files = &[("rules/x.yml", "old"), ("ruff.toml", "a")];
     let x_new: Files = &[("rules/x.yml", "new"), ("ruff.toml", "b")];
     let set_yaml = Some("id: s\n");
-    let rows: Vec<(&str, Vec<Rule>, Vec<Rule>, Files, Files, Result<Vec<Loosening>, &str>)> = vec![
+    let rows: Vec<(&str, Vec<Rule>, Vec<Rule>, Files, Files, Result<Vec<Loosening>, UsageError>)> = vec![
         ("own YAML edited", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], x_old, x_new,
          Ok(vec![l(K::CheckFileChanged, "shape", "rules/x.yml")])),
-        ("own YAML unchanged", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], x_old, x_old, Ok(vec![])),
+        ("own YAML unchanged", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")],
+         x_old, x_old, Ok(vec![])),
         ("own YAML gone now", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], x_old, &[],
          Ok(vec![l(K::CheckFileChanged, "shape", "rules/x.yml")])),
         ("own YAML new now", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], &[], x_new,
          Ok(vec![l(K::CheckFileChanged, "shape", "rules/x.yml")])),
-        ("own YAML missing on both sides", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")], &[], &[], Ok(vec![])),
-        ("check moved to another file", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/y.yml")], x_old, x_new, Ok(vec![])),
+        ("own YAML missing on both sides", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/x.yml")],
+         &[], &[], Ok(vec![])),
+        ("check moved to another file", vec![ast("shape", "rules/x.yml")], vec![ast("shape", "rules/y.yml")],
+         x_old, x_new, Ok(vec![])),
         ("a set's YAML", vec![rule("shape", Engine::AstGrep, "rules/x.yml", None, set_yaml)],
          vec![rule("shape", Engine::AstGrep, "rules/x.yml", None, set_yaml)], x_old, x_new, Ok(vec![])),
         ("not ast-grep", vec![rule("q", Engine::Ruff, "rules/x.yml", None, None)],
@@ -59,23 +63,39 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
          vec![rule("q", Engine::Ruff, "E1", Some("ruff.toml"), None)], x_old, x_old, Ok(vec![])),
         ("config only at the base", vec![rule("q", Engine::Ruff, "E1", Some("ruff.toml"), None)],
          vec![rule("q", Engine::Ruff, "E1", None, None)], x_old, x_new, Ok(vec![])),
-        ("both files edited: check then config", vec![rule("shape", Engine::AstGrep, "rules/x.yml", Some("ruff.toml"), None)],
+        ("both files edited: check then config",
+         vec![rule("shape", Engine::AstGrep, "rules/x.yml", Some("ruff.toml"), None)],
          vec![rule("shape", Engine::AstGrep, "rules/x.yml", Some("ruff.toml"), None)], x_old, x_new,
          Ok(vec![l(K::CheckFileChanged, "shape", "rules/x.yml"), l(K::ConfigFileChanged, "shape", "ruff.toml")])),
         ("rule gone now", vec![ast("shape", "rules/x.yml")], vec![], x_old, x_new, Ok(vec![])),
         ("in the base's order", vec![ast("b", "rules/x.yml"), rule("a", Engine::Ruff, "E1", Some("ruff.toml"), None)],
          vec![rule("a", Engine::Ruff, "E1", Some("ruff.toml"), None), ast("b", "rules/x.yml")], x_old, x_new,
          Ok(vec![l(K::CheckFileChanged, "b", "rules/x.yml"), l(K::ConfigFileChanged, "a", "ruff.toml")])),
-        ("git cannot read the base", vec![ast("shape", "err.yml")], vec![ast("shape", "err.yml")], x_old, x_new, Err("Unavailable")),
+        ("git cannot read the base", vec![ast("shape", "../x.yml")], vec![ast("shape", "../x.yml")],
+         x_old, x_new, Err(UsageError {
+             what: concat!("rule shape: git could not read ../x.yml at the base: ",
+                           "fatal: '../x.yml' is outside repository").into(),
+             fix: concat!("Keep each file a rule's check or config names inside the repository, ",
+                          "or leave --loosened out.").into(),
+         })),
+        ("check is an absolute path", vec![ast("shape", "/elsewhere/x.yml")], vec![ast("shape", "/elsewhere/x.yml")],
+         &[], &[], Err(UsageError {
+             what: "rule shape: git has no copy of /elsewhere/x.yml at the base: it is an absolute path".into(),
+             fix: concat!("Keep each file a rule's check or config names inside the repository, ",
+                          "or leave --loosened out.").into(),
+         })),
     ];
     for (name, base, now, at_base, at_now, expected) in rows {
         let read_base = |path: &str| -> Result<Option<Vec<u8>>, VcsError> {
-            if path == "err.yml" {
-                return Err(VcsError::Unavailable);
+            assert!(!path.starts_with('/'), "{name}: at_base called for {path}");
+            if path == "../x.yml" {
+                let message = "fatal: '../x.yml' is outside repository".into();
+                return Err(VcsError::Failed(VcsFailure { message, exit_status: Some(128) }));
             }
             Ok(bytes(at_base, path))
         };
-        let got = file_bytes_loosenings(&file(base), &file(now), &read_base, &|path| bytes(at_now, path));
-        assert_eq!(got.map_err(|e| format!("{e:?}")), expected.map_err(str::to_string), "{name}");
+        let got: Result<Vec<Loosening>, UsageError> =
+            file_bytes_loosenings(&file(base), &file(now), &read_base, &|path| bytes(at_now, path));
+        assert_eq!(got, expected, "{name}");
     }
 }

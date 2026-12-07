@@ -52,19 +52,30 @@ impl Repo {
         result
     }
 
+    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder, and no system git
+    /// config, so neither git nor cctao reads the real home.
+    fn output(&self, program: impl Into<OsString>, args: Vec<OsString>) -> procio::Output {
+        let cmd = procio::Cmd {
+            args,
+            cwd: Some(self.repo.clone()),
+            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+            env: vec![
+                ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
+                ("HOME".into(), self.home.as_os_str().into()),
+                ("TMPDIR".into(), self.temp.0.as_os_str().into()),
+                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+            ],
+            ..procio::Cmd::new(program)
+        };
+        procio::run(&cmd).unwrap()
+    }
+
     fn git(&self, args: &[&str]) -> String {
-        let mut cmd = procio::Cmd::new("git");
-        cmd.cwd = Some(self.repo.clone());
-        cmd.env_remove = std::env::vars_os().map(|(name, _)| name).collect();
-        cmd.env = vec![
-            ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-            ("HOME".into(), self.home.as_os_str().into()),
-            ("TMPDIR".into(), self.temp.0.as_os_str().into()),
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+        let config = [
+            "-c", "core.hooksPath=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false",
         ];
-        cmd.args = ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
-            .iter().chain(args.iter()).map(OsString::from).collect();
-        let output = procio::run(&cmd).unwrap();
+        let output = self.output("git", config.iter().chain(args.iter()).map(OsString::from).collect());
         assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8(output.stdout).unwrap().trim().to_owned()
     }
@@ -82,11 +93,13 @@ impl Repo {
         self.git(&["rev-parse", "HEAD"])
     }
 
+    /// The built cctao with `args`: its exit code, stdout and stderr.
     fn run(&self, args: &[&str]) -> (u8, String, String) {
-        let args = args.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = cli::run(&args, &self.repo, &mut out, &mut err);
-        (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
+        let output = self.output(env!("CARGO_BIN_EXE_cctao"), args.iter().map(OsString::from).collect());
+        let err = String::from_utf8(output.stderr).unwrap();
+        let code = output.code.unwrap_or_else(|| panic!("cctao {args:?} ended by a signal: {err}"));
+        let code = u8::try_from(code).unwrap_or_else(|_| panic!("cctao {args:?} exited {code}: {err}"));
+        (code, String::from_utf8(output.stdout).unwrap(), err)
     }
 
     /// cctao names the rule file from git's top in the native form, not from `self.repo` (the canonical temp path,
@@ -331,6 +344,51 @@ macro_rules! row {
 }
 row!(unchanged_is_not_loosened, no_loosening, TIGHT_BASE);
 row!(tighter_is_not_loosened, no_loosening, TIGHT_NOW);
+
+fn unreadable_check_file(case: &str) {
+    let repo = Repo::new(true);
+    let outside = repo.temp.0.join("outside.yml");
+    fs::write(&outside, "id: shape\nrule:\n  pattern: x\n").unwrap();
+    fs::write(repo.temp.0.join("outside.toml"), "line-length = 88\n").unwrap();
+    fs::write(repo.repo.join("-x.yml"), "id: shape\nrule:\n  pattern: x\n").unwrap();
+    let absolute = outside.to_str().unwrap().replace('\\', "/");
+    let path = match case {
+        "parent" => "../outside.yml",
+        "config" => "../outside.toml",
+        "absolute" => &absolute,
+        "dash" => "-x.yml",
+        _ => unreachable!(),
+    };
+    let rule = if case == "config" {
+        "engine = \"ruff\"\ncheck = \"E501\"\nconfig"
+    } else {
+        "engine = \"ast-grep\"\ncheck"
+    };
+    let text = format!(
+        "version = 1\n[[rule]]\nid = \"shape\"\n{rule} = {}\nfix = \"fix\"\n",
+        serde_json::to_string(path).unwrap()
+    );
+    let base = repo.commit(Some(&text));
+    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base]);
+    assert_eq!(code, 2, "{case}: stdout: {out}\nstderr: {err}");
+    if case == "dash" {
+        // The rule file refuses the check before any git read: a rule-file problem on stdout.
+        assert!(err.is_empty(), "{case}: stderr: {err}");
+        assert!(out.contains("begins with '-'") && out.contains("-x.yml"), "{case}: stdout: {out}");
+    } else {
+        assert!(err.contains("cctao: rule shape:"), "{case}: stdout: {out}\nstderr: {err}");
+        assert!(err.contains(path), "{case}: stderr: {err}");
+        let fix = concat!(
+            "next: Keep each file a rule's check or config names inside the repository, ",
+            "or leave --loosened out.\n"
+        );
+        assert!(err.contains(fix), "{case}: stderr: {err}");
+    }
+}
+row!(parent_check_file_is_refused, unreadable_check_file, "parent");
+row!(config_file_is_refused, unreadable_check_file, "config");
+row!(absolute_check_file_is_refused, unreadable_check_file, "absolute");
+row!(dash_check_file_is_refused, unreadable_check_file, "dash");
 
 #[derive(Clone, Copy)]
 enum ErrorCase { MissingRevision, MissingFile, InvalidBaseToml, InvalidBaseCheck, InvalidNow, MissingBase, BaseAlone, OutsideGit }

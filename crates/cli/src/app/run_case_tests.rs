@@ -80,7 +80,6 @@ fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
         make_folder: &make_folder,
         write_file: &write_file,
         commit_all: &|_| unreachable!("commit_all"),
-        added_since: &|_, _| unreachable!("added_since"),
         remove_folder: &remove_folder,
         run_rules: &run_rules,
     };
