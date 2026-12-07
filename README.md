@@ -509,9 +509,10 @@ one works alone.
 - **Mortar.** Tao needs nothing from Mortar and never runs it.
 
 With neither installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
-switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads no environment variable of its own
-beyond `HOME`, which places that file, the savings log and the telemetry file; it finds git and the engines on
-`PATH` (ESLint first in the rule file's folder's
+switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads two environment variables of its
+own: `HOME`, which places that file, the savings log, the session keys and the telemetry file, and
+`CODETEAM_SESSION`, which names the session a tokens-saved count belongs to and changes nothing else (see
+[Tokens saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
 ## For AI agents

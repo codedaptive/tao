@@ -123,7 +123,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | detekt | the paths as its input |
 | Dart | the paths as arguments, in place of `.` |
 | golangci-lint | the Go packages that hold the paths (`./<folder>` each, `./<folder>/...` for a folder), in place of `./...`: Go is checked a package at a time. A pattern that matches no Go file is left out; when none is left, the rule is not applicable |
-| clippy | the Cargo packages that hold the paths (`-p <package>` each): a check finer than a package cannot be narrowed, and cargo still builds what they depend on |
+| clippy | the packages holding the paths among those a run with no `-p` lints: the workspace default members `cargo metadata --no-deps` lists (in a member's folder, that member alone), `-p <package>` each. A path only in another member is left out, as the whole run leaves it out; when no path lies in such a package, the rule is not applicable. A cargo that lists no `workspace_default_members` fails the rule. A check finer than a package cannot be narrowed, and cargo still builds what they depend on |
 | gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder |
 | markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
 | SwiftLint | **cannot:** given no Swift file it says `No lintable files found`, and it lints a named file its `included` leaves out |
