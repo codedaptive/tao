@@ -67,8 +67,8 @@ In order:
    is one whose approver alone is new: the base holds an exception that covers it (the same rule and path, with the
    same `what` or none), and none of those covering exceptions names the approver's email. Such an exception is
    listed here as unverified when its commit is not its approver's. `cctao rules --loosened` does not list it, since
-   a covered exception loosens nothing; one no base exception covers is added, and `--loosened` lists it. A change that only corrects an approver's
-   name, with the same email, is not checked.
+   a covered exception loosens nothing; one no base exception covers is added, and `--loosened` lists it. A change
+   that only corrects an approver's name, with the same email, is not checked.
 7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
    file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
    rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
@@ -329,15 +329,16 @@ Here the JSON answer is nearly as long as ruff's own output, so little is saved.
 savings_line = false
 ```
 
-The line and its ask go; `saved` and the log stay. `savings_line` is the file's only key, and nothing in cctao writes
-the file. A missing file, or no `HOME`, leaves the line on. A file cctao cannot read, that is not TOML, that has another
-key, or whose `savings_line` is not `true` or `false` leaves the line on and prints one line on stderr,
+The line and its ask go; `saved` and the log stay. `savings_line` and `state` are the file's keys; `cctao state
+off|on` writes `state` and keeps every other key and comment (README, What cctao keeps). A missing file, or no
+`HOME`, leaves the line on. A file cctao cannot read, that is not TOML, that has another key, or whose
+`savings_line` is not `true` or `false` leaves the line on and prints one line on stderr,
 `cctao: ignoring ~/.config/cctao/config.toml: <why>`. The file is read only when at least one engine run for a rule
 other than a `watch` rule counted (K is at least 1), in text and under `--json` alike, and it never changes
 the exit code.
 
 **The log.** Each `cctao check` that produced a report and counted at least one engine run for a rule other than a `watch` rule
-(K is at least 1), as text or JSON and whatever the switch says, appends one line to
+(K is at least 1), as text or JSON and whatever `savings_line` says, unless recording is off, appends one line to
 `~/.local/state/cctao/savings.jsonl`, making the folder when it is missing:
 
 ```json
@@ -418,7 +419,8 @@ What the file cannot tell apart:
   first-parent line ends in another root writes another file.
 
 The root is found again on every run that writes a line, with about 2 log2(D) + 1 runs of git for D first-parent
-commits: 17 for 222. The file has no size bound; it grows by one line per check. Where `HOME` is not set, usual on
+commits: 17 for 222. The file grows by one line per check up to 16 MiB; a line that would pass that renames it to `<root>.jsonl.1`,
+replacing the old one. With recording off, no line is written. Where `HOME` is not set, usual on
 Windows, no line is written, as for the savings log.
 
 ## Exit codes
