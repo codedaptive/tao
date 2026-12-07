@@ -60,8 +60,7 @@ report says so. The integration tests of the `engines` crate run those engines f
 
 `make accept` makes no Windows or Linux run, and no GitHub Actions workflow runs the suite. The code is written to
 be portable by design: no Unix-only call without its Windows form. `scripts/ci_suite.sh` is the whole suite's one
-command line (the unit, integration and validation groups, as `scripts/test_one.sh` defines them), and
-`scripts/ci_engines_unix.sh` and `scripts/ci_engines_windows.ps1` install the engines on a machine that runs it.
+command line (the unit, integration and validation groups, as `scripts/test_one.sh` defines them).
 
 `make windows-run` and `make linux-run` (with `COMMIT=<commit>`, default `develop`) still run the same suite on a
 machine you reach with `ssh` (`WINDOWS_HOST`, `LINUX_HOST`; `scripts/windows_run.sh` and `scripts/linux_run.sh` say

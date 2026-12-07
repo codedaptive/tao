@@ -1,52 +1,38 @@
 # SPEC platforms: macOS, Linux, Windows (2026-12-01)
 
 Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
-2026-12-01: all three are required), PLAN-finish-tao step 3 ("a real Windows run"), and milestone tao 10 (Bob,
-2026-12-01: install works on Windows as `cctao.exe`, the tests gated off Windows run there, the whole suite passes
-on Windows and on Linux, then v0.7.0; Bob, 2026-12-02: the Windows and Linux proofs come from GitHub Actions, and
-nothing waits for gammaAI). ADRs 0010 and 0019 record why. Where another spec does something different on Windows,
-that spec says so too and names this one.
+2026-12-01: all three are required), and milestone tao 10 (Bob, 2026-12-01: install works on Windows as
+`cctao.exe`, then v0.7.0). Bob, 2026-12-03, standing until he is back: no Windows or Linux proof run; the code is
+portable by design, and nothing blocks on proving it. That replaces the proof runs asked for before it: PLAN-finish-tao
+step 3's "real Windows run", milestone tao 10's whole suite run on Windows and on Linux (2026-12-01), and the GitHub
+Actions run that was to make it (2026-12-02). ADRs 0010, 0019 and 0025 record why. Where another spec does something
+different on Windows, that spec says so too and names this one.
 
-## Where each platform is proven
-The proof is the run of the repository's GitHub Actions workflow (`.github/workflows/ci.yml`) at the commit, one job
-per platform, with `make accept` on the Mac beside it.
+## Portable by design, run on the Mac
+Bob, 2026-12-03: "it is possible to write code that works on Windows without a Windows box ... design good code,
+design good tests, be smart and the code will work." cctao is written to run on macOS, Linux and Windows, and the
+whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
 
-| Platform | Proof at the commit | Where |
+| Platform | At the commit | Where |
 |---|---|---|
-| macOS | the whole suite passes; `make accept` is green | the `macos-latest` runner; `make accept` on this Mac |
-| Windows | the whole suite passes | the `windows-latest` runner |
-| Linux | the whole suite passes | the `ubuntu-latest` runner |
+| macOS | the whole suite passes; `make accept` is green | this Mac |
+| Windows | the workspace and every test target type-check | `make check-cross` on this Mac |
+| Linux | the workspace and every test target type-check | `make check-cross` on this Mac |
 
 - **The whole suite** is the three groups, unit, integration and validation, every test target of every crate, as
-  `scripts/test_one.sh` defines them. On the runners the validation group runs as on the Mac, without the acceptance
-  report.
-- **A check NOT RUN fails the run on a runner.** On the Mac, `make accept` shows a check that could not run and exits
-  3 (SPEC-accept). On a runner no report is written. A check that records NOT RUN and returns would read as a pass
-  there, and NOT RUN is never a pass. The workflow installs every engine the suite runs (Engines, below), so a
-  NOT RUN on a runner means a missing engine or database, and the job fails, naming the check and its why.
-  - On a runner each acceptance case writes its part, as under `make accept` (SPEC-accept). The job fails on a
-    case of `checks.txt` with no part, as on a NOT RUN.
-  - A case gated off the platform writes its part as `Result: OFF <platform> (<why>)`, with the gate's reason. It
-    is not a NOT RUN, and the job lists it.
-- **The workflow** runs the whole suite on the three runners on every push to `develop` and to `main`. It also runs
-  on a push to a `ci/<name>` branch, a trial run of work not yet landed, and when started by hand. Its run at a
-  commit is read with `gh run list` and `gh run view`. A run that has not finished, or a job that did not run, proves
-  nothing. The README's badge rests on this run. The workflow is the orchestrator's, as the `Makefile` and
-  `scripts/` are.
-- **Engines.** The engines a test runs are installed on the machine that runs it; on a runner, the workflow installs
-  them. An engine that publishes no release for a platform is the one engine reason a test may stay off that
-  platform, and its gate names the engine.
-- **The workflow installs each engine at a pinned version in one of its tested lines** (SPEC-engines-common, Tested
-  versions only), never "latest" or "stable". A version outside the lines makes the engine's rules not available, and
-  its examples then fail (SPEC-accept). The Rust toolchain is pinned the same way, because clippy's line is the
-  toolchain's minor version. The workflow names each version it installs, so the run shows which line it proved.
-- **The proof machines** are the three runners and this Mac. An engine's tested lines are proven on them
-  (SPEC-accept, WO-orc-accept-versions).
+  `scripts/test_one.sh` defines them.
+- **Portable by design.** Code calls nothing Unix-only without its Windows form beside it, and a test is written to
+  pass on each platform (Gates, below).
+- **`make check-cross`** type-checks the workspace and every test target for `x86_64-pc-windows-msvc` and
+  `x86_64-unknown-linux-gnu` from this Mac, so code and tests behind `cfg(windows)` or `cfg(unix)` are compiled for
+  the platform they serve. It runs nothing and proves no behaviour.
+- **No Windows or Linux run.** Nothing runs the suite on Windows or Linux as part of the work: no GitHub Actions
+  workflow, no run on gammaAI, no run on the Linux VM on omega. Where someone does run it there, a test that fails is
+  a failing test like any other, sent to the lane that owns it.
+- **Engines.** The engines a test runs are installed on the machine that runs it. An engine that publishes no release
+  for a platform is the one engine reason a test may stay off that platform, and its gate names the engine.
+- **The proof machine** is this Mac. An engine's tested lines are proven on it (SPEC-accept, WO-orc-accept-versions).
 - **`make accept`** is the Mac's check (SPEC-accept). It makes no Windows or Linux run.
-- **Extra checks.** The whole suite also runs on machines the team owns: Windows and Linux under WSL on gammaAI,
-  each run alone (`make windows-run`, `make linux-run`), and the Linux VM on omega. Nothing waits for them, and none
-  is a release gate. A test that fails on one is a failing test like any other, sent to the lane that owns it.
-- Linux was proven by a type-check alone (`make check-cross`). From tao 10 it runs the whole suite.
 
 ## Gates
 - A test or a code path kept off a platform carries its `cfg(unix)`, `cfg(windows)`, `cfg(not(..))` or
@@ -59,7 +45,8 @@ per platform, with `make accept` on the Mac beside it.
   (Windows makes one only in Developer Mode or with admin rights); a path that is not Unicode; an engine with no
   release for the platform. "It fails on Windows" is not a reason.
 - Code that does one job in a different way on each platform (a `cfg(unix)` form and a `cfg(windows)` form) is not a
-  gate. It is the platform's form, and both forms are tested on their platform.
+  gate. It is the platform's form, and each form has its own tests, written to run on its platform. The Mac runs the
+  unix form's; `make check-cross` compiles the Windows form's.
 
 ## The home folder
 - macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.
@@ -80,13 +67,13 @@ per platform, with `make accept` on the Mac beside it.
     has them. The temporary folder is scratch space, not the home folder: the test makes its home folder in it.
 - **cargo-audit's advisory database, in tests.** The database is an engine's data, which a test cannot make and
   must not fetch. So a test that needs it takes its folder from `TAO_TEST_ADVISORY_DB`, which whoever runs the suite
-  sets. The workflow sets it on each runner to a database it fetched while setting up, and on the Mac it names a
-  fetched copy. Only tests and `make accept`'s cargo-audit check read the variable; cctao never does.
+  sets. On the Mac it names a fetched copy. Only tests and `make accept`'s cargo-audit check read the variable;
+  cctao never does.
   - No test finds the database through the home folder.
   - With the variable unset, a test that needs the database fails, naming the variable; it never passes on a
     not-available answer. The case that has no database needs none.
   - With the variable naming a folder that holds no database, the acceptance check is NOT RUN, with cctao's
-    reason: `make accept` exits 3 on it, and on a runner the job fails (above).
+    reason: `make accept` exits 3 on it.
 
 ## Names and folders
 The program is `cctao` on every platform. On Windows its file is `cctao.exe`, which Windows starts by the name
@@ -148,15 +135,16 @@ Each is decided in the spec of the part that changes and listed here.
    recorded. In the repository, refusing a file would fail a rule or leave a script unchecked.
 
 ## Release
-- v0.7.0 is cut from a develop commit at which all three proofs pass. Its record names the commit, the Actions run
-  that passed at it, by its id, and the `make accept` report. A later release is cut the same way.
-- The README's badge and platform text list the platforms that passed at the released commit. That text is the
-  Backporter's.
-- This replaces SPEC-rename's Part 1 line that the Windows run is a convenience and not a release gate. That line
-  governed the releases up to v0.6.0.
+- v0.7.0 is cut from a develop commit at which the whole suite passes on this Mac, `make accept` is green there and
+  `make check-cross` is clean. Its record names the commit and the `make accept` report. A later release is cut the
+  same way. No release waits for a Windows or Linux run.
+- The README's platform text says what was run at the released commit: the whole suite on macOS, and that Windows
+  and Linux are written for but not tested by a run. It claims no run that was not made and carries no badge for one.
+  That text is the Backporter's.
 
 ## Tests
-- The existing tests run on all three platforms. A gate kept is listed with its reason, as above.
+- The tests are written to pass on all three platforms. They run on this Mac, and `make check-cross` compiles them
+  for Windows and Linux. A gate kept is listed with its reason, as above.
 - Validation, on Windows and on unix:
   - install into a temporary home folder places the binary (`.local\bin\cctao.exe` on Windows);
   - `cctao --version` run by the bare name through that folder on PATH answers;
@@ -166,8 +154,9 @@ Each is decided in the spec of the part that changes and listed here.
 
 ## Done (milestone tao 10)
 - At one develop commit:
-  - the Actions run passes on all three runners, so the whole suite passes on macOS, Windows and Linux;
-  - `make accept` is green on the Mac;
+  - the whole suite passes on this Mac and `make accept` is green there;
+  - `make check-cross` is clean;
   - every gate left is listed with its reason;
-  - install and uninstall pass their Windows validation test.
+  - the Windows forms this spec names are built, each with its tests (install and uninstall's validation test among
+    them).
 - Then v0.7.0 is tagged and released from that commit, and creator is told.
