@@ -4,7 +4,8 @@
 # naming the report follows. Each acceptance case writes its part into a temporary folder this script names in
 # ACCEPT_PARTS (crates/cli/tests/validation: check_new.rs names the part, check_drop.rs writes it). Then it writes
 # the markdown report to REPORT: a head (commit, date, the test run's exit code, then the cctao and engine versions the
-# cases saw), one section per check, and a last line of totals. Every case that crates/cli/tests/validation/checks.txt
+# cases saw), one section per check, the tested lines and what this run proved, and a last line of totals.
+# Every case that crates/cli/tests/validation/checks.txt
 # lists is in the report, in its order: with its part (PASS, FAIL, NOT RUN (<why>), or OFF <platform> (<why>) for a
 # case kept off this platform), FAIL named missing when it wrote none (a filtered run, a test target that did not
 # build, a part that could not be written; SPEC-accept: every case writes exactly one part), or NOT RUN when its part
@@ -87,6 +88,32 @@ count() {
     grep -c "^Result: $1" "$parts/results.txt"
 }
 
+failed=$(count FAIL)
+not_run=$(count 'NOT RUN')
+
+# cli records engine|tested lines|version or none|matching line or untested in 00-lines.txt.
+# Only a green run proves a matching line; OFF cases do not change the run's verdict.
+tested_lines() {
+    printf '\n## Tested lines\n\n'
+    if [ ! -f "$parts/00-lines.txt" ]; then
+        printf 'Tested lines: not recorded\n'
+        return
+    fi
+    while IFS='|' read -r engine lines version line || [ -n "$engine" ]; do
+        [ -n "$engine" ] || continue
+        if [ "$version" = none ]; then
+            proof='not proved (not available)'
+        elif [ -z "$line" ] || [ "$line" = untested ]; then
+            proof='not proved (untested)'
+        elif [ "$rc" -ne 0 ] || [ "$failed" -ne 0 ] || [ "$not_run" -ne 0 ]; then
+            proof='not proved (the run did not pass)'
+        else
+            proof="proved by this run (line $line)"
+        fi
+        printf -- '- %s: lines %s; version %s; %s\n' "$engine" "$lines" "$version" "$proof"
+    done < "$parts/00-lines.txt"
+}
+
 {
     echo "# Code Chi Tao acceptance report (make accept)"
     echo
@@ -99,16 +126,15 @@ count() {
         echo "- cctao and engines: not recorded (no case ran)"
     fi
     cat "$parts/sections.md"
+    tested_lines
     echo
-    echo "$(count PASS) passed, $(count FAIL) failed, $(count 'NOT RUN') not run, $(count OFF) off"
+    echo "$(count PASS) passed, $failed failed, $not_run not run, $(count OFF) off"
 } > "$parts/report.md" || not_written "could not assemble it"
 
 mkdir -p "$(dirname "$report")" || not_written "could not make its folder"
 cp "$parts/report.md" "$report" || not_written "could not copy it there"
 echo "accept: report written to $report"
-not_run=$(count 'NOT RUN')
 [ "$rc" -eq 0 ] || exit "$rc"
-failed=$(count FAIL)
 if [ "$failed" -ne 0 ]; then
     echo "accept: $failed checks failed (the report names each; a missing part is a failed check)" >&2
     exit 1
