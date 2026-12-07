@@ -268,3 +268,29 @@ fn without_counts_tail_cuts_the_counts_line_from_not_applicable_to_its_end() {
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+#[test]
+fn a_base_run_adds_no_savings_and_no_session_key() {
+    let finding = || Finding::new("q", (Engine::Ruff, rules::Kind::Quality, rules::Severity::Error), RelPath::new("a.py"), 1, None, "unused import", "Remove import.");
+    let head = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        checked(vec![RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![finding()]), Some(400))])
+    };
+    let base_runs = std::cell::Cell::new(0);
+    let at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| {
+        base_runs.set(base_runs.get() + 1);
+        checked(vec![run("q", Engine::Ruff, Some(2_161_007))])
+    };
+    let w = CheckWorld {
+        rev_parse: &|_, _| Ok(Oid::parse("0123456789abcdef0123456789abcdef01234567")),
+        approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
+        run_rules: &head,
+        run_rules_at_base: &at_base,
+        ..world()
+    };
+    let (code, out, err) = check(&CheckArgs { base: Some("main".into()), json: true, ..CheckArgs::default() }, &w);
+    assert_eq!((code, err.as_str(), base_runs.get()), (0, "", 1));
+    let (_, saved) = printed_body(&out);
+    // Only the head's run reaches session_counts: `counted` is what it counted, and its keys are those runs' keys.
+    assert_eq!(saved["counted"], json!([{"rule": "q", "engine": "ruff", "chars": 400}]));
+    assert_eq!((&saved["engine_runs"], &saved["baseline_chars"], &saved["baseline_tokens"]), (&json!(1), &json!(400), &json!(100)));
+}

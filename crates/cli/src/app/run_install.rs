@@ -96,7 +96,7 @@ fn read_record(record: &Path) -> io::Result<Vec<RecordEntry>> {
     Ok(read_record_text(record)?.map_or_else(Vec::new, |text| parse_record(&text)))
 }
 
-/// The mode the install record ends with (S-43): it is only read, so 0o644.
+/// The mode the install record ends with: it is only read, so 0o644.
 const RECORD_MODE: u32 = 0o644;
 
 /// The `next:` line when the record cannot be read, before any step.

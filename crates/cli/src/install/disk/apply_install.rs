@@ -11,7 +11,7 @@ use super::make_dirs::make_dirs;
 use crate::write_through_temp::write_through_temp;
 use crate::{InstallPlan, RecordEntry, SKILL_TEXT};
 
-/// The modes the placed files end with (S-43): the binary runs, so it is 0o755; a skill file is only read, so 0o644.
+/// The modes the placed files end with: the binary runs, so it is 0o755; a skill file is only read, so 0o644.
 const BINARY_MODE: u32 = 0o755;
 const SKILL_MODE: u32 = 0o644;
 

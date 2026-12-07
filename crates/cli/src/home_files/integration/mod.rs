@@ -1,6 +1,7 @@
 //! The home_files tests that touch a disk home folder the test made; run by GROUP=integration.
 
 mod append_savings_log_tests;
+mod ensure_folder_tests;
 mod folder_link;
 mod read_under_home_tests;
 mod read_user_config_tests;

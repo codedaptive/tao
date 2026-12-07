@@ -108,6 +108,25 @@ fn state_bound_restarts_an_overfull_session_keys_file() {
 }
 
 #[test]
+fn state_bound_keeps_idle_keys_when_the_keys_append_is_refused() {
+    const NOW: u64 = 2_000_000_000;
+    let home = Home::new();
+    let folder = Home::new();
+    fs::write(folder.0.join("a.py"), "first").unwrap();
+    let sessions = home.state().join("sessions");
+    fs::create_dir_all(&sessions).unwrap();
+    let old = sessions.join("old.keys");
+    fs::write(&old, b"old key\n").unwrap();
+    fs::File::options().write(true).open(&old).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(NOW - 31 * 86_400)).unwrap();
+    let own = sessions.join("test-session.keys");
+    fs::create_dir(&own).unwrap();
+
+    counted_check(&home, &folder, NOW, StateBound::DEFAULT);
+    assert_eq!(fs::read(&old).unwrap(), b"old key\n");
+    assert!(own.is_dir());
+}
+
+#[test]
 fn state_bound_sweeps_only_other_idle_session_keys() {
     const NOW: u64 = 2_000_000_000;
     let home = Home::new();

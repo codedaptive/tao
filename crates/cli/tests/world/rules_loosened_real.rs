@@ -8,6 +8,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::windows_session::windows_home_env;
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 struct TempFolder(PathBuf);
@@ -52,19 +54,22 @@ impl Repo {
         result
     }
 
-    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder, and no system git
-    /// config, so neither git nor cctao reads the real home.
+    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
+    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
+    /// cctao reads the real home.
     fn output(&self, program: impl Into<OsString>, args: Vec<OsString>) -> procio::Output {
+        let mut env = vec![
+            ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
+            ("HOME".into(), self.home.as_os_str().into()),
+            ("TMPDIR".into(), self.temp.0.as_os_str().into()),
+            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+        ];
+        env.extend(windows_home_env(&self.home));
         let cmd = procio::Cmd {
             args,
             cwd: Some(self.repo.clone()),
             env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env: vec![
-                ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-                ("HOME".into(), self.home.as_os_str().into()),
-                ("TMPDIR".into(), self.temp.0.as_os_str().into()),
-                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ],
+            env,
             ..procio::Cmd::new(program)
         };
         procio::run(&cmd).unwrap()
@@ -419,10 +424,15 @@ fn absolute_inside_file(case: &str) {
         ("id: shape\nrule:\n  pattern: old\n", "id: shape\nrule:\n  pattern: new\n", "check_file_changed")
     };
     fs::write(&file, before).unwrap();
-    let base = repo.commit(Some(&text));
+    let rules = if case == "sub" { "sub/tao.toml" } else { "tao.toml" };
+    if case == "sub" {
+        fs::create_dir_all(repo.repo.join("sub")).unwrap();
+    }
+    fs::write(repo.repo.join(rules), &text).unwrap();
+    let base = repo.commit(None);
     fs::write(&file, after).unwrap();
 
-    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--json"]);
+    let (code, out, err) = repo.run(&["rules", "--loosened", "--base", &base, "--rules", rules, "--json"]);
     assert_eq!(code, 1, "{case}: stdout: {out}\nstderr: {err}");
     let value: Value = serde_json::from_str(&out).unwrap();
     assert_eq!(value["loosened"], json!([{
@@ -447,6 +457,7 @@ fn absolute_inside_file(case: &str) {
 }
 row!(absolute_inside_check_file_is_read, absolute_inside_file, "check");
 row!(absolute_inside_config_file_is_read, absolute_inside_file, "config");
+row!(absolute_inside_file_from_sub_rules_is_read, absolute_inside_file, "sub");
 #[cfg(unix)]
 row!(symlinked_alias_inside_is_read, absolute_inside_file, "alias");
 

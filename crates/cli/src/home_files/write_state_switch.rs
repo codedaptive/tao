@@ -19,22 +19,31 @@ const NEW_MODE: u32 = 0o644;
 /// never read or written; a regular file is read, must be UTF-8, has `set_state_line` applied and keeps its mode
 /// (off unix no mode is set). The text is written with `write_through_temp`, renamed over the path: a link
 /// swapped in after the look is replaced, not written through, and a failed write leaves the config as it was.
-/// `Err(why)` when a folder is refused or cannot be made, the file is refused, cannot be looked at or read, is not
-/// UTF-8, `set_state_line` refuses it, or the write fails.
-pub(crate) fn write_state_switch(home: &Path, on: bool) -> Result<PathBuf, String> {
-    ensure_folder(&home.join(".config")).map_err(|error| error.to_string())?;
-    ensure_folder(&home.join(".config").join("cctao")).map_err(|error| error.to_string())?;
+/// `Err((path, why))` names where it stopped: the folder, when `.config` or `.config/cctao` is refused or cannot be
+/// made; else the config, when the file is refused, cannot be looked at or read, is not UTF-8, `set_state_line`
+/// refuses it, or the write fails.
+pub(crate) fn write_state_switch(home: &Path, on: bool) -> Result<PathBuf, (PathBuf, String)> {
+    for folder in [home.join(".config"), home.join(".config").join("cctao")] {
+        if let Err(error) = ensure_folder(&folder) {
+            return Err((folder, error.to_string()));
+        }
+    }
     let path = config_path(home);
-    let (text, mode) = match fs::symlink_metadata(&path) {
+    write_config(&path, on).map_err(|why| (path.clone(), why))?;
+    Ok(path)
+}
+
+/// Writes `state = on` into the config at `path`, as `write_state_switch` says; `Err(why)` when it cannot.
+fn write_config(path: &Path, on: bool) -> Result<(), String> {
+    let (text, mode) = match fs::symlink_metadata(path) {
         Err(error) if error.kind() == ErrorKind::NotFound => (format!("state = {on}\n"), NEW_MODE),
         Err(error) => return Err(error.to_string()),
         Ok(looked) => match metadata_refusal(&looked, false) {
             Some(why) => return Err(why.to_string()),
-            None => (switched(&path, on)?, kept_mode(&looked)),
+            None => (switched(path, on)?, kept_mode(&looked)),
         },
     };
-    write_through_temp(&path, &mut text.as_bytes(), mode).map_err(|error| error.to_string())?;
-    Ok(path)
+    write_through_temp(path, &mut text.as_bytes(), mode).map_err(|error| error.to_string())
 }
 
 /// The config at `path` with `state` set to `on`.

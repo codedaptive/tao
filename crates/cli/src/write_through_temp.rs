@@ -4,7 +4,8 @@
 //! `tests/install` proves it on a temporary home folder: placement.rs and harnesses.rs for the files install places,
 //! record.rs for the install record `run_install` writes through it, and, on unix, temp_mode.rs for the temporary
 //! file's mode and end_modes.rs for the placed files' modes under umask 002 and 077. The ZIT
-//! app/integration/state_switch_tests.rs proves it through `write_state_switch`, which writes the user's config with
+//! app/integration/state_switch_tests.rs proves the whole-or-nothing write directly (a failed rename leaves the
+//! destination as it was and no temporary file) and through `write_state_switch`, which writes the user's config with
 //! it. Off unix no mode is set.
 
 use std::fs::{self, File, OpenOptions};

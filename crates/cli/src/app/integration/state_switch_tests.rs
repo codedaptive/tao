@@ -104,7 +104,7 @@ fn state_switch_preserves_config_bytes_except_the_state_value() {
     }
 }
 
-// Unix can create symlinks without the privilege needed for Windows reparse points.
+// Windows makes a symbolic link only in Developer Mode or with admin rights.
 #[cfg(unix)]
 #[test]
 fn state_switch_refuses_a_linked_config_without_writing_through_it() {
@@ -124,6 +124,39 @@ fn state_switch_refuses_a_linked_config_without_writing_through_it() {
     assert_eq!(fs::read(&target).unwrap(), input);
     assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
     assert_eq!(fs::read_link(&path).unwrap(), target);
+}
+
+// Windows makes a symbolic link only in Developer Mode or with admin rights.
+#[cfg(unix)]
+#[test]
+fn state_switch_names_a_linked_folder_without_writing_through_it() {
+    for linked in [".config", ".config/cctao"] {
+        let home = Home::new();
+        let target = Home::new();
+        let path = home.0.join(linked);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&target.0, &path).unwrap();
+
+        let (code, _, err) = set(&home.0, false);
+        assert_eq!(code, 2, "{linked}");
+        assert!(err.contains(&format!("fix or remove {}", path.display())), "{linked}: {err}");
+        assert!(!err.contains(&format!("fix or remove {}", home.0.join(".config/cctao/config.toml").display())), "{linked}: {err}");
+        assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0, "{linked}");
+    }
+}
+
+#[test]
+fn write_through_temp_keeps_destination_and_removes_temp_when_rename_fails() {
+    let home = Home::new();
+    let dest = home.0.join("destination");
+    fs::create_dir(&dest).unwrap();
+    fs::write(dest.join("original"), b"original bytes").unwrap();
+    let mut bytes: &[u8] = b"replacement bytes";
+
+    assert!(crate::write_through_temp::write_through_temp(&dest, &mut bytes, 0o644).is_err());
+    assert!(dest.is_dir());
+    assert_eq!(fs::read(dest.join("original")).unwrap(), b"original bytes");
+    assert!(fs::read_dir(&home.0).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().ends_with(".installing")));
 }
 
 #[test]

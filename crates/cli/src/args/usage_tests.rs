@@ -71,6 +71,7 @@ fn has_the_state_lines_the_folders_and_the_bound() {
     for token in ["~/.local/state/cctao", "~/.config/cctao/config.toml", "state = false", "state = true"] {
         assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
     }
+    assert!(has_line("A config.toml, or a folder on its way, that is not a plain file or folder is refused: exit 2, nothing written."));
     assert!(has_line("Each log holds at most 16 MiB, one older file kept; keys files unchanged for 30 days are removed."));
 }
 

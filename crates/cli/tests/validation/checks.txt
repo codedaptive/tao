@@ -10,6 +10,10 @@
 20|the_plain_base_compare_reports_only_the_added_violation|Done 2: new violations only
 20|a_violation_in_a_new_untracked_file_is_new|Done 2: new violations only
 20|a_base_that_does_not_resolve_is_a_usage_error|Done 2: new violations only
+20|compare_reports_new_finding_on_unchanged_call|Done 2: new violations only
+20|added_lines_omits_new_finding_on_unchanged_call|Done 2: new violations only
+20|moved_existing_finding_is_not_reported_in_either_mode|Done 2: new violations only
+20|failed_base_run_reports_commit_and_added_lines_next_step|Done 2: new violations only
 30|a_stored_bool_on_a_listed_type_is_reported_in_swift_and_rust|Done 3: a house rule
 40|an_absent_linter_and_absent_tessera_each_report_not_available|Done 4: an absent engine
 50|an_approved_exception_silences_its_finding_and_is_counted|Done 5: an exception

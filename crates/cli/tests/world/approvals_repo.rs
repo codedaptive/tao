@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::Value;
 
-use crate::windows_session::WINDOWS_SESSION;
+use crate::windows_session::windows_home_env;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -58,17 +58,14 @@ impl Repo {
         let home = temp.0.join("home");
         fs::create_dir(&repo).unwrap();
         fs::create_dir(&home).unwrap();
-        if cfg!(windows) {
-            fs::create_dir_all(home.join("AppData").join("Roaming")).unwrap();
-            fs::create_dir_all(home.join("AppData").join("Local")).unwrap();
-        }
         let result = Self { temp, repo, home };
         result.git(&["init", "-q"]);
         result
     }
 
-    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder, and no system git
-    /// config, so neither git nor cctao reads the real home.
+    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
+    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
+    /// cctao reads the real home.
     fn output(&self, program: impl Into<OsString>, args: &[&str]) -> procio::Output {
         let mut cmd = procio::Cmd::new(program);
         cmd.cwd = Some(self.repo.clone());
@@ -79,15 +76,7 @@ impl Repo {
             ("TMPDIR".into(), self.temp.0.as_os_str().into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
         ];
-        // Windows programs build their folders from these; the test home keeps the run off the real profile (the
-        // pattern of tests/validation/clean_env.rs and cctao_env.rs).
-        if cfg!(windows) {
-            let session = WINDOWS_SESSION.iter();
-            cmd.env.extend(session.filter_map(|var| std::env::var_os(var).map(|value| (var.into(), value))));
-            cmd.env.push(("USERPROFILE".into(), self.home.as_os_str().into()));
-            cmd.env.push(("APPDATA".into(), self.home.join("AppData").join("Roaming").into()));
-            cmd.env.push(("LOCALAPPDATA".into(), self.home.join("AppData").join("Local").into()));
-        }
+        cmd.env.extend(windows_home_env(&self.home));
         cmd.args = args.iter().map(OsString::from).collect();
         procio::run(&cmd).unwrap_or_else(|e| panic!("{} {args:?}: {e}", cmd.program.to_string_lossy()))
     }
