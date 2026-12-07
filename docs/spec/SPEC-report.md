@@ -2,7 +2,7 @@
 
 Governed by: MISSION-temperare-2026-11-16.md (What 3, 4; Must match 4, 5, 6, 7, 8, 9; Done 2, 5, 7) and
 CHARTER-tao.md (what it does 7; always true 4, 7). Depends on rules and ccvcslib (report-ccvcslib, develop 36bca19;
-pinned at v0.5.0 since develop 413e2b9); procio only in its tests (report-own-oid, develop 7cb9c0b).
+pinned at v0.6.2 since develop d932f45); procio only in its tests (report-own-oid, develop 7cb9c0b).
 Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cli; the type lives in rules
 (WO-rules-7), so report needs no dependency on engines.
 

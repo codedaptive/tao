@@ -62,7 +62,7 @@ USERPROFILE on Windows.
   under `--json`: stderr never touches the JSON on stdout. `cctao state off` and `cctao state on` write the file,
   keeping every other key; nothing else in cctao writes it.
 - **The log.** Each `cctao check` report with K ≥ 1 (so none at exit 2, as for the line), text or JSON,
-  whatever the switch, appends one line to
+  whatever `savings_line` says, unless recording is off (`state = false`), appends one line to
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
   `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<CODETEAM_SESSION>"}`. No `CODETEAM_SESSION`, or an empty one: no log line (K is 0 then, below). The deck totals only lines with a non-empty session (tao 8; SPEC-deck-savings at zone/orc 7db5e761).
   One write per line on a file opened for append. A write failure is silent and changes nothing; a symlink at the

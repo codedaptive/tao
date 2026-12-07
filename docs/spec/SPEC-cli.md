@@ -3,7 +3,7 @@
 Governed by: CHARTER-tao.md (what it does 7; always true 7) and MISSION-temperare-2026-11-16.md (Must match 1, 2,
 5, 7, 8, 9; Done 1-10; Open 2, settled by WO-cli-4) and SPEC-rename (Tao step 5: the program
 is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines, report, and
-ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.5.0 since develop 413e2b9).
+ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.6.2 since develop d932f45).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
 7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
@@ -44,7 +44,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     brings, it finds the commit that made it and checks its approver. The commits come from ccvcslib's
     `commits_between(base, HEAD)`, the rule file at each from `file_bytes_at_revision` (exactly as stored:
     `file_at_revision` would replace bytes that are not UTF-8), and authors from `commit_details`; signatures from
-    `commit_signature` (ccvcslib v0.5.0; SPEC-rules WO-rules-10). Each verdict goes to report (SPEC-report
+    `commit_signature` (ccvcslib v0.5.0 and later; SPEC-rules WO-rules-10). Each verdict goes to report (SPEC-report
     WO-report-2). This holds in both `--base` modes. A git error here is exit 2 with git's words, as a
     base that cannot be read is.
   - **`--added-lines`**, given with `--base`, runs the added-lines mode instead (SPEC-report WO-report-3, added
@@ -61,7 +61,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   inside the repository is accepted: cli makes it relative to the rule file's folder and reads it as that path, at
   the base and now. A file outside the
   repository (above its top, or an absolute path elsewhere) has no copy in git at the base. So cctao cannot say
-  whether it changed, and saying nothing would be a clean answer it cannot give. Such a file is exit 2 (ADR 0023),
+  whether it changed, and saying nothing would be a clean answer it cannot give. Such a file is exit 2,
   as any git error reading a rule's file at the base is. The error names the rule, the file and git's words, with
   the fix `Keep each file a rule's check or config names inside the repository, or leave --loosened out.` In text
   `cctao rules` also prints `approvals: by <by>`, or `approvals: not checked (no [approvals])`, as its last line,
@@ -128,7 +128,7 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   that will write a line (HOME set, a report printed).
   Changed 2026-11-27: the first design was the oldest of all parentless commits
   reachable from HEAD, which needs a ccvcslib question no tag has (team ccvcslib had none after v0.2.1 then; v0.5.0,
-  the pin since develop 413e2b9, has none either).
+  the pin then, had none either).
   The two keys differ only in a history with several roots (an unrelated history merged in): there a branch whose
   first-parent line ends in another root writes another file. Next review, for Bob.
 - **The line.** One JSON object:
@@ -194,23 +194,30 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
 - **The off switch:** `state = false` in `~/.config/cctao/config.toml`, the file that holds `savings_line`
   (SPEC-savings, The off switch). The default is true. Two commands set it, so nobody has to find the file:
   - `cctao state off` writes `state = false`, and `cctao state on` writes `state = true`. Each makes the file and its
-    folder when missing, and keeps every other key and comment as written. A file that does not parse is left as it
-    is: exit 2, with the why and the fix "fix or remove <file>".
+    folder when missing, and keeps every other key and comment as written. A `state` that is not a bool is replaced,
+    and unknown keys are kept. A file that does not parse, or whose `state` is a table or a dotted key, is left as it
+    is: exit 2, with the why and the fix "fix or remove <file>". A config that is a link, or not a regular file, or a
+    folder on the way to it that is a link, is refused as every file cctao writes under the home folder is (WO-cli-5):
+    exit 2, naming the entry refused. The file is written whole through a temporary file beside it. With no home
+    folder: exit 2, `<HOME|USERPROFILE> is not set`.
+  - Reading the config follows a link: `cctao check` and `cctao state` read a linked config, as a dotfile manager
+    leaves it, and only `cctao state off|on` refuses to write through it. The docs say so.
   - Each prints one line, `recording off: cctao check writes nothing under <state folder>`, or `recording on`.
   - With recording off, `cctao check` writes nothing in the state folder and reads nothing from it: no savings log
     line, no telemetry line, no session keys. With no keys a run cannot be counted once per session, so nothing is
-    counted, as with no session (SPEC-savings): no savings line, and `saved` in `--json` has every `chars` 0. The
-    findings, the output and the exit code are the same either way. The install record is not recording; install
-    and uninstall still keep it.
+    counted, as with no session (SPEC-savings): no savings line, and `saved` in `--json` has every `chars` 0;
+    `output_chars` is still this output's. The findings, the output and the exit code are the same either way. The
+    install record is not recording; install and uninstall still keep it.
   - The config is read on every `cctao check` that would record (a home folder set, a report printed), not only
-    when K ≥ 1. A bad file gives SPEC-savings' one stderr line and the defaults, so recording stays on.
+    when K ≥ 1. A bad file gives SPEC-savings' one stderr line on each such check and the defaults, so recording
+    stays on.
 - **The bound:** each log file, `savings.jsonl` and each `telemetry/<root>.jsonl`, holds at most 16 MiB.
   - A line that would take a file past 16 MiB is written after the file is renamed to `<name>.1`, replacing any
     `<name>.1` already there; the line then starts a new file. One older file is kept, so each log takes at most
     32 MiB. The rename is refused, as a write is, when `<name>.1` is a link or not a regular file: then nothing is
-    written.
-  - A session's keys file past 16 MiB is started anew: its old keys are dropped, so those runs count again. That errs
-    toward counting again, as SPEC-savings' store does.
+    written. A rename that fails writes nothing either.
+  - A session's keys file is started anew when a write would take it past 16 MiB: its old keys are dropped, so those
+    runs count again. That errs toward counting again, as SPEC-savings' store does.
   - When `cctao check` writes a keys file, it removes each other keys file in `sessions/` that has not changed in 30
     days. A session idle that long counts its runs again.
   - Two runs at once can each rotate the same file. Then one older file can be lost; that is a stated limit.
@@ -231,10 +238,13 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
         and hashes of the files its run read`;
       - `install record: <path>` with `(none)` when missing;
     - last, `bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed`.
-  - Sizes are bytes with a unit (`312 KB`, `16.0 MiB`). A file or folder not there says `(none)`.
+  - Sizes: bytes below 1024 (`512 B`), whole KB below 1 MiB (`312 KB`), then MiB to one place (`16.0 MiB`). Right
+    after the path, a file or folder not there says `(none)`, and one refused (a link, or not a regular file) says
+    `(not read: <why>)` in place of its size. The `each line:` lines always print.
   - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "savings", "telemetry",
     "sessions", "installed", "bound"}`. Each file is `{"path", "bytes", "lines", "last"}`.
-  - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0.
+  - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0; in JSON
+    `state_folder` is null and `recording` false.
   - Exit 0; 2 for a usage error. `cctao state` writes nothing and asks git nothing.
 - **Help and docs:** `cctao help` names `cctao state`, `cctao state off` and the bound. README and OUTPUT.md say where
   the files are, what a line holds, the bound and the switch; the Backporter keeps README's wording.
@@ -243,6 +253,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - `cctao state off`, then a check writes nothing in the state folder, and the findings and exit are the same;
   - `cctao state on` keeps a config's other keys and comments, and a config that does not parse is exit 2,
     untouched;
+  - a config that is a link: `cctao state off` is exit 2 and the file it points to is unchanged, while `cctao check`
+    reads it;
   - with a small bound given through the seam, a log past it rotates to `.1` and a second rotation replaces it;
   - a `.1` that is a link is refused;
   - a keys file past the bound starts anew, and one unchanged for 30 days (its time set by the test) is removed.

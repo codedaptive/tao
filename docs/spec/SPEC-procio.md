@@ -5,8 +5,8 @@ it must match 1, 5, 8). procio is the only crate of this workspace that starts a
 crate; std only (a temp-dir crate in dev-dependencies only). procio holds no policy: no engine names, no rule ids, no
 decision about what an exit code means.
 
-**Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.5.0 since develop 413e2b9, at v0.4.1
-from develop acbec6c, and at v0.2.1 from develop fe769e0: git found once on absolute PATH entries and started by
+**Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.6.2 since develop d932f45, at v0.5.0 from
+develop 413e2b9, at v0.4.1 from develop acbec6c, and at v0.2.1 from develop fe769e0: git found once on absolute PATH entries and started by
 that path; `make_repository`, `stage_all` and `commit_index` run no hook), which starts git itself. cli's baseline runner moved to it last (develop 7269194). `crates/procio/src/git`
 and its tests (`tests/git.rs`, `tests/git_env.rs`) are deleted (WO-procio-18), and procio
 keeps only the runner. The mission's Layout line no longer says "git included".
