@@ -1,7 +1,8 @@
 //! `loosened_entries`: each loosening since the base, with who made it and its approval, read from git.
 //!
-//! No sibling unit test: it is git wiring over `exception_verdict`, `exception_pick`, `rule_file_pick`,
-//! `file_bytes_loosenings`, `file_bytes_pick` and `who_of`, covered by the ZIT `tests/world/approvals_real.rs`.
+//! No sibling unit test: it is git and disk wiring over `exception_verdict`, `exception_pick`, `rule_file_pick`,
+//! `file_bytes_loosenings`, `folder_relative`, `file_bytes_pick` and `who_of`, covered by the ZITs
+//! `tests/world/approvals_real.rs` and `tests/world/rules_loosened_real.rs`.
 
 use super::commit_reads::CommitReads;
 use super::commit_step::CommitStep;
@@ -9,6 +10,7 @@ use super::exception_pick::exception_pick;
 use super::exception_verdict::exception_verdict;
 use super::file_bytes_loosenings::file_bytes_loosenings;
 use super::file_bytes_pick::file_bytes_pick;
+use super::folder_relative::folder_relative;
 use super::read_history::read_history;
 use super::rule_file_pick::rule_file_pick;
 use super::who_of::who_of;
@@ -18,7 +20,7 @@ use report::Oid;
 use rules::{ApprovalsBy, RuleFile};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid` (SPEC-baseline, "What a
 /// change loosened"): `rules::loosened`'s list, then the files whose bytes changed (`file_bytes_loosenings`, now's
@@ -26,13 +28,16 @@ use std::path::Path;
 /// named (`who_of`). An exception the change brings (`rules::brought_exceptions`) is picked by `exception_pick`, and
 /// under a governing `[approvals]` (`rules::governing_approvals`) also carries `verified` or `not verified: <why>`
 /// (`exception_verdict`); a file's change by `file_bytes_pick`; every other loosening by `rule_file_pick`. git is
-/// asked in the rule file's folder (an empty parent is "."), each file once per commit. Err is a usage error:
-/// `file_bytes_loosenings`' own for a file a rule names that git cannot read at the base, else "git could not read
-/// the commits since base '<rev>'" with `HEAD names no commit` or git's words.
-#[allow(clippy::too_many_arguments)] // git's three reads, the rule file and its base, and the two sides compared
+/// asked in the rule file's folder (an empty parent is "."), each file once per commit, at the path it was read as:
+/// a rooted path a rule names is read as `folder_relative` makes it from the canonical repository top (`toplevel`,
+/// asked only when a rule names one), folder and file. Err is a usage error: `file_bytes_loosenings`' own for a file
+/// a rule names that is outside the repository or that git cannot read at the base, else "git could not read the
+/// commits since base '<rev>'" with `HEAD names no commit` or git's words.
+#[allow(clippy::too_many_arguments)] // the git and disk reads, the rule file and its base, and the two sides compared
 pub(crate) fn loosened_entries(
     reads: &CommitReads,
     rev_parse: &dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
+    toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
     now_bytes: &dyn Fn(&Path) -> Option<Vec<u8>>,
     path: &Path,
     base_oid: &Oid,
@@ -66,8 +71,11 @@ pub(crate) fn loosened_entries(
         Ok(bytes)
     };
     let at_now = |file: &str| now_bytes(&folder.join(file));
-    for loosening in file_bytes_loosenings(base, now, &|file| blob(base_oid, file), &at_now)? {
-        let file = loosening.after.clone().unwrap_or_default();
+    let inside = |file: &str| -> Result<Option<String>, VcsError> {
+        let top = toplevel(folder)?;
+        Ok(folder_relative(&canonical_near(&top), &canonical_near(folder), &canonical_near(Path::new(file))))
+    };
+    for (loosening, file) in file_bytes_loosenings(base, now, &|file| blob(base_oid, file), &at_now, &inside)? {
         let bytes = steps
             .iter()
             .map(|step| {
@@ -81,6 +89,17 @@ pub(crate) fn loosened_entries(
         entries.push(LooseningEntry { loosening, who, why, approval: None });
     }
     Ok(entries)
+}
+
+/// `path` canonicalized, or its nearest ancestor that canonicalizes with the rest of `path` joined back on (a file
+/// gone from the working tree still resolves), or `path` itself when none does.
+fn canonical_near(path: &Path) -> PathBuf {
+    path.ancestors()
+        .find_map(|near| {
+            let rest = path.strip_prefix(near).ok()?;
+            std::fs::canonicalize(near).ok().map(|real| real.join(rest))
+        })
+        .unwrap_or_else(|| path.to_path_buf())
 }
 
 /// One entry for each of `rules::loosened(base, now)`, in its order. Walking it with a cursor into the exceptions the

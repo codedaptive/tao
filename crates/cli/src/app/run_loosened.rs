@@ -49,7 +49,7 @@ pub(crate) fn run_loosened(
         commit_signature: world.commit_signature,
         blob_at: world.blob_at,
     };
-    match loosened_entries(&reads, world.rev_parse, world.now_bytes, &path, &oid, rev, &base, &now) {
+    match loosened_entries(&reads, world.rev_parse, world.toplevel, world.now_bytes, &path, &oid, rev, &base, &now) {
         Ok(list) => write_list(&path, rev, &list, args.json, out),
         Err(e) => write_failure(&e, args.json, out, err),
     }

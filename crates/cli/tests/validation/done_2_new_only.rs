@@ -1,7 +1,9 @@
 //! Done 2: new violations only. "With one violation at the base commit and one added after it, only the added one is
-//! reported." Checked by the added lines (`--base <base> --added-lines`). A violation in a new, untracked file is new too
-//! (S-14, S-19).
+//! reported." Checked by both compare modes: the plain compare (`--base <base>`, the engines run on the base and the
+//! head) and the added lines (`--base <base> --added-lines`). A violation in a new, untracked file is new too, and a
+//! base that does not resolve is a usage error (S-14, S-19).
 
+use crate::absent_engine_reason::absent_engine_reason;
 use crate::check::Check;
 use crate::repo::Repo;
 use crate::cctao::cctao;
@@ -46,6 +48,29 @@ fn only_the_violation_added_after_the_base_is_reported() {
     let args = ["check", "--json", "--base", base.as_str(), "--added-lines"];
     let a = cctao(&repo, &args);
     check.saw_cctao(&args, a.code, &a.json);
+    assert_eq!(a.code, 1, "the added violation refuses: {:#}\n{}", a.json, a.stderr);
+    assert_eq!(a.places(), vec![(String::from("app.py"), 6)], "only the added one: {:#}", a.json);
+    assert_eq!(a.json["base"], base.as_str(), "the report names its base");
+}
+
+#[test]
+fn the_plain_base_compare_reports_only_the_added_violation() {
+    let mut check = Check::new(
+        "the_plain_base_compare_reports_only_the_added_violation",
+        "app.py with `x == None` at line 2 committed as the base, a second at line 6 committed after it; \
+         rule no-none-compare (ruff, E711); the plain compare (--base without --added-lines) runs ruff on both",
+    );
+    let (repo, base) = repo_with_base();
+    repo.write("app.py", &format!("{OLD}\n\ndef new(y):\n    return y == None\n"));
+    repo.commit("adds a second violation");
+
+    let args = ["check", "--json", "--base", base.as_str()];
+    let a = cctao(&repo, &args);
+    check.saw_cctao(&args, a.code, &a.json);
+    if let Some(why) = absent_engine_reason(&a, &["ruff"], "no-none-compare") {
+        check.not_run(why);
+        return;
+    }
     assert_eq!(a.code, 1, "the added violation refuses: {:#}\n{}", a.json, a.stderr);
     assert_eq!(a.places(), vec![(String::from("app.py"), 6)], "only the added one: {:#}", a.json);
     assert_eq!(a.json["base"], base.as_str(), "the report names its base");
