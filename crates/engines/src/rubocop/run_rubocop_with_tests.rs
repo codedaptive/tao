@@ -1,5 +1,6 @@
 //! ZUT for run_rubocop_with.rs: each step's stop, the commands run (their arguments and environment) and the check
-//! run's count, on a fake host and a fake reader answering each row of the table in rows.rs.
+//! run's count, with and without paths given, on a fake host and a fake reader answering each row of the table in
+//! rows.rs.
 
 use super::folder::FOLDER;
 use super::row::Row;
@@ -7,7 +8,7 @@ use super::rows::rows;
 use super::{run_rubocop_with, RUBOCOP};
 use crate::host::Host;
 use procio::{Cmd, Output};
-use rules::RuleFile;
+use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::Path;
@@ -42,7 +43,8 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
             };
             let on_path = |_: &str| -> bool { panic!("run_rubocop_with looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None };
+            let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
+            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
             let read = |path: &Path| match path.to_str() {
                 _ if path == options => row.dot_rubocop.map(str::to_string),
                 Some(TODO) => Some(TODO_TEXT.to_string()),

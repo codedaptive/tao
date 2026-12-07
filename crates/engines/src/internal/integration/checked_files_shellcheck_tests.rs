@@ -49,7 +49,7 @@ fix = "f"
         calls.set(calls.get() + 1);
         Ok(Output { code: Some(0), stdout: br#"{"comments":[]}"#.to_vec(), stderr: vec![] })
     };
-    let host = Host { run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), base: None };
+    let host = Host { run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), base: None, only: &[] };
     let got = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
 

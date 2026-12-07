@@ -1,10 +1,11 @@
 //! ZUT for run_plain.rs with a fake entry and a fake host: each step's stop, the arguments reaching the command,
 //! the check run counted, an unknown check, words about another check left to the reader, output the reader cannot
-//! read, a threshold passed as an argument after the rule's config, a threshold out of range.
+//! read, a threshold passed as an argument after the rule's config, a threshold out of range, the check run narrowed to
+//! the host's `only`.
 //! No engine runs and no file is written; a threshold's file is the ZIT's (integration/run_plain_threshold_tests.rs).
 
 use super::entry_cmd_tests::fake_entry;
-use super::{run_plain, Entry, ParamArg, Params, Pick, Reach, Threshold};
+use super::{run_plain, Entry, Narrow, ParamArg, Params, Pick, Reach, Threshold};
 use crate::host::Host;
 use crate::types::{Hit, ParseError, Stop};
 use procio::{Cmd, Output, ProcError};
@@ -51,7 +52,7 @@ fn run(entry: &Entry, rule: &Rule, answer: Output) -> (Result<Vec<Hit>, Stop>, V
         Ok(answer.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None });
+    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 
@@ -164,4 +165,28 @@ fn a_thresholds_entry_with_no_threshold_given_runs_as_args_with_the_rules_config
     let (_, ran, _) = run(&limited(), &rule, answer(0, "hit", ""));
     let args = ["check", "--select=C901", "--allow=E1", "--config=lint.toml", "."];
     assert_eq!(ran[0].args, args.map(OsString::from).to_vec());
+}
+
+/// The check run narrowed to `host.only` by an entry that narrows by paths; the same entry with no `only`, and an entry
+/// that cannot narrow, run as built.
+#[test]
+fn the_check_run_is_narrowed_to_the_hosts_only() {
+    let paths = Entry { narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] }, ..lint() };
+    let only = [RelPath::new("src/a.py")];
+    let cases: [(&str, &Entry, &[RelPath], &[&str]); 3] = [
+        ("narrowed", &paths, &only, &["check", "--select=E711", "--force-exclude", "src/a.py"]),
+        ("no only", &paths, &[], &["check", "--select=E711", "."]),
+        ("cannot narrow", &lint(), &only, &["check", "--select=E711", "."]),
+    ];
+    for (label, entry, only, args) in cases {
+        let ran = RefCell::new(Vec::new());
+        let host_run = |cmd: &Cmd| -> Result<Output, ProcError> {
+            ran.borrow_mut().push(cmd.args.clone());
+            Ok(answer(0, "hit", ""))
+        };
+        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only };
+        let got = run_plain(entry, &rule("E711", ""), Path::new(FOLDER), &host);
+        assert!(got.is_ok(), "{label}: {got:?}");
+        assert_eq!(ran.into_inner(), vec![args.iter().map(OsString::from).collect::<Vec<_>>()], "{label}");
+    }
 }

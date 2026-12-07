@@ -1,7 +1,7 @@
 //! `CLIPPY`: the clippy engine as an entry.
 
 use super::{clippy_refusal, hits_clippy, parse_clippy};
-use crate::entry::{version_word, Entry, ParamArg, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, ParamArg, Params, Pick, Reach, Threshold, VersionProbe};
 use rules::Engine;
 
 /// `cargo clippy --all-targets --message-format=json --quiet -- --warn=<check> [--allow=<lint>]...` run in the Cargo
@@ -25,6 +25,10 @@ use rules::Engine;
 /// folder or a folder above it (`clippy_conf_free`), which the group's folder would hide from the other members'
 /// lints; otherwise it runs alone. A changed `CLIPPY_CONF_DIR` makes cargo lint again, so a cached run
 /// is never replayed (verified on clippy 0.1.95).
+///
+/// Narrowed (`Narrow::Flow`): with paths given, `hits_clippy` lints only the Cargo packages holding them
+/// (`package_cmd`, `-p <name>` each ahead of the `--`). A check finer than a package cannot be narrowed, and cargo
+/// still builds what those packages depend on.
 pub static CLIPPY: Entry = Entry {
     name: "clippy",
     engine: Engine::Clippy,
@@ -45,6 +49,7 @@ pub static CLIPPY: Entry = Entry {
     },
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["clippy", "--version"], read: version_word, wrap: None }),
     refuse: clippy_refusal,
     unknown: |_, _| None,

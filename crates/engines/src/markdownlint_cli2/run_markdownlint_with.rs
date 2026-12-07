@@ -7,6 +7,7 @@ use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -22,8 +23,9 @@ const CONFIG_WHY: &str = "a markdownlint rule takes no config: markdownlint read
 /// 1. a rule `config` is `Failed`;
 /// 2. the files `list` gives, or its `Stop`; when `no_script` finds none the rule applies to, nothing runs and the
 ///    rule is its `NoFiles`. `engine_hits_with`'s step 1 (`engine_listed`) settles that before availability; this guard
-///    decides only when that listing failed and this one succeeds;
-/// 3. `config_stop` on the files the rule applies to, sorted: an options file, a check not in cctao's list, a
+///    decides only when that listing failed and this one succeeds. The files kept are those the rule applies to, cut
+///    to the paths the check is given (`host.only`) by `under_only` (none under them is its `NoFiles`), sorted;
+/// 3. `config_stop` on the files kept: an options file, a check not in cctao's list, a
 ///    config cctao cannot read or that turns the rule off;
 /// 4. cctao's options module (`cctao_options`) written in a new temporary folder; an error writing it is `Failed`;
 /// 5. the check run, through `check_run` so it is counted: `entry_cmd` (`markdownlint-cli2 --no-globs`), then
@@ -47,8 +49,10 @@ pub(crate) fn run_markdownlint_with(
     if let Some(stop) = no_script(rule, &listed) {
         return Err(stop);
     }
-    let mut files: Vec<PathBuf> =
-        listed.iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).cloned().collect();
+    let mut files = under_only(
+        listed.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        host.only,
+    )?;
     files.sort();
     if let Some(stop) = config_stop(&rule.check, folder, &files, is_file, read) {
         return Err(stop);

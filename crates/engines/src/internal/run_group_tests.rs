@@ -89,7 +89,7 @@ fn grouped(ids: &[&str], run: &dyn Fn(&Cmd) -> Result<Output, ProcError>, ruff: 
     let (file, rules) = group(ids);
     let rules: Vec<&Rule> = rules.iter().collect();
     let on_path = move |program: &str| ruff && program == "ruff";
-    let host = Host { run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), base: None };
+    let host = Host { run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]))
 }
@@ -220,7 +220,7 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     };
     let (file, rules) = group(&["stopped", "none-compare", "unused"]);
     let rules: Vec<&Rule> = rules.iter().collect();
-    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), base: None };
+    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits);
     let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into() };

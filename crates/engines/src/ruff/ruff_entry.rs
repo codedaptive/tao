@@ -1,7 +1,7 @@
 //! `RUFF`: the ruff engine as an entry.
 
 use super::{parse_ruff, ruff_refusal, unknown_selector};
-use crate::entry::{run_plain, version_word, Entry, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Threshold, VersionProbe};
 use rules::Engine;
 
 /// `ruff check --no-cache --output-format json --select=<check> [--config=<config>] .` run in the rule file's folder,
@@ -16,6 +16,9 @@ use rules::Engine;
 /// discovered config, so the threshold wins over the same key set there, and nothing is written. A threshold out of
 /// range or on another check, and any other param, make the rule `Failed` before running (`threshold_run`,
 /// `param_args`).
+///
+/// Narrowed (`Narrow::Paths`): with paths given, the trailing `.` is replaced by `--force-exclude` and the paths, so
+/// ruff checks only them, and a file its own config excludes stays excluded when it is named.
 pub static RUFF: Entry = Entry {
     name: "ruff",
     engine: Engine::Ruff,
@@ -36,6 +39,7 @@ pub static RUFF: Entry = Entry {
     },
     config: Some("--config="),
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: ruff_refusal,
     unknown: unknown_selector,

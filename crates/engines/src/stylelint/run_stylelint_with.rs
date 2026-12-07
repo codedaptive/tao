@@ -7,6 +7,7 @@ use crate::host::Host;
 use crate::no_script::no_script;
 use crate::ran::ran;
 use crate::types::{Hit, Stop};
+use crate::under_only::under_only;
 use procio::{Cmd, Output};
 use rules::{RelPath, Rule};
 use std::cell::RefCell;
@@ -17,14 +18,15 @@ use std::path::{Path, PathBuf};
 /// 1. the files `sources` lists for `folder` (its `Stop` as it is), kept when `rule` applies to them; when `no_script`
 ///    finds none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1
 ///    (`engine_listed`) settles that before availability; this guard decides only when that listing failed and this
-///    one succeeds;
+///    one succeeds. The kept files are cut to the paths the check is given (`host.only`) by `under_only`: none under
+///    them is its `NoFiles`;
 /// 2. every kept file's config, by `configs_stop` over a probe running `stylelint --print-config
 ///    [--config=<rule's config>] ./<file>` in `folder` through `ran`, so it is not counted: a config that does not load,
 ///    turns on fix or quiet, or turns the check off for some files stops the rule before the check run;
 /// 3. an empty suppressions file (`{}`) written for the run, so stylelint never reads the folder's
 ///    `stylelint-suppressions.json`; an error writing it is `Failed` with no exit code;
 /// 4. `run_plain` over a host whose `run` appends `--suppress-location=<that file>` and `./<file>` for each kept file
-///    to the command and runs it with `host.run`; `on_path`, `raw_chars` and `base` are `host`'s. The file is removed
+///    to the command and runs it with `host.run`; `on_path`, `raw_chars`, `base` and `only` are `host`'s. The file is removed
 ///    right after, whatever the outcome.
 ///
 /// A `Failed` from `run_plain` whose run printed a report holds a file whose result is no answer (ignored, rewritten,
@@ -41,11 +43,9 @@ pub(crate) fn run_stylelint_with(
     if let Some(stop) = no_script(rule, &listed) {
         return Err(stop);
     }
-    let files: Vec<String> = listed
-        .iter()
-        .map(|file| file.to_string_lossy().into_owned())
-        .filter(|file| rule.applies(&RelPath::new(file)))
-        .collect();
+    let applies = listed.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect();
+    let files: Vec<String> =
+        under_only(applies, host.only)?.iter().map(|file| file.to_string_lossy().into_owned()).collect();
     let probe = |file: &str| {
         let mut args = vec![OsString::from("--print-config")];
         args.extend(entry.config.zip(rule.config.as_deref()).map(|(option, config)| OsString::from(format!("{option}{config}"))));
@@ -71,7 +71,7 @@ pub(crate) fn run_stylelint_with(
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base });
+    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only });
     drop(suppressions);
     match (got, seen.into_inner()) {
         (Err(Stop::Failed { code, stderr }), Some(out)) if stylelint_report(&out).is_some() => {

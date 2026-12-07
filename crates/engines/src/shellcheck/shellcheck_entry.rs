@@ -1,7 +1,7 @@
 //! `SHELLCHECK`: the shellcheck engine as an entry.
 
 use super::{parse_shellcheck, run_shellcheck, shellcheck_refusal, shellcheck_version};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// shellcheck run by its own flow, `run_shellcheck`: it lists the scripts and builds its command with
@@ -21,6 +21,7 @@ pub static SHELLCHECK: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--rcfile="),
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
     refuse: shellcheck_refusal,
     unknown: |_, _| None,

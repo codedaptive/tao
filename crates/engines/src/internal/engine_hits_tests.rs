@@ -26,7 +26,7 @@ pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<H
     };
     let lookup = |_: &str| on_path;
     let got =
-        engine_hits(&file.rules[0], Ok(Path::new(FOLDER)), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), base: None }, &[]);
+        engine_hits(&file.rules[0], Ok(Path::new(FOLDER)), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), base: None, only: &[] }, &[]);
     (got, ran.into_inner())
 }
 
@@ -38,7 +38,7 @@ fn hits_without_folder(engine: &str, check: &str, on_path: bool) -> Result<Vec<H
     let run = |_: &Cmd| -> Result<Output, ProcError> { panic!("nothing runs without a folder") };
     let lookup = |_: &str| on_path;
     let unresolved = Stop::Failed { code: None, stderr: "no folder".to_string() };
-    engine_hits(&file.rules[0], Err(&unresolved), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), base: None }, &[])
+    engine_hits(&file.rules[0], Err(&unresolved), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), base: None, only: &[] }, &[])
 }
 
 #[test]

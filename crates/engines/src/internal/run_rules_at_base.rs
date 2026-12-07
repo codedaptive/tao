@@ -22,12 +22,16 @@ use std::path::Path;
 /// relative places, go a link to each entry the head ignores and each nested repository it tracks, unless the copy
 /// already holds something there or an entry already linked covers it (on unix a symbolic link; on Windows a
 /// junction for a folder and a hard link for a file); a `Cargo.lock` among them is copied instead, so an engine
-/// rewriting it never writes the head's. `only` is the head's, plus the base path of each file renamed
+/// rewriting it never writes the head's, and a `compile_commands.json` or `compile_flags.txt` that is a file is
+/// written in with its paths under the head's top moved under the copy's, so the run compiles against the base's
+/// files. `only` is the head's, plus the base path of each file renamed
 /// since the base whose new path an `only` entry covers; empty checks the whole folder. Findings are as the run gives
 /// them, relative to the rule file's folder, filtered by nothing else.
 ///
 /// A rule file folder outside `repo`, a `base` that names no revision (`<base>: not a revision in this repository`),
-/// or a copy or a link that cannot be made makes every rule held `Failed` with no exit code and that why; a git error
+/// or a copy, a link, a copied `Cargo.lock` or a rewritten compile database that cannot be made (`cannot rewrite
+/// <entry> into the base copy: <err>` for a database that cannot be read, parsed or written) makes every rule held
+/// `Failed` with no exit code and that why; a git error
 /// is the outcome git's failure gives (git not on PATH is `NotAvailable`). Any other outcome is the run's, as it is.
 /// The copy is removed every time this call made it, whatever the run came to (a folder already at its path is left
 /// alone and every rule is `Failed`): each link as a link, never followed, then

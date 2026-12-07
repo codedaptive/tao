@@ -1,7 +1,7 @@
 //! `CARGO_AUDIT`: the cargo-audit engine as an entry.
 
 use super::{cargo_audit_refusal, parse_cargo_audit, run_cargo_audit};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// cargo-audit run by its own flow, `run_cargo_audit`, with the command `cargo_audit_cmd` builds:
@@ -29,6 +29,7 @@ pub static CARGO_AUDIT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: cargo_audit_refusal,
     unknown: |_, _| None,

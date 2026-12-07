@@ -1,12 +1,14 @@
 //! `DART`: the Dart analyzer (`dart analyze`) as an entry.
 
 use super::{dart_refusal, parse_dart, run_dart};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `dart --suppress-analytics analyze --format machine .` run in the rule file's folder, read by `parse_dart`. The
 /// analyzer checks the Dart package the folder is in, as the package's own `analysis_options.yaml` sets it up; a rule's
-/// config never reaches dart. Findings outside the rule's scope are dropped later.
+/// config never reaches dart. Findings outside the rule's scope are dropped later. Narrowed (`Narrow::Paths`): with
+/// paths given, the folders and `.dart` files among them replace the trailing `.` of the check run (`run_dart`); the
+/// probe runs as it is.
 ///
 /// The check is one diagnostic code or lint name, lower case (`unused_local_variable`, `prefer_single_quotes`). Dart
 /// has no option that selects a diagnostic: it reports every one it finds, and the reader keeps those whose code is
@@ -67,6 +69,7 @@ pub static DART: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--suppress-analytics", "--version"], read: version_word, wrap: None }),
     refuse: dart_refusal,
     unknown: |_, _| None,

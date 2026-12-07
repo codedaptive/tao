@@ -14,6 +14,8 @@ pub(crate) mod check_run;
 pub(crate) mod checked_files;
 pub(crate) mod checked_out;
 pub(crate) mod code_list;
+pub(crate) mod command_words;
+pub(crate) mod compile_database;
 pub(crate) mod covers;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
@@ -29,19 +31,26 @@ pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
 pub(crate) mod group_threshold;
+pub(crate) mod groups_of;
+pub(crate) mod head_top_forms;
 pub(crate) mod host;
 pub(crate) mod is_regular_file;
-// Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
-#[cfg(windows)]
-pub(crate) mod junction;
+pub(crate) mod kept_by;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
 pub(crate) mod make_base_copy;
+// Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
+#[cfg(windows)]
+pub(crate) mod make_junction;
 pub(crate) mod make_link;
+pub(crate) mod moved_args;
+pub(crate) mod moved_path;
+pub(crate) mod narrows;
 pub(crate) mod no_file_listed;
 pub(crate) mod no_file_match;
 pub(crate) mod no_file_rules;
 pub(crate) mod no_file_rules_listed;
+pub(crate) mod no_file_under;
 pub(crate) mod no_script;
 pub(crate) mod not_available_cause_of;
 pub(crate) mod not_on_path_why;
@@ -57,8 +66,10 @@ pub(crate) mod open_entry_itself;
 pub(crate) mod opened;
 pub(crate) mod outside;
 pub(crate) mod own_copy;
+pub(crate) mod package_cut;
 pub(crate) mod parse_failed;
 pub(crate) mod parts_below;
+pub(crate) mod paths_given;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
 pub(crate) mod proc_error_copy;
@@ -74,6 +85,8 @@ pub(crate) mod remove_base_copy;
 pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
+pub(crate) mod rewritten_compile_commands;
+pub(crate) mod rewritten_compile_flags;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
 pub(crate) mod rule_run_of;
@@ -86,6 +99,7 @@ pub(crate) mod run_rules_counted_with;
 pub(crate) mod run_rules_listed;
 pub(crate) mod run_rules_versioned_at;
 pub(crate) mod run_rules_versioned_with;
+pub(crate) mod runs_apart;
 pub(crate) mod sets_dir_threshold;
 pub(crate) mod shared_cmd;
 pub(crate) mod shared_groups;
@@ -95,11 +109,13 @@ pub(crate) mod stopped;
 pub(crate) mod strip_verbatim_disk;
 pub(crate) mod types;
 pub(crate) mod unavailable;
+pub(crate) mod under_only;
 pub(crate) mod union_args;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
 pub(crate) mod widened_only;
 pub(crate) mod windows_path;
+pub(crate) mod write_compile_database;
 pub(crate) mod yaml;
 #[cfg(test)]
 pub(crate) mod absent_at_base_tests;
@@ -115,6 +131,10 @@ pub(crate) mod check_run_tests;
 pub(crate) mod checked_files_tests;
 #[cfg(test)]
 pub(crate) mod checked_out_tests;
+#[cfg(test)]
+pub(crate) mod command_words_tests;
+#[cfg(test)]
+pub(crate) mod compile_database_tests;
 #[cfg(test)]
 pub(crate) mod covers_tests;
 #[cfg(test)]
@@ -142,17 +162,31 @@ pub(crate) mod folder_files_tests;
 #[cfg(test)]
 pub(crate) mod git_stop_tests;
 #[cfg(test)]
+pub(crate) mod groups_of_tests;
+#[cfg(test)]
+pub(crate) mod head_top_forms_tests;
+#[cfg(test)]
 pub(crate) mod host_tests;
 #[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
+pub(crate) mod kept_by_tests;
+#[cfg(test)]
 pub(crate) mod link_plan_tests;
+#[cfg(test)]
+pub(crate) mod moved_args_tests;
+#[cfg(test)]
+pub(crate) mod moved_path_tests;
+#[cfg(test)]
+pub(crate) mod narrows_tests;
 #[cfg(test)]
 pub(crate) mod no_file_listed_tests;
 #[cfg(test)]
 pub(crate) mod no_file_match_tests;
 #[cfg(test)]
 pub(crate) mod no_file_rules_listed_tests;
+#[cfg(test)]
+pub(crate) mod no_file_under_tests;
 #[cfg(test)]
 pub(crate) mod no_script_tests;
 #[cfg(test)]
@@ -170,9 +204,13 @@ pub(crate) mod outside_tests;
 #[cfg(test)]
 pub(crate) mod own_copy_tests;
 #[cfg(test)]
+pub(crate) mod package_cut_tests;
+#[cfg(test)]
 pub(crate) mod parse_failed_tests;
 #[cfg(test)]
 pub(crate) mod parts_below_tests;
+#[cfg(test)]
+pub(crate) mod paths_given_tests;
 #[cfg(test)]
 pub(crate) mod pick_at_tests;
 #[cfg(test)]
@@ -192,6 +230,10 @@ pub(crate) mod reopen_followed_tests;
 #[cfg(test)]
 pub(crate) mod replayed_run_tests;
 #[cfg(test)]
+pub(crate) mod rewritten_compile_commands_tests;
+#[cfg(test)]
+pub(crate) mod rewritten_compile_flags_tests;
+#[cfg(test)]
 pub(crate) mod rule_host_tests;
 #[cfg(test)]
 pub(crate) mod rule_run_of_tests;
@@ -206,6 +248,8 @@ pub(crate) mod run_rules_listed_tests;
 #[cfg(test)]
 pub(crate) mod run_rules_versioned_at_tests;
 #[cfg(test)]
+pub(crate) mod runs_apart_tests;
+#[cfg(test)]
 pub(crate) mod sets_dir_threshold_tests;
 #[cfg(test)]
 pub(crate) mod shared_cmd_tests;
@@ -219,6 +263,8 @@ pub(crate) mod stopped_tests;
 pub(crate) mod strip_verbatim_disk_tests;
 #[cfg(test)]
 pub(crate) mod unavailable_tests;
+#[cfg(test)]
+pub(crate) mod under_only_tests;
 #[cfg(test)]
 pub(crate) mod union_args_tests;
 #[cfg(test)]

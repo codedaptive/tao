@@ -1,8 +1,8 @@
 //! `hits_clippy`: one clippy rule run on the rule file's folder.
 
 use super::{
-    cargo_root, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd, parse_lint_groups, parse_lints,
-    parse_locate_workspace,
+    cargo_root, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd, package_cmd, parse_lint_groups,
+    parse_lints, parse_locate_workspace,
 };
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, param_args, param_why, threshold_run, Entry};
@@ -35,7 +35,10 @@ use std::path::Path;
 /// 6. `cargo locate-project --workspace`, then the entry's command (`entry_cmd`), both in the Cargo root: only that
 ///    crate and what it depends on are built and that crate is linted. Its span paths are relative to the workspace
 ///    root that `locate-project` names, so the entry's reader reads them from there, canonicalized so it shares
-///    `folder`'s form; a root that cannot be resolved is `Failed` before clippy runs. No `CARGO_TARGET_DIR` is set:
+///    `folder`'s form; a root that cannot be resolved is `Failed` before clippy runs. With `host.only` non-empty,
+///    `package_cmd` narrows the command to the Cargo packages holding the paths (`-p <name>` each, from a `cargo
+///    metadata` run that is not counted), or stops the rule `NoFiles` when no package holds one; with it empty the
+///    command lints as above. No `CARGO_TARGET_DIR` is set:
 ///    cargo builds in the repository's own `target/` (settled S-21). The clippy run is the counted check run
 ///    (`check_run`); the two runs before it are not. With a `max_nesting`, the check run's environment also holds
 ///    `CLIPPY_CONF_DIR`, naming the temporary folder whose `clippy.toml` holds the threshold; the folder is removed
@@ -68,7 +71,7 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
         stderr: format!("cannot resolve the workspace root {}: {err}", named.display()),
     })?;
     args.extend(threshold.iter().flat_map(|threshold| threshold.args.iter().cloned()));
-    let mut cmd = entry_cmd(entry, OsStr::new(&rule.check), &args, None, &root);
+    let mut cmd = package_cmd(entry_cmd(entry, OsStr::new(&rule.check), &args, None, &root), &root, folder, host)?;
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
     let linted = check_run(&cmd, host);
     drop(threshold);

@@ -1,4 +1,4 @@
-//! `run_in_copy`: a rule file's rules run in a base copy, the head's environment linked in. It runs engines and git
+//! `run_in_copy`: a rule file's rules run in a base copy, the head's environment brought in. It runs engines and git
 //! and writes the real filesystem, so it has no unit-test sibling: its proof is the zone integration tests in
 //! tests/base_run.rs.
 
@@ -13,10 +13,11 @@ use std::path::{Path, PathBuf};
 
 /// The rules of `picked` run in `copy`, the base's working copy. When the copy has no folder at `rel`, the rule
 /// file's folder relative to the repository's top, there is nothing to check there (`absent_at_base`) and nothing is
-/// linked. Otherwise the head's entries are linked in first (`link_head_entries`, from the head's top `top`, each
-/// link pushed onto `links`), and a stop there makes every rule that outcome (`stopped`); then the rules run as
-/// `run_rules_versioned_at` runs them, with the rule file's folder at `rel` in the copy, `only` as given and
-/// `revision`, the base's commit id, as the run's base. The id is passed rather than the user's name for the base,
+/// linked. Otherwise the head's entries are brought in first (`link_head_entries`, from the head's top `top`: linked,
+/// each link pushed onto `links`, or copied, or for a compile database written with its paths moved), and a stop
+/// there makes every rule that outcome (`stopped`); then the rules run as `run_rules_versioned_at` runs them,
+/// with the rule file's folder at `rel` in the copy, `only` as given and `revision`, the base's commit id, as the
+/// run's base. The id is passed rather than the user's name for the base,
 /// since the copy does not hold the head's branch names.
 pub(crate) fn run_in_copy(
     picked: &RuleFile,

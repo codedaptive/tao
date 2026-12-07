@@ -1,6 +1,6 @@
 //! `Entry`: everything cctao knows about one engine, as data.
 
-use super::{Params, Pick, ReadFn, RunFn, VersionProbe};
+use super::{Narrow, Params, Pick, ReadFn, RunFn, VersionProbe};
 use procio::Output;
 use rules::Engine;
 
@@ -35,8 +35,11 @@ pub struct Entry {
     /// params; `None` when the engine is not given the rule's config. On a threshold run the config argument comes
     /// from `threshold_run`, ahead of the threshold, and `entry_cmd` gets none.
     pub config: Option<&'static str>,
-    /// The fixed arguments that come last (ruff's `"."`).
+    /// The fixed arguments that come last (ruff's `"."`); with paths given, an entry that narrows by `Narrow::Paths`
+    /// has its whole-folder tail of these replaced by the paths (`narrow_cmd`).
     pub after: &'static [&'static str],
+    /// How the engine is narrowed to `Host::only`; `Cannot` runs over the folder whatever the paths.
+    pub narrow: Narrow,
     /// How the engine's version is read; `None` when it is never read (an engine that never runs).
     pub version: Option<VersionProbe>,
     /// Why cctao refuses a check before anything runs (a check whose findings cctao could not match back to it); `None`

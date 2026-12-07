@@ -1,7 +1,7 @@
 //! `ACTIONLINT`: the actionlint engine as an entry.
 
 use super::{actionlint_refusal, parse_actionlint, run_actionlint, unknown_kind};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// The Go template actionlint runs once over all its errors: one JSON object holding the kinds this run defined
@@ -38,6 +38,8 @@ const TEMPLATE: &str = r#"{"kinds":{{json allKinds}},"errors":{{json .}}}"#;
 ///
 /// Only the workflows directly in `<folder>/.github/workflows` (`is_workflow`) the rule applies to are passed; with
 /// none the rule is `NoFiles`, settled before availability (`engine_listed`, in `engine_hits_with`'s step 1).
+/// Narrowed by its flow (`Narrow::Flow`): with paths given, only the workflows under them are passed; a local reusable
+/// workflow or action they call is still read from disk, so their findings are the whole run's (measured).
 /// actionlint exits 0 clean, 1 with errors, 2 for a bad flag and 3 when fatal; cctao reads the JSON, not the exit code.
 /// Nothing reaches the network: popular-action data is built in and local actions are read from disk. actionlint
 /// takes no params, and its rules never share a run: `shares_with` has no arm for it.
@@ -52,6 +54,7 @@ pub static ACTIONLINT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["-version"], read: version_word, wrap: None }),
     refuse: actionlint_refusal,
     unknown: unknown_kind,

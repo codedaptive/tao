@@ -62,7 +62,7 @@ fn a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_c
             let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, folder.unwrap());
             (host.run)(&cmd).map(|_| Vec::new()).map_err(|_| Stop::Failed { code: None, stderr: "check".into() })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None };
+        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
         let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits);
         assert_eq!(got.len(), file.rules.len(), "{case}");
         let log = log.into_inner();

@@ -63,12 +63,53 @@ fn run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw() {
         };
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
         let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
         assert!(!format!("{got:?}").contains(&key), "{case}: the key reached the outcome");
         assert_eq!(got, want, "{case}");
         assert_eq!(raw_chars.get(), Some(raw), "{case}");
         let removed = seen.into_inner().unwrap().env_remove;
         assert_eq!(removed, [OsString::from("GITLEAKS_CONFIG"), OsString::from("GITLEAKS_CONFIG_TOML")], "{case}");
+    }
+}
+
+#[test]
+fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
+    let hit = Hit {
+        path: RelPath::new("config.py"),
+        line: Some(1),
+        col: Some(12),
+        what: "gitleaks found a secret here; cctao does not print it".to_string(),
+    };
+    let found = Output { code: Some(1), stdout: include_bytes!("fixtures/aws_access_token.sarif").to_vec(), stderr: Vec::new() };
+    let unknown = Output { code: Some(1), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_rule.txt").to_vec() };
+    let said = "Requested rule no-such-rule not found in rules".to_string();
+    // (case, only, the answer to every run, the outcome, the last argument of each run, the count: the SARIF log is
+    // 49667 characters, the unknown-rule stderr 110)
+    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize); 4] = [
+        ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667),
+        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["config.py"], 49667),
+        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["config.py", "lib"], 99334),
+        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["config.py"], 110),
+    ];
+    for (case, only, answer, want, lasts, raw) in rows {
+        let check = if want.is_ok() { "aws-access-token" } else { "no-such-rule" };
+        let text = format!("version = 1\n[[rule]]\nid = \"aws\"\nengine = \"gitleaks\"\ncheck = \"{check}\"\nfix = \"f\"\n");
+        let file = RuleFile::parse(&text, Path::new(DIR)).unwrap();
+        let seen = RefCell::new(Vec::new());
+        let run = |cmd: &Cmd| {
+            seen.borrow_mut().push(cmd.clone());
+            Ok(answer.clone())
+        };
+        let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
+        let raw_chars = Cell::new(None);
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
+        let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
+        assert_eq!(got, want, "{case}");
+        assert_eq!(raw_chars.get(), Some(raw), "{case}");
+        let ran: Vec<String> =
+            seen.into_inner().iter().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(ran, lasts, "{case}");
     }
 }

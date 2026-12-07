@@ -6,7 +6,7 @@ use super::{
     ProbeDir,
 };
 use crate::check_run::check_run;
-use crate::entry::{entry_cmd, Entry};
+use crate::entry::{entry_cmd, narrow_cmd, Entry};
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::ran::ran;
@@ -33,7 +33,8 @@ use std::path::{Path, PathBuf};
 /// 5. for a lint, every chain must enable it (`lint_enabled`); else `NotAvailable` naming the first governing file
 ///    that does not, or saying no analysis_options.yaml governs, and the lint: dart runs a lint only where
 ///    analysis_options.yaml enables it, so a lint it does not run would read as clean;
-/// 6. the check run of `entry_cmd` in `folder`, through `check_run` so it is counted;
+/// 6. the check run of `entry_cmd` in `folder`, narrowed by `narrow_cmd` to `host.only`, through `check_run` so it is
+///    counted;
 /// 7. `missing_packages`, given whether `<package>/.dart_tool/package_config.json` is a file, is `NotAvailable` when
 ///    dart could not resolve a `package:` URI because the dependencies were never fetched;
 /// 8. otherwise the output read by `entry.read` against `folder`; output it cannot read is `parse_failed`'s `Failed`.
@@ -51,7 +52,8 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
             return Err(stop);
         }
     }
-    let out = check_run(&entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder), host)?;
+    let cmd = narrow_cmd(entry, entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder), folder, host.only);
+    let out = check_run(&cmd, host)?;
     if let Some(stop) = missing_packages(&out, root.join(".dart_tool").join("package_config.json").is_file()) {
         return Err(stop);
     }

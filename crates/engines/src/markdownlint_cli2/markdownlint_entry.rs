@@ -1,13 +1,14 @@
 //! `MARKDOWNLINT`: the markdownlint engine (markdownlint-cli2) as an entry.
 
 use super::{markdownlint_refusal, markdownlint_version, parse_markdownlint, run_markdownlint};
-use crate::entry::{Entry, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `markdownlint-cli2 --no-globs --config <cctao.markdownlint-cli2.cjs> :<file>...` run in the rule file's folder by its
 /// own flow, `run_markdownlint` (over `run_markdownlint_with`), on the rule's Markdown files (`.md`, `.markdown`) git
 /// lists, each passed as a literal path; the options' `globs` are dropped. Measured on markdownlint-cli2 0.24.2
-/// (markdownlint 0.42.2).
+/// (markdownlint 0.42.2). Narrowed by its flow (`Narrow::Flow`): with paths given, only the files under them are
+/// passed.
 ///
 /// Output: markdownlint-cli2 ships no JSON formatter, so cctao's options module (`cctao_options`, written in a temporary
 /// folder and removed after the run) supplies one that prints the results as one JSON array on stdout, read by
@@ -59,6 +60,7 @@ pub static MARKDOWNLINT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--help"], read: markdownlint_version, wrap: None }),
     refuse: markdownlint_refusal,
     unknown: |_, _| None,

@@ -21,7 +21,7 @@ pub(crate) fn make_link(target: &Path, link: &Path) -> io::Result<()> {
     return std::os::unix::fs::symlink(target, link);
     #[cfg(windows)]
     return match fs::metadata(target)?.is_dir() {
-        true => crate::junction::make_junction(target, link),
+        true => crate::make_junction::make_junction(target, link),
         false => fs::hard_link(target, link),
     };
 }

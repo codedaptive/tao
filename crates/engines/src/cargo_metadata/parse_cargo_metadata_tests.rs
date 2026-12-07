@@ -1,6 +1,6 @@
 //! ZUT for parse_cargo_metadata.rs: two real cargo 1.95.0 answers (fixtures/commands.txt says how each was made) read
 //! to their packages, and each refused output an error quoting what cargo printed. `workspace.json` is a virtual
-//! workspace whose two packages depend on each other by path, a dev-dependency included; `tao_workspace.json` is tao's
+//! workspace whose two packages, low and high, depend on each other by path, a dev-dependency included; `tao_workspace.json` is tao's
 //! own workspace, read here to its packages' manifests. The other outputs are hand-built. The checks it shares with
 //! `workspace_manifests` (exit, JSON, packages array, manifest_path) are proved in workspace_manifests_tests.rs; one
 //! row here shows their refusal reaches this reader.
@@ -22,6 +22,7 @@ enum Want {
 
 fn package(name: &str, path_dep: &str) -> CargoPackage {
     CargoPackage {
+        name: name.to_string(),
         manifest: PathBuf::from(format!("{PROBE}/{name}/Cargo.toml")),
         path_deps: vec![PathBuf::from(format!("{PROBE}/{path_dep}"))],
     }
@@ -42,9 +43,11 @@ fn tao_manifests() -> Vec<PathBuf> {
 fn parse_cargo_metadata_cases() {
     let no_dependencies = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml"}}]}}"#);
     let dependencies_string = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml","dependencies":"x"}}]}}"#);
+    let no_name = format!(r#"{{"packages":[{{"manifest_path":"{W}/a/Cargo.toml","dependencies":[]}}]}}"#);
     let mut rows: Vec<(&str, Output, Want)> = vec![
         ("no dependencies key", output(0, no_dependencies.as_bytes(), b""), Want::Refused("a/Cargo.toml")),
         ("dependencies not an array", output(0, dependencies_string.as_bytes(), b""), Want::Refused(r#""dependencies":"x""#)),
+        ("no name key", output(0, no_name.as_bytes(), b""), Want::Refused(r#""dependencies":[]"#)),
         (
             "relative manifest_path",
             output(0, br#"{"packages":[{"manifest_path":"w/Cargo.toml","dependencies":[]}]}"#, b""),

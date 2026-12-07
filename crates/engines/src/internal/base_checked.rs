@@ -20,8 +20,9 @@ use std::path::{Path, PathBuf};
 /// Every rule of `picked` run on the base commit `base` names (`run_in_copy`), in a working copy of it made from the
 /// top of `repo`'s repository (`make_base_copy`), with `only` widened by the renames since the base (`base_only`).
 /// With no rule, nothing is made and the check is empty. A stop before the run (a rule file folder that cannot be
-/// resolved or lies outside `repo`, a git error, a `base` that names no revision, a copy that cannot be made) makes
-/// every rule that outcome (`stopped`, so a cctao failure is `Failed` with no exit code). Whatever the run came to,
+/// resolved or lies outside `repo`, a git error, a `base` that names no revision, a copy that cannot be made, a head
+/// entry that cannot be linked, copied or rewritten into it) makes every rule
+/// that outcome (`stopped`, so a cctao failure is `Failed` with no exit code). Whatever the run came to,
 /// the copy and its links are removed (`remove_base_copy`) when this call made its folder; a folder already at the
 /// copy's path is never removed.
 pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], base: &str) -> CheckedRules {

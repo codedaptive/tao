@@ -1,7 +1,7 @@
 //! `VULTURE`: the vulture engine as an entry.
 
 use super::{parse_vulture, run_vulture, vulture_refusal};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -47,6 +47,7 @@ pub static VULTURE: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &["."],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: vulture_refusal,
     unknown: |_, _| None,

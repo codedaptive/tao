@@ -1,7 +1,7 @@
 //! `HADOLINT`: the hadolint engine as an entry.
 
 use super::{hadolint_refusal, parse_hadolint, run_hadolint};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// hadolint run by its own flow, `run_hadolint`, with the command `hadolint_cmd` builds:
@@ -19,7 +19,8 @@ use rules::Engine;
 ///
 /// The files are the rule's in-scope `Dockerfile`, `Containerfile` and `*.Dockerfile` files (`source_files` with
 /// `is_dockerfile`). With none the rule is `NoFiles`, settled before availability (`engine_listed`, in
-/// `engine_hits_with`'s step 1).
+/// `engine_hits_with`'s step 1). Narrowed by its flow (`Narrow::Flow`): with paths given, only the files under them
+/// are passed.
 ///
 /// The config is always pinned with `--config`, which makes hadolint read that file and nothing else: the rule's
 /// config, else the folder's `.hadolint.yaml`, else its `.hadolint.yml` (`hadolint_config`), else a temporary file
@@ -49,6 +50,7 @@ pub static HADOLINT: Entry = Entry {
     params: Params::Args(&[]),
     config: None,
     after: &[],
+    narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: hadolint_refusal,
     unknown: |_, _| None,

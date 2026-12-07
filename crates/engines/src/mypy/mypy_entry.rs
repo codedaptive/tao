@@ -1,7 +1,7 @@
 //! `MYPY`: the mypy engine as an entry.
 
 use super::{mypy_refusal, parse_mypy, run_mypy, unknown_code};
-use crate::entry::{version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -41,6 +41,7 @@ pub static MYPY: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--config-file="),
     after: &[],
+    narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: mypy_refusal,
     unknown: unknown_code,

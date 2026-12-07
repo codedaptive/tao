@@ -50,18 +50,47 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
 - **The order of runs.** A rule joins the first group, in rule-file order, whose rules can all share with it. The
   groups run one after another, in the order of each group's first rule, and the rule runs' results are kept in
   rule-file order; the report sorts findings as OUTPUT.md describes.
-- **Run over the rule file's folder.** The engine checks the whole folder (clippy: the Cargo package that holds
+- **Run over the rule file's folder.** With no paths given, the engine checks the whole folder (clippy: the Cargo package that holds
   it; ShellCheck: every script `cctao` lists there; clang-tidy: the C-family sources `cctao` lists there that the rule
   covers). mypy, PMD, detekt, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint
   are likewise handed the files of their kind that git lists there and the rule covers, never a file git ignores.
   cargo-metadata and swift-package are asked about each `Cargo.toml` or `Package.swift` that git lists there and the
   rule covers. ESLint, RuboCop and dart are handed the folder, and their own config decides which files they read.
   Tao then keeps the findings that are inside that folder, in the files the rule covers (its `paths`,
-  `exclude`, `kits`, `outside_kits`) and, when you gave paths on the command line, in those paths. Paths on the
-  command line narrow the result; they do not make the engines do less work. On Windows the rule file's folder is
+  `exclude`, `kits`, `outside_kits`) and, when you gave paths on the command line, in those paths. On Windows the rule file's folder is
   read in its canonical, verbatim form (`\\?\C:\...`), while engines print plain disk paths (`C:\...`): `cctao`
   compares the two in plain disk form, so a finding is placed under the folder whichever form the engine prints. A
   drive letter matches in either case (`c:` and `C:`); the folder's own names must match as written, case included.
+- **Paths given.** With paths given, each engine that can be given them runs on those paths alone, and its findings
+  are the ones the whole run would give, cut to the paths. An engine that cannot runs over the folder as before, its
+  findings cut. A rule with no file under the paths is not applicable: no file of the rule under the paths given
+  ([below](#a-rule-that-covers-no-file)). The run's savings key holds only the files it checked. Each engine is
+  narrowed so:
+  - **The paths in place of `.`:** ruff (with `--force-exclude`), pylint, RuboCop (with `--force-exclusion`), ESLint
+    (`--no-ignore` kept) and Dart. ast-grep is given them after `scan`.
+  - **Its file input cut to the files under the paths:** PMD and detekt, and markdownlint-cli2, yamllint, actionlint,
+    Hadolint, Vale, stylelint and SQLFluff.
+  - **By package or by path,** in each engine's section: clippy, golangci-lint and gitleaks.
+  - **Over the folder, findings cut:** these cannot be narrowed.
+    - SwiftLint: it says `No lintable files found` when given no Swift file, and lints a named file its `included`
+      leaves out.
+    - PHPStan: a function in a file it is not given goes unresolved.
+    - ShellCheck: it follows a sourced script only when that script is given too.
+    - Clang-Tidy: header findings come through the sources that include them.
+    - mypy: a module found only through its file stops resolving.
+    - vulture and Periphery: code nothing uses is a question about the whole program, and a narrower input shows code
+      used elsewhere as unused.
+    - cargo-audit reads one `Cargo.lock`; cargo-metadata and swift-package answer for the whole package graph; git
+      judges the whole change.
+    - ast-grep in count mode, which judges the change as a whole.
+    - A pylint rule that compares modules (`R0801`, `R0401`) runs apart ([pylint](#pylint)).
+- **The base run's compile database.** With `--base`, the rules run on a copy of the base commit, and the head's
+  ignored entries are linked into it. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
+  copy instead, never linked, with its paths rewritten: each path under the head's top names the same place under the
+  copy's top, a relative path joined to its folder first. That holds for an entry that is itself one of those files
+  (a link at the top into `build/` included), never for one inside a linked folder. A database the base tracks is the
+  base's own and is not rewritten. A database that cannot be read, parsed or written makes every given rule Failed,
+  with no exit code and the why `cannot rewrite <entry> into the base copy: <err>`.
 - **Where a SARIF result is.** PMD, detekt, hadolint and gitleaks print SARIF, and each result's file is read from
   its URI: the path after `file://`, or a path relative to the rule file's folder, where the engine runs, with each
   `%XX` escape decoded. On Windows a URI with a drive (`file:///C:/x/a.py`, or `file:///C%3A/x/a.py`) is the native
@@ -317,7 +346,8 @@ engine checks among those git lists, runs nothing, whether or not the engine is 
 
 Each is a regular file, never a symlink.
 
-The files a run lists for its key (`RuleRun.files`) are each engine's own default set, never narrower. For the
+The files a run lists for its key (`RuleRun.files`) are each engine's own default set; with paths given and the run
+narrowed, only those under the paths (for clippy and golangci-lint, every file of a package holding one). For the
 engines above it is the set shown. For the engines that walk the rule file's folder themselves:
 
 | Engine | The files its run lists |
@@ -403,7 +433,11 @@ list of its files git gives, fails, and the others run as they do when git canno
   too, so test code is checked like any other. `--warn=<check>` turns the lint on even if it is off by default.
   Each lint in `params.allow` becomes `--allow=<lint>` after it, so an allowed lint stays off even under `warnings`.
   One more command, `cargo metadata --no-deps --format-version 1 --offline`, runs there only when a rule with
-  `max_nesting` could share the pass (below).
+  `max_nesting` could share the pass (below) or when paths are given (next).
+- **Paths given.** `cctao` runs `cargo metadata --no-deps --format-version 1 --offline` in the Cargo root (not
+  counted), then lints only the packages holding the paths: `-p <package>` each, before `--`. A check finer than a
+  package cannot be narrowed, and cargo still builds what they depend on. When no path lies in a package, the rule is
+  not applicable.
 - **`check`:**
   - one lint that `clippy-driver -W help` lists, such as `clippy::bool_comparison` or the compiler's own
     `unused_variables`. `-` and `_` are read alike, so `clippy::bool-comparison` is the same lint. Messages with
@@ -798,7 +832,9 @@ rule:
   `--disable=all` then `--enable=<check>` runs the one message. pylint lays its command line over the config file,
   so a config that disables the check does not hide it. `unknown-option-value` (W0012) and `useless-option-value`
   (R0022) stay on so that pylint says when it does not know the check. `--persistent=n` keeps pylint from writing its
-  statistics file under your home folder.
+  statistics file under your home folder. With paths given they take the place of `.`; `R0801` (`duplicate-code`)
+  and `R0401` (`cyclic-import`) compare modules, so those rules run apart, over the folder, findings cut: one more
+  counted run.
 - **`check`:** one pylint message id: a letter `C`, `R`, `W`, `E`, `F` or `I` and four digits, such as `C0121`.
   Messages with exactly that id are the findings.
 - **Failed before pylint runs** when `check` is:
@@ -874,6 +910,8 @@ rule:
   Each fixed flag holds against the repository's own config: every issue is reported, none is capped or folded,
   nothing is fixed in the code (a config's `issues.fix` would edit it), and a second golangci-lint may run beside
   this one.
+- **Paths given.** `./...` becomes `./<folder>` (`.` at the top) for each package holding a file and `./<folder>/...` for a folder. A
+  pattern that matches no Go file is left out, and when none is left the rule is not applicable.
 - **Go stays local.** The run gets `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOSUMDB=off`, so go downloads no
   toolchain and no module and looks up no checksum, and `GOFLAGS` is removed, so nothing is written to `go.mod` or
   `go.sum`. `PWD` is set to the rule file's folder. Code that cannot be loaded with what is already on this machine
@@ -909,6 +947,10 @@ rule:
 
   `dir` scans the files in the folder as they are on disk; gitleaks' `git` mode, which reads the history, is not
   used. The SARIF log on stdout is the answer, whatever gitleaks' exit code.
+- **Paths given.** `gitleaks dir <path>` runs once per path in place of `.`, the findings put together and their
+  characters counted together. A narrowed run with no config of its own is given `--config=.gitleaks.toml` when the
+  folder has one. A path holding its own `.gitleaks.toml` or `.gitleaksignore` runs the rule over the folder, findings
+  cut.
 - **The secret is never printed.** `--redact` has gitleaks write `REDACTED` in place of what it matched, and every
   finding's message is one fixed text of `cctao`'s, `gitleaks found a secret here; cctao does not print it`, never
   gitleaks' own. Of gitleaks' stderr `cctao` keeps only its error lines (`ERR` and `FTL`), so no finding reaches the

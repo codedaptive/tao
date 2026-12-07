@@ -1,12 +1,13 @@
-//! ZUT for run_markdownlint_with.rs with a fake listing, filesystem and host: each stop before the run, with nothing
-//! run, nothing counted and nothing written. The steps that write cctao's options module and run markdownlint-cli2 touch
-//! the real temporary folder, so the zone integration test tests/markdownlint_cli2.rs proves them.
+//! ZUT for run_markdownlint_with.rs with a fake listing, filesystem and host: each stop before the run, with and
+//! without the paths a check is given (`only`), with nothing run, nothing counted and nothing written. The steps that
+//! write cctao's options module and run markdownlint-cli2 touch the real temporary folder, so the zone integration
+//! tests tests/markdownlint_cli2.rs and tests/narrow.rs (the files passed, cut to the paths) prove them.
 
 use super::{run_markdownlint_with, MARKDOWNLINT};
 use crate::host::Host;
 use crate::types::Stop;
 use procio::{Cmd, Output, ProcError};
-use rules::RuleFile;
+use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -18,18 +19,25 @@ fn run_markdownlint_with_stops_before_the_run() {
     let git_failed = Stop::Failed { code: None, stderr: "not a working copy".into() };
     let off = ("docs/.markdownlint.json", "{\"MD013\": false}");
     let off_name = Path::new("docs").join(".markdownlint.json").display().to_string();
-    let rows: [(&str, &str, &str, Result<Vec<&str>, Stop>, &[(&str, &str)], &str, &str); 7] = [
-        ("rule config", "MD013", "config = \"x.json\"\n", Ok(vec!["a.md"]), &[], "failed", "takes no config"),
-        ("listing error", "MD013", "", Err(git_failed), &[], "failed", "not a working copy"),
-        ("no file in paths", "MD013", "paths = [\"docs/**\"]\n", Ok(vec!["a.md"]), &[], "no-files", "no file its engine checks"),
-        ("options file", "MD013", "", Ok(vec!["a.md"]), &[(".markdownlint-cli2.yaml", "fix: true\n")], "failed",
+    let other_options = ("other/.markdownlint-cli2.jsonc", "{}");
+    let rows: [(&str, &str, &str, &[&str], Result<Vec<&str>, Stop>, &[(&str, &str)], &str, &str); 10] = [
+        ("rule config", "MD013", "config = \"x.json\"\n", &[], Ok(vec!["a.md"]), &[], "failed", "takes no config"),
+        ("listing error", "MD013", "", &[], Err(git_failed), &[], "failed", "not a working copy"),
+        ("no file in paths", "MD013", "paths = [\"docs/**\"]\n", &[], Ok(vec!["a.md"]), &[], "no-files", "no file its engine checks"),
+        ("options file", "MD013", "", &[], Ok(vec!["a.md"]), &[(".markdownlint-cli2.yaml", "fix: true\n")], "failed",
             ".markdownlint-cli2.yaml"),
-        ("unlisted check", "MD999", "", Ok(vec!["a.md"]), &[], "not-listed", "MD999"),
-        ("config off", "MD013", "", Ok(vec!["docs/b.md"]), &[off], "not-available", off_name.as_str()),
-        ("only files in paths reach the configs", "MD013", "paths = [\"docs/**\"]\n", Ok(vec!["other/a.md", "docs/b.md"]),
-            &[("other/.markdownlint-cli2.jsonc", "{}"), off], "not-available", off_name.as_str()),
+        ("unlisted check", "MD999", "", &[], Ok(vec!["a.md"]), &[], "not-listed", "MD999"),
+        ("config off", "MD013", "", &[], Ok(vec!["docs/b.md"]), &[off], "not-available", off_name.as_str()),
+        ("only files in paths reach the configs", "MD013", "paths = [\"docs/**\"]\n", &[], Ok(vec!["other/a.md", "docs/b.md"]),
+            &[other_options, off], "not-available", off_name.as_str()),
+        ("without only, every file reaches the configs", "MD013", "", &[], Ok(vec!["other/a.md", "docs/b.md"]),
+            &[other_options, off], "failed", ".markdownlint-cli2.jsonc"),
+        ("only files under only reach the configs", "MD013", "", &["docs"], Ok(vec!["other/a.md", "docs/b.md"]),
+            &[other_options, off], "not-available", off_name.as_str()),
+        ("no file under only", "MD013", "", &["notes"], Ok(vec!["other/a.md", "docs/b.md"]), &[other_options, off],
+            "no-files", "no file of the rule under the paths given"),
     ];
-    for (label, check, extra, listed, present, kind, token) in rows {
+    for (label, check, extra, only, listed, present, kind, token) in rows {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"markdownlint\"\ncheck = \"{check}\"\nfix = \"f\"\n{extra}");
         let rule = RuleFile::parse(&text, Path::new(FOLDER)).unwrap().rules.remove(0);
         let present: Vec<(PathBuf, &str)> = present.iter().map(|(path, text)| (Path::new(FOLDER).join(path), *text)).collect();
@@ -44,7 +52,8 @@ fn run_markdownlint_with_stops_before_the_run() {
             Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() })
         };
         let raw_chars = Cell::new(None);
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None };
+        let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
+        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &only };
         let got = run_markdownlint_with(&list, &is_file, &read, &MARKDOWNLINT, &rule, Path::new(FOLDER), &host);
         let said = match (&got, kind) {
             (Err(Stop::Failed { code: _, stderr }), "failed") => stderr,

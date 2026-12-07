@@ -1,7 +1,7 @@
 //! `PYLINT`: the pylint engine as an entry.
 
 use super::{parse_pylint, pylint_refusal, unknown_message};
-use crate::entry::{run_plain, version_word, Entry, Params, Pick, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
 
 /// `pylint --persistent=n --output-format=json2 --disable=all --enable=unknown-option-value,useless-option-value
@@ -16,6 +16,10 @@ use rules::Engine;
 /// The check is one pylint message id (`C0121`); anything else, and an old id pylint renamed, is refused before
 /// running (`pylint_refusal`), since its findings would carry other ids and read clean. Pylint takes no params: any
 /// param makes the rule `Failed` before running. Pylint rules never share a run: `shares_with` has no arm for it.
+///
+/// Narrowed (`Narrow::Paths`): with paths given, they replace the trailing `.`; pylint applies its own `ignore`,
+/// `ignore-paths` and `ignore-patterns` to a file it is named, so no flag is needed. A check that compares modules
+/// (`duplicate-code`, `cyclic-import`) runs apart, over the folder (`runs_apart`).
 pub static PYLINT: Entry = Entry {
     name: "pylint",
     engine: Engine::Pylint,
@@ -27,6 +31,7 @@ pub static PYLINT: Entry = Entry {
     params: Params::Args(&[]),
     config: Some("--rcfile="),
     after: &["."],
+    narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     refuse: pylint_refusal,
     unknown: unknown_message,
