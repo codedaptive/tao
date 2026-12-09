@@ -46,13 +46,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # xcode-27 is the organization's macOS arm64 runner label (as mootx01-ce's release uses); the org
+          # has no hosted macos-14.
           - arch: arm64
-            runner: macos-14
+            runner: xcode-27
             target: aarch64-apple-darwin
             smoke: true
           # Built on the arm64 runner for the x86_64 target; an Intel binary is not run there.
           - arch: x86_64
-            runner: macos-14
+            runner: xcode-27
             target: x86_64-apple-darwin
             smoke: false
     steps:
