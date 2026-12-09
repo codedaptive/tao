@@ -52,7 +52,51 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
 
 ## Install
 
-Tao is built from source. You need git and a Rust toolchain with cargo.
+Tao ships as one program, `cctao`. Pick the way that suits your machine, then see [First run](#first-run). However
+you install it, `cctao` runs the engines your rules name from your PATH; step 3 under Build from source lists them.
+
+### curl (macOS and Linux)
+
+```
+curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
+```
+
+The script picks the release archive for your system, checks its SHA-256 sum and the minisign signature on the
+release's `checksums.txt` (so it needs `minisign`; the script says how to get it), and on macOS checks that the
+binary is signed by Codedaptive. It puts the binary in `~/.cctao/bin` and links it into `~/.local/bin`. If
+`~/.local/bin` is not on your PATH, the script says how to add it. Set `CCTAO_VERSION` to install a given release
+(for example `v1.2.0`), and `CCTAO_INSTALL_DIR` or `CCTAO_BIN_DIR` to choose the folders. Re-run the command to
+upgrade.
+
+To remove it: `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh -s -- --uninstall`.
+
+When it finishes it prints `cctao --version`. Run `cctao install` to wire the cctao skill into your AI coding
+harnesses (see "Place it" under Build from source for what that does).
+
+### Homebrew (macOS and Linux)
+
+```
+brew install codedaptive/codechi/cctao
+```
+
+### Windows
+
+Download the installer script, read it, then run it. It checks the same sums and signature, installs into
+`%LOCALAPPDATA%\cctao\bin` and adds that folder to your user PATH.
+
+```
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+irm https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1 -OutFile install.ps1
+# review install.ps1, then:
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+`-ExecutionPolicy Bypass` applies to that one run and changes no system setting. To remove cctao, run the script
+again with `-Uninstall`. Open a new terminal afterwards and check `cctao --version`.
+
+### Build from source
+
+You need git and a Rust toolchain with cargo.
 
 **1. Build it.**
 
