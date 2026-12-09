@@ -22,6 +22,9 @@ mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;
 mod telemetry_real;
+// The Windows session and home variables of a child's env.
+#[path = "../support/windows_home_env.rs"]
+mod windows_home_env;
 // The Windows session variables, shared with the validation target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;

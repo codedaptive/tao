@@ -148,6 +148,9 @@ fn state_switch_names_a_linked_folder_without_writing_through_it() {
 #[test]
 fn write_through_temp_keeps_destination_and_removes_temp_when_rename_fails() {
     let home = Home::new();
+    // dest is a folder: renaming the temporary file onto an existing directory fails, so write_through_temp fails at
+    // its rename, after the temporary file is written. The folder holds a file only so the test can check the
+    // original survives.
     let dest = home.0.join("destination");
     fs::create_dir(&dest).unwrap();
     fs::write(dest.join("original"), b"original bytes").unwrap();

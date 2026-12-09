@@ -4,7 +4,8 @@
 //! `cctao` says it is available, else "not available" with `cctao`'s reason. Written to `00-head.md` in the folder it
 //! is given, every time it is called; beside it `00-lines.txt`, one `engine|lines|version|line` row per listed engine
 //! (`cli::accept_row`), which `scripts/accept.sh` reads for its tested lines. When the listing fails there is no
-//! `00-lines.txt`, and accept.sh says the tested lines were not recorded.
+//! `00-lines.txt` (`write_lines_txt` removes one an earlier call wrote), and accept.sh says the tested lines were not
+//! recorded.
 //! Allowed past 150 lines: it holds one rule file const with one rule per engine.
 
 use std::ffi::OsString;
@@ -19,10 +20,13 @@ use serde_json::Value;
 
 use crate::clean_cmd::clean_cmd;
 use crate::cctao_env::cctao_env;
+use crate::probe_failure::ProbeFailure;
 use crate::read_version::read_version;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
+use crate::versions::VERSIONS;
+use crate::write_lines_txt::write_lines_txt;
 
 /// One rule per engine, only so `cctao rules` says whether each engine is available; nothing is checked with them.
 /// head-git gives all three of its params in range, and head-cargo-metadata and head-swift-package their required
@@ -217,49 +221,8 @@ check = "erosion"
 fix = "none"
 "#;
 
-/// swift-package's program: on macOS Apple's /usr/bin/swift, since a wrapper shim sits first on the PATH there; on
-/// Linux and Windows the swift the workflow installs, found on the PATH.
-const SWIFT: &str = if cfg!(target_os = "macos") { "/usr/bin/swift" } else { "swift" };
-
-/// For each engine RULES names, by its rule-file name: the program it runs as (engines' `program`, swift-package's
-/// `SWIFT`) and the arguments that print its version. `cctao rules` lists only RULES' engines, so an engine
-/// it lists must be here; one added to RULES is added here too. Tessera's is asked only once `cctao` says Tessera is
-/// available, which it does not yet.
-const VERSIONS: [(&str, &str, &[&str]); 30] = [
-    ("clippy", "cargo", &["clippy", "--version"]),
-    ("swiftlint", "swiftlint", &["version"]),
-    ("ruff", "ruff", &["--version"]),
-    ("ast-grep", "ast-grep", &["--version"]),
-    ("golangci-lint", "golangci-lint", &["--version"]),
-    ("pylint", "pylint", &["--version"]),
-    ("clang-tidy", "clang-tidy", &["--version"]),
-    ("vulture", "vulture", &["--version"]),
-    ("periphery", "periphery", &["version"]),
-    ("gitleaks", "gitleaks", &["version"]),
-    ("cargo-audit", "cargo-audit", &["--version"]),
-    ("eslint", "eslint", &["--version"]),
-    ("mypy", "mypy", &["--version"]),
-    ("pmd", "pmd", &["--version"]),
-    ("detekt", "detekt", &["--version"]),
-    ("rubocop", "rubocop", &["--force-default-config", "--version"]),
-    ("phpstan", "phpstan", &["--version"]),
-    ("dart", "dart", &["--suppress-analytics", "--version"]),
-    ("markdownlint", "markdownlint-cli2", &["--help"]),
-    ("yamllint", "yamllint", &["--version"]),
-    ("actionlint", "actionlint", &["-version"]),
-    ("hadolint", "hadolint", &["--version"]),
-    ("vale", "vale", &["--version"]),
-    ("stylelint", "stylelint", &["--version"]),
-    ("sqlfluff", "sqlfluff", &["--version"]),
-    ("shellcheck", "shellcheck", &["--version"]),
-    ("git", "git", &["--version"]),
-    ("cargo-metadata", "cargo", &["--version"]),
-    ("swift-package", SWIFT, &["--version"]),
-    ("tessera", "ts", &["--version"]),
-];
-
-/// Writes the head part into `parts`, every time it is called, then the tested-lines rows into `00-lines.txt` there,
-/// one per line in the listing's order, unless the listing failed.
+/// Writes the head part into `parts`, every time it is called, then hands `write_lines_txt` the tested-lines rows in
+/// the listing's order, or `None` when the listing fails, which removes a `00-lines.txt` an earlier call left.
 pub fn write_head_into(parts: &Path) {
     let cctao = version(env!("CARGO_BIN_EXE_cctao"), &["--version"]).unwrap_or_else(|text| text);
     let mut head = vec![format!("- cctao: {cctao}")];
@@ -275,9 +238,7 @@ pub fn write_head_into(parts: &Path) {
         }
     };
     fs::write(parts.join("00-head.md"), head.join("\n") + "\n").expect("write the report head");
-    if let Some(rows) = rows {
-        fs::write(parts.join("00-lines.txt"), rows.join("\n") + "\n").expect("write the tested-lines rows");
-    }
+    write_lines_txt(parts, rows.as_deref());
 }
 
 /// One head line and one tested-lines row per rule of `cctao rules --json` over RULES, run in a throwaway repository
@@ -315,10 +276,10 @@ fn engine_line(rule: &Value) -> (String, String) {
 }
 
 /// What `program args` prints (stdout, else stderr), run in the temp folder and the environment `cctao` gets, read by
-/// `read_version`: `Ok` with the version word the acceptance cases' `probed_version` reads. `Err` with the text to
-/// show otherwise: "no version printed" when it finds none; "not installed" when procio finds no such program;
-/// procio's error when it gives no answer otherwise; the exit code when the program fails. markdownlint-cli2's probe,
-/// `--help`, exits 2 after its version line, so exit 2 is its answer.
+/// `read_version`: `Ok` with the version word the acceptance cases' `probed_version` reads. `Err` with the
+/// `ProbeFailure` text to show otherwise: `NoVersion` when it finds none; `NotInstalled` when procio finds no such
+/// program; `NoAnswer` when procio gives no answer otherwise; `Failed` when the program fails. markdownlint-cli2's
+/// probe, `--help`, exits 2 after its version line, so exit 2 is its answer.
 fn version(program: &str, args: &[&str]) -> Result<String, String> {
     let home = TempHome::new();
     let cmd = Cmd {
@@ -327,12 +288,14 @@ fn version(program: &str, args: &[&str]) -> Result<String, String> {
     };
     let name = Path::new(program).file_name().and_then(|name| name.to_str()).unwrap_or(program);
     match run(&cmd) {
-        Err(ProcError::NotFound { .. }) => Err("not installed".to_string()),
-        Err(e) => Err(format!("no answer: {e}")),
+        Err(ProcError::NotFound { .. }) => Err(ProbeFailure::NotInstalled.to_string()),
+        Err(e) => Err(ProbeFailure::NoAnswer(e.to_string()).to_string()),
         Ok(out) if out.code == Some(0) || (name == "markdownlint-cli2" && out.code == Some(2)) => {
             let printed = if out.stdout.is_empty() { &out.stderr } else { &out.stdout };
-            read_version(program, &String::from_utf8_lossy(printed)).ok_or_else(|| "no version printed".to_string())
+            read_version(program, &String::from_utf8_lossy(printed)).ok_or_else(|| ProbeFailure::NoVersion.to_string())
         }
-        Ok(out) => Err(format!("`{program} {}` failed with exit {:?}", args.join(" "), out.code)),
+        Ok(out) => {
+            Err(ProbeFailure::Failed { program: program.to_string(), args: args.join(" "), code: out.code }.to_string())
+        }
     }
 }

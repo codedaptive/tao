@@ -8,7 +8,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::windows_session::windows_home_env;
+use crate::windows_home_env::windows_home_env;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 

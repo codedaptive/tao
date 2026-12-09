@@ -1,11 +1,13 @@
 //! `write_head_into`'s 00-lines.txt and the head lines it agrees with: one
-//! `engine|lines|version|line` row per engine, each row's version and line matching its head line. Validation: it runs
-//! the built `cctao` and the real engine version probes, into a throwaway folder.
+//! `engine|lines|version|line` row per engine, each row's version and line matching its head line; an unreadable row's
+//! head line holds its probe failure text, or a version word holding `|`, `\n` or `\r` (`has_unreadable_head`).
+//! Validation: it runs the built `cctao` and the real engine version probes, into a throwaway folder.
 
 use std::fs;
 
 use rules::Engine;
 
+use crate::has_unreadable_head::has_unreadable_head;
 use crate::temp_home::TempHome;
 use crate::write_head_into::write_head_into;
 
@@ -31,16 +33,18 @@ fn write_head_into_writes_one_tested_lines_row_per_engine_matching_the_head() {
         if !is_word {
             assert_eq!(line, "untested", "row {row:?}: no version, no line");
         }
-        let want = match (word, line) {
-            ("none", _) => format!("- {name}: not available (cctao: "),
-            ("unreadable", _) => continue,
-            (_, "untested") => format!("- {name}: {word} (untested)"),
-            _ => format!("- {name}: {word} (tested line {line})"),
-        };
-        let found = if word == "none" {
-            head.lines().any(|l| l.starts_with(&want))
-        } else {
-            head.lines().any(|l| l == want)
+        let exact = |want: String| (head.lines().any(|l| l == want), want);
+        let (found, want) = match (word, line) {
+            ("none", _) => {
+                let want = format!("- {name}: not available (cctao: ");
+                (head.lines().any(|l| l.starts_with(&want)), want)
+            }
+            ("unreadable", _) => {
+                let want = format!("- {name}: <probe failure text> (untested), or a word holding |, \\n or \\r");
+                (has_unreadable_head(&head, name), want)
+            }
+            (_, "untested") => exact(format!("- {name}: {word} (untested)")),
+            _ => exact(format!("- {name}: {word} (tested line {line})")),
         };
         assert!(found, "row {row:?}: no head line {want:?} in\n{head}");
     }

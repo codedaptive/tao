@@ -56,7 +56,52 @@ exceptions somebody agreed to. Tao puts them in one file, `tao.toml`:
 
 ## Install
 
-Tao is built from source. You need git and a Rust toolchain with cargo.
+Tao ships as one program, `cctao`. Pick the way that suits your machine, then see [First run](#first-run). However
+you install it, `cctao` runs the engines your rules name from your PATH; step 3 under Build from source lists them.
+
+### curl (macOS and Linux)
+
+```
+curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
+```
+
+The script picks the release archive for your system, checks its SHA-256 sum and the minisign signature on the
+release's `checksums.txt` (so it needs `minisign`; the script says how to get it), and on macOS checks that the
+binary is signed by Codedaptive. It puts the binary in `~/.cctao/bin` and links it into `~/.local/bin`. If
+`~/.local/bin` is not on your PATH, the script says how to add it. Set `CCTAO_VERSION` to install a given release
+(for example `v1.2.0`), and `CCTAO_INSTALL_DIR` or `CCTAO_BIN_DIR` to choose the folders. Re-run the command to
+upgrade.
+
+To remove it: `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh -s -- --uninstall`.
+
+When it finishes it prints `cctao --version`. Run `cctao install` to wire the cctao skill into your AI coding
+harnesses (see "Place it" under Build from source for what that does).
+
+### Homebrew (macOS and Linux)
+
+```
+brew install codedaptive/codechi/cctao
+```
+
+### Windows
+
+Download the installer script, read it, then run it. It checks the same sums and signature, installs into
+`%LOCALAPPDATA%\cctao\bin` and adds that folder to your user PATH. It stops any running `cctao` first, because
+Windows cannot replace a program that is running.
+
+```
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+irm https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1 -OutFile install.ps1
+# review install.ps1, then:
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+`-ExecutionPolicy Bypass` applies to that one run and changes no system setting. To remove cctao, run the script
+again with `-Uninstall`. Open a new terminal afterwards and check `cctao --version`.
+
+### Build from source
+
+You need git and a Rust toolchain with cargo.
 
 **1. Build it.**
 
@@ -518,10 +563,10 @@ is its own program, does one job and works alone. Tao is the one that checks cod
 | Code Chi Dan | `ccdan` | Sets up a team of AI coding agents on a repository and moves each change from a written task to tested code |
 | Code Chi Ting | `ccting` | Reads the code into an index and answers questions about it |
 | **Code Chi Tao** | `cctao` | Checks code against the rules a repository chose (this repository) |
-| Code Chi Jin | `ccjin` | Runs the tests and builds, and keeps a receipt of each run |
-| Code Chi Wuji | `ccwuji` | Joins many agents' work into one clean git history |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs the tests and builds, and keeps a receipt of each run |
+| [Code Chi Wuji](https://github.com/codedaptive/wuji) | `ccwuji` | Joins many agents' work into one clean git history |
 | Code Chi Xiu | `ccxiu` | Changes code by symbol: edit, rename, move, delete |
-| `ccvcslib` | a library | The one place every Code Chi tool asks git its questions |
+| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one place every Code Chi tool asks git its questions |
 
 What Tao takes from the others:
 

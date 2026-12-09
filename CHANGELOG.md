@@ -4,6 +4,24 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 0.7.1 — 2026-12-08
+
+**Each release now ships built packages: a curl installer, Homebrew, and a Windows installer.** MIT licensed.
+
+### Added
+
+- Every `v*` tag builds `cctao` for macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and
+  arm64), signs and notarizes the macOS and Windows binaries, and publishes the archives with a `checksums.txt` signed with minisign.
+- `install.sh` (macOS and Linux) and `install.ps1` (Windows) install a release after checking its sha256 sum and the
+  minisign signature, and remove it again with `--uninstall` and `-Uninstall`. `brew install
+  codedaptive/codechi/cctao` installs the same archives through Homebrew.
+- The README's Install section leads with curl, Homebrew and Windows, then building from source, and its Code Chi
+  table links the tools that have a public repository.
+
+### Changed
+
+- The acceptance report's version lines say why an engine's version could not be read.
+
 ## 0.7.0 — 2026-12-07
 
 **`--base` reports what a change caused, an engine runs only at a version it was tested with, and the approvals
