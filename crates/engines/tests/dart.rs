@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -46,10 +47,25 @@ enum Case {
     Violation, Clean, LintEnabled, LintDisabled, Unknown, NoPubspec,
     UnresolvedInclude, UnfetchedPackage, NoFilesAbsent, Absent,
     ErrorsIgnore, Exclude, OptionsAboveRepo, GitignoredNestedOptions, IncludeOutsideRepo,
-    EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors,
+    EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors, PackageConfigUnchanged,
     // Unix only: a symlink needs privilege on Windows (see `dart_symlinked_folder_outside`).
     #[cfg(unix)]
     SymlinkedFolderOutside,
+}
+
+fn snapshot(folder: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
+    fn visit(root: &Path, dir: &Path, entries: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let directory = path.is_dir();
+            entries.insert(path.strip_prefix(root).unwrap().to_path_buf(),
+                if directory { None } else { Some(fs::read(&path).unwrap()) });
+            if directory { visit(root, &path, entries); }
+        }
+    }
+    let mut entries = BTreeMap::new();
+    visit(folder, folder, &mut entries);
+    entries
 }
 
 fn check_case(case: Case) {
@@ -145,10 +161,21 @@ fn check_case(case: Case) {
         std::env::set_var("PATH", std::env::join_paths(paths).unwrap());
         Some(guard)
     } else { None };
+    let before = if matches!(case, Case::PackageConfigUnchanged) {
+        let tool = repo.join(".dart_tool");
+        fs::create_dir(&tool).unwrap();
+        fs::write(tool.join("package_config.json"),
+            r#"{"configVersion":2,"packages":[{"name":"probe","rootUri":"../","packageUri":"lib/","languageVersion":"3.0"}]}"#).unwrap();
+        Some(snapshot(&tool))
+    } else { None };
     let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
     assert_eq!(runs.len(), 1, "{case:?}: {runs:?}");
     let run = &runs[0];
     match case {
+        Case::PackageConfigUnchanged => {
+            assert!(matches!(&run.outcome, RuleOutcome::Findings(_)), "{case:?}: {:?}", run.outcome);
+            assert_eq!(snapshot(&repo.join(".dart_tool")), before.unwrap());
+        }
         Case::Violation | Case::Clean | Case::LintEnabled | Case::NoFilesAbsent => {
             let RuleOutcome::Findings(findings) = &run.outcome else {
                 panic!("{case:?}: expected Findings, got {:?}", run.outcome);
@@ -262,6 +289,11 @@ fn run_cases(cases: &[Case]) {
 #[test]
 fn dart_findings() {
     run_cases(&[Case::Violation, Case::Clean, Case::LintEnabled]);
+}
+
+#[test]
+fn dart_package_config_is_unchanged() {
+    run_cases(&[Case::PackageConfigUnchanged]);
 }
 
 #[test]
