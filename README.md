@@ -82,7 +82,8 @@ brew install codedaptive/codechi/cctao
 ### Windows
 
 Download the installer script, read it, then run it. It checks the same sums and signature, installs into
-`%LOCALAPPDATA%\cctao\bin` and adds that folder to your user PATH.
+`%LOCALAPPDATA%\cctao\bin` and adds that folder to your user PATH. It stops any running `cctao` first, because
+Windows cannot replace a program that is running.
 
 ```
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12

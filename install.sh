@@ -23,10 +23,11 @@ set -eu
 
 REPO="${CCTAO_REPO:-codedaptive/tao}"
 
-# Pinned codesign designated requirement for macOS: the certificate must be issued to Codedaptive's
-# Developer ID Application identity. A validly signed binary from any other identity is rejected.
+# Pinned codesign designated requirement for macOS: an Apple-issued certificate whose team is Codedaptive's
+# (G94X5T5GK7, the team in "Developer ID Application: Codedaptive, LLC (G94X5T5GK7)", the identity release.yml
+# signs with). A validly signed binary from any other team is rejected.
 # Gatekeeper alone accepts any notarized publisher; this pins the publisher.
-MACOS_CODESIGN_REQUIREMENT="${CCTAO_MACOS_CODESIGN_REQUIREMENT:-certificate leaf[subject.CN] = \"Developer ID Application: Codedaptive\"}"
+MACOS_CODESIGN_REQUIREMENT="${CCTAO_MACOS_CODESIGN_REQUIREMENT:-anchor apple generic and certificate leaf[subject.OU] = \"G94X5T5GK7\"}"
 INSTALL_DIR="${CCTAO_INSTALL_DIR:-$HOME/.cctao/bin}"
 BIN_DIR="${CCTAO_BIN_DIR:-$HOME/.local/bin}"
 
