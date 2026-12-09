@@ -9,9 +9,11 @@ use std::path::{Path, PathBuf};
 /// `bytes`, a JSON compilation database in the head folder `folder`, with each entry's paths under a `heads` form
 /// named under `copy_top`. Relative paths in an entry are taken from the folder the head's build ran in: its
 /// `directory` (itself taken from `folder` when relative). `directory`, `file` and `output` go through `moved_path`;
-/// `arguments` through `moved_args`, or, when an entry has only a `command`, that command split by `command_words`
-/// (MSVC rules when `windows`) and written back as `arguments` with `command` removed: clang reads `arguments` before
-/// `command`, and a list needs no quoting. Every other key is kept. Parsed as JSON and written back pretty-printed;
+/// `arguments` through `moved_args` (slash flags read when `windows`), or, when an entry has only a `command`, that
+/// command split by `command_words` (MSVC rules when `windows`) and written back as `arguments`. Either way `command`
+/// is removed: clang reads `arguments` before `command` (clang-tidy 23.1.6, Homebrew LLVM, reads `arguments` when an
+/// entry holds both), so an entry holding both would otherwise keep an unrewritten `command` naming the head, and a
+/// list needs no quoting. Every other key is kept. Parsed as JSON and written back pretty-printed;
 /// Err names what is wrong when the text is not JSON or not an array of objects with string paths.
 pub(crate) fn rewritten_compile_commands(
     bytes: &[u8],
@@ -50,7 +52,9 @@ fn rewrite_entry(
     }
     let args = match (entry.get("arguments"), text(entry, "command", n)?) {
         (Some(arguments), _) => {
-            strings(arguments).ok_or_else(|| format!("entry {n}: arguments is not a list of strings"))?
+            let args = strings(arguments).ok_or_else(|| format!("entry {n}: arguments is not a list of strings"))?;
+            entry.remove("command");
+            args
         }
         (None, Some(command)) => {
             entry.remove("command");
@@ -58,7 +62,7 @@ fn rewrite_entry(
         }
         (None, None) => return Ok(()),
     };
-    entry.insert("arguments".to_string(), moved_args(&args, &ran_in, heads, copy_top, file.as_deref()).into());
+    entry.insert("arguments".to_string(), moved_args(&args, &ran_in, heads, copy_top, file.as_deref(), windows).into());
     Ok(())
 }
 

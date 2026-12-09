@@ -4,9 +4,26 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
-## 0.7.2 — 2026-12-08
+## 0.7.3 — 2026-12-09
 
 **The first release with built packages: a curl installer, Homebrew, and a Windows installer.** MIT licensed.
+
+### Fixed
+
+- `install.sh` on macOS checks the notarized binary with `spctl --assess --type open --context
+  context:primary-signature`; the earlier `--type execute` check refused every command-line binary, so the install
+  stopped at "Gatekeeper assessment failed".
+- `install.ps1` stops only a `cctao.exe` that runs from the install path.
+- With `--base`, the copy of the repository that engines run at the base commit is made in a folder of its own, takes
+  only `Cargo.lock` from the lock files, skips a listed entry that does not exist, and rewrites the paths in a
+  compilation database (arguments, command and Windows MSVC flags) to the copy.
+- The release workflow's macOS step says the binary declares a minimum of macOS 11.0.
+- `docs/reference/ENGINES.md` says a head entry that does not exist is skipped on every OS.
+
+## 0.7.2 — 2026-12-08
+
+**This release has no built packages: the step that signs the checksums failed. Version 0.7.3 is the first with
+packages.** MIT licensed.
 
 ### Added
 

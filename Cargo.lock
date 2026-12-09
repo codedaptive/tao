@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "ccvcslib",
  "engines",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "engines"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "ccvcslib",
  "libc",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "procio"
-version = "0.7.2"
+version = "0.7.3"
 
 [[package]]
 name = "quote"
@@ -164,7 +164,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "report"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "ccvcslib",
  "procio",
@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "globset",
  "serde",

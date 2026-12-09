@@ -1,4 +1,5 @@
-//! `ProbeFailure::matches`: whether a text is one `ProbeFailure`'s `Display` gives. Its unit tests are in probe_failure_tests.rs.
+//! `ProbeFailure::matches`: whether a text is one `ProbeFailure`'s `Display` gives. Its unit tests are in
+//! probe_failure_matches_tests.rs.
 
 use crate::probe_failure::ProbeFailure;
 

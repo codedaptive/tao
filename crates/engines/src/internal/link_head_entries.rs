@@ -18,7 +18,9 @@ use std::path::{Path, PathBuf};
 /// At the same relative place in `copy`, each entry `link_plan` takes from ccvcslib's `ignored_folders` and then the
 /// paths of `nested_repository_pins` (every nested repository the index records), both asked at the head's top
 /// `top`, except where the copy already holds something: its path exists (`symlink_metadata`) and is not an empty
-/// folder. An entry `compile_database` names that is not a folder is written in by `write_compile_database`, its
+/// folder. An entry the head does not have (nothing at its path, or a link there that leads nowhere) is skipped on
+/// every OS: nothing is linked, copied or written, and the copy keeps what the checkout left there. An entry
+/// `compile_database` names that is not a folder is written in by `write_compile_database`, its
 /// paths under the head's top moved under the copy's, so the base run compiles against the base's files; a file
 /// `own_copy` names is copied, so an engine writing it never writes the head's; every other entry is linked
 /// (`make_link`) and its link pushed onto `links`. A git error is `git_stop`'s `Stop`; the first entry that cannot be
@@ -37,6 +39,11 @@ pub(crate) fn link_head_entries(top: &Path, copy: &Path, links: &mut Vec<PathBuf
         .collect();
     for entry in link_plan(&ignored, &nested, &|entry| holds(&at(copy, entry))) {
         let (target, place) = (at(top, &entry), at(copy, &entry));
+        // `exists` follows links, so a dangling head link counts as missing: it leads nowhere an engine could read,
+        // and on Windows `make_link` reads its target's metadata and would fail on it.
+        if !target.exists() {
+            continue;
+        }
         if compile_database(&entry) && !target.is_dir() {
             write_compile_database(&target, &place, top, copy)
                 .map_err(|err| failed(format!("cannot rewrite {entry} into the base copy: {err}")))?;

@@ -282,7 +282,7 @@ fn version_prints_cctao_workspace_version_and_commit() {
     assert_eq!(output.code, Some(0));
     let stdout = String::from_utf8(output.stdout).unwrap();
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(stdout, format!("cctao 0.7.2 ({commit})\n"));
+    assert_eq!(stdout, format!("cctao 0.7.3 ({commit})\n"));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

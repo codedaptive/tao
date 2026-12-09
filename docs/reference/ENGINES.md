@@ -93,7 +93,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
     - ast-grep in count mode, which judges the change as a whole.
     - A pylint rule that compares modules (`R0801`, `R0401`) runs apart ([pylint](#pylint)).
 - **The base run's compile database.** With `--base`, the rules run on a copy of the base commit, and the head's
-  ignored entries are linked into it. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
+  ignored entries are linked into it. An entry the head does not hold, missing or a link leading nowhere, is skipped
+  on every OS, and nothing is linked, copied or written there. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
   copy instead, never linked, with its paths rewritten: each path under the head's top names the same place under the
   copy's top, a relative path joined to its folder first. That holds for an entry that is itself one of those files
   (a link at the top into `build/` included), never for one inside a linked folder. A database the base tracks is the
@@ -2094,9 +2095,9 @@ exit 0, leave Tessera rules out of the rule file, or check with a rule file that
 A Tessera rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as
 any such rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
 
-## The engines version 0.7.2 was accepted with
+## The engines version 0.7.3 was accepted with
 
-The acceptance checks for 0.7.2 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
+The acceptance checks for 0.7.3 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
 golangci-lint 2.15.0 (built with go 1.27.2), pylint 4.1.4, clang-tidy 23.1.6 (Homebrew LLVM), vulture 2.16,
 Periphery 3.8.0, gitleaks 8.30.1, cargo-audit 0.23.0, ESLint 10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8,
 RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, actionlint 1.7.12, sqlfluff 4.5.0, hadolint 2.15.1, yamllint 1.38.0,

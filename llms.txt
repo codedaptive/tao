@@ -280,7 +280,7 @@ sources.
   rule's run is not counted, and a watch rule is not in saved.counted.
 - Rules with engine = "tessera" are accepted and, when they cover a file and have no params, are reported "not
   available" today, whether or not Tessera is installed. A Tessera rule with a param fails (exit 5).
-- The acceptance checks for 0.7.2 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
+- The acceptance checks for 0.7.3 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
   accepted with.
 - A cargo-metadata or swift-package rule (check layers) reports a package that depends, by path, on a package in a
   higher layer, on that package's Cargo.toml or Package.swift with no line. cargo-metadata runs cargo metadata
@@ -295,6 +295,6 @@ sources.
 
 ## Version note
 
-This is version 0.7.2. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
+This is version 0.7.3. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
 README). It is built, tested and accepted on macOS.
 The workspace type-checks for Linux and Windows; its tests have not been run there.

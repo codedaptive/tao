@@ -116,8 +116,11 @@ fn base_copy_links_environment_runs_eslint_and_cleans_up() {
     assert_eq!(lines.len(), 11, "{observed}");
     let copy = Path::new(lines[0]);
     assert_ne!(copy, fixture.repo);
-    assert_eq!(copy.parent(), Some(std::env::temp_dir().canonicalize().unwrap().as_path()));
-    assert!(copy.file_name().unwrap().to_string_lossy().starts_with("cctao-base-"));
+    assert_eq!(copy.file_name().unwrap(), "base");
+    let owned = copy.parent().unwrap();
+    assert!(owned.file_name().unwrap().to_string_lossy().starts_with("cctao-base-"));
+    assert_eq!(owned.parent(), Some(std::env::temp_dir().canonicalize().unwrap().as_path()));
+    assert!(!owned.exists());
     assert_eq!(&lines[1..7], &["base content", "absent", "link", "link", "link", "ordinary"]);
     assert_eq!(Path::new(lines[7]), fs::canonicalize(fixture.repo.join("node_modules")).unwrap());
     assert_eq!(Path::new(lines[8]), fs::canonicalize(fixture.repo.join("cache")).unwrap());
@@ -127,6 +130,19 @@ fn base_copy_links_environment_runs_eslint_and_cleans_up() {
     assert_eq!(fs::read_to_string(fixture.repo.join("cache/marker")).unwrap(), "cache whole\n");
     assert_eq!(fs::read_to_string(fixture.repo.join("nested/marker")).unwrap(), "nested whole\n");
     assert!(fixture.repo.join("node_modules/.bin/eslint").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn missing_nested_repository_is_not_linked_in_the_base_copy() {
+    let fixture = Fixture::new();
+    fs::remove_dir_all(fixture.repo.join("nested")).unwrap();
+    install_eslint(&fixture);
+    let result = fixture.run(&[]);
+    assert_eq!(result.runs.len(), 1);
+    assert!(matches!(&result.runs[0].outcome, RuleOutcome::Findings(_)), "{:?}", result.runs[0].outcome);
+    let observed = fs::read_to_string(fixture.root.join("observation")).unwrap();
+    assert_eq!(observed.lines().nth(5), Some("ordinary"), "{observed}");
 }
 
 #[cfg(unix)]
@@ -237,7 +253,7 @@ mod compile_db_tests {
 
 #[cfg(windows)]
 #[test]
-fn windows_base_links_use_junctions_and_hard_links_and_leave_head_whole() {
+fn windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed() {
     let fixture = Fixture::new();
     let log = fixture.root.join("observation");
     let links = fixture.root.join("hardlinks");

@@ -1,0 +1,78 @@
+use std::fs;
+use std::path::PathBuf;
+
+use engines::run_rules_at_base;
+use rules::{RuleFile, RuleOutcome};
+
+#[path = "support/git.rs"]
+mod git_support;
+
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new(path: PathBuf) -> Self {
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+// One test, with calls in fixed order: the engine's per-process copy counter starts at zero.
+#[test]
+fn base_copy_checkout_failure_and_existing_folder() {
+    let temp = std::env::temp_dir();
+    let prefix = format!("cctao-base-{}-", std::process::id());
+    let repo = TempDir::new(temp.join(format!("engines-owned-test-{}", std::process::id())));
+    git_support::git(&repo.0, &["init", "-q"], b"");
+    git_support::git(&repo.0, &["config", "user.email", "fixture@example.invalid"], b"");
+    git_support::git(&repo.0, &["config", "user.name", "Fixture"], b"");
+    fs::write(repo.0.join("broken.js"), "var broken = 1;\n").unwrap();
+    fs::create_dir(repo.0.join("nested")).unwrap();
+    fs::write(repo.0.join("nested/file.js"), "var nested = 2;\n").unwrap();
+    git_support::git(&repo.0, &["add", "broken.js", "nested/file.js"], b"");
+    git_support::git(&repo.0, &["commit", "-qm", "base"], b"");
+    let base = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b""))
+        .unwrap().trim().to_owned();
+    let blob = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:broken.js"], b""))
+        .unwrap().trim().to_owned();
+    fs::remove_file(repo.0.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
+    // Some git versions report a missing blob but exit successfully; a missing subtree makes checkout fail.
+    let tree = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:nested"], b""))
+        .unwrap().trim().to_owned();
+    fs::remove_file(repo.0.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
+    let rules = RuleFile::parse(
+        "version = 1\n\
+         [[rule]]\nid = \"first\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n\
+         [[rule]]\nid = \"second\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n",
+        &repo.0,
+    ).unwrap();
+    let ids = ["first".into(), "second".into()];
+
+    let owned = temp.join(format!("{prefix}0"));
+    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+    assert_eq!(result.runs.len(), 2, "checkout failure: {:?}", result.runs);
+    for run in &result.runs {
+        assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
+            if stderr.starts_with(&format!("cannot make the base copy {}: ", owned.display()))),
+            "checkout failure: {:?}", run.outcome);
+    }
+    assert!(fs::read_dir(&temp).unwrap().all(|entry| {
+        !entry.unwrap().file_name().to_string_lossy().starts_with(&prefix)
+    }), "checkout failure left a base folder");
+
+    let existing = TempDir::new(temp.join(format!("{prefix}1")));
+    fs::write(existing.0.join("marker"), "leave whole\n").unwrap();
+    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+    assert_eq!(result.runs.len(), 2, "existing folder: {:?}", result.runs);
+    let message = format!("cannot make the base copy {}: it already exists", existing.0.display());
+    for run in &result.runs {
+        assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. } if stderr == &message),
+            "existing folder: {:?}", run.outcome);
+    }
+    assert_eq!(fs::read_to_string(existing.0.join("marker")).unwrap(), "leave whole\n");
+}
