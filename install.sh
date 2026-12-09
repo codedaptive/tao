@@ -220,7 +220,9 @@ verify_macos_binary() {
   binary="$1"
   codesign --verify --deep --strict --requirement "$MACOS_CODESIGN_REQUIREMENT" "$binary" \
     || { echo "cctao: codesign verification failed for the binary or its signer identity." >&2; exit 1; }
-  spctl --assess --type execute "$binary" \
+  # A command-line binary is not an app: '--type execute' refuses it ("does not seem to be an app"). The
+  # primary-signature context assesses the notarized Developer ID signature itself.
+  spctl --assess --type open --context context:primary-signature "$binary" \
     || { echo "cctao: Gatekeeper assessment failed for the binary." >&2; exit 1; }
 }
 

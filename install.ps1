@@ -410,9 +410,15 @@ if ($null -ne $sig) {
 New-Item -ItemType Directory -Force $INSTALL_DIR | Out-Null
 
 # Stop a running cctao before overwriting it: Windows locks a running .exe, so reinstalling over a live
-# one would fail the copy with a sharing violation.
-Get-Process -Name "cctao" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 400
+# one would fail the copy with a sharing violation. Only a process running this very file is stopped; a
+# cctao.exe from another folder runs on.
+$binaryFull = [System.IO.Path]::GetFullPath($BINARY)
+$running = @(Get-Process -Name "cctao" -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and ([System.IO.Path]::GetFullPath($_.Path) -eq $binaryFull) })
+if ($running.Count -gt 0) {
+    $running | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 400
+}
 
 Copy-Item -Force $exePath $BINARY
 Write-Host "  Installed $BINARY"
