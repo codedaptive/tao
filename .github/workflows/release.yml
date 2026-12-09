@@ -533,5 +533,5 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $HOMEBREW_TAP_PAT" \
             "https://api.github.com/repos/codedaptive/homebrew-codechi/dispatches" \
-            -d "{\"event_type\":\"tool-release\",\"client_payload\":{\"tool\":\"cctao\",\"tag\":\"$RELEASE_TAG\"}}" \
+            -d "{\"event_type\":\"release\",\"client_payload\":{\"tool\":\"cctao\",\"tag\":\"$RELEASE_TAG\"}}" \
           || echo "::warning::Homebrew tap dispatch failed; the tap's daily run will catch up."
