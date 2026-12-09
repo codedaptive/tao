@@ -68,8 +68,21 @@ jobs:
           toolchain: stable
           targets: ${{ matrix.target }}
 
+      # xcode-27 is a macOS 27 host; the target is pinned so the binary runs on macOS 11 and later, not
+      # only on the host's version.
       - name: Build release binary
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: cargo build --release --locked --bin cctao --target ${{ matrix.target }}
+
+      - name: Check minimum macOS
+        run: |
+          minos="$(vtool -show-build "target/${{ matrix.target }}/release/cctao" | awk '/minos/ {print $2; exit}')"
+          echo "cctao runs on macOS $minos and later"
+          if [ "$minos" != "11.0" ]; then
+            echo "::error::cctao needs macOS $minos; expected 11.0" >&2
+            exit 1
+          fi
 
       - name: Smoke test
         if: ${{ matrix.smoke }}
