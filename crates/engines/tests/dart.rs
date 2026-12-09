@@ -165,7 +165,8 @@ fn check_case(case: Case) {
         let tool = repo.join(".dart_tool");
         fs::create_dir(&tool).unwrap();
         fs::write(tool.join("package_config.json"),
-            r#"{"configVersion":2,"packages":[{"name":"probe","rootUri":"../","packageUri":"lib/","languageVersion":"3.0"}]}"#).unwrap();
+            concat!(r#"{"configVersion":2,"packages":[{"name":"probe","rootUri":"../","#,
+                r#""packageUri":"lib/","languageVersion":"3.0"}]}"#)).unwrap();
         Some(snapshot(&tool))
     } else { None };
     let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;

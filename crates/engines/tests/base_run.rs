@@ -145,6 +145,24 @@ fn missing_nested_repository_is_not_linked_in_the_base_copy() {
     assert_eq!(observed.lines().nth(5), Some("ordinary"), "{observed}");
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_missing_nested_repository_is_not_linked_in_the_base_copy() {
+    let fixture = Fixture::new();
+    fs::remove_dir_all(fixture.repo.join("nested")).unwrap();
+    let log = fixture.root.join("observation");
+    let program = fixture.repo.join("node_modules/.bin/eslint.cmd");
+    fs::write(program, format!(concat!(
+        "@echo off\r\nif \"%1\"==\"--version\" (echo v10.15.0 & exit /b 0)\r\n",
+        "(fsutil reparsepoint query nested >nul 2>&1 && (echo link) || (echo ordinary)) >>\"{}\"\r\necho []\r\n"
+    ), log.display())).unwrap();
+    let result = fixture.run(&[]);
+    assert_eq!(result.runs.len(), 1);
+    assert!(matches!(&result.runs[0].outcome, RuleOutcome::Findings(_)), "{:?}", result.runs[0].outcome);
+    let observed = fs::read_to_string(log).unwrap();
+    assert_eq!(observed.lines().collect::<Vec<_>>(), ["ordinary"]);
+}
+
 #[cfg(unix)]
 #[test]
 fn renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path() {

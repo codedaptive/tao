@@ -19,7 +19,9 @@ use std::path::{Path, PathBuf};
 /// paths of `nested_repository_pins` (every nested repository the index records), both asked at the head's top
 /// `top`, except where the copy already holds something: its path exists (`symlink_metadata`) and is not an empty
 /// folder. An entry the head does not have (nothing at its path, or a link there that leads nowhere) is skipped on
-/// every OS: nothing is linked, copied or written, and the copy keeps what the checkout left there. An entry
+/// every OS: nothing is linked, copied or written, and the copy keeps what the checkout left there. The integration
+/// rows in tests/base_run.rs that prove the skip are `missing_nested_repository_is_not_linked_in_the_base_copy`
+/// (unix) and `windows_missing_nested_repository_is_not_linked_in_the_base_copy` (Windows). An entry
 /// `compile_database` names that is not a folder is written in by `write_compile_database`, its
 /// paths under the head's top moved under the copy's, so the base run compiles against the base's files; a file
 /// `own_copy` names is copied, so an engine writing it never writes the head's; every other entry is linked
