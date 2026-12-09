@@ -1,5 +1,5 @@
 //! `Display` for `ProbeFailure`: the text a head line shows in place of the version word. Its ZUT is
-//! probe_failure_tests.rs.
+//! probe_failure_display_tests.rs.
 
 use std::fmt;
 

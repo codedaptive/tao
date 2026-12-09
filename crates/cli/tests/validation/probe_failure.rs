@@ -1,6 +1,7 @@
 //! `ProbeFailure`: why `write_head_into`'s version probe read no version word. Its display texts live in
 //! probe_failure_display.rs, so the head that shows them and the check in probe_failure_matches.rs that reads them back
-//! agree. Its ZUT is probe_failure_tests.rs.
+//! agree. It holds no logic of its own: its texts are proved by probe_failure_display_tests.rs and
+//! probe_failure_matches_tests.rs.
 
 /// A version probe that gave no version word. Its `Display` is the text the head line shows in the word's place.
 pub enum ProbeFailure {
