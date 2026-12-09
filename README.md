@@ -499,16 +499,30 @@ unknown)` when it could not be read) and the check named. Upgrade the engine or 
 The exact command line for each engine, and what counts as a failure:
 [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
 
-## With Tessera and Mortar
+## How it fits Code Chi
 
-Tao has two sibling tools. Tessera reads the code, Mortar writes its history, and Tao checks it. Each
-one works alone.
+Code Chi is a family of small command-line tools for people and AI coding agents who work in one repository. Each
+is its own program, does one job and works alone. Tao is the one that checks code against rules.
 
-- **Tessera.** A rule file may name `tessera` as an engine. Those rules are "not available" today (see above).
-  Nothing else in Tao needs Tessera.
-- **Mortar.** Tao needs nothing from Mortar and never runs it.
+| Tool | Program | Its job |
+|---|---|---|
+| Code Chi Dan | `ccdan` | Sets up a team of AI coding agents on a repository and moves each change from a written task to tested code |
+| Code Chi Ting | `ccting` | Reads the code into an index and answers questions about it |
+| **Code Chi Tao** | `cctao` | Checks code against the rules a repository chose (this repository) |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs the tests and builds, and keeps a receipt of each run |
+| [Code Chi Wuji](https://github.com/codedaptive/wuji) | `ccwuji` | Joins many agents' work into one clean git history |
+| Code Chi Xiu | `ccxiu` | Changes code by symbol: edit, rename, move, delete |
+| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one place every Code Chi tool asks git its questions |
 
-With neither installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
+What Tao takes from the others:
+
+- **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
+  library, pinned by tag in `Cargo.toml`.
+- **Code Chi Ting.** A rule file may name `tessera`, Ting's engine name, as an engine. Those rules are "not
+  available" today (see above). Nothing else in Tao needs Ting.
+- **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
+
+With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
 switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads two environment variables of its
 own: `HOME`, which places that file, the savings log, the session keys and the telemetry file, and
 `CODETEAM_SESSION`, which names the session a tokens-saved count belongs to and changes nothing else (see
