@@ -116,8 +116,11 @@ fn base_copy_links_environment_runs_eslint_and_cleans_up() {
     assert_eq!(lines.len(), 11, "{observed}");
     let copy = Path::new(lines[0]);
     assert_ne!(copy, fixture.repo);
-    assert_eq!(copy.parent(), Some(std::env::temp_dir().canonicalize().unwrap().as_path()));
-    assert!(copy.file_name().unwrap().to_string_lossy().starts_with("cctao-base-"));
+    assert_eq!(copy.file_name().unwrap(), "base");
+    let owned = copy.parent().unwrap();
+    assert!(owned.file_name().unwrap().to_string_lossy().starts_with("cctao-base-"));
+    assert_eq!(owned.parent(), Some(std::env::temp_dir().canonicalize().unwrap().as_path()));
+    assert!(!owned.exists());
     assert_eq!(&lines[1..7], &["base content", "absent", "link", "link", "link", "ordinary"]);
     assert_eq!(Path::new(lines[7]), fs::canonicalize(fixture.repo.join("node_modules")).unwrap());
     assert_eq!(Path::new(lines[8]), fs::canonicalize(fixture.repo.join("cache")).unwrap());

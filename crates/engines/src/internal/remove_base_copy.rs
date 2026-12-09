@@ -5,10 +5,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Removes each link of `links`, in order, as a link, never followed, then the folder `copy` with all it holds
-/// (`remove_dir_all` does not follow links either). A link that cannot be removed leaves the copy as it is, so the
-/// removal never walks into a folder the link leads to. A failure is the line `cctao: cannot remove the base copy
-/// <folder>: <error>` on stderr and nothing else.
+/// Removes each link of `links`, in order, as a link, never followed, then the folder `copy` (the one holding the
+/// base copy) with all it holds (`remove_dir_all` does not follow links either). A link that cannot be removed leaves
+/// that folder as it is, so the removal never walks into a folder the link leads to. A failure is the line
+/// `cctao: cannot remove the base copy <folder>: <error>` on stderr and nothing else.
 pub(crate) fn remove_base_copy(copy: &Path, links: &[PathBuf]) {
     let removed = links.iter().try_for_each(|link| remove_link(link)).and_then(|()| fs::remove_dir_all(copy));
     if let Err(err) = removed {
