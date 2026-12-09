@@ -159,14 +159,17 @@ narrow check runs a narrow engine; say per engine which cannot."
 findings with one public function beside `run_rules_versioned_at`. It takes the rule file, the repository, the
 `only` paths, the base commit and the ids of the rules to run, and gives their `CheckedRules`. engines names its exact
 signature in its hand-back. The function runs nothing on the working tree and filters nothing: comparing is report's.
-- **A copy of the base:** ccvcslib's `make_working_copy_at`, asked at the repository top, makes a working copy of the
-  base commit in a new folder `cctao-base-<pid>-<n>` in the system's temporary folder. It shares the repository's
-  stored objects and changes nothing in the repository: no branch, no worktree entry, no index.
+- **A copy of the base:** engines makes a new folder `cctao-base-<pid>-<n>` in the system's temporary folder, made
+  only if nothing is there. ccvcslib's `make_working_copy_at`, asked at the repository top, makes a working copy of
+  the base commit in its fixed child `base`; "the copy" below is that child, and the rule file's folder sits at the
+  same relative place under it. It shares the repository's stored objects and changes nothing in the repository: no
+  branch, no worktree entry, no index.
 - **The head's environment, linked:** at the same relative place in the copy, a link to each entry the head's
   working copy ignores (ccvcslib's `ignored_folders`, asked at the top) and to each nested repository the working
   copy tracks (the paths of ccvcslib's `nested_repository_pins`, asked at the top; `nested_repositories` lists a
-  checked-out submodule's files rather than the submodule). Entries are taken in that order. An entry is skipped
-  when the copy already holds something at its path, or when it lies under an entry already linked. So each engine
+  checked-out submodule's files rather than the submodule). Entries are taken in that order. An entry is skipped,
+  with no link made, when it is missing at head (on every OS), when the copy already holds something at its path, or
+  when it lies under an entry already linked. So each engine
   finds the same installed tools, plugins and dependencies on the base as at head: ESLint's `node_modules/.bin`,
   PHPStan's `vendor`, Dart's `.dart_tool`, an ignored build folder, and cargo's `target`. cargo keeps each package's
   build apart by its path, so clippy's base build reuses the head's built dependencies and overwrites nothing.
@@ -178,12 +181,19 @@ signature in its hand-back. The function runs nothing on the working tree and fi
     included; one inside a linked folder stays linked. In it, each path that names a place under the head's top is
     made to name the same place under the copy's top, so the base run reads the base's sources and headers. A
     relative path taken from a folder the copy links is made absolute first, since `..` from a link leads back into
-    the head. engines names how it rewrites in its hand-back.
+    the head. An entry of `compile_commands.json` holding both `arguments` and `command` has `arguments` rewritten
+    and `command` removed. On a Windows host the MSVC and clang-cl path flags are rewritten too: `/I`,
+    `/external:I` and `/FI`, attached or as the next argument, and `/Fo` and `/Fe`, attached; on other hosts they are
+    not. engines names how it rewrites in its hand-back.
   - On unix a link is a symbolic link. On Windows a folder's link is a junction and a file's is a hard link; neither
     needs a special right.
   - An engine that would build into a linked folder over the head's own build is given a build folder of its own in
     the copy for the base run. Periphery is one: SwiftPM's `.build` is not kept apart by path. Its adapter names the
     flag in its hand-back.
+  - **A file an engine rewrites in place is copied, not linked.** That is an ignored `Cargo.lock` alone: cargo is the
+    one engine that rewrites an ignored file in place, and a link would let the base run change the head's. The
+    others only read what is linked (`node_modules`, `vendor`), and Periphery builds in a folder of its own (above).
+    `.dart_tool` joins the list only if a test shows `dart analyze` writing it.
 - **The run:** the rules given, run as `run_rules_versioned_at` runs them, in the copy. The rule file's folder is at
   the same relative place in the copy. The base commit is passed as the run's base, so an `only_with_base` rule runs.
   `only` is the head's, plus the base path of each file renamed since the base whose new path lies under an `only`
@@ -191,8 +201,8 @@ signature in its hand-back. The function runs nothing on the working tree and fi
 - **When it cannot run:** a copy that cannot be made, a link that cannot be made, or a compile database that cannot
   be read or rewritten makes every given rule `Failed` with no code and that why. An outcome that is not findings is returned as it is. cli reads it (SPEC-cli WO-cli-1).
 - **Removed every time:** when the run ends, whatever it came to, each link is removed as a link, never followed,
-  and then the copy. A link must never lead the removal into the head's folders. A copy that cannot be removed is a
-  line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
+  and then the folder engines made, from its creation; a folder engines did not make is never removed. A link must
+  never lead the removal into the head's folders. A copy that cannot be removed is a line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
 - **Cost:** under `--base`, each rule with a finding at head runs a second time, except the change rules (the `git`
   entry and ast-grep's count mode), which never run on the base. clippy builds the base's changed packages, and
   Periphery builds the base. ENGINES.md gains this cost with the reference update that follows the base run's landing.

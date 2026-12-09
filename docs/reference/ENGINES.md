@@ -93,7 +93,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
     - ast-grep in count mode, which judges the change as a whole.
     - A pylint rule that compares modules (`R0801`, `R0401`) runs apart ([pylint](#pylint)).
 - **The base run's compile database.** With `--base`, the rules run on a copy of the base commit, and the head's
-  ignored entries are linked into it. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
+  ignored entries are linked into it. An entry the head does not hold, missing or a link leading nowhere, is skipped
+  on every OS, and nothing is linked, copied or written there. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
   copy instead, never linked, with its paths rewritten: each path under the head's top names the same place under the
   copy's top, a relative path joined to its folder first. That holds for an entry that is itself one of those files
   (a link at the top into `build/` included), never for one inside a linked folder. A database the base tracks is the
