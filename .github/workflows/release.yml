@@ -244,7 +244,7 @@ jobs:
           retention-days: 1
 
   # ---- Windows (x64 and arm64): build ----
-  # Untrusted build job: cargo runs arbitrary build code, so this job holds no OIDC capability. The signing
+  # Untrusted build job: cargo runs arbitrary build code, so this job holds no Azure secret. The signing
   # credential lives in sign-windows, which runs no build code.
   build-windows:
     name: Build Windows ${{ matrix.arch }}
@@ -303,19 +303,14 @@ jobs:
           retention-days: 1
 
   # ---- Windows (x64 and arm64): signing and packaging ----
-  # Cargo-free sign job. It holds the OIDC id-token capability for Azure Trusted Signing and runs no build
-  # code. Tag push only: a job carrying `environment: release` plus `id-token: write` can mint an Azure token
-  # from any step, so it must not be reachable from a manual or branch run at all.
+  # Cargo-free sign job. It holds the Azure client secret for Artifact Signing and runs no build code. Tag
+  # push only: the secret must not be reachable from a manual or branch run at all.
   sign-windows:
     name: Sign Windows ${{ matrix.arch }}
     if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}
     needs: build-windows
     runs-on: ${{ matrix.runner }}
-    # Binds the OIDC token subject to repo:<owner/repo>:environment:release so an Azure federated credential
-    # can match tag-triggered runs (a tag ref cannot be wildcarded in a federated credential subject).
-    environment: release
     permissions:
-      id-token: write   # Azure OIDC login for code signing
       contents: read
     strategy:
       fail-fast: false
@@ -328,7 +323,7 @@ jobs:
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          # This job holds id-token: write; never persist a git token beside the signing capability.
+          # This job holds the signing secret; never persist a git token beside it.
           persist-credentials: false
 
       - name: Download unsigned binary
@@ -352,13 +347,14 @@ jobs:
         shell: pwsh
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           AZURE_CODESIGN_ENDPOINT: ${{ secrets.AZURE_CODESIGN_ENDPOINT }}
           AZURE_CODESIGN_ACCOUNT: ${{ secrets.AZURE_CODESIGN_ACCOUNT }}
           AZURE_CODESIGN_PROFILE: ${{ secrets.AZURE_CODESIGN_PROFILE }}
         run: |
-          $names = @("AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID",
+          $names = @("AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID",
                      "AZURE_CODESIGN_ENDPOINT", "AZURE_CODESIGN_ACCOUNT", "AZURE_CODESIGN_PROFILE")
           $missing = @($names | Where-Object { [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($_)) })
           if ($missing.Count -gt 0) {
@@ -371,9 +367,8 @@ jobs:
         if: ${{ env.SIGNING_READY == '1' }}
         uses: azure/login@532459ea530d8321f2fb9bb10d1e0bcf23869a43 # v3.0.0
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          # A service principal with a client secret: no federated credential to set up per repository.
+          creds: '{"clientId":"${{ secrets.AZURE_CLIENT_ID }}","clientSecret":"${{ secrets.AZURE_CLIENT_SECRET }}","subscriptionId":"${{ secrets.AZURE_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.AZURE_TENANT_ID }}"}'
 
       - name: Sign binary
         if: ${{ env.SIGNING_READY == '1' }}
