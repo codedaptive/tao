@@ -222,7 +222,7 @@ fix = "none"
 "#;
 
 /// Writes the head part into `parts`, every time it is called, then hands `write_lines_txt` the tested-lines rows in
-/// the listing's order, or `None` when the listing fails.
+/// the listing's order, or `None` when the listing fails, which removes a `00-lines.txt` an earlier call left.
 pub fn write_head_into(parts: &Path) {
     let cctao = version(env!("CARGO_BIN_EXE_cctao"), &["--version"]).unwrap_or_else(|text| text);
     let mut head = vec![format!("- cctao: {cctao}")];

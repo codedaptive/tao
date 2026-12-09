@@ -1,4 +1,5 @@
-//! ZUT for probe_failure.rs: each variant's text, and which texts `ProbeFailure::matches` recognises.
+//! ZUT for probe_failure.rs, probe_failure_display.rs and probe_failure_matches.rs: each variant's text, and which
+//! texts `ProbeFailure::matches` recognises.
 
 use crate::probe_failure::ProbeFailure;
 
