@@ -1,6 +1,7 @@
 //! The crate-level in-crate zone integration tests (real filesystem); the integration group runs them with
 //! `--lib integration::`. `link_folder` is the folder link these and the other modules' integration tests make.
 
+mod base_copy_guard_tests;
 mod change_of_tests;
 mod checked_files_shellcheck_tests;
 mod engine_hits_tests;

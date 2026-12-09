@@ -25,7 +25,7 @@ pub(crate) fn write_compile_database(target: &Path, place: &Path, top: &Path, co
     let rewritten = if target.file_name().is_some_and(|name| name == "compile_commands.json") {
         rewritten_compile_commands(&bytes, folder, &heads, &copy_top, cfg!(windows))?
     } else {
-        rewritten_compile_flags(&bytes, folder, &heads, &copy_top)?
+        rewritten_compile_flags(&bytes, folder, &heads, &copy_top, cfg!(windows))?
     };
     if let Some(parent) = place.parent() {
         fs::create_dir_all(parent).map_err(|err| err.to_string())?;

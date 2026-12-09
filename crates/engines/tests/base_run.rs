@@ -131,6 +131,19 @@ fn base_copy_links_environment_runs_eslint_and_cleans_up() {
 
 #[cfg(unix)]
 #[test]
+fn missing_nested_repository_is_not_linked_in_the_base_copy() {
+    let fixture = Fixture::new();
+    fs::remove_dir_all(fixture.repo.join("nested")).unwrap();
+    install_eslint(&fixture);
+    let result = fixture.run(&[]);
+    assert_eq!(result.runs.len(), 1);
+    assert!(matches!(&result.runs[0].outcome, RuleOutcome::Findings(_)), "{:?}", result.runs[0].outcome);
+    let observed = fs::read_to_string(fixture.root.join("observation")).unwrap();
+    assert_eq!(observed.lines().nth(5), Some("ordinary"), "{observed}");
+}
+
+#[cfg(unix)]
+#[test]
 fn renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path() {
     let fixture = Fixture::new();
     fs::create_dir(fixture.repo.join("src")).unwrap();
@@ -237,7 +250,7 @@ mod compile_db_tests {
 
 #[cfg(windows)]
 #[test]
-fn windows_base_links_use_junctions_and_hard_links_and_leave_head_whole() {
+fn windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed() {
     let fixture = Fixture::new();
     let log = fixture.root.join("observation");
     let links = fixture.root.join("hardlinks");

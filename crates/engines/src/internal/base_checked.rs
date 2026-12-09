@@ -1,12 +1,12 @@
-//! `base_checked`: a rule file's rules run on a working copy of a base commit, the copy removed after. It runs git
-//! and engines and writes the real filesystem, so it has no unit-test sibling: its proof is the zone integration
-//! tests in tests/base_run.rs.
+//! `base_checked`: a rule file's rules run on a working copy of a base commit, the copy removed by a drop guard on
+//! return and on unwind. It runs git and engines and writes the real filesystem, so it has no unit-test sibling: its
+//! proof is the zone integration tests in tests/base_run.rs.
 
+use crate::base_copy_guard::BaseCopyGuard;
 use crate::base_only::base_only;
 use crate::failed::failed;
 use crate::git_stop::git_stop;
 use crate::make_base_copy::make_base_copy;
-use crate::remove_base_copy::remove_base_copy;
 use crate::repo_top::repo_top;
 use crate::rule_folder::rule_folder;
 use crate::run_in_copy::run_in_copy;
@@ -22,9 +22,9 @@ use std::path::{Path, PathBuf};
 /// With no rule, nothing is made and the check is empty. A stop before the run (a rule file folder that cannot be
 /// resolved or lies outside `repo`, a git error, a `base` that names no revision, a copy that cannot be made, a head
 /// entry that cannot be linked, copied or rewritten into it) makes every rule
-/// that outcome (`stopped`, so a cctao failure is `Failed` with no exit code). Whatever the run came to,
-/// the copy and its links are removed (`remove_base_copy`) when this call made its folder; a folder already at the
-/// copy's path is never removed.
+/// that outcome (`stopped`, so a cctao failure is `Failed` with no exit code). Whatever the run came to, a panic
+/// inside it included, a `BaseCopyGuard` removes the copy and its links when this call returns or unwinds, when this
+/// call made its folder; a folder already at the copy's path is never removed.
 pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], base: &str) -> CheckedRules {
     if picked.rules.is_empty() {
         return CheckedRules { runs: Vec::new(), engines: Vec::new() };
@@ -33,18 +33,17 @@ pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], bas
         Ok(place) => place,
         Err(stop) => return unrun(picked, &|rule| stopped(rule, stop.clone(), &[])),
     };
-    let mut links: Vec<PathBuf> = Vec::new();
-    let (copy, checked) = match make_base_copy(&top, &revision) {
+    let mut guard = BaseCopyGuard::default();
+    match make_base_copy(&top, &revision) {
         Ok(copy) => {
-            let checked = run_in_copy(picked, &copy, &rel, &only, &revision.0, &top, &mut links);
-            (Some(copy), checked)
+            guard.copy = Some(copy.clone());
+            run_in_copy(picked, &copy, &rel, &only, &revision.0, &top, &mut guard.links)
         }
-        Err((copy, stop)) => (copy, unrun(picked, &|rule| stopped(rule, stop.clone(), &[]))),
-    };
-    if let Some(copy) = copy.filter(|copy| std::fs::symlink_metadata(copy).is_ok()) {
-        remove_base_copy(&copy, &links);
+        Err((copy, stop)) => {
+            guard.copy = copy;
+            unrun(picked, &|rule| stopped(rule, stop.clone(), &[]))
+        }
     }
-    checked
 }
 
 /// The head's repository top (canonical), the rule file's folder relative to it, the base's revision and the base

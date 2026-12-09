@@ -6,6 +6,7 @@ pub(crate) mod availability_from;
 pub(crate) mod availability_in;
 pub(crate) mod availability_with;
 pub(crate) mod base_checked;
+pub(crate) mod base_copy_guard;
 pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
 pub(crate) mod cannot_turn_off;

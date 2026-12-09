@@ -24,6 +24,12 @@ fn entry_paths_under_the_head_are_moved_to_the_copy() {
                 ["clang", "-I/c/copy/my inc", "-c", "/c/copy/build/a.c"]}]),
         ),
         (
+            json!([{"directory": "/h/top", "file": "a.c", "arguments": ["cc", "-I/h/top/inc", "-c", "a.c"],
+                "command": "cc -I/h/top/inc -c a.c"}]),
+            json!([{"directory": "/c/copy", "file": "/c/copy/a.c", "arguments":
+                ["cc", "-I/c/copy/inc", "-c", "/c/copy/a.c"]}]),
+        ),
+        (
             json!([{"directory": "/elsewhere", "file": "a.c", "arguments": ["cc", "-I/usr/include", "-c", "a.c"]}]),
             json!([{"directory": "/elsewhere", "file": "a.c", "arguments": ["cc", "-I/usr/include", "-c", "a.c"]}]),
         ),
