@@ -48,7 +48,8 @@ use rules::Engine;
 ///
 /// Nothing reaches the network: `--suppress-analytics` (in the probe too) turns off dart's analytics for the run
 /// without changing the machine's analytics setting, and `dart analyze` never runs `pub get` or fetches a package. It
-/// writes nothing in the folder; its analysis cache lives under `~/.dartServer`.
+/// leaves the folder's `.dart_tool` unchanged (`dart_package_config_is_unchanged`); its analysis cache lives under
+/// `~/.dartServer`.
 ///
 /// Settling: a rule whose paths match no file is `no_file_match`'s; a folder with no `.dart` file the rule applies to
 /// is `NoFiles` through `engine_listed`, before availability (as clang-tidy); no `pubspec.yaml` at or above the folder,

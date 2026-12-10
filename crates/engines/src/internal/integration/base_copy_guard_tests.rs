@@ -17,7 +17,8 @@ fn base_copy_guard_removes_the_copy_and_never_follows_a_link() {
     let mut failed = Vec::new();
     for (name, armed, panics) in [("unwind", true, true), ("return", true, false), ("unarmed", false, false)] {
         let result = catch_unwind(AssertUnwindSafe(|| {
-            let root = TempDir(std::env::temp_dir().join(format!("engines-zit-{}-base-guard-{name}", std::process::id())));
+            let root =
+                TempDir(std::env::temp_dir().join(format!("engines-zit-{}-base-guard-{name}", std::process::id())));
             fs::create_dir(&root.0).unwrap();
             let copy = root.0.join("copy");
             let outside = root.0.join("outside");

@@ -92,14 +92,14 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
       judges the whole change.
     - ast-grep in count mode, which judges the change as a whole.
     - A pylint rule that compares modules (`R0801`, `R0401`) runs apart ([pylint](#pylint)).
-- **The base run's compile database.** With `--base`, the rules run on a copy of the base commit, and the head's
-  ignored entries are linked into it. An entry the head does not hold, missing or a link leading nowhere, is skipped
-  on every OS, and nothing is linked, copied or written there. An ignored `compile_commands.json` or `compile_flags.txt` is written into the
-  copy instead, never linked, with its paths rewritten: each path under the head's top names the same place under the
-  copy's top, a relative path joined to its folder first. That holds for an entry that is itself one of those files
-  (a link at the top into `build/` included), never for one inside a linked folder. A database the base tracks is the
-  base's own and is not rewritten. A database that cannot be read, parsed or written makes every given rule Failed,
-  with no exit code and the why `cannot rewrite <entry> into the base copy: <err>`.
+- **The base run's compile database.** With `--base`, the rules run on a copy of the base commit, and the head's ignored
+  entries are linked into it. An entry the head does not hold, missing or a link leading nowhere, is skipped on every
+  OS, and nothing is linked, copied or written there. An ignored `compile_commands.json` or `compile_flags.txt` is
+  written into the copy instead, never linked, with its paths rewritten: each path under the head's top names the same
+  place under the copy's top, a relative path joined to its folder first. That holds for an entry that is itself one of
+  those files (a link at the top into `build/` included), never for one inside a linked folder. A database the base
+  tracks is the base's own and is not rewritten. A database that cannot be read, parsed or written makes every given
+  rule Failed, with no exit code and the why `cannot rewrite <entry> into the base copy: <err>`.
 - **Where a SARIF result is.** PMD, detekt, hadolint and gitleaks print SARIF, and each result's file is read from
   its URI: the path after `file://`, or a path relative to the rule file's folder, where the engine runs, with each
   `%XX` escape decoded. On Windows a URI with a drive (`file:///C:/x/a.py`, or `file:///C%3A/x/a.py`) is the native
@@ -408,7 +408,7 @@ A refused rule is not such a rule: it is settled first and is failed, whatever i
 `only_with_base = true`, run without `--base`, is not applicable for want of `--base` whatever it covers,
 as any such rule is. A check whose only rule is one of its own, not at severity `watch`, and covers no file prints
 `covers nothing: <rule> (<engine>)`, then
-`0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired`
+`0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified`
 and `next: fix the paths of each rule that covers nothing above, or remove it from <rule file>`, and exits 6. (The
 example line shows no exceptions in force; a rule file with exceptions shows their count.) That is so whether its
 engine is installed or not. The one difference is the engines line: an engine that is found is still asked its

@@ -4,19 +4,20 @@ You are an AI assistant meeting the Code Chi Tao (`cctao`) repository for the fi
 "this looks useful, can you explain it and set it up?", or you are deciding whether this tool helps with the work
 you are doing.
 
-Use this document before improvising.
+Use this document before improvising. Its path is the README's: get it, a first success in five minutes, what to
+do when it fails, why try it, and how to contribute.
 
 ## Read in this order
 
-1. **This file.** What Tao is, whether it helps, how to install and run it safely.
-2. **[`README.md`](README.md).** The same ground for a person, with a first run you can copy and the tables of
+1. **This file.** What Tao is, whether it helps, how to get it and run it safely.
+2. **[`README.md`](README.md).** The same path for a person, with every output in full and the tables of
    commands, rule-file keys and exit codes.
 3. **[`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md).** Read this before you parse anything: the JSON form
    field by field, and what each exit code does and does not tell you.
 4. **[`docs/reference/RULE_FILE.md`](docs/reference/RULE_FILE.md).** Read this when you are asked to write or change
    rules.
 5. **[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).** Read this when a rule is "not available" or
-   "failed", or an engine does not do what you expect.
+   "failed", or an engine does not do what you expect. It lists the version of each engine `cctao` runs.
 6. **[`SECURITY.md`](SECURITY.md).** Read this before you run Tao on a repository the user does not trust.
 7. **[`CONTRIBUTING.md`](CONTRIBUTING.md).** Only when you are changing Tao itself.
 
@@ -28,10 +29,9 @@ Use this when the user asks what Tao is:
 
 Tao checks code against the rules a repository has chosen to enforce, and reports what it finds. The rules
 live in one file, `tao.toml`. Each rule names an engine that does the checking (clippy for Rust, SwiftLint
-for Swift, ruff for Python, ESLint for JavaScript, ast-grep for house rules about the shape of code, and others),
-where the rule applies, and the fix
-to show when it is broken. Tao runs those engines as programs, gathers what they find into one report, and
-sets an exit code. It never edits the code.
+for Swift, ruff for Python, ESLint for JavaScript, ast-grep for house rules about the shape of code, and 24 others),
+where the rule applies, and the fix to show when it is broken. Tao runs those engines as programs, gathers what
+they find into one report, and sets an exit code. It never edits the code.
 
 The short version:
 
@@ -45,9 +45,10 @@ The short version:
 
 | The need | Answer |
 |---|---|
-| "Does my change meet this repository's rules?" and the repository has a `tao.toml` | Yes. Run `cctao check`, or `cctao check --base <rev>` for only what the change added |
+| "Does my change meet this repository's rules?" and the repository has a `tao.toml` | Yes. Run `cctao check`, or `cctao check --base <rev>` for only what the change caused |
+| "Give this repository a first set of rules" | Yes. `baseline = ["standard@1"]` in `tao.toml` adds 53 built-in rules, all warnings |
 | "Enforce a house rule no linter has" (a banned call, a field type, a name used only in one folder) | Yes, as an ast-grep rule in the rule file |
-| "Turn a lint on without fixing ten years of old code first" | Yes. `--base <rev>` reports only new findings |
+| "Turn a lint on without fixing ten years of old code first" | Yes. `--base <rev>` reports only what the change caused |
 | "Give me the security findings alone" | Yes. `cctao check --kind security` |
 | "Fix or format my code" | No. Tao reports; it never edits |
 | "Lint a language none of its engines reads" (the engines are listed in the [`README`](README.md#engines)) | No. Tao parses nothing itself |
@@ -57,89 +58,217 @@ The short version:
 If the repository has no `tao.toml`, Tao has nothing to check until someone writes one. Offer to write
 a first rule file with the user; do not invent a repository's rules for it.
 
-## What not to promise
+## What to promise, and what not to
+
+Promise these. They are released:
+
+- version 0.7.3 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
+- `cctao uninstall` and the installer's own uninstall remove what they placed.
 
 Do not promise:
 
 - that Tao fixes anything;
 - that a run with exit code 3 or 5 was a pass;
+- that an engine at any version runs. `cctao` runs an engine only at a version it was tested with, such as ruff
+  0.17, and reports any other as "not available";
 - that rules with `engine = "tessera"` run. They are always "not available" today;
-- release downloads, a Homebrew formula or any install path other than building from source;
 - an MCP server. The harness wiring is a skill file and nothing else;
-- that its tests pass on Windows or Linux: they have not been run there. It is built, tested and accepted on macOS.
+- that its test suite has been run on Linux or Windows. Releases are built for both and `cctao --version` is run on
+  each release build; the whole suite and the acceptance checks run on macOS.
 
 ## License
 
 Tao is MIT licensed ([`LICENSE`](LICENSE)). If the user asks whether they may use it at work, point them to
 that file rather than giving legal advice.
 
-## Install
+## Get it
 
-Ask only what you need: does the user want it installed, and which AI coding harness (Claude Code, Codex, Cursor),
-if any, should get the skill.
+Ask before you install anything: does the user want `cctao` on this machine, and which AI coding harness (Claude
+Code, Codex, Cursor), if any, should get the skill. Then take the program one of three ways.
 
-Build from source, then let the program place itself:
+macOS or Linux, with curl:
 
 ```
-git clone https://github.com/codedaptive/tao
-cd tao
-cargo build --release --locked
-./target/release/cctao install --target claude
+curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
 ```
 
-- `install` copies the binary to `~/.local/bin/cctao`. It needs no root. Never use `sudo`.
-- You have no terminal to answer its question, so name the harnesses with `--target claude,codex,cursor` or pass
-  `-y` for every one it finds. With neither, it wires none. Leave both out when the user wants no skill.
+macOS or Linux, with Homebrew:
+
+```
+brew install codedaptive/codechi/cctao
+```
+
+Windows, in PowerShell (download the script, let the user read it, then run it):
+
+```
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+irm https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1 -OutFile install.ps1
+# review install.ps1, then:
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Then verify, on any of the three:
+
+```
+$ cctao --version
+cctao 0.7.3 (33a07d2f2f37)
+```
+
+- None of the three needs root. Never use `sudo`.
+- The curl installer verifies the minisign signature on the release's `checksums.txt`, then the archive's SHA-256
+  sum, and on macOS the binary's signature. It needs `minisign` and says how to get it when it is missing. It puts
+  the binary in `~/.cctao/bin` and links it into `~/.local/bin`.
+- The Windows installer makes the same checks, installs into `%LOCALAPPDATA%\cctao\bin` and adds that folder to the
+  user's PATH. Open a new terminal before you run `cctao`.
+- To check a download by hand, the README's [Check a download yourself](README.md#check-a-download-yourself) has
+  the five commands and their output.
+
+**The skill, when the user wants it.** You have no terminal to answer install's question, so name the harnesses:
+
+```
+$ cctao install --no-place --target claude
+--no-place: cctao not copied
+wired skill /Users/you/.claude/skills/cctao/SKILL.md
+```
+
+- `--target claude,codex,cursor` names the harnesses; `-y` takes every one it finds. With neither and no terminal,
+  it wires none and says which command would.
 - A harness is found when its folder is in the user's home: `~/.claude`, `~/.codex` or `~/.cursor`. One you name
   that is not found is not wired, and install says so.
-- `--location local` writes the skill into the current project instead of the user's home.
-- Install prints one line for each thing it placed, wired or skipped: read them. It exits 0 when it is
-  done, skips included, and 1 when a step failed; stderr then gives the cause and a `next:` line.
-- It replaces only the files its own record names. Anything else already at `~/.local/bin/cctao` or at a skill
-  path is kept and named. Tell the user; do not move or delete it yourself.
-- `cctao uninstall` removes what install placed and nothing else.
+- `--no-place` leaves the binary where the installer put it. Without it, install also copies the running binary
+  to `~/.local/bin/cctao`; that is for a binary built from source.
+- `--location local` writes the skill into the current project and not the user's home.
+- Install prints one line for each thing it placed, wired or skipped: read them. It exits 0 when it is done, skips
+  included, 1 when a step failed, with the cause and a `next:` line on stderr, and 2 when used wrongly.
+- It replaces only the files its own record names. Anything else already at a skill path is kept and named. Tell
+  the user; do not move or delete it yourself.
 
-Then the engines: the user's rules decide which are needed. `cctao rules` lists each rule and whether its engine is
-available. Do not install an engine without the user's agreement.
-
-## Verify
-
-Do not say the install worked until these ran:
-
-```
-cctao --version
-cctao rules
-```
-
-`cctao --version` prints the version and the commit. `cctao rules`, run inside a repository with a `tao.toml`, lists
-the rules and ends with `next: nothing to do`. With no rule file it exits 2 and says so; that still shows the
-program runs. The README's [quick start](README.md#quick-start) makes a small repository to try it on.
+**To remove it:** `cctao uninstall` removes what `cctao install` placed and nothing else. Then remove the program
+the way it came: the curl line again with `| sh -s -- --uninstall`, `brew uninstall cctao`, or the Windows script
+with `-Uninstall`.
 
 Tell the user what changed: the binary's place and each skill file written.
+
+## First success in five minutes
+
+This is the README's walk-through: agree a rule, break it on purpose, see it caught, fix it, record an approved
+exception. Offer it when the user wants to see Tao work before using it on their own code. It needs git and ruff
+0.17 (`ruff --version`); do not install or upgrade ruff without the user's agreement.
+
+```
+git init -q tao-demo
+cd tao-demo
+cat > tao.toml <<'EOF'
+version = 1
+owner = "web-team"
+
+[[rule]]
+id = "no-none-compare"
+engine = "ruff"
+check = "E711"
+fix = "Compare with `is None`."
+EOF
+cat > app.py <<'EOF'
+def is_missing(x):
+    return x == None
+EOF
+cctao rules
+cctao check
+```
+
+`cctao rules` lists the rule as `available` and ends `next: nothing to do`. `cctao check` exits 1 with:
+
+```
+app.py:2:17  error quality no-none-compare  owner web-team
+  Comparison to `None` should be `cond is None`
+  fix: Compare with `is None`.
+
+engines: ruff 0.17.4
+1 findings (1 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
+next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao-demo/tao.toml
+```
+
+Change `x == None` to `x is None` in `app.py`. `cctao check` then exits 0 with `0 findings` and
+`next: nothing to do`.
+
+The exception: a file `legacy.py` holding `return value == None` brings the finding back, exit 1. This table in
+`tao.toml` silences it:
+
+```toml
+[[exception]]
+rule = "no-none-compare"
+path = "legacy.py"
+reason = "legacy.py is replaced in the spring release"
+approved = "Sam Lee"
+expires = "2027-06-30"
+```
+
+`cctao check` then exits 0, and its counts line opens
+`0 findings (0 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force`. In the walk-through the user is
+the approver. In a real repository you do not write an exception on your own (see [Safety rules](#safety-rules)).
+
+**In the user's own repository,** a rule file of two lines, `version = 1` and `baseline = ["standard@1"]`, gives
+53 built-in rules, all warnings, for Rust, Swift, Python, Go, JavaScript, TypeScript, C and C++. `cctao check` runs
+them, and `cctao check --base main` reports only what the branch caused. Write that file only when the user asks
+for it.
+
+## When it fails
+
+Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the process exit code, or `exit` in
+`--json`), then do what `next` says.
+
+| You see | What you do |
+|---|---|
+| `cctao: command not found` | `~/.local/bin` is not on PATH. Run `~/.local/bin/cctao` by its path, or ask before you add the folder to a shell startup file |
+| The installer says `minisign is required` | Ask the user before you install `minisign`; then run the installer again |
+| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.3 sh` |
+| Exit 2, `cctao: not in a git repository: <folder>` | Run it inside the repository, or name the rule file with `--rules <path>` |
+| Exit 2, `cctao: no rule file at <folder>/tao.toml` | There is no rule file. Offer to write one with the user, or pass `--rules <path>` |
+| Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |
+| Exit 3, `not available: <rule> (<engine>): <engine> not found on PATH` | Tell the user which engine is missing. The code was not fully checked. Do not report it as clean |
+| Exit 3, `<engine> <version> is not a version cctao 0.7.3 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
+| Exit 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
+| Exit 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line, after `stderr of <rule> (<engine>):`) and report it. The code was not fully checked |
+| Exit 6 | Tell the user which rules are in `covers_nothing`: each is a rule of the repository's own whose `paths` match no file. Fixing its `paths` or removing it changes the rule file: do it only when the user asks |
+| Exit 4 | Report each security finding to the user with its severity, place and owner. This code does not refuse, and you must not hide it |
+| Exit 0 | Nothing. Every rule that applies ran and nothing refuses. `not_applicable` lists the rules set aside, each with why |
+
+`next` in the JSON, and the last line of the text, carry the same advice in the program's own words. For exit 6
+the JSON names `covers_nothing` where the text says "above". `cctao rules` exits 0 for a good rule file even when an
+engine is not available: read each rule's line, not its last line alone.
+
+## Why try it
+
+- **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
+  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.3 release binary it ends
+  `128 rules: 128 hold, 0 broken, 0 not available, 0 not applicable`. The release's acceptance run passed all 80 of
+  its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
+- **A check that did not run is never a pass.** A missing engine or an untested version is exit 3, a `check` that
+  cannot be read is exit 5, and a rule that covers no file is exit 6.
+- **The report is short.** On the walk-through's failing check, measured for the README, `cctao`'s whole answer was
+  128 tokens against 210 for the JSON ruff printed for it. With `CODETEAM_SESSION` naming your session, `cctao check`
+  opens with that estimate and asks you to tell the user the turn's total.
+
+## Works with MOOT
+
+Code Chi keeps each run honest; [MOOT](https://mootx01.ai) remembers across runs. Tao already keeps a local record
+of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
+MOOT-aware mode is planned: off by default, it files each check's broken rules and
+counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does
+today.
 
 ## Using it in your own work
 
 1. **Look first.** `cctao rules` shows the rules in force and whether each engine is available. Exit 2 means the
    rule file has a problem; each line gives the place and what to write instead.
-2. **Check.** `cctao check --json`. Add `--base <rev>` to see only what was added since a commit, and paths to narrow
-   the result to the files you touched.
+2. **Check.** `cctao check --json`. Add `--base <rev>` to see only what the change since a commit caused, and paths
+   to narrow the result to the files you touched.
 3. **Read `exit` first, then the lists.** Each finding has `path`, `line`, `what` (the engine's message) and `fix`
    (what the rule's author wants done).
 4. **Fix the code yourself.** Tao never edits it.
-5. **Run it again** until the exit code says what you expect.
-
-| Exit | What you do |
-|---|---|
-| 0 | Nothing. Every rule that applies ran and nothing refuses. `not_applicable` lists the rules set aside by the rule file, the baseline set's rules that cover no file and, without `--base`, the `only_with_base` rules, each with why |
-| 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
-| 2 | Fix the command or the rule file. `next` says how. Nothing was checked |
-| 3 | Tell the user which rule and which engine. The code was not fully checked. Do not report it as clean |
-| 4 | Report each security finding to the user with its severity, place and owner. This code does not refuse, and you must not hide it |
-| 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line) and report it. The code was not fully checked |
-| 6 | Tell the user which rules are in `covers_nothing`: each is a rule of the repository's own that checked no file, so it checked nothing. Fixing its `paths` or removing it changes the rule file: do it only when the user asks |
-
-`next` in the JSON, and the last line of the text, carry the same advice in the program's own words. For exit 6
-the JSON names `covers_nothing` where the text says "above".
+5. **Run it again** until the exit code says what you expect. The table under [When it fails](#when-it-fails)
+   says what each code asks of you.
 
 ## Safety rules
 
@@ -159,15 +288,6 @@ Follow these strictly:
 - **Do not claim success you did not see.** Quote the exit code and the counts line.
 
 ## Troubleshooting
-
-**`cctao: command not found`.** Check that `~/.local/bin` is on `PATH`, or run `~/.local/bin/cctao` by its path.
-
-**`cctao: not in a git repository`.** Run it inside the repository, or name the rule file with `--rules <path>`.
-
-**`cctao: no rule file at ...`.** There is no `tao.toml` at the top of the repository. Write one, or pass
-`--rules <path>`.
-
-**`not available: ... not found on PATH`.** That engine is not installed. Tell the user which one.
 
 **`not available: ... no Cargo.toml at or above the rule file's folder`.** A clippy rule needs a Cargo package.
 
@@ -206,22 +326,30 @@ Swift file fails after SwiftLint runs, which exits with an error. [`docs/referen
 
 **A rule reports nothing and you expected a finding.** Check these in order: the rule's `paths`, `exclude`, `kits`
 and `outside_kits` must cover the file, and in a glob `*` stays within one folder and `**` crosses folders; paths
-on the command line cut the result; `--kind` runs only the rules of that kind; with `--base` only lines added since
-that commit count; an exception may cover the file (the counts line then shows it as silenced); and the engine's
-own configuration in the repository still applies.
+on the command line cut the result; `--kind` runs only the rules of that kind; with `--base` only what the change
+since that commit caused counts; an exception may cover the file (the counts line then shows it as silenced); and
+the engine's own configuration in the repository still applies.
 
 **The documents and the program disagree.** Trust the program: `cctao help` prints the commands it takes. Tell the
 user which one you followed.
 
 ## If you are changing Tao
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Start with the smallest test that proves your change:
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Build from a fresh clone, then start with the smallest test that proves
+your change:
 
 ```
-make test-one DIR=crates/<crate>     # one crate's unit tests
-make check                           # type-check everything
-make test                            # every crate's unit tests
+git clone https://github.com/codedaptive/tao
+cd tao
+cargo build --release --locked     # the binary: target/release/cctao
+make check                         # type-check the workspace, every target
+make test-one DIR=crates/<crate>   # one crate's unit tests
+make test                          # every crate's unit tests
 ```
+
+A unit test is given an engine's output and runs no program. `make test GROUP=integration` runs the real engines on
+files the tests make, and `make accept` runs the acceptance checks and writes `target/accept-report.md`. Send the
+change as a pull request with its tests, and change the page that describes it in the same pull request.
 
 ## Completion checklist
 
@@ -230,6 +358,6 @@ Before you say the work is done:
 - `cctao --version` ran and you saw its output.
 - `cctao rules` ran in the user's repository, or you told the user there is no rule file yet.
 - The user knows where the binary is and which skill files were written.
-- Every engine that is not available has been named to the user.
+- Every engine that is not available has been named to the user, with the version found when that is the reason.
 - You reported the last exit code and the counts line as the program printed them.
 - You added no exception and weakened no rule without the user's agreement.

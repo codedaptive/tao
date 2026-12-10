@@ -11,9 +11,8 @@ use std::path::{Path, PathBuf};
 /// `directory` (itself taken from `folder` when relative). `directory`, `file` and `output` go through `moved_path`;
 /// `arguments` through `moved_args` (slash flags read when `windows`), or, when an entry has only a `command`, that
 /// command split by `command_words` (MSVC rules when `windows`) and written back as `arguments`. Either way `command`
-/// is removed: clang reads `arguments` before `command` (clang-tidy 23.1.6, Homebrew LLVM, reads `arguments` when an
-/// entry holds both), so an entry holding both would otherwise keep an unrewritten `command` naming the head, and a
-/// list needs no quoting. Every other key is kept. Parsed as JSON and written back pretty-printed;
+/// is removed: an entry holding both would otherwise keep an unrewritten `command` naming the head, and a list needs
+/// no quoting. Every other key is kept. Parsed as JSON and written back pretty-printed;
 /// Err names what is wrong when the text is not JSON or not an array of objects with string paths.
 pub(crate) fn rewritten_compile_commands(
     bytes: &[u8],

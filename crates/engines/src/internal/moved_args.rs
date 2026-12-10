@@ -53,8 +53,8 @@ const SLASH_FLAGS: &[(&str, bool, bool)] =
 /// a flag in `PATH_FLAGS`, or in `SLASH_FLAGS` (`/I`, `/external:I`, `/FI`, `/Fo`, `/Fe`) only when `windows` (the
 /// caller's gate: `cfg!(windows)` at `write_compile_database`) is true (attached, the longest matching flag first so
 /// `-include-pch` is not read as `-include`; or the next argument after a flag alone that takes one, which `/Fo` and
-/// `/Fe` never do: their value is attached only), an absolute argument, and a relative argument equal to `source` (the entry's file
-/// as given). Every other argument, and a path `moved_path` leaves alone, is kept exactly.
+/// `/Fe` never do: their value is attached only), an absolute argument, and a relative argument equal to `source`
+/// (the entry's file as given). Every other argument, and a path `moved_path` leaves alone, is kept exactly.
 pub(crate) fn moved_args(
     args: &[String],
     folder: &Path,
