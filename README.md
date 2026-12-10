@@ -357,8 +357,8 @@ exceptions somebody agreed to. Tao puts them in one file and answers with one re
   each of the 29 engines for real; `make accept` runs them and writes the report to `target/accept-report.md`.
 
 For an AI agent the report is also less to read. On the walk-through's failing check, measured for this page,
-`cctao`'s whole answer was 128 tokens against 210 for the JSON ruff printed for it: 39% less. `cctao check` prints
-that estimate on its first line when `CODETEAM_SESSION` names the agent's session ([Tokens saved](#tokens-saved)).
+`cctao`'s whole answer was 128 tokens against 210 for the JSON ruff printed for it: 39% less. `cctao check` keeps
+that estimate for every check, and `cctao stats` adds it up ([Tokens saved](#tokens-saved)).
 
 ## Part of Code Chi, works with MOOT
 
@@ -389,28 +389,35 @@ will file each check's broken rules in MOOT so a team learns which rules its age
 - **Not a gate.** It reports and sets an exit code. What a finding blocks belongs to whoever calls it.
 - **Not a service.** No daemon, no cache, no network code. The one thing a check reads back is its session's list of
   the engine runs it already counted (see [Tokens saved](#tokens-saved)). Otherwise it only appends lines it never
-  reads: one to a savings log and one to a telemetry file, both on your own disk (see
+  reads: one to a savings log, which `cctao stats` reads, and one to a telemetry file, both on your own disk (see
   [The telemetry file](#the-telemetry-file)).
 - **Not an installer for the engines.** You install clippy, SwiftLint, ruff, ast-grep and the others yourself; the
   [Engines](#engines) section lists the program each one needs.
 
 ## Tokens saved
 
-When `CODETEAM_SESSION` is a plain file name and an engine run for a rule other than a `watch` rule counted, `cctao check`'s
-text output opens with an estimate of the tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
-bound, the saving against reading that output whole, and it is never below 0. It is off unless a session opts in by setting `CODETEAM_SESSION`; a plain `cctao check` never prints it.
+Each `cctao check` that ran an engine for a rule other than a `watch` rule estimates the tokens it saved: its own
+answer against the raw output of the engines it ran, at characters / 4. It is an upper bound, the saving against
+reading that output whole, and it is never below 0.
 
+- **The line is off by default.** `CCTAO_TOKENS_SAVED=1`, or `savings_line = true` in `~/.config/cctao/config.toml`,
+  opens the text output with it; `CCTAO_TOKENS_SAVED=0` keeps it off whatever the file says:
+
+  ```
+  [cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)
+  ```
+
+- **The estimate is always kept.** `--json` carries it as `saved`, on or off. Each such check appends one line (time,
+  folder, verb, output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off
+  ([What cctao keeps](#what-cctao-keeps)). `cctao check` never reads it back.
+- **`cctao stats`** adds it up: tokens saved per repository and in total, most saved first, for the last 7 days or
+  `--since <n>d`, `<n>h` or `YYYY-MM-DD`; `--json` gives the same figures. It says they are estimates and how they are
+  counted.
+- **Sessions.** With `CCTAO_SESSION` set to a plain file name (not empty; no `/`, `\`, `:`, NUL or `..`), an engine
+  run counts once per session: run again on the same files, it counts 0; change a file it checked and it counts again.
+  The runs a session counted are kept in `~/.local/state/cctao/sessions/<CCTAO_SESSION>.keys`. Without a session every
+  run counts. `CCTAO_SESSION` never turns the line on.
 - A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
-- An engine run counts once per session: run again on the same files, it counts 0; change a file it checked and it
-  counts again. The runs a session counted are kept in `~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`.
-- `--json` carries the same estimate, and what it counted, as `saved`. With no `CODETEAM_SESSION`, an empty one, or
-  one that is not a plain file name (it has a `/`, `\`, `:`, NUL or `..`), nothing is counted: no line, no log, and
-  `saved` with every count 0.
-- `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off; `saved` stays.
-- Each check that counted an engine run for a rule other than a `watch` rule appends one line (time, folder, verb,
-  output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off ([What
-  cctao keeps](#what-cctao-keeps)); `cctao check` never reads it back. A check whose every run was already counted in the
-  session writes no line.
 
 The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
 
@@ -467,6 +474,7 @@ that folder is and what each file holds; `--json` gives the same as one object.
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
 | `cctao state [--json]` | Shows the state folder and what each file in it holds (see [What cctao keeps](#what-cctao-keeps)) |
 | `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
+| `cctao stats [--since <period>] [--json]` | Tokens saved, per repository and in total, from the savings log (see [Tokens saved](#tokens-saved)) |
 | `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](#wire-it-into-an-ai-coding-harness)) |
 | `cctao uninstall` | Removes what install placed |
 | `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
@@ -757,10 +765,10 @@ What Tao takes from the others:
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
 With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the
-savings switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads two environment variables
-of its own: `HOME`, which places that file, the savings log, the session keys and the telemetry file, and
-`CODETEAM_SESSION`, which names the session a tokens-saved count belongs to and changes nothing else (see
-[Tokens saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
+savings switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads three environment variables
+of its own: `HOME`, which places that file, the savings log, the session keys and the telemetry file;
+`CCTAO_TOKENS_SAVED`, which turns the tokens-saved line on or off; and `CCTAO_SESSION`, which names the session a
+tokens-saved count belongs to (see [Tokens saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
 ## For AI agents

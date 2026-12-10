@@ -95,7 +95,7 @@ sources.
 - The release's acceptance run (make accept, report in target/accept-report.md) passed all 80 checks: the built
   binary against each of the 29 engines for real, on throwaway repositories.
 - On the walk-through's failing check, cctao's whole answer was 128 tokens against 210 for the JSON ruff printed
-  for it (39% less); with CODETEAM_SESSION set, cctao check prints that estimate on its first line.
+  for it (39% less); cctao check keeps that estimate for every check, and cctao stats adds it up.
 
 ## Works with MOOT
 
@@ -116,10 +116,12 @@ sources.
 
 ## Facts an agent needs before running it
 
-- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao install, cctao uninstall, cctao help,
+- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao install, cctao uninstall, cctao help,
   cctao --version.
 - cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 - cctao state [--json] shows the state folder and what each file holds; cctao state off|on turns recording off or on.
+- cctao stats [--since <n>d|<n>h|YYYY-MM-DD] [--json] sums the tokens saved per repository and in total (default 7d);
+  the figures are estimates.
 - cctao rules [--rules <path>] [--json]
 - cctao rules --loosened --base <rev> [--rules <path>] [--json]: compares the rule file as committed at <rev> with the
   working file, baseline sets included, and lists each loosening as {kind, about, before, after}: rule_gone,
@@ -355,10 +357,10 @@ sources.
 - It does not parse code, fix code or format code.
 - It does not decide what a finding blocks.
 - It does not install the engines.
-- With a CODETEAM_SESSION that is a plain file name, a check reads back that session's keys
-  (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there
-  and a line to its savings log (~/.local/state/cctao/savings.jsonl) when it counted a run. Otherwise it only appends
-  one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
+- With a CCTAO_SESSION that is a plain file name, a check reads back that session's keys
+  (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there.
+  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every
+  check that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
 - The telemetry file is ~/.local/state/cctao/telemetry/<root>.jsonl, <root> the id of HEAD's first-parent root
   commit, so every clone and worktree of a repository writes the same file. Each cctao check that ends in a report
   (every exit but 2) appends one JSON line after printing: format, time, version, folder, head, base, kind, paths,
@@ -366,13 +368,13 @@ sources.
   findings as {path, line, what}, and its silenced count). cctao never reads it, no output names it, and cctao uninstall
   leaves it. No HOME, no commit yet, or a write that fails: no line and nothing said. A shallow clone writes a file of
   its own; repositories that share a root commit share one. docs/reference/OUTPUT.md has the fields.
-- When CODETEAM_SESSION is a plain file name and an engine run for a rule other than a watch rule counted, cctao check's text
-  output opens with an estimate of the tokens saved against the engines' raw output, ending in an ask to the agent to
-  tell the user the turn's total; --json carries it as "saved", and savings_line = false in
-  ~/.config/cctao/config.toml turns the line off. Without a session, or with one that is not a plain file name (it has a /, \, :, NUL
-  or ..), there is no line and no log line, and "saved" has every count 0. An engine run counts once per session: a
-  repeat on unchanged files counts 0, and a check whose every run is a repeat gives no line and no log line. A watch
-  rule's run is not counted, and a watch rule is not in saved.counted.
+- The tokens-saved line is off by default. CCTAO_TOKENS_SAVED=1, or savings_line = true in
+  ~/.config/cctao/config.toml, opens cctao check's text output with it; CCTAO_TOKENS_SAVED=0 keeps it off:
+  [cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)
+  It is an estimate (characters / 4) of the engines' raw output less cctao's answer, an upper bound. --json always
+  carries it as "saved", and every check that counted an engine run for a rule other than a watch rule logs it,
+  line on or off, unless recording is off. With CCTAO_SESSION a plain file name (no /, \, :, NUL or ..) an engine
+  run counts once per session; without one every run counts. CCTAO_SESSION never turns the line on.
 - Rules with engine = "tessera" are accepted and, when they cover a file and have no params, are reported "not
   available" today, whether or not Tessera is installed. A Tessera rule with a param fails (exit 5).
 - The acceptance checks for 0.7.3 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
