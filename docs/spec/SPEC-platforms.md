@@ -2,7 +2,9 @@
 
 Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, on macOS, Linux or Windows; Bob,
 2026-12-01: all three are required), and milestone tao 10 (Bob, 2026-12-01: install works on Windows as
-`cctao.exe`, then v0.7.0). Bob, 2026-12-03, standing until he is back: no Windows or Linux proof run; the code is
+`cctao.exe`, then v0.7.0). Bob, 2026-12-10 (ADR 0032, through creator #6519: "Run the test suite on Linux and
+Windows (gammaAI) so the README's platform line can drop 'macOS today'"): the whole suite runs on Linux and on Windows
+(gammaAI), Run on Linux and Windows below. Before it, Bob, 2026-12-03: no Windows or Linux proof run; the code is
 portable by design, and nothing blocks on proving it. That replaces the proof runs asked for before it: PLAN-finish-tao
 step 3's "real Windows run", milestone tao 10's whole suite run on Windows and on Linux (2026-12-01), and the GitHub
 Actions run that was to make it (2026-12-02). ADRs 0010, 0019 and 0025 record why. Where another spec does something
@@ -26,9 +28,10 @@ whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
 - **`make check-cross`** type-checks the workspace and every test target for `x86_64-pc-windows-msvc` and
   `x86_64-unknown-linux-gnu` from this Mac, so code and tests behind `cfg(windows)` or `cfg(unix)` are compiled for
   the platform they serve. It runs nothing and proves no behaviour.
-- **No Windows or Linux run.** Nothing runs the suite on Windows or Linux as part of the work: no GitHub Actions
-  workflow, no run on gammaAI, no run on the Linux VM on omega. Where someone does run it there, a test that fails is
-  a failing test like any other, sent to the lane that owns it.
+- **Run on Linux and Windows** (ADR 0032, replacing "no Windows or Linux run"): the whole suite runs on Windows on
+  gammaAI and on Linux, at the commit a release is cut from, with the engines installed there. A test that fails there
+  is a failing test like any other, sent to the lane that owns it. The release's platform line names a platform as
+  tested only once its run at that commit passed. Where the runs happen and how is set up by creator.
 - **Engines.** The engines a test runs are installed on the machine that runs it. An engine that publishes no release
   for a platform is the one engine reason a test may stay off that platform, and its gate names the engine.
 - **The proof machine** is this Mac. An engine's tested lines are proven on it (SPEC-accept, WO-orc-accept-versions).

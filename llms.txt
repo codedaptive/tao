@@ -99,7 +99,7 @@ sources.
 
 ## Works with MOOT
 
-- Code Chi keeps each run honest; MOOT (https://mootx01.ai) remembers across runs. cctao keeps a local record of
+- MOOT (https://mootx01.ai) keeps what your agents learn from one session to the next. cctao keeps a local record of
   every check under ~/.local/state/cctao (cctao state shows it).
 - A MOOT-aware mode is specified next (docs/spec/SPEC-moot.md): off by default, it files each check's broken rules
   and counts in MOOT. Without MOOT, cctao works exactly as today.

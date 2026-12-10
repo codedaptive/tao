@@ -59,8 +59,15 @@ repositories hold them, and prose last.
     only when the engine's acceptance examples passed at a version of that line on a proof machine (SPEC-accept,
     WO-orc-accept-versions). The list is pinned in the code, so it changes only with a cctao release. A patch release
     within a tested line counts as tested: engines put rule changes in their minor releases.
+  - **Newer than tested warns and runs** (Bob, 2026-12-10, ADR 0031, through creator #6519: "An engine version newer
+    than tested should warn and run, not exit 3"; a weekly engine update must not break every check). A version above
+    the newest listed line runs as a tested one would. Each command that probes it gives one warning per engine on
+    stderr, `cctao: warning: <engine> <version> is newer than cctao <cctao version> was tested with (<lines>); its
+    findings may differ`, and the report's engines entry carries `"tested": false` in JSON (`true` for a listed line)
+    and ` (untested)` after the version in text. The exit code is what the findings make it.
   - **Outside the range is not available:** the version the probe reads is compared with the list before any rule of
-    the engine runs. A version in no listed line makes every rule of that engine NotAvailable, with the why
+    the engine runs. A version older than the newest listed line and in no listed line makes every rule of that
+    engine NotAvailable, with the why
     `<engine> <version> is not a version cctao <cctao version> was tested with (<lines>); install one of those, or a
     cctao tested with <version>`. A version the probe cannot read makes them NotAvailable too, with the why `cannot
     read <engine>'s version, so cctao cannot tell it was tested`. Neither is ever clean, and the exit is 3, as for any
@@ -69,8 +76,8 @@ repositories hold them, and prose last.
     `cctao check` and `cctao baseline test` agree. To give it, `availability_in` runs the engine's version probe, once
     per engine per command, where it ran nothing before.
   - ENGINES.md lists each engine's tested lines, from the list in the code.
-  - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below and the line above, and an
-    unreadable version, each with its verdict and why; `availability_in` and a check agree.
+  - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below, the line above (runs, warns,
+    `tested` false), a line between two listed lines (not available), and an unreadable version, each with its verdict and why; `availability_in` and a check agree.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Tessera, below): today clippy's unknown lint is Failed,

@@ -25,7 +25,7 @@ chosen. Its content is one JSON object (`kind` `structured_json`), format 1:
 `{"format":1,"tool":"cctao","version","time","repository":"<root id>","folder":"<rule file's folder, absolute>",
 "base_mode","kind","exit","broken":[{"rule","engine","severity","kind","findings":<n>,"new":<n|null>}],
 "silenced":[{"rule","by":"exception|suppression","count"}],"not_available":["<rule>"],"failed":["<rule>"],
-"covers_nothing":["<rule>"],"exceptions_in_force":<n>,"expired":<n>,"session":"<CODETEAM_SESSION or null>"}`.
+"covers_nothing":["<rule>"],"exceptions_in_force":<n>,"expired":<n>,"session":"<session (SPEC-savings, Once per session) or null>"}`.
 - `repository` is the telemetry root id (SPEC-cli WO-cli-5); `new` is the count under `--base`, null without.
 - **Never sent:** a finding's message, path, line or code text; a secret; the rule file's text. Counts and rule ids
   only. A watch rule is left out, as it is from every output (SPEC-report WO-report-5).
@@ -40,7 +40,7 @@ chosen. Its content is one JSON object (`kind` `structured_json`), format 1:
   `mootx01` is on PATH. It talks to the local daemon only; nothing reaches the network.
 - Any failure (not on PATH, a non-zero exit, a timeout, output that is not a filed memory) is silent: no line, no
   retry, no queue. The output and the exit code of `cctao check` never change, mode on or off.
-- One call per run. With `CODETEAM_SESSION` unset the mode works the same; it needs no codeteam variable.
+- One call per run. With no session the mode works the same; it needs no session variable.
 
 ## Unchanged without MOOT
 With the mode off, or MOOT absent, cctao runs exactly as before: no program is looked for, no time is spent, nothing

@@ -252,7 +252,7 @@ engine is not available: read each rule's line, not its last line alone.
 
 ## Works with MOOT
 
-Code Chi keeps each run honest; [MOOT](https://mootx01.ai) remembers across runs. Tao already keeps a local record
+[MOOT](https://mootx01.ai) keeps what your agents learn from one session to the next. Tao already keeps a local record
 of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
 MOOT-aware mode is specified next (`docs/spec/SPEC-moot.md`): off by default, it files each check's broken rules and
 counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does

@@ -6,10 +6,11 @@ is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines
 ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.6.2 since develop d932f45).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
-7269194). The binary `cctao` (develop 950c9cd). Reads one codeteam variable, `CODETEAM_SESSION`, and only for the tokens-saved count (SPEC-savings):
-with it unset, cctao checks exactly as it does with it set and counts no savings. Between runs it keeps two logs it never reads, the
+7269194). The binary `cctao` (develop 950c9cd). Reads its session from `CCTAO_SESSION`, else the codeteam name `CODETEAM_SESSION`, kept working (ADR 0030), and only for
+the tokens-saved count and line (SPEC-savings): with neither set, cctao checks exactly as it does with one set.
+Public output names `CCTAO_SESSION`, never `CODETEAM_SESSION`. Between runs it keeps two logs it never reads, the
 savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it does read: a session's run keys
-(SPEC-savings, Once per session), written only when `CODETEAM_SESSION` is set. All three are bounded, `cctao state`
+(SPEC-savings, Once per session), written only when a session is set. All three are bounded, `cctao state`
 shows where they live and what they hold, and `cctao state off` stops all three (WO-cli-state).
 
 ## WO-cli-1: commands
@@ -83,6 +84,8 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     keeping its engine availability.
 - `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
   stops it (WO-cli-state).
+- `cctao stats [--since <period>] [--json]`: the tokens saved, per repository and in total, from the savings log
+  (SPEC-savings, cctao stats; ADR 0030).
 - `cctao --version`, `cctao help`.
 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
@@ -188,7 +191,7 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   SPEC-platforms):
   - `savings.jsonl`, the savings log (SPEC-savings, The log);
   - `telemetry/<root>.jsonl`, one per repository (WO-cli-5);
-  - `sessions/<session>.keys`, the run keys of each codeteam session (SPEC-savings, Once per session);
+  - `sessions/<session>.keys`, the run keys of each session (SPEC-savings, Once per session);
   - `installed`, the install record, written by `cctao install` and `cctao uninstall` alone (WO-cli-4).
   `cctao check` writes the first three. They are what "recording" means below.
 - **The off switch:** `state = false` in `~/.config/cctao/config.toml`, the file that holds `savings_line`
