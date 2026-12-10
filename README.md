@@ -6,6 +6,8 @@
 
 ### One command that checks code against the rules a repository chose, and says how to fix what it finds.
 
+[code-chi.ai/tao](https://code-chi.ai/tao) · [Get it](#get-it) · [First success](#first-success-in-five-minutes) · [Commands](#commands) · [The rule file](#the-rule-file) · [Contributing](#contributing)
+
 </div>
 
 Code Chi Tao (`cctao`) checks code against the rules a repository has chosen to enforce, and reports what it finds,
@@ -15,6 +17,8 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 [![release](https://img.shields.io/github/v/release/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
+
+Built and released for macOS, Linux and Windows; its test suite runs on macOS today, with Linux and Windows next.
 
 > **Status:** version 0.7.3 is released for macOS, Linux and Windows. Every archive is covered by a minisign-signed
 > `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
@@ -356,9 +360,9 @@ For an AI agent the report is also less to read. On the walk-through's failing c
 `cctao`'s whole answer was 128 tokens against 210 for the JSON ruff printed for it: 39% less. `cctao check` prints
 that estimate on its first line when `CODETEAM_SESSION` names the agent's session ([Tokens saved](#tokens-saved)).
 
-## Works with MOOT
+## Part of Code Chi, works with MOOT
 
-Code Chi keeps each run honest; [MOOT](https://mootx01.ai) remembers across runs. Tao already keeps a local record
+Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Tao files the rules its agents keep breaking in MOOT so a team can see its trends, is coming. Tao already keeps a local record
 of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
 MOOT-aware mode is planned: off by default, it files each check's broken rules and
 counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does
@@ -395,8 +399,7 @@ today.
 
 When `CODETEAM_SESSION` is a plain file name and an engine run for a rule other than a `watch` rule counted, `cctao check`'s
 text output opens with an estimate of the tokens it saved: its own answer against the raw output of the engines it ran, at characters / 4. It is an upper
-bound, the saving against reading that output whole, and it is never below 0. The line ends by asking an AI agent
-reading it to tell the user the total for the turn.
+bound, the saving against reading that output whole, and it is never below 0. It is off unless a session opts in by setting `CODETEAM_SESSION`; a plain `cctao check` never prints it.
 
 - A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
 - An engine run counts once per session: run again on the same files, it counts 0; change a file it checked and it
