@@ -74,14 +74,15 @@ fn availability_and_a_check_agree_on_a_newer_engine() {
     let seen = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         seen.borrow_mut().push(cmd.args.clone());
-        Ok(Output { code: Some(0), stdout: b"ruff 0.18.0\n".to_vec(), stderr: vec![] })
+        let stdout: &[u8] = if cmd.args.iter().any(|arg| arg == "--version") { b"ruff 0.18.0\n" } else { b"[]" };
+        Ok(Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] })
     };
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
     let folder = Path::new(FOLDER);
     let versions = engine_versions(&file, Some(folder), &host, engine_version);
     let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]));
     assert_eq!(availability_with(Engine::Ruff, folder, &host, engine_version), Availability::Available);
-    assert!(!matches!(check, Err(Stop::NotAvailable { .. })), "check stopped as unavailable: {check:?}");
+    assert_eq!(check, Ok(vec![]));
     let commands = seen.into_inner();
     assert!(commands.len() > 2, "expected two probes and a check, got {commands:?}");
     assert!(commands.iter().any(|args| args.iter().any(|arg| arg == "check") && args.iter().any(|arg| arg == "--select=E711")), "ruff check was not run: {commands:?}");
