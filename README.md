@@ -362,7 +362,7 @@ that estimate on its first line when `CODETEAM_SESSION` names the agent's sessio
 
 ## Part of Code Chi, works with MOOT
 
-Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. Tao already keeps a local record of every check (which rules ran and what they found) under
+Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. Tao already keeps a local record of every check (which rules ran and what they found) under
 `~/.local/state/cctao`; `cctao state` shows it, and nothing leaves your machine. A MOOT-aware mode, off by default,
 will file each check's broken rules in MOOT so a team learns which rules its agents keep breaking. Without MOOT,
 `cctao` works exactly as it does today.
