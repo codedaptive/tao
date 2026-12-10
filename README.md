@@ -362,11 +362,10 @@ that estimate on its first line when `CODETEAM_SESSION` names the agent's sessio
 
 ## Part of Code Chi, works with MOOT
 
-Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Tao files the rules its agents keep breaking in MOOT so a team can see its trends, is coming. Tao already keeps a local record
-of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
-MOOT-aware mode is planned: off by default, it files each check's broken rules and
-counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does
-today.
+Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. Tao already keeps a local record of every check (which rules ran and what they found) under
+`~/.local/state/cctao`; `cctao state` shows it, and nothing leaves your machine. A MOOT-aware mode, off by default,
+will file each check's broken rules in MOOT so a team learns which rules its agents keep breaking. Without MOOT,
+`cctao` works exactly as it does today.
 
 ## Who it is for
 
@@ -547,7 +546,7 @@ one of them (its severity, paths, exclude or params) or turns it off. Their ids 
 your own may not. A second set, `house@1`, adds 36 rules (`baseline = ["house@1"]`, or both sets); five of them
 need params from your file and are not applicable until an `[[override]]` gives them. `house@2` is those 36 and
 three warnings for a comment, or a string in test code, that a change adds and that cites a register number, a fact
-id or a "(Bob, date)" label instead of saying the reason; a file takes `house@1` or `house@2`, not both. See
+id or a "(name, date)" label instead of saying the reason; a file takes `house@1` or `house@2`, not both. See
 [Baseline sets](docs/reference/RULE_FILE.md#baseline-sets).
 
 A rule file with a problem is never half-used: `cctao` lists every problem as `file:line:col  what  fix`, runs
