@@ -8,7 +8,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
 #
 # Then, optionally, wire the cctao skill into your AI coding harnesses:
-#   cctao install
+#   cctao install --no-place
 #
 # Upgrade:   re-run the curl command.
 # Uninstall: curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh -s -- --uninstall
@@ -218,11 +218,12 @@ tar -xzf "$tmp/cctao.tar.gz" -C "$tmp"
 # the binary, BEFORE placing it. A wrong-publisher binary never reaches the install folder.
 verify_macos_binary() {
   binary="$1"
-  codesign --verify --deep --strict --requirement "$MACOS_CODESIGN_REQUIREMENT" "$binary" \
+  # Full paths: /usr/sbin is not on every PATH, and a missing spctl must not read as a refusal.
+  /usr/bin/codesign --verify --deep --strict --requirement "$MACOS_CODESIGN_REQUIREMENT" "$binary" \
     || { echo "cctao: codesign verification failed for the binary or its signer identity." >&2; exit 1; }
   # A command-line binary is not an app: '--type execute' refuses it ("does not seem to be an app"). The
   # primary-signature context assesses the notarized Developer ID signature itself.
-  spctl --assess --type open --context context:primary-signature "$binary" \
+  /usr/sbin/spctl --assess --type open --context context:primary-signature "$binary" \
     || { echo "cctao: Gatekeeper assessment failed for the binary." >&2; exit 1; }
 }
 
@@ -308,4 +309,4 @@ warn_if_shadowed() {
 warn_if_shadowed "cctao"
 echo ""
 echo "Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Cursor):"
-echo "  cctao install"
+echo "  cctao install --no-place"
