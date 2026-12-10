@@ -23,9 +23,10 @@ use std::path::Path;
 /// apply as when it runs alone; only its `run` is shared. Any other command (clippy's `clippy-driver -W help`,
 /// `cargo locate-project`) runs through `host.run` once per distinct command, replayed to the rest in every pass.
 /// 1. Probe pass: each rule's flow runs until its check run (`pick_at`), which is not run. A rule that stops before
-///    it (no file its engine checks in scope, engine not available, at a version cctao was not tested with or could
-///    not read, or older than its list, folder unresolved, a clippy lint group or unlisted lint) keeps that outcome,
-///    with no count, exactly as alone. Only the rules that reach their
+///    it (no file its engine checks in scope, engine not available, at a version in no tested line and not above
+///    the newest, or one it could not read, or older than its list, folder unresolved, a clippy lint group or unlisted
+///    lint)
+///    keeps that outcome, with no count, exactly as alone. Only the rules that reach their
 ///    check run put their check into the shared run, so a check that would stop before running never changes the
 ///    others' run.
 /// 2. Run pass (`run_pass`): each rule that reached runs its flow again; its check run is replaced by one run over the

@@ -1,7 +1,7 @@
 //! `engine_hits_with`: one rule's hits from its engine's entry, with its no-file outcome (`no_file_listed`, through a
 //! given lister of scripts for ShellCheck) settled before availability, a rule that needs a base settled without one,
-//! and an engine at a version cctao was not tested with, or older than the release its list of codes was taken from,
-//! settled after it is looked up.
+//! and an engine at a version in no tested line and not above the newest, or older than the release its list of codes
+//! was taken from, settled after it is looked up.
 
 use crate::entry::{list_floor, tested_why};
 use crate::entry_of::entry_of;
@@ -28,9 +28,10 @@ use std::path::{Path, PathBuf};
 ///    found, `NotAvailable` for one never available. ESLint's program counts as found when `program_for` finds an
 ///    executable `eslint` in the resolved folder's `node_modules/.bin`; every other name it needs (node) is looked up
 ///    on PATH. Either way, whatever `folder` is, its flow never runs;
-/// 3. with `folder` resolved, an engine `versions` holds (probed once, `engine_versions`) whose version is in none of
-///    its entry's tested lines, or is `None` (not read), is `NotAvailable` with `tested_why`'s why (cause `Other`). An
-///    engine `versions` does not hold was not probed and gets no tested check;
+/// 3. with `folder` resolved, an engine `versions` holds (probed once, `engine_versions`) whose version is in no
+///    tested line and not above the newest, or is `None` (not read), is `NotAvailable` with `tested_why`'s
+///    why (cause `Other`); one above the newest line runs, untested. An engine `versions` does not hold was not probed
+///    and gets no tested check;
 /// 4. an engine whose version in `versions` is older than the release cctao's list of its codes was taken from
 ///    (`list_floor`) is `NotAvailable` with the floor's why (cause `Other`): a patch inside a tested line can be;
 /// 5. an available engine with an unresolved folder gets that folder's `Stop`;

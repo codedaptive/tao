@@ -1,5 +1,5 @@
-//! ZUT for availability_with.rs: through a fake host, a tested ruff is available, an untested or unreadable one is not
-//! with its why, an absent engine and Tessera keep their whys with nothing run; and its verdict agrees with a check's.
+//! Availability through a fake host: tested and newer ruff run, older and unreadable versions do not, absent engines
+//! keep their whys, and availability agrees with a rule check for older and newer versions.
 
 use crate::availability_with::availability_with;
 use crate::engine_hits_with::engine_hits_with;
@@ -26,6 +26,7 @@ fn untested_ruff() -> String {
 fn availability_with_rows() {
     let cases = [
         ("tested", Engine::Ruff, true, Some(0), "ruff 0.17.4\n", Availability::Available, 1),
+        ("newer", Engine::Ruff, true, Some(0), "ruff 0.18.0\n", Availability::Available, 1),
         ("untested", Engine::Ruff, true, Some(0), "ruff 0.16.0\n", Availability::NotAvailable { why: untested_ruff() }, 1),
         ("probe fails", Engine::Ruff, true, Some(2), "ruff 0.17.4\n", Availability::NotAvailable { why: "cannot read ruff's version, so cctao cannot tell it was tested".into() }, 1),
         ("probe prints nothing", Engine::Ruff, true, Some(0), "", Availability::NotAvailable { why: "cannot read ruff's version, so cctao cannot tell it was tested".into() }, 1),
@@ -64,4 +65,24 @@ fn availability_and_a_check_agree_on_an_untested_engine() {
     assert_eq!(availability_with(Engine::Ruff, folder, &host, engine_version), Availability::NotAvailable { why: untested_ruff() });
     assert_eq!(check, Err(Stop::NotAvailable { why: untested_ruff() }));
     assert_eq!(seen.into_inner().len(), 2, "one probe each, and the rule never ran");
+}
+
+#[test]
+fn availability_and_a_check_agree_on_a_newer_engine() {
+    let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ruff\"\ncheck = \"E711\"\nfix = \"f\"\n";
+    let file = RuleFile::parse(text, Path::new(FOLDER)).unwrap();
+    let seen = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| -> Result<Output, ProcError> {
+        seen.borrow_mut().push(cmd.args.clone());
+        Ok(Output { code: Some(0), stdout: b"ruff 0.18.0\n".to_vec(), stderr: vec![] })
+    };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let folder = Path::new(FOLDER);
+    let versions = engine_versions(&file, Some(folder), &host, engine_version);
+    let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]));
+    assert_eq!(availability_with(Engine::Ruff, folder, &host, engine_version), Availability::Available);
+    assert!(!matches!(check, Err(Stop::NotAvailable { .. })), "check stopped as unavailable: {check:?}");
+    let commands = seen.into_inner();
+    assert!(commands.len() > 2, "expected two probes and a check, got {commands:?}");
+    assert!(commands.iter().any(|args| args.iter().any(|arg| arg == "check") && args.iter().any(|arg| arg == "--select=E711")), "ruff check was not run: {commands:?}");
 }

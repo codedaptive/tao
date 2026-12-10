@@ -19,9 +19,9 @@ use std::path::Path;
 /// cctao refuses and flags each rule whose paths match none of them, with nothing run for either, and runs the rest,
 /// sharing a run where rules can (`shared_groups`, `run_group`). A check the engine said it does not know, or one not
 /// in cctao's list of its engine's codes, names the engine's version from `versions` (`stopped`). A rule whose
-/// engine's version in `versions` is in none of its tested lines or was not read (`tested_why`), or is older than the
-/// release its list of codes was taken from (`list_floor`), is not available (inside `engine_hits`, after the no-file,
-/// base and PATH steps). When the folder resolves and some rule is a
+/// engine's version in `versions` is in no tested line and not above the newest, or was not read (`tested_why`), or
+/// is older than the release its list of codes was taken from (`list_floor`), is not available (inside
+/// `engine_hits`, after the no-file, base and PATH steps). When the folder resolves and some rule is a
 /// ShellCheck rule, its shell scripts are listed once too (`shell_files`, None when git cannot list them); each run
 /// then carries the files it checked from these listings (`checked_files`, through `run_rules_listed`).
 /// When the folder cannot be resolved, nothing is listed, a rule cctao refuses is still `Failed` with its refusal, a rule

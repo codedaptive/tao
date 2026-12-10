@@ -23,8 +23,8 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   `node_modules/.bin/eslint` in the rule file's folder ([eslint](#eslint)). ESLint, stylelint and
   markdownlint-cli2 also need `node` on `PATH`. `cctao check`, its engines line and `cctao rules` all give the same
   answer, for the rule file's folder; `cctao rules` gives it per rule. To give it, each of them runs the engine's
-  version probe, once per engine per command, and an engine found at a version outside its tested lines, or whose
-  version cannot be read, is not available (Only a tested version runs, below).
+  version probe, once per engine per command, and an engine found at a version in no tested line and not above the
+  newest, or whose version cannot be read, is not available (A tested or newer version runs, below).
 - **Run as a program, never through a shell.** Each argument is passed as one argument, as written, except a
   repository path an engine receives as an operand: `cctao` gives a relative path as `./<path>` (the folder itself as
   `.`, an absolute path as it is), or after the engine's `--` where it takes one, so a file or folder named like an
@@ -125,9 +125,13 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
   in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
   markdownlint rule that is not on `cctao`'s list (below).
-- **Only a tested version runs.** `cctao` runs an engine only at a version in one of its tested lines (major.minor;
-  clippy's line has three parts, `0.1.95`). A version in no listed line, or one `cctao` cannot read, makes every rule
-  of that engine not available (exit 3), never clean. Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
+- **A tested or newer version runs.** `cctao` runs an engine at a version in one of its tested lines (major.minor;
+  clippy's line has three parts, `0.1.95`) and at a version above the engine's newest line, untested. Above is read
+  only from a version whose parts are all numbers, compared part by part with the newest line (`0.170` is above
+  `0.17`; clippy `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line
+  is not above. `cctao` does not yet warn about such an engine or mark it in its report. A version in no line and not
+  above the newest, or one `cctao` cannot read, makes every rule of that engine not available (exit 3), never clean.
+  Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
   phpstan 2.3; pmd 7.29; pylint 4.1; rubocop 1.92; ruff 0.17; shellcheck 0.11; sqlfluff 4.5; stylelint 18.1;
