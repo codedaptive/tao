@@ -17,8 +17,8 @@
 //! orchestrator's measures (rule 11).
 //! `make accept` runs it.
 //! Done 6's case (done_6_alone.rs) gives cctao only PATH and the home folder's variable; CODETEAM_SESSION reaches
-//! cctao only in the cases that count savings and in cli_check.rs's runs given a home folder, and no other codeteam
-//! variable does. Each case passes only the variables it sets (`cctao_env.rs` and `env_with.rs` for the acceptance
+//! cctao only in the cases that read the tokens-saved line or count once per session and in cli_check.rs's runs given
+//! a home folder, CCTAO_SESSION and CCTAO_TOKENS_SAVED in none, and no other codeteam variable does. Each case passes only the variables it sets (`cctao_env.rs` and `env_with.rs` for the acceptance
 //! cases, `install_temp_home.rs` its own).
 //!
 //! The report (SPEC-accept): each acceptance case records what it set up and saw in a `Check`, which writes the

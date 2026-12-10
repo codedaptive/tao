@@ -1,4 +1,4 @@
-//! ZUT for parse_user_config: the two keys, their defaults, and one-line errors.
+//! ZUT for parse_user_config: the two keys, `savings_line` None and `state` true when absent, and one-line errors.
 
 use super::{parse_user_config, UserConfig};
 
@@ -6,12 +6,12 @@ use super::{parse_user_config, UserConfig};
 fn parse_user_config_reads_savings_line_and_state() {
     let config = |savings_line, state| Ok(UserConfig { savings_line, state });
     let cases: [(&str, &str, Result<UserConfig, String>); 14] = [
-        ("empty", "", config(true, true)),
-        ("comment only", "# c\n", config(true, true)),
-        ("savings_line false", "savings_line = false", config(false, true)),
-        ("savings_line true", "savings_line = true", config(true, true)),
-        ("state false", "state = false\n", config(true, false)),
-        ("both", "savings_line = false\nstate = false\n", config(false, false)),
+        ("empty", "", config(None, true)),
+        ("comment only", "# c\n", config(None, true)),
+        ("savings_line false", "savings_line = false", config(Some(false), true)),
+        ("savings_line true", "savings_line = true", config(Some(true), true)),
+        ("state false", "state = false\n", config(None, false)),
+        ("both", "savings_line = false\nstate = false\n", config(Some(false), false)),
         ("savings_line not bool", "savings_line = 0", Err("savings_line must be true or false".into())),
         ("state not bool", "state = \"off\"", Err("state must be true or false".into())),
         ("unknown key", "colour = 1", Err("unknown key `colour`".into())),

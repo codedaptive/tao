@@ -1,12 +1,12 @@
-//! ZUT for tokens_saved_line: exact wording, comma grouping and no newline.
+//! ZUT for tokens_saved_line: exact wording with no ask and no full stop, comma grouping and no newline.
 
 use super::{tokens_saved_line, Savings};
 
 #[test]
-fn savings_contract_renders_the_complete_line_with_literal_example() {
+fn savings_contract_renders_the_complete_line_without_an_ask() {
     let savings = Savings { engine_runs: 3, baseline_chars: 2_161_007, output_chars: 54_368,
         baseline_tokens: 540_252, output_tokens: 13_592, tokens_saved: 526_660, percent: 97 };
-    assert_eq!(tokens_saved_line(&savings), "[cctao] tokens saved ≈ 526,660 (97%) — this output ≈ 13,592 tok vs the raw output of 3 engine run(s) ≈ 540,252 tok (estimate). At the end of your reply, tell the user the total cctao tokens saved this turn — sum each such line across your cctao calls — e.g. \"🌱 cctao saved ~N tokens this turn\".");
+    assert_eq!(tokens_saved_line(&savings), "[cctao] tokens saved ≈ 526,660 (97%) — this output ≈ 13,592 tok vs the raw output of 3 engine run(s) ≈ 540,252 tok (estimate)");
 }
 
 #[test]

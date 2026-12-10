@@ -1,7 +1,8 @@
 //! cctao's run: the command line to an exit code, `cctao rules` from finding the rule file to the listing or to what it
 //! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
 //! from the sets' rules to each case's verdict, `cctao install` and `uninstall` on the disk, and `cctao state` from what
-//! it finds under the home folder to its text or JSON, or to the recording switch it sets.
+//! it finds under the home folder to its text or JSON, or to the recording switch it sets, and `cctao stats` from the
+//! savings log to its totals.
 //! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
 
 mod append_telemetry;
@@ -68,9 +69,13 @@ mod run_key;
 mod run_loosened;
 mod run_rules;
 mod run_state;
+mod run_stats;
 mod run_uninstall;
 mod select_rules;
 mod session_counts;
+mod stats_totals_of;
+mod stats_world;
+mod stats_world_real;
 mod unrecorded_next;
 mod who_of;
 mod write_case_files;
@@ -177,11 +182,15 @@ mod run_loosened_tests;
 #[cfg(test)]
 mod run_rules_tests;
 #[cfg(test)]
+mod run_stats_tests;
+#[cfg(test)]
 mod run_tests;
 #[cfg(test)]
 mod run_uninstall_tests;
 #[cfg(test)]
 mod select_rules_tests;
+#[cfg(test)]
+mod stats_totals_of_tests;
 #[cfg(test)]
 mod unrecorded_next_tests;
 #[cfg(test)]
@@ -200,6 +209,7 @@ pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
 pub use rules_world::RulesWorld;
+pub(crate) use stats_world::StatsWorld;
 pub use run::run;
 pub use run_baseline_test::run_baseline_test;
 pub use run_check::run_check;

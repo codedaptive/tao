@@ -55,7 +55,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
-        session: &|| None,
+        env: &|_| None,
         bound: crate::StateBound::DEFAULT,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());

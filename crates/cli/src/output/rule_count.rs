@@ -5,7 +5,7 @@
 /// run), and `ran` whether it has a counted run (false when its group's shared run was counted on another rule, its
 /// check run did not run, could not start or timed out, or it ran nothing because its engine had no file to check, so
 /// a rule with no findings can have `ran` false; false too when the session already counted the same run, and for
-/// every rule when there is no session, as no run is counted then). `ran` is kept apart because a counted run that
+/// every rule when recording is off, as no run is counted then). `ran` is kept apart because a counted run that
 /// printed nothing also has `chars` 0.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleCount {

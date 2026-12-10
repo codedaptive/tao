@@ -1,15 +1,17 @@
 //! `USAGE`: the text `cctao help` prints for Code Chi Tao.
 
-/// Tao's usage: one line per command form, then where the rule file comes from. Then the savings paragraph: the
-/// tokens-saved estimate that opens check's text output, with a CODETEAM_SESSION that is a plain file name, when an
-/// engine ran for a rule other than a watch rule (characters / 4, an upper bound), each engine run counted once per
-/// session (its keys in ~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys), the `savings_line` switch in
-/// ~/.config/cctao/config.toml, and the log at ~/.local/state/cctao/savings.jsonl, written under the same conditions
-/// by a check that prints its report, unless recording is off. Then the state paragraph: what `cctao state` shows,
-/// where the state folder and the config are, what `cctao state off` and `on` write, that a config or a folder on its
-/// way that is not a plain file or folder is refused, and the bound on what is kept.
-/// Last, cctao check's exit codes, one line each, worded from OUTPUT.md's "Exit codes" table plus 6 (SPEC-baseline
-/// "Which rules apply"), and the order in which the first that applies wins; then one line for the exit codes of `cctao rules --loosened`.
+/// Tao's usage: one line per command form, then where the rule file comes from. Then the savings paragraph: each
+/// check that ran an engine for a rule other than a watch rule estimates the tokens saved (characters / 4, an upper
+/// bound against reading the raw output whole); the line that prints it is off by default, `CCTAO_TOKENS_SAVED=1` or
+/// `savings_line = true` in ~/.config/cctao/config.toml turns it on (`CCTAO_TOKENS_SAVED=0` keeps it off, the variable
+/// winning over the file); the JSON `saved` object is always there; each such check appends to
+/// ~/.local/state/cctao/savings.jsonl unless recording is off, and `cctao stats` sums it; with a plain CCTAO_SESSION
+/// each engine run counts once per session (its keys in ~/.local/state/cctao/sessions/), without one every run counts.
+/// Then the state paragraph: what `cctao state` shows, where the state folder and the config are, what
+/// `cctao state off` and `on` write, that a config or a folder on its way that is not a plain file or folder is
+/// refused, and the bound on what is kept. Last, cctao check's exit codes, one line each, worded from OUTPUT.md's
+/// "Exit codes" table plus 6 (SPEC-baseline "Which rules apply"), and the order in which the first that applies wins;
+/// then one line for the exit codes of `cctao rules --loosened`.
 pub const USAGE: &str = "\
 usage:
 cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
@@ -20,19 +22,21 @@ cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--loca
 cctao uninstall
 cctao state [--json]
 cctao state off|on
+cctao stats [--since <period>] [--json]
 cctao help
 cctao --version
 
 The rule file is --rules <path>, else tao.toml at the top of the git repository.
 
-With CODETEAM_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..), when an engine ran for a rule
-other than a watch rule, cctao check's text output opens with an estimate of the tokens saved against the raw output
-of the engines it ran (characters / 4). It is an upper bound: the saving against reading that output whole.
-Each engine run counts once per session: the same rule and engine on the same file contents again counts 0, and a
-check whose runs all count 0 has no line. The session's keys are kept in
-~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys.
-savings_line = false in ~/.config/cctao/config.toml turns the line and its ask off; the JSON saved object stays.
-Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl unless recording is off.
+Each cctao check that ran an engine for a rule other than a watch rule estimates the tokens it saved against the
+raw output of those engines (characters / 4): an upper bound, the saving against reading that output whole.
+The line that prints it is off by default: CCTAO_TOKENS_SAVED=1, or savings_line = true in ~/.config/cctao/config.toml,
+opens check's text output with it, and CCTAO_TOKENS_SAVED=0 keeps it off whatever the file says:
+[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)
+The JSON saved object is always there. Each such check, text or JSON, appends a line to
+~/.local/state/cctao/savings.jsonl unless recording is off; cctao stats sums it (--since <n>d, <n>h or YYYY-MM-DD;
+default 7d). With CCTAO_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..), each engine run counts
+once per session, its keys in ~/.local/state/cctao/sessions/<CCTAO_SESSION>.keys; without one every run counts.
 
 cctao state shows where cctao keeps its files and what they hold: the state folder ~/.local/state/cctao (the
 savings log, one telemetry file per repository in telemetry/, each session's keys in sessions/, the install record)

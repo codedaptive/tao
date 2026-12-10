@@ -10,3 +10,4 @@ mod state_bound_tests;
 mod state_link_check_tests;
 mod state_show_tests;
 mod state_switch_tests;
+mod stats_tests;

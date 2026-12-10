@@ -1,7 +1,7 @@
 //! cctao's library: argument parsing, the rule-file listing and what it loosened since a base, cctao check and its
-//! savings estimate, the files under the home folder (the user's config, the savings log, the telemetry file and the
-//! bound on them), cctao baseline test, install, the accept report's head line and tested-lines row, and the run; the
-//! binary in main.rs is a thin shell.
+//! savings estimate and cctao stats' totals of it, the files under the home folder (the user's config, the savings
+//! log, the telemetry file and the bound on them), cctao baseline test, install, the accept report's head line and
+//! tested-lines row, and the run; the binary in main.rs is a thin shell.
 
 mod accept_head_line;
 mod accept_row;
@@ -19,6 +19,7 @@ mod is_reparse_point;
 mod look_refusal;
 mod metadata_refusal;
 mod output;
+mod rfc3339_secs;
 mod write_through_temp;
 
 #[cfg(test)]
@@ -31,6 +32,8 @@ mod home_folder_tests;
 mod is_reparse_point_tests;
 #[cfg(test)]
 mod look_refusal_tests;
+#[cfg(test)]
+mod rfc3339_secs_tests;
 
 pub use accept_head_line::accept_head_line;
 pub use accept_row::accept_row;
@@ -38,7 +41,9 @@ pub use app::{
     discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
     BaselineWorld, CheckWorld, RulesWorld,
 };
-pub use args::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, StateArgs, UsageError, USAGE};
+pub use args::{
+    parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, Since, StateArgs, StatsArgs, UsageError, USAGE,
+};
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
 pub use output::{

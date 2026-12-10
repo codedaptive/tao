@@ -1,13 +1,13 @@
 //! `SKILL_TEXT`: the Claude Code skill `cctao install` writes into each harness it wires, for Code Chi Tao (S-32,
 //! S-33).
 
-/// The skill file's whole text: YAML front matter (`name`, `description`), then how to run Tao, the tokens-saved
-/// line `cctao check`'s text opens with when an engine ran for a rule other than a watch rule, only with a non-empty
-/// CODETEAM_SESSION that is a plain file name (without one, no line and `saved` counts nothing), and its ask (sum the
-/// lines, tell the user at the end of the reply), that each engine run counts once per session (its keys in
-/// `~/.local/state/cctao/sessions/`), that `--json` carries the numbers as `saved` instead, that
-/// `savings_line = false` turns line and ask off, and how to read the exit codes. A Rust constant, compiled in: the
-/// repository holds no SKILL.md (S-33). The exit codes are S-15's, as crates/cli/src/output/exit_code.rs gives them.
+/// The skill file's whole text: YAML front matter (`name`, `description`), then how to run Tao (`check`, `rules`,
+/// `rules --loosened`, `stats`), then the tokens-saved estimate: the line `cctao check`'s text opens with only when
+/// switched on (`CCTAO_TOKENS_SAVED=1` or `savings_line = true`), `--json` carrying the numbers as `saved` always, the
+/// log at `~/.local/state/cctao/savings.jsonl` that `cctao stats` sums, and each engine run counting once per plain
+/// `CCTAO_SESSION`. It asks the agent for nothing. Last, how to read the exit codes. A Rust constant, compiled in:
+/// the repository holds no SKILL.md (S-33). The exit codes are S-15's, as crates/cli/src/output/exit_code.rs gives
+/// them.
 pub const SKILL_TEXT: &str = "\
 ---
 name: cctao
@@ -29,18 +29,20 @@ The rules come from `tao.toml` at the top of the git repository.
 - `cctao rules`: list the rules in force and whether each one's engine is available.
 - `cctao rules --loosened --base <rev>`: list what the rule file loosened since that commit; exit 0 nothing, 1
   something loosened, 2 a bad --base or rule file.
+- `cctao stats [--since <period>] [--json]`: sum the estimated tokens saved, per repository and in total, from the
+  savings log; `<period>` is `<n>d`, `<n>h` or `YYYY-MM-DD`, default `7d`.
 
 ## Tokens saved
 
-With `CODETEAM_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`), when an engine ran for
-a rule other than a watch rule, the first line of `cctao check`'s text output estimates the tokens it saved:
-`[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate).`
-It is followed by an ask: at the end of your reply, tell the user the total cctao tokens saved this turn, the sum of
-each such line across your cctao calls. Each engine run counts once per session: the same rule and engine on the
-same file contents again counts 0, and a check whose runs all count 0 has no line. The session's keys are kept in
-`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`. With any other `CODETEAM_SESSION`, or none, there is no
-line, and `saved` counts nothing. With `--json` there is no line: the object carries the numbers as
-`saved`. `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off.
+`cctao check` estimates the tokens it saved against the raw output of the engines it ran (characters / 4, an upper
+bound against reading that output whole). The line that shows the estimate is off by default; with
+`CCTAO_TOKENS_SAVED=1`, or `savings_line = true` in `~/.config/cctao/config.toml`, the text output opens with:
+`[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)`
+With `--json` there is no line: the object carries the numbers as `saved`, whether the line is on or off. Each check
+that ran an engine appends its numbers to `~/.local/state/cctao/savings.jsonl` unless `cctao state off` turned
+recording off, and `cctao stats` sums the estimates.
+With `CCTAO_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`), each engine run counts once
+per session; without one, every run counts.
 
 ## Exit codes
 

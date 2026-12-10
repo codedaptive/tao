@@ -75,7 +75,7 @@ fn world() -> CheckWorld<'static> {
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
-        session: &|| None,
+        env: &|_| None,
         bound: crate::StateBound::DEFAULT,
     }
 }

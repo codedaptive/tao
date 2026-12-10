@@ -13,7 +13,7 @@ use super::write_check_text::write_check_text;
 use super::write_failure::write_failure;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
-use crate::home_files::{append_session_keys, read_user_config, TelemetryRun};
+use crate::home_files::{append_session_keys, pick_session, read_user_config, savings_line_on, TelemetryRun};
 use crate::{append_savings_log, check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
 use report::{ApprovalCheck, Oid};
@@ -40,11 +40,11 @@ const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks
 /// The user's config (`read_user_config`) is read once. Its `state` off means recording off: no session is taken,
 /// so nothing is counted (`saved` has every chars 0), and no savings log line, session keys or telemetry line is
 /// written. A config it cannot use prints `cctao: ignoring ~/.config/cctao/config.toml: <why>` on `err` once a report
-/// is printed, and the defaults (recording on) are used. With recording on, an engine run is counted once per
-/// CODETEAM_SESSION that is a plain file name (`session_counts`); the text opens with the tokens-saved line when one
-/// was counted and `savings_line` is on; when one was counted, a line goes to the savings log (the rule file's folder,
-/// absolute, and the session) and the new runs' keys to the session's store, both within `world.bound` at
-/// `world.now`. After printing, with a HEAD that names a commit, one line goes to the telemetry file under the home
+/// is printed, and the defaults (recording on, `savings_line` not set) are used. With recording on, every engine run
+/// counts with no session, and once per session with one (`pick_session`, `session_counts`); the text opens with the
+/// tokens-saved line when one was counted and the line is on (`savings_line_on`); when one was counted, a line goes
+/// to the savings log (the rule file's folder, absolute, and the session or null) and, with a session, the new runs'
+/// keys to its store, both within `world.bound` at `world.now`. After printing, with a HEAD that names a commit, one line goes to the telemetry file under the home
 /// folder (`append_telemetry`). A rule file that cannot be found, a path outside its folder, a base that does not
 /// resolve or a report that cannot be built is a usage error on `err` (and, under `--json`, an `{"error", "exit",
 /// "next"}` object on `out`); a rule file with problems lists them on `out`. Both exit 2 and write nothing under the
@@ -76,8 +76,8 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let home = (world.home)();
     let config = read_user_config(home.as_deref());
     let recording = config.as_ref().map_or(true, |config| config.state);
-    let session = (world.session)().filter(|_| recording);
-    let (counts, keys) = session_counts(&checked.runs, &rf, &folder, home.as_deref(), session.as_deref());
+    let session = pick_session(world.env).filter(|_| recording);
+    let (counts, keys) = session_counts(&checked.runs, &rf, &folder, home.as_deref(), session.as_deref(), recording);
     let causes: HashMap<String, NotAvailableCause> =
         checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.not_available_cause?))).collect();
     let base_at = base.as_ref().map(|(top, oid)| (top.as_path(), oid));
@@ -103,13 +103,16 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
         write_check_json(check_json(&report, exit, &next), &counts, out)
     } else {
         let body = format!("{}{}next: {next}\n", report::render_text(&report), failed_tails(&report));
-        write_check_text(&body, &counts, config.map_or(true, |config| config.savings_line), out)
+        let line_on = savings_line_on(world.env, config.as_ref().ok().and_then(|config| config.savings_line));
+        write_check_text(&body, &counts, line_on, out)
     };
-    if let Some(session) = session.filter(|_| savings.engine_runs >= 1) {
+    if savings.engine_runs >= 1 {
         let now = (world.now)();
-        let line = savings_log_line(now, &folder, savings.output_tokens, savings.baseline_tokens, &session);
+        let line = savings_log_line(now, &folder, savings.output_tokens, savings.baseline_tokens, session.as_deref());
         append_savings_log(home.as_deref(), &line, world.bound.log_bytes);
-        append_session_keys(home.as_deref(), &session, &keys, &world.bound, now);
+        if let Some(session) = &session {
+            append_session_keys(home.as_deref(), session, &keys, &world.bound, now);
+        }
     }
     if recording {
         let base = base.as_ref().map(|(_, oid)| oid.as_str());

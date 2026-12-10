@@ -1,5 +1,5 @@
-//! cctao's command line: the parsed command, its arguments (cctao install's, cctao baseline test's and cctao state's
-//! among them), the usage text and the usage error.
+//! cctao's command line: the parsed command, its arguments (cctao install's, cctao baseline test's, cctao state's and
+//! cctao stats' among them), the usage text and the usage error.
 
 mod baseline_args;
 mod check_args;
@@ -12,8 +12,11 @@ mod parse_check_args;
 mod parse_install_args;
 mod parse_rules_args;
 mod parse_state_args;
+mod parse_stats_args;
 mod rules_args;
+mod since;
 mod state_args;
+mod stats_args;
 mod usage;
 mod usage_error;
 
@@ -38,6 +41,8 @@ mod parse_rules_args_tests;
 #[cfg(test)]
 mod parse_state_args_tests;
 #[cfg(test)]
+mod parse_stats_args_tests;
+#[cfg(test)]
 mod rules_args_tests;
 #[cfg(test)]
 mod usage_error_tests;
@@ -50,6 +55,8 @@ pub use command::Command;
 pub use install_args::InstallArgs;
 pub use parse_args::parse_args;
 pub use rules_args::RulesArgs;
+pub use since::Since;
 pub use state_args::StateArgs;
+pub use stats_args::StatsArgs;
 pub use usage::USAGE;
 pub use usage_error::UsageError;

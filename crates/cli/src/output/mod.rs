@@ -4,7 +4,8 @@
 //! check's exit code, `--json` object, failed rules' stderr tails and savings estimate (its line and its `saved` JSON),
 //! the `--version` line and the version and commit it shares with the telemetry line, and cctao baseline test's results
 //! (each case's verdict and each rule's result), exit code, next-step text, text and `--json` object, and what
-//! `cctao state` found under the home folder (its facts, its sizes) as text and as JSON.
+//! `cctao state` found under the home folder (its facts, its sizes) as text and as JSON, and what `cctao stats` summed
+//! from the savings log (each repository's totals and the whole) as text and as JSON.
 
 mod baseline_exit;
 mod baseline_json;
@@ -27,6 +28,7 @@ mod loosening_entry;
 mod next_step;
 mod problem_line;
 mod problems_json;
+mod repository_total;
 mod rule_count;
 mod rules_json;
 mod rules_text;
@@ -40,7 +42,12 @@ mod split_exceptions;
 mod state_facts;
 mod state_json;
 mod state_text;
+mod stats_json;
+mod stats_method;
+mod stats_text;
+mod stats_totals;
 mod telemetry_bytes;
+mod thousands;
 mod tokens_saved_line;
 mod version_after_name;
 mod version_text;
@@ -91,7 +98,13 @@ mod state_json_tests;
 #[cfg(test)]
 mod state_text_tests;
 #[cfg(test)]
+mod stats_json_tests;
+#[cfg(test)]
+mod stats_text_tests;
+#[cfg(test)]
 mod telemetry_bytes_tests;
+#[cfg(test)]
+mod thousands_tests;
 #[cfg(test)]
 mod tokens_saved_line_tests;
 #[cfg(test)]
@@ -130,8 +143,13 @@ pub(crate) use kept_facts::KeptFacts;
 pub(crate) use keys_facts::KeysFacts;
 pub(crate) use last_line::LastLine;
 pub(crate) use log_facts::LogFacts;
+pub(crate) use repository_total::RepositoryTotal;
 pub(crate) use seen::Seen;
 pub(crate) use state_facts::StateFacts;
 pub(crate) use state_json::state_json;
 pub(crate) use state_text::state_text;
+pub(crate) use stats_json::stats_json;
+pub(crate) use stats_text::stats_text;
+pub(crate) use stats_totals::StatsTotals;
+pub(crate) use thousands::thousands;
 pub(crate) use version_after_name::version_after_name;
