@@ -40,7 +40,7 @@ USERPROFILE on Windows.
 - **The line.** First line of `cctao check`'s text stdout when K ≥ 1 and the line is on (The switch, below), exactly:
   `[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)`
   It is a plain output string and asks the agent for nothing: no instruction to tell the user, no sign-off (Bob,
-  2026-12-10, ADR 0030). No line when the line is off, when K is 0, at exit 2 (usage error, rule-file problems),
+  2026-12-10; ADR 0030). No line when the line is off, when K is 0, at exit 2 (usage error, rule-file problems),
   under `--json`, or on any command other than `check`.
 - **JSON.** `cctao check --json` carries `saved` on every report, whatever the switch:
   `{"counted": [{"rule": "<id>", "engine": "<engine>", "chars": <n>}, ...], "engine_runs": K, "baseline_chars": ..,
@@ -51,11 +51,12 @@ USERPROFILE on Windows.
   prints no line and writes no log line. A shared run counts on its first settled rule that is not watch
   (SPEC-engines-common, WO-engines-shared-runs). The text line never appears in JSON
   output (codeteam-jj's tool-check reads stdout as one JSON object).
-- **The switch** (Bob, 2026-12-10, ADR 0030: "Off by default"; "The on/off setting only decides whether the savings
-  line is printed in the output; it never stops the recording"). The line is off by default. The first that applies
+- **The switch** (Bob, 2026-12-10: "Off by default"; "The on/off setting only decides whether the savings
+  line is printed in the output; it never stops the recording"; ADR 0030). The line is off by default. The first that applies
   decides: `CCTAO_TOKENS_SAVED=1` turns it on and `CCTAO_TOKENS_SAVED=0` off (any other value is ignored); then
-  `savings_line = true` or `false` in `~/.config/cctao/config.toml` under `$HOME`; then a session (`CCTAO_SESSION` or
-  `CODETEAM_SESSION` set and plain, Once per session) turns it on, so codeteam's teams see no change; else off. It
+  `savings_line = true` or `false` in `~/.config/cctao/config.toml` under `$HOME`; then `CODETEAM_SESSION` set, not empty and
+  plain (Once per session) turns it on, so codeteam's teams see no change; else off. `CCTAO_SESSION` names the
+  session and never turns the line on, so a user who sets it still has the line off by default. It
   decides the line alone; `saved`, the log and `cctao stats` are the same either way. A missing file or no HOME is the default. A file
   that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
   <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. Since
@@ -68,7 +69,7 @@ USERPROFILE on Windows.
   whatever the line's switch says, with or without a session, unless recording is off (`state = false`, the user's
   switch for everything cctao keeps, SPEC-cli WO-cli-state), appends one line to
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
-  `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<session>"}`, where `<session>` is the session's name, or `null` with none (ADR 0030). The deck totals only lines with a non-empty session (tao 8; SPEC-deck-savings at zone/orc 7db5e761), so lines with `null` leave its totals unchanged.
+  `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<session>"}`, where `<session>` is the session's name, or `null` with none. The deck totals only lines with a non-empty session (tao 8; SPEC-deck-savings at zone/orc 7db5e761), so lines with `null` leave its totals unchanged.
   One write per line on a file opened for append. A write failure is silent and changes nothing; a symlink at the
   log's path is never written through: no write, silent (cli-savings-log-link). On Windows any reparse point counts
   as a symlink (SPEC-cli WO-cli-5, "A link on Windows is any reparse point"). No HOME: no log.
@@ -105,13 +106,13 @@ USERPROFILE on Windows.
 - `[tm]` as the tag (2026-11-20): the program was `temperare`, and `tm` existed only where install made the link.
   Since Tao step 5 (develop 950c9cd) the program and the tag are both `cctao`.
 
-## Once per session (tao 8; the session's public name and no session, ADR 0030)
+## Once per session (tao 8; the session's public name and no session: ADR 0030)
 - **The session** is `CCTAO_SESSION`, else `CODETEAM_SESSION` (the codeteam name, kept working), each when set and not
   empty. A name that is not a plain file name on unix and on Windows cannot name the session's keys file: one holding
   `/`, `\`, `:`, NUL or `..` anywhere is no session.
 - **No session, every run counts.** With no session, no keys are read or written and every run counts as new: K and
-  B are the check's own runs, and the log gains its line with `"session":null`. (Until ADR 0030, no session counted
-  nothing.)
+  B are the check's own runs, and the log gains its line with `"session":null`. (Before 2026-12-10, no session
+  counted nothing; ADR 0030.)
 - **A run counts once per session.** A run's key is the rule id, the engine, and the sorted list of the files it
   checked with each file's content hash, and the other files it read, also hashed (below). engines gives each RuleRun the files its run checked, sorted and relative
   to the rule file's folder, no hash (engines-run-files); cli hashes them for the key (cli-savings-once). A run whose key was already counted in this session counts 0: it adds

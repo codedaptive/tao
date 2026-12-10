@@ -4,7 +4,7 @@ Governed by: CHARTER-tao, "What it needs" (git and the linters its rules name, o
 2026-12-01: all three are required), and milestone tao 10 (Bob, 2026-12-01: install works on Windows as
 `cctao.exe`, then v0.7.0). Bob, 2026-12-10 (ADR 0032, through creator #6519: "Run the test suite on Linux and
 Windows (gammaAI) so the README's platform line can drop 'macOS today'"): the whole suite runs on Linux and on Windows
-(gammaAI), Run on Linux and Windows below. Before it, Bob, 2026-12-03: no Windows or Linux proof run; the code is
+(gammaAI); see "Run on Linux and Windows" below. Before it, Bob, 2026-12-03: no Windows or Linux proof run; the code is
 portable by design, and nothing blocks on proving it. That replaces the proof runs asked for before it: PLAN-finish-tao
 step 3's "real Windows run", milestone tao 10's whole suite run on Windows and on Linux (2026-12-01), and the GitHub
 Actions run that was to make it (2026-12-02). ADRs 0010, 0019 and 0025 record why. Where another spec does something

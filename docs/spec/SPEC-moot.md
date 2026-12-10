@@ -5,7 +5,7 @@ agentic trends and states into moot" (ADR 0029). Owner: cli (the binary is the o
 procio runs the program. Queued for when Tao runs again; built after the documentation pass.
 
 ## What it is
-Code Chi keeps each run honest; MOOT (https://mootx01.ai) remembers across runs. With the mode on, each `cctao check`
+Code Chi checks each run; MOOT (https://mootx01.ai) remembers across runs. With the mode on, each `cctao check`
 files one memory in MOOT saying which rules this run found broken, so a team can learn over time which rules its
 agents keep breaking. cctao never reads MOOT back: the trend is MOOT's to find, not cctao's.
 

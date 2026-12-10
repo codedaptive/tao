@@ -6,9 +6,9 @@ is `cctao`, the default rule file `tao.toml`). Depends on procio, rules, engines
 ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.6.2 since develop d932f45).
 `cctao baseline test`'s runner makes, stages, commits and diffs each case repository through ccvcslib's
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
-7269194). The binary `cctao` (develop 950c9cd). Reads its session from `CCTAO_SESSION`, else the codeteam name `CODETEAM_SESSION`, kept working (ADR 0030), and only for
+7269194). The binary `cctao` (develop 950c9cd). Reads its session from `CCTAO_SESSION`, else the codeteam name `CODETEAM_SESSION`, kept working, and only for
 the tokens-saved count and line (SPEC-savings): with neither set, cctao checks exactly as it does with one set.
-Public output names `CCTAO_SESSION`, never `CODETEAM_SESSION`. Between runs it keeps two logs it never reads, the
+Public output names `CCTAO_SESSION`, never `CODETEAM_SESSION`. (ADR 0030.) Between runs it keeps two logs it never reads, the
 savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it does read: a session's run keys
 (SPEC-savings, Once per session), written only when a session is set. All three are bounded, `cctao state`
 shows where they live and what they hold, and `cctao state off` stops all three (WO-cli-state).

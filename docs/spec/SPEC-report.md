@@ -165,6 +165,13 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 - The telemetry record (WO-report-6) takes the findings the run's mode kept, and its line carries the mode
   (SPEC-cli WO-cli-5).
 
+## The engines entry (2026-12-10; ADR 0031)
+- cli hands report, for each engine that ran, its name, its version and `tested`, a bool: false when the version is
+  newer than every line engines tested (SPEC-engines-common, Newer than tested warns and runs), else true. report
+  takes it as given and needs no dependency on engines.
+- JSON: `engines: [{"engine": "<name>", "version": "<version>", "tested": <bool>}]`. Text: ` (untested)` after the
+  version in the `engines:` line when `tested` is false.
+
 ## WO-report-4: text form
 - `render_text(&Report) -> String`: one block per finding:
   `<path>:<line>[:<col>]  <severity> <kind> <rule>[  owner <owner>]` / `  <what>` / `  fix: <fix>`; a finding
@@ -172,7 +179,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   not-available and failed rule; then the `engines: ...` line, each engine that ran with its version, as
   report-k1174 prints it (SPEC-baseline WO-report-baseline). An engine that ran is one cctao found and probed for
   its version, whatever its rules came to; an absent engine (not on PATH, no adapter in this build) is left out and
-  shows only in not_available (cli-engines-ran). Then the counts line
+  shows only in not_available (cli-engines-ran). An engine whose version is newer than tested shows
+  ` (untested)` after its version there (The engines entry, below). Then the counts line
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
   P not applicable, C covers nothing, Y expired, U unverified`, as `render_text` prints it
   (crates/report/src/build/render_text.rs); `U unverified` since milestone tao 10, WO-report-2).
