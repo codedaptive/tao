@@ -735,15 +735,18 @@ The exact command line for each engine, and what counts as a failure:
 Code Chi is a family of small command-line tools for people and AI coding agents who work in one repository. Each
 is its own program, does one job and works alone. Tao is the one that checks code against rules.
 
-| Tool | Program | Its job |
-|---|---|---|
-| Code Chi Dan | `ccdan` | Sets up a team of AI coding agents on a repository and moves each change from a written task to tested code |
-| Code Chi Ting | `ccting` | Reads the code into an index and answers questions about it |
-| **Code Chi Tao** | `cctao` | Checks code against the rules a repository chose (this repository) |
-| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs the tests and builds, and keeps a receipt of each run |
-| [Code Chi Wuji](https://github.com/codedaptive/wuji) | `ccwuji` | Joins many agents' work into one clean git history |
-| Code Chi Xiu | `ccxiu` | Changes code by symbol: edit, rename, move, delete |
-| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one place every Code Chi tool asks git its questions |
+| Tool | What it does |
+|---|---|
+| [Code Chi Ting](https://github.com/codedaptive/ting) | Reads the code and graphs it |
+| **Code Chi Tao** | Checks the code for lint against standards |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | Proves the code via tests and receipts |
+| [Code Chi Wuji](https://github.com/codedaptive/wuji) | Keeps agents apart and lands their work in plain git |
+| [Code Chi Xiu](https://code-chi.ai/xiu) | Changes code by name |
+| [Code Chi Dan](https://code-chi.ai/dan) | Runs a standing team of agents |
+| [ccvcslib](https://github.com/codedaptive/ccvcslib) | The git library |
+| [MOOT](https://mootx01.ai) | The memory layer for coding agents |
+
+The whole suite: [code-chi.ai](https://code-chi.ai).
 
 What Tao takes from the others:
 
