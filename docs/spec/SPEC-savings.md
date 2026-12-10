@@ -40,7 +40,7 @@ USERPROFILE on Windows.
 - **The line.** First line of `cctao check`'s text stdout when K ≥ 1 and the line is on (The switch, below), exactly:
   `[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)`
   It is a plain output string and asks the agent for nothing: no instruction to tell the user, no sign-off (Bob,
-  2026-12-10; ADR 0030). No line when the line is off, when K is 0, at exit 2 (usage error, rule-file problems),
+  2026-12-10). No line when the line is off, when K is 0, at exit 2 (usage error, rule-file problems),
   under `--json`, or on any command other than `check`.
 - **JSON.** `cctao check --json` carries `saved` on every report, whatever the switch:
   `{"counted": [{"rule": "<id>", "engine": "<engine>", "chars": <n>}, ...], "engine_runs": K, "baseline_chars": ..,
@@ -52,12 +52,14 @@ USERPROFILE on Windows.
   (SPEC-engines-common, WO-engines-shared-runs). The text line never appears in JSON
   output (codeteam-jj's tool-check reads stdout as one JSON object).
 - **The switch** (Bob, 2026-12-10: "Off by default"; "The on/off setting only decides whether the savings
-  line is printed in the output; it never stops the recording"; ADR 0030). The line is off by default. The first that applies
+  line is printed in the output; it never stops the recording"). The line is off by default. The first that applies
   decides: `CCTAO_TOKENS_SAVED=1` turns it on and `CCTAO_TOKENS_SAVED=0` off (any other value is ignored); then
-  `savings_line = true` or `false` in `~/.config/cctao/config.toml` under `$HOME`; then `CODETEAM_SESSION` set, not empty and
+  `savings_line = true` or `false` in `~/.config/cctao/config.toml` under `$HOME`; then `CODETEAM_SESSION` set, not
+  empty and
   plain (Once per session) turns it on, so codeteam's teams see no change; else off. `CCTAO_SESSION` names the
   session and never turns the line on, so a user who sets it still has the line off by default. It
-  decides the line alone; `saved`, the log and `cctao stats` are the same either way. A missing file or no HOME is the default. A file
+  decides the line alone; `saved`, the log and `cctao stats` are the same either way. A missing file or no HOME is the
+  default. A file
   that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
   <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. Since
   milestone tao 10 (ADR 0013) the file also holds `state`, the switch for everything `cctao check` records. The
@@ -69,7 +71,7 @@ USERPROFILE on Windows.
   whatever the line's switch says, with or without a session, unless recording is off (`state = false`, the user's
   switch for everything cctao keeps, SPEC-cli WO-cli-state), appends one line to
   `~/.local/state/cctao/savings.jsonl` (folder made if missing):
-  `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<session>"}`, where `<session>` is the session's name, or `null` with none. The deck totals only lines with a non-empty session (tao 8; SPEC-deck-savings at zone/orc 7db5e761), so lines with `null` leave its totals unchanged.
+  `{"time":"<UTC RFC 3339, seconds>","folder":"<rule file's folder, absolute>","verb":"check","output_tokens":X,"baseline_tokens":B,"session":"<session>"}`, where `<session>` is the session's name, or `null` with none. The deck totals only lines with a non-empty session (tao 8), so lines with `null` leave its totals unchanged.
   One write per line on a file opened for append. A write failure is silent and changes nothing; a symlink at the
   log's path is never written through: no write, silent (cli-savings-log-link). On Windows any reparse point counts
   as a symlink (SPEC-cli WO-cli-5, "A link on Windows is any reparse point"). No HOME: no log.
@@ -106,13 +108,13 @@ USERPROFILE on Windows.
 - `[tm]` as the tag (2026-11-20): the program was `temperare`, and `tm` existed only where install made the link.
   Since Tao step 5 (develop 950c9cd) the program and the tag are both `cctao`.
 
-## Once per session (tao 8; the session's public name and no session: ADR 0030)
+## Once per session (tao 8)
+Recorded in ADR 0030: the session's public name, and a check with no session.
 - **The session** is `CCTAO_SESSION`, else `CODETEAM_SESSION` (the codeteam name, kept working), each when set and not
   empty. A name that is not a plain file name on unix and on Windows cannot name the session's keys file: one holding
   `/`, `\`, `:`, NUL or `..` anywhere is no session.
 - **No session, every run counts.** With no session, no keys are read or written and every run counts as new: K and
-  B are the check's own runs, and the log gains its line with `"session":null`. (Before 2026-12-10, no session
-  counted nothing; ADR 0030.)
+  B are the check's own runs, and the log gains its line with `"session":null`.
 - **A run counts once per session.** A run's key is the rule id, the engine, and the sorted list of the files it
   checked with each file's content hash, and the other files it read, also hashed (below). engines gives each RuleRun the files its run checked, sorted and relative
   to the rule file's folder, no hash (engines-run-files); cli hashes them for the key (cli-savings-once). A run whose key was already counted in this session counts 0: it adds
@@ -146,17 +148,20 @@ USERPROFILE on Windows.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
 - Tests (rule 11): ZUT for no session, an empty session and a session name that is not plain, where no key is read
-  or written and every run counts; `CCTAO_SESSION` winning over `CODETEAM_SESSION`. ZIT, on a HOME folder the test made, for the store's cases, since they read and write files: a first
+  or written and every run counts; `CCTAO_SESSION` winning over `CODETEAM_SESSION`. ZIT, on a HOME folder the test
+  made, for the store's cases, since they read and write files: a first
   run, the same run again, the same rule after a file changed, the same rule after only its config file changed
   (counts again).
 
-## cctao stats (2026-12-10, ADR 0030)
-Bob, 2026-12-10, through creator #6521/#6523/#6525: "the report is part of the tool's stats command ('<tool> stats',
+## cctao stats (2026-12-10)
+Bob, 2026-12-10, through creator #6521/#6523/#6525 (ADR 0030): "the report is part of the tool's stats command
+('<tool> stats',
 with --since and --json; create it where the tool has none)"; "estimates labelled as estimates".
 - `cctao stats [--since <period>] [--json]` reads `~/.local/state/cctao/savings.jsonl` and `savings.jsonl.1` and sums
   the tokens saved (B − X per line, never below 0) and the checks counted, per repository (the line's `folder`) and in
   total, over lines whose `time` is within the period. It reads only; it writes nothing and records nothing.
-- `--since`: `<n>d` or `<n>h` back from now, or a date `YYYY-MM-DD` (from 00:00 UTC). Default `7d`. Anything else is a
+- `--since`: `<n>d` or `<n>h` back from now, `n` a whole number from 0 (`0d` and `0h` mean from now), or a date
+  `YYYY-MM-DD` (from 00:00 UTC). Default `7d`. Anything else, a leading `+` or a date with a time among them, is a
   usage error, exit 2, naming the forms.
 - **Text:** one line per repository, most saved first, `<folder>  <checks> checks  ≈ <saved> tokens saved`, then a
   total line, then one line saying the figures are estimates: characters / 4 of the engines' raw output less
@@ -164,7 +169,8 @@ with --since and --json; create it where the tool has none)"; "estimates labelle
 - **JSON:** one object, `{"since":"<UTC RFC 3339>","repositories":[{"folder":"..","checks":n,"tokens_saved":n}],
   "total":{"checks":n,"tokens_saved":n},"estimate":true,"method":"<the sentence above>"}`.
 - It works whether the line is on or off. No log, no HOME, or no line in the period: zero totals, exit 0. A log line
-  that does not parse is skipped; the count of skipped lines is given on stderr, once. Exit 0 on any report.
+  that does not parse is skipped; the count of skipped lines is given on stderr, once A line that does not parse
+  counts as skipped whatever its time, since its time cannot be read. Exit 0 on any report.
 - Recording off (`state = false`) stops new lines; `stats` still sums what is there.
 - Tests (rule 11): ZUT over log text the test gives: sums, the period edge, both files, a bad line, `--json`, a bad
   `--since`. ZIT on a HOME the test made: a check then `cctao stats` shows it, with the line off.

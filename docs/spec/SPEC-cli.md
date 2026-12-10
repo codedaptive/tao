@@ -8,7 +8,7 @@ ccvcslib for every git question (cli-ccvcslib, develop ea34550; pinned at v0.6.2
 `make_repository`, `stage_all`, `commit_index` and `added_lines`, no hook run (baseline_world_real.rs, develop
 7269194). The binary `cctao` (develop 950c9cd). Reads its session from `CCTAO_SESSION`, else the codeteam name `CODETEAM_SESSION`, kept working, and only for
 the tokens-saved count and line (SPEC-savings): with neither set, cctao checks exactly as it does with one set.
-Public output names `CCTAO_SESSION`, never `CODETEAM_SESSION`. (ADR 0030.) Between runs it keeps two logs it never reads, the
+Public output names `CCTAO_SESSION`, never `CODETEAM_SESSION`. Between runs it keeps two logs it never reads, the
 savings log (SPEC-savings) and the telemetry file (WO-cli-5), and one store it does read: a session's run keys
 (SPEC-savings, Once per session), written only when a session is set. All three are bounded, `cctao state`
 shows where they live and what they hold, and `cctao state off` stops all three (WO-cli-state).
@@ -85,7 +85,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 - `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
   stops it (WO-cli-state).
 - `cctao stats [--since <period>] [--json]`: the tokens saved, per repository and in total, from the savings log
-  (SPEC-savings, cctao stats; ADR 0030).
+  (SPEC-savings, cctao stats).
 - `cctao --version`, `cctao help`.
 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
