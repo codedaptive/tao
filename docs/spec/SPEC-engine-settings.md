@@ -20,7 +20,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 - They are one file per rule file, found by a search: the first folder, from the rule file's folder up to the
   repository's top and no higher, that holds `.ruff.toml`, `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]`
   table, in that order. ruff's own search would go on above the top and to ruff's user settings; cctao stops at the
-  top, so a check depends on the repository, not on the machine it runs on.
+  top, so a check depends on the repository, not on the machine it runs on. The folder cctao is started in plays
+  no part: a check started in a subfolder searches from the rule file's folder to the top, as one started at the top.
 - **A rule's settings file** is the file its `config` names, else the project's settings. The merge is made per
   rule, with that rule's settings file: ruff rules whose settings files differ run apart, one run per file. `P`
   and `ruff-project` come only from the project's settings, in the run of the rules that use them (with no such
@@ -63,7 +64,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - The same `[[exception]]` matching then applies to every reported finding, as today.
 - A finding of a code in `P` that no Tao rule selects is reported under the rule `ruff-project`: kind quality,
   severity warning, owner as `owner_for` gives, fix `Follow ruff's advice for <code>, or turn it off in tao.toml.`.
-  `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors. An
+  `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors; under
+  `--json` every rule object carries `"from_project_settings"`, `true` on `ruff-project` and `false` on the rest. An
   `[[exception]]` may name it.
 - **What the settings silenced is counted.** A finding the run would have reported with every silencer emptied, and
   that a silencer took out, is silenced. The report's JSON lists each silencer entry that took out at least one
@@ -88,7 +90,11 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - **The settings file passed:** every run passes its rules' settings file with `--config <path>` and runs with its
     working folder at the folder of that file, where ruff resolves the relative paths of a
     `--config` file. With `--config`, ruff reads that one file for every checked file, so a ruff settings file
-    deeper under the rule file's folder is not read; `cctao check` says so on stderr once per check, naming it.
+    deeper under the rule file's folder is not read. `cctao check` says so on stderr in one line per check, of the
+    same form as the newer-engine warning: `cctao: warning: ruff settings not read: <path>, <path> (ruff reads only
+    <settings file> under --config)`, with each settings file the check's ruff runs passed, joined by `, `. When no
+    run passed one (no project settings, ruff run with `--isolated`), the brackets say `(ruff runs with
+    --isolated)`. Every path is relative to the repository's top. The line never changes the exit code.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
     file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
     file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
@@ -148,7 +154,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - Refused, exit 2, changing nothing: no project ruff settings inside the repository; a ruff rule whose `config`
     names the project's settings file, since import moves that file (the fix: remove that `config` line first); a
     `.old` name already taken;
-    a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails).
+    a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails); ruff that
+    cannot judge them (not on PATH, would not start, or stopped), with the why: not available is never clean.
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
     result back with `RuleFile::read` before any project file is renamed or cut.
 - **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
@@ -163,8 +170,12 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 - Refused, changing nothing, exit 1 naming the file and the fix, only when:
   - a renamed import: its `.old` file is gone, or a file is back at the name it goes back to (`ruff.toml` or
     `.ruff.toml`);
-  - a cut import: `pyproject.toml.ruff.old` is gone, or `pyproject.toml` holds a `[tool.ruff]` table again.
-  A ruff file the import left in place (Which file, above) never refuses a restore.
+  - a cut import: `pyproject.toml.ruff.old` is gone; or `pyproject.toml` is gone, a link, not a regular file or
+    unreadable, checked before anything is read; or `pyproject.toml` holds a `[tool.ruff]` table again;
+  - a ruff file that ruff reads before the restored one sits in its folder: `.ruff.toml` beside a renamed
+    `ruff.toml`; `.ruff.toml` or `ruff.toml` beside a cut `pyproject.toml`. It would hide the restored settings.
+  A ruff file the import left in place (Which file, above) never refuses a restore: the search took the file ruff
+  reads first, so every file left in place comes after it, and a file that hides it was made since.
 - **`cctao uninstall`** restores every import the record holds, first, before it removes anything. A restore that is
   refused stops the uninstall: nothing removed, exit 1, naming the repository and `Fix the cause above and run cctao
   uninstall again.`. A repository no longer there is named and skipped.
