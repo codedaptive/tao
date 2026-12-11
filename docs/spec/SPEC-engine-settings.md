@@ -66,7 +66,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `exceptions_in_force`, their `n` only in the telemetry record. engines and cli hand report every entry; report
   applies the watch split. Handing the list in again replaces it. So `0 silenced, 0 exceptions in force` holds only
   when nothing was turned off.
-- **How** (proven on ruff 0.17.4, Coord-engines #6951: a `--config` override merges with the project's `ignore`,
+- **How** (proven on ruff 0.17.4; the record is ENGINES.md, where the engines lead writes each run's arguments: a
+  `--config` override merges with the project's `ignore`,
   `extend-ignore` and `extend-per-file-ignores` rather than emptying them, so overrides cannot empty silencers).
   ruff resolves selectors, silencers and globs in every run; cctao applies none of ruff's.
   - **The settings file passed:** every run passes the project's settings with `--config <path>` and runs with its

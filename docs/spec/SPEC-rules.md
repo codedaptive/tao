@@ -57,6 +57,12 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
 - Paths in the file are relative to its folder; the type exposes that folder.
 
 ## WO-rules-3: scope and exceptions
+- Engine settings (SPEC-engine-settings; rules squash rtpzykpk): `SettingsWin { Project, Tao }`, `Project` the
+  default, read into `RuleFile.settings_win` from the top-level `settings_win`. `Rule::ruff_ignore() -> Vec<String>`
+  and `Rule::ruff_per_file_ignores() -> BTreeMap<String, Vec<String>>` give a ruff rule's `params.ignore` and
+  `params.per_file_ignores`, each empty when absent (a leading `-` is a Problem at read, WO-rules-2).
+  `LooseningKind::SettingsWinChanged` (`settings_win_changed`) is listed when the base's and now's `settings_win`
+  differ, either way (SPEC-baseline, What a change loosened).
 - `Rule::applies(&self, file: &RelPath) -> bool`: in `paths`, not in `exclude`, and in a listed kit when `kits` is set.
 - `RuleFile::exception_on(&Finding, Date) -> Option<&Exception>`: the first exception in file order with the same
   rule, the same path and `what` contained if given, that holds on that day (through its `expires` day, UTC); the
