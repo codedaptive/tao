@@ -1,0 +1,66 @@
+//! Shared markdownlint runs through the real options-module flow.
+
+use crate::entry::TempDir;
+use crate::host::Host;
+use crate::run_rules_listed::run_rules_listed;
+use crate::types::Stop;
+use procio::{Cmd, Output, ProcError};
+use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
+use std::cell::{Cell, RefCell};
+use std::io;
+use std::path::{Path, PathBuf};
+
+const OUTPUT: &str = r#"[{"fileName":"a.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"a.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"a.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"}]"#;
+
+#[test]
+fn run_rules_listed_markdownlint_shares_one_counted_run() {
+    let folder = TempDir::write("markdownlint-group", "a.md", "").unwrap();
+    let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "long"
+engine = "markdownlint"
+check = "MD013"
+fix = "shorten"
+[[rule]]
+id = "blank"
+engine = "markdownlint"
+check = "MD012"
+fix = "remove"
+[[rule]]
+id = "end"
+engine = "markdownlint"
+check = "MD047"
+fix = "newline"
+"#, &folder.path).unwrap();
+    let commands = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| -> Result<Output, ProcError> {
+        commands.borrow_mut().push(cmd.clone());
+        Ok(Output { code: Some(1), stdout: OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
+    };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
+        crate::markdownlint_cli2::run_markdownlint_with(
+            &|_| Ok(vec![PathBuf::from("a.md")]),
+            &|_| false,
+            &|_| Err(io::Error::from(io::ErrorKind::NotFound)),
+            &crate::markdownlint_cli2::MARKDOWNLINT,
+            rule,
+            folder.unwrap(),
+            host,
+        )
+    };
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits);
+    assert_eq!(commands.borrow().len(), 1);
+    assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(247), None, None]);
+    for (run, (id, line, what, fix)) in got.iter().zip([
+        ("long", 1, "MD013 long", "shorten"),
+        ("blank", 2, "MD012 blank", "remove"),
+        ("end", 3, "MD047 end", "newline"),
+    ]) {
+        assert_eq!(run.rule, id);
+        assert_eq!(run.outcome, RuleOutcome::Findings(vec![Finding::new(
+            id, (Engine::Markdownlint, Kind::Quality, Severity::Error), RelPath::new("a.md"), line, None, what, fix,
+        )]));
+    }
+    assert_eq!(got.len(), 3);
+}
