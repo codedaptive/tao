@@ -472,9 +472,8 @@ exceptions somebody agreed to. Tao puts them in one file and answers with one re
   and checks nothing of yours. The release's acceptance run passed all 80 of its checks, the built binary against
   each of the 29 engines for real; `make accept` runs them and writes the report to `target/accept-report.md`.
 
-For an AI agent the report is also less to read. On the walk-through's failing check, measured for this page,
-`cctao`'s whole answer was 128 tokens against 210 for the JSON ruff printed for it: 39% less. `cctao check` prints
-that estimate on its first line when `CODETEAM_SESSION` names the agent's session ([Tokens saved](docs/reference/OUTPUT.md#tokens-saved)).
+For an AI agent the report is also less to read than the raw output of the engines. `cctao check` prints an estimate
+of the tokens saved on its first line when `CODETEAM_SESSION` names the agent's session ([Tokens saved](docs/reference/OUTPUT.md#tokens-saved)).
 
 ## Part of Code Chi, works with MOOT
 

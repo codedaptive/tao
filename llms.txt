@@ -100,8 +100,8 @@ sources.
   applicable". Each rule of the three built-in sets is run on a file that breaks it and a file that does not.
 - The release's acceptance run (make accept, report in target/accept-report.md) passed all 80 checks: the built
   binary against each of the 29 engines for real, on throwaway repositories.
-- On the walk-through's failing check, cctao's whole answer was 128 tokens against 210 for the JSON ruff printed
-  for it (39% less); with CODETEAM_SESSION set, cctao check prints that estimate on its first line.
+- The report is less to read than the raw output of the engines; with CODETEAM_SESSION set, cctao check prints an
+  estimate of the tokens saved on its first line.
 
 ## Works with MOOT
 

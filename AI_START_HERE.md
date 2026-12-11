@@ -260,9 +260,8 @@ engine is not available: read each rule's line, not its last line alone.
   its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
 - **A check that did not run is never a pass.** A missing engine or an untested version is exit 3, a `check` that
   cannot be read is exit 5, and a rule that covers no file is exit 6.
-- **The report is short.** On the walk-through's failing check, measured for the README, `cctao`'s whole answer was
-  128 tokens against 210 for the JSON ruff printed for it. With `CODETEAM_SESSION` naming your session, `cctao check`
-  opens with that estimate and asks you to tell the user the turn's total.
+- **The report is short.** It is less to read than the raw output of the engines. With `CODETEAM_SESSION` naming your
+  session, `cctao check` opens with an estimate of the tokens saved and asks you to tell the user the turn's total.
 
 ## Works with MOOT
 
