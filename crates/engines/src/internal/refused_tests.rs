@@ -23,7 +23,21 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
     let abs_refused = format!("ast-grep rule {ABS} is an absolute path: a check names a file inside the rule file's folder");
     let name = Engine::Tessera.name();
     let tessera_refused = format!("{name} param a: a {name} rule takes no params");
-    let cases: [(&str, &str, &str, Option<&str>); 29] = [
+    let cases: [(&str, &str, &str, Option<&str>); 43] = [
+        ("pmd", "category/java/bestpractices.xml", "config = \"x\"", Some("pmd takes no config file; remove config from rule r")),
+        ("dart", "unused_local_variable", "config = \"x\"", Some("dart takes no config file; remove config from rule r")),
+        ("vulture", "V104", "config = \"x\"", Some("vulture takes no config file; remove config from rule r")),
+        ("periphery", "unused", "config = \"x\"", Some("periphery takes no config file; remove config from rule r")),
+        ("cargo-audit", "all", "config = \"x\"", Some("cargo-audit takes no config file; remove config from rule r")),
+        ("clippy", "clippy::bool_comparison", "config = \"x\"", Some("clippy takes no config file; remove config from rule r")),
+        ("ast-grep", "x.yml", "config = \"x\"", Some("ast-grep takes no config file; remove config from rule r")),
+        ("git", "test_ratio", "config = \"x\"\nparams = { max_ratio = 1.5, floor = 40, test_paths = [\"t/**\"] }", Some("git takes no config file; remove config from rule r")),
+        ("markdownlint", "MD013", "config = \"x\"", Some("markdownlint takes no config file; remove config from rule r")),
+        ("cargo-metadata", "layers", "config = \"x\"\nparams = { layers = [\"a\"] }", Some("cargo-metadata takes no config file; remove config from rule r")),
+        ("swift-package", "layers", "config = \"x\"\nparams = { layers = [\"a\"] }", Some("swift-package takes no config file; remove config from rule r")),
+        ("pmd", "category/java/bestpractices.xml", "config = \"\"", Some("pmd takes no config file; remove config from rule r")),
+        ("ruff", "E711", "config = \"ruff.toml\"", None),
+        ("yamllint", "truthy", "config = \".yamllint\"", None),
         (
             "ruff",
             "flake8-bugbear",
@@ -94,10 +108,15 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
         ),
         ("ast-grep", "names.yml", "params = { count = \"setup-vs-tests\", shared_setup = [\"common/**\"] }\n", None),
     ];
+    let mut wrong = Vec::new();
     for (engine, check, extra, stderr) in cases {
         let want = stderr.map(|stderr| Stop::Failed { code: None, stderr: stderr.to_string() });
-        assert_eq!(refused(&rule(engine, check, extra)), want, "{engine} {check} {extra}");
+        let got = refused(&rule(engine, check, extra));
+        if got != want {
+            wrong.push(format!("{engine} {check} {extra}: got {got:?}, expected {want:?}"));
+        }
     }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
