@@ -44,8 +44,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     setting of its own.
 - **The preference:** top-level `settings_win = "project"` or `"tao"` in the rule file, default `"project"`
   (SPEC-rules, WO-rules-1). It is the rule file's, so every user of the repository gets the same answer.
-- Each `cctao check` runs ruff once with both sides merged. What it reports, with `T` the codes Tao's ruff rules
-  select and `P` the codes the project's selectors select:
+- Each `cctao check` runs ruff with both sides merged (How, below). What it reports, with `T` the codes Tao's ruff
+  rules select and `P` the codes the project's selectors select. `P` holds only what the project's `select` and
+  `extend-select` name: with neither, `P` is empty, and ruff's default set gives no `ruff-project` finding.
   - **`settings_win = "project"`:** a finding of a code in `T` or `P` is reported unless a silencer of either side
     turns that code off for that file.
   - **`settings_win = "tao"`:** for a code in `T`, only Tao's silencers apply; the project's are not used. For a code
@@ -65,10 +66,24 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `exceptions_in_force`, their `n` only in the telemetry record. engines and cli hand report every entry; report
   applies the watch split. Handing the list in again replaces it. So `0 silenced, 0 exceptions in force` holds only
   when nothing was turned off.
-- How: engines builds ruff's arguments, `--config` overrides included, so that ruff itself resolves selectors and
-  silencers; cctao applies no glob of ruff's. Counting the silenced takes a second ruff run with every silencer
-  emptied (`--config` overrides), made only when either side has a silencer. Before coding, the engines lead proves
-  each flag set on a throwaway folder at the tested ruff line and writes it in ENGINES.md.
+- **How** (proven on ruff 0.17.4, Coord-engines #6951: a `--config` override merges with the project's `ignore`,
+  `extend-ignore` and `extend-per-file-ignores` rather than emptying them, so overrides cannot empty silencers).
+  ruff resolves selectors, silencers and globs in every run; cctao applies none of ruff's.
+  - **The settings file passed:** every run passes the project's settings with `--config <path>` and runs with its
+    working folder at the folder of the project's settings file, where ruff resolves the relative paths of a
+    `--config` file. With `--config`, ruff reads that one file for every checked file, so a ruff settings file
+    deeper under the rule file's folder is not read; `cctao check` says so on stderr once per check, naming it.
+  - **The merged run:** the project's file as it is, with Tao's checks added by `--extend-select` when the project
+    has selectors and by `--select` when it has none, and Tao's silencers added as quoted TOML `--config` overrides.
+  - **The stripped copy:** a temporary copy of the project's settings with every silencer key removed, in cctao's
+    temporary folder and removed after the run. A `pyproject.toml` gives its `[tool.ruff]` tables, copied out the
+    same way. A file the settings `extend` is copied and stripped too, and the copy's `extend` names that copy.
+    Only silencer keys are removed; every other setting is kept as written.
+  - **The silenced run:** on the stripped copy, every code of `T` and `P` selected, no silencer of either side. Made
+    only when either side has a silencer. A finding it gives that the reported set lacks is silenced.
+  - **`settings_win = "tao"`:** codes in `T` come from a run on the stripped copy with Tao's silencers added; codes
+    only in `P` come from the merged run.
+  - The engines lead writes each run's arguments in ENGINES.md, from the proof at the tested ruff line.
 - Without a project ruff file, the merge is Tao's rules alone, as today, plus Tao's own silencers.
 
 ## 2. `cctao import ruff`
