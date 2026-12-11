@@ -10,7 +10,7 @@
 
 </div>
 
-Code Chi Tao (`cctao`) checks code against the rules a repository has chosen to enforce, and reports what it finds,
+Code Chi Tao (`cctao`) checks code against the rules a repository has chosen, and reports what it finds,
 each finding with the fix the rule's author wrote. It runs the checkers you already have (clippy, SwiftLint, ruff,
 ast-grep and 25 more) as programs, reads their answers into one report, and never edits the code.
 
@@ -410,7 +410,7 @@ config's `select` and `ignore`. Tried with ruff 0.17.4 on that project:
 - **Not read:** `select` and `ignore`. A rule with `check = "E,F"` reported `E501`, line too long at 100, though
   the config ignores it.
 
-So the rule file names the codes the project enforces, leaving out the ones it ignores. One rule does it, since a
+So the rule file names the codes the project turns on, leaving out the ones it ignores. One rule does it, since a
 ruff `check` takes prefixes joined by commas; here every `E` prefix but `E5`, and `F`:
 
 ```toml
@@ -499,7 +499,7 @@ tokens. Both hold the repository's path, 65 characters long in that run, so the 
 - **A person or an AI coding agent working in a git repository** who wants one command that answers "does this
   code meet the rules here, and if not, what do I change?"
 - **A team with house rules** that a stock linter cannot say ("no stored Bool on a persisted type", "only this
-  folder may start git"), written once as ast-grep rules and enforced beside the stock lints.
+  folder may start git"), written once as ast-grep rules and checked beside the stock lints.
 - **A team turning a rule on in old code:** `--base <rev>` reports only what the change since that commit caused:
   rules with findings are run again on that commit and the findings it already had are left out, so a rule can stop
   new cases before the old ones are cleaned up. Add `--added-lines` to report only findings on lines added since

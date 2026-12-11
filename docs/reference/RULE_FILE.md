@@ -1,6 +1,6 @@
 # The rule file
 
-`tao.toml` holds every rule a repository enforces and every exception to one. It is the only place a rule or
+`tao.toml` holds every rule a repository checks and every exception to one. It is the only place a rule or
 an exception lives: neither is ever a comment in the code. A rule is written there, or comes from a baseline set
 built into `cctao` that the file takes ([Baseline sets](#baseline-sets)).
 

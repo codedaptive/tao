@@ -30,7 +30,7 @@ first success in five minutes, what to do when it fails, why try it, and how to 
 
 Use this when the user asks what Tao is:
 
-Tao checks code against the rules a repository has chosen to enforce, and reports what it finds. The rules
+Tao checks code against the rules a repository has chosen, and reports what it finds. The rules
 live in one file, `tao.toml`. Each rule names an engine that does the checking (clippy for Rust, SwiftLint
 for Swift, ruff for Python, ESLint for JavaScript, ast-grep for house rules about the shape of code, and 24 others),
 where the rule applies, and the fix to show when it is broken. Tao runs those engines as programs, gathers what
@@ -50,7 +50,7 @@ The short version:
 |---|---|
 | "Does my change meet this repository's rules?" and the repository has a `tao.toml` | Yes. Run `cctao check`, or `cctao check --base <rev>` for only what the change caused |
 | "Give this repository a first set of rules" | Yes. `baseline = ["standard@1"]` in `tao.toml` adds 53 built-in rules, all warnings |
-| "Enforce a house rule no linter has" (a banned call, a field type, a name used only in one folder) | Yes, as an ast-grep rule in the rule file |
+| "Check a house rule no linter has" (a banned call, a field type, a name used only in one folder) | Yes, as an ast-grep rule in the rule file |
 | "Turn a lint on without fixing ten years of old code first" | Yes. `--base <rev>` reports only what the change caused |
 | "Give me the security findings alone" | Yes. `cctao check --kind security` |
 | "Fix or format my code" | No. Tao reports; it never edits |
@@ -223,7 +223,7 @@ for it.
 
 **A project with its own ruff config.** `cctao` runs ruff in the rule file's folder, so ruff reads the project's
 config (`line-length`, `exclude`, `per-file-ignores`, and `# noqa` comments), but the rule's `check` takes the
-place of the config's `select` and `ignore`. Name the codes the project enforces in the rule's `check`, leaving out
+place of the config's `select` and `ignore`. Name the codes the project turns on in the rule's `check`, leaving out
 the ones it ignores, and tell the user that a `per-file-ignores` entry or a `# noqa` hides a finding the report
 does not count as silenced (the README's "A project that already has a lint config").
 
