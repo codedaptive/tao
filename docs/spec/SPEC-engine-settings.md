@@ -96,8 +96,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     <settings file> under --config)`, with each settings file the check's ruff runs passed, joined by `, `. When no
     run passed one (no project settings, ruff run with `--isolated`), the brackets say `(ruff runs with
     --isolated)`. Every path is relative to the repository's top. The line never changes the exit code. It names
-    every deeper `.ruff.toml` and `ruff.toml` present, readable or not, and every deeper `pyproject.toml` that holds
-    a `[tool.ruff]` table or cannot be read.
+    every deeper `.ruff.toml` and `ruff.toml` that is a regular file (or a link to one), readable or not, and every
+    deeper such `pyproject.toml` that holds a `[tool.ruff]` table or cannot be read. A folder or a dangling link at
+    a settings name is not named: ruff skips it.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
     file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
     file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
@@ -131,8 +132,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   system is left.
   - **Which file:** the project's settings, the file the search finds; a rule's `config` does not choose it.
     Import never renames or cuts a file outside the repository. Rules whose `config` names another file are left
-    as they are. When that folder holds more than one of the three, the search's order picks one; import takes
-    that file alone, leaves the others in place, and names each in its output as not read (ruff skips them too).
+    as they are. When that folder holds more than one of the three, the search's order picks one, and import takes
+    that file alone. Any other settings file the search would reach once that file is renamed or cut refuses the
+    import (below): it would become the project's settings.
   - **Paths:** relative paths in the settings moved to `tao-ruff.toml`, and the globs with a `/` moved into
     `per_file_ignores`, are rewritten relative to the rule file's folder, where `tao-ruff.toml` sits, so the runs
     resolve them to the same files as before. A glob without a `/`, `*` included, is carried as written.
@@ -161,8 +163,15 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     `.old` name already taken;
     a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails); ruff that
     cannot judge them (not on PATH, would not start, or stopped), with the why: not available is never clean; a
-    settings name in a folder the search looks in that is present but cannot be read, naming it, since ruff fails on
-    it too. So import never leaves an unreadable settings file in place (Restore, below).
+    regular file (or a link to one) at a settings name that cannot be read and that ruff reaches before the file
+    the search finds (an earlier name in that file's folder, or any settings name in a folder below it, from the
+    rule file's folder up), naming it, since ruff fails on it too. A folder or a dangling link at a settings name
+    counts as absent: ruff skips it (proven on ruff 0.17.4); another settings file where the search would reach
+    after the found one: a later name beside it (`ruff.toml` or `pyproject.toml` beside a found `.ruff.toml`), or a
+    settings file in any folder above it up to the repository's top, readable or not (a regular file or a link to
+    one; a `pyproject.toml` when it holds a `[tool.ruff]` table or cannot be read). Each is named, with the fix
+    `remove or merge it, then import again`. Once the found file is renamed or cut, cctao's search and ruff's would
+    take that file as the project's settings, and the check would no longer give the same findings (The proof).
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
     result back with `RuleFile::read` before any project file is renamed or cut.
 - **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
@@ -179,10 +188,13 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     `.ruff.toml`);
   - a cut import: `pyproject.toml.ruff.old` is gone; or `pyproject.toml` is gone, a link, not a regular file or
     unreadable, checked before anything is read; or `pyproject.toml` holds a `[tool.ruff]` table again;
-  - a ruff file that ruff reads before the restored one sits in its folder: `.ruff.toml` beside a renamed
-    `ruff.toml`; `.ruff.toml` or `ruff.toml` beside a cut `pyproject.toml`. It would hide the restored settings.
-  A ruff file the import left in place (Which file, above) never refuses a restore: the search took the file ruff
-  reads first, so every file left in place comes after it, and a file that hides it was made since.
+  - a ruff file that ruff reads before the restored one: in its folder, `.ruff.toml` beside a renamed `ruff.toml`,
+    or `.ruff.toml` or `ruff.toml` beside a cut `pyproject.toml`; or any settings file in a folder between the rule
+    file's folder and the restored file's, the rule file's own folder included (a regular file or a link to one; a
+    `pyproject.toml` when it holds a `[tool.ruff]` table or cannot be read; a folder or a dangling link counts as
+    absent). The search reaches it first, so it would hide the restored settings.
+  Import leaves no other settings file where the search reaches (section 2's refusals), so a file that hides the
+  restored one was made since. A settings file the search does not reach never refuses a restore.
 - **`cctao uninstall`** restores every import the record holds, first, before it removes anything. A restore that is
   refused stops the uninstall: nothing removed, exit 1, naming the repository and `Fix the cause above and run cctao
   uninstall again.`. A repository no longer there is named and skipped.
