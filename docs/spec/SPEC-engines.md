@@ -119,6 +119,15 @@ narrow check runs a narrow engine; say per engine which cannot."
   either, since nothing was checked (SPEC-baseline, Which rules apply). The rule's files are listed as the no-file
   check lists them: tracked, and untracked but not ignored. The report lists such a rule as not applicable, with
   this why, whether it is the repository's own or a baseline rule; never as covering nothing.
+- **A narrowed rule's files, per engine:** where the no-file check has no list of its own for an engine, a narrowed
+  run takes the engine's default set (as above: the engine's own, never narrower) for both the no-file check and the
+  paths it hands the engine. ShellCheck: its scripts list. SwiftLint and Periphery: `.swift`. golangci-lint: `.go`,
+  so a narrowed path with no Go file yields no package (`.` included). RuboCop: Ruby's default set (`.rb`, `.rake`,
+  `.gemspec`, `.ru`, `Gemfile`, `Rakefile`). ESLint: `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`.
+  ast-grep: the extensions ast-grep gives the rule's language. cargo-audit: `Cargo.lock` by name. git, gitleaks and
+  Tessera: every file. A whole run is unchanged. Limit, named in ENGINES.md: a config that adds files beyond the
+  default set (an ESLint `files` pattern, a RuboCop `Include`, an ast-grep `languageGlobs`) is not followed on a
+  narrowed run, so such a file alone under the paths reads not applicable, never clean.
 - **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
   before coding it, as with the default file sets. A row whose narrowed run does not give the same answer moves to
   "cannot", and the hand-back names it.
