@@ -330,17 +330,38 @@ fn restore_refuses_symlinked_pyproject() {
 
 #[test]
 fn restore_refusals_leave_files_unchanged() {
-    for case in ["missing old", "new ruff"] {
+    for case in ["missing old", "new ruff", "new .ruff.toml", "cut, new ruff.toml"] {
         let f = Fixture::new();
-        f.write("ruff.toml", SETTINGS);
+        if case == "cut, new ruff.toml" { f.write("pyproject.toml", PYPROJECT); }
+        else { f.write("ruff.toml", SETTINGS); }
         assert_eq!(f.call(ImportMode::Import, None).0, 0);
-        if case == "missing old" { fs::remove_file(f.project.join("ruff.toml.old")).unwrap(); }
-        else { f.write("ruff.toml", "new content\n"); }
+        match case {
+            "missing old" => fs::remove_file(f.project.join("ruff.toml.old")).unwrap(),
+            "new .ruff.toml" => f.write(".ruff.toml", "line-length = 80\n"),
+            "cut, new ruff.toml" => f.write("ruff.toml", "line-length = 80\n"),
+            _ => f.write("ruff.toml", "new content\n"),
+        }
         let before = f.snapshot();
         let (code, out, err) = f.call(ImportMode::Restore, None);
         assert_eq!(code, 1, "{case}: {out} {err}");
-        let named = if case == "missing old" { "ruff.toml.old" } else { "ruff.toml" };
+        let named = match case {
+            "missing old" => "ruff.toml.old",
+            "new .ruff.toml" => ".ruff.toml",
+            _ => "ruff.toml",
+        };
         assert!(format!("{out}{err}").contains(named), "{case}: {out} {err}");
         assert_eq!(f.snapshot(), before, "{case}");
     }
+}
+
+#[test]
+fn restore_goes_ahead_past_a_folder_at_a_higher_settings_name() {
+    let f = Fixture::new();
+    f.write("ruff.toml", SETTINGS);
+    assert_eq!(f.call(ImportMode::Import, None).0, 0);
+    fs::create_dir(f.project.join(".ruff.toml")).unwrap();
+    let (code, _, err) = f.call(ImportMode::Restore, None);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes());
+    assert!(!f.project.join("ruff.toml.old").exists());
 }

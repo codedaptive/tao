@@ -11,22 +11,35 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 /// Whether `record`'s `.old` file and its settings file are there (`fs::symlink_metadata`: a link is looked at, not
-/// followed), and, for a cut only, pyproject.toml's `regular_file_refusal` and its text, read only when
+/// followed), which of `.ruff.toml` and `ruff.toml` are regular files in the settings file's folder (`fs::metadata`: a
+/// link is followed; nothing read), and, for a cut only, pyproject.toml's `regular_file_refusal` and its text, read only when
 /// `regular_file_refusal` finds nothing wrong.
 pub(crate) fn restore_facts_of(record: &ImportRecord) -> RestoreFacts {
     let is_there = |file: &str| fs::symlink_metadata(file).is_ok();
-    let pyproject = Path::new(&record.settings);
+    let settings = Path::new(&record.settings);
     let (pyproject_not_file, text) = if record.renamed.is_none() && record.cut_to.is_some() {
-        cut_pyproject_facts(regular_file_refusal(pyproject), || read(pyproject))
+        cut_pyproject_facts(regular_file_refusal(settings), || read(settings))
     } else {
         (None, Ok(None))
     };
     RestoreFacts {
         old_there: record.renamed.as_ref().or(record.cut_to.as_ref()).is_some_and(|old| is_there(old)),
         settings_there: is_there(&record.settings),
+        ruff_files_there: ruff_files_there(settings.parent()),
         pyproject_not_file,
         pyproject: text,
     }
+}
+
+/// The paths of `.ruff.toml` and `ruff.toml` in `folder` that are regular files (a link is followed), in that order.
+fn ruff_files_there(folder: Option<&Path>) -> Vec<String> {
+    let Some(folder) = folder else { return Vec::new() };
+    [".ruff.toml", "ruff.toml"]
+        .iter()
+        .map(|name| folder.join(name))
+        .filter(|file| fs::metadata(file).is_ok_and(|meta| meta.is_file()))
+        .map(|file| file.to_string_lossy().into_owned())
+        .collect()
 }
 
 /// The file's text; `Ok(None)` when nothing is there; why it could not be read otherwise.

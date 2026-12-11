@@ -4,14 +4,21 @@
 use super::restore_facts::RestoreFacts;
 use super::restore_refusal::RestoreRefusal;
 use crate::home_files::ImportRecord;
+use std::path::Path;
+
+/// The order in which ruff tries its settings file names in a folder.
+const RUFF_ORDER: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
 
 /// Refused, naming the file, when the record names no `.old` file, or the `.old` file (`renamed` or `cut_to`) is
 /// gone; then, by the import's kind:
-/// - a rename: something is at the renamed settings path itself (a symbolic link included). Another ruff settings
-///   file in the folder, which the import left in place, never refuses it;
+/// - a rename: something is at the renamed settings path itself (a symbolic link included);
 /// - a cut (the settings file is pyproject.toml): pyproject.toml is gone; it is a symbolic link or not a regular file,
 ///   since the tables are written back in place of it; it cannot be read; or it holds a `[tool.ruff]` table (text
-///   that does not parse as TOML is not taken to hold one). A `.ruff.toml` or `ruff.toml` there does not refuse it.
+///   that does not parse as TOML is not taken to hold one).
+///
+/// Then, for both kinds, refused on the first of `facts.ruff_files_there` that ruff reads before the settings file
+/// (`RUFF_ORDER`), since it would hide the restored settings; a file ruff reads after it never refuses
+/// (SPEC-engine-settings, 3).
 pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
     let settings = &record.settings;
     let Some(old) = record.renamed.as_ref().or(record.cut_to.as_ref()) else {
@@ -27,8 +34,20 @@ pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Resu
         if facts.settings_there {
             return Err(in_the_way(format!("a ruff settings file is there: {settings}"), settings));
         }
-        return Ok(());
+    } else {
+        check_cut(settings, facts)?;
     }
+    match facts.ruff_files_there.iter().find(|found| rank(found) < rank(settings)) {
+        Some(found) => Err(refusal(
+            format!("{found} is there, and ruff reads it before {settings}"),
+            format!("move {found} aside, then run the command again"),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// The refusals of a cut, whose settings file is pyproject.toml.
+fn check_cut(settings: &str, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
     if let Some(what) = &facts.pyproject_not_file {
         let fix = format!("replace {settings} with the file itself, then run the command again");
         return Err(refusal(what.clone(), fix));
@@ -44,6 +63,12 @@ pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Resu
             "Fix the cause above, then run the command again.".to_string(),
         )),
     }
+}
+
+/// The place of `file`'s name in `RUFF_ORDER`; a name not there comes after all of them.
+fn rank(file: &str) -> usize {
+    let name = Path::new(file).file_name().and_then(|name| name.to_str());
+    RUFF_ORDER.iter().position(|ruff| Some(*ruff) == name).unwrap_or(RUFF_ORDER.len())
 }
 
 fn holds_ruff(text: &str) -> bool {

@@ -4,7 +4,7 @@
 use toml::Value;
 
 use super::super::header_path::header_path;
-use super::key_line::key_line;
+use super::key_line_of::key_line_of;
 use super::next_header::next_header;
 
 /// Sets the param `key` of the `[[<kind>]]` table whose header is at `start`, naming it `what` in an error.
@@ -35,7 +35,7 @@ pub(super) fn put_param(
     }
     for (span, want) in &spans {
         for i in span.clone() {
-            let Some(line) = key_line(&lines[i]) else { continue };
+            let Some(line) = key_line_of(&lines[i]) else { continue };
             if line.path == ["params"] {
                 return Err(refuse());
             }

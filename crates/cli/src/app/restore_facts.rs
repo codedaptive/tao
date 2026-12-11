@@ -9,6 +9,10 @@ pub(crate) struct RestoreFacts {
     pub(crate) old_there: bool,
     /// Something is at the record's settings path, a symbolic link included.
     pub(crate) settings_there: bool,
+    /// The paths of the entries at `.ruff.toml` and at `ruff.toml` in the settings file's folder that are
+    /// regular files, a symbolic link to one included (a folder or a dangling link is not), in ruff's order
+    /// (`.ruff.toml` first).
+    pub(crate) ruff_files_there: Vec<String>,
     /// For a cut, why pyproject.toml is not to be written through (`regular_file_refusal`'s text).
     pub(crate) pyproject_not_file: Option<String>,
     /// For a cut, pyproject.toml's text; `Ok(None)` when nothing is there, and `Ok(None)`, unread, when

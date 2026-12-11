@@ -1,5 +1,5 @@
 //! `windows_home_env`: the Windows session and per-user folders under a test home, for a child's env; the world
-//! target's `approvals_repo` and `rules_loosened_real` use it.
+//! target's `approvals_repo`, `rules_loosened_real` and `ruff_settings_proof_real` use it.
 
 use std::ffi::OsString;
 use std::fs;

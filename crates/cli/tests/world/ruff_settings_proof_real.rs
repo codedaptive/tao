@@ -1,5 +1,6 @@
 //! ZIT: the built cctao checks and imports real ruff settings in a disposable git repository.
 
+use crate::windows_home_env::windows_home_env;
 use procio::{Cmd, Output};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -46,18 +47,22 @@ impl Repo {
         fs::write(path, contents).unwrap();
     }
 
+    /// Runs with only PATH, the test home, temp folder and git config switches (on Windows also the session and
+    /// per-user home variables).
     fn run(&self, program: &str, args: &[&str]) -> Output {
+        let mut env: Vec<(OsString, OsString)> = vec![
+            ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
+            ("HOME".into(), self.home.as_os_str().into()),
+            ("TMPDIR".into(), self.root.as_os_str().into()),
+            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+            ("GIT_CONFIG_GLOBAL".into(), self.home.join("no-gitconfig").into_os_string()),
+        ];
+        env.extend(windows_home_env(&self.home));
         procio::run(&Cmd {
             args: args.iter().map(OsString::from).collect(),
             cwd: Some(self.project.clone()),
             env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env: vec![
-                ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-                ("HOME".into(), self.home.as_os_str().into()),
-                ("TMPDIR".into(), self.root.as_os_str().into()),
-                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-                ("GIT_CONFIG_GLOBAL".into(), self.home.join("no-gitconfig").into_os_string()),
-            ],
+            env,
             ..Cmd::new(program)
         }).unwrap()
     }

@@ -23,6 +23,7 @@ fn facts(old_there: bool, settings_there: bool, pyproject: Result<Option<&str>, 
     RestoreFacts {
         old_there,
         settings_there,
+        ruff_files_there: Vec::new(),
         pyproject_not_file: None,
         pyproject: pyproject.map(|text| text.map(str::to_string)).map_err(str::to_string),
     }
@@ -42,6 +43,61 @@ fn check_restore_rows() {
     };
     let rows = [
         ("rename, another settings file left", &rename, facts(true, false, Ok(None)), Ok(())),
+        (
+            "rename, higher precedence .ruff.toml",
+            &rename,
+            RestoreFacts { ruff_files_there: vec!["/p/.ruff.toml".to_string()], ..facts(true, false, Ok(None)) },
+            refused(
+                "/p/.ruff.toml is there, and ruff reads it before /p/ruff.toml",
+                "move /p/.ruff.toml aside, then run the command again",
+            ),
+        ),
+        (
+            "rename, lower precedence ruff.toml left",
+            &record("/p/.ruff.toml", Some("/p/.ruff.toml.old"), None),
+            RestoreFacts { ruff_files_there: vec!["/p/ruff.toml".to_string()], ..facts(true, false, Ok(None)) },
+            Ok(()),
+        ),
+        (
+            "cut, higher precedence .ruff.toml",
+            &cut,
+            RestoreFacts { ruff_files_there: vec!["/p/.ruff.toml".to_string()], ..facts(true, true, Ok(Some("[project]\nname = \"x\"\n"))) },
+            refused(
+                "/p/.ruff.toml is there, and ruff reads it before /p/pyproject.toml",
+                "move /p/.ruff.toml aside, then run the command again",
+            ),
+        ),
+        (
+            "cut, higher precedence ruff.toml",
+            &cut,
+            RestoreFacts { ruff_files_there: vec!["/p/ruff.toml".to_string()], ..facts(true, true, Ok(Some("[project]\nname = \"x\"\n"))) },
+            refused(
+                "/p/ruff.toml is there, and ruff reads it before /p/pyproject.toml",
+                "move /p/ruff.toml aside, then run the command again",
+            ),
+        ),
+        (
+            "cut, both higher precedence files",
+            &cut,
+            RestoreFacts { ruff_files_there: vec!["/p/.ruff.toml".to_string(), "/p/ruff.toml".to_string()], ..facts(true, true, Ok(Some("[project]\nname = \"x\"\n"))) },
+            refused(
+                "/p/.ruff.toml is there, and ruff reads it before /p/pyproject.toml",
+                "move /p/.ruff.toml aside, then run the command again",
+            ),
+        ),
+        (
+            "cut, link before higher precedence file",
+            &cut,
+            RestoreFacts {
+                pyproject_not_file: Some("/p/pyproject.toml is a symbolic link".to_string()),
+                ruff_files_there: vec!["/p/.ruff.toml".to_string()],
+                ..facts(true, true, Ok(Some("")))
+            },
+            refused(
+                "/p/pyproject.toml is a symbolic link",
+                "replace /p/pyproject.toml with the file itself, then run the command again",
+            ),
+        ),
         (
             "rename, settings path back",
             &rename,

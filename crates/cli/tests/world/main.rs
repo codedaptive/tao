@@ -20,6 +20,7 @@ mod check_base_real;
 mod check_world_real;
 mod local_eslint_real;
 mod newer_engine_real;
+mod ruff_settings_merge_real;
 mod ruff_settings_proof_real;
 mod rules_loosened_real;
 mod rules_not_applicable_real;
