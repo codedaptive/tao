@@ -1,6 +1,6 @@
 # Code Chi Tao documentation map
 
-Code Chi Tao checks code against the rules a repository has chosen to enforce, and reports what it finds. It is a
+Code Chi Tao checks code against the rules a repository has chosen, and reports what it finds. It is a
 command-line program, `cctao`. It runs clippy, SwiftLint, ruff, ast-grep, ShellCheck, pylint,
 clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan,
 dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint-cli2 as programs, reads
