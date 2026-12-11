@@ -5,27 +5,6 @@ use crate::entry_of::entry_of;
 use crate::ruff::{ruff_selects, RUFF_PROJECT};
 use rules::{Engine, Rule};
 
-/// True when one run of the engine over both checks gives each rule exactly the hits it would get alone. Both rules
-/// must name the same engine and `config`, their params must agree (`params_share`; clippy's `allow` is a param and
-/// changes what the run reports) and must not reach the engine through a temporary file (`writes_temp_params`); then
-/// by engine:
-/// - Clippy: the checks are equal (one check, one run, the same reading), or neither is `warnings`, which reads every
-///   warning, so another rule's `--warn` would add to it.
-/// - Ruff: never when either is `ruff-project` (`RUFF_PROJECT`): under `settings_win = "tao"` its run is on the
-///   project's own settings and the Tao rules' on the stripped copy, two commands that one shared run cannot answer.
-///   Otherwise the checks are equal, or neither selects RUF100, they do not overlap (`ruff_overlap`) and they do not split
-///   an incompatible pair (`ruff_splits_a_pair`). RUF100 (unused noqa) calls a `# noqa: E711` unused or
-///   "non-enabled" by whether E711 is selected, so its answer depends on the other checks in the run.
-/// - SwiftLint: the checks are equal, or neither is `superfluous_disable_command`, which judges a
-///   `swiftlint:disable` comment against the rules that are running.
-/// - AstGrep: the checks name the same YAML, the rules carry the same YAML text (`embedded_text`: a set rule's YAML,
-///   None for a repository rule) and it takes no params. A hit carries no rule file, so different YAMLs cannot be
-///   told apart in one output, and a YAML that takes params is filled per rule.
-/// - ShellCheck: never. The shared run finds each rule's own check run by its pick argument (`pick_at`), and
-///   shellcheck's check run carries none (the check is never passed), so a group would run it as a helper command
-///   and count it on no rule.
-/// - Git: never. A git rule reads the change for itself, so there is no run to share.
-/// - Tessera, and every engine with no arm of its own: never, so a new engine runs alone until it is named here.
 pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
     if a.engine != b.engine || a.config != b.config || !params_share(a, b) || writes_temp_params(a) {
         return false;
@@ -46,10 +25,17 @@ pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
             a.check == b.check || (a.check != "superfluous_disable_command" && b.check != "superfluous_disable_command")
         }
         Engine::AstGrep => a.check == b.check && a.embedded_text == b.embedded_text && a.params.is_empty(),
+        Engine::Markdownlint => {
+            a.paths == b.paths
+                && a.exclude == b.exclude
+                && a.kits.is_empty()
+                && b.kits.is_empty()
+                && a.outside_kits.is_empty()
+                && b.outside_kits.is_empty()
+        }
         Engine::ShellCheck => false,
         Engine::Git => false,
         Engine::Tessera => false,
-        // An engine with no arm here runs alone.
         _ => false,
     }
 }

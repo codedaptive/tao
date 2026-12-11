@@ -9,7 +9,7 @@ use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use rules::{RelPath, Rule};
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -39,8 +39,7 @@ pub(crate) fn run_markdownlint_with(
         code: None,
         stderr: format!("cannot write cctao's markdownlint-cli2 options module: {err}"),
     })?;
-    let mut cmd = entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder);
-    cmd.args.extend([OsString::from("--config"), temp.path.join(name).into_os_string()]);
+    let mut cmd = entry_cmd(entry, temp.path.join(name).as_os_str(), &[], None, folder);
     cmd.args.extend(files.iter().map(|file| {
         let mut arg = OsString::from(":");
         arg.push(file);

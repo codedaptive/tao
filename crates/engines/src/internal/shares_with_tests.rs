@@ -29,6 +29,25 @@ fn different_configs_do_not_share() {
 }
 
 #[test]
+fn markdownlint_shares_only_matching_scopes_without_kits() {
+    let docs = "paths = [\"docs/**\"]\n";
+    let kits = "kits = [\"docs\"]\n";
+    let outside = "outside_kits = [\"docs\"]\n";
+    for (case, a, b, want) in [
+        ("unscoped", "", "", true),
+        ("same paths", docs, docs, true),
+        ("different paths", docs, "paths = [\"src/**\"]\n", false),
+        ("different exclude", "", "exclude = [\"docs/**\"]\n", false),
+        ("same kits", kits, kits, false),
+        ("same outside kits", outside, outside, false),
+        ("different config", "", "config = \"other.json\"\n", false),
+    ] {
+        let second = format!("{b}[kits.docs]\n{docs}");
+        assert_eq!(shares(("markdownlint", "MD013", a), ("markdownlint", "MD022", &second)), want, "{case}");
+    }
+}
+
+#[test]
 fn ruff_project_runs_alone() {
     let text = format!("version = 1\n{}{}", block("ruff-project", "ruff", "F", ""), block("b", "ruff", "E711", ""));
     let file = RuleFile::parse(&text, Path::new(".")).unwrap();
