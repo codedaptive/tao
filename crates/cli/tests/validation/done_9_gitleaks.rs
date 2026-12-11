@@ -19,6 +19,7 @@ use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
 use crate::engine_free_path::engine_free_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_fields::engine_fields;
 
 const RULE: &str = "no-aws-key";
 const FIX: &str = "Remove the key and rotate it.";
@@ -77,7 +78,7 @@ fn a_gitleaks_secret_is_reported_with_its_rule_place_fix_and_version() {
     assert_eq!(f[0]["line"], 1);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("gitleaks", &["version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "gitleaks", "version": version }]), "{shown}");
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "gitleaks", "version": version }]), "{shown}");
 
     let home = TempHome::new();
     let out = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check"], repo.path(), cctao_env(Some(&path), home.path()));

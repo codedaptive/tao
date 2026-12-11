@@ -12,7 +12,7 @@ fn named(engine: Engine, version: Option<&str>) -> engines::EngineVersion {
 }
 
 fn entry(engine: Engine, version: Option<&str>) -> report::EngineVersion {
-    report::EngineVersion { engine, version: version.map(str::to_string) }
+    report::EngineVersion::new(engine, version.map(str::to_string))
 }
 
 fn found(_: Engine) -> Availability {
@@ -39,9 +39,16 @@ fn a_found_engine_with_no_version_read_is_kept_with_none() {
 #[test]
 fn a_version_serializes_as_a_string_and_none_as_null() {
     let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
+    let serialized = serde_json::to_value(&mapped).unwrap();
+    // `get`, not indexing: a missing `version` key gives None here, so only a key present as null passes.
+    let fields: Vec<(Option<&serde_json::Value>, Option<&serde_json::Value>)> =
+        serialized.as_array().unwrap().iter().map(|one| (one.get("engine"), one.get("version"))).collect();
     assert_eq!(
-        serde_json::to_string(&mapped).unwrap(),
-        r#"[{"engine":"ruff","version":"0.17.4"},{"engine":"swiftlint","version":null}]"#
+        fields,
+        vec![
+            (Some(&serde_json::json!("ruff")), Some(&serde_json::json!("0.17.4"))),
+            (Some(&serde_json::json!("swiftlint")), Some(&serde_json::Value::Null)),
+        ]
     );
 }
 

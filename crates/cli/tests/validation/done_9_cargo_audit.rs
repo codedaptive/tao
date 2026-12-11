@@ -15,6 +15,7 @@
 use crate::check::Check;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
+use crate::engine_fields::engine_fields;
 use crate::engine_free_path::engine_free_path;
 use crate::temp_home::TempHome;
 
@@ -129,7 +130,7 @@ fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
     assert_eq!(f[0].get("line"), Some(&Value::Null), "a finding with no line has line null: {:#}", a.json);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("cargo-audit", &["--version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "cargo-audit", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "cargo-audit", "version": version }]), "{:#}", a.json);
 
     let out = run_cctao(&repo, &["check"], &path, home.path());
     let text = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));

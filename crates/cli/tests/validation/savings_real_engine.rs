@@ -1,6 +1,7 @@
 //! Savings from a real ruff run in a throwaway repository and HOME.
 
 use crate::cctao_env::cctao_env;
+use crate::engine_fields::engine_fields;
 use crate::on_cctao_path::on_cctao_path;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
@@ -56,9 +57,8 @@ fn real_ruff_text_baseline_matches_json_or_reports_unavailable() {
     assert!(baseline > 0, "{line}");
     let json = run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), session_env("json-session"));
     assert_eq!(json.code, Some(1), "{}", String::from_utf8_lossy(&json.stderr));
-    let printed = String::from_utf8(json.stdout.clone()).unwrap();
-    assert!(printed.contains(&format!(r#""engines":[{{"engine":"ruff","version":"{version}"}}]"#)), "{printed}");
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(engine_fields(&value), serde_json::json!([{ "engine": "ruff", "version": version }]), "{value}");
     assert_eq!(value["saved"]["engine_runs"], 1);
     assert_eq!(value["saved"]["baseline_tokens"], baseline);
     // The same check again in the same session and HOME, on unchanged files, is a repeat: it counts nothing.

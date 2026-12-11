@@ -1,4 +1,5 @@
 mod availability_at_tests;
+mod home;
 mod report_engines_tests;
 mod run_check_covers_nothing_tests;
 mod run_check_engines_tests;

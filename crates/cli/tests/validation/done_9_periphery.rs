@@ -20,6 +20,7 @@ use crate::cctao::cctao_with_path;
 use crate::engine_free_path::engine_free_path;
 use crate::temp_home::TempHome;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_fields::engine_fields;
 
 const FIX: &str = "Remove the declaration or use it.";
 
@@ -83,7 +84,7 @@ fn a_periphery_result_is_reported_with_its_rule_place_fix_and_version() {
     assert_eq!(f[0]["line"], 1);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("periphery", &["version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "periphery", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "periphery", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

@@ -1,32 +1,12 @@
 //! A check recorded under a test-owned HOME is visible to stats.
 
+use super::home::Home;
 use super::super::run_check_savings_tests::{check, checked, run, world};
 use super::super::{check_world::CheckWorld, run_stats::run_stats, stats_world::StatsWorld};
 use crate::args::{Since, StatsArgs};
 use crate::CheckArgs;
 use rules::{Engine, RelPath, RuleFile};
-use std::fs;
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-
-static NEXT: AtomicU64 = AtomicU64::new(0);
-struct Home(PathBuf);
-impl Home {
-    fn new() -> Self {
-        loop {
-            let path = std::env::temp_dir().join(format!("cctao-stats-home-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-                Err(e) => panic!("create HOME: {e}"),
-            }
-        }
-    }
-}
-impl Drop for Home {
-    fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
-}
+use std::path::Path;
 
 #[test]
 fn check_without_line_is_counted_by_stats() {

@@ -18,6 +18,7 @@ use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_fields::engine_fields;
 
 const RULE: &str = "interface-doc";
 const FIX: &str = "Update docs/INTERFACE.md to match the public surface you changed.";
@@ -79,7 +80,7 @@ fn a_co_change_without_its_pair_is_reported_with_its_rule_place_fix_and_version(
     assert!(what.starts_with(opening), "{what}");
     assert!(what.contains("docs/INTERFACE.md"), "{what}");
     let version = probed_version("git", &["--version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "git", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "git", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

@@ -22,6 +22,7 @@ use crate::repo::Repo;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
 use crate::cctao_path_for::cctao_path_for;
+use crate::engine_fields::engine_fields;
 
 const RULE: &str = "test-ratio";
 const FIX: &str = "Balance the change.";
@@ -84,7 +85,7 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
     assert!(f[0].get("col").is_none(), "a ratio finding has no column: {:#}", f[0]);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("git", &["--version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "git", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "git", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

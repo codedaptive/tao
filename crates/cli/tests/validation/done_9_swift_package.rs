@@ -24,6 +24,7 @@ use crate::repo::Repo;
 use crate::temp_home::TempHome;
 use crate::cctao::cctao_with_path;
 use crate::cctao_with_env::cctao_with_env;
+use crate::engine_fields::engine_fields;
 use crate::swift_install::SwiftInstall;
 
 const RULE: &str = "layers-swift";
@@ -88,7 +89,7 @@ fn a_swift_package_layer_breach_is_reported_with_its_rule_place_fix_and_version(
     assert_eq!(f[0]["what"], "libs/Low (layer libs) depends on apps/High (layer apps), a higher layer");
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version_with(&install.swift, &["--version"], repo.path(), Some(&install.path), &install.vars);
-    assert_eq!(a.json["engines"], json!([{ "engine": "swift-package", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "swift-package", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

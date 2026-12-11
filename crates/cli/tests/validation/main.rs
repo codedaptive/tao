@@ -55,6 +55,7 @@ mod check_saw_cctao;
 mod citation_rules;
 mod clean_cmd;
 mod clean_env;
+mod engine_fields;
 mod engine_free_path;
 mod env_with;
 mod has_unreadable_head;

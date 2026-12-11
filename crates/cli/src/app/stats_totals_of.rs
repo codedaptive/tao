@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 /// ignored; any other line is used when it is a JSON object with `time` (as `rfc3339_secs` reads it), `folder` (a
 /// string), `output_tokens` and `baseline_tokens` (unsigned integers), and skipped otherwise. Per folder each line kept
 /// adds one check and `baseline_tokens - output_tokens`, never below 0, to the tokens saved. Repositories come most
-/// saved first, ties by folder ascending; sums stop at u64::MAX rather than wrap.
+/// saved first, ties by folder ascending; sums of tokens saved stop at u64::MAX rather than wrap.
 pub(crate) fn stats_totals_of(logs: &[&str], since: u64) -> (StatsTotals, usize) {
     let mut folders: BTreeMap<String, (u64, u64)> = BTreeMap::new();
     let mut skipped = 0;
