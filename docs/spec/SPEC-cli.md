@@ -111,7 +111,7 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   3 `next: install <engine> (or run without those rules)`, where a rule of the graph engine (Ting, `ting`,
   SPEC-engines) never asks for an install, since cctao does not run Ting yet: its part reads `Ting's checks are not
   available yet`, joined after the other parts with `; `, and alone it is `next: Ting's checks are not available
-  yet (run without those rules)` (cli next_step.rs, squash rmtlnxlt); 4 `next: raise the security findings with their
+  yet (run without those rules)` (cli next_step.rs); 4 `next: raise the security findings with their
   owner;
   work goes on`; 5 `next: see the engine output above`, or, when a rule failed on the base (WO-cli-1, `--base`),
   `next: see the engine output above; --added-lines checks the change without running the base`; 6 (SPEC-baseline) `next: fix the paths of each rule that

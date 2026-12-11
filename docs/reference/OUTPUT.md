@@ -196,7 +196,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 |---|---|
 | `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | Each finding an exception covered, with that exception |
-| `silenced_by_rule` | The silenced findings (exceptions and `settings_silenced` entries) counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
+| `silenced_by_rule` | The silenced findings (exceptions, and `settings_silenced` entries of rules that are not `watch` rules) counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
 | `settings_silenced` | Each entry of an engine's settings that took out at least one finding: `source` (`"project"`, the project's own settings, or `"tao"`, the settings `cctao` writes from the rule file), `file` (the settings file), `setting` (the key the entry is under), `entry` (the glob or selector), `rule` (the rule whose findings it took out) and `silenced` (how many). An entry that took out none is not listed. Each entry counts once in `exceptions_in_force`, and its `silenced` in `counts.silenced` and that rule's `silenced_by_rule`, unless the rule is a watch rule. Always present, `[]` with none |
 | `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not, plus each `settings_silenced` entry. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
@@ -248,7 +248,7 @@ Every engine's findings have this one shape.
 | `findings` | The kept findings |
 | `errors`, `warnings` | The kept findings of each severity |
 | `quality`, `security` | The kept findings of each kind |
-| `silenced` | The findings an exception covered, and the `silenced` of each `settings_silenced` entry |
+| `silenced` | The findings an exception covered, and the `silenced` of each `settings_silenced` entry whose rule is not a `watch` rule |
 | `not_available` | The rules that were not available |
 | `not_applicable` | The rules the check does not apply |
 | `covers_nothing` | The repository's own rules that cover nothing |
