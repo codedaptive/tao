@@ -87,6 +87,47 @@ old_markdownlint_cases! {
 }
 
 #[test]
+fn markdownlint_raw_chars_count_only_answering_records() {
+    let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let original = PathGuard(std::env::var_os("PATH"));
+    std::env::set_var("PATH", std::env::join_paths(
+        std::iter::once(Path::new("/opt/homebrew/bin").to_path_buf())
+            .chain(std::env::split_paths(original.0.as_ref().unwrap()))
+    ).unwrap());
+    let long = format!("# Heading\n\n{}\n", "word ".repeat(20).trim_end());
+    let mut counts = Vec::new();
+    for (name, source) in [
+        ("savings-clean", "# Heading\n\nText.\n"),
+        ("savings-other", "# Heading\n\nText. \n"),
+        ("savings-answer", long.as_str()),
+        ("savings-absent", "# Heading\n\nText.\n"),
+    ] {
+        let folder = TempFolder::new(name);
+        git_support::git(&folder.0, &["init", "-q"], b"");
+        fs::write(folder.0.join("example.md"), source).unwrap();
+        fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD013\"\nfix = \"Shorten the line.\"\n").unwrap();
+        let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+        let _path_guard = if name == "savings-absent" {
+            let guard = PathGuard(std::env::var_os("PATH"));
+            std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
+            Some(guard)
+        } else { None };
+        let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+        assert_eq!(runs.len(), 1, "{name}: {runs:?}");
+        let run = &runs[0];
+        if name == "savings-absent" {
+            assert!(matches!(&run.outcome, RuleOutcome::NotAvailable { .. }), "{name}: {run:?}");
+        } else {
+            let RuleOutcome::Findings(findings) = &run.outcome else { panic!("{name}: {run:?}") };
+            assert_eq!(findings.len(), usize::from(name == "savings-answer"), "{name}: {findings:?}");
+            counts.push(run.raw_chars.unwrap());
+        }
+    }
+    assert_eq!(counts[1], counts[0], "an MD009 record must not count towards MD013");
+    assert!(counts[2] > counts[0], "an MD013 record must count: {counts:?}");
+}
+
+#[test]
 fn markdownlint_rule_reports_findings_configs_and_availability() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let original = PathGuard(std::env::var_os("PATH"));
