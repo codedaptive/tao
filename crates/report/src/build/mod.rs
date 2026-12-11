@@ -1,6 +1,3 @@
-//! Building the report: the entry points cli calls, the assembly from the rules' outcomes, the counts, and the
-//! report's text form.
-
 mod assemble_report_checked;
 mod build_report_compared;
 mod build_report_compared_checked;
@@ -14,6 +11,7 @@ mod render_text;
 mod report;
 mod report_day;
 mod report_with_settings_silenced;
+mod report_with_skipped;
 mod stderr_tail;
 mod watch_ids;
 
@@ -31,6 +29,8 @@ mod render_text_tests;
 mod report_tests;
 #[cfg(test)]
 mod report_with_settings_silenced_tests;
+#[cfg(test)]
+mod report_with_skipped_tests;
 #[cfg(test)]
 mod stderr_tail_tests;
 #[cfg(test)]

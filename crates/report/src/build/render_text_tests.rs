@@ -1,5 +1,3 @@
-//! Unit tests for render_text.rs: whole expected texts, written out by hand from the text format's contract.
-
 use crate::{
     render_text, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable, NotAvailable, Report, Silenced,
 };
@@ -51,7 +49,6 @@ fn an_empty_report_is_only_the_zero_counts_line() {
 
 #[test]
 fn settings_silencers_are_counted_in_the_summary() {
-    // SPEC-engine-settings, "What the settings silenced is counted", and SPEC-report WO-report-4.
     let mut rules = rules::RuleFile::new(std::path::PathBuf::from("."));
     rules.rules = vec![rules::Rule::new("r", Engine::Ruff, "S")];
     let entry = |n| crate::SettingsSilencer {
@@ -165,6 +162,7 @@ fn the_counts_line_carries_each_count_in_its_place() {
             silenced: 2,
             not_available: 7,
             failed: 8,
+            skipped: 0,
             not_applicable: 10,
             covers_nothing: 12,
             expired: 13,
@@ -191,7 +189,6 @@ fn each_engine_has_its_rule_file_name() {
         ],
         ..empty()
     };
-    // The graph engine's printed name comes from rules (Engine::name), so this holds whichever name rules prints.
     let expected = format!(
         "not available: r1 (clippy): not installed\n\
 not available: r1 (swiftlint): not installed\n\
@@ -273,6 +270,30 @@ fn a_not_applicable_rule_is_only_counted() {
         "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
          0 failed, 1 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
     );
+}
+
+#[test]
+fn skipped_lines_follow_failures_and_precede_coverage_without_changing_the_summary() {
+    let report = Report {
+        failed: vec![failed(Some(2))],
+        covers_nothing: vec![covers_nothing("r4", Engine::AstGrep)],
+        counts: Counts { failed: 1, covers_nothing: 1, ..Counts::default() },
+        ..empty()
+    };
+    let entries = vec![
+        crate::Skipped { rule: "z".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "missing".into() },
+        crate::Skipped { rule: "a".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "unreadable".into() },
+    ];
+    for (files, lines) in [
+        (vec![], ""),
+        (entries, "skipped: z.py (z): missing\nskipped: a.rs (a): unreadable\n"),
+    ] {
+        assert_eq!(render_text(&report.clone().with_skipped(files)), format!(
+            "failed: r2 (ruff), exit 2\n{lines}covers nothing: r4 (ast-grep)\n\
+             0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
+             1 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified\n"
+        ));
+    }
 }
 
 fn covers_nothing(rule: &str, engine: Engine) -> CoversNothing {

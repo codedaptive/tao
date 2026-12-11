@@ -10,36 +10,6 @@ use crate::{
 };
 use rules::{Finding, RuleFile, RuleOutcome};
 
-/// The report of `outcomes`. Their findings go through `keep_new` first, so a finding it drops is neither kept nor
-/// silenced nor counted; the rest are split by the rule file's exceptions (`RuleFile::exception_on`, given
-/// `today.day`). `today.date` is carried as the report's date: the caller passes the "YYYY-MM-DD" text of `today.day`.
-/// The silenced findings are counted by rule into `silenced_by_rule` (see `silenced_by_rule`). The `engines` and
-/// `settings_silenced` lists are left empty for the caller (`settings_silenced` through
-/// `Report::with_settings_silenced`, which also adds those entries to `silenced_by_rule`, `counts.silenced`,
-/// `exceptions_in_force` and `record`; here they count exceptions alone).
-/// `expired` lists `rules.exceptions_expired(today.day)` in rule-file order,
-/// `exceptions_in_force` counts the rest, both judged on the same `today.day` the exceptions silence by, a watch
-/// rule's exceptions included; `counts.expired` is the list's length. Findings, and silenced ones by their finding,
-/// are sorted by path, line, col (none first) and rule; not-available and failed rules by rule. The sorts are stable,
-/// so the same input gives the same report. A NotAvailable or Failed outcome carries its own rule and a Findings
-/// outcome names its rule through its findings; the tuple's name, the only name a clean rule's Findings has, is read
-/// only for the record. `record` is `rules_record`'s list from the same outcomes, after keep_new and the exceptions.
-/// Pure: it runs nothing and reads no file.
-///
-/// An exception in `check.unverified` covers no finding: its findings are kept, as an expired one's are. It is listed
-/// in `unverified` in rule-file order (see `unverified_of`), an expired one in both lists, a watch rule's included;
-/// `counts.unverified` is that list's length and `exceptions_in_force` still counts it. `approvals` carries
-/// `check.by` and `check.checked`.
-///
-/// `covers_nothing` and `not_applicable` are `out_of_play`'s lists, with `no_base` when `base` is None (see
-/// `out_of_play` for which rules they hold and in what order). The outcomes of the rules in its third list are dropped,
-/// a finding by its own `rule` and a not-available or failed outcome by its own `rule`, before `keep_new` and the
-/// exceptions, so none reaches findings, silenced, `silenced_by_rule`, not_available, failed or the counts.
-///
-/// A watch rule (its `severity` in the rule file is `Severity::Watch`, whatever its findings say) is set apart after
-/// the exceptions and after `record` is taken: its kept and silenced findings, its not-available or failed outcome and
-/// its covers-nothing or not-applicable entry reach no list and no count, only `record`; its exceptions stay in
-/// `unverified`. The counts are the remaining lists' lengths.
 pub(crate) fn assemble_report_checked(
     rules: &RuleFile,
     outcomes: Vec<(String, RuleOutcome)>,
@@ -118,6 +88,7 @@ pub(crate) fn assemble_report_checked(
         exceptions_in_force: rules.exceptions.len() - expired.len(),
         not_available,
         failed,
+        skipped: Vec::new(),
         base,
         base_mode: None,
         covers_nothing,

@@ -1,5 +1,3 @@
-//! report: the report and its counts; new violations only, against a base commit.
-
 mod base;
 mod build;
 mod error;
@@ -23,5 +21,5 @@ pub use record::set_aside_why;
 pub use types::{
     ApprovalCheck, ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable,
     NotAvailable, RecordFinding, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource, Silenced,
-    Unverified,
+    Skipped, Unverified,
 };
