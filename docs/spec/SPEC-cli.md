@@ -109,9 +109,10 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (Tao
   step 4.3); 2 the fix for the error;
   3 `next: install <engine> (or run without those rules)`, where a rule of the graph engine (Ting, `ting`,
-  SPEC-engines) never asks for an install, since cctao does not run Ting yet: its part reads `Ting's checks are not available yet`,
-  joined after the other parts with `; `, and alone it is `next: Ting's checks are not available yet (run without
-  those rules)` (cli next_step.rs, squash rmtlnxlt); 4 `next: raise the security findings with their owner;
+  SPEC-engines) never asks for an install, since cctao does not run Ting yet: its part reads `Ting's checks are not
+  available yet`, joined after the other parts with `; `, and alone it is `next: Ting's checks are not available
+  yet (run without those rules)` (cli next_step.rs, squash rmtlnxlt); 4 `next: raise the security findings with their
+  owner;
   work goes on`; 5 `next: see the engine output above`, or, when a rule failed on the base (WO-cli-1, `--base`),
   `next: see the engine output above; --added-lines checks the change without running the base`; 6 (SPEC-baseline) `next: fix the paths of each rule that
   covers nothing above, or remove it from <rule file>`, and under `--json` `next: fix the paths of each rule in
@@ -309,8 +310,8 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     record's link entries are deleted; `--short-name` given is an unknown flag (exit 2).
   - Harness wiring, offered, never required: `--target` from the detected harnesses, interactive picker by default.
     `--mode skill` only (no MCP for Tao): writes the Claude Code user skill `skills/cctao/SKILL.md`, or the project's
-    `.claude/skills` with `--location local`. The skill text is compiled into the binary; it says cctao does not run Ting yet, so a
-    ting rule always reports not available. `-y`: everything detected,
+    `.claude/skills` with `--location local`. The skill text is compiled into the binary; it says cctao does not
+    run Ting yet, so a ting rule always reports not available. `-y`: everything detected,
     no prompts.
 - `cctao uninstall`: first restores every import `imports.jsonl` holds (SPEC-engine-settings, Restore, and
   uninstall); then removes exactly what its own record names (the binary and the skill files) and nothing else; it
