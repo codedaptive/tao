@@ -22,9 +22,9 @@ is worked out, kits and owners, exceptions, and every problem `cctao` reports in
 exit codes and the order they win in, and the `next:` line.
 
 **A rule says "not available" or "failed", or an engine does not behave as you expect.**
-[`reference/ENGINES.md`](reference/ENGINES.md) gives the exact command line run for each engine, what `check`,
-`config` and `params` mean to each, which of an engine's own exceptions are turned off or fail the rule, and what
-Tessera rules do today.
+[`reference/ENGINES.md`](reference/ENGINES.md) gives the exact command line run for each engine, what `check`, `config`
+and `params` mean to each, which of an engine's own exceptions are turned off or fail the rule, and what Tessera rules
+do today (Tessera is now Code Chi Ting, which `cctao` does not run yet).
 
 **You want to run it on code you do not trust, or report a vulnerability.**
 [`SECURITY.md`](../SECURITY.md) says what Tao runs, what the rule file can make it do, and how to report.
@@ -43,6 +43,8 @@ code keeps.
 | [`reference/RULE_FILE.md`](reference/RULE_FILE.md) | What can I write in `tao.toml`, and what does each key do? |
 | [`reference/OUTPUT.md`](reference/OUTPUT.md) | What does `cctao` print, and what does each exit code mean? |
 | [`reference/ENGINES.md`](reference/ENGINES.md) | What exactly is run for each engine, and when is a rule "not available" or "failed"? |
+| [`reference/COMMANDS.md`](reference/COMMANDS.md) | Which commands and flags does `cctao` take? |
+| [`reference/STATE.md`](reference/STATE.md) | What does `cctao` keep on my disk, and how do I turn it off? |
 
 ## Conventions
 

@@ -424,8 +424,8 @@ What the file cannot tell apart:
 
 The root is found again on every run that writes a line, with about 2 log2(D) + 1 runs of git for D first-parent
 commits: 17 for 222. The file grows by one line per check up to 16 MiB; a line that would pass that renames it to `<root>.jsonl.1`,
-replacing the old one. With recording off, no line is written. Where `HOME` is not set, usual on
-Windows, no line is written, as for the savings log.
+replacing the old one. With recording off, no line is written. Where the home folder is not set (`HOME`, or
+`USERPROFILE` on Windows), no line is written, as for the savings log.
 
 ## Exit codes
 
@@ -497,7 +497,7 @@ golangci-lint to install, a PHPStan rule with `php` missing names phpstan, and a
 is `markdownlint-cli2`, names markdownlint. A program an engine needs only as a helper is not named to install:
 its reason is given as below, as `actionlint: shellcheck not found on PATH` for an actionlint rule whose check is
 `shellcheck`, or `mypy: git not found on PATH`.
-Tessera is never among the engines to install, because installing it changes nothing today:
+Tessera (now Code Chi Ting) is never among the engines to install, because `cctao` does not run Ting yet:
 
 - only Tessera rules were not available: `Tessera's checks are not available yet (run without those rules)`;
 - Tessera rules and others: `install ruff; Tessera's checks are not available yet (or run without those rules)`.

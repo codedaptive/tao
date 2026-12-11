@@ -150,7 +150,8 @@ engine as data (its program, how a rule's check reaches it, how its version is r
    `clippy-driver`).
 3. Add its arm to `entry_of`'s match in `crates/engines/src/internal/entry_of.rs`.
 4. Add an integration test that runs the real engine on a file the test makes.
-5. Document it in [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md) and in the README's tables.
+5. Document it in [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md) (its row in each table under "The engines at
+   a glance", and its tested line).
 
 ### Documents
 

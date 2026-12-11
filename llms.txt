@@ -10,7 +10,8 @@ sources.
 
 ## Start here
 
-- Get it, a first success in five minutes, when it fails, why try it, commands, contributing: README.md
+- A first run, what it needs and touches, get it, a first success in five minutes, when it fails, why try it,
+  contributing: README.md
 - The same path for an AI assistant, with what to promise and the safety rules: AI_START_HERE.md
 - Documentation index: docs/README.md
 - Changes by version: CHANGELOG.md
@@ -20,6 +21,9 @@ sources.
 - The rule file, tao.toml, every key, the baseline sets and [[override]]: docs/reference/RULE_FILE.md
 - Text output, JSON output, exit codes, the next line: docs/reference/OUTPUT.md
 - Each engine: the exact command line, what check means, not available and failed: docs/reference/ENGINES.md
+- Every command and every flag of cctao check: docs/reference/COMMANDS.md
+- What cctao keeps on your disk (state folder, logs, session keys, config), its bound and the switch:
+  docs/reference/STATE.md
 
 ## Policy
 
@@ -51,7 +55,9 @@ sources.
 
 ## First success in five minutes
 
-- Needs git and ruff 0.17. In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
+- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available,
+  exit 3; a newer one is not available in 0.7.3 and, from the release that carries the newer-engine warning, runs
+  with that warning). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
   "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is
   None`.". app.py holds "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
@@ -364,7 +370,13 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 
 ## What it does not do
 
-- It does not parse code, fix code or format code.
+- It does not parse code, fix code or format code. It reads the engines' output and the rule file. It reads a
+  source file itself only as bytes and lines: the #! line of a file with no extension (ShellCheck); with --base,
+  the text of each finding's line now and at the base commit; an untracked file's lines (git rules, ast-grep count
+  mode); and with a session (CODETEAM_SESSION), a hash of each file a run checked.
+- A project's own ruff config is read by the ruff run (line-length, exclude, per-file-ignores, # noqa), but the
+  rule's check replaces its select and ignore; per-file-ignores and # noqa hide findings the report does not
+  count as silenced.
 - It does not decide what a finding blocks.
 - It does not install the engines.
 - With a CODETEAM_SESSION that is a plain file name, a check reads back that session's keys
@@ -405,4 +417,5 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 This is version 0.7.3. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
 the README). Releases are built for macOS, Linux and Windows. The whole test suite and the acceptance checks run on
 macOS. The workspace type-checks for Linux and Windows, and each release build runs cctao --version there; its tests
-have not been run there.
+have not been run there. cctao has no network code; its local records (docs/reference/STATE.md) stay on the
+machine.
