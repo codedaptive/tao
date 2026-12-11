@@ -83,7 +83,7 @@ repositories hold them, and prose last.
     `tested` false), a line between two listed lines (not available), and an unreadable version, each with its verdict and why; `availability_in` and a check agree.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
-  ast-grep and Tessera, below): today clippy's unknown lint is Failed,
+  ast-grep and Ting, below): today clippy's unknown lint is Failed,
   and swiftlint and ruff are no different; each becomes NotAvailable.
 - **A param the engine does not take is Failed:** the rule is Failed, with a why
   naming the param and the params its engine accepts. Today ruff and swiftlint drop such a param silently; that is a
@@ -98,12 +98,12 @@ repositories hold them, and prose last.
   A malformed check (for ShellCheck, not `SC` and digits) is Failed, as before. Each later engine that cannot report
   an unknown check takes the same shape; an engine whose check is the repository's own file (ast-grep) does not.
 - **ast-grep has no unknown-check path:** its check is the repository's own YAML, not a name
-  the engine knows or not, so there is nothing to call too old; a YAML the engine rejects stays Failed. Tessera is the
+  the engine knows or not, so there is nothing to call too old; a YAML the engine rejects stays Failed. Ting is the
   same for now.
 - **New engines arrive with their entry** (engines-entry-total, develop ec9844e): a variant and its entry land in
   one change; `entry_of` matches every variant, so a variant without one does not compile. An expand stage that
   lands a variant before its adapter still lands an entry with it: a placeholder entry whose `never` is set, as
-  Tessera's is, with the why `no adapter for <name> in this build`, so a rule naming it is not available, never
+  Ting's is, with the why `no adapter for <name> in this build`, so a rule naming it is not available, never
   clean, until the adapter replaces the placeholder (the contract).
 - **A finding with no line:** held out of this order and done as expand and contract: (a) rules adds a constructor
   and a `line()` accessor; (b) engines, report and cli move to them; (c) rules makes the field an Option. JSON

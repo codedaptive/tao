@@ -86,9 +86,9 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
 - Rule key `outside_kits = ["<kit>", ...]`: the rule applies only to files in none of those kits. `Rule::applies`
   gains the test; a kit named here but not defined is a Problem (as for `kits`).
 - With it, "symbol or command X is named only inside kit Y" is one ast-grep rule matching X, `outside_kits = ["Y"]`.
-- "Exported and unused outside the kit" is a `tessera` rule (`check = "unused-export"`, `kits = ["Y"]`): NotAvailable
-  until Tessera defines it (SPEC-engines, tessera), never clean.
-- Later (mission Must match 11, default kept): "a test filed as a ZUT reaches only pure code" is a tessera rule of
+- "Exported and unused outside the kit" is a `ting` rule (`check = "unused-export"`, `kits = ["Y"]`): NotAvailable
+  until Ting defines it (SPEC-engines, ting), never clean.
+- Later (mission Must match 11, default kept): "a test filed as a ZUT reaches only pure code" is a ting rule of
   the same form; no new rule-file key is needed. Opened after item 10's two rules. Pure code of a kit below the
   test's own counts, within two limits that are part of the rule: only what that kit exports, and only downward.
   "Below" will need the kit order stated in the rule file; that key is designed when the rule opens.
@@ -171,13 +171,14 @@ by = "author"        # or "signature"
 
 ## WO-rules-4: the types
 - `Engine` enum, each variant named in the rule file as shown: Clippy `clippy`, SwiftLint `swiftlint`, Ruff `ruff`,
-  AstGrep `ast-grep`, Tessera `tessera`; wave 1's GolangciLint `golangci-lint`, Pylint `pylint`, ClangTidy
+  AstGrep `ast-grep`, Ting `ting` (the rule file may also write `tessera`, its old name, read as `ting`; the report
+  and `cctao rules` name it `ting`); wave 1's GolangciLint `golangci-lint`, Pylint `pylint`, ClangTidy
   `clang-tidy`, ShellCheck `shellcheck`; and Git `git` and the later waves' Vulture, Periphery, Gitleaks, CargoAudit
   `cargo-audit`, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint, Actionlint, Hadolint,
   Vale, Stylelint, Sqlfluff (each named in lower case) (rules-engine-variants; each not available until its adapter
   lands, SPEC-engines-common); CargoMetadata `cargo-metadata` and SwiftPackage `swift-package`, the layer direction
   (SPEC-scripted-checks, WO-engines-layers);
-  later waves add theirs the same way; `needs_graph()` true for Tessera only;
+  later waves add theirs the same way; `needs_graph()` true for Ting only;
   `name(self) -> &'static str`, the engine's name as the rule file writes it.
 - `Severity`: Error, Warning, Watch (WO-rules-9).
 - `Finding` (mission 6, codeteam's finding fields): `rule` (id; also the `Reason:` tag), `engine`, `kind`

@@ -8,7 +8,7 @@ exit code: that is report's and cli's.
 
 ## WO-engines-1: the outcome type and the entry point
 - `rules::RuleOutcome` (WO-rules-7; one per rule run; engines builds it): `Findings(Vec<Finding>)` (possibly empty: the rule ran clean),
-  `NotAvailable { rule, engine, why }` (program not on PATH, or a graph measure with no Tessera), and
+  `NotAvailable { rule, engine, why }` (program not on PATH, or a graph measure with no Ting), and
   `Failed { rule, engine, code, stderr }` (the engine ran but its exit or output was not an answer: a crash,
   unparseable JSON). Neither of the last two is ever clean (mission 5).
 - `run_rules(file: &RuleFile, repo: &Path, only: &[RelPath]) -> Vec<(rule id, RuleOutcome)>`, in rule-file order.
@@ -43,7 +43,7 @@ exit code: that is report's and cli's.
 | swiftlint | `swiftlint lint --reporter json --quiet --only-rule=<check> [--config=<config>]` | rule identifier; `custom_rules` is Failed before running: `--only-rule=custom_rules` runs no custom rule, so the rule must name the custom rule's own identifier | each JSON object; `rule_id == check`. stderr "is not a valid rule identifier" is Failed, never clean. A file printed without the folder's leading `/private` (macOS) is placed in that form; a checked violation under the folder in neither form is Failed |
 | ruff | `ruff check --no-cache --output-format json --select=<check> [--config=<config>] .` | ruff selector: a rule code or code prefix (`E711`, `E7`, `F`), `ALL`, or a comma list of these; any other part (a rule name or category) is Failed before running | each JSON object whose `code` some part selects: `ALL`, or a non-empty part that is a prefix of `code`; `code: null` matches nothing. A stderr "has been remapped to" for a code `check` selects is Failed |
 | ast-grep | `ast-grep scan --rule <file> --json=stream` | rule YAML file, relative to the rule file folder; may hold several `---` documents (one per language) | each JSON line |
-| tessera | none yet | slop measure name | none yet: NotAvailable |
+| ting | none yet | slop measure name | none yet: NotAvailable |
 - Non-zero exit with parseable output is an answer (linters exit 1 on findings). Exit with no parseable output is
   `Failed`.
 - `config` is passed where the engine takes one; never copied. A rule that sets `config` for an engine that takes
@@ -71,9 +71,9 @@ exit code: that is report's and cli's.
 - **params into ast-grep (Done 3):** the rule YAML may contain `{{name}}`; the adapter writes a copy to a temp file
   with each `{{name}}` replaced: a list param by its items regex-escaped and joined by `|`, a string as written. An
   unknown `{{name}}` is `Failed`. The temp file is removed after the run.
-- **tessera:** every tessera rule is `NotAvailable`, with or without `ts`: Tessera's CLI is
-  `ts slop <path> [--base]` and defines no JSON record shape to read. The adapter and library mode (Tessera's
-  standalone slop crate in process, graph measures NotAvailable) are a later WO, opened when Tessera defines both.
+- **ting:** every ting rule is `NotAvailable`, with or without `ccting` on PATH, with the why `no adapter for ting in
+  this build`. Code Chi Ting (`ccting`, which replaced Tessera) defines no finding record for cctao to read yet. Its
+  adapter is a later WO, opened when Ting defines one.
 - clippy keeps the repository's own `target/`. It runs in the Cargo root holding the rule file folder but reads
   span paths against the workspace root (`cargo locate-project --workspace`), so a rule file inside a workspace
   member works.
@@ -135,7 +135,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | cargo-audit | **cannot:** it reads one `Cargo.lock` |
 | cargo-metadata, swift-package | **cannot:** the layers are a question about the whole package graph |
 | git | **cannot:** `co_change` and `test_ratio` judge the whole change |
-| tessera | never available |
+| ting | never available |
 
 - **A rule that cannot narrow, of an engine that can,** runs apart, in a run of its own over the folder, as before,
   and its findings are cut to `only`. pylint's `duplicate-code` and `cyclic-import` rules are such rules. They never

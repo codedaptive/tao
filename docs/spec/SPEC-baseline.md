@@ -135,13 +135,13 @@ SPEC-engines-common.md.
   1. **Dead code:** Rust rustc `dead_code`, `unused_imports` and `unused_variables` (through clippy, as `deprecated`
      is); Python ruff `F401` and `F841`. `leaves`: Swift (SwiftLint's `unused_declaration` and `unused_import` are
      analyzer rules that need a build log, which the adapter does not run); a Python function nothing calls (ruff has
-     no such check); an export no other file uses (Tessera's unused-export; SPEC-engines, tessera). vulture and
+     no such check); an export no other file uses (Ting's unused-export; SPEC-engines, ting). vulture and
      Periphery, moved to wave 2 right after wave 1, add their rules in the next version of the set.
   2. **A deprecated path still called:** rustc `deprecated`, as below. `leaves`: Swift and Python deprecations, which
      only a compiler or the runtime reports.
   3. **A suppression written in the code:** the per-language rules and the stock no-reason checks below.
-  4. **A call into another kit's inside:** which code is inside a kit is Tessera's knowledge (the kit's exports).
-     It is a tessera rule added to standard in the version after Tessera defines the check (M6), not a rule of
+  4. **A call into another kit's inside:** which code is inside a kit is Ting's knowledge (the kit's exports).
+     It is a ting rule added to standard in the version after Ting defines the check (M6), not a rule of
      standard@1. Until then a repository writes it as its own ast-grep rule with `outside_kits` (WO-rules-8).
 - The rest of standard@1 follows, as listed below.
 
@@ -221,7 +221,7 @@ SPEC-engines-common.md.
      kit's package from the required param `own_package`; Rust `#[automock]` or `mock!` in the kit's own files, and an
      `impl crate::…` or `impl super::…` for a type defined in a test file. Fix: "file it as a ZIT and use the kit's
      own code for real; do not fake it, and do not split the test." `leaves`: a fake through a trait imported by
-     name, a closure seam, and Swift, where a protocol's home cannot be told from the test file (Tessera's graph
+     name, a closure seam, and Swift, where a protocol's home cannot be told from the test file (Ting's graph
      can, later).
   4. **`tm-house-test-setup-heavier`** (F9): a file that holds tests holds more lines of setup than of tests, the
      folder's shared setup file exempt. Engine ast-grep in a count mode: the adapter runs the language's
