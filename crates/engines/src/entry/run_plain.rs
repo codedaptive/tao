@@ -40,7 +40,7 @@ pub(crate) fn run_plain(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) 
     };
     let mut cmd = narrow_cmd(entry, entry_cmd(entry, pick, &args, rule_config, folder), folder, host.only);
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
-    let ran = check_run(&cmd, host);
+    let ran = check_run(&cmd, host, rule);
     drop(threshold);
     let out = ran?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {

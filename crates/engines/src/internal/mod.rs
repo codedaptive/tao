@@ -18,6 +18,7 @@ pub(crate) mod checked_out;
 pub(crate) mod code_list;
 pub(crate) mod command_words;
 pub(crate) mod compile_database;
+pub(crate) mod counted_chars;
 pub(crate) mod covers;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
@@ -153,6 +154,8 @@ pub(crate) mod checked_out_tests;
 pub(crate) mod command_words_tests;
 #[cfg(test)]
 pub(crate) mod compile_database_tests;
+#[cfg(test)]
+pub(crate) mod counted_chars_tests;
 #[cfg(test)]
 pub(crate) mod covers_tests;
 #[cfg(test)]

@@ -5,11 +5,10 @@ use crate::check_run::check_run;
 use crate::host::Host;
 use crate::types::Stop;
 use procio::{Cmd, Output, ProcError};
+use rules::{Engine, Rule};
 use std::cell::Cell;
 use std::io;
 
-/// `check_run` of a ruff command with a host whose run gives `answer`; also the count the host holds after it, which
-/// starts as `start`.
 fn counted(
     start: Option<usize>,
     answer: impl Fn() -> Result<Output, ProcError>,
@@ -17,7 +16,9 @@ fn counted(
     let run = |_: &Cmd| answer();
     let on_path = |_: &str| -> bool { panic!("check_run looks nothing up on PATH") };
     let raw_chars = Cell::new(start);
-    let got = check_run(&Cmd::new("ruff"), &Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let rule = Rule::new("line", Engine::Markdownlint, "MD013");
+    let got = check_run(&Cmd::new("markdownlint-cli2"), &host, &rule);
     (got, raw_chars.get())
 }
 
@@ -68,4 +69,10 @@ fn a_program_that_could_not_run_leaves_the_count_and_failed() {
     });
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ruff: could not run: permission denied".to_string() }));
     assert_eq!(chars, Some(7));
+}
+
+#[test]
+fn an_unanswered_record_is_not_counted() {
+    let (_, chars) = counted(None, || Ok(output(Some(1), br#"[{"ruleNames":["MD009"]}]"#, b"warn")));
+    assert_eq!(chars, Some(6));
 }

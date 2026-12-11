@@ -33,7 +33,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         .cloned()
         .collect();
     let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder), folder, &only);
-    let out = check_run(&cmd, host)?;
+    let out = check_run(&cmd, host, rule)?;
     drop(temp);
     (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))
 }

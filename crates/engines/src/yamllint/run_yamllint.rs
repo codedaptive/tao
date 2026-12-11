@@ -49,7 +49,7 @@ pub(crate) fn run_yamllint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
     let mut cmd = entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder);
     cmd.args.extend([OsString::from("-d"), OsString::from(data), OsString::from("--")]);
     cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
-    let out = check_run(&cmd, host)?;
+    let out = check_run(&cmd, host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
     }

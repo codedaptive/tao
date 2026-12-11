@@ -1,11 +1,12 @@
 //! ZUT for run_pass.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
 
 use crate::host::Host;
+use crate::check_run::check_run;
 use crate::replayed_run::Seen;
 use crate::run_pass::run_pass;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
-use rules::{Engine, RelPath, Rule};
+use rules::{Engine, RelPath, Rule, Severity};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::Path;
@@ -80,5 +81,27 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
         assert_eq!(got, whats, "hits for {checks:?} at {pending:?}");
         assert_eq!(log.into_inner(), runs, "real runs for {checks:?} at {pending:?}");
         assert_eq!(helpers.borrow().len(), 1, "helpers for {checks:?} at {pending:?}");
+    }
+}
+
+#[test]
+fn shared_count_keeps_records_for_all_non_watch_checks() {
+    let run = |_: &Cmd| Ok(Output {
+        code: Some(1),
+        stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
+        stderr: Vec::new(),
+    });
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
+        check_run(&cmd, host, rule)?;
+        Ok(Vec::new())
+    };
+    let first = Rule::new("none", Engine::Ruff, "E711");
+    for (severity, expected) in [(Severity::Error, 34), (Severity::Watch, 19)] {
+        let mut second = Rule::new("unused", Engine::Ruff, "F401");
+        second.severity = severity;
+        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[]);
+        assert_eq!(flows, vec![(Ok(vec![]), Some(expected)); 2], "{severity:?}");
     }
 }

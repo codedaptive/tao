@@ -39,6 +39,6 @@ pub(crate) fn run_cargo_audit(entry: &Entry, rule: &Rule, folder: &Path, host: &
             said: format!("{} is not in the advisory database at {}", rule.check, db.display()),
         });
     }
-    let out = check_run(&cargo_audit_cmd(&db, folder), host)?;
+    let out = check_run(&cargo_audit_cmd(&db, folder), host, rule)?;
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }

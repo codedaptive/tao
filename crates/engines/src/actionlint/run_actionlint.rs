@@ -69,7 +69,7 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     cmd.args.push(OsString::from("--"));
     cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
     cmd.env_remove.push(OsString::from("SHELLCHECK_OPTS"));
-    let out = check_run(&cmd, host)?;
+    let out = check_run(&cmd, host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
     }
