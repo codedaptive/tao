@@ -31,6 +31,7 @@ fn no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base() {
         not_available_cause: Some(NotAvailableCause::Other),
         files: Some(vec![]),
         skipped: Vec::new(),
+        reads: Some(vec![]),
     };
     let want = CheckedRules {
         runs: vec![

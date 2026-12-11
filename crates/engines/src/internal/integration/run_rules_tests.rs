@@ -173,7 +173,7 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
     };
     assert_eq!(
         ran[4],
-        RuleRun::new("base-only".to_string(), Engine::Ruff, base_only, None).with_cause(NotAvailableCause::Other).with_files(vec![])
+        RuleRun::new("base-only".to_string(), Engine::Ruff, base_only, None).with_cause(NotAvailableCause::Other).with_files(vec![]).with_reads(vec![])
     );
     for run in &ran {
         assert_eq!(run.files, Some(vec![]), "{}", run.rule);

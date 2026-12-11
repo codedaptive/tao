@@ -11,4 +11,5 @@ pub struct RuleRun {
     pub not_available_cause: Option<NotAvailableCause>,
     pub files: Option<Vec<RelPath>>,
     pub skipped: Vec<Skipped>,
+    pub reads: Option<Vec<RelPath>>,
 }

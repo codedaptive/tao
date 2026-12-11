@@ -101,7 +101,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
             RuleOutcome::Failed { rule: "refused".into(), engine: Engine::Ruff, code: None, stderr: "ruff check `flake8-bugbear`: `flake8-bugbear` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects".into() },
             None,
         )
-        .with_files(vec![]),
+        .with_files(vec![]).with_reads(vec![]),
         RuleRun::new(
             "slop".into(),
             Engine::Tessera,
@@ -109,7 +109,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
             None,
         )
         .with_cause(NotAvailableCause::Other)
-        .with_files(vec![]),
+        .with_files(vec![]).with_reads(vec![]),
         RuleRun::new(
             "absent".into(),
             Engine::SwiftLint,
@@ -117,7 +117,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
             None,
         )
         .with_cause(NotAvailableCause::EngineNotOnPath)
-        .with_files(vec![]),
+        .with_files(vec![]).with_reads(vec![]),
     ]);
     assert_eq!(got.iter().filter_map(|run| run.raw_chars).sum::<usize>(), 89);
     assert_eq!(got.iter().filter(|run| run.raw_chars.is_some()).count(), 3);
@@ -157,5 +157,5 @@ fix = "f"
             why: "no Cargo.toml at or above the rule file's folder".into(),
         },
         None,
-    ).with_cause(NotAvailableCause::NoCargoProject).with_files(vec![])]);
+    ).with_cause(NotAvailableCause::NoCargoProject).with_files(vec![]).with_reads(vec![])]);
 }
