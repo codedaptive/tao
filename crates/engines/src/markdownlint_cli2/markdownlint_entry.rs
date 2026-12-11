@@ -47,8 +47,7 @@ use rules::Engine;
 /// version is read from `--help`'s first line, which lints nothing and reads no repository options (`--version` is no
 /// flag to it: it would lint); `--help` exits 2, and `markdownlint_version` reads it whatever the exit code.
 /// Environment: PATH only; cctao sets no NODE_PATH, and markdownlint-cli2 makes no network call. markdownlint takes no
-/// params: any param makes the rule `Failed` before running. Its rules never share a run: `shares_with` has no arm
-/// for it.
+/// params: any param makes the rule `Failed` before running.
 pub static MARKDOWNLINT: Entry = Entry {
     name: "markdownlint",
     engine: Engine::Markdownlint,
@@ -56,7 +55,7 @@ pub static MARKDOWNLINT: Entry = Entry {
     needs: &["markdownlint-cli2", "node"],
     never: None,
     args: &["--no-globs"],
-    pick: Pick::None,
+    pick: Pick::File("--config"),
     params: Params::Args(&[]),
     config: None,
     after: &[],
