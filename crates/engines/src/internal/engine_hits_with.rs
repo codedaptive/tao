@@ -7,10 +7,6 @@ use crate::types::{EngineVersion, Hit, Stop};
 use rules::Rule;
 use std::path::{Path, PathBuf};
 
-/// The hits of `rule` under `folder`: the rule file's canonical folder, or the `Stop` its resolving gave. `flow_ready`
-/// settles steps 1 to 5 (no file, base, not available, tested lines, list floor, unresolved folder; its doc gives
-/// their order and departures) with `scripts` and `versions`; when it gives the folder, the engine entry's flow runs
-/// the rule there through `host`.
 pub(crate) fn engine_hits_with(
     rule: &Rule,
     folder: Result<&Path, &Stop>,
