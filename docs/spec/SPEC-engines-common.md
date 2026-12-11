@@ -87,7 +87,9 @@ repositories hold them, and prose last.
     per engine per command.
   - ENGINES.md lists each engine's tested lines, from the list in the code.
   - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below, the line above (runs, warns,
-    `tested` false), a line between two listed lines (not available), and an unreadable version, each with its verdict and why; `availability_in` and a check agree.
+    `tested` false), a line between two listed lines and one below every listed line (each runs, warns older,
+    `tested` false), a version below a flag's oldest version (that flag's rules not available), and an unreadable
+    version, each with its verdict and why; `availability_in` and a check agree.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Ting, below): today clippy's unknown lint is Failed,
@@ -102,6 +104,13 @@ repositories hold them, and prose last.
   fetched at run time). A well-formed check outside the list is NotAvailable, and its why says whose list it missed:
   `<engine> <version>: <check> is not in cctao's list of <engine> codes (taken from <engine> <list version>)`,
   so a code newer than cctao's list reads as cctao's gap, not the engine's. Updating the list is a code change in engines.
+  Each code in the list carries the oldest release that has it, from the engine's source or release notes (for
+  markdownlint, the oldest markdownlint-cli2 release bundling a library that has it, since the probe reads the CLI).
+  That is the code's entry in the flag-and-feature table above: an installed version read below it makes a rule
+  using that code NotAvailable, with that table's why (`<engine> <version> lacks <check>, which cctao uses for this
+  rule; install <engine> <oldest version> or later`). There is no floor over the whole list: an engine older than the
+  release the list was taken from runs every code it has, with the older-than-tested warning (ADR 0041). `cctao
+  check` and `availability_in` apply it alike.
   A malformed check (for ShellCheck, not `SC` and digits) is Failed, as before. Each later engine that cannot report
   an unknown check takes the same shape; an engine whose check is the repository's own file (ast-grep) does not.
 - **ast-grep has no unknown-check path:** its check is the repository's own YAML, not a name
