@@ -25,6 +25,7 @@ pub static RUFF: Entry = Entry {
     narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     lines: &["0.17"],
+    since: &[],
     refuse: ruff_refusal,
     unknown: unknown_selector,
     read: parse_ruff,

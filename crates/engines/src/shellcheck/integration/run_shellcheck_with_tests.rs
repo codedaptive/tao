@@ -1,5 +1,3 @@
-//! The shellcheck flow against real shellcheck and throwaway git repositories.
-
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::shellcheck::{parse_shellcheck, run_shellcheck_with, shell_files, shellcheck_refusal, shellcheck_version};
@@ -55,6 +53,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
         lines: &[],
+        since: &[],
         refuse: shellcheck_refusal,
         unknown: |_, _| None,
         read: parse_shellcheck,

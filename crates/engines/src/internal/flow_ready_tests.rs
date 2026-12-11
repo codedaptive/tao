@@ -1,6 +1,6 @@
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
-use crate::types::Stop;
+use crate::types::{EngineVersion, Stop};
 use procio::Cmd;
 use rules::RuleFile;
 use std::cell::Cell;
@@ -8,14 +8,22 @@ use std::path::Path;
 
 #[test]
 fn flow_ready_returns_the_folder_or_its_stop() {
-    let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(".")).unwrap().rules.remove(0);
     let run = |_: &Cmd| panic!("flow_ready must not run the engine");
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stop = Stop::NotAvailable { why: "folder not resolved".into() };
-    for (name, folder, want) in [
-        ("ready", Ok(Path::new("/repo")), Ok(Path::new("/repo"))),
-        ("unresolved", Err(&stop), Err(stop.clone())),
+    let repo = Path::new("/repo");
+    for (name, engine, check, version, folder, want) in [
+        ("ready", "ruff", "E711", Some("0.17.4"), Ok(repo), Ok(repo)),
+        ("older", "ruff", "E711", Some("0.16.0"), Ok(repo), Ok(repo)),
+        ("unread", "ruff", "E711", None, Ok(repo), Ok(repo)),
+        ("below list", "shellcheck", "SC2086", Some("0.10.0"), Ok(repo), Ok(repo)),
+        ("unresolved", "shellcheck", "SC2086", Some("0.6.0"), Err(&stop), Err(stop.clone())),
+        ("missing json1", "shellcheck", "SC2086", Some("0.6.0"), Ok(repo),
+            Err(Stop::NotAvailable { why: "shellcheck 0.6.0 lacks -f json1, which cctao uses for this rule; install shellcheck 0.7.0 or later".into() })),
     ] {
-        assert_eq!(flow_ready(&rule, folder, &host, &[], &|_| Ok(vec![])), want, "{name}");
+        let text = format!("version = 1\n[[rule]]\nid = 'r'\nengine = '{engine}'\ncheck = '{check}'\nfix = 'f'\n");
+        let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
+        let versions = [EngineVersion { engine: rule.engine, version: version.map(str::to_string) }];
+        assert_eq!(flow_ready(&rule, folder, &host, &versions, &|_| Ok(vec!["a.sh".into()])), want, "{name}");
     }
 }

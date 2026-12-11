@@ -88,28 +88,14 @@ fn eslint_without_node_is_not_on_path_naming_node() {
 }
 
 #[test]
-fn a_probed_version_settles_after_no_file_base_and_lookup_tested_lines_before_the_list() {
-    // The no-file row exercises ShellCheck only: its lister is the one a ZUT can fake. hadolint's, detekt's and
-    // markdownlint's no-file steps sit before the tested check and the floor in the same function too, but their
-    // listers run git: the ZITs `old_hadolint_no_file_before_floor` (tests/hadolint.rs),
-    // `old_detekt_no_file_before_floor` (tests/detekt.rs) and `old_markdownlint_no_file_before_floor`
-    // (tests/markdownlint_cli2.rs) prove an old engine with no files there. The folder does not exist, so the hadolint
-    // row's listing fails before git starts and falls through.
-    let untested = |name: &str, version: &str, line: &str| Stop::NotAvailable {
-        why: format!(
-            "{name} {version} is not a version cctao {} was tested with ({line}); install one of those, or a cctao \
-             tested with {version}",
-            env!("CARGO_PKG_VERSION")
-        ),
-    };
+fn a_probed_version_settles_after_no_file_base_and_lookup() {
+    let missing = Stop::NotAvailable { why: "shellcheck 0.6.0 lacks -f json1, which cctao uses for this rule; install shellcheck 0.7.0 or later".into() };
     let cases = [
-        ("untested", "shellcheck", "SC2086", Some("0.10.0"), vec!["src/a.sh"], "", Some("abc123"), true, untested("shellcheck", "0.10.0", "0.11"), vec!["shellcheck"]),
-        ("no files", "shellcheck", "SC2086", Some("0.10.0"), vec![], "", Some("abc123"), true, Stop::NoFiles { why: "no file its engine checks".into() }, vec![]),
-        ("missing base", "shellcheck", "SC2086", Some("0.10.0"), vec!["src/a.sh"], "only_with_base = true", None, true, Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }, vec![]),
+        ("missing json1", "shellcheck", "SC2086", Some("0.6.0"), vec!["src/a.sh"], "", Some("abc123"), true, missing, vec!["shellcheck"]),
+        ("no files", "shellcheck", "SC2086", Some("0.6.0"), vec![], "", Some("abc123"), true, Stop::NoFiles { why: "no file its engine checks".into() }, vec![]),
+        ("missing base", "shellcheck", "SC2086", Some("0.6.0"), vec!["src/a.sh"], "only_with_base = true", None, true, Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }, vec![]),
         ("tested, not on PATH", "shellcheck", "SC2086", Some("0.11.0"), vec!["src/a.sh"], "", Some("abc123"), false, Stop::NotOnPath { program: "shellcheck".into() }, vec!["shellcheck"]),
         ("untested, not on PATH", "ruff", "E711", Some("0.16.0"), vec![], "", None, false, Stop::NotOnPath { program: "ruff".into() }, vec!["ruff"]),
-        ("unread", "ruff", "E711", None, vec![], "", None, true, Stop::NotAvailable { why: "cannot read ruff's version, so cctao cannot tell it was tested".into() }, vec!["ruff"]),
-        ("tested, below the list", "hadolint", "DL3008", Some("2.15.0"), vec![], "", None, true, Stop::NotAvailable { why: "hadolint 2.15.0 is older than hadolint 2.15.1, the release cctao's list of hadolint codes was taken from".into() }, vec!["hadolint"]),
     ];
     let mut wrong = Vec::new();
     for (name, engine, check, version, scripts, mark, base, found, expected, lookups) in cases {
