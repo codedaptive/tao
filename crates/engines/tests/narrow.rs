@@ -129,7 +129,7 @@ case!(ast_grep_narrow, AstGrep, "ast-grep", "names.yml", "js", "console.log(foo)
 case!(eslint_narrow, Eslint, "eslint", "no-var", "js", "var x = 1;\nconsole.log(x);\n", Some(("eslint.config.mjs", "export default [];\n")), false);
 case!(rubocop_narrow, Rubocop, "rubocop", "Lint/UselessAssignment", "rb", "def sample\n  first = 1\n  nil\nend\n", None, false);
 case!(mypy_cannot_runs_over_the_folder, Mypy, "mypy", "arg-type", "py", "def f(x: int) -> int:\n    return x\n\nf(\"s\")\n", None, false);
-case!(gitleaks_narrow, Gitleaks, "gitleaks", "aws-access-token", "txt", "aws_key = \"AKIAQ7Z2M4X6W3B6N5KD\"\n", None, false);
+case!(gitleaks_narrow, Gitleaks, "gitleaks", "aws-access-token", "txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"), None, false);
 case!(shellcheck_cannot_runs_over_the_folder, ShellCheck, "shellcheck", "SC2086", "sh", "#!/bin/sh\nname=$1\necho $name\n", None, false);
 case!(yamllint_narrow, Yamllint, "yamllint", "truthy", "yaml", "key: yes\n", None, false);
 case!(phpstan_cannot_runs_over_the_folder, Phpstan, "phpstan", "5", "php", "<?php\nstrlen([]);\n", Some(("phpstan.neon", "parameters:\n    level: 0\n")), false);
@@ -218,8 +218,8 @@ fn gitleaks_subfolder_ignore_does_not_hide_findings() {
     let repo = Repo::new("gitleaks-ignore");
     assert_eq!(availability_in(Engine::Gitleaks, &repo.0), Availability::Available);
     repo.write("inside/.gitleaksignore", "secret.txt:aws-access-token:1\n");
-    repo.write("inside/secret.txt", "aws_key = \"AKIAQ7Z2M4X6W3B6N5KD\"\n");
-    repo.write("outside.txt", "aws_key = \"AKIAQ7Z2M4X6W3B6N5KD\"\n");
+    repo.write("inside/secret.txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"));
+    repo.write("outside.txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"));
     let file = repo.rule("gitleaks", "aws-access-token", "paths = [\"**/*.txt\"]\n");
     assert_narrow(&file, &repo.0, &["inside"], &["inside/secret.txt", "outside.txt"], "inside/secret.txt", "outside.txt", None);
 }

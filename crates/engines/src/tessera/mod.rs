@@ -3,10 +3,13 @@
 //! never available, `hits_tessera` makes every `Engine::Tessera` rule not available and `ts` is never run.
 
 mod hits_tessera;
+mod no_adapter;
 mod tessera_entry;
 
 #[cfg(test)]
 mod hits_tessera_tests;
+#[cfg(test)]
+mod no_adapter_tests;
 #[cfg(test)]
 mod tessera_entry_tests;
 

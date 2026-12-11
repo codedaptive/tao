@@ -1,6 +1,6 @@
 //! `hits_tessera`: one `Engine::Tessera` rule, which is never run.
 
-use super::tessera_entry::NO_ADAPTER;
+use super::no_adapter::NO_ADAPTER;
 use crate::entry::Entry;
 use crate::host::Host;
 use crate::types::{Hit, Stop};

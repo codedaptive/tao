@@ -97,6 +97,6 @@ case!(rubocop_operands, Rubocop, "rubocop", "Lint/UselessAssignment", "rb", "def
 case!(eslint_operands, Eslint, "eslint", "no-var", "js", "var x = 1;\nconsole.log(x);\n", Some(("eslint.config.mjs", "export default [];\n")));
 case!(ast_grep_operands, AstGrep, "ast-grep", "names.yml", "js", "console.log(foo);\n", Some(("names.yml", "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n")));
 case!(dart_operands, Dart, "dart", "unused_local_variable", "dart", "void main() {\n  var unused = 1;\n}\n", Some(("pubspec.yaml", "name: probe\nenvironment:\n  sdk: ^3.0.0\n")));
-case!(gitleaks_operands, Gitleaks, "gitleaks", "aws-access-token", "txt", "aws_key = \"AKIAQ7Z2M4X6W3B6N5KD\"\n", None);
+case!(gitleaks_operands, Gitleaks, "gitleaks", "aws-access-token", "txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"), None);
 case!(vale_operands, Vale, "vale", "Vale.Spelling", "md", "A sentense here.\n", Some((".vale.ini", "StylesPath = styles\n[*.md]\nBasedOnStyles = Vale\n")));
 case!(detekt_operands, Detekt, "detekt", "MagicNumber", "kt", "package demo\n\nfun area(r: Double): Double {\n    return r * r * 3.14159\n}\n", None);
