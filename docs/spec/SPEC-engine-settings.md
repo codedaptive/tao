@@ -90,15 +90,17 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   ruff resolves selectors, silencers and globs in every run; cctao applies none of ruff's.
   - **The settings file passed:** every run passes its rules' settings file with `--config <path>` and runs with its
     working folder at the folder of that file, where ruff resolves the relative paths of a
-    `--config` file. With `--config`, ruff reads that one file for every checked file, so a ruff settings file
-    deeper under the rule file's folder is not read. `cctao check` says so on stderr in one line per check, of the
+    `--config` file. With `--config`, ruff reads that file, and every file it `extend`s, for every checked file, so
+    any other ruff settings file deeper under the rule file's folder is not read. `cctao check` says so on stderr in
+    one line per check, of the
     same form as the newer-engine warning: `cctao: warning: ruff settings not read: <path>, <path> (ruff reads only
     <settings file> under --config)`, with each settings file the check's ruff runs passed, joined by `, `. When no
     run passed one (no project settings, ruff run with `--isolated`), the brackets say `(ruff runs with
     --isolated)`. Every path is relative to the repository's top. The line never changes the exit code. It names
     every deeper `.ruff.toml` and `ruff.toml` that is a regular file (or a link to one), readable or not, and every
-    deeper such `pyproject.toml` that holds a `[tool.ruff]` table or cannot be read. A folder or a dangling link at
-    a settings name is not named: ruff skips it.
+    deeper such `pyproject.toml` that holds a `[tool.ruff]` table, cannot be read, or does not parse as TOML (cctao
+    cannot tell whether it holds one). A file that a run's settings file `extend`s, at any depth, is read and is not
+    named. A folder or a dangling link at a settings name is not named: ruff skips it.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
     file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
     file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
