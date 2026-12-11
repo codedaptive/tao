@@ -13,6 +13,8 @@ mod rule_applies;
 mod rule_cases;
 mod rule_embedded_yaml;
 mod rule_new;
+mod rule_ruff_ignore;
+mod rule_ruff_per_file_ignores;
 mod scope;
 mod scope_build;
 mod scope_matches;
@@ -41,6 +43,10 @@ mod rule_cases_tests;
 mod rule_embedded_yaml_tests;
 #[cfg(test)]
 mod rule_new_tests;
+#[cfg(test)]
+mod rule_ruff_ignore_tests;
+#[cfg(test)]
+mod rule_ruff_per_file_ignores_tests;
 #[cfg(test)]
 mod rule_tests;
 #[cfg(test)]

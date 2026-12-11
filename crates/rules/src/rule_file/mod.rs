@@ -24,6 +24,7 @@ mod check_keys;
 mod check_not_option;
 mod check_override_params;
 mod check_param_types;
+mod check_ruff_params;
 mod check_security_owner;
 mod check_set_carried;
 mod check_set_yaml;
@@ -68,6 +69,7 @@ mod rule_file_read;
 mod rule_file_rules_in_order;
 mod rule_file_rules_of_kind;
 mod scope_or_problem;
+mod settings_win_value;
 mod severity_value;
 mod standard_1;
 mod string_list;
@@ -115,6 +117,8 @@ mod check_keys_tests;
 mod check_not_option_tests;
 #[cfg(test)]
 mod check_param_types_tests;
+#[cfg(test)]
+mod check_ruff_params_tests;
 #[cfg(test)]
 mod check_security_owner_tests;
 #[cfg(test)]
@@ -185,6 +189,8 @@ mod resolve_baseline_tests;
 mod resolved_baseline_tests;
 #[cfg(test)]
 mod scope_or_problem_tests;
+#[cfg(test)]
+mod settings_win_value_tests;
 #[cfg(test)]
 mod severity_value_tests;
 #[cfg(test)]

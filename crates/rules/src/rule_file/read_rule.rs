@@ -4,6 +4,7 @@ use super::bool_value::bool_value;
 use super::check_globs::check_globs;
 use super::check_keys::check_keys;
 use super::check_not_option::check_not_option;
+use super::check_ruff_params::check_ruff_params;
 use super::engine_value::engine_value;
 use super::kind_value::kind_value;
 use super::kit_union::kit_union;
@@ -59,6 +60,7 @@ pub(crate) fn read_rule(
     // In a repository's own file `required_params` is an unknown key, reported by check_keys alone.
     let required_params = if from_set { read_required_params(text, table, out) } else { Vec::new() };
     let engine = engine_value(text, table, at, out);
+    check_ruff_params(text, table, engine, out);
     let kind = kind_value(text, table, out);
     let check = required_string(text, table, "check", PLACE, at, out);
     let config = string_value(text, table, "config", out);

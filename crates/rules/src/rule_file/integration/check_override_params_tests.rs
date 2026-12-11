@@ -52,3 +52,24 @@ fn override_params_are_checked_against_the_types_the_set_declares() {
         assert_eq!(found, expected, "{value}");
     }
 }
+
+#[test]
+fn ruff_override_params_are_checked_using_the_set_rule_engine() {
+    let ignore_fix = "Write `params.ignore` as a list of selectors, e.g. `ignore = [\"E501\"]`.";
+    let per_file_fix = "Write `params.per_file_ignores` as a table of glob to selectors, e.g. `per_file_ignores = { \"tests/**\" = [\"S101\"] }`.";
+    let dash_fix = "A selector or glob is never an engine option: remove the leading '-'.";
+    let problem = |col, what: &str, fix: &str| Problem { line: 5, col, what: what.into(), fix: fix.into() };
+    // Line 5 has 37 chars through `params = { own_package = ["drawer"], `.
+    // `ignore = ` adds 9 (and `[` adds 1); `per_file_ignores = { "t/**" = ` adds 30.
+    let rows = [
+        ("valid", "ignore = [\"E501\"]", vec![]),
+        ("ignore integer", "ignore = 3", vec![problem(47, "`params.ignore` must be a list of strings, not integer", ignore_fix)]),
+        ("ignore dash", "ignore = [\"-E\"]", vec![problem(48, "params.ignore \"-E\" begins with '-'", dash_fix)]),
+        ("per-file value", "per_file_ignores = { \"t/**\" = \"E\" }", vec![problem(68, "`params.per_file_ignores.\"t/**\"` must be a list of strings, not string", per_file_fix)]),
+    ];
+    for (name, params, expected) in rows {
+        let text = format!("version = 1\nbaseline = [\"pkg@1\"]\n[[override]]\nrule = \"tm-p1\"\nparams = {{ own_package = [\"drawer\"], {params} }}\n");
+        let actual = parse_with_sets(&text, Path::new("."), SETS).err().unwrap_or_default();
+        assert_eq!(actual, expected, "{name}");
+    }
+}

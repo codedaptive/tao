@@ -17,6 +17,7 @@ mod param_loosenings;
 mod rule_loosening;
 mod rule_loosenings;
 mod set_loosenings;
+mod settings_win_loosening;
 
 #[cfg(test)]
 mod approvals_loosenings_tests;
@@ -50,6 +51,8 @@ mod rule_loosening_tests;
 mod rule_loosenings_tests;
 #[cfg(test)]
 mod set_loosenings_tests;
+#[cfg(test)]
+mod settings_win_loosening_tests;
 
 pub use brought_exceptions::brought_exceptions;
 pub use brought_with_approvers::brought_with_approvers;

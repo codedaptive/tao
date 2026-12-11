@@ -6,6 +6,7 @@ use super::exception_loosenings::exception_loosenings;
 use super::kit_loosenings::kit_loosenings;
 use super::rule_loosenings::rule_loosenings;
 use super::set_loosenings::set_loosenings;
+use super::settings_win_loosening::settings_win_loosening;
 use crate::RuleFile;
 
 /// The ways `now` is looser than `base` that this compares. It compares two `RuleFile`s with their taken sets resolved; it reads no
@@ -40,20 +41,22 @@ use crate::RuleFile;
 /// ("name@version"): SetDropped when now takes no set of the name; SetOlder when now's version is lower, both read
 /// as u32. A dropped set's rules are still reported RuleGone. Then KitChanged for each base kit now also defines
 /// whose `paths` differ as patterns written, order aside. Then ApprovalsWeakened when the base's `[approvals]` is
-/// gone or its `by` moved from signature to author.
+/// gone or its `by` moved from signature to author. Then SettingsWinChanged when `settings_win` differs, either way
+/// (absent reads as project).
 ///
 /// The order: the rule loosenings, in the base's `rules_in_order` and per rule in the order above (severity, removed
 /// paths in the base's order, limited paths, added excludes in now's order, removed kits in the base's order, limited
 /// kits, added outside kits in now's order, params, check, engine, config, kind, only_with_base); then the
 /// exceptions in now's file order; then the baseline entries in the base's order; then the kits in the base's order;
-/// then approvals. Tightenings give nothing. Not compared: a rule's `fix`, the `owner` of the file or a kit, and an exception's `reason` or
-/// `approved` alone. CheckFileChanged and ConfigFileChanged, a change in the bytes of a file a rule names, are cli's
-/// to find.
+/// then approvals; then settings_win. Tightenings give nothing, except that a `settings_win` change is listed either
+/// way. Not compared: a rule's `fix`, the `owner` of the file or a kit, and an exception's `reason` or `approved`
+/// alone. CheckFileChanged and ConfigFileChanged, a change in the bytes of a file a rule names, are cli's to find.
 pub fn loosened(base: &RuleFile, now: &RuleFile) -> Vec<Loosening> {
     let mut found = rule_loosenings(base, now);
     found.extend(exception_loosenings(base, now).into_iter().map(|(_, loosening)| loosening));
     found.extend(set_loosenings(base, now));
     found.extend(kit_loosenings(base, now));
     found.extend(approvals_loosenings(base, now));
+    found.extend(settings_win_loosening(base, now));
     found
 }

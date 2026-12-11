@@ -10,7 +10,8 @@ const FIX: &str = "A check, config or allow value is never an engine option: rem
 /// A Problem at each string value of `check`, `config` and the elements of `params.allow` in the raw `[[rule]]`
 /// `table` that starts with '-': the engine would take it as an option. A `check` or `config` of another type and a
 /// `params` that is not a table are left to the type checks; an `allow` that is not a list, or a list element that is
-/// not a string, is the clippy engine's to refuse at run time; other `params` keys are the engine's.
+/// not a string, is the clippy engine's to refuse at run time; a ruff rule's `params.ignore` and
+/// `params.per_file_ignores` are check_ruff_params's; other `params` keys are the engine's.
 pub(crate) fn check_not_option(text: &str, table: &DeTable, out: &mut Vec<Problem>) {
     for key in ["check", "config"] {
         if let Some(value) = table.get(key) {
