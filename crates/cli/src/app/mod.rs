@@ -2,11 +2,12 @@
 //! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
 //! from the sets' rules to each case's verdict, `cctao install` and `uninstall` on the disk, and `cctao state` from what
 //! it finds under the home folder to its text or JSON, or to the recording switch it sets, and `cctao stats` from the
-//! savings log to its totals.
+//! savings log to its totals, and `cctao import ruff` from the project's ruff settings to the rule file and back.
 //! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
 
 mod append_telemetry;
 mod approval_check_at;
+mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
 mod base_compared;
@@ -16,24 +17,31 @@ mod base_rule_file_from_bytes;
 mod base_usage_error;
 mod baseline_world;
 mod baseline_world_real;
+mod carry;
 mod case_path;
 mod case_rel_path;
 mod case_rule;
 mod char_count;
+mod check_restore;
 mod commit_pick;
 mod commit_reads;
 mod commit_step;
 mod check_report;
 mod check_world;
 mod check_world_real;
+mod cut_pyproject_facts;
 mod discover_rule_file;
 mod exception_pick;
 mod exception_verdict;
+mod file_bytes_at_pick;
 mod file_bytes_loosenings;
 mod file_bytes_pick;
+mod file_mode;
+mod find_ruff_settings;
 mod first_parent_root;
 mod fnv1a_64;
 mod folder_relative;
+mod gather_log_facts;
 mod gather_state;
 mod git_blob_at;
 mod git_commit_details;
@@ -41,21 +49,55 @@ mod git_commit_signature;
 mod git_commits_between;
 mod git_rev_parse;
 mod git_toplevel;
+mod import_done_text;
+mod import_failure;
+mod import_hash;
+mod import_plan;
+mod import_record_of;
+mod import_ruff;
+mod import_world;
+mod import_world_real;
+mod imports_folders;
+mod imports_path;
 mod judge_case;
 mod leftover_folders_next;
+mod look;
 mod loosened_entries;
+mod move_settings;
+mod not_read_line;
 mod now_secs;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
 mod pick_commit;
+mod plan_import;
 mod read_base_rule_file;
 mod read_history;
+mod read_imports;
 mod record_by_hand_next;
+mod regular_file_refusal;
 mod report_engines;
 mod resolve_base;
+mod restore_facts;
+mod restore_facts_of;
+mod restore_import;
+mod restore_open_imports;
+mod restore_refusal;
+mod ruff_config_naming;
+mod ruff_not_read;
+mod ruff_not_read_at;
+mod ruff_runs_failed;
+mod ruff_settings_found;
 mod rule_counts;
 mod rule_file_pick;
+mod ruff_settings_after;
+mod ruff_settings_between;
+mod ruff_settings_bytes;
+mod ruff_settings_loosenings;
+mod ruff_settings_names;
+mod ruff_settings_search;
+mod ruff_settings_there;
+mod ruff_table_or_unreadable;
 mod rules_not_applicable;
 mod rules_world;
 mod rules_world_real;
@@ -64,6 +106,7 @@ mod run_baseline_test;
 mod run_case;
 mod run_change_case;
 mod run_check;
+mod run_import;
 mod run_install;
 mod run_key;
 mod run_loosened;
@@ -73,6 +116,9 @@ mod run_stats;
 mod run_uninstall;
 mod select_rules;
 mod session_counts;
+mod settings_bytes_at;
+mod settings_file_at;
+mod settings_silencers;
 mod stats_totals_of;
 mod stats_world;
 mod stats_world_real;
@@ -83,16 +129,34 @@ mod write_case_files;
 mod write_check_json;
 mod write_check_text;
 mod write_failure;
+mod write_import;
+mod write_new;
 mod write_newer_warnings;
 mod write_problems;
 mod write_usage_error;
 
+#[cfg(test)]
+mod carry_tests;
+#[cfg(test)]
+mod check_restore_tests;
+#[cfg(test)]
+mod cut_pyproject_facts_tests;
+#[cfg(test)]
+mod import_done_text_tests;
+#[cfg(test)]
+mod import_hash_tests;
+#[cfg(test)]
+mod import_record_of_tests;
+#[cfg(test)]
+mod imports_path_tests;
 #[cfg(test)]
 mod fnv1a_64_tests;
 #[cfg(test)]
 mod run_key_tests;
 #[cfg(test)]
 mod approval_check_at_tests;
+#[cfg(test)]
+mod approval_check_of_tests;
 #[cfg(test)]
 mod approval_verdict_tests;
 #[cfg(test)]
@@ -132,11 +196,15 @@ mod file_bytes_pick_tests;
 #[cfg(test)]
 mod folder_relative_tests;
 #[cfg(test)]
+mod find_ruff_settings_tests;
+#[cfg(test)]
 mod first_parent_root_tests;
 #[cfg(test)]
 mod judge_case_tests;
 #[cfg(test)]
 mod leftover_folders_next_tests;
+#[cfg(test)]
+mod not_read_line_tests;
 #[cfg(test)]
 mod now_secs_tests;
 #[cfg(test)]
@@ -156,7 +224,27 @@ mod report_engines_tests;
 #[cfg(test)]
 mod resolve_base_tests;
 #[cfg(test)]
+mod ruff_config_naming_tests;
+#[cfg(test)]
+mod ruff_runs_failed_tests;
+#[cfg(test)]
 mod rule_file_pick_tests;
+#[cfg(test)]
+mod ruff_settings_after_tests;
+#[cfg(test)]
+mod ruff_settings_between_tests;
+#[cfg(test)]
+mod ruff_settings_bytes_tests;
+#[cfg(test)]
+mod ruff_settings_loosenings_tests;
+#[cfg(test)]
+mod ruff_settings_names_tests;
+#[cfg(test)]
+mod ruff_settings_search_tests;
+#[cfg(test)]
+mod ruff_settings_there_tests;
+#[cfg(test)]
+mod ruff_table_or_unreadable_tests;
 #[cfg(test)]
 mod rules_not_applicable_tests;
 #[cfg(test)]
@@ -192,6 +280,8 @@ mod run_uninstall_tests;
 #[cfg(test)]
 mod select_rules_tests;
 #[cfg(test)]
+mod settings_silencers_tests;
+#[cfg(test)]
 mod stats_totals_of_tests;
 #[cfg(test)]
 mod unrecorded_next_tests;
@@ -212,6 +302,7 @@ pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
+pub use ruff_not_read::RuffNotRead;
 pub use rules_world::RulesWorld;
 pub(crate) use stats_world::StatsWorld;
 pub use run::run;

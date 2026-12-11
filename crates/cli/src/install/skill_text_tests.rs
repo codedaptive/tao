@@ -19,6 +19,7 @@ fn teaches_the_commands_as_cctao() {
         "`cctao rules",
         "tao.toml",
         "- `cctao stats [--since <period>] [--json]`: ",
+        "- `cctao import ruff [--dry-run | --restore]`: ",
     ] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }

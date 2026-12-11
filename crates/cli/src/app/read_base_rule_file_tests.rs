@@ -51,6 +51,9 @@ fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+            panic!("ruff_project_rule must not be called")
+        },
     };
     let Ok((oid, base)) = read_base_rule_file(Path::new("/repo/sub/rules.toml"), "release-1", &world) else {
         panic!("the base rule file did not parse");
@@ -80,6 +83,9 @@ fn a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked() {
         now_bytes: &|_| panic!("now_bytes must not be called"),
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
+        },
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+            panic!("ruff_project_rule must not be called")
         },
     };
     let Err(BaseError::Usage(error)) = read_base_rule_file(Path::new("/repo/-x.toml"), "v1", &world) else {

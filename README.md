@@ -18,7 +18,7 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 0.7.4. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
+> **Status:** version 0.7.5. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
 
 ## First run
 
@@ -567,8 +567,8 @@ runs as a program, at a version in its tested line or, untested, above it ([Firs
 links no engine and takes its findings only from what the engine prints; the report shows the rule's own `severity` and
 `fix`.
 
-Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "tessera"` is accepted and reported not available;
-`cctao` does not run Ting yet.
+Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "ting"` is accepted and reported not available;
+`tessera`, its old name, is still read as `ting`. `cctao` does not run Ting yet.
 
 What each engine runs, the program it needs, its tested line, and when its rule is "not available" or "failed":
 [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
@@ -605,9 +605,8 @@ What Tao takes from the others:
 
 - **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
   library, pinned by tag in `Cargo.toml`.
-- **Code Chi Ting.** Tessera is now Code Chi Ting (`ccting`). A rule file may name `tessera` as an engine; those
-  rules are accepted and reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs
-  Ting.
+- **Code Chi Ting.** A rule file may name `ting` as an engine (or `tessera`, its old name); those rules are accepted and
+  reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
 With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
@@ -688,7 +687,7 @@ Tao runs other programs with your privileges, and the rule file decides what the
 
 ## Status and license
 
-- **Version:** 0.7.4, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
+- **Version:** 0.7.5, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
 - **Proven:** the acceptance checks run the built binary against every engine `cctao` runs, each real: clippy,
   SwiftLint, ruff, ast-grep, ShellCheck, git, golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks,
   cargo-audit, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale,

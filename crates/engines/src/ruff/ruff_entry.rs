@@ -10,12 +10,16 @@ use rules::Engine;
 /// A check cctao cannot match back to its findings is refused before running (`ruff_refusal`), and ruff saying
 /// it does not know a selector (`unknown_selector`) makes the rule not available.
 ///
+/// This is the command of `RUFF.run` (`run_plain`), which takes no part in the project's ruff settings. A check run
+/// in production goes through `run_ruff_merged`, whose command (`merged_cmd`) has its own arguments and settings.
+///
 /// Ruff reads one param, `max_complexity`: a whole number from 1 to 1000, read only with check `C901`
 /// (`threshold_of`). It reaches ruff as one inline argument `--config=lint.mccabe.max-complexity=<n>`, passed after
 /// the rule's `--config=<config>`; ruff layers an inline `--config` over that file and over the folder's own
 /// discovered config, so the threshold wins over the same key set there, and nothing is written. A threshold out of
-/// range or on another check, and any other param, make the rule `Failed` before running (`threshold_run`,
-/// `param_args`).
+/// range or on another check, and any other param but `ignore` and `per_file_ignores` (which give no argument here:
+/// the rules crate checks them and the merged run passes them as settings), make the rule `Failed` before running
+/// (`threshold_run`, `param_args`).
 ///
 /// Narrowed (`Narrow::Paths`): with paths given, the trailing `.` is replaced by `--force-exclude` and the folders
 /// holding the paths (`ruff_folders`, each as `./<path>`, `.` as it is), so ruff walks those folders and applies its

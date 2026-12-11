@@ -1,12 +1,12 @@
 //! `SKILL_TEXT`: the Claude Code skill `cctao install` writes into each harness it wires, for Code Chi Tao.
 
 /// The skill file's whole text: YAML front matter (`name`, `description`), then how to run Tao (`check`, `rules`,
-/// `rules --loosened`, `stats`), then the tokens-saved estimate: the line `cctao check`'s text opens with only when
-/// switched on (`CCTAO_TOKENS_SAVED=1` or `savings_line = true`), `--json` carrying the numbers as `saved` always, the
-/// log at `~/.local/state/cctao/savings.jsonl` that `cctao stats` sums, and each engine run counting once per plain
-/// `CCTAO_SESSION`. It asks the agent for nothing. Last, how to read the exit codes. A Rust constant, compiled in:
-/// the repository holds no SKILL.md. The exit codes are the documented ones, as crates/cli/src/output/exit_code.rs
-/// gives them.
+/// `rules --loosened`, `stats`, `import ruff`), then the tokens-saved estimate: the line `cctao check`'s text opens
+/// with only when switched on (`CCTAO_TOKENS_SAVED=1` or `savings_line = true`), `--json` carrying the numbers as
+/// `saved` always, the log at `~/.local/state/cctao/savings.jsonl` that `cctao stats` sums, and each engine run
+/// counting once per plain `CCTAO_SESSION`. It asks the agent for nothing. Last, how to read the exit codes. A Rust
+/// constant, compiled in: the repository holds no SKILL.md. The exit codes are the ones
+/// crates/cli/src/output/exit_code.rs gives.
 pub const SKILL_TEXT: &str = "\
 ---
 name: cctao
@@ -30,6 +30,8 @@ The rules come from `tao.toml` at the top of the git repository.
   something loosened, 2 a bad --base or rule file.
 - `cctao stats [--since <period>] [--json]`: sum the estimated tokens saved, per repository and in total, from the
   savings log; `<period>` is `<n>d`, `<n>h` or `YYYY-MM-DD`, default `7d`.
+- `cctao import ruff [--dry-run | --restore]`: move the project's ruff settings into the rule file, keeping the old
+  file as `.old`; `--restore` puts them back, and `cctao uninstall` restores every import first.
 
 ## Tokens saved
 

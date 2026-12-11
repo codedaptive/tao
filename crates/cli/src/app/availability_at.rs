@@ -1,6 +1,7 @@
 //! `availability_at`: whether cctao finds an engine for a rule file in a folder, asked of the folder's canonical path.
-//! It uses the real disk and PATH, and a unit test uses only pure code, so its tests are not unit tests:
-//! integration/availability_at_tests.rs on the real disk, and tests/world/local_eslint_real.rs through the binary.
+//! It uses the real disk and PATH, and a unit test uses only pure code (the unit-test rule: a unit test runs no engine), so its
+//! tests are not unit tests: integration/availability_at_tests.rs on the real disk, and, through the binary,
+//! tests/world/local_eslint_real.rs and tests/world/newer_engine_real.rs.
 
 use engines::Availability;
 use rules::Engine;

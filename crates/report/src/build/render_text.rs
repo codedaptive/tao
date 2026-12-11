@@ -7,7 +7,7 @@ use rules::{Finding, Kind};
 /// line per failed rule, one line per covers-nothing rule, one line per expired exception, one line per unverified
 /// exception (each list in the report's order), one line of the engines that ran and their versions (none when the
 /// list is empty), then the counts line, ending with the not-applicable, the covers-nothing, the expired and then the
-/// unverified count, all printed even when 0.
+/// unverified count, all printed even when 0; its finding, error, warning and exception nouns agree with their count.
 /// A not-applicable rule gets no line of its own: it is counted in the counts line, and `--json` lists it.
 /// Silenced findings are counted, not listed; a failed rule's stderr tail is printed by the caller (cli's
 /// `failed_tails`), and `--json` carries it. Every line ends with '\n'.
@@ -22,14 +22,14 @@ pub fn render_text(report: &Report) -> String {
     text.push_str(&engines_line(&report.engines));
     let counts = &report.counts;
     text.push_str(&format!(
-        "{} findings ({} error, {} warning; {} security), {} silenced, {} exceptions in force, {} not available, \
+        "{} ({}, {}; {} security), {} silenced, {} in force, {} not available, \
          {} failed, {} not applicable, {} covers nothing, {} expired, {} unverified\n",
-        counts.findings,
-        counts.errors,
-        counts.warnings,
+        counted(counts.findings, "finding"),
+        counted(counts.errors, "error"),
+        counted(counts.warnings, "warning"),
         counts.security,
         counts.silenced,
-        report.exceptions_in_force,
+        counted(report.exceptions_in_force, "exception"),
         counts.not_available,
         counts.failed,
         counts.not_applicable,
@@ -38,6 +38,11 @@ pub fn render_text(report: &Report) -> String {
         counts.unverified,
     ));
     text
+}
+
+/// The count and its noun: singular for exactly 1, plural otherwise, 0 included ("0 findings", "1 finding").
+fn counted(count: usize, noun: &str) -> String {
+    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
 }
 
 /// A finding with no line prints its path alone, with no line or column: a column without a line means nothing.
@@ -82,7 +87,8 @@ fn failed_line(rule: &Failed) -> String {
 }
 
 /// The engines in the report's order, joined by ", "; an empty list gives no line. An engine whose `tested` is false
-/// gets " (untested)" after its version text, or after "(version unknown)" when it has none.
+/// gets " (untested)" after its version text. cli never hands report an untested engine with no version (it gives
+/// `tested` true whenever there is no version); given one, it renders as written: "(version unknown) (untested)".
 fn engines_line(engines: &[EngineVersion]) -> String {
     if engines.is_empty() {
         return String::new();

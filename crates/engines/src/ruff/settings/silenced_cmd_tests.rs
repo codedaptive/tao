@@ -1,0 +1,21 @@
+use super::silenced_cmd;
+use rules::RelPath;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+#[test]
+fn silenced_cmd_builds_the_isolated_or_configured_run() {
+    let rows: [(&str, Option<&str>, &str, &[&str], &[&str], &[&str]); 3] = [
+        ("isolated", None, "/repo/sub", &[], &[], &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E7,F401", "."]),
+        ("stripped parent", Some("/tmp/copy.toml"), "/repo", &[], &[], &["check", "--no-cache", "--output-format", "json", "--config=/tmp/copy.toml", "--select=E7,F401", "/repo/sub"]),
+        ("override before narrowed targets", Some("/tmp/copy.toml"), "/repo", &["src/a.py"], &["--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}"], &["check", "--no-cache", "--output-format", "json", "--config=/tmp/copy.toml", "--select=E7,F401", "--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}", "--force-exclude", "/repo/sub/./src"]),
+    ];
+    for (name, config, cwd, only, extra, expected) in rows {
+        let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
+        let extra: Vec<_> = extra.iter().map(OsString::from).collect();
+        let cmd = silenced_cmd(&["E7", "F401"], Path::new("/repo/sub"), &only, config.map(Path::new), Path::new(cwd), &extra);
+        assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
+        assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
+        assert_eq!(cmd.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
+    }
+}

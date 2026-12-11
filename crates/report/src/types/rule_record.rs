@@ -18,6 +18,6 @@ pub struct RuleRecord {
     pub why: Option<String>,
     /// The rule's kept findings, in the report's order.
     pub findings: Vec<RecordFinding>,
-    /// How many of the rule's findings an exception covered.
+    /// How many of the rule's findings an exception or a settings silencer covered.
     pub silenced: usize,
 }

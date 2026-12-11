@@ -36,6 +36,7 @@ fn every_variant_serializes_to_its_name() {
         (LooseningKind::OnlyWithBaseAdded, "only_with_base_added"),
         (LooseningKind::KitChanged, "kit_changed"),
         (LooseningKind::ApprovalsWeakened, "approvals_weakened"),
+        (LooseningKind::SettingsWinChanged, "settings_win_changed"),
     ];
     for (kind, name) in rows {
         assert_eq!(toml::to_string(&Wrap { kind }).unwrap(), format!("kind = \"{name}\"\n"), "{kind:?}");

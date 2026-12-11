@@ -14,13 +14,15 @@ use super::read_kits::read_kits;
 use super::read_overrides::read_overrides;
 use super::read_rules::read_rules;
 use super::resolve_baseline::resolve_baseline;
+use super::settings_win_value::settings_win_value;
 use super::string_value::string_value;
 use super::syntax_problem::syntax_problem;
 use crate::{Problem, Rule};
 use std::path::Path;
 use toml::de::DeTable;
 
-const TOP_KEYS: [&str; 8] = ["version", "owner", "kits", "baseline", "override", "rule", "exception", "approvals"];
+const TOP_KEYS: [&str; 9] =
+    ["version", "settings_win", "owner", "kits", "baseline", "override", "rule", "exception", "approvals"];
 
 impl RuleFile {
     /// Parses `text` as the rule file in `folder`, taking its `baseline` sets from the sets built into `cctao`. A TOML
@@ -31,6 +33,8 @@ impl RuleFile {
     /// order, from 0, with the not-applicable rules counted in their place among the set rules (see
     /// `RuleFile::rules_in_order`). An exception may name any rule of the taken sets or of the file. `approvals` holds
     /// the `[approvals]` table; with one, an exception's `approved` must name an email.
+    /// `settings_win` holds the top-level `settings_win` ("project" or "tao"), Project when absent. A ruff rule's
+    /// `params.ignore` and `params.per_file_ignores`, its own or an override's, are checked as lists of selectors.
     pub fn parse(text: &str, folder: &Path) -> Result<RuleFile, Vec<Problem>> {
         parse_with_sets(text, folder, EMBEDDED_SETS)
     }
@@ -43,6 +47,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
     let mut out = Vec::new();
     check_keys(text, root, &TOP_KEYS, "the top level", &mut out);
     check_version(text, root, &mut out);
+    let settings_win = settings_win_value(text, root, &mut out);
     // A blank owner counts as none: an owner is never blank.
     let owner = string_value(text, root, "owner", &mut out)
         .map(|(owner, _)| owner)
@@ -72,6 +77,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
             baseline: resolved.taken,
             retired: resolved.retired,
             not_applicable_rules: resolved.not_applicable,
+            settings_win,
         });
     }
     out.sort_by_key(|p| (p.line, p.col));

@@ -3,8 +3,8 @@
 use serde::Serialize;
 
 /// What a `Loosening` reports; its serialized names are the report's names. `about` is a rule id for every kind but
-/// these: the set's name for the two set kinds, the kit's name for `kit_changed`, and the word "approvals" for
-/// `approvals_weakened`.
+/// these: the set's name for the two set kinds, the kit's name for `kit_changed`, the word "approvals" for
+/// `approvals_weakened`, and the word "settings_win" for `settings_win_changed`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub enum LooseningKind {
     /// A rule in force at the base is in neither `rules` nor `not_applicable_rules` now (removed, turned off, or
@@ -96,4 +96,8 @@ pub enum LooseningKind {
     /// `before` holds the base's `by` ("author" or "signature"); `after` holds now's, None when it has none.
     #[serde(rename = "approvals_weakened")]
     ApprovalsWeakened,
+    /// The top-level `settings_win` differs, either way; `about` is "settings_win". `before` and `after` hold the
+    /// base's and now's, "project" or "tao".
+    #[serde(rename = "settings_win_changed")]
+    SettingsWinChanged,
 }

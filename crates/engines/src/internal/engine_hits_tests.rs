@@ -1,4 +1,4 @@
-//! Unit test for engine_hits.rs: an absent engine stops `NotOnPath` before anything runs, naming the program `unavailable`
+//! Tests for engine_hits.rs: an absent engine stops `NotOnPath` before anything runs, naming the program `unavailable`
 //! found missing; Tessera is never available; ruff and SwiftLint go to their entries' flows; an unresolved
 //! folder fails only an available engine. The host is a fake; nothing runs. ShellCheck, whose scripts are listed
 //! before availability, is engine_hits_with_tests.rs's.
@@ -7,7 +7,7 @@ use crate::engine_hits::engine_hits;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
-use rules::RuleFile;
+use rules::{Engine, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::Path;
@@ -52,7 +52,7 @@ fn an_unresolved_folder_leaves_absent_engines_and_tessera_not_available() {
     assert_eq!(hits_without_folder("swiftlint", "force_cast", false), not_on_path("swiftlint"));
     assert_eq!(
         hits_without_folder("tessera", "slop", true),
-        not_available("Tessera's slop records are not defined yet")
+        not_available(&format!("no adapter for {} in this build", Engine::Tessera.name()))
     );
 }
 
@@ -84,7 +84,7 @@ fn an_absent_engine_is_not_on_path_naming_unavailables_program_and_nothing_runs(
 #[test]
 fn tessera_is_not_available_even_with_everything_on_path_and_runs_nothing() {
     let (got, ran) = hits_of("tessera", "slop", true);
-    assert_eq!(got, not_available("Tessera's slop records are not defined yet"));
+    assert_eq!(got, not_available(&format!("no adapter for {} in this build", Engine::Tessera.name())));
     assert!(ran.is_empty(), "ran {ran:?}");
 }
 

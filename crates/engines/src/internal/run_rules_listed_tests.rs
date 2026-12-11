@@ -261,9 +261,9 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
             "r".into(), Engine::Ruff,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff (version unknown) does not know the check `ZZZ999`: Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".into() }, Some(77),
         ).with_cause(NotAvailableCause::UnknownCheck).with_files(vec![])),
-        ("tessera", "tessera", "slop", false, 0, "", "", RuleRun::new(
+        ("Tessera", "tessera", "slop", false, 0, "", "", RuleRun::new(
             "r".into(), Engine::Tessera,
-            RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Tessera, why: "Tessera's slop records are not defined yet".into() }, None,
+            RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Tessera, why: format!("no adapter for {} in this build", Engine::Tessera.name()) }, None,
         ).with_cause(NotAvailableCause::Other).with_files(vec![])),
         ("clean", "ruff", "E711", true, 0, "[]", "", RuleRun::new(
             "r".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), Some(2),

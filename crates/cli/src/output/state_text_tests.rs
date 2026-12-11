@@ -15,7 +15,7 @@ fn last(time: &str, folder: &str) -> Option<LastLine> {
 }
 
 /// Every kind of file there: a savings log with an older file, three telemetry files (one a link), three keys files
-/// and the install record; recording on, no config.
+/// the install record and an import record of two lines; recording on, no config.
 pub(super) fn everything() -> StateFacts {
     let telemetry = vec![
         entry(
@@ -52,6 +52,15 @@ pub(super) fn everything() -> StateFacts {
             Seen::Read(KeysFacts { files: 3, bytes: 900, oldest: Some(1_793_000_000) }),
         ),
         installed: entry("/h/.local/state/cctao/installed", Seen::Read(120)),
+        imports: entry(
+            "/h/.local/state/cctao/imports.jsonl",
+            Seen::Read(LogFacts {
+                bytes: 600,
+                lines: 2,
+                older: Seen::Missing,
+                last: last("2026-11-27T09:00:00Z", "/work/tao"),
+            }),
+        ),
     })
 }
 
@@ -64,6 +73,7 @@ pub(super) fn under_folder(folder: Seen<()>) -> StateFacts {
         telemetry: entry("/h/.local/state/cctao/telemetry", below(&folder)),
         sessions: entry("/h/.local/state/cctao/sessions", below(&folder)),
         installed: entry("/h/.local/state/cctao/installed", below(&folder)),
+        imports: entry("/h/.local/state/cctao/imports.jsonl", below(&folder)),
         folder: entry("/h/.local/state/cctao", folder.clone()),
     })
 }
@@ -88,6 +98,8 @@ const SAVINGS: &str = "  each line: time, folder, verb, output and baseline toke
 const TELEMETRY: &str = "  each line: time, version, folder, head, base, base mode, kind, paths, exit, engines, and each \
                          rule's state with its findings' path, line and message\n";
 const KEYS: &str = "  each line: a rule, its engine, and hashes of the files its run read\n";
+const IMPORTS: &str = "  each line: time, folder, the rule file, the ruff settings file renamed or cut, the cut tables' bytes \
+                       and offsets, each written file's hash; or the import a restore closed\n";
 const BOUND: &str = "bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed\n";
 
 #[test]
@@ -106,6 +118,8 @@ fn state_text_given_sizes_and_lines() {
         "session keys: /h/.local/state/cctao/sessions, 3 files, 900 B in all, oldest 2026-10-26\n",
         KEYS,
         "install record: /h/.local/state/cctao/installed\n",
+        "import record: /h/.local/state/cctao/imports.jsonl, 2 lines, 600 B, last 2026-11-27T09:00:00Z\n",
+        IMPORTS,
         BOUND,
     ];
     let none_there = [
@@ -119,6 +133,8 @@ fn state_text_given_sizes_and_lines() {
         "session keys: /h/.local/state/cctao/sessions (none)\n",
         KEYS,
         "install record: /h/.local/state/cctao/installed (none)\n",
+        "import record: /h/.local/state/cctao/imports.jsonl (none)\n",
+        IMPORTS,
         BOUND,
     ];
     let why = "/h/.local is a symbolic link";
@@ -133,6 +149,8 @@ fn state_text_given_sizes_and_lines() {
         "session keys: /h/.local/state/cctao/sessions (not read: /h/.local is a symbolic link)\n",
         KEYS,
         "install record: /h/.local/state/cctao/installed (not read: /h/.local is a symbolic link)\n",
+        "import record: /h/.local/state/cctao/imports.jsonl (not read: /h/.local is a symbolic link)\n",
+        IMPORTS,
         BOUND,
     ];
     let no_home_line = ["state folder: none (no USERPROFILE set): cctao keeps nothing\n"];

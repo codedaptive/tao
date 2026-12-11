@@ -23,8 +23,17 @@ fn different_engines_do_not_share() {
 
 #[test]
 fn different_configs_do_not_share() {
+    assert!(!shares(("ruff", "E711", "config = \"a.toml\"\n"), ("ruff", "F401", "config = \"b.toml\"\n")));
     assert!(!shares(("swiftlint", "force_cast", "config = \"a.yml\"\n"), ("swiftlint", "force_try", "config = \"b.yml\"\n")));
     assert!(!shares(("swiftlint", "force_cast", "config = \"a.yml\"\n"), ("swiftlint", "force_try", "")));
+}
+
+#[test]
+fn ruff_project_runs_alone() {
+    let text = format!("version = 1\n{}{}", block("ruff-project", "ruff", "F", ""), block("b", "ruff", "E711", ""));
+    let file = RuleFile::parse(&text, Path::new(".")).unwrap();
+    assert!(!shares_with(&file.rules[0], &file.rules[1]), "ruff-project first");
+    assert!(!shares_with(&file.rules[1], &file.rules[0]), "ruff-project second");
 }
 
 #[test]

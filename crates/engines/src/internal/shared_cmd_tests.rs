@@ -20,10 +20,16 @@ fn args(of: &[&str]) -> Vec<OsString> {
 
 #[test]
 fn ruff_runs_with_the_union_in_place_of_its_select() {
-    let own = cmd("ruff", &["check", "--select=E711", "--config=r.toml", "."]);
-    let (key, run) = shared_cmd(&RUFF, &own, 1, &args(&["--select=E711,F401"]));
-    let want = cmd("ruff", &["check", "--select=E711,F401", "--config=r.toml", "."]);
-    assert_eq!((key, run), (want.clone(), want));
+    for (name, pick, union) in [
+        ("select", "--select=E711", "--select=E711,F401"),
+        ("extend-select", "--extend-select=E711", "--extend-select=E711,F401"),
+    ] {
+        let own = cmd("ruff", &["check", pick, "--config=r.toml", "."]);
+        let (key, run) = shared_cmd(&RUFF, &own, 1, &args(&["--select=E711,F401"]));
+        let want = cmd("ruff", &["check", union, "--config=r.toml", "."]);
+        assert_eq!(key, want, "{name}: key");
+        assert_eq!(run, want, "{name}: command");
+    }
 }
 
 #[test]

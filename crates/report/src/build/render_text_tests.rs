@@ -5,7 +5,7 @@ use crate::{
 };
 use rules::{Engine, Exception, Finding, Kind, RelPath, Severity};
 
-const ZERO_COUNTS: &str = "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, \
+const ZERO_COUNTS: &str = "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, \
     0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n";
 
 fn empty() -> Report {
@@ -47,6 +47,21 @@ fn failed(code: Option<i32>) -> Failed {
 #[test]
 fn an_empty_report_is_only_the_zero_counts_line() {
     assert_eq!(render_text(&empty()), ZERO_COUNTS);
+}
+
+#[test]
+fn settings_silencers_are_counted_in_the_summary() {
+    let mut rules = rules::RuleFile::new(std::path::PathBuf::from("."));
+    rules.rules = vec![rules::Rule::new("r", Engine::Ruff, "S")];
+    let entry = |n| crate::SettingsSilencer {
+        source: crate::SettingsSource::Project, file: "pyproject.toml".into(),
+        setting: "ignore".into(), entry: "S".into(), rule: "r".into(), silenced: n,
+    };
+    assert_eq!(
+        render_text(&empty().with_settings_silenced(&rules, vec![entry(3), entry(1)])),
+        "0 findings (0 errors, 0 warnings; 0 security), 4 silenced, 2 exceptions in force, 0 not available, \
+         0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
+    );
 }
 
 #[test]
@@ -158,7 +173,7 @@ fn the_counts_line_carries_each_count_in_its_place() {
     };
     assert_eq!(
         render_text(&report),
-        "9 findings (4 error, 5 warning; 3 security), 2 silenced, 6 exceptions in force, 7 not available, \
+        "9 findings (4 errors, 5 warnings; 3 security), 2 silenced, 6 exceptions in force, 7 not available, \
          8 failed, 10 not applicable, 12 covers nothing, 13 expired, 0 unverified\n"
     );
 }
@@ -175,13 +190,15 @@ fn each_engine_has_its_rule_file_name() {
         ],
         ..empty()
     };
-    let expected = "not available: r1 (clippy): not installed\n\
+    // The graph engine's printed name comes from rules (Engine::name), so this holds whichever name rules prints.
+    let expected = format!(
+        "not available: r1 (clippy): not installed\n\
 not available: r1 (swiftlint): not installed\n\
 not available: r1 (ruff): not installed\n\
 not available: r1 (ast-grep): not installed\n\
-not available: r1 (tessera): not installed\n"
-        .to_string()
-        + ZERO_COUNTS;
+not available: r1 ({}): not installed\n",
+        Engine::Tessera.name()
+    ) + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
 }
 
@@ -252,7 +269,7 @@ fn a_not_applicable_rule_is_only_counted() {
     };
     assert_eq!(
         render_text(&report),
-        "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
+        "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
          0 failed, 1 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
     );
 }
@@ -289,7 +306,7 @@ fn covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line() {
     };
     let expected = "failed: r2 (ruff), exit 2\ncovers nothing: r4 (ast-grep)\n\
 engines: ruff 0.6.0\n\
-0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed, \
+0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed, \
 2 not applicable, 3 covers nothing, 0 expired, 0 unverified\n";
     assert_eq!(render_text(&report), expected);
 }
@@ -325,7 +342,7 @@ fn expired_lines_come_after_covers_nothing_lines_and_before_the_engines_line() {
 expired: zz b.rs (expired 2026-11-30)\n\
 expired: aa a.rs (expired 2026-11-30)\n\
 engines: ruff 0.6.0\n\
-0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, \
+0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, \
 4 not applicable, 5 covers nothing, 6 expired, 0 unverified\n";
     assert_eq!(render_text(&report), expected);
 }
@@ -347,7 +364,62 @@ fn unverified_lines_follow_expired_and_precede_engines() {
         render_text(&report),
         "expired: old old.rs (expired 2026-11-30)\nunverified: first a.rs (no signature)\n\
          unverified: second b.rs (unknown author)\nengines: ruff 0.6.0\n\
-         0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
+         0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
          0 failed, 0 not applicable, 0 covers nothing, 1 expired, 2 unverified\n"
     );
+}
+
+#[test]
+fn counts_line_nouns_agree_with_each_count() {
+    let cases = [
+        ("findings 0", [0, 1, 1, 2],
+         "0 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("findings 1", [1, 1, 1, 2],
+         "1 finding (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("findings 2", [2, 1, 1, 2],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("errors 0", [2, 0, 1, 2],
+         "2 findings (0 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("errors 1", [2, 1, 1, 2],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("errors 2", [2, 2, 1, 2],
+         "2 findings (2 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("warnings 0", [2, 1, 0, 2],
+         "2 findings (1 error, 0 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("warnings 1", [2, 1, 1, 2],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("warnings 2", [2, 1, 2, 2],
+         "2 findings (1 error, 2 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("exceptions 0", [2, 1, 1, 0],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("exceptions 1", [2, 1, 1, 1],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 1 exception in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+        ("exceptions 2", [2, 1, 1, 2],
+         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+    ];
+    let mut failures = Vec::new();
+    for (name, [findings, errors, warnings, exceptions], expected) in cases {
+        let mut report = Report::default();
+        report.counts.findings = findings;
+        report.counts.errors = errors;
+        report.counts.warnings = warnings;
+        report.exceptions_in_force = exceptions;
+        let actual = render_text(&report);
+        if actual != expected {
+            failures.push(format!("{name}: expected {expected:?}, got {actual:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

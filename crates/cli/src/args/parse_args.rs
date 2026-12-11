@@ -2,6 +2,7 @@
 
 use super::parse_baseline_args::parse_baseline_args;
 use super::parse_check_args::parse_check_args;
+use super::parse_import_args::parse_import_args;
 use super::parse_install_args::parse_install_args;
 use super::parse_rules_args::parse_rules_args;
 use super::parse_state_args::parse_state_args;
@@ -11,7 +12,7 @@ use super::{Command, UsageError};
 /// The command `args` asks for; `args` excludes the program name. Pure: no I/O, no environment.
 /// No arguments, `help`, `--help` or `-h` is Help; `--version` is Version; `uninstall` is Uninstall; none of them
 /// takes anything after it. `baseline` takes its subcommand `test` and that subcommand's flags; `state` takes `--json`,
-/// `off` or `on`, or nothing; `stats` takes `--since <period>` and `--json`.
+/// `off` or `on`, or nothing; `stats` takes `--since <period>` and `--json`; `import` takes `ruff` and its flags.
 /// Flags come after the command. A flag the command takes but given twice is reported once the rest parses.
 pub fn parse_args(args: &[String]) -> Result<Command, UsageError> {
     let Some(first) = args.first() else {
@@ -28,6 +29,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, UsageError> {
         "uninstall" => alone(first, Command::Uninstall, rest)?,
         "state" => Command::State(parse_state_args(rest)?),
         "stats" => Command::Stats(parse_stats_args(rest)?),
+        "import" => Command::Import(parse_import_args(rest)?),
         other => {
             return Err(UsageError {
                 what: format!("unknown command '{other}'"),

@@ -18,7 +18,7 @@ use std::path::Path;
 
 /// Each rule's run, in rule-file order, `files` being the tracked and untracked-not-ignored files of the rule file's
 /// folder relative to it (None when git could not list them), `scripts` the shell scripts among them (`shell_files`;
-/// None when not listed), `hits` being one rule's flow (`engine_hits` in production). Each rule is settled in one
+/// None when not listed), `hits` being one rule's flow (`engine_hits` in production, for ruff `flow_ready` then `run_ruff_merged`). Each rule is settled in one
 /// order, the first that applies deciding it:
 /// 1. a rule `refused` refuses (its check, or a param its engine does not take) is its `Failed` through
 ///    `rule_run_of`, with no count and no `no_files` flag, whatever its files: no run could make it clean;
@@ -28,7 +28,7 @@ use std::path::Path;
 ///    its engine, settled as 2 with `no_files` set to `NO_FILE_UNDER_PATHS_WHY`. Inside `hits`, `engine_hits` then
 ///    settles a rule none of whose files in scope is one its engine checks (ShellCheck and each engine `engine_keep`
 ///    names; cargo-audit by its Cargo.lock), as `Stop::NoFiles`, before availability;
-/// 2b. inside `hits`, a rule with `only_with_base` and no `host.base`: `engine_hits` gives it `Stop::NotAvailable`
+/// 2b. inside `hits`, a rule with `only_with_base` and no `host.base`: `engine_hits` (`flow_ready`) gives it `Stop::NotAvailable`
 ///    with `rules::ONLY_WITH_BASE_WHY`, so its run is `NotAvailable` with cause `Other` and no count;
 /// 3. an engine that is not available, whose version is in no tested line and not above the newest, or was not read
 ///    (`tested_why`), or is older than the release its list of codes was taken from (`list_floor`), inside `hits`;

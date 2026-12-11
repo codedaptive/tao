@@ -9,7 +9,10 @@
 /// each engine run counts once per session (its keys in ~/.local/state/cctao/sessions/), without one every run counts.
 /// Then the state paragraph: what `cctao state` shows, where the state folder and the config are, what
 /// `cctao state off` and `on` write, that a config or a folder on its way that is not a plain file or folder is
-/// refused, and the bound on what is kept. Last, cctao check's exit codes, one line each, worded from OUTPUT.md's
+/// refused, and the bound on what is kept. Then the import paragraph: which ruff settings `cctao import ruff` moves
+/// into the rule file and where each part goes, what it leaves behind as `.old`, its record in
+/// ~/.local/state/cctao/imports.jsonl, what `--dry-run` and `--restore` do, and that `cctao uninstall` restores every
+/// import first. Last, cctao check's exit codes, one line each, worded from OUTPUT.md's
 /// "Exit codes" table plus 6, and the order in which the first that applies wins;
 /// then one line for the exit codes of `cctao rules --loosened`.
 pub const USAGE: &str = "\
@@ -23,6 +26,7 @@ cctao uninstall
 cctao state [--json]
 cctao state off|on
 cctao stats [--since <period>] [--json]
+cctao import ruff [--rules <path>] [--dry-run | --restore]
 cctao help
 cctao --version
 
@@ -39,11 +43,19 @@ default 7d). With CCTAO_SESSION set to a plain file name (not empty; no /, \\, :
 once per session, its keys in ~/.local/state/cctao/sessions/<CCTAO_SESSION>.keys; without one every run counts.
 
 cctao state shows where cctao keeps its files and what they hold: the state folder ~/.local/state/cctao (the
-savings log, one telemetry file per repository in telemetry/, each session's keys in sessions/, the install record)
-and the config ~/.config/cctao/config.toml. cctao state off writes state = false in the config, and cctao check then
-writes nothing in the state folder; cctao state on writes state = true.
+savings log, the local findings log (one file per repository in telemetry/, on by default; cctao state off turns it
+off), each session's keys in sessions/, the install record, the import record) and the config
+~/.config/cctao/config.toml. cctao state off writes state = false in the config, and cctao check then writes nothing
+in the state folder; cctao state on writes state = true.
 A config.toml, or a folder on its way, that is not a plain file or folder is refused: exit 2, nothing written.
 Each log holds at most 16 MiB, one older file kept; keys files unchanged for 30 days are removed.
+
+cctao import ruff moves the project's ruff settings (the first .ruff.toml, ruff.toml or pyproject.toml [tool.ruff]
+from the rule file's folder up to the top of the repository) into the rule file: one rule per selector, the
+silencers as each rule's ignore and per_file_ignores params, other settings into tao-ruff.toml beside the rule file.
+ruff.toml or .ruff.toml is renamed to <name>.old; pyproject.toml's [tool.ruff] tables are cut into
+pyproject.toml.ruff.old. Each import is recorded in ~/.local/state/cctao/imports.jsonl. --dry-run prints what it
+would do and changes nothing; --restore puts the settings back; cctao uninstall restores every import first.
 
 cctao check exits with:
 0  nothing refuses; warnings alone end here

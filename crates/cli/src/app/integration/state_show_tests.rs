@@ -119,7 +119,7 @@ fn state_show_reads_home_without_writing() {
             let value: Value = serde_json::from_str(&text).unwrap();
             let object = value.as_object().unwrap();
             let keys: Vec<_> = object.keys().map(String::as_str).collect();
-            assert_eq!(keys, ["bound", "config", "installed", "recording", "savings", "sessions", "state_folder", "telemetry"]);
+            assert_eq!(keys, ["bound", "config", "imports", "installed", "recording", "savings", "sessions", "state_folder", "telemetry"]);
             assert_eq!(value["state_folder"], state.to_str().unwrap());
             assert_eq!(value["recording"], case != "off");
             assert_eq!(value["config"]["path"], config.to_str().unwrap());

@@ -17,7 +17,7 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
 [periphery](#periphery), [eslint](#eslint), [mypy](#mypy), [pmd](#pmd), [detekt](#detekt), [rubocop](#rubocop),
 [phpstan](#phpstan), [dart](#dart), [actionlint](#actionlint), [sqlfluff](#sqlfluff), [hadolint](#hadolint),
 [yamllint](#yamllint), [vale](#vale), [stylelint](#stylelint), [markdownlint](#markdownlint),
-[cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [tessera](#tessera).
+[cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [ting](#ting).
 
 ## The engines at a glance
 
@@ -27,7 +27,7 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 |---|---|---|
 | `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
 | `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
-| `ruff` | `ruff check` in the rule file's folder | Python |
+| `ruff` | `ruff check` in the rule's settings file's folder when it has one, else the rule file's folder | Python |
 | `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
 | `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
 | `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
@@ -54,7 +54,7 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 | `markdownlint` | `markdownlint-cli2` on the Markdown files git lists that the rule covers, under the repository's own markdownlint config | Markdown |
 | `cargo-metadata` | `cargo metadata --no-deps --offline` for each `Cargo.toml` git lists that the rule covers; nothing is fetched or built | The layers of a Rust workspace: no package depends, by path, on a package in a higher layer (`layers`) |
 | `swift-package` | `swift package dump-package` in the folder of each `Package.swift` git lists that the rule covers, which runs that manifest; nothing is fetched or built | The layers of Swift packages, the same check (`layers`) |
-| `tessera` | Nothing | Not available today |
+| `ting` | Nothing | Not available today |
 
 The program each engine needs. `cctao` installs no engine. It finds each one on your `PATH` (ESLint first in the
 rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, whether its engine is available:
@@ -119,7 +119,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   same rule file with no params. Only those four engines share. A rule of any other engine runs alone: pylint,
   clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ShellCheck, git, ESLint, mypy, PMD, detekt,
   RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata,
-  swift-package and Tessera. Each
+  swift-package and Ting. Each
   rule still keeps only its own check's
   findings, in its own paths and with its own exceptions. A rule that is refused, or
   that covers no file ([below](#the-order-a-rule-settles-in)), runs nothing and joins no shared run. A shared run is
@@ -196,7 +196,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   `--force-default-config` because a plain `--version` loads the folder's config first. markdownlint-cli2 is asked
   with `--help` because it has no version flag: `--version` would lint. swift-package's version is the word after
   `Swift version`, since on macOS the answer opens with the driver's version. clang-tidy's version is the word after
-  `version` on the first line that has it, since an LLVM release build prints that line second. Tessera is not
+  `version` on the first line that has it, since an LLVM release build prints that line second. Ting is not
   asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
   in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
   markdownlint rule that is not on `cctao`'s list (below).
@@ -215,7 +215,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
   phpstan 2.3; pmd 7.29; pylint 4.1; rubocop 1.92; ruff 0.17; shellcheck 0.11; sqlfluff 4.5; stylelint 18.1;
-  swift-package (swift) 6.4; swiftlint 0.65; vale 3.28; vulture 2.16; yamllint 1.38. Tessera: none (never available).
+  swift-package (swift) 6.4; swiftlint 0.65; vale 3.28; vulture 2.16; yamllint 1.38. ting: none (never available).
 - **No time limit.** `cctao` waits for an engine as long as it runs. The git questions `cctao` asks through `ccvcslib`
   (the top of the repository, the files git lists, the lines a change adds) are the exception: git is stopped once
   it is stuck for 10 seconds or has run for 60, and the question fails. The rule that asked fails, or `cctao` stops
@@ -245,13 +245,13 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   config file of its own, after the folder's `.swiftlint.yml` when there is one and the rule has no `config` (see
   [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above;
   a shared pass carries it only when the repository has no `clippy.toml` of its own ([clippy](#clippy)).
-  A ruff threshold is layered over the rule's `config`, or over the config ruff finds when the rule has none, and
-  turns nothing off. A rule's `config` is also passed to ESLint, RuboCop, sqlfluff and stylelint as their config
-  file. mypy, hadolint and actionlint are always told which config to read, the rule's or the repository's own that
-  `cctao` finds, so none on your machine outside the repository is read. detekt, PHPStan, yamllint and Vale get a config
-  `cctao` writes for the run, which rests on the rule's `config` or the repository's own and turns off what would hide
-  findings. A rule's `config` does not reach PMD or dart, and a markdownlint rule that names one fails
-  ([markdownlint](#markdownlint)).
+  A ruff threshold is layered over the rule's `config`, or over the settings file `cctao` finds when the rule has
+  none (`--isolated` when there is none), and turns nothing off. A rule's `config` is also passed to ESLint, RuboCop,
+  sqlfluff and stylelint as their config file. mypy, hadolint and actionlint are always told which config to read, the
+  rule's or the repository's own that `cctao` finds, so none on your machine outside the repository is read. detekt,
+  PHPStan, yamllint and Vale get a config `cctao` writes for the run, which rests on the rule's `config` or the
+  repository's own and turns off what would hide findings. A rule's `config` does not reach PMD or dart, and a
+  markdownlint rule that names one fails ([markdownlint](#markdownlint)).
 - **Exceptions outside the rule file.** The rule file is the only home for an exception, and many engines have
   ways of their own to silence a finding: a comment in the code, an ignore file, a list in their config. Where `cctao`
   turns one off, fails the rule over one it cannot turn off, or has to leave one honoured, the engine's section
@@ -293,13 +293,13 @@ Neither is ever "clean".
 | `Vale would read the config <file>, outside the repository: ...` | A Vale rule where the config Vale finds, or one it loads, is outside the repository ([vale](#vale)) |
 | ``no BasedOnStyles in <config> names the style `<style>`: cctao never turns on a Vale style the repository did not choose`` | A Vale rule whose check's style the repository's Vale config does not use ([vale](#vale)) |
 | `reports only what a change adds; run with --base` | A git rule, and an ast-grep rule in count mode, run without `--base` ([git](#git), [ast-grep](#ast-grep)) |
-| `Tessera's slop records are not defined yet` | A rule with `engine = "tessera"` ([below](#tessera)) |
+| `no adapter for ting in this build` | A rule with `engine = "ting"` ([below](#ting)) |
 
 A rule that is refused, or that covers no file, is settled before any of these is looked at
 ([the order a rule settles in](#the-order-a-rule-settles-in)).
 
 An engine too old for a rule is not available rather than failed: the fix is a newer engine, or a `check` this one
-knows. ast-grep, git and Tessera have no such case: an ast-grep `check` is your own YAML, which ast-grep either reads
+knows. ast-grep, git and Ting have no such case: an ast-grep `check` is your own YAML, which ast-grep either reads
 or rejects. ShellCheck, detekt, hadolint and markdownlint are not asked whether they know a name: none of them says
 so when it does not, so the name is looked up in a list built into `cctao`. (detekt does say so for a rule on `cctao`'s
 list that the installed detekt lacks.) dart is asked in a run of its own, in a temporary package, before the
@@ -383,7 +383,7 @@ Each rule is settled by the first of these that applies:
    ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)). An engine that is found is still asked its version for
    the engines line.
 4. **Not available.** A program the engine needs is not on `PATH` (for ESLint's own program, not in the rule
-   file's folder's `node_modules/.bin` either), or it is Tessera. (What else an engine needs
+   file's folder's `node_modules/.bin` either), or it is Ting. (What else an engine needs
    is looked for in the run, at step 5: cargo-audit's advisory database, a Swift or Dart package, a PHPStan or
    Vale config, a compile database, a name on `cctao`'s list.)
 5. **The run.** What the engine's run comes to: findings, none, not available or failed.
@@ -624,16 +624,87 @@ list of its files git gives, fails, and the others run as they do when git canno
 ## ruff
 
 - **Available when** `ruff` is on `PATH`.
-- **Where:** the rule file's folder.
-- **What runs:**
+- **Where:** the folder of the rule's settings file; the rule file's folder when there is none (the `--isolated` run)
+  or when the file did not read under `settings_win = "project"` or for `ruff-project`.
+- **Which settings file a rule uses:** its `config`, else the first one found from the rule file's folder up to the
+  repository's top, no higher: in each folder, nearest first, `.ruff.toml`, `ruff.toml`, then `pyproject.toml` with a
+  `[tool.ruff]` table (an empty `.ruff.toml` or `ruff.toml` counts; a `pyproject.toml` without the table is skipped).
+  Rules with different settings files run apart, one run per
+  file. The function is `engines::ruff::ruff_settings_file(folder, top)`.
+- **What runs:** every run starts `ruff check --no-cache --output-format json` and ends with `.`:
 
   ```
-  ruff check --no-cache --output-format json --select=<check> [--config=<config>] [--config=lint.mccabe.max-complexity=<n>] .
+  ruff check --no-cache --output-format json <settings> [--config=lint.mccabe.max-complexity=<n>] [<silencers>] .
   ```
 
-  `--no-cache` keeps ruff from leaving a `.ruff_cache` folder in the code it checks.
+  `--no-cache` keeps ruff from leaving a `.ruff_cache` folder in the code it checks. `<settings>` is:
+  - **No settings file:** `--isolated --select=<check>`, run in the rule file's folder: no ruff settings above the
+    repository's top and none of the user's apply.
+  - **A rule with its own `config`:** `--config=<file> --select=<check>`, run in that file's folder. The file's own
+    selectors add nothing and give no `ruff-project` findings. The file takes the next two forms' place, silencers
+    included, but with `--select`.
+  - **The settings file found, `settings_win = "project"`, and the `ruff-project` rule under either setting:**
+    `--config=<file> --extend-select=<check>` (`--select=<check>` when the file selects no codes), run in that file's
+    folder, then one `<silencers>` argument, `--config=lint.extend-per-file-ignores = {"*" = [..], ..}`, holding the
+    project's `ignore` and `extend-ignore` entries and then Tao's `ignore` and `per_file_ignores`.
+  - **The settings file found, `settings_win = "tao"`, a Tao rule:** the same, with `--config=<a stripped copy>` and
+    only Tao's entries in `<silencers>`. The copy is a temporary file with `ignore`, `extend-ignore`,
+    `per-file-ignores` and `extend-per-file-ignores` removed at the top level and under `lint`; a file it `extend`s is
+    copied and stripped too, named by absolute path, and the `[tool.ruff]` tables of a `pyproject.toml` are copied
+    out as a `ruff.toml`. A copy that cannot be written fails the rule with the write error; the unstripped file is
+    never used. Under `settings_win = "tao"`, a Tao rule whose settings file (found, or its own `config`) cannot be
+    read or parsed fails with `cannot make the stripped copy of the ruff settings <file>: <the read error>`, and
+    nothing runs for it; `ruff-project` has no copy to fail, since it runs on the file itself. Under
+    `settings_win = "project"`, and for `ruff-project`, that file is passed as `--select=<check> --config=<file>` in
+    the rule file's folder, so ruff reports its own error.
+
+  The ignores go in as per-file entries because in ruff 0.17 any selection turns on again a code that `ignore` turns
+  off, while per-file entries always hold. Every value is written as an escaped TOML string, so none can add a
+  setting. When a run's folder is not the rule file's, its targets are made absolute.
+
+  Tao's `per_file_ignores` globs are written from the rule file's folder. Ruff reads a command-line glob from the
+  folder it runs in, so a glob with a `/` that is not at its start gets the path from the run's folder to the rule
+  file's folder in front (`sub/tests/*`, or `../tests/*` for a config below the rule file's folder). A glob without a
+  `/`, `*`, or one starting with `/` is passed as written. A project per-file glob stays in its file: with `--config`,
+  ruff reads the globs of that file and of every file it extends from the folder it runs in.
 - **Paths given:** the folders holding the paths replace `.`, with `--force-exclude`. Findings are cut to the paths,
   and the key lists every ruff file under those folders.
+- **`ruff-project`:** a finding of a code that the project's settings select and no Tao rule selects is reported under
+  the rule `ruff-project` (kind `quality`, severity `warning`, fix "Follow ruff's advice for `<code>`, or turn it off
+  in tao.toml."), once however many runs print it. It comes from the settings file found, never from a rule's own
+  `config`, and exists only when that file selects codes. Public: `RUFF_PROJECT` and
+  `ruff_project_rule(file, repo)`.
+- **Silenced counts:** `silenced_by_settings(file, rule_file, repo, only, checked)` gives
+  `Result<Vec<SettingsSilenced>, String>`, one `SettingsSilenced { source, file, setting, entry, rule, silenced }`
+  per silencer entry and rule that took out a finding. For each settings file whose rules have a silencer on either
+  side, one run in that file's folder with `--config=<the stripped copy, or the file when it holds no silencer>` and
+  `--select=<every check of those rules>`, without silencers, gives the findings the reports lack. Only rules whose check
+  run completed are grouped. The project's selectors reach that run as the check of the `ruff-project` rule when `file`
+  holds it, so a code a project `ignore` silenced is counted under `ruff-project`. Each finding goes to the
+  first silencer that covers it, the project's first where they apply. For a per-file entry, ruff is asked again with
+  `--select=<its selectors>` and `--config=lint.per-file-ignores = {"<glob>" = ["ALL"]}`, and a path that drops out
+  is one the glob matches (a Tao glob is passed in the same rebased form as in the check run; the counted entry keeps
+  the rule's text). `Err` with the reason, never a partial list, when the rule file's folder does not resolve,
+  a settings file did not read, a stripped copy cannot be written, one of these runs stops, or its output is not
+  ruff's JSON. On an `Err` the check fails every ruff rule that gave findings, `ruff-project` included, never 0
+  silenced.
+- **Settings files not read:** `--config` reads that file and the files its `extend` names, and no other settings
+  discovery would find, so a ruff settings file in a folder below the rule file's folder is read by no run.
+  `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`: a deeper `.ruff.toml` or `ruff.toml`
+  whether or not it reads, a deeper `pyproject.toml` when it holds `[tool.ruff]` or cannot be read; `Err` when the
+  folder does not resolve or git cannot list its files. A settings name counts when the entry there is a regular file or
+  a link to one, readable or not, reached through no linked folder; a folder or a dangling link at that name is absent.
+- **Settings files passed:** `ruff_settings_passed(file, repo, checked)` gives `Result<Vec<PathBuf>, String>`: the
+  settings file each ruff rule of the rule file ran with in the check whose runs are `checked` (its `CheckedRules`), its
+  `config` joined to the rule file's folder, else the file `ruff_settings_file` finds from that folder up to the
+  repository's top, inclusive; each once in first-use order, as full paths. `repo` is the absolute repository top. A rule
+  adds its file only when its check run completed: a rule settled before its run (not available, refused, no file to
+  check) adds none, and so does a rule that runs `--isolated`. Under `settings_win = "tao"` a Tao rule whose settings
+  file holds a silencer runs on a stripped copy of it; this names the file itself. It reads the disk and writes
+  nothing. `Err` when the rule file's folder does not resolve.
+- **The verdict on a settings file:** `ruff_settings_verdict(settings)` runs
+  `ruff check --show-settings --no-cache --config=<file> .` in the file's folder and gives `SettingsVerdict`:
+  `Accepted` on exit 0, `Rejected(why)` with ruff's stderr otherwise, `NotRun(why)` when ruff could not be run.
 - **`check`:** a ruff selector made of rule codes:
   - a rule code, such as `E711`;
   - a code prefix, such as `E7` or `F`, for every rule whose code starts with it;
@@ -646,8 +717,9 @@ list of its files git gives, fails, and the others run as they do when git canno
   selects has been remapped to another, since its findings would carry the new code. Write the new code.
 - **Not available** when ruff says a part of `check` is an unknown rule selector: a code this ruff does not have,
   often one newer than it. The reason quotes ruff's own line, which names the code.
-- **`config`:** passed as written, so a relative path is taken from the rule file's folder. Tao does not read
-  or copy the file.
+- **`config`:** the rule's settings file, joined to the rule file's folder, so a relative path is taken from there.
+  Under `settings_win = "tao"` Tao reads it and passes a stripped copy, as above; ruff reads the file only through
+  `--config`.
 - **`params`:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`, passed as
   `--config=lint.mccabe.max-complexity=<n>` after the rule's `config`. ruff lays that over the config file, so the
   threshold wins over the same key set there, and nothing is written. A threshold out of range or with another check,
@@ -2160,28 +2232,28 @@ from SwiftPM's own reading of each `Package.swift`.
   driver's version (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 ...`), so the first version word would
   be the driver's. An answer with no `Swift version` gives an unknown version.
 
-## tessera
+## ting
 
-Tessera is now Code Chi Ting (`ccting`); the engine key keeps the name `tessera`. A rule may name `tessera` as its
-engine. The rule file accepts it, and a Tessera rule that covers a file is reported "not available" with the reason
-`Tessera's slop records are not defined yet`. `cctao` does not run Ting yet, and does not look for it on `PATH`.
+Tessera is now Code Chi Ting (`ccting`), and its engine key is `ting`. The rule file still reads `tessera`, the old
+name, as `ting`, and both print as `ting`. A rule may name `ting` as its engine. The rule file accepts it, and a ting
+rule that covers a file is reported "not available" with the reason `no adapter for ting in this build`. `cctao` does
+not run Ting yet, and does not look for it on `PATH`.
 
-Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A Tessera rule takes
-no params: one with any param is failed (exit 5), with the reason
-`tessera param <name>: a tessera rule takes no params`. And a Tessera rule that covers no file git lists runs
-nothing and covers nothing ([above](#a-rule-that-covers-no-file)).
+Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A ting rule takes no params:
+one with any param is failed (exit 5), with the reason `ting param <name>: a ting rule takes no params`. And a ting rule
+that covers no file git lists runs nothing and covers nothing ([above](#a-rule-that-covers-no-file)).
 
 A run with a not-available Tessera rule ends with exit 3, unless a quality error (1) or a failed engine (5) comes
 first. The `next:` line says `Ting's checks are not available yet` and does not ask you to install it. To get an
 exit 0, leave Tessera rules out of the rule file, or check with a rule file that has none
 (`--rules <path>`).
 
-A Tessera rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as
-any such rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
+A ting rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as any such
+rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
 
-## The engines version 0.7.4 was accepted with
+## The engines version 0.7.5 was accepted with
 
-The acceptance checks for 0.7.4 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
+The acceptance checks for 0.7.5 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
 golangci-lint 2.15.0 (built with go 1.27.2), pylint 4.1.4, clang-tidy 23.1.6 (Homebrew LLVM), vulture 2.16,
 Periphery 3.8.0, gitleaks 8.30.1, cargo-audit 0.23.0, ESLint 10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8,
 RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, actionlint 1.7.12, sqlfluff 4.5.0, hadolint 2.15.1, yamllint 1.38.0,
@@ -2189,7 +2261,7 @@ Vale 3.28.1, stylelint 18.1.0, markdownlint-cli2 0.24.2 (which carries markdownl
 git 2.56.0, cargo 1.95.0 (for cargo-metadata) and Swift 6.4.2 (for swift-package).
 
 ShellCheck's 510 codes, which `cctao` carries as its list, are those of ShellCheck 0.11.0. The git engine has no
-version of its own: it is the `git` that `cctao` uses to list files. Tessera is not among them: its checks are not
+version of its own: it is the `git` that `cctao` uses to list files. Ting is not among them: its checks are not
 available yet, so there is nothing to accept.
 
 Tao reads each engine's own output, so another version of an engine may print something it reads

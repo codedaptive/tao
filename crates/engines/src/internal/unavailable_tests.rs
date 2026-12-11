@@ -8,7 +8,7 @@ use std::cell::RefCell;
 #[test]
 fn unavailable_reports_engines_and_programs() {
     let cases = [
-        ("never", Engine::Tessera, vec![], vec![], Some(Stop::NotAvailable { why: "Tessera's slop records are not defined yet".into() })),
+        ("never", Engine::Tessera, vec![], vec![], Some(Stop::NotAvailable { why: format!("no adapter for {} in this build", Engine::Tessera.name()) })),
         ("ruff absent", Engine::Ruff, vec![], vec!["ruff"], Some(Stop::NotOnPath { program: "ruff".into() })),
         ("clippy driver absent", Engine::Clippy, vec!["cargo-clippy"], vec!["cargo-clippy", "clippy-driver"], Some(Stop::NotOnPath { program: "clippy-driver".into() })),
         ("ruff present", Engine::Ruff, vec!["ruff"], vec!["ruff"], None),

@@ -29,6 +29,7 @@ pub(crate) mod entry_of;
 pub(crate) mod failed;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
+pub(crate) mod flow_ready;
 pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
@@ -40,6 +41,7 @@ pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
+pub(crate) mod listed_in_folder;
 pub(crate) mod make_base_copy;
 // Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
 #[cfg(windows)]
@@ -163,6 +165,8 @@ pub(crate) mod entry_of_tests;
 pub(crate) mod failed_tests;
 #[cfg(test)]
 pub(crate) mod findings_from_tests;
+#[cfg(test)]
+pub(crate) mod flow_ready_tests;
 #[cfg(test)]
 pub(crate) mod flowed_tests;
 #[cfg(test)]

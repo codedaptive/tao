@@ -1,20 +1,21 @@
-//! `TESSERA`: the tessera engine as an entry, never available.
+//! `TESSERA`: the graph engine (`Engine::Tessera`) as an entry, never available.
 
 use super::hits_tessera;
+use super::no_adapter::NO_ADAPTER;
 use crate::entry::{Entry, Narrow, Params, Pick};
 use crate::ParseError;
 use rules::Engine;
 
-/// `ts slop --json` in the rule file's folder, which no rule runs: Tessera's slop records are not defined yet, so the
-/// entry is never available, nothing is looked up or run, and its version is never read. Its reader
-/// is never reached and says so. It takes no params, so a rule with one is refused before any flow (`refused`, through
-/// `param_args`) and is `Failed`.
+/// `ts slop --json` in the rule file's folder, which no rule runs: this build has no adapter for the graph engine,
+/// since Ting (`ccting`) defines no finding record for cctao to read yet, so the entry is never available, nothing is
+/// looked up or run, and its version is never read. Its reader is never reached and says so. It takes no params, so
+/// a rule with one is refused before any flow (`refused`, through `param_args`) and is `Failed`.
 pub static TESSERA: Entry = Entry {
-    name: "tessera",
+    name: Engine::Tessera.name(),
     engine: Engine::Tessera,
     program: "ts",
     needs: &[],
-    never: Some("Tessera's slop records are not defined yet"),
+    never: Some(NO_ADAPTER),
     args: &["slop", "--json"],
     pick: Pick::None,
     params: Params::Args(&[]),
@@ -25,6 +26,6 @@ pub static TESSERA: Entry = Entry {
     lines: &[],
     refuse: |_| None,
     unknown: |_, _| None,
-    read: |_, _, _, _| Err(ParseError { why: "tessera has no reader".to_string() }),
+    read: |_, _, _, _| Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }),
     run: hits_tessera,
 };

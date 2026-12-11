@@ -1,5 +1,4 @@
 //! `StatsArgs`: what `cctao stats` was asked for.
-//! No sibling unit test: derives only; covered by args/parse_stats_args_tests.rs.
 
 use super::Since;
 

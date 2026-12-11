@@ -3,7 +3,8 @@
 use serde::Serialize;
 
 /// The report's counts. `findings`, `errors`, `warnings`, `quality` and `security` count the kept findings (all of
-/// them, by severity, by kind); the rest count the report's other lists.
+/// them, by severity, by kind); the rest count the report's other lists, except that `silenced` also counts the
+/// findings the `settings_silenced` entries of rules other than watch rules took out.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Counts {
     pub findings: usize,

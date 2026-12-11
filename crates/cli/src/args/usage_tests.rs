@@ -68,7 +68,7 @@ fn has_the_uninstall_line() {
 fn has_the_state_lines_the_folders_and_the_bound() {
     assert!(has_line("cctao state [--json]"));
     assert!(has_line("cctao state off|on"));
-    for token in ["~/.local/state/cctao", "~/.config/cctao/config.toml", "state = false", "state = true"] {
+    for token in ["~/.local/state/cctao", "~/.config/cctao/config.toml", "state = false", "state = true", "the local findings log"] {
         assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
     }
     assert!(has_line("A config.toml, or a folder on its way, that is not a plain file or folder is refused: exit 2, nothing written."));
@@ -90,6 +90,11 @@ fn has_the_stats_line_right_after_the_state_off_on_line() {
     let lines: Vec<&str> = USAGE.lines().collect();
     let state = lines.iter().position(|l| *l == "cctao state off|on");
     assert_eq!(state.and_then(|i| lines.get(i + 1)).copied(), Some("cctao stats [--since <period>] [--json]"));
+}
+
+#[test]
+fn names_the_import_ruff_command() {
+    assert!(USAGE.lines().any(|line| line.starts_with("cctao import ruff")));
 }
 
 #[test]

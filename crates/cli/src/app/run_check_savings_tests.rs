@@ -10,7 +10,8 @@ use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-const CLEAN_BODY: &str = "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n";
+/// A clean report cut by `without_counts_tail`: every noun agrees with its count, 0 plural.
+const CLEAN_BODY: &str = "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n";
 const TEXT: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
 pub(super) fn output_tokens(chars: usize) -> usize { (chars + 2) / 4 }
@@ -19,7 +20,7 @@ pub(super) fn percent(saved: usize, baseline: usize) -> usize {
     (0..=100).rev().find(|p| p * baseline <= saved * 100).unwrap()
 }
 
-/// `out` with its counts line (the line starting "<n> findings (") cut from ", 0 not applicable" to that line's end,
+/// `out` with its counts line (the line starting "<n> findings (", or "1 finding (") cut from ", 0 not applicable" to that line's end,
 /// its newline kept: a whole-text compare after it pins every character but the counts that follow the failed count,
 /// which `assert_counts_tail` checks, so a count report adds at the end changes no whole-text pin. Every other line,
 /// and a counts line with no ", 0 not applicable", is left as it is.
@@ -39,13 +40,17 @@ pub(super) fn assert_counts_tail(out: &str, not_applicable: usize, covers_nothin
     assert!(out.lines().any(|line| is_counts_line(line) && line.contains(&tail)), "{tail:?} in {out}");
 }
 
-/// Whether `line` is report's counts line: a number, then " findings (".
+/// Whether `line` is report's counts line, its noun agreeing with its count: "1 finding (", or a number other than 1
+/// then " findings (".
 fn is_counts_line(line: &str) -> bool {
-    line.split_once(" findings (").is_some_and(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    line.starts_with("1 finding (")
+        || line.split_once(" findings (").is_some_and(|(n, _)| {
+            !n.is_empty() && n != "1" && n.bytes().all(|b| b.is_ascii_digit())
+        })
 }
 
-/// Asserts `body` is a clean report, whole: the counts line, all zero, then `next: nothing to do`, each ending in a
-/// newline; the counts line's not-applicable and covers-nothing counts are both 0.
+/// Asserts `body` is a clean report, whole: the counts line, all zero and every noun agreeing with its count, then
+/// `next: nothing to do`, each ending in a newline; its not-applicable and covers-nothing counts are both 0.
 pub(super) fn assert_clean_body(body: &str) {
     assert_eq!(without_counts_tail(body), CLEAN_BODY);
     assert_counts_tail(body, 0, 0);
@@ -97,6 +102,9 @@ pub(super) fn world() -> CheckWorld<'static> {
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
+        ruff_project_rule: &|_, _| None,
+        ruff_not_read: &|_, _| super::RuffNotRead::default(),
+        silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None, now: &|| 0, env: &|name| (name == "CODETEAM_SESSION").then(|| "test-session".to_string()),
         bound: crate::StateBound::DEFAULT,
@@ -296,9 +304,14 @@ fn json_has_exact_saved_object_and_one_report_without_the_text_line() {
 fn without_counts_tail_cuts_the_counts_line_from_not_applicable_to_its_end() {
     let rows = [
         (
-            "the whole tail is cut, the next line kept",
-            "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 2 expired\nnext: nothing to do\n",
-            "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n",
+            "the 0 line's whole tail is cut, the next line kept",
+            "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 2 expired\nnext: nothing to do\n",
+            "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n",
+        ),
+        (
+            "the 1 finding line is cut the same way",
+            "a.py:7:3  error quality q  owner core\n1 finding (1 error, 0 warnings; 0 security), 0 silenced, 1 exception in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired\nnext: fix the findings above\n",
+            "a.py:7:3  error quality q  owner core\n1 finding (1 error, 0 warnings; 0 security), 0 silenced, 1 exception in force, 0 not available, 0 failed\nnext: fix the findings above\n",
         ),
         (
             "text with no not-applicable clause is unchanged",

@@ -1,7 +1,9 @@
 //! `run`: cctao's whole run, from the command line to the exit code.
 
 use super::run_baseline_test::run_baseline_test;
+use super::import_world::ImportWorld;
 use super::run_check::run_check;
+use super::run_import::run_import;
 use super::run_install::run_install;
 use super::run_rules::run_rules;
 use super::run_state::run_state;
@@ -26,7 +28,9 @@ use std::path::Path;
 /// host (`InstallHost::real`), the harness picker reading stdin and asking on stderr; a host that cannot be read (the
 /// home folder's variable not set or not absolute, the running binary not found) is 2. `cctao state` is `run_state`
 /// under the home folder its variable names, and `cctao stats` is `run_stats` on the savings log there and the real
-/// clock (`StatsWorld::real`). Write errors are ignored: a closed pipe is not cctao's failure.
+/// clock (`StatsWorld::real`). `cctao import ruff` (also `--dry-run` and `--restore`) is `run_import` on the real git,
+/// home folder and clock (`ImportWorld::real`); `uninstall` puts back every open import first. Write errors are
+/// ignored: a closed pipe is not cctao's failure.
 pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let command = match parse_args(args) {
         Ok(command) => command,
@@ -63,6 +67,7 @@ pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
         },
         Command::State(state_args) => run_state(&state_args, home_folder().as_deref(), out, err),
         Command::Stats(stats_args) => run_stats(&stats_args, &StatsWorld::real(), out, err),
+        Command::Import(import_args) => run_import(&import_args, cwd, &ImportWorld::real(), out, err),
     }
 }
 

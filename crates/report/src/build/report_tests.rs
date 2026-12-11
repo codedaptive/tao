@@ -1,6 +1,6 @@
 //! Unit tests for report.rs: the exact JSON text of an empty report, with and without a base, and of the rules that
 //! cover nothing, the not-applicable rules, the expired exceptions, the unverified ones and approvals, date, per-rule
-//! silenced counts and engines; the default is the empty report with no base and no engines.
+//! silenced counts, engines and settings silencers; the default is the empty report with no base and no engines.
 
 use crate::test_json::to_json;
 use crate::{BaseMode, Counts, CoversNothing, EngineVersion, Expired, NotApplicable, Report, RuleCount};
@@ -30,6 +30,7 @@ fn empty(base: Option<Oid>) -> Report {
         date: String::new(),
         silenced_by_rule: Vec::new(),
         engines: Vec::new(),
+        settings_silenced: Vec::new(),
         record: Vec::new(),
         counts: Counts {
             findings: 0,
@@ -66,7 +67,7 @@ fn no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero() {
         concat!(
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
-            r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#,
+            r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );
@@ -80,7 +81,7 @@ fn a_base_serializes_as_its_hex_text() {
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","#,
             r#""base_mode":"compare","covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"#,
             r#""approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"#,
-            r#""counts":{COUNTS}}}"#,
+            r#""settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
         HEX = HEX,
@@ -110,7 +111,7 @@ fn the_date_and_silenced_by_rule_serialize_in_their_order_before_counts() {
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"2026-11-20","silenced_by_rule":[{{"rule":"b","count":2}},{{"rule":"a","#,
-            r#""count":1}}],"engines":[],"counts":{COUNTS}}}"#,
+            r#""count":1}}],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );
@@ -124,7 +125,7 @@ fn default_is_the_empty_report_with_no_base() {
         concat!(
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
-            r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#,
+            r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );
@@ -135,7 +136,7 @@ fn default_is_the_empty_report_with_no_base() {
 fn the_default_has_no_engines_and_serializes_them_as_an_empty_list() {
     let report = Report::default();
     assert!(report.engines.is_empty());
-    assert!(to_json(&report).contains(r#","silenced_by_rule":[],"engines":[],"counts":"#));
+    assert!(to_json(&report).contains(r#","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":"#));
 }
 
 #[test]
@@ -153,10 +154,28 @@ fn engines_serialize_in_the_order_given_with_a_missing_version_as_null() {
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[{{"engine":"ruff","#,
             r#""version":"0.6.0","tested":true}},{{"engine":"clippy","version":null,"tested":false}}],"#,
-            r#""counts":{COUNTS}}}"#,
+            r#""settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );
+    assert_eq!(to_json(&report), expected);
+}
+
+#[test]
+fn settings_silenced_serializes_between_engines_and_counts() {
+    let report = Report {
+        settings_silenced: vec![crate::SettingsSilencer {
+            source: crate::SettingsSource::Project, file: "pyproject.toml".into(),
+            setting: "lint.ignore".into(), entry: "S101".into(), rule: "security".into(), silenced: 3,
+        }],
+        ..empty(None)
+    };
+    let expected = format!(concat!(
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"#,
+        r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
+        r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[{{"source":"project","#,
+        r#""file":"pyproject.toml","setting":"lint.ignore","entry":"S101","rule":"security","silenced":3}}],"counts":{COUNTS}}}"#,
+    ), COUNTS = COUNTS);
     assert_eq!(to_json(&report), expected);
 }
 
@@ -176,7 +195,7 @@ fn not_applicable_serializes_after_base_and_before_the_date() {
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base":"{HEX}","#,
             r#""base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","#,
             r#""why":"no reason given"}}],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"#,
-            r#""date":"2026-11-20","silenced_by_rule":[],"engines":[],"counts":{COUNTS}}}"#,
+            r#""date":"2026-11-20","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
         HEX = HEX,
@@ -201,7 +220,7 @@ fn covers_nothing_serializes_after_base_and_before_not_applicable() {
             r#""base_mode":null,"covers_nothing":[{{"rule":"own-x","engine":"swiftlint"}}],"#,
             r#""not_applicable":[{{"rule":"tm-y","engine":"ruff","why":"no file its engine checks"}}],"expired":[],"#,
             r#""unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"#,
-            r#""engines":[],"counts":{COUNTS}}}"#,
+            r#""engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
         HEX = HEX,
@@ -235,7 +254,7 @@ fn expired_serializes_after_not_applicable_and_before_the_date() {
             r#""why":"no reason given"}}],"expired":[{{"rule":"no-unwrap","path":"src/a.rs","what":null,"#,
             r#""expires":"2026-11-19","reason":"startup only","approved":"maintainer, 2026-11-17"}}],"unverified":[],"#,
             r#""approvals":{{"by":null,"checked":false}},"date":"2026-11-20","silenced_by_rule":[],"engines":[],"#,
-            r#""counts":{COUNTS}}}"#,
+            r#""settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );
@@ -259,7 +278,7 @@ fn unverified_and_approvals_serialize_after_expired() {
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[{{"rule":"r","path":"a.rs","#,
             r#""what":null,"expires":"2026-12-31","reason":"reason","approved":"maintainer","why":"not signed"}}],"#,
             r#""approvals":{{"by":"signature","checked":true}},"date":"","silenced_by_rule":[],"engines":[],"#,
-            r#""counts":{COUNTS}}}"#,
+            r#""settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );

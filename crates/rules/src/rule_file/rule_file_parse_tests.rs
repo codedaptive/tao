@@ -213,7 +213,7 @@ paths = ["Sources/Core/**", "crates/core/**"]
 
 [[rule]]
 id = "no-stored-bool"            # unique, [a-z0-9-]+
-engine = "ast-grep"              # clippy | swiftlint | ruff | ast-grep | tessera
+engine = "ast-grep"              # clippy | swiftlint | ruff | ast-grep | ting
 check = "rules/no-stored-bool.yml"   # what the engine is asked: a lint name, a code, a rule file
 config = ".swiftlint.yml"        # optional: the engine's own configuration, pointed at, never copied
 paths = ["**/*.swift", "**/*.rs"]   # include globs, relative to the rule file's folder; default all

@@ -7,6 +7,7 @@ use std::path::PathBuf;
 fn the_folder_is_kept_and_the_rest_is_empty() {
     let file = RuleFile::new(PathBuf::from("repo/sub"));
     assert_eq!(file.folder, PathBuf::from("repo/sub"));
+    assert_eq!(file.settings_win, crate::SettingsWin::Project);
     assert!(file.kits.is_empty());
     assert_eq!(file.owner, None);
     assert!(file.rules.is_empty());

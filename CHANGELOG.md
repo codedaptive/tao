@@ -4,6 +4,35 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 0.7.5 — 2026-12-11
+
+**A second baseline set, `standard@2`, which also reports comments a change adds, and a way to bring a project's ruff
+settings into the rule file.** MIT licensed.
+
+### Added
+
+- Baseline set `standard@2`: the 53 rules of `standard@1`, unchanged and in their order, then ten that report a comment
+  a change adds (`tm-change-adds-comment-<language>` for Rust, Swift, Python, JavaScript, TypeScript, Go, C and C++,
+  and `tm-change-adds-doc-comment-rust` and `-swift`), each at severity `error`. They run only with `--base` and look
+  only at what the change adds, so a comment already in a file is never reported. `standard@1` is unchanged.
+- `cctao import ruff [--rules] [--dry-run | --restore]` turns the project's ruff settings into ruff rules with `ignore`
+  and `per_file_ignores` params and keeps the other settings in `tao-ruff.toml`. `--restore` puts everything back
+  exactly, and `cctao uninstall` restores open imports first. It refuses, changing nothing, when another ruff settings
+  file sits where the search would reach.
+- The top-level rule-file key `settings_win` (`project` by default, or `tao`) says which ruff settings win when
+  the project's own and the rule's disagree. A ruff rule may carry `ignore` and `per_file_ignores` params.
+  `cctao rules --loosened` lists a change of `settings_win`, and a changed project ruff settings file, as loosened.
+- `cctao rules` marks a ruff rule that takes the project's ruff settings with "(from the project's ruff settings)".
+
+### Changed
+
+- ruff runs once per settings file, merged with the project's own settings as `settings_win` says; the report counts
+  what those settings silenced. The ruff section of `docs/reference/ENGINES.md` has the arguments of each run.
+- The counts line says "1 finding", "1 error", "1 warning" and "1 exception" at exactly one, and plural otherwise,
+  zero included.
+- The help text names the local findings log: on by default, off with `cctao state off`.
+- `serde_json` is updated, closing RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659; `cargo audit` is clean.
+
 ## 0.7.4 — 2026-12-10
 
 **An engine newer than the versions `cctao` was tested with now runs, with a warning, instead of stopping the check.**

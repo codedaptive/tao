@@ -158,12 +158,40 @@ fn house_2_loads_every_rule_in_set_order() {
 }
 
 #[test]
+fn standard_2_loads_every_rule_in_set_order() {
+    let loaded = baseline_rules("standard@2");
+    assert!(loaded.is_ok(), "standard@2 should load: {loaded:?}");
+    let rules = loaded.unwrap();
+    let expected: Vec<_> = super::super::standard_1_tests::expected_rows()
+        .into_iter()
+        .map(|row| row.0)
+        .chain([
+            "tm-change-adds-comment-rust",
+            "tm-change-adds-comment-swift",
+            "tm-change-adds-comment-python",
+            "tm-change-adds-comment-javascript",
+            "tm-change-adds-comment-typescript",
+            "tm-change-adds-comment-go",
+            "tm-change-adds-comment-c",
+            "tm-change-adds-comment-cpp",
+            "tm-change-adds-doc-comment-rust",
+            "tm-change-adds-doc-comment-swift",
+        ])
+        .collect();
+    assert_eq!(rules.len(), 63);
+    for (position, (rule, id)) in rules.iter().zip(expected).enumerate() {
+        assert_eq!(rule.id, id, "position {position}");
+        assert_eq!(rule.position, position, "{id}");
+    }
+}
+
+#[test]
 fn an_unknown_set_is_its_problem() {
     let expected = Problem {
         line: 2,
         col: 13,
         what: "unknown baseline set \"nosuch\"".to_string(),
-        fix: "Use one of: house@1, house@2, standard@1.".to_string(),
+        fix: "Use one of: house@1, house@2, standard@1, standard@2.".to_string(),
     };
     assert_eq!(baseline_rules("nosuch@1").expect_err("nosuch@1 is no set"), vec![expected]);
 }

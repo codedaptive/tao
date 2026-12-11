@@ -1,6 +1,7 @@
 //! Unit tests for run_loosened.rs: each way the base, now or the commits since the base cannot be read, as printed with its
 //! exit, and exit 0 and 1 with their `next:` text and who made the loosening, with git, the disk and the clock as
-//! closures and rule files parsed from literal TOML. The real git, `--json` and every reachable kind are in
+//! closures and rule files parsed from literal TOML; then a `settings_win` change and a changed ruff.toml beside the
+//! rule file, as text and as JSON. The real git, `--json` and every reachable kind are in
 //! tests/world/rules_loosened_real.rs and tests/world/approvals_real.rs.
 
 use super::run_rules;
@@ -60,12 +61,24 @@ fn details() -> CommitDetails {
     }
 }
 
-/// Runs `cctao rules --loosened --base v1` in /repo/src, the repository top /repo; `now` is the working rule file's
-/// text, or None for a file with one problem, and HEAD's; `history` false when git cannot list the commits since the
-/// base. (exit, out, err).
+/// `loosened_with` with no ruff.toml on either side, as text.
 fn loosened(base: Base, now: Option<&'static str>, history: bool) -> (u8, String, String) {
+    loosened_with(base, now, history, [None, None], false)
+}
+
+/// Runs `cctao rules --loosened --base v1` in /repo/src, the repository top /repo, with `--json` when `json`; `now` is
+/// the working rule file's text, or None for a file with one problem, and HEAD's; `history` false when git cannot list
+/// the commits since the base; `ruff` the bytes of /repo/ruff.toml at the base and both at HEAD and in the working
+/// tree. (exit, out, err).
+fn loosened_with(
+    base: Base,
+    now: Option<&'static str>,
+    history: bool,
+    [ruff_base, ruff_now]: [Option<&'static str>; 2],
+    json: bool,
+) -> (u8, String, String) {
     let toplevel = |cwd: &Path| -> Result<PathBuf, VcsError> {
-        assert_eq!(cwd, Path::new("/repo/src"));
+        assert!(cwd == Path::new("/repo/src") || cwd == Path::new("/repo"), "toplevel asked in {}", cwd.display());
         Ok(PathBuf::from("/repo"))
     };
     let read = |path: &Path| -> Result<RuleFile, Vec<Problem>> {
@@ -91,7 +104,11 @@ fn loosened(base: Base, now: Option<&'static str>, history: bool) -> (u8, String
             assert_eq!(oid.as_str(), OID);
             return Err(git_error());
         }
-        assert_eq!(path, "tao.toml");
+        if path != "tao.toml" {
+            assert!(path == ".ruff.toml" || path == "ruff.toml", "blob_at asked for {path}");
+            let ruff = if oid.as_str() == HEAD { ruff_now } else { ruff_base };
+            return Ok(ruff.filter(|_| path == "ruff.toml").map(|text| text.as_bytes().to_vec()));
+        }
         if oid.as_str() == HEAD {
             return Ok(now.map(|text| text.as_bytes().to_vec()));
         }
@@ -122,13 +139,20 @@ fn loosened(base: Base, now: Option<&'static str>, history: bool) -> (u8, String
             Ok(details())
         },
         commit_signature: &|_, _| panic!("commit_signature must not be called: no [approvals]"),
-        now_bytes: &|_| panic!("now_bytes must not be called: no rule names a file"),
+        now_bytes: &|path| match path.to_str() {
+            Some("/repo/.ruff.toml") => None,
+            Some("/repo/ruff.toml") => ruff_now.map(|text| text.as_bytes().to_vec()),
+            _ => panic!("now_bytes asked for {}", path.display()),
+        },
         // --loosened never judges no-file rules.
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+            panic!("ruff_project_rule must not be called")
+        },
     };
-    let args = RulesArgs { loosened: true, base: Some("v1".to_string()), ..RulesArgs::default() };
+    let args = RulesArgs { loosened: true, base: Some("v1".to_string()), json, ..RulesArgs::default() };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_rules(&args, Path::new("/repo/src"), &world, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
@@ -181,4 +205,55 @@ fn each_outcome_with_its_exit_and_text() {
     for (name, base, now, history, exit, out, err) in rows {
         assert_eq!(loosened(base, now, history), (exit, out.to_string(), err.to_string()), "{name}");
     }
+}
+
+const WIN_TAO: &str = r#"version = 1
+settings_win = "tao"
+[[rule]]
+id = "lint-all"
+engine = "clippy"
+check = "clippy::all"
+fix = "Do what clippy says."
+"#;
+
+const RUFF_RULE: &str = r#"version = 1
+[[rule]]
+id = "lines"
+engine = "ruff"
+check = "E501"
+fix = "Shorten the line."
+"#;
+
+#[test]
+fn settings_win_and_the_project_ruff_settings_are_listed() {
+    let rf = Path::new("/repo").join("tao.toml").display().to_string();
+    let next = format!("next: have each loosening above approved, or undo it in {rf}\n");
+    let win_text = format!(
+        "rule file: {rf}\nbase: v1\nloosened (1):\n  settings_win_changed  settings_win  before: project  after: tao  \
+         by Ana <ana@example.com> (c0ffee012345)\n{next}"
+    );
+    let ruff_text = format!(
+        "rule file: {rf}\nbase: v1\nloosened (1):\n  config_file_changed  lines  after: ruff.toml  \
+         by Ana <ana@example.com> (c0ffee012345)\n{next}"
+    );
+    let ruff_none = format!("rule file: {rf}\nbase: v1\nloosened (0):\nnext: nothing to do\n");
+    let rows: [(&str, &'static str, &'static str, [Option<&'static str>; 2], u8, String); 3] = [
+        ("settings_win project to tao", ONE_RULE, WIN_TAO, [None, None], 1, win_text),
+        ("ruff.toml beside the rule file changed", RUFF_RULE, RUFF_RULE, [Some("a = 1\n"), Some("a = 2\n")], 1,
+         ruff_text),
+        ("ruff.toml unchanged", RUFF_RULE, RUFF_RULE, [Some("a = 1\n"), Some("a = 1\n")], 0, ruff_none),
+    ];
+    for (name, base, now, ruff, exit, out) in rows {
+        assert_eq!(loosened_with(Base::Text(base), Some(now), true, ruff, false), (exit, out, String::new()), "{name}");
+    }
+    let (exit, out, err) = loosened_with(Base::Text(ONE_RULE), Some(WIN_TAO), true, [None, None], true);
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!((exit, err.as_str()), (1, ""));
+    assert_eq!(value["loosened"][0]["kind"], "settings_win_changed");
+    assert_eq!((&value["loosened"][0]["before"], &value["loosened"][0]["after"]), (&"project".into(), &"tao".into()));
+    let (_, out, _) = loosened_with(Base::Text(RUFF_RULE), Some(RUFF_RULE), true, [Some("a"), Some("b")], true);
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!((&value["loosened"][0]["kind"], &value["loosened"][0]["about"]),
+               (&"config_file_changed".into(), &"lines".into()));
+    assert_eq!(value["loosened"][0]["after"], "ruff.toml");
 }

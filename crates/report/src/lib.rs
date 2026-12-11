@@ -22,5 +22,6 @@ pub use oids::Oid;
 pub use record::set_aside_why;
 pub use types::{
     ApprovalCheck, ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable,
-    NotAvailable, RecordFinding, RuleCount, RuleRecord, RuleState, Silenced, Unverified,
+    NotAvailable, RecordFinding, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource, Silenced,
+    Unverified,
 };

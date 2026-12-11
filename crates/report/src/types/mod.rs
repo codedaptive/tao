@@ -17,6 +17,8 @@ mod record_finding;
 mod rule_count;
 mod rule_record;
 mod rule_state;
+mod settings_silencer;
+mod settings_source;
 mod silenced;
 mod unverified;
 
@@ -53,6 +55,10 @@ mod rule_record_tests;
 #[cfg(test)]
 mod rule_state_tests;
 #[cfg(test)]
+mod settings_silencer_tests;
+#[cfg(test)]
+mod settings_source_tests;
+#[cfg(test)]
 mod silenced_tests;
 #[cfg(test)]
 mod unverified_tests;
@@ -71,5 +77,7 @@ pub use record_finding::RecordFinding;
 pub use rule_count::RuleCount;
 pub use rule_record::RuleRecord;
 pub use rule_state::RuleState;
+pub use settings_silencer::SettingsSilencer;
+pub use settings_source::SettingsSource;
 pub use silenced::Silenced;
 pub use unverified::Unverified;

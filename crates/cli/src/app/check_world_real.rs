@@ -1,5 +1,5 @@
-//! `CheckWorld::real`: the world wired to the real git, disk, engines, report, approval check, home folder, clock,
-//! environment and the default bound.
+//! `CheckWorld::real`: the world wired to the real git, disk, engines, ruff settings, report, approval check, home
+//! folder, clock, environment and the default bound.
 
 use super::approval_check_at::approval_check_at;
 use super::availability_at::availability_at;
@@ -11,6 +11,7 @@ use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
+use super::ruff_not_read_at::ruff_not_read_at;
 use super::{BaseError, CheckWorld};
 use crate::home_folder::home_folder;
 use crate::StateBound;
@@ -21,6 +22,7 @@ use std::path::Path;
 impl CheckWorld<'static> {
     /// The real world: `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through ccvcslib),
     /// `engines::run_rules_versioned_at`, `engines::run_rules_at_base`, `availability_at`,
+    /// `engines::ruff::ruff_project_rule`, `ruff_not_read_at`, `engines::ruff::silenced_by_settings`,
     /// `report::build_report_with_no_files_checked`, `report::build_report_compared_checked`, `approvals`
     /// (`approval_check_at` over git through ccvcslib), the home folder (`home_folder`: HOME; USERPROFILE on Windows),
     /// the clock (`now_secs`), the process environment (`env`) and `StateBound::DEFAULT`. Tests pass closures.
@@ -33,6 +35,9 @@ impl CheckWorld<'static> {
             run_rules: &engines::run_rules_versioned_at,
             run_rules_at_base: &engines::run_rules_at_base,
             availability: &availability_at,
+            ruff_project_rule: &engines::ruff::ruff_project_rule,
+            ruff_not_read: &ruff_not_read_at,
+            silenced_by_settings: &engines::ruff::silenced_by_settings,
             build_report: &report::build_report_with_no_files_checked,
             build_report_compared: &report::build_report_compared_checked,
             approvals: &approvals,

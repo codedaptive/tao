@@ -418,6 +418,6 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Version note
 
-This is version 0.7.4. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
+This is version 0.7.5. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
 the README). Platforms: macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay on
 the machine.

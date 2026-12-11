@@ -39,8 +39,11 @@ fix = "Use `as?` and handle nil."
 fn an_absent_linter_and_absent_tessera_each_report_not_available() {
     let mut check = Check::new(
         "an_absent_linter_and_absent_tessera_each_report_not_available",
-        "rules tessera-erosion (tessera), ting-erosion (ting), then swift-force-cast (swiftlint); cctao runs with PATH a folder \
-         holding git alone (`engine_free_path`), which holds neither swiftlint nor ts",
+        &format!(
+            "rules tessera-erosion ({}), ting-erosion (ting), then swift-force-cast (swiftlint); cctao runs with PATH \
+             a folder holding git alone (`engine_free_path`), which holds neither swiftlint nor ts",
+            Engine::Tessera.name()
+        ),
     );
     let repo = Repo::new();
     repo.write("tao.toml", RULES);

@@ -1,6 +1,6 @@
 //! `version_at`: the version installed for an engine a rule file in a folder can run, asked of the folder's canonical
-//! path. It uses the real disk and PATH, and a unit test uses only pure code, so it has no unit-test sibling; its
-//! binary-level proof is an interface test between cli and engines.
+//! path. It uses the real disk and PATH, and a unit test uses only pure code (the unit-test rule: a unit test runs no engine), so
+//! it has no unit test sibling; its binary-level proof is the cli->engines integration test tests/world/newer_engine_real.rs.
 
 use rules::Engine;
 use std::path::Path;

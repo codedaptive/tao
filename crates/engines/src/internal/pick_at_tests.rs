@@ -14,8 +14,13 @@ fn cmd(program: &str, args: &[&str]) -> Cmd {
 
 #[test]
 fn an_arg_pick_is_the_first_argument_joining_flag_and_check() {
-    let run = cmd("ruff", &["check", "--no-cache", "--select=E711", "--config=x.toml", "--select=E711", "."]);
-    assert_eq!(pick_at(&RUFF, "E711", &run), Some(2));
+    let rows: [(&str, &[&str], Option<usize>); 2] = [
+        ("select", &["check", "--no-cache", "--select=E711", "--config=x.toml", "--select=E711", "."], Some(2)),
+        ("extend-select", &["check", "--extend-select=E711", "--select=E711", "."], Some(1)),
+    ];
+    for (name, args, want) in rows {
+        assert_eq!(pick_at(&RUFF, "E711", &cmd("ruff", args)), want, "{name}");
+    }
 }
 
 #[test]

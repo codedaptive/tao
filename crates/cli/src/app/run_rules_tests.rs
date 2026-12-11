@@ -1,13 +1,14 @@
-//! Unit tests for app/run_rules.rs: the listing (with its not-applicable rules and newer-engine warning), the problems and
-//! discovery errors, as text and JSON, with git, disk, engine availability and version, no-file rules and clock as
-//! closures and rule files parsed from literal TOML (one test builds its rule file in code: `baseline_and_own`).
+//! Tests for app/run_rules.rs: the listing (with its not-applicable rules, the project's ruff rule and newer-engine
+//! warning), the problems and discovery errors, as text and JSON, with git, disk, engine availability and version,
+//! no-file rules, the project's ruff rule and clock as closures and rule files parsed from literal TOML (one test
+//! builds its rule file in code: `baseline_and_own`).
 
 use super::{run_rules, RulesWorld};
 use crate::RulesArgs;
 use engines::{Availability, NoFileRule};
 use ccvcslib::VcsError;
 use report::Oid;
-use rules::{Engine, Problem, Rule, RuleFile};
+use rules::{Engine, Problem, Rule, RuleFile, Severity};
 use serde_json::json;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -83,11 +84,9 @@ fn rules_in_repo(
     rules_with(args, toplevel, exists, read, &all_available, &pinned_now)
 }
 
-/// No rule settled as no-file. It must be asked about the rule file read (every good one here holds only `lint-all`)
-/// in the folder cctao runs in, /repo/src, not the top of the repository.
-fn none_no_file(rf: &RuleFile, folder: &Path) -> Vec<NoFileRule> {
+/// No rule settled as no-file; every good rule file here holds only `lint-all`.
+fn none_no_file(rf: &RuleFile, _: &Path) -> Vec<NoFileRule> {
     assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"]);
-    assert_eq!(folder, Path::new("/repo/src"));
     Vec::new()
 }
 
@@ -101,11 +100,16 @@ fn rules_with(
     availability: &dyn Fn(Engine, &Path) -> Availability,
     now: &dyn Fn() -> u64,
 ) -> (u8, String, String) {
-    rules_in_world(args, toplevel, exists, read, availability, &no_version, now, &none_no_file)
+    rules_in_world(args, toplevel, exists, read, availability, &no_version, now, &none_no_file, &no_project)
 }
 
-/// `rules_with` with the version and no-file seams given too. The git seams and `now_bytes` panic: `cctao rules`
-/// without `--loosened` never asks git for a base or reads a file a rule names.
+/// The project's ruff settings select nothing, so no `ruff-project` rule.
+fn no_project(_: &RuleFile, _: &Path) -> Option<Rule> {
+    None
+}
+
+/// `rules_with` with the version, no-file and ruff-project seams given too. The git seams and `now_bytes` panic:
+/// `cctao rules` without `--loosened` never asks git for a base or reads a file a rule names.
 fn rules_in_world(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
@@ -115,6 +119,7 @@ fn rules_in_world(
     version: &dyn Fn(Engine, &Path) -> Option<String>,
     now: &dyn Fn() -> u64,
     no_file_rules: &dyn Fn(&RuleFile, &Path) -> Vec<NoFileRule>,
+    ruff_project_rule: &dyn Fn(&RuleFile, &Path) -> Option<Rule>,
 ) -> (u8, String, String) {
     let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, VcsError> { panic!("rev_parse must not be called") };
     let blob_at =
@@ -133,6 +138,7 @@ fn rules_in_world(
         commit_signature: &|_, _| panic!("commit_signature must not be called"),
         now_bytes: &|_| panic!("now_bytes must not be called"),
         no_file_rules,
+        ruff_project_rule,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_rules(&args, Path::new("/repo/src"), &world, &mut out, &mut err);
@@ -178,7 +184,7 @@ fn json_lists_the_rules_with_exit_0_as_one_object() {
             "rules": [{
                 "id": "lint-all", "engine": "clippy", "kind": "quality", "severity": "error",
                 "check": "clippy::all", "paths": [], "exclude": [], "kits": [], "outside_kits": [],
-                "available": true, "why": null,
+                "available": true, "why": null, "from_project_settings": false,
             }],
             "not_applicable": [],
             "rules_not_applicable": 0,
@@ -266,8 +272,13 @@ fn a_missing_rule_file_under_json_is_also_an_object_on_stdout() {
 }
 
 #[test]
-fn the_rules_flag_reads_that_file_and_never_asks_git() {
-    let toplevel = |_: &Path| -> Result<PathBuf, VcsError> { panic!("toplevel must not be called") };
+fn the_rules_flag_reads_relative_to_cwd_and_asks_for_the_top_once() {
+    let calls = Cell::new(0);
+    let toplevel = |cwd: &Path| -> Result<PathBuf, VcsError> {
+        assert_eq!(cwd, Path::new("/repo/src"));
+        calls.set(calls.get() + 1);
+        Ok(PathBuf::from("/repo"))
+    };
     let exists = |_: &Path| -> bool { panic!("exists must not be called") };
     let read = |p: &Path| {
         assert_eq!(p, Path::new("/repo/src/cfg/t.toml"));
@@ -275,6 +286,7 @@ fn the_rules_flag_reads_that_file_and_never_asks_git() {
     };
     let args = RulesArgs { rules: Some(PathBuf::from("cfg/t.toml")), ..RulesArgs::default() };
     let (code, out, _) = rules_in_repo(args, &toplevel, &exists, &read);
+    assert_eq!(calls.get(), 1);
     assert_eq!(code, 0);
     let flagged = Path::new("/repo/src").join("cfg/t.toml");
     assert!(out.starts_with(&format!("rule file: {}\n", flagged.display())), "{out}");
@@ -443,9 +455,11 @@ fn listing_warns_once_per_newer_engine_without_changing_output() {
         let args = || RulesArgs { json, ..RulesArgs::default() };
         let (code, out, err) = rules_in_world(
             args(), &repo_top, &there, &baseline_and_own, &all_available, &version, &pinned_now, &no_files,
+            &no_project,
         );
         let (baseline_code, baseline_out, baseline_err) = rules_in_world(
             args(), &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &no_files,
+            &no_project,
         );
         // Kills probing once per rule rather than once per distinct engine, or not probing at all.
         assert_eq!(calls.get(), 1, "{row}");
@@ -469,17 +483,19 @@ fn listing_warns_once_per_newer_engine_without_changing_output() {
 }
 
 #[test]
-fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_why() {
-    // Kills: the seam not called, its list dropped (`&[]` passed on), the seam asked about the top (/repo) not cwd.
+fn the_rules_the_no_file_seam_settles_at_top_are_listed_not_applicable_with_its_why() {
+    // Kills: the seam not called, its list dropped, or the seam asked about cwd rather than the top.
     let flags = |rf: &RuleFile, folder: &Path| -> Vec<NoFileRule> {
         assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["tm-x", "own"]);
-        assert_eq!(folder, Path::new("/repo/src"));
+        assert_eq!(folder, Path::new("/repo"));
         ["tm-x", "own"]
             .map(|id| NoFileRule { rule: id.to_string(), engine: Engine::Clippy, why: "no file here".to_string() })
             .to_vec()
     };
     let run = |args| {
-        rules_in_world(args, &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &flags)
+        rules_in_world(
+            args, &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &flags, &no_project,
+        )
     };
     let (code, out, _) = run(RulesArgs::default());
     assert_eq!(code, 0);
@@ -504,4 +520,58 @@ fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_
     let value: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(value["not_applicable"], json!([{"rule": "tm-x", "engine": "clippy", "why": "no file here"}]));
     assert_eq!(value["rules_not_applicable"], json!(1));
+}
+
+#[test]
+fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() {
+    let line =
+        "  ruff-project  ruff  quality  warning  paths: all files  available  (from the project's ruff settings)\n";
+    let rows = [("project selectors", true, 2, line), ("no project selectors", false, 1, "")];
+    for (row, selects, count, project_line) in rows {
+        let project = |rf: &RuleFile, repo: &Path| -> Option<Rule> {
+            // Kills: the seam asked of cwd rather than the top, or after the rule file was changed.
+            assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"], "{row}");
+            assert_eq!(repo, Path::new("/repo"), "{row}");
+            selects.then(|| Rule { severity: Severity::Warning, ..Rule::new("ruff-project", Engine::Ruff, "E,F") })
+        };
+        // Kills: the rule added after the not-applicable judgment rather than before it.
+        let no_files = |rf: &RuleFile, repo: &Path| -> Vec<NoFileRule> {
+            assert_eq!(repo, Path::new("/repo"), "{row}");
+            let expected: &[&str] = if selects { &["lint-all", "ruff-project"] } else { &["lint-all"] };
+            assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), expected, "{row}");
+            Vec::new()
+        };
+        let (code, out, _) = rules_in_world(
+            RulesArgs::default(), &repo_top, &there, &good, &all_available, &no_version, &pinned_now, &no_files,
+            &project,
+        );
+        assert_eq!(code, 0, "{row}");
+        assert_eq!(
+            out,
+            format!(
+                "rule file: {}\n\
+                 rules ({count}):\n  \
+                 lint-all  clippy  quality  error  paths: all files  available\n\
+                 {project_line}\
+                 not applicable (0):\n\
+                 exceptions in force (1):\n  \
+                 lint-all  src/legacy.rs  approved: bob 2026-11-17  reason: Legacy.\n\
+                 exceptions expired (0):\n\
+                 approvals: not checked (no [approvals])\n\
+                 next: nothing to do\n",
+                rule_file()
+            ),
+            "{row}"
+        );
+        let (code, out, _) = rules_in_world(
+            json_args(), &repo_top, &there, &good, &all_available, &no_version, &pinned_now, &no_files, &project,
+        );
+        assert_eq!(code, 0, "{row}");
+        let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(value["rules"][0]["from_project_settings"], json!(false), "{row}");
+        if selects {
+            assert_eq!(value["rules"][1]["id"], "ruff-project", "{row}");
+            assert_eq!(value["rules"][1]["from_project_settings"], json!(true), "{row}");
+        }
+    }
 }

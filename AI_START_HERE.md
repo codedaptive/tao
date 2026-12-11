@@ -55,7 +55,7 @@ The short version:
 | "Give me the security findings alone" | Yes. `cctao check --kind security` |
 | "Fix or format my code" | No. Tao reports; it never edits |
 | "Lint a language none of its engines reads" (the engines are listed in the [`README`](README.md#engines)) | No. Tao parses nothing itself |
-| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does. Tessera is now Code Chi Ting (`ccting`); rules with `engine = "tessera"` are accepted and reported not available, and `cctao` does not run Ting yet |
+| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does. Rules with `engine = "ting"` (Code Chi Ting, `ccting`) are accepted and reported not available, and `cctao` does not run Ting yet |
 | "Decide whether this merge is blocked" | No. Tao sets an exit code; the caller decides what it blocks |
 
 If the repository has no `tao.toml`, Tao has nothing to check until someone writes one. Offer to write
@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 0.7.4 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 0.7.5 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 

@@ -130,7 +130,7 @@ the owner of the findings in its files.
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | The rule's name in every report. One or more of `a-z`, `0-9` and `-`. No two rules share an id. It may not start with `tm-`, which is kept for the rules of baseline sets |
-| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `tessera`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `tessera` rule is "not available" today ([`ENGINES.md`](ENGINES.md#tessera)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
+| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `ting`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `ting` rule is "not available" today, and `tessera` is still read as its old name ([`ENGINES.md`](ENGINES.md#ting)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
 | `check` | yes | What the engine is asked. See below |
 | `fix` | yes | The text shown with each finding of this rule |
 | `severity` | no | `error` (the default), `warning` or `watch`. A `watch` rule runs, and nothing it gives is reported: its findings, and its engine being absent or failing, are in no list and no count, and it never sets an exit code ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)) |
@@ -180,7 +180,7 @@ Any other key is a problem.
 | `markdownlint` | One markdownlint rule from `cctao`'s list of markdownlint 0.42.2's rules, by its id (`MD013`) or an alias (`line-length`). Not a tag such as `headings` |
 | `cargo-metadata` | `layers`, the only check it has: no package depends, by path, on a package in a higher layer |
 | `swift-package` | `layers`, the only check it has, as for `cargo-metadata` |
-| `tessera` | Required like any other, and not used today: nothing is run |
+| `ting` | Required like any other, and not used today: nothing is run |
 
 A finding is kept only when it can be matched back to `check`: for clippy, SwiftLint, pylint and clang-tidy the
 engine reports exactly that lint, identifier, message id or check; for ruff the diagnostic's code starts with one of
@@ -241,7 +241,7 @@ engine. [`ENGINES.md`](ENGINES.md) has each case.
 - **pylint, clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, periphery:** none; any param fails the rule.
 - **eslint, mypy, pmd, detekt, rubocop, phpstan, dart, actionlint, sqlfluff, hadolint, yamllint, vale, stylelint,
   markdownlint:** none; any param fails the rule.
-- **tessera:** none; any param fails the rule.
+- **ting:** none; any param fails the rule.
 
 ### Which files a rule covers
 
@@ -287,12 +287,13 @@ rule = "tm-python-print"
 off = true
 ```
 
-Each entry is a set's name, `@` and a whole-number version. A set is taken once, at one version. `cctao` carries two
-sets, `house` at two versions:
+Each entry is a set's name, `@` and a whole-number version. A set is taken once, at one version. `cctao` carries
+`standard` at two versions and `house` at two versions:
 
 | Set | Rules | State |
 |---|---|---|
 | `standard@1` | 53, every one `kind = "quality"` and `severity = "warning"` | Ready |
+| `standard@2` | 63: `standard@1`'s 53, unchanged and in their order, then ten that report a comment a change adds, each `severity = "error"` with `only_with_base = true` | Ready |
 | `house@1` | 36, 30 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
 | `house@2` | 39: `house@1`'s 36, unchanged and in their order, then three that find register citations, each with `only_with_base = true`; 33 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
 
@@ -502,7 +503,7 @@ A rule file with a `security` rule must have a top-level `owner`, so a security 
 ```
 /path/to/tao.toml:3:1  [[rule]] is missing `fix`  Add `fix = "..."` to this [[rule]].
 /path/to/tao.toml:4:6  malformed id "No_None": an id is one or more of a-z, 0-9 and '-'  Write the id in lower-case letters, digits and dashes, e.g. "no-stored-bool".
-/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.
+/path/to/tao.toml:5:10  unknown engine "pylnit"  Use one of: clippy, swiftlint, ruff, ast-grep, ting, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.
 next: fix each problem listed for /path/to/tao.toml
 ```
 

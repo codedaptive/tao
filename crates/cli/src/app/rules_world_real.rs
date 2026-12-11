@@ -17,7 +17,8 @@ impl RulesWorld<'static> {
     /// The world wired to the real git (through ccvcslib), disk, PATH and clock: `git_toplevel`, `Path::is_file`,
     /// `RuleFile::read`, `availability_at`, `version_at`, `now_secs`, `git_rev_parse`, `git_blob_at`,
     /// `git_commits_between`, `git_commit_details`, `git_commit_signature`, a working-tree file read (`std::fs::read`,
-    /// None on any error) and `engines::no_file_rules`. `run` uses it; tests of `run_rules` pass closures instead.
+    /// None on any error), `engines::no_file_rules` and `engines::ruff::ruff_project_rule`. `run` uses it; tests of
+    /// `run_rules` pass closures instead.
     pub fn real() -> RulesWorld<'static> {
         RulesWorld {
             toplevel: &git_toplevel,
@@ -33,6 +34,7 @@ impl RulesWorld<'static> {
             commit_signature: &git_commit_signature,
             now_bytes: &now_bytes,
             no_file_rules: &engines::no_file_rules,
+            ruff_project_rule: &engines::ruff::ruff_project_rule,
         }
     }
 }

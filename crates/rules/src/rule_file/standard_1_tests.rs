@@ -10,7 +10,7 @@ const W: Severity = Severity::Warning;
 
 /// One rule as the set file writes it: id, engine name, check, kind, severity, params, only_with_base, and the path
 /// and line its failing case must give.
-type Row<'a> = (&'a str, &'a str, &'a str, Kind, Severity, toml::Table, bool, &'a str, usize);
+pub(super) type Row<'a> = (&'a str, &'a str, &'a str, Kind, Severity, toml::Table, bool, &'a str, usize);
 
 /// A params table holding the integer `value` under `name`.
 fn param(name: &str, value: i64) -> toml::Table {
@@ -27,7 +27,7 @@ fn rules() -> Vec<Rule> {
 
 /// The 53 rules in the set's order (dead code, deprecated, suppressions, then the other standard checks, then what
 /// a change adds), as the set file writes them.
-fn expected_rows() -> Vec<Row<'static>> {
+pub(super) fn expected_rows() -> Vec<Row<'static>> {
     vec![
         ("tm-rust-dead-code", "clippy", "dead_code", Q, W, none(), false, "src/lib.rs", 8),
         ("tm-rust-unused-imports", "clippy", "unused_imports", Q, W, none(), false, "src/lib.rs", 4),

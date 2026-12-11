@@ -4,6 +4,7 @@ use super::bool_value::bool_value;
 use super::check_globs::check_globs;
 use super::check_keys::check_keys;
 use super::check_not_option::check_not_option;
+use super::check_ruff_params::check_ruff_params;
 use super::engine_value::engine_value;
 use super::kind_value::kind_value;
 use super::kit_union::kit_union;
@@ -37,7 +38,7 @@ const SET_KEYS: [&str; 18] = [
 /// repository's own file, whose ids may not start "tm-". Every check runs; any Problem leaves the rule out (None),
 /// and its scope is compiled only when there is none, excluding both `exclude` and the paths of the `outside_kits`
 /// kits. A glob Problem starts with the rule as named by `owner`: `rule "<id>": `, or `[[rule]]: ` with no
-/// string id.
+/// string id; a ruff-params Problem carries that name after its label: "`params.ignore` of rule \"r\" must be ...".
 pub(crate) fn read_rule(
     text: &str,
     at: usize,
@@ -59,10 +60,11 @@ pub(crate) fn read_rule(
     // In a repository's own file `required_params` is an unknown key, reported by check_keys alone.
     let required_params = if from_set { read_required_params(text, table, out) } else { Vec::new() };
     let engine = engine_value(text, table, at, out);
+    let owner = owner(id.as_ref());
+    check_ruff_params(text, table, &owner, engine, out);
     let kind = kind_value(text, table, out);
     let check = required_string(text, table, "check", PLACE, at, out);
     let config = string_value(text, table, "config", out);
-    let owner = owner(id.as_ref());
     let paths = check_globs(text, &owner, &string_list(text, table, "paths", out), out);
     let exclude = check_globs(text, &owner, &string_list(text, table, "exclude", out), out);
     let kit_names = string_list(text, table, "kits", out);
@@ -116,7 +118,7 @@ pub(crate) fn read_rule(
     })
 }
 
-/// The rule as a glob Problem names it: `rule "<id>"`, or `[[rule]]` when it has no string id.
+/// The rule as a glob or ruff-params Problem names it: `rule "<id>"`, or `[[rule]]` when it has no string id.
 fn owner(id: Option<&(String, usize)>) -> String {
     id.map_or_else(|| PLACE.to_string(), |(id, _)| format!("rule \"{id}\""))
 }
