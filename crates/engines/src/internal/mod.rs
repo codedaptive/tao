@@ -49,6 +49,7 @@ pub(crate) mod make_junction;
 pub(crate) mod make_link;
 pub(crate) mod moved_args;
 pub(crate) mod moved_path;
+pub(crate) mod narrow_keep;
 pub(crate) mod narrows;
 pub(crate) mod no_file_listed;
 pub(crate) mod no_file_match;
@@ -189,6 +190,8 @@ pub(crate) mod link_plan_tests;
 pub(crate) mod moved_args_tests;
 #[cfg(test)]
 pub(crate) mod moved_path_tests;
+#[cfg(test)]
+pub(crate) mod narrow_keep_tests;
 #[cfg(test)]
 pub(crate) mod narrows_tests;
 #[cfg(test)]
