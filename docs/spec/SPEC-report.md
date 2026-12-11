@@ -70,6 +70,11 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail), `base` (the Oid or absent),
   `base_mode` (`"compare"`, `"added_lines"`, or null without a base; WO-report-3), `counts` (findings by severity
   and by kind; silenced; not available; failed).
+- **`skipped`** (ADR 0042; built after the stop lifts): `[{"rule": "<id>", "engine": "<engine>", "path": "<path>",
+  "why": "<text>"}]`, always present, `[]` with none, each file an engine could not read through while the rule's
+  other files were checked (ShellCheck's unparsed scripts first; SPEC-engines-common). `counts` gains `skipped`, its
+  length. Text: one line per entry after the failed lines, `skipped: <path> (<rule>): <why>`; the counts line is
+  unchanged. A skipped file never sets an exit code: the rule's other files do.
 - Order: findings sorted by path, line, col, rule. Same input, same report (safe to repeat, mission 7).
 
 ## WO-report-2: exceptions
@@ -169,8 +174,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 
 ## The engines entry (2026-12-10; ADR 0031)
 - cli hands report, for each engine that ran, its name, its version and `tested`, a bool: false when the version is
-  newer than every line engines tested (SPEC-engines-common, Newer than tested warns and runs), else true. report
-  takes it as given and needs no dependency on engines.
+  in no line engines tested, newer or older, or cannot be read (SPEC-engines-common, Newer than tested warns and
+  runs; Older than tested warns and runs too, ADR 0041), else true. report takes it as given and needs no dependency
+  on engines.
 - JSON: `engines: [{"engine": "<name>", "version": "<version>", "tested": <bool>}]`. Text: ` (untested)` after the
   version in the `engines:` line when `tested` is false.
 
@@ -181,7 +187,7 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   not-available and failed rule; then the `engines: ...` line, each engine that ran with its version, as
   report-k1174 prints it (SPEC-baseline WO-report-baseline). An engine that ran is one cctao found and probed for
   its version, whatever its rules came to; an absent engine (not on PATH, no adapter in this build) is left out and
-  shows only in not_available (cli-engines-ran). An engine whose version is newer than tested shows
+  shows only in not_available (cli-engines-ran). An engine whose version is untested (newer, older or unread) shows
   ` (untested)` after its version there (The engines entry, below). Then the counts line
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
   P not applicable, C covers nothing, Y expired, U unverified`, as `render_text` prints it

@@ -63,18 +63,25 @@ repositories hold them, and prose last.
     than tested should warn and run, not exit 3"; ADR 0031; a weekly engine update must not break every check). A version above
     the newest listed line runs as a tested one would. "Above" is read only from a version whose major, minor and
     any patch parts are all numbers, compared part by part with the newest line; a version with any other part
-    (`0.17.4-dev`) or fewer parts than the line is not above, so it is judged as below (NotAvailable when in no
-    listed line): a version cctao cannot read is no evidence that it is newer. Each command that probes it gives one warning per engine on
+    (`0.17.4-dev`) or fewer parts than the line is not above, so it is judged as below (older than tested, below,
+    when in no listed line): a version cctao cannot read is no evidence that it is newer. Each command that probes it gives one warning per engine on
     stderr, `cctao: warning: <engine> <version> is newer than cctao <cctao version> was tested with (<lines>); its
     findings may differ` (engines gives the text, cli prints it), and the report's engines entry carries `"tested": false` in JSON (`true` for a listed line; SPEC-report, The engines entry)
     and ` (untested)` after the version in text. The exit code is what the findings make it.
-  - **Outside the range is not available:** the version the probe reads is compared with the list before any rule of
-    the engine runs. A version older than the newest listed line and in no listed line makes every rule of that
-    engine NotAvailable, with the why
-    `<engine> <version> is not a version cctao <cctao version> was tested with (<lines>); install one of those, or a
-    cctao tested with <version>`. A version the probe cannot read makes them NotAvailable too, with the why `cannot
-    read <engine>'s version, so cctao cannot tell it was tested`. Neither is ever clean, and the exit is 3, as for any
-    rule not available.
+  - **Older than tested warns and runs too** (Bob, 2026-12-11, through creator #7701: "an engine older than the
+    tested line, like a newer one, warns and runs (the newer-engine policy, ADR 0031, now covers older too); not
+    available only when the engine lacks a flag or feature the rule uses, named in the message"; ADR 0041; built after
+    the stop lifts). It replaces "outside the range is not available". A version in no listed line and not above the
+    newest runs as a tested one would, with the warning `cctao: warning: <engine> <version> is older than cctao
+    <cctao version> was tested with (<lines>); its findings may differ`, `"tested": false` and ` (untested)`, as for
+    a newer one. A version the probe cannot read runs too, with `cctao: warning: cannot read <engine>'s version;
+    its findings may differ`.
+  - **Not available only for a missing flag or feature:** the engines lead records, per engine, each flag and
+    feature cctao's runs use and the oldest version that has it, in the code and in ENGINES.md, from the engine's
+    own release notes. A version read below that oldest version makes each rule that uses it NotAvailable, before it
+    runs, with the why `<engine> <version> lacks <flag or feature>, which cctao uses for this rule; install <engine>
+    <oldest version> or later`, exit 3. A version cctao cannot read is not judged against them; a flag it rejects
+    then shows as that run's failure (Failed, exit 5), never as clean.
   - **One answer everywhere:** `availability_in` gives the same verdict. So `cctao rules`, the report's engines line,
     `cctao check` and `cctao baseline test` agree. To give it, `availability_in` runs the engine's version probe, once
     per engine per command.
@@ -167,10 +174,19 @@ WO-baseline-sets) where note 17 names them.
     `untracked_entries`, asked at the repository top), so a new script is checked before it is committed, as ruff and
     SwiftLint see it. **No symlink is handed over:** a path that is a symlink, with an extension or without, is
     left out, as ast-grep's YAML is never read through one; its target, where it is a file in scope, is listed itself.
-    A script with merge-conflict markers is listed like any other, so ShellCheck fails the rule on it; it never reads
-    clean (engines-shellcheck-list). On Windows the shebang is read as on Unix, with the file opened following no
-    link (a symbolic link or a junction; another kind of reparse point, such as a OneDrive file, is read; ADR 0021),
-    so an extensionless script is checked there too.
+    A script with merge-conflict markers is listed like any other; ShellCheck cannot parse it, so it is skipped
+    (below), and it never reads clean (engines-shellcheck-list). On Windows the shebang is read as on Unix, with the
+    file opened following no link (a symbolic link or a junction; another kind of reparse point, such as a OneDrive
+    file, is read; ADR 0021), so an extensionless script is checked there too.
+  - **A script ShellCheck cannot parse is skipped** (Bob, 2026-12-11, through creator #7701: "a script ShellCheck
+    cannot parse is reported as skipped with its file and reason, and the rest of the rule's files are checked; it
+    never fails the whole rule"; ADR 0042; built after the stop lifts). A file is unparsed when ShellCheck's JSON
+    gives it an error-level comment from its parser: SC1071 (a shell it does not support) and the parse errors
+    (SC1072, SC1073 and the others the engines lead finds at ShellCheck's tested line, listed in ENGINES.md). Its
+    other comments are dropped, since ShellCheck did not read it through. The rule keeps every other file's
+    findings, and the file goes in the report's `skipped` list (SPEC-report) with its path and the parser's message
+    as the why. The rule's outcome is what the other files make it; a rule whose every file is skipped is Failed,
+    since nothing was checked.
 - Wave 2: WO-engines-vulture (its text lines), WO-engines-periphery (its JSON; it builds the project, so NotAvailable
   without a project it can build).
 - Wave 3: WO-engines-gitleaks (SARIF; `kind = "security"` rules; a finding's `what` never carries the secret

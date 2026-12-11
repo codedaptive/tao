@@ -20,6 +20,19 @@ USERPROFILE on Windows.
   write no once-per-session key.
 - **Baseline B** = the tokens of the stdout plus stderr of those K runs. Clippy's set-up helpers (lint list,
   locate-workspace) and any version or availability probe are not counted.
+- **B counts what the engine limited to the rules would print** (Bob, 2026-12-11, through creator #7701: "tokens
+  saved are measured against the same engines limited to the same rules the agent would have run (and a shared
+  engine run counted once), not their raw default output"; ADR 0040; built after the stop lifts). Of each counted
+  run:
+  - **an engine cctao limits by its own flag** to the run's rules' checks (ruff `--select`, SwiftLint
+    `--only-rule`, clippy `--warn`, an ast-grep rule file, and the like): all of its stdout and stderr, as above;
+  - **an engine that runs more than the rules check,** where cctao picks the answers out of its output
+    (markdownlint, for one): only the records of the output that answer one of the run's rules, each record (a
+    JSON object, or a line of a line format) counted whole, plus the run's stderr. A record no rule of the run
+    reads is not counted.
+  - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
+  - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose
+    output matches the agent's own limited run gives a figure near 0, and N never goes below 0.
 - **Output X** = the tokens of cctao's own answer: in text, everything on stdout after the line; in JSON, the object as
   printed with `saved` left out.
 - **Saved N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
@@ -34,7 +47,8 @@ USERPROFILE on Windows.
   change.
 - Tests (rule 11): ZUT with a fake `Host` per adapter: the count is the fake stdout + stderr characters of the
   check run, a helper's output is not counted, NotAvailable is None, a run that printed nothing is Some(0),
-  non-ASCII output counts characters.
+  non-ASCII output counts characters. For an engine that runs more than its rules check (ADR 0040): a record that
+  answers no rule of the run is not counted.
 
 ## WO-cli-savings
 - **The line.** First line of `cctao check`'s text stdout when K ≥ 1 and the line is on (The switch, below), exactly:
