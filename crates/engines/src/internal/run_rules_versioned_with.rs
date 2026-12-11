@@ -9,11 +9,6 @@ use crate::types::CheckedRules;
 use rules::{RelPath, RuleFile};
 use std::path::Path;
 
-/// `run_rules_versioned_at` with the programs run and looked up through `host`: the engines' versions first
-/// (`engine_versions` reading each with `probe`, in the folder resolved for them, `None` each when it cannot be), then
-/// the rules' runs (`run_rules_counted_with`), whose too-old whys name those versions and which hold each engine to
-/// its tested lines (`tested_why`) and its list floor (`list_floor`), both inside `engine_hits` (for ruff, `flow_ready`). The probes are not
-/// counted in any run's `raw_chars`.
 pub(crate) fn run_rules_versioned_with(
     file: &RuleFile,
     repo: &Path,

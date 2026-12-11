@@ -15,36 +15,6 @@ use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::Path;
 
-/// One `RuleRun` per rule of `rules`, in the order given, for rules that pairwise share a run (`shares_with`, which
-/// is not checked here), none of them refused (`run_rules_listed` settles those first); a rule with `only_with_base`
-/// and no base stops in its flow (`engine_hits`, `flow_ready`) before its check run, so step 1 keeps it. Every rule goes through its
-/// flow (`hits`: `engine_hits` in production, for ruff `flow_ready` then `run_ruff_merged`) with a host of its own, made by `rule_host` in both passes, so it keeps
-/// the check's `on_path`, `base` and `only`, and its unknown-check test and reader (which keeps only its own check's
-/// hits) apply as when it runs alone; only its `run` is shared. Any other command (clippy's `clippy-driver -W help`,
-/// `cargo locate-project`) runs through `host.run` once per distinct command, replayed to the rest in every pass.
-/// 1. Probe pass: each rule's flow runs until its check run (`pick_at`), which is not run. A rule that stops before it
-///    (no file its engine checks in scope, engine not available, at a version in no tested line and not above the
-///    newest, or one it could not read, or older than its list, folder unresolved, a clippy lint group or unlisted
-///    lint) keeps that outcome, with no count, exactly as alone. Only the rules that reach their check run put their
-///    check into the shared run, so a check that would stop before running never changes the others' run.
-/// 2. Run pass (`run_pass`): each rule that reached runs its flow again; its check run is replaced by one run over the
-///    distinct checks of those rules (`union_args`, `shared_cmd`), run for real for the first and replayed to the rest.
-///    When a rule of the pass sets a threshold that reaches its engine through a folder (clippy's `max_nesting`),
-///    `group_threshold` writes that folder once for the pass and the shared run carries it in its environment, in
-///    place of each rule's own; it is removed right after the pass.
-/// 3. A rule whose flow ended in `Stop::UnknownCheck` after reading the run is settled as `stopped` says. If any was,
-///    the others are run again by step 2 without those checks, as a new real run: ruff names only the first selector
-///    it does not know and fails the whole run, so the others had no answer. Repeat until a pass finds no unknown
-///    check; then every rule of that pass is settled with its outcome.
-/// 4. Counts: a shared run is one counted run, its characters counted once. Each real check run's characters go on
-///    the first rule, in the given order, that it settled whose severity is not watch, as `Some(n)`; a run that
-///    settled only watch rules is counted on none, since the spec leaves a watch rule's run out of tokens saved.
-///    Every other rule gets `None`, never `Some(0)`, since a count of rules with `Some` counts the runs.
-///    Each rerun after an unknown check is one more real run, counted the same way over the rules it settles.
-///
-/// A shared run that gives no output (program not found, timed out) reaches every rule that shares it as `ran`'s
-/// `Stop`, with no count; output no reader can read is each rule's own `Failed`. Each rule is settled from its flow by
-/// `rule_run_of`, in either pass, so a flow that ends in `Stop::NoFiles` carries its `no_files` flag.
 pub(crate) fn run_group(
     file: &RuleFile,
     rules: &[&Rule],
