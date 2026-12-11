@@ -4,8 +4,9 @@ use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::shellcheck::{parse_shellcheck, run_shellcheck_with, shell_files, shellcheck_refusal, shellcheck_version};
 use crate::types::{Hit, Stop};
+use crate::Skipped;
 use procio::Cmd;
-use rules::{Engine, RuleFile};
+use rules::{Engine, RelPath, RuleFile};
 use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,7 +40,7 @@ fn git(repo: &Path, args: &[&str]) {
     git_support::git(repo, args, b"");
 }
 
-fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
+fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
     let entry = Entry {
         name: "shellcheck",
         engine: Engine::ShellCheck,
@@ -64,17 +65,17 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
         repo,
     ).unwrap();
     let raw_chars = Cell::new(None);
-    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let skipped = Cell::new(Vec::new());
+    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
     let result = run_shellcheck_with(LIST, &shell_files, &entry, &file.rules.remove(0), repo, &host);
-    (result, raw_chars.get())
+    (result, raw_chars.get(), skipped.take())
 }
 
 #[test]
 fn tracked_clean_script_has_no_hits_and_counts_output() {
     let repo = TempRepo::new("clean", "clean.sh", "#!/bin/sh\nname=\"${1}\"\necho \"${name}\"\n");
-    let (result, raw_chars) = check(&repo.0);
+    let (result, raw_chars, _) = check(&repo.0);
     assert_eq!(result, Ok(vec![]));
-    // shellcheck 0.11.0 prints `{"comments":[]}` and a newline, 16 characters, and nothing on stderr.
     assert_installed_version_is_0_11_0();
     assert_eq!(raw_chars, Some(16));
 }
@@ -88,7 +89,27 @@ fn assert_installed_version_is_0_11_0() {
 #[test]
 fn repository_without_scripts_is_no_files_and_no_check_run() {
     let repo = TempRepo::new("no-scripts", "notes.txt", "plain text\n");
-    let (result, raw_chars) = check(&repo.0);
+    let (result, raw_chars, _) = check(&repo.0);
     assert_eq!(result, Err(Stop::NoFiles { why: "no file its engine checks".to_string() }));
     assert_eq!(raw_chars, None);
+}
+
+#[test]
+fn unparsed_script_is_skipped_and_other_scripts_keep_their_hits() {
+    let repo = TempRepo::new("skipped", "conflict.sh", "#!/bin/sh\n<<<<<<< HEAD\necho a\n=======\necho b\n>>>>>>> other\n");
+    fs::write(repo.0.join("quote.sh"), "#!/bin/sh\necho $1\n").unwrap();
+    git(&repo.0, &["add", "quote.sh"]);
+
+    let (result, _, skipped) = check(&repo.0);
+    assert!(result.is_ok(), "expected parsed file's hit, got {result:?}");
+    let hits = result.unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].path, RelPath::new("quote.sh"));
+    assert_eq!(hits[0].line, Some(2));
+    assert_eq!(skipped.len(), 1);
+    assert_eq!(skipped[0].rule, "quote");
+    assert_eq!(skipped[0].engine, Engine::ShellCheck);
+    assert_eq!(skipped[0].path, RelPath::new("conflict.sh"));
+    assert!(skipped[0].why.starts_with("SC1"), "{:?}", skipped[0].why);
+    assert!(skipped[0].why.len() > 6, "{:?}", skipped[0].why);
 }
