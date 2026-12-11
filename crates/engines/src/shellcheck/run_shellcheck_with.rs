@@ -33,7 +33,7 @@ pub(crate) fn run_shellcheck_with(
         let said = format!("{check} is not in cctao's list of {name} codes (taken from {name} {version})");
         return Err(Stop::NotListed { said });
     }
-    let out = check_run(&shellcheck_cmd(rule.config.as_deref(), &files, folder), host)?;
+    let out = check_run(&shellcheck_cmd(rule.config.as_deref(), &files, folder), host, rule)?;
     let (hits, unparsed) = read_shellcheck(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))?;
     if !unparsed.is_empty() {
         record_skips(host, rule, &files, unparsed, out.code)?;

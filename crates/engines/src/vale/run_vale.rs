@@ -64,7 +64,7 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     wrapper.push(temp.path.join(".vale.ini"));
     cmd.args.extend([OsString::from(vale_filter(&rule.check)), wrapper, OsString::from("--")]);
     cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
-    let ran = check_run(&cmd, host);
+    let ran = check_run(&cmd, host, rule);
     drop(temp);
     let out = ran?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {

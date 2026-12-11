@@ -45,7 +45,7 @@ pub(crate) fn run_markdownlint_with(
         arg.push(file);
         arg
     }));
-    let ran = check_run(&cmd, host);
+    let ran = check_run(&cmd, host, rule);
     drop(temp);
     let out = ran?;
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))

@@ -1,5 +1,4 @@
-//! `run_pass`: one run pass of a shared group (`run_group`), the check runs of its rules shared as one run.
-
+use crate::counted_chars::counted_chars;
 use crate::entry_of::entry_of;
 use crate::flowed::{flowed, Flowed};
 use crate::host::Host;
@@ -9,7 +8,7 @@ use crate::shared_cmd::shared_cmd;
 use crate::types::{HitsFn, Stop};
 use crate::union_args::union_args;
 use procio::Cmd;
-use rules::Rule;
+use rules::{Rule, Severity};
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::Path;
@@ -26,7 +25,7 @@ pub(crate) fn run_pass(
 ) -> Vec<Flowed> {
     let checks: Vec<&str> = pending.iter().map(|at| rules[*at].check.as_str()).collect();
     let shared: Seen = RefCell::new(Vec::new());
-    pending
+    let mut flows: Vec<Flowed> = pending
         .iter()
         .map(|at| {
             let rule = rules[*at];
@@ -47,5 +46,23 @@ pub(crate) fn run_pass(
             };
             flowed(rule, folder, host, &run, hits)
         })
-        .collect()
+        .collect();
+    let counted: Vec<&str> = pending
+        .iter()
+        .map(|at| rules[*at])
+        .filter(|rule| rule.severity != Severity::Watch)
+        .map(|rule| rule.check.as_str())
+        .collect();
+    if counted.is_empty() {
+        return flows;
+    }
+    if let Some(out) = shared.into_inner().into_iter().find_map(|(_, result)| result.ok()) {
+        let chars = counted_chars(rules[pending[0]].engine, &out, &counted);
+        for (_, count) in &mut flows {
+            if count.is_some() {
+                *count = Some(chars);
+            }
+        }
+    }
+    flows
 }

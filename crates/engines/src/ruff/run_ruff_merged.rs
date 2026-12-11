@@ -33,7 +33,7 @@ pub(crate) fn run_ruff_merged(rule: &Rule, folder: &Path, host: &Host, merge: &R
     let args = threshold.as_ref().map(|threshold| threshold.args.iter().skip(given).cloned().collect::<Vec<_>>());
     let mut cmd = merged_cmd(rule, folder, host.only, merge, args.as_deref().unwrap_or_default()).map_err(failed)?;
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
-    let ran = check_run(&cmd, host);
+    let ran = check_run(&cmd, host, rule);
     drop(threshold);
     let out = ran?;
     if let Some(said) = (RUFF.unknown)(&out, &rule.check) {

@@ -53,7 +53,7 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         }
     }
     let cmd = narrow_cmd(entry, entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder), folder, host.only);
-    let out = check_run(&cmd, host)?;
+    let out = check_run(&cmd, host, rule)?;
     if let Some(stop) = missing_packages(&out, root.join(".dart_tool").join("package_config.json").is_file()) {
         return Err(stop);
     }

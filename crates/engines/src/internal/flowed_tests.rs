@@ -15,9 +15,9 @@ fn flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run() {
     // (reads a check run, expected count): the run's output is "abcd" on stdout and "ef" on stderr, 6 characters.
     for (reads, count) in [(true, Some(6)), (false, None)] {
         let given = hit.clone();
-        let flow = move |_: &Rule, _: Result<&Path, &Stop>, host: &Host| -> Result<Vec<Hit>, Stop> {
+        let flow = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| -> Result<Vec<Hit>, Stop> {
             if reads {
-                check_run(&Cmd::new("ruff"), host)?;
+                check_run(&Cmd::new("ruff"), host, rule)?;
             }
             Ok(vec![given.clone()])
         };
