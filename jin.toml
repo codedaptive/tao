@@ -1,0 +1,98 @@
+[[check]]
+id      = "cli-unit"
+run     = "make test-one DIR=crates/cli GROUP=unit"
+runner  = "cargo"
+package = "cli"
+covers  = "package"
+tools   = ["git"]
+level   = "unit"
+
+[[check]]
+id      = "engines-unit"
+run     = "make test-one DIR=crates/engines GROUP=unit"
+runner  = "cargo"
+package = "engines"
+covers  = "package"
+tools   = ["git"]
+level   = "unit"
+
+[[check]]
+id      = "procio-unit"
+run     = "make test-one DIR=crates/procio GROUP=unit"
+runner  = "cargo"
+package = "procio"
+covers  = "package"
+tools   = ["git"]
+level   = "unit"
+
+[[check]]
+id      = "report-unit"
+run     = "make test-one DIR=crates/report GROUP=unit"
+runner  = "cargo"
+package = "report"
+covers  = "package"
+tools   = ["git"]
+level   = "unit"
+
+[[check]]
+id      = "rules-unit"
+run     = "make test-one DIR=crates/rules GROUP=unit"
+runner  = "cargo"
+package = "rules"
+covers  = "package"
+tools   = ["git"]
+level   = "unit"
+
+[[check]]
+id      = "cli-integration"
+run     = "make test-one DIR=crates/cli GROUP=integration"
+runner  = "cargo"
+package = "cli"
+covers  = "package"
+tools   = ["git"]
+level   = "integration"
+
+[[check]]
+id      = "engines-integration"
+run     = "make test-one DIR=crates/engines GROUP=integration"
+runner  = "cargo"
+package = "engines"
+covers  = "package"
+tools   = ["git"]
+level   = "integration"
+
+[[check]]
+id      = "procio-integration"
+run     = "make test-one DIR=crates/procio GROUP=integration"
+runner  = "cargo"
+package = "procio"
+covers  = "package"
+tools   = ["git"]
+level   = "integration"
+
+[[check]]
+id      = "report-integration"
+run     = "make test-one DIR=crates/report GROUP=integration"
+runner  = "cargo"
+package = "report"
+covers  = "package"
+tools   = ["git"]
+level   = "integration"
+
+[[check]]
+id      = "rules-integration"
+run     = "make test-one DIR=crates/rules GROUP=integration"
+runner  = "cargo"
+package = "rules"
+covers  = "package"
+tools   = ["git"]
+level   = "integration"
+
+[[check]]
+id      = "cli-validation"
+run     = "make test-one DIR=crates/cli GROUP=validation"
+runner  = "cargo"
+package = "cli"
+covers  = "package"
+tools   = ["git"]
+level   = "validation"
