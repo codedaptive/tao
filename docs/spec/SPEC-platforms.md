@@ -88,7 +88,7 @@ second name and no link on any platform. The folders are the same under the home
 | the binary install places | `~/.local/bin/cctao` | `%USERPROFILE%\.local\bin\cctao.exe` |
 | config | `~/.config/cctao/config.toml` | `%USERPROFILE%\.config\cctao\config.toml` |
 | state: the install record, the savings log, the telemetry files, each session's keys | `~/.local/state/cctao/` | `%USERPROFILE%\.local\state\cctao\` |
-| a harness's skill | `~/.claude/skills/cctao/SKILL.md`, and the same under `.codex` and `.cursor` | `%USERPROFILE%\.claude\skills\cctao\SKILL.md`, and the same under `.codex` and `.cursor` |
+| a harness's skill | `~/.claude/skills/cctao/SKILL.md`, and the same under `.codex` and `.grok` (ADR 0039, not built yet; `.cursor` until then) | `%USERPROFILE%\.claude\skills\cctao\SKILL.md`, and the same under `.codex` and `.grok` (`.cursor` until then) |
 
 The files in the state folder keep their names: `installed`, `savings.jsonl`, `telemetry/<root>.jsonl`,
 `sessions/<session>.keys`.

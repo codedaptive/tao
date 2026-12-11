@@ -37,6 +37,11 @@ shows where they live and what they hold, and `cctao state off` stops all three 
       head finding of it is new;
     - failed or not available there is `Failed` in the report, with no code and the stderr `on the base <base
       commit id>: <the base outcome's why or stderr>`. So it is exit 5, and never compared against nothing.
+    - **The rule file must be in the repository** (creator #7661, item 5; built after the stop lifts): under
+      `--base`, a `--rules` file whose folder is in no git repository is a usage error, exit 2, before anything
+      runs: `the rule file <path> is not inside a git repository; --base compares commits of the repository the
+      rule file is in`, with the fix `Put the rule file inside the repository, or run without --base.`. It replaces
+      the bare `git could not find the repository top`.
   - **Approvals under `--base`** (milestone tao 10, ADR 0012; SPEC-rules WO-rules-10). When the base's rule file or
     now's has `[approvals]`, cli reads the base's rule file, as `--loosened` does, with one difference (ADR 0023).
     A base with no rule file is read here as an empty one: the change brings every exception, and now's
@@ -89,6 +94,9 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 - `cctao stats [--since <period>] [--json]`: the tokens saved, per repository and in total, from the savings log
   (SPEC-savings, cctao stats).
 - `cctao --version`, `cctao help`.
+- **`--help` and `-h` on every command** (creator #7661, item 6; built after the stop lifts): `cctao <command>
+  --help` prints that command's lines of `cctao help` and exits 0, running nothing else, whatever other flags are
+  given. It is never `unknown option`.
 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
 | Code | Meaning |
@@ -321,6 +329,18 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     `.claude/skills` with `--location local`. The skill text is compiled into the binary; it says cctao does not
     run Ting yet, so a ting rule always reports not available. `-y`: everything detected,
     no prompts.
+  - **The harnesses offered** (ADR 0039; accepted 2026-12-11, built after the stop lifts): `claude`, `codex` and
+    `grok`, in that order, so the usage line reads `[--target claude,codex,grok]`. Each is detected when its folder
+    (`.claude`, `.codex`, `.grok`) is a folder in the home folder, and its skill is
+    `<home or project top>/<folder>/skills/cctao/SKILL.md`.
+    - **grok** is Grok Build, the CLI (`grok`) and the desktop app (`/Applications/Grok Build.app`) alike: both run
+      the same agent host from `~/.grok` and read its skills (`~/.grok/skills/`, user; `.grok/skills/` at the
+      project top, local). One target wires both. cctao has no MCP server, so it runs no `grok mcp` command and
+      writes nothing else under `~/.grok`. Grok also loads `~/.claude/skills/`, so with both targets Grok sees the
+      cctao skill twice under one name, with the same text; that is harmless, and install says nothing of it.
+    - **cursor is no longer offered:** install never writes `.cursor`. `--target cursor` is a usage error (exit 2),
+      `cursor is no longer offered`, with the fix naming the three. A cursor skill an earlier install wrote stays in
+      the record, and `cctao uninstall` removes it as it removes every recorded file.
 - `cctao uninstall`: first restores every import `imports.jsonl` holds (SPEC-engine-settings, Restore, and
   uninstall); then removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
