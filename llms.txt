@@ -15,6 +15,7 @@ sources.
 - The same path for an AI assistant, with what to promise and the safety rules: AI_START_HERE.md
 - Documentation index: docs/README.md
 - Changes by version: CHANGELOG.md
+- Measure it on your own repository: give your agent the test recipe, https://code-chi.ai/try. It works in a scratch clone, never pushes, and reports measured bytes and time against the plain tools.
 
 ## Reference
 

@@ -104,6 +104,8 @@ findings). This run wrote only the savings log, since `tao-demo` has no commit. 
 With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao install`, run `cctao uninstall` first
 ([Remove it](#remove-it)).
 
+**Measure it on your own repository:** give your agent [the test recipe](https://code-chi.ai/try). It works in a scratch clone, never pushes, and reports measured bytes and time against the plain tools.
+
 ## What it needs and what it touches
 
 - **Platforms.** macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
