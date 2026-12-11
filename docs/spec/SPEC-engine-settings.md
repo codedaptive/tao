@@ -93,7 +93,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 ## 2. `cctao import ruff`
 - `cctao import ruff [--rules <path>] [--dry-run]`: moves the project's ruff settings into the rule file, so one rule
   system is left.
-  - **Which file:** the file the search above finds; a rule's `config` is not used for it. Import never renames or cuts a file outside the repository.
+  - **Which file:** the file the search above finds; a rule's `config` is not used for it. Import never renames or
+    cuts a file outside the repository.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
     `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
