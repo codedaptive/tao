@@ -2,6 +2,7 @@ mod actionlint_config;
 mod actionlint_entry;
 mod actionlint_reads;
 mod actionlint_refusal;
+mod actionlint_unanswered;
 mod config_suppression;
 mod integration_args;
 mod is_workflow;
@@ -18,6 +19,8 @@ mod actionlint_reads_tests;
 #[cfg(test)]
 mod actionlint_refusal_tests;
 #[cfg(test)]
+mod actionlint_unanswered_tests;
+#[cfg(test)]
 mod config_suppression_tests;
 #[cfg(test)]
 mod integration_args_tests;
@@ -32,6 +35,7 @@ pub(crate) use actionlint_config::actionlint_config;
 pub use actionlint_entry::ACTIONLINT;
 pub(crate) use actionlint_reads::actionlint_reads;
 pub(crate) use actionlint_refusal::actionlint_refusal;
+pub(crate) use actionlint_unanswered::actionlint_unanswered;
 pub(crate) use config_suppression::config_suppression;
 pub(crate) use integration_args::integration_args;
 pub(crate) use is_workflow::is_workflow;

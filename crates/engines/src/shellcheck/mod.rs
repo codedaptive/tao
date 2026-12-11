@@ -10,6 +10,7 @@ mod shellcheck_cmd;
 mod shellcheck_entry;
 mod shellcheck_refusal;
 mod shellcheck_since;
+mod shellcheck_unanswered;
 mod shellcheck_version;
 
 #[cfg(test)]
@@ -33,6 +34,8 @@ mod shellcheck_entry_tests;
 #[cfg(test)]
 mod shellcheck_refusal_tests;
 #[cfg(test)]
+mod shellcheck_unanswered_tests;
+#[cfg(test)]
 mod shellcheck_version_tests;
 
 pub(crate) use is_shell_shebang::is_shell_shebang;
@@ -46,4 +49,5 @@ pub(crate) use shell_files_with::shell_files_with;
 pub use shellcheck_cmd::shellcheck_cmd;
 pub use shellcheck_entry::SHELLCHECK;
 pub use shellcheck_refusal::shellcheck_refusal;
+pub(crate) use shellcheck_unanswered::shellcheck_unanswered;
 pub use shellcheck_version::shellcheck_version;
