@@ -293,7 +293,7 @@ Neither is ever "clean".
 | `Vale would read the config <file>, outside the repository: ...` | A Vale rule where the config Vale finds, or one it loads, is outside the repository ([vale](#vale)) |
 | ``no BasedOnStyles in <config> names the style `<style>`: cctao never turns on a Vale style the repository did not choose`` | A Vale rule whose check's style the repository's Vale config does not use ([vale](#vale)) |
 | `reports only what a change adds; run with --base` | A git rule, and an ast-grep rule in count mode, run without `--base` ([git](#git), [ast-grep](#ast-grep)) |
-| `Tessera's slop records are not defined yet` | A rule with `engine = "tessera"` ([below](#tessera)) |
+| `no adapter for tessera in this build` | A rule with `engine = "tessera"` ([below](#tessera)) |
 
 A rule that is refused, or that covers no file, is settled before any of these is looked at
 ([the order a rule settles in](#the-order-a-rule-settles-in)).
@@ -2164,7 +2164,7 @@ from SwiftPM's own reading of each `Package.swift`.
 
 Tessera is now Code Chi Ting (`ccting`); the engine key keeps the name `tessera`. A rule may name `tessera` as its
 engine. The rule file accepts it, and a Tessera rule that covers a file is reported "not available" with the reason
-`Tessera's slop records are not defined yet`. `cctao` does not run Ting yet, and does not look for it on `PATH`.
+`no adapter for tessera in this build`. `cctao` does not run Ting yet, and does not look for it on `PATH`.
 
 Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A Tessera rule takes
 no params: one with any param is failed (exit 5), with the reason

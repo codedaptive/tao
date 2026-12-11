@@ -23,7 +23,7 @@ pub struct Entry {
     /// `program_for` gives an executable local one; every other name (node) is looked up on PATH.
     pub needs: &'static [&'static str],
     /// `Some(why)` when the engine is never available: nothing is looked up or run, and every rule naming it is not
-    /// available with this why (tessera). `None` for an engine cctao can run.
+    /// available with this why (`Engine::Tessera`). `None` for an engine cctao can run.
     pub never: Option<&'static str>,
     /// The fixed arguments that come first, before the check.
     pub args: &'static [&'static str],

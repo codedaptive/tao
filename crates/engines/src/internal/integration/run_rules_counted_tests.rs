@@ -105,7 +105,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
         RuleRun::new(
             "slop".into(),
             Engine::Tessera,
-            RuleOutcome::NotAvailable { rule: "slop".into(), engine: Engine::Tessera, why: "Tessera's slop records are not defined yet".into() },
+            RuleOutcome::NotAvailable { rule: "slop".into(), engine: Engine::Tessera, why: format!("no adapter for {} in this build", Engine::Tessera.name()) },
             None,
         )
         .with_cause(NotAvailableCause::Other)

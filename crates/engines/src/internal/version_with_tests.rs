@@ -18,7 +18,7 @@ fn version_with_rows() {
         ("not on PATH", Engine::Ruff, false, Some(0), "ruff 0.17.4\n", None, 0),
         ("probe exit 2", Engine::Ruff, true, Some(2), "ruff 0.17.4\n", None, 1),
         ("empty output", Engine::Ruff, true, Some(0), "", None, 1),
-        ("tessera", Engine::Tessera, true, Some(0), "", None, 0),
+        ("Tessera", Engine::Tessera, true, Some(0), "", None, 0),
     ];
     let mut wrong = Vec::new();
     for (name, engine, found, code, stdout, expected, probes) in cases {

@@ -13,8 +13,8 @@ use std::path::Path;
 /// `needs` checked in order, the first not found the reason; ESLint's program counts as found when `program_for` finds
 /// an executable local one). Clippy needs `cargo-clippy`, which `cargo clippy` runs, then `clippy-driver`, which its
 /// flow runs for `-W help`, so clippy cannot run without it. The Node engines need their program and `node`; the
-/// others need the program they run as. Tessera is never available: its slop records are not defined yet, so there
-/// is nothing to read from `ts` (settled S-20).
+/// others need the program they run as. Tessera is never available: this build has no adapter for it, since Ting
+/// (`ccting`) defines no finding record for cctao to read yet.
 pub(crate) fn availability_from(engine: Engine, folder: Option<&Path>, on_path: impl Fn(&str) -> bool) -> Availability {
     match unavailable(engine, folder, on_path) {
         Some(Stop::NotAvailable { why }) => Availability::NotAvailable { why },

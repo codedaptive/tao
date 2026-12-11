@@ -113,7 +113,7 @@ fn stopped() -> Vec<(String, RuleOutcome)> {
         why: why.to_string(),
     };
     vec![
-        ("slop".to_string(), why("slop", Engine::Tessera, "Tessera's slop records are not defined yet")),
+        ("slop".to_string(), why("slop", Engine::Tessera, &format!("no adapter for {} in this build", Engine::Tessera.name()))),
         ("force-cast".to_string(), why("force-cast", Engine::SwiftLint, "swiftlint not found on PATH")),
         (
             "unused-import".to_string(),

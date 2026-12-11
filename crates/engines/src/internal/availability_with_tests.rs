@@ -67,12 +67,12 @@ fn availability_with_rows() {
             0,
         ),
         (
-            "tessera",
+            "Tessera",
             Engine::Tessera,
             true,
             Some(0),
             "",
-            Availability::NotAvailable { why: "Tessera's slop records are not defined yet".into() },
+            Availability::NotAvailable { why: format!("no adapter for {} in this build", Engine::Tessera.name()) },
             0,
         ),
     ];

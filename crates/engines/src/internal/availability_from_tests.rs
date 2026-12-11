@@ -1,5 +1,5 @@
 //! ZUT for availability_from.rs: engine program lookups, including both Clippy programs and ShellCheck, exact absence
-//! reasons, the Node engines' `node`, and Tessera never available (settled S-20), from `availability_from`.
+//! reasons, the Node engines' `node`, and Tessera never available, from `availability_from`.
 
 use crate::availability_from::availability_from;
 use crate::types::Availability;
@@ -37,7 +37,7 @@ fn node_engines_name_node_or_their_program() {
 
 #[test]
 fn tessera_is_not_available_whatever_is_on_path() {
-    let why = not_available("Tessera's slop records are not defined yet");
+    let why = not_available(&format!("no adapter for {} in this build", Engine::Tessera.name()));
     assert_eq!(availability_from(Engine::Tessera, None, |_| false), why);
     assert_eq!(availability_from(Engine::Tessera, None, |_| true), why);
 }

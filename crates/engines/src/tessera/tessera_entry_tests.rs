@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn the_entry_is_never_available_needs_nothing_and_reads_no_version() {
-    assert_eq!((TESSERA.name, TESSERA.engine, TESSERA.program), ("tessera", Engine::Tessera, "ts"));
-    assert_eq!(TESSERA.never, Some("Tessera's slop records are not defined yet"));
+    assert_eq!((TESSERA.name, TESSERA.engine, TESSERA.program), (Engine::Tessera.name(), Engine::Tessera, "ts"));
+    assert_eq!(TESSERA.never, Some(format!("no adapter for {} in this build", Engine::Tessera.name()).as_str()));
     assert!(TESSERA.needs.is_empty());
     assert!(TESSERA.version.is_none());
 }
@@ -33,5 +33,5 @@ fn runs_ts_slop_json_in_the_folder_and_nothing_else() {
 fn the_reader_says_tessera_has_none() {
     let out = Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() };
     let got = (TESSERA.read)(&out, "slop", Path::new("/w"), Path::new("/w"));
-    assert_eq!(got, Err(ParseError { why: "tessera has no reader".to_string() }));
+    assert_eq!(got, Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }));
 }
