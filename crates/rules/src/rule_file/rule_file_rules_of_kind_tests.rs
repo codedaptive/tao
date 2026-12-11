@@ -3,7 +3,8 @@
 use crate::{Kind, RuleFile};
 use std::path::Path;
 
-/// Five rules, quality and security interleaved; `a` gives no kind (so Quality). A security rule needs the owner.
+/// Six rules, quality and security interleaved; `a` gives no kind (so Quality). A security rule needs the owner.
+/// `s1` names its engine `tessera` and `s2` names it `ting`.
 const TEXT: &str = "version = 1
 owner = \"core\"
 [[rule]]
@@ -14,6 +15,12 @@ fix = \"f\"
 [[rule]]
 id = \"s1\"
 engine = \"tessera\"
+kind = \"security\"
+check = \"c\"
+fix = \"f\"
+[[rule]]
+id = \"s2\"
+engine = \"ting\"
 kind = \"security\"
 check = \"c\"
 fix = \"f\"
@@ -49,7 +56,7 @@ fn quality_rules_in_file_order() {
 #[test]
 fn security_rules_in_file_order() {
     let file = RuleFile::parse(TEXT, Path::new(".")).expect("valid");
-    assert_eq!(ids(&file, Kind::Security), vec!["s1", "s0"]);
+    assert_eq!(ids(&file, Kind::Security), vec!["s1", "s2", "s0"]);
 }
 
 #[test]

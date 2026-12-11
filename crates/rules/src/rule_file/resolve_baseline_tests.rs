@@ -165,7 +165,7 @@ const SEC2: BaselineSet = BaselineSet {
     name: "sec2",
     version: 1,
     ready: true,
-    text: "version = 1\n[[rule]]\nid = \"tm-y1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"y1\"\nfix = \"f\"\n\
+    text: "version = 1\n[[rule]]\nid = \"tm-y1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"y1\"\nfix = \"f\"\n\
            failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
     yaml: &[],
     cases: &[("cases/tm-y1/failing/a.rs", "x\n"), ("cases/tm-y1/passing/a.rs", "x\n")],

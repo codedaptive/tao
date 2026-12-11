@@ -10,6 +10,7 @@ fn each_rule_file_name_is_read() {
         ("ruff", Engine::Ruff),
         ("ast-grep", Engine::AstGrep),
         ("tessera", Engine::Tessera),
+        ("ting", Engine::Tessera),
         ("golangci-lint", Engine::GolangciLint),
         ("pylint", Engine::Pylint),
         ("clang-tidy", Engine::ClangTidy),
@@ -70,6 +71,8 @@ fn unknown_names_are_none() {
         "MyPy",
         "php-stan",
         "Dart",
+        "Ting",
+        "TING",
     ] {
         assert_eq!(Engine::from_name(name), None, "{name:?}");
     }

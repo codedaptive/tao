@@ -4,6 +4,7 @@ use super::Engine;
 
 impl Engine {
     /// The engine named `name` in a rule file, or None for any other text (names are exact and lower-case).
+    /// `ting`, the graph engine's name, and `tessera`, its old name, both give `Engine::Tessera`.
     pub fn from_name(name: &str) -> Option<Engine> {
         match name {
             "clippy" => Some(Engine::Clippy),
@@ -11,6 +12,7 @@ impl Engine {
             "ruff" => Some(Engine::Ruff),
             "ast-grep" => Some(Engine::AstGrep),
             "tessera" => Some(Engine::Tessera),
+            "ting" => Some(Engine::Tessera),
             "golangci-lint" => Some(Engine::GolangciLint),
             "pylint" => Some(Engine::Pylint),
             "clang-tidy" => Some(Engine::ClangTidy),
