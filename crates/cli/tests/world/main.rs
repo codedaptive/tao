@@ -8,7 +8,8 @@
 //! base; `baseline_change_real` runs a change-only baseline rule against real bases. `rules_loosened_real` compares
 //! rule files against real git bases; `rules_not_applicable_real` compares the rules listing with a check in a
 //! throwaway repository. `telemetry_real` checks telemetry on real git histories; `ruff_settings_proof_real` checks
-//! real ruff settings and import on a throwaway project.
+//! real ruff settings and import on a throwaway project; `ruff_settings_subfolder_real` checks a check or listing
+//! started in a subfolder finds the ruff settings at the repository's top.
 
 mod approvals_new_approver;
 mod approvals_real;
@@ -22,6 +23,7 @@ mod local_eslint_real;
 mod newer_engine_real;
 mod ruff_settings_merge_real;
 mod ruff_settings_proof_real;
+mod ruff_settings_subfolder_real;
 mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;

@@ -3,11 +3,9 @@
 
 use super::restore_facts::RestoreFacts;
 use super::restore_refusal::RestoreRefusal;
+use super::ruff_settings_search::NAMES;
 use crate::home_files::ImportRecord;
 use std::path::Path;
-
-/// The order in which ruff tries its settings file names in a folder.
-const RUFF_ORDER: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
 
 /// Refused, naming the file, when the record names no `.old` file, or the `.old` file (`renamed` or `cut_to`) is
 /// gone; then, by the import's kind:
@@ -17,7 +15,7 @@ const RUFF_ORDER: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
 ///   that does not parse as TOML is not taken to hold one).
 ///
 /// Then, for both kinds, refused on the first of `facts.ruff_files_there` that ruff reads before the settings file
-/// (`RUFF_ORDER`), since it would hide the restored settings; a file ruff reads after it never refuses
+/// (`NAMES`, the search's order), since it would hide the restored settings; a file ruff reads after it never refuses
 /// (SPEC-engine-settings, 3).
 pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
     let settings = &record.settings;
@@ -65,10 +63,10 @@ fn check_cut(settings: &str, facts: &RestoreFacts) -> Result<(), RestoreRefusal>
     }
 }
 
-/// The place of `file`'s name in `RUFF_ORDER`; a name not there comes after all of them.
+/// The place of `file`'s name in `NAMES`; a name not there comes after all of them.
 fn rank(file: &str) -> usize {
     let name = Path::new(file).file_name().and_then(|name| name.to_str());
-    RUFF_ORDER.iter().position(|ruff| Some(*ruff) == name).unwrap_or(RUFF_ORDER.len())
+    NAMES.iter().position(|ruff| Some(*ruff) == name).unwrap_or(NAMES.len())
 }
 
 fn holds_ruff(text: &str) -> bool {

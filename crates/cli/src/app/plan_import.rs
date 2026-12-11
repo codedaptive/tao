@@ -20,12 +20,14 @@ const TAO_RUFF: &str = "tao-ruff.toml";
 /// What importing the project's ruff settings into the rule file at `rules` (read as `rule_file`) will do, `top`
 /// being the repository's top. Refused, as a usage error naming the file and its fix, when: the rule file is a
 /// symbolic link or not a regular file (`regular_file_refusal`); no ruff settings file is found from the rule file's
-/// folder up to `top` (`find_ruff_settings`), or one found does not read; the settings file found is a symbolic link
-/// or not a regular file, since the import writes pyproject.toml in place and renames `.ruff.toml` or `ruff.toml`; a
-/// ruff rule's `config` names that file; `settings_verdict` of that file is `Rejected` (ruff rejects it) or `NotRun`
-/// (ruff could not be run, so nothing says ruff reads it); the settings or the rule file's edited text do not work out;
-/// `tao-ruff.toml` is wanted and already there; the `.old` name is taken; or pyproject.toml's ruff tables cannot be
-/// cut byte for byte.
+/// folder up to `top` (`find_ruff_settings`), or one found does not read; a settings name the search reads, or one
+/// after the found file's name in its folder, is a regular file that cannot be read (ruff fails on it too), so the
+/// import never leaves an unreadable settings file in the folders the search looks in; the settings file found is a
+/// symbolic link or not a regular file, since the import writes pyproject.toml in place and renames `.ruff.toml` or
+/// `ruff.toml`; a ruff rule's `config` names that file; `settings_verdict` of that file is `Rejected` (ruff rejects
+/// it) or `NotRun` (ruff could not be run, so nothing says ruff reads it); the settings or the rule file's edited text
+/// do not work out; `tao-ruff.toml` is wanted and already there; the `.old` name is taken; or pyproject.toml's ruff
+/// tables cannot be cut byte for byte.
 pub(crate) fn plan_import(
     rules: &Path,
     rule_file: &RuleFile,
@@ -36,7 +38,7 @@ pub(crate) fn plan_import(
     let folder = rules.parent().unwrap_or(Path::new("."));
     let again = |file: &Path| format!("Fix {}, then import again.", file.display());
     plain(rules)?;
-    let found = match find_ruff_settings(folder, top, &|file| fs::read(file).ok()) {
+    let found = match find_ruff_settings(folder, top, &read_from_disk) {
         Ok(Some(found)) => found,
         Ok(None) => {
             return Err(refusal(
@@ -98,6 +100,16 @@ pub(crate) fn plan_import(
     let (rules, top) = (rules.to_path_buf(), top.to_path_buf());
     let not_read = found.not_read;
     Ok(ImportPlan { rules, top, original, edit, planned, settings, not_read, tao_ruff, old, cut })
+}
+
+/// `file`'s bytes from the disk: Ok(None) when no regular file is there once links are followed (nothing, a folder,
+/// a symbolic link to nothing), which ruff skips; Err, in plain words, when a regular file is there that cannot be
+/// read.
+fn read_from_disk(file: &Path) -> Result<Option<Vec<u8>>, String> {
+    if !fs::metadata(file).is_ok_and(|meta| meta.is_file()) {
+        return Ok(None);
+    }
+    fs::read(file).map(Some).map_err(|e| e.to_string())
 }
 
 /// `file` with `.old` added to its name.

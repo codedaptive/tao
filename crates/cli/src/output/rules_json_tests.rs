@@ -68,10 +68,10 @@ fn rules_exceptions_and_count_in_file_order() {
             "rules": [
                 {"id": "lint-all", "engine": "clippy", "kind": "quality", "severity": "error",
                  "check": "clippy::all", "paths": [], "exclude": [], "kits": [], "outside_kits": [],
-                 "available": true, "why": null},
+                 "available": true, "why": null, "from_project_settings": false},
                 {"id": "no-unwrap", "engine": "clippy", "kind": "security", "severity": "warning",
                  "check": "clippy::unwrap_used", "paths": ["src/**"], "exclude": ["**/tests/**"], "kits": ["core"],
-                 "outside_kits": [], "available": true, "why": null},
+                 "outside_kits": [], "available": true, "why": null, "from_project_settings": false},
             ],
             "exceptions": [
                 {"rule": "no-unwrap", "path": "src/a.rs", "what": "unwrap", "reason": "Legacy.",
@@ -86,6 +86,16 @@ fn rules_exceptions_and_count_in_file_order() {
             "rules_not_applicable": 0,
         })
     );
+}
+
+#[test]
+fn rules_project_settings_marker_rows() {
+    for (id, expected) in [("ruff-project", true), ("py-lint", false)] {
+        let rule = rules::Rule::new(id, Engine::Ruff, "F401");
+        let rf = rules::RuleFile { rules: vec![rule], ..rules::RuleFile::new(".".into()) };
+        let value = rules_json(Path::new("t.toml"), &rf, &all_available, day(), &[]);
+        assert_eq!(value["rules"][0]["from_project_settings"], json!(expected), "{id}");
+    }
 }
 
 #[test]
@@ -138,10 +148,10 @@ fix = "Cast safely."
         rules_json(Path::new("t.toml"), &parse(text), &availability, day(), &[])["rules"],
         json!([
             {"id": "py-lint", "engine": "ruff", "kind": "quality", "severity": "error", "check": "E501",
-             "paths": [], "exclude": [], "kits": [], "outside_kits": [], "available": true, "why": null},
+             "paths": [], "exclude": [], "kits": [], "outside_kits": [], "available": true, "why": null, "from_project_settings": false},
             {"id": "no-force-cast", "engine": "swiftlint", "kind": "quality", "severity": "error",
              "check": "force_cast", "paths": [], "exclude": [], "kits": [], "outside_kits": [],
-             "available": false, "why": "swiftlint not found on PATH"},
+             "available": false, "why": "swiftlint not found on PATH", "from_project_settings": false},
         ])
     );
 }

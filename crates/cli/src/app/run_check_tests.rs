@@ -104,8 +104,12 @@ fn quality_error() -> Finding {
 
 /// Runs `cctao check` in /repo; (exit, out, err).
 fn check(args: &CheckArgs, world: &CheckWorld) -> (u8, String, String) {
+    check_in(args, world, Path::new("/repo"))
+}
+
+fn check_in(args: &CheckArgs, world: &CheckWorld, cwd: &Path) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = run_check(args, Path::new("/repo"), world, &mut out, &mut err);
+    let code = run_check(args, cwd, world, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
@@ -317,8 +321,14 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         Ok(Oid::parse(HEX))
     };
     let run_bases = RefCell::new(Vec::new());
+    let base_repos = RefCell::new(Vec::new());
     let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], base: Option<&str>| {
         run_bases.borrow_mut().push(base.map(str::to_string));
+        let run = RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None);
+        CheckedRules { runs: vec![run], engines: vec![] }
+    };
+    let run_rules_at_base = |_: &RuleFile, repo: &Path, _: &[RelPath], _: &str, _: &[String]| {
+        base_repos.borrow_mut().push(repo.to_path_buf());
         CheckedRules { runs: vec![], engines: vec![] }
     };
     let plain = RefCell::new(Vec::new());
@@ -335,6 +345,7 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         toplevel: &toplevel,
         rev_parse: &rev_parse,
         run_rules: &run_rules,
+        run_rules_at_base: &run_rules_at_base,
         build_report: &build_report,
         build_report_compared: &build_report_compared,
         approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
@@ -355,10 +366,13 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         tops.set(0);
         revs.borrow_mut().clear();
         run_bases.borrow_mut().clear();
+        base_repos.borrow_mut().clear();
         plain.borrow_mut().clear();
         compared.borrow_mut().clear();
         let args = CheckArgs { base: base.map(str::to_string), added_lines, ..CheckArgs::default() };
-        assert_eq!(check(&args, &w).0, 0, "{name}");
+        assert_eq!(check_in(&args, &w, Path::new("/repo/src")).0, 0, "{name}");
+        let expected_base_repos = if base.is_some() && !added_lines { vec![PathBuf::from("/repo")] } else { vec![] };
+        assert_eq!(*base_repos.borrow(), expected_base_repos, "{name}");
         assert_eq!(tops.get(), expected_tops, "{name}");
         assert_eq!(*revs.borrow(), expected_revs, "{name}");
         assert_eq!(*run_bases.borrow(), vec![expected_run_base], "{name}");
@@ -665,7 +679,8 @@ fn run_check_ruff_settings_rows() {
             asked.borrow_mut().push(("ruff_project_rule", repo.to_path_buf(), PathBuf::new()));
             r.project.then(|| rules::Rule::new("ruff-project", Engine::Ruff, "E711"))
         };
-        let run_rules = |rf: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        let run_rules = |rf: &RuleFile, repo: &Path, _: &[RelPath], _: Option<&str>| {
+            asked.borrow_mut().push(("run_rules", repo.to_path_buf(), PathBuf::new()));
             *run_ids.borrow_mut() = rf.rules.iter().map(|rule| rule.id.clone()).collect::<Vec<_>>();
             let q = rf.rules.iter().any(|rule| rule.id == "q");
             let runs = q.then(|| RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None));
@@ -689,17 +704,20 @@ fn run_check_ruff_settings_rows() {
         };
         let quiet = CheckWorld { ruff_not_read: &|_, _| RuffNotRead::default(), ..w };
         let args = CheckArgs { kind: r.kind, ..CheckArgs::default() };
-        let (code, out, err) = check(&args, &w);
+        let (code, out, err) = check_in(&args, &w, Path::new("/repo/src"));
         assert_eq!((code, err.as_str()), (r.exit, r.err), "{}", r.name);
         assert_eq!(*run_ids.borrow(), r.run_ids, "{}", r.name);
-        let mut expected_asked = vec![("ruff_project_rule", PathBuf::from("/repo"), PathBuf::new())];
+        let mut expected_asked = vec![
+            ("ruff_project_rule", PathBuf::from("/repo"), PathBuf::new()),
+            ("run_rules", PathBuf::from("/repo"), PathBuf::new()),
+        ];
         if r.seams_asked == 1 {
             expected_asked.push(("silenced_by_settings", PathBuf::from("/repo"), PathBuf::from("/repo/tao.toml")));
             expected_asked.push(("ruff_not_read", PathBuf::from("/repo"), PathBuf::new()));
         }
         assert_eq!(*asked.borrow(), expected_asked, "{}", r.name);
-        assert_eq!(check(&args, &quiet), (r.exit, out, String::new()), "{}: stdout and exit as without the line", r.name);
-        let (code, out, _) = check(&CheckArgs { json: true, ..args }, &w);
+        assert_eq!(check_in(&args, &quiet, Path::new("/repo/src")), (r.exit, out, String::new()), "{}: stdout and exit as without the line", r.name);
+        let (code, out, _) = check_in(&CheckArgs { json: true, ..args }, &w, Path::new("/repo/src"));
         let value: serde_json::Value = serde_json::from_str(&out).unwrap();
         let rule_ids: Vec<&str> = value["findings"].as_array().unwrap().iter().filter_map(|f| f["rule"].as_str()).collect();
         assert_eq!((code, rule_ids), (r.exit, r.findings), "{}", r.name);

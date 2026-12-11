@@ -54,9 +54,50 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
             Want::Err("/r/a/pyproject.toml does not read: TOML parse error"),
         ),
     ];
-    for (name, folder, files, want) in rows {
+    let unreadable_rows = vec![
+        (
+            "unreadable .ruff.toml before readable ruff.toml", "/r",
+            vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/.ruff.toml"],
+            Want::Err("/r/.ruff.toml cannot be read: Permission denied"),
+        ),
+        (
+            "unreadable deeper pyproject before top settings", "/r/a",
+            vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/a/pyproject.toml"],
+            Want::Err("/r/a/pyproject.toml cannot be read: Permission denied"),
+        ),
+        (
+            "unreadable later ruff.toml beside found .ruff.toml", "/r",
+            vec![("/r/.ruff.toml", ruff.as_bytes())], vec!["/r/ruff.toml"],
+            Want::Err("/r/ruff.toml cannot be read: Permission denied"),
+        ),
+        (
+            "unreadable settings above found folder", "/r/a",
+            vec![("/r/a/ruff.toml", ruff.as_bytes())], vec!["/r/.ruff.toml"],
+            Want::Found("/r/a/ruff.toml", false, ruff, "line-length = 88", 0, &[]),
+        ),
+        (
+            "invalid pyproject beside found ruff.toml is not read", "/r",
+            vec![("/r/ruff.toml", ruff.as_bytes()), ("/r/pyproject.toml", b"[tool.ruff\n")], vec![],
+            Want::Found("/r/ruff.toml", false, ruff, "line-length = 88", 0, &["/r/pyproject.toml"]),
+        ),
+        (
+            "invalid ruff.toml beside found .ruff.toml is not read", "/r",
+            vec![("/r/.ruff.toml", ruff.as_bytes()), ("/r/ruff.toml", b"line-length = \n")], vec![],
+            Want::Found("/r/.ruff.toml", false, ruff, "line-length = 88", 0, &["/r/ruff.toml"]),
+        ),
+    ];
+    for (name, folder, files, unreadable, want) in rows.into_iter()
+        .map(|(name, folder, files, want)| (name, folder, files, vec![], want))
+        .chain(unreadable_rows)
+    {
         let files: HashMap<PathBuf, Vec<u8>> = files.into_iter().map(|(p, b)| (PathBuf::from(p), b.to_vec())).collect();
-        let read = |path: &Path| files.get(path).cloned();
+        let read = |path: &Path| {
+            if unreadable.iter().any(|name| path == Path::new(name)) {
+                Err("Permission denied".to_string())
+            } else {
+                Ok(files.get(path).cloned())
+            }
+        };
         let got = find_ruff_settings(Path::new(folder), Path::new("/r"), &read);
         match (want, got) {
             (Want::Found(file, pyproject, text, settings, up, not_read), Ok(Some(found))) => {

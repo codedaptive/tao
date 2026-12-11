@@ -29,13 +29,16 @@ use std::path::Path;
 /// exit 5's next step when a rule failed on the base: `--added-lines` checks the change without the base run.
 const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks the change without running the base";
 
-/// Finds and reads the rule file, adds `ruff-project` when the project's ruff settings select codes (before `--kind`
+/// Asks git for the repository's top holding `cwd` (`cwd` itself when git gives none, so a `--rules` check outside
+/// git still runs); the project rule, the runs, the counts, the base run and the not-read line all get that top as
+/// their repository, so the folder cctao starts in plays no part (command-line paths stay relative to `cwd`).
+/// Then finds and reads the rule file, adds `ruff-project` when the project's ruff settings select codes (before `--kind`
 /// cuts the rules), turns the paths into paths under the rule file's folder and resolves `--base` before any engine
 /// runs; then runs the rules, given the base commit when `--base` is given, and prints the report (`check_report`):
 /// with `--base` alone by the comparison, the rules with findings run again on the base commit; with `--added-lines`
 /// too by the added lines. A rule that failed or was not available on the base is a failed rule (exit 5), and `next:`
 /// adds that `--added-lines` checks the change without running the base. With a ruff rule selected, what the ruff
-/// settings silenced is counted (`silenced_by_settings`, in the repository the runs got) and handed to the report
+/// settings silenced is counted (`silenced_by_settings`, at the same top as the runs) and handed to the report
 /// whole (`with_settings_silenced`); when the count cannot be made, every ruff rule whose run completed is a failed
 /// rule carrying the why (`ruff_runs_failed`). The report carries the engines found, each with its version and
 /// whether engines tested it; each engine newer than tested gets one warning line on `err`, then the ruff settings
@@ -54,13 +57,15 @@ const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks
 /// `--json` also an `{"error", "exit", "next"}` object on `out`); a rule file with problems lists them on `out`. Both
 /// exit 2 and write nothing under the home folder. Write errors are ignored.
 pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let path = match discover_rule_file(args.rules.as_deref(), cwd, &|| (world.toplevel)(cwd), world.exists) {
+    let top = (world.toplevel)(cwd);
+    let repo = top.clone().unwrap_or_else(|_| cwd.to_path_buf());
+    let path = match discover_rule_file(args.rules.as_deref(), cwd, &|| top.clone(), world.exists) {
         Ok(path) => path,
         Err(e) => return write_failure(&e, args.json, out, err),
     };
     let rf = match (world.read)(&path) {
         Ok(mut rf) => {
-            rf.rules.extend((world.ruff_project_rule)(&rf, cwd));
+            rf.rules.extend((world.ruff_project_rule)(&rf, &repo));
             select_rules(&rf, args.kind)
         }
         Err(problems) => return write_problems(&path, &problems, args.json, out),
@@ -78,7 +83,7 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
         Err(BaseError::Usage(e)) => return write_failure(&e, args.json, out, err),
         Err(BaseError::Problems(label, problems)) => return write_problems(&label, &problems, args.json, out),
     };
-    let checked = (world.run_rules)(&rf, cwd, &only, base.as_ref().map(|(_, oid)| oid.as_str()));
+    let checked = (world.run_rules)(&rf, &repo, &only, base.as_ref().map(|(_, oid)| oid.as_str()));
     let folder = cwd.join(&rf.folder);
     let home = (world.home)();
     let config = read_user_config(home.as_deref());
@@ -88,14 +93,14 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     let causes: HashMap<String, NotAvailableCause> =
         checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.not_available_cause?))).collect();
     let has_ruff = rf.rules.iter().any(|rule| rule.engine == Engine::Ruff);
-    let counted = if has_ruff { (world.silenced_by_settings)(&rf, &path, cwd, &only, &checked) } else { Ok(vec![]) };
+    let counted = if has_ruff { (world.silenced_by_settings)(&rf, &path, &repo, &only, &checked) } else { Ok(vec![]) };
     let (runs, entries) = match counted {
         Ok(entries) => (checked.runs, settings_silencers(entries)),
         Err(why) => (ruff_runs_failed(checked.runs, &why), vec![]),
     };
     let base_at = base.as_ref().map(|(top, oid)| (top.as_path(), oid));
     let (mut report, base_failed) =
-        match check_report(world, &rf, (cwd, &only), base_at, args.added_lines, runs, &check) {
+        match check_report(world, &rf, (&repo, &only), base_at, args.added_lines, runs, &check) {
             Ok(built) => built,
             Err(r) => {
                 let e = UsageError {
@@ -108,7 +113,7 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     report = report.with_settings_silenced(&rf, entries);
     report.engines = report_engines(checked.engines, &|engine| (world.availability)(engine, &folder));
     write_newer_warnings(&report.engines, err);
-    if let Some(line) = has_ruff.then(|| not_read_line(&(world.ruff_not_read)(&rf, cwd))).flatten() {
+    if let Some(line) = has_ruff.then(|| not_read_line(&(world.ruff_not_read)(&rf, &repo))).flatten() {
         let _ = writeln!(err, "{line}");
     }
     let exit = exit_code(&report);

@@ -5,6 +5,7 @@
 use super::cut_pyproject_facts::cut_pyproject_facts;
 use super::regular_file_refusal::regular_file_refusal;
 use super::restore_facts::RestoreFacts;
+use super::ruff_settings_search::NAMES;
 use crate::home_files::ImportRecord;
 use std::fs;
 use std::io::ErrorKind;
@@ -34,8 +35,9 @@ pub(crate) fn restore_facts_of(record: &ImportRecord) -> RestoreFacts {
 /// The paths of `.ruff.toml` and `ruff.toml` in `folder` that are regular files (a link is followed), in that order.
 fn ruff_files_there(folder: Option<&Path>) -> Vec<String> {
     let Some(folder) = folder else { return Vec::new() };
-    [".ruff.toml", "ruff.toml"]
+    NAMES
         .iter()
+        .filter(|name| **name != "pyproject.toml")
         .map(|name| folder.join(name))
         .filter(|file| fs::metadata(file).is_ok_and(|meta| meta.is_file()))
         .map(|file| file.to_string_lossy().into_owned())

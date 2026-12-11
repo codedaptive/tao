@@ -10,8 +10,8 @@ use std::path::Path;
 /// `rules_not_applicable`); `rf.exceptions_expired(day)` alone decides which are expired. Engine, kind and severity
 /// take their serde names, which are the rule-file names. Each rule carries `available`, whether `availability` says
 /// its engine can be run for the rule file's folder, and `why` (the reason when not available, null when available);
-/// `outside_kits` is always present, [] when the rule has none. An exception's `what` is present only when the
-/// exception names one.
+/// `outside_kits` is always present, [] when the rule has none; each rule carries `from_project_settings`, true only on
+/// `ruff-project` (`engines::ruff::RUFF_PROJECT`). An exception's `what` is present only when the exception names one.
 pub fn rules_json(
     file: &Path,
     rf: &rules::RuleFile,
@@ -39,6 +39,7 @@ pub fn rules_json(
                 "outside_kits": r.outside_kits,
                 "available": why.is_none(),
                 "why": why,
+                "from_project_settings": r.id == engines::ruff::RUFF_PROJECT,
             })
         })
         .collect();

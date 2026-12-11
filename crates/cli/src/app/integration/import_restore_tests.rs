@@ -53,7 +53,9 @@ impl Fixture {
         fn visit(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
             for entry in fs::read_dir(dir).unwrap() {
                 let path = entry.unwrap().path();
-                if path.is_dir() { visit(root, &path, files); }
+                if fs::symlink_metadata(&path).unwrap().file_type().is_symlink() {
+                    files.insert(path.strip_prefix(root).unwrap().to_path_buf(), fs::read_link(&path).unwrap().as_os_str().as_encoded_bytes().to_vec());
+                } else if path.is_dir() { visit(root, &path, files); }
                 else { files.insert(path.strip_prefix(root).unwrap().to_path_buf(), fs::read(&path).unwrap()); }
             }
         }
@@ -139,6 +141,71 @@ fn import_refusals_leave_files_unchanged() {
         assert_eq!(code, 2, "{case}: {err}");
         assert_eq!(f.snapshot(), before, "{case}");
         assert!(!f.record().exists(), "{case}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn import_unreadable_settings_rows() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    for (case, name, unreadable) in [
+        ("higher directory", ".ruff.toml", false),
+        ("dangling link", "ruff.toml", false),
+        ("later directory", "ruff.toml", false),
+        ("higher unreadable file", ".ruff.toml", true),
+        ("later unreadable file", "ruff.toml", true),
+    ] {
+        for mode in [ImportMode::Import, ImportMode::DryRun] {
+            let f = Fixture::new();
+            let path = f.project.join(name);
+            match case {
+                "higher directory" => { fs::create_dir(&path).unwrap(); f.write("ruff.toml", SETTINGS); }
+                "dangling link" => { symlink("missing-target", &path).unwrap(); f.write("pyproject.toml", PYPROJECT); }
+                "later directory" => { f.write(".ruff.toml", SETTINGS); fs::create_dir(&path).unwrap(); }
+                "higher unreadable file" => { f.write(name, SETTINGS); f.write("ruff.toml", SETTINGS); }
+                _ => { f.write(".ruff.toml", SETTINGS); f.write(name, SETTINGS); }
+            }
+            let before = f.snapshot();
+            if unreadable {
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+                if fs::read(&path).is_ok() {
+                    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+                    continue;
+                }
+            }
+            let (code, out, err) = f.call(mode, None);
+            if unreadable {
+                let permissions = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+                assert_eq!(permissions, 0o000, "{case} {mode:?}");
+                assert_eq!(code, 2, "{case} {mode:?}: {err}");
+                assert!(err.contains(path.to_str().unwrap()), "{case} {mode:?}: {err}");
+                assert!(out.is_empty(), "{case} {mode:?}: {out}");
+                assert_eq!(f.snapshot(), before, "{case} {mode:?}");
+                assert!(!f.record().exists(), "{case} {mode:?}");
+                continue;
+            }
+            assert_eq!(code, 0, "{case} {mode:?}: {out} {err}");
+            let not_read = format!("not read: {}", path.display());
+            assert!(!out.contains(&not_read) && !err.contains(&not_read), "{case} {mode:?}: {out} {err}");
+            if case == "dangling link" {
+                assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink(), "{case} {mode:?}");
+            } else {
+                assert!(path.is_dir(), "{case} {mode:?}");
+            }
+            if mode == ImportMode::DryRun {
+                assert_eq!(f.snapshot(), before, "{case} {mode:?}");
+                assert!(!f.record().exists(), "{case} {mode:?}");
+                if case == "dangling link" {
+                    assert!(out.contains(&format!("would cut from {}", f.project.join("pyproject.toml").display())), "{out}");
+                }
+            } else if case == "higher directory" {
+                assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
+                assert!(!f.project.join("ruff.toml").exists());
+            } else if case == "dangling link" {
+                assert_eq!(fs::read(f.project.join("pyproject.toml.ruff.old")).unwrap(), CUT.as_bytes());
+            }
+        }
     }
 }
 

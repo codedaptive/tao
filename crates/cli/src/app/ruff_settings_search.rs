@@ -1,11 +1,12 @@
 //! `ruff_settings_search`: the search for the project's ruff settings file (SPEC-engine-settings, "The project's
-//! ruff settings"), shared by the import (`find_ruff_settings`) and `--loosened` (`ruff_settings_loosenings`).
+//! ruff settings"), shared by the import (`find_ruff_settings`) and `--loosened` (`ruff_settings_loosenings`); `NAMES`
+//! is also read by the restore checks (`check_restore`, `restore_facts_of`).
 
 use std::path::{Component, Path, PathBuf};
 use toml::{Table, Value};
 
 /// ruff's settings file names in the order the search tries them in one folder.
-const NAMES: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
+pub(crate) const NAMES: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
 
 /// The first ruff settings file from `folder`, relative to the repository's top (empty or `.` at the top), up to
 /// and including the top, never above it: in each folder `.ruff.toml`, `ruff.toml`, then `pyproject.toml` only when

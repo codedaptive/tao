@@ -84,11 +84,9 @@ fn rules_in_repo(
     rules_with(args, toplevel, exists, read, &all_available, &pinned_now)
 }
 
-/// No rule settled as no-file. It must be asked about the rule file read (every good one here holds only `lint-all`)
-/// in the folder cctao runs in, /repo/src, not the top of the repository.
-fn none_no_file(rf: &RuleFile, folder: &Path) -> Vec<NoFileRule> {
+/// No rule settled as no-file; every good rule file here holds only `lint-all`.
+fn none_no_file(rf: &RuleFile, _: &Path) -> Vec<NoFileRule> {
     assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"]);
-    assert_eq!(folder, Path::new("/repo/src"));
     Vec::new()
 }
 
@@ -186,7 +184,7 @@ fn json_lists_the_rules_with_exit_0_as_one_object() {
             "rules": [{
                 "id": "lint-all", "engine": "clippy", "kind": "quality", "severity": "error",
                 "check": "clippy::all", "paths": [], "exclude": [], "kits": [], "outside_kits": [],
-                "available": true, "why": null,
+                "available": true, "why": null, "from_project_settings": false,
             }],
             "not_applicable": [],
             "rules_not_applicable": 0,
@@ -274,8 +272,13 @@ fn a_missing_rule_file_under_json_is_also_an_object_on_stdout() {
 }
 
 #[test]
-fn the_rules_flag_reads_that_file_and_never_asks_git() {
-    let toplevel = |_: &Path| -> Result<PathBuf, VcsError> { panic!("toplevel must not be called") };
+fn the_rules_flag_reads_relative_to_cwd_and_asks_for_the_top_once() {
+    let calls = Cell::new(0);
+    let toplevel = |cwd: &Path| -> Result<PathBuf, VcsError> {
+        assert_eq!(cwd, Path::new("/repo/src"));
+        calls.set(calls.get() + 1);
+        Ok(PathBuf::from("/repo"))
+    };
     let exists = |_: &Path| -> bool { panic!("exists must not be called") };
     let read = |p: &Path| {
         assert_eq!(p, Path::new("/repo/src/cfg/t.toml"));
@@ -283,6 +286,7 @@ fn the_rules_flag_reads_that_file_and_never_asks_git() {
     };
     let args = RulesArgs { rules: Some(PathBuf::from("cfg/t.toml")), ..RulesArgs::default() };
     let (code, out, _) = rules_in_repo(args, &toplevel, &exists, &read);
+    assert_eq!(calls.get(), 1);
     assert_eq!(code, 0);
     let flagged = Path::new("/repo/src").join("cfg/t.toml");
     assert!(out.starts_with(&format!("rule file: {}\n", flagged.display())), "{out}");
@@ -479,11 +483,11 @@ fn listing_warns_once_per_newer_engine_without_changing_output() {
 }
 
 #[test]
-fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_why() {
-    // Kills: the seam not called, its list dropped (`&[]` passed on), the seam asked about the top (/repo) not cwd.
+fn the_rules_the_no_file_seam_settles_at_top_are_listed_not_applicable_with_its_why() {
+    // Kills: the seam not called, its list dropped, or the seam asked about cwd rather than the top.
     let flags = |rf: &RuleFile, folder: &Path| -> Vec<NoFileRule> {
         assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["tm-x", "own"]);
-        assert_eq!(folder, Path::new("/repo/src"));
+        assert_eq!(folder, Path::new("/repo"));
         ["tm-x", "own"]
             .map(|id| NoFileRule { rule: id.to_string(), engine: Engine::Clippy, why: "no file here".to_string() })
             .to_vec()
@@ -525,13 +529,14 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
     let rows = [("project selectors", true, 2, line), ("no project selectors", false, 1, "")];
     for (row, selects, count, project_line) in rows {
         let project = |rf: &RuleFile, repo: &Path| -> Option<Rule> {
-            // Kills: the seam asked of the top (/repo) rather than cwd, or after the rule file was changed.
+            // Kills: the seam asked of cwd rather than the top, or after the rule file was changed.
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"], "{row}");
-            assert_eq!(repo, Path::new("/repo/src"), "{row}");
+            assert_eq!(repo, Path::new("/repo"), "{row}");
             selects.then(|| Rule { severity: Severity::Warning, ..Rule::new("ruff-project", Engine::Ruff, "E,F") })
         };
         // Kills: the rule added after the not-applicable judgment rather than before it.
-        let no_files = |rf: &RuleFile, _: &Path| -> Vec<NoFileRule> {
+        let no_files = |rf: &RuleFile, repo: &Path| -> Vec<NoFileRule> {
+            assert_eq!(repo, Path::new("/repo"), "{row}");
             let expected: &[&str] = if selects { &["lint-all", "ruff-project"] } else { &["lint-all"] };
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), expected, "{row}");
             Vec::new()
@@ -558,5 +563,15 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
             ),
             "{row}"
         );
+        let (code, out, _) = rules_in_world(
+            json_args(), &repo_top, &there, &good, &all_available, &no_version, &pinned_now, &no_files, &project,
+        );
+        assert_eq!(code, 0, "{row}");
+        let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(value["rules"][0]["from_project_settings"], json!(false), "{row}");
+        if selects {
+            assert_eq!(value["rules"][1]["id"], "ruff-project", "{row}");
+            assert_eq!(value["rules"][1]["from_project_settings"], json!(true), "{row}");
+        }
     }
 }
