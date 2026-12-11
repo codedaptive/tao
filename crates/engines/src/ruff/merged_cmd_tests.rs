@@ -1,0 +1,44 @@
+use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource, StrippedCopy};
+use rules::{RelPath, RuleFile, SettingsWin};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+fn silencer(source: SilencerSource, selector: &str) -> Silencer {
+    Silencer { source, file: None, setting: "ignore".into(), glob: None, selectors: vec![selector.into()] }
+}
+
+#[test]
+fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
+    let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 10] = [
+        ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", "."]),
+        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
+        ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "/repo/sub"]),
+        ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", "/repo/sub"]),
+        ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", "/repo/sub"]),
+        ("settings error", None, Some("/repo/ruff.toml"), false, false, false, true, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=/repo/ruff.toml", "."]),
+        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", "/repo/sub/./src"]),
+        ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", "/repo/sub"]),
+        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
+        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/other/two.toml", "--select=E711", "/repo/sub"]),
+    ];
+    for (name, config, found, selectors, ignores, tao, error, only, threshold, cwd, args) in rows {
+        let extra = config.map(|p| format!("config = '{p}'\n")).unwrap_or_default();
+        let text = format!("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n{extra}");
+        let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
+        let selected = config.map(|p| Path::new("/repo/sub").join(p)).or_else(|| found.map(PathBuf::from));
+        let settings = selected.as_ref().map(|p| (p.clone(), if error { Err("unreadable".into()) } else { Ok(ProjectSettings { path: p.clone(), chain: vec![p.clone()], selectors: if selectors { vec!["F".into()] } else { vec![] }, silencers: if ignores { vec![silencer(SilencerSource::Project, "F401")] } else { vec![] } }) })).into_iter().collect();
+        let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] };
+        let merge = RuffMerge { settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
+        let only: Vec<RelPath> = only.iter().map(|p| RelPath::new(p)).collect();
+        let threshold: Vec<OsString> = threshold.iter().map(OsString::from).collect();
+        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold).unwrap();
+        assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
+        assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
+        assert_eq!(cmd.args, args.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
+    }
+    let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(".")).unwrap().rules.remove(0);
+    let path = PathBuf::from("/repo/ruff.toml");
+    let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![silencer(SilencerSource::Project, "F401")] };
+    let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
+    assert_eq!(merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(), Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"), "stripped copy error");
+}

@@ -2,7 +2,7 @@
 
 use crate::entry::{Params, Reach, Threshold};
 use crate::entry_of::entry_of;
-use crate::ruff::ruff_selects;
+use crate::ruff::{ruff_selects, RUFF_PROJECT};
 use rules::{Engine, Rule};
 
 /// True when one run of the engine over both checks gives each rule exactly the hits it would get alone. Both rules
@@ -11,7 +11,9 @@ use rules::{Engine, Rule};
 /// by engine:
 /// - Clippy: the checks are equal (one check, one run, the same reading), or neither is `warnings`, which reads every
 ///   warning, so another rule's `--warn` would add to it.
-/// - Ruff: the checks are equal, or neither selects RUF100, they do not overlap (`ruff_overlap`) and they do not split
+/// - Ruff: never when either is `ruff-project` (`RUFF_PROJECT`): under `settings_win = "tao"` its run is on the
+///   project's own settings and the Tao rules' on the stripped copy, two commands that one shared run cannot answer.
+///   Otherwise the checks are equal, or neither selects RUF100, they do not overlap (`ruff_overlap`) and they do not split
 ///   an incompatible pair (`ruff_splits_a_pair`). RUF100 (unused noqa) calls a `# noqa: E711` unused or
 ///   "non-enabled" by whether E711 is selected, so its answer depends on the other checks in the run.
 /// - SwiftLint: the checks are equal, or neither is `superfluous_disable_command`, which judges a
@@ -26,6 +28,9 @@ use rules::{Engine, Rule};
 /// - Tessera, and every engine with no arm of its own: never, so a new engine runs alone until it is named here.
 pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
     if a.engine != b.engine || a.config != b.config || !params_share(a, b) || writes_temp_params(a) {
+        return false;
+    }
+    if a.id == RUFF_PROJECT || b.id == RUFF_PROJECT {
         return false;
     }
     match a.engine {

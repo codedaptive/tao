@@ -1,12 +1,14 @@
 //! `run_rules_counted_with`: every rule of a rule file run by its engine through a host, rules that can share one
 //! engine run sharing it, each with its outcome and its count, a too-old check and a check not in cctao's list of
 //! its engine's codes naming the engine's version, a rule cctao refuses `Failed` and a rule whose paths match no file of
-//! its folder flagged, both without running.
+//! its folder flagged, both without running; ruff rules run under the merge with the project's ruff settings.
 
 use crate::engine_hits::engine_hits;
 use crate::files_in_folder::files_in_folder;
+use crate::flow_ready::flow_ready;
 use crate::host::Host;
 use crate::rule_folder::rule_folder;
+use crate::ruff::{ruff_merge_of, ruff_project_fixed, run_ruff_merged};
 use crate::run_rules_listed::run_rules_listed;
 use crate::shellcheck::shell_files;
 use crate::types::{EngineVersion, RuleRun, Stop};
@@ -21,7 +23,7 @@ use std::path::Path;
 /// in cctao's list of its engine's codes, names the engine's version from `versions` (`stopped`). A rule whose
 /// engine's version in `versions` is in no tested line and not above the newest, or was not read (`tested_why`), or
 /// is older than the release its list of codes was taken from (`list_floor`), is not available (inside
-/// `engine_hits`, after the no-file, base and PATH steps). When the folder resolves and some rule is a
+/// `engine_hits` or, for ruff, `flow_ready`, after the no-file, base and PATH steps). When the folder resolves and some rule is a
 /// ShellCheck rule, its shell scripts are listed once too (`shell_files`, None when git cannot list them); each run
 /// then carries the files it checked from these listings (`checked_files`, through `run_rules_listed`).
 /// When the folder cannot be resolved, nothing is listed, a rule cctao refuses is still `Failed` with its refusal, a rule
@@ -29,6 +31,11 @@ use std::path::Path;
 /// is not available, or older than its list, is still `NotAvailable`, and every other rule is `Failed` with no exit
 /// code and nothing runs. The tested check needs a resolved folder, and `run_rules_versioned_with` gives no version
 /// for an unresolved one, so in production neither it nor the floor fires there.
+///
+/// Ruff rules run under the merge with the project's ruff settings (SPEC-engine-settings 1): `ruff_merge_of` reads it
+/// once, from the rule file's folder up to the repository's top (`repo` canonicalized, else as given), and each ruff
+/// rule is settled by `flow_ready` (the same steps `engine_hits` takes) and then run by `run_ruff_merged`. Every run
+/// then goes through `ruff_project_fixed`, which moves each `ruff-project` finding's code into its fix.
 pub(crate) fn run_rules_counted_with(
     file: &RuleFile,
     repo: &Path,
@@ -46,8 +53,15 @@ pub(crate) fn run_rules_counted_with(
         // A script's path that is not UTF-8 is read lossily: `RelPath` holds a `String`.
         paths.iter().map(|path| RelPath::new(&path.to_string_lossy())).collect()
     });
-    // `HitsFn` is a `'static` trait object, so the flow owns its copy of the versions rather than borrowing them.
+    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
+    let merge = ruff_merge_of(file, folder.as_deref().ok(), &top);
+    // `HitsFn` is a `'static` trait object, so the flow owns its copy of the versions and the merge rather than
+    // borrowing them; the merge, with its stripped copies, is dropped with the flow when this returns.
     let floors = versions.to_vec();
-    let hits = move |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| engine_hits(rule, folder, host, &floors);
-    run_rules_listed(file, folder.as_deref(), only, host, versions, files.as_deref(), scripts.as_deref(), &hits)
+    let hits = move |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| match rule.engine {
+        Engine::Ruff => run_ruff_merged(rule, flow_ready(rule, folder, host, &floors, &shell_files)?, host, &merge),
+        _ => engine_hits(rule, folder, host, &floors),
+    };
+    let runs = run_rules_listed(file, folder.as_deref(), only, host, versions, files.as_deref(), scripts.as_deref(), &hits);
+    runs.into_iter().map(ruff_project_fixed).collect()
 }

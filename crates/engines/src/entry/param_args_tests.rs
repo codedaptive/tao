@@ -114,6 +114,11 @@ fn a_thresholds_entrys_args_become_arguments_and_its_threshold_gives_none() {
     let got = param_args(&thresholds_entry(), &json!({"allow": ["a1", "a2"], "max_nesting": 3}));
     assert_eq!(got, Ok(os(&["--allow=a1", "--allow=a2"])));
     assert_eq!(param_args(&thresholds_entry(), &json!({"max_nesting": "not checked here"})), Ok(Vec::new()));
+    assert_eq!(
+        param_args(&crate::ruff::RUFF, &json!({"ignore": ["E711"], "per_file_ignores": {"tests/*": ["F401"]}})),
+        Ok(Vec::new()),
+        "ruff silencers are not command arguments here"
+    );
 }
 
 #[test]
