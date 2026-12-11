@@ -5,10 +5,12 @@ use crate::availability_with::availability_with;
 use crate::engine_hits_with::engine_hits_with;
 use crate::engine_version::engine_version;
 use crate::engine_versions::engine_versions;
+use crate::flow_ready::flow_ready;
 use crate::host::Host;
+use crate::ruff::{run_ruff_merged, RuffMerge};
 use crate::types::{Availability, Stop};
 use procio::{Cmd, Output, ProcError};
-use rules::{Engine, RuleFile};
+use rules::{Engine, RuleFile, SettingsWin};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 
@@ -126,7 +128,16 @@ fn availability_and_a_check_agree_on_a_newer_engine() {
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let folder = Path::new(FOLDER);
     let versions = engine_versions(&file, Some(folder), &host, engine_version);
-    let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]));
+    let merge = RuffMerge {
+        settings_win: SettingsWin::Project,
+        found: None,
+        settings: vec![],
+        stripped: vec![],
+        tao: vec![],
+        tao_checks: vec![],
+    };
+    let check = flow_ready(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]))
+        .and_then(|ready| run_ruff_merged(&file.rules[0], ready, &host, &merge));
     assert_eq!(availability_with(Engine::Ruff, folder, &host, engine_version), Availability::Available);
     assert_eq!(check, Ok(vec![]));
     let commands = seen.into_inner();
