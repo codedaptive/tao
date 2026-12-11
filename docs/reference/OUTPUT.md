@@ -256,13 +256,13 @@ ran. The estimate is an upper bound: it is the saving against reading that outpu
 **The numbers.**
 
 - **Characters** are Unicode characters (scalar values), not bytes. **Tokens** are characters / 4, rounded half up.
-- **K** is the number of engine runs whose output became findings and, with a session, were not already counted in
-  it: one per run, whether it found something, found nothing, or failed after it ran. Rules that share one run (see [`ENGINES.md`](ENGINES.md#what-holds-for-every-engine))
-  count it once. A rule whose engine ran and said it does not know the rule's check counts as a run; any other rule
-  that was not available ran nothing. A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so
-  no reader would have read that output. A run that `watch` rules share with other rules counts once, on one of the
-  others; a run of `watch` rules alone is not counted. Nor is a run of a git, cargo-metadata or swift-package rule:
-  no reader would read what git, cargo or SwiftPM prints for it.
+- **K** is the number of engine runs whose output became findings and, with a session, were not already counted in it:
+  one per run, whether it found something, found nothing, or failed after it ran. Rules that share one run (see
+  [`ENGINES.md`](ENGINES.md#what-holds-for-every-engine)) count it once. A rule whose engine ran and said it does not
+  know the rule's check counts as a run; any other rule that was not available ran nothing. A `watch` rule's run is not
+  counted: cctao reports nothing a watch rule finds, so no reader would have read that output. A run that `watch` rules
+  share with other rules counts once, on one of the others; a run of `watch` rules alone is not counted. Nor is a run of
+  a git, cargo-metadata or swift-package rule: no reader would read what git, cargo or SwiftPM prints for it.
 - **B**, the baseline, is the tokens of everything those runs printed, stdout and stderr together. Set-up runs
   (clippy's lint list, workspace lookup and package folders) and version checks are not counted.
 - **X** is the tokens of cctao's own answer: in text, everything after the tokens-saved line; in JSON, the object as
@@ -339,16 +339,14 @@ savings_line = true
 
 `savings_line = false` keeps the line off even where `CODETEAM_SESSION` is set. The switch only changes the line:
 `saved` and the log stay. `savings_line` and `state` are the file's keys; `state = false` is recording off: nothing is
-counted and nothing is written under the state folder. `cctao state
-off|on` writes `state` and keeps every other key and comment (README, What cctao keeps); it refuses, exit 2 with
-`fix or remove <the entry refused>` and nothing written, a `config.toml` that is a symbolic link (on Windows any
-reparse point) or not a regular file, or a `.config` or `.config/cctao` that is a link or not a folder, while
-reading follows a link. A missing file, or no `HOME`, leaves recording on and `savings_line` unset. A file cctao
-cannot read, that is not TOML, that has another key, or whose `savings_line` or `state` is not `true` or `false` is used as if it
-were missing, and prints
-one line on stderr, `cctao: ignoring ~/.config/cctao/config.toml: <why>`, once the report is printed. Each
-`cctao check` that builds a report reads the file once, whatever K is, in text and under `--json` alike; it never
-changes the exit code.
+counted and nothing is written under the state folder. `cctao state off|on` writes `state` and keeps every other key and
+comment (README, What cctao keeps); it refuses, exit 2 with `fix or remove <the entry refused>` and nothing written, a
+`config.toml` that is a symbolic link (on Windows any reparse point) or not a regular file, or a `.config` or
+`.config/cctao` that is a link or not a folder, while reading follows a link. A missing file, or no `HOME`, leaves
+recording on and `savings_line` unset. A file cctao cannot read, that is not TOML, that has another key, or whose
+`savings_line` or `state` is not `true` or `false` is used as if it were missing, and prints one line on stderr, `cctao:
+ignoring ~/.config/cctao/config.toml: <why>`, once the report is printed. Each `cctao check` that builds a report reads
+the file once, whatever K is, in text and under `--json` alike; it never changes the exit code.
 
 **The log.** Each `cctao check` that produced a report and counted at least one engine run for a rule other than a `watch` rule
 (K is at least 1), as text or JSON and whether the line is on or off, unless recording is off, appends one line to
