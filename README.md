@@ -1,4 +1,4 @@
-<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules, enforced on every change. No reviewer has to remember them." width="100%">
+<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules in one file, checked on demand. No reviewer has to remember them." width="100%">
 
 <div align="center">
 
@@ -15,12 +15,12 @@ each finding with the fix the rule's author wrote. It runs the checkers you alre
 ast-grep and 25 more) as programs, reads their answers into one report, and never edits the code.
 
 [![release](https://img.shields.io/github/v/release/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
-![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
+![platforms](https://img.shields.io/badge/platforms-tested%20on%20macOS%3B%20built%20for%20Linux%20and%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 0.7.4 is released for macOS, Linux and Windows. Every archive is covered by a minisign-signed
-> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)). The test suite runs on macOS only
-> so far ([What it needs](#what-it-needs-and-what-it-touches)).
+> **Status:** version 0.7.4. Tested on macOS; built for Linux and Windows ([What it
+> needs](#what-it-needs-and-what-it-touches)). Every archive is covered by a minisign-signed `checksums.txt`. MIT
+> licensed (see [Status and license](#status-and-license)).
 
 ## First run
 
@@ -48,8 +48,8 @@ The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what
 - A newer version runs untested: `cctao check`,
   `cctao baseline test` and `cctao rules` print one warning per such engine on stderr, such as
   `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ`,
-  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code. `cctao` 0.7.3 and
-  earlier refuse a newer version as not available (exit 3); with one of those, install the tested line
+  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code. Releases before
+  0.7.4 refuse a newer version as not available (exit 3); with one of those, install the tested line
   (`pipx install "ruff==0.17.*"`).
 
 **2. Check a tiny repository with one broken rule:**
@@ -90,6 +90,12 @@ The finding says where, how severe, which kind, which rule and who owns the file
 fix from the rule file. The last line says what to do next. To fix it and record an approved exception, go on to
 [First success in five minutes](#first-success-in-five-minutes).
 
+Recording is on by default. Each `cctao check` appends a line to a savings log, and, once the repository has a commit,
+a line to a local findings log, `~/.local/state/cctao/telemetry/<root>.jsonl`, one file per repository: each rule's
+result with each finding's path, line and the engine's message. Both stay on your machine, and `cctao` never reads
+them back. `cctao state` shows them, and `cctao state off` turns all of this recording off
+([What it touches](#what-it-needs-and-what-it-touches)).
+
 **3. Remove it** when you are done:
 
 ```
@@ -100,7 +106,8 @@ rm -rf ~/.local/state/cctao
 ```
 
 `cctao check` wrote lines to `~/.local/state/cctao/savings.jsonl` and nothing else outside `tao-demo` (a repository with
-no commit gets no telemetry line); the last line removes that folder, with the records of every repository you checked.
+no commit gets no findings-log line, see the note under step 2); the last line removes that folder, with the records of
+every repository you checked.
 With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao install`, run `cctao uninstall` first
 ([Remove it](#remove-it)).
 
@@ -120,7 +127,7 @@ With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao insta
 - **Under your home folder,** `cctao check` appends to local records in `~/.local/state/cctao`:
   - `savings.jsonl`: one line for each check that ran an engine for a rule other than a `watch` rule: the time,
     the rule file's folder, the verb, two token counts and the session.
-  - `telemetry/<root>.jsonl`, one file per repository: one line for each check that ends in a report, once the
+  - The local findings log, `telemetry/<root>.jsonl`, one file per repository: one line for each check that ends in a report, once the
     repository has a commit. It holds the run and each rule's result, with each finding's path, line and the
     engine's message.
   - `sessions/<session>.keys`: only when a session is set (`CCTAO_SESSION`). Each line is a rule, its engine and
@@ -171,7 +178,7 @@ Then check it, on any of the three (on Windows, in a new terminal):
 
 ```
 $ cctao --version
-cctao 0.7.3 (33a07d2f2f37)
+cctao 0.7.4 (ed15d521a440)
 ```
 
 That is the version and the commit it was built from. Now go to [First run](#first-run), step 2.
@@ -193,14 +200,14 @@ That is the version and the commit it was built from. Now go to [First run](#fir
 The curl installer prints this (macOS on Apple silicon; your home folder in place of `/Users/you`):
 
 ```
-Installing cctao v0.7.3 (macos-arm64)...
+Installing cctao v0.7.4 (macos-arm64)...
 Signature and comment signature verified
-Trusted comment: timestamp:1796797357	file:checksums.txt	hashed
+Trusted comment: timestamp:1796962292	file:checksums.txt	hashed
 Installed  /Users/you/.cctao/bin/cctao
 Linked     /Users/you/.local/bin/cctao
 Quarantine attribute set on /Users/you/.cctao/bin/cctao (Gatekeeper will assess it on first run)
 
-cctao 0.7.3 (33a07d2f2f37)
+cctao 0.7.4 (ed15d521a440)
 
 Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Cursor):
   cctao install --no-place
@@ -211,7 +218,7 @@ Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Cod
 Each release holds six archives, `checksums.txt` and its signature `checksums.txt.minisig`. To check one by hand:
 
 ```
-V=v0.7.3
+V=v0.7.4
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/cctao-$V-macos-arm64.tar.gz
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/checksums.txt
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/checksums.txt.minisig
@@ -221,13 +228,13 @@ shasum -a 256 --ignore-missing -c checksums.txt
 
 ```
 Signature and comment signature verified
-Trusted comment: timestamp:1796797357	file:checksums.txt	hashed
-cctao-v0.7.3-macos-arm64.tar.gz: OK
+Trusted comment: timestamp:1796962292	file:checksums.txt	hashed
+cctao-v0.7.4-macos-arm64.tar.gz: OK
 ```
 
 The key is the one in [`distribution/minisign.pub`](distribution/minisign.pub). On Linux,
 `sha256sum --ignore-missing -c checksums.txt` checks the sum. On Windows, compare
-`(Get-FileHash .\cctao-v0.7.3-windows-x64.zip -Algorithm SHA256).Hash` with the zip's line in `checksums.txt`. Each
+`(Get-FileHash .\cctao-v0.7.4-windows-x64.zip -Algorithm SHA256).Hash` with the zip's line in `checksums.txt`. Each
 archive holds the program (`cctao`, or `cctao.exe` in the two Windows zips), `LICENSE` and `README.md`: put the
 program in a folder on your PATH.
 
@@ -422,8 +429,9 @@ fix = "Fix it as ruff's message says."
 ```
 
 On that project `cctao check` then reports what `ruff check` reports there, and nothing in `vendor` or `legacy.py`.
-Keep the two lists the same: ruff reads `select` when you run it yourself, and `cctao` reads the rule's `check`.
-A `per-file-ignores` entry or a `# noqa` comment hides a finding before `cctao` sees it, so the report does not
+Tao will merge a project's own ruff settings with its rules, and import them: decided, not built, so not in this
+release. Until it ships, keep the two lists the same: ruff reads `select` when you run it yourself, and `cctao` reads
+the rule's `check`. A `per-file-ignores` entry or a `# noqa` comment hides a finding before `cctao` sees it, so the report does not
 count it as silenced or as an exception in force. `standard@1`'s `tm-python-suppression` rule reports each `noqa`
 comment; nothing reports a `per-file-ignores` entry.
 
@@ -441,7 +449,7 @@ ones a newcomer meets:
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
 | Exit 3, `not available: <rule> (ruff): ruff not found on PATH` | The rule's engine is not installed. The code was not fully checked | Install the engine the `next:` line names; `cctao rules` then shows the rule as `available` |
-| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.4 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line (0.7.3 and earlier also refuse a newer one) | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.4 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line (releases before 0.7.4 also refuse a newer one) | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
 | On stderr, `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ` | From 0.7.4: the engine is newer than every line this `cctao` was tested with. It ran, the check counts, and the engines line shows ` (untested)` after its version | Nothing is needed. To match the tested results, `pipx install "ruff==0.17.*"` |
 | Exit 1, with findings | A quality rule at severity `error` was broken | Fix each finding as its `fix:` line says, or record an approved exception; then `cctao check` |
 | Exit 5, a line starting `failed: <rule> (<engine>)` | The rule gave no answer: its `check` or `params` were refused, or the engine failed | Read the reason under `stderr of <rule> (<engine>):`, correct the rule, then `cctao check` |
@@ -489,15 +497,6 @@ tokens. Both hold the repository's path, 65 characters long in that run, so the 
 `cctao check` keeps that estimate for every check, and `cctao stats` adds it up
 ([Tokens saved](docs/reference/OUTPUT.md#tokens-saved)).
 
-## Part of Code Chi, works with MOOT
-
-Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside
-[MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to
-the next. Tao already keeps a local record of every check (which rules ran and what they found) under
-`~/.local/state/cctao`; `cctao state` shows it, and nothing leaves your machine. A MOOT-aware mode, off by default,
-will file each check's broken rules in MOOT so a team learns which rules its agents keep breaking. Without MOOT,
-`cctao` works exactly as it does today.
-
 ## Who it is for
 
 - **A person or an AI coding agent working in a git repository** who wants one command that answers "does this
@@ -513,7 +512,8 @@ will file each check's broken rules in MOOT so a team learns which rules its age
 
 ## What it is not
 
-- **Not a linter and not a parser.** Tao parses no source code: every rule names an engine that does the reading, and
+- **Not a linter of its own, and not a parser.** Tao runs the linters you have and holds their rules in one file. It
+  parses no source code: every rule names an engine that does the reading, and
   `cctao` reads the engine's output and the rule file. It reads a source file itself only as bytes and lines, never as
   code: the `#!` line of a file with no extension, for a ShellCheck rule; with `--base`, the text of each finding's
   line, now and at the base commit, to match a finding across the change; an untracked file's lines, for a git rule or
@@ -521,7 +521,8 @@ will file each check's broken rules in MOOT so a team learns which rules its age
   checked. A rule that has files to check and no engine to check them is reported "not available", or "failed" when its
   `check` or `params` were refused, never clean.
 - **Not a fixer or a formatter.** It never edits the code it checks. There is no `--fix`.
-- **Not a gate.** It reports and sets an exit code. What a finding blocks belongs to whoever calls it.
+- **Not a gate.** It reports and sets an exit code, and it runs when something runs it. To check every change, call
+  it from a git hook or a CI step; what a finding blocks belongs to whoever calls it.
 - **Not a service.** No daemon, no background process, no network code. It does keep local records on your own
   disk, listed under [What it needs and what it touches](#what-it-needs-and-what-it-touches); `cctao check` appends
   to them, and the one it reads back is its session's keys.
@@ -593,18 +594,21 @@ What each engine runs, the program it needs, its tested line, and when its rule 
 ## How it fits Code Chi
 
 [Code Chi](https://code-chi.ai) is a family of small command-line tools for people and AI coding agents who work in one
-repository. Each is its own program, does one job and works alone. Tao is the one that checks code against rules.
+repository. Each is its own program and does one job. Most run on their own; Xiu needs Ting, and Dan needs Wuji. Tao
+is the one that checks code against rules, and it needs none of the others.
 
 | Tool | What it does |
 |---|---|
 | [Code Chi Ting](https://github.com/codedaptive/ting) | Reads the code and graphs it |
-| **Code Chi Tao** | Checks the code for lint against standards |
-| [Code Chi Jin](https://github.com/codedaptive/jin) | Proves the code via tests and receipts |
+| **Code Chi Tao** | Checks code against the rules a repository chose |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | Skips tests that already passed on the same inputs, with a receipt for each run |
 | [Code Chi Wuji](https://github.com/codedaptive/wuji) | Keeps agents apart and lands their work in plain git |
-| [Code Chi Xiu](https://github.com/codedaptive/xiu) | Changes code by name |
-| [Code Chi Dan](https://github.com/codedaptive/dan) | Runs a standing team of agents |
+| [Code Chi Xiu](https://github.com/codedaptive/xiu) | Edits code across files, checked before it writes |
+| [Code Chi Dan](https://github.com/codedaptive/dan) | Runs a standing team of agents (program: `codeteam2`; `ccdan` is coming) |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | The git library |
 | [MOOT](https://github.com/codedaptive/mootx01-ce) | The memory layer for coding agents |
+
+Tao's MOOT-aware mode, which files each check's broken rules in MOOT, is planned; without MOOT, `cctao` works as it does today.
 
 What Tao takes from the others:
 

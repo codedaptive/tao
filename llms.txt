@@ -37,7 +37,7 @@ sources.
 - macOS or Linux with Homebrew: brew install codedaptive/codechi/cctao
 - Windows (PowerShell): download https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1, read it, then
   powershell -ExecutionPolicy Bypass -File .\install.ps1
-- Verify: cctao --version prints "cctao 0.7.3 (33a07d2f2f37)", the version and the commit it was built from.
+- Verify: cctao --version prints "cctao 0.7.4 (ed15d521a440)", the version and the commit it was built from.
 - A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
   -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt and checksums.txt.minisig, at
   https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.4).
@@ -56,7 +56,7 @@ sources.
 ## First success in five minutes
 
 - Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
-  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; cctao 0.7.3 and earlier refuse
+  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; releases before 0.7.4 refuse
   a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner = "web-team" and
   one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.". app.py holds
   "def is_missing(x):" and "    return x == None".
@@ -116,13 +116,13 @@ sources.
 
 ## How it fits Code Chi
 
-Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program and works alone.
+Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program. Most run on their own; Xiu needs Ting, and Dan needs Wuji.
 - Code Chi Ting (https://github.com/codedaptive/ting): reads the code and graphs it
-- Code Chi Tao (this repository): checks the code for lint against standards
-- Code Chi Jin (https://github.com/codedaptive/jin): proves the code via tests and receipts
+- Code Chi Tao (this repository): checks code against the rules a repository chose
+- Code Chi Jin (https://github.com/codedaptive/jin): skips tests that already passed on the same inputs, with a receipt for each run
 - Code Chi Wuji (https://github.com/codedaptive/wuji): keeps agents apart and lands their work in plain git
-- Code Chi Xiu (https://github.com/codedaptive/xiu): changes code by name
-- Code Chi Dan (https://github.com/codedaptive/dan): runs a standing team of agents
+- Code Chi Xiu (https://github.com/codedaptive/xiu): edits code across files, checked before it writes
+- Code Chi Dan (https://github.com/codedaptive/dan): runs a standing team of agents (program: codeteam2; ccdan is coming)
 - ccvcslib (https://github.com/codedaptive/ccvcslib): the git library
 - MOOT (https://github.com/codedaptive/mootx01-ce): the memory layer for coding agents
 
