@@ -17,8 +17,8 @@ use std::path::Path;
 
 /// One `RuleRun` per rule of `rules`, in the order given, for rules that pairwise share a run (`shares_with`, which
 /// is not checked here), none of them refused (`run_rules_listed` settles those first); a rule with `only_with_base`
-/// and no base stops in its flow (`engine_hits`) before its check run, so step 1 keeps it. Every rule goes through its
-/// flow (`hits`, `engine_hits` in production) with a host of its own, made by `rule_host` in both passes, so it keeps
+/// and no base stops in its flow (`engine_hits`, `flow_ready`) before its check run, so step 1 keeps it. Every rule goes through its
+/// flow (`hits`: `engine_hits` in production, for ruff `flow_ready` then `run_ruff_merged`) with a host of its own, made by `rule_host` in both passes, so it keeps
 /// the check's `on_path`, `base` and `only`, and its unknown-check test and reader (which keeps only its own check's
 /// hits) apply as when it runs alone; only its `run` is shared. Any other command (clippy's `clippy-driver -W help`,
 /// `cargo locate-project`) runs through `host.run` once per distinct command, replayed to the rest in every pass.

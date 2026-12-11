@@ -2,6 +2,7 @@
 
 use super::{Entry, ParamArg, Params, Threshold};
 use crate::ParamError;
+use rules::Engine;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::ffi::OsString;
@@ -12,8 +13,9 @@ use std::ffi::OsString;
 /// must serialize to an object (else `Bad` named `params`). A key neither list names is `Bad` rather than ignored,
 /// since a misspelt name would otherwise drop what the rule asked for: its why is `a`/`an <name> rule reads only the
 /// <names> param` (every arg name, then every threshold name), or `a`/`an <name> rule takes no params` when both lists
-/// are empty. A listed param that is not a list of strings is `Bad`. For `Params::Flow`, the params must be an object
-/// (else `Bad` named `params`) and give no arguments; their keys and values are left to `flow_check`.
+/// are empty. A Ruff entry's `ignore` and `per_file_ignores` are neither refused nor arguments (`RUFF_SILENCERS`).
+/// A listed param that is not a list of strings is `Bad`. For `Params::Flow`, the params must be an object (else `Bad`
+/// named `params`) and give no arguments; their keys and values are left to `flow_check`.
 /// `Params::Template` gives no arguments whatever the params.
 pub(crate) fn param_args<P: Serialize>(entry: &Entry, params: &P) -> Result<Vec<OsString>, ParamError> {
     let (list, names) = match entry.params {
@@ -26,7 +28,9 @@ pub(crate) fn param_args<P: Serialize>(entry: &Entry, params: &P) -> Result<Vec<
         return Err(bad("params", "not a table of named params"));
     };
     if let Some(names) = names {
-        if let Some(key) = params.keys().find(|key| !names.contains(&key.as_str())) {
+        let skipped: &[&str] = if entry.engine == Engine::Ruff { &RUFF_SILENCERS } else { &[] };
+        let unlisted = |key: &&String| !names.contains(&key.as_str()) && !skipped.contains(&key.as_str());
+        if let Some(key) = params.keys().find(unlisted) {
             return Err(bad(key, &unlisted_why(entry.name, &names)));
         }
     }
@@ -36,6 +40,10 @@ pub(crate) fn param_args<P: Serialize>(entry: &Entry, params: &P) -> Result<Vec<
     }
     Ok(args)
 }
+
+/// A ruff rule's silencer params: the rules crate checks them and the ruff flow passes them as settings, so they give
+/// no argument and are not refused, while the refusal's why still names only the listed params.
+const RUFF_SILENCERS: [&str; 2] = ["ignore", "per_file_ignores"];
 
 /// Every arg name, then every threshold name.
 fn names_of(args: &[ParamArg], thresholds: &[Threshold]) -> Vec<&'static str> {

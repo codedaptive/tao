@@ -245,8 +245,8 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   config file of its own, after the folder's `.swiftlint.yml` when there is one and the rule has no `config` (see
   [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above;
   a shared pass carries it only when the repository has no `clippy.toml` of its own ([clippy](#clippy)).
-  A ruff threshold is layered over the rule's `config`, or over the config ruff finds when the rule has none, and
-  turns nothing off. A rule's `config` is also passed to ESLint, RuboCop, sqlfluff and stylelint as their config
+  A ruff threshold is layered over the rule's `config`, or over the settings file `cctao` finds when the rule has
+  none (`--isolated` when there is none), and turns nothing off. A rule's `config` is also passed to ESLint, RuboCop, sqlfluff and stylelint as their config
   file. mypy, hadolint and actionlint are always told which config to read, the rule's or the repository's own that
   `cctao` finds, so none on your machine outside the repository is read. detekt, PHPStan, yamllint and Vale get a config
   `cctao` writes for the run, which rests on the rule's `config` or the repository's own and turns off what would hide
@@ -625,15 +625,61 @@ list of its files git gives, fails, and the others run as they do when git canno
 
 - **Available when** `ruff` is on `PATH`.
 - **Where:** the rule file's folder.
-- **What runs:**
+- **Which settings file a rule uses:** its `config`, else the first one found from the rule file's folder up to the
+  repository's top, no higher: in each folder, nearest first, `.ruff.toml`, `ruff.toml`, then `pyproject.toml` with a
+  `[tool.ruff]` table (an empty `.ruff.toml` or `ruff.toml` counts; a `pyproject.toml` without the table is skipped).
+  The rules are in `docs/spec/SPEC-engine-settings.md`. Rules with different settings files run apart, one run per
+  file. The function is `engines::ruff::ruff_settings_file(folder, top)`.
+- **What runs:** every run starts `ruff check --no-cache --output-format json` and ends with `.`:
 
   ```
-  ruff check --no-cache --output-format json --select=<check> [--config=<config>] [--config=lint.mccabe.max-complexity=<n>] .
+  ruff check --no-cache --output-format json <settings> [--config=lint.mccabe.max-complexity=<n>] [<silencers>] .
   ```
 
-  `--no-cache` keeps ruff from leaving a `.ruff_cache` folder in the code it checks.
+  `--no-cache` keeps ruff from leaving a `.ruff_cache` folder in the code it checks. `<settings>` is:
+  - **No settings file:** `--isolated --select=<check>`, run in the rule file's folder: no ruff settings above the
+    repository's top and none of the user's apply.
+  - **A rule with its own `config`:** `--config=<file> --select=<check>`, run in that file's folder. The file's own
+    selectors add nothing and give no `ruff-project` findings. The file takes the next two forms' place, silencers
+    included, but with `--select`.
+  - **The settings file found, `settings_win = "project"`, and the `ruff-project` rule under either setting:**
+    `--config=<file> --extend-select=<check>` (`--select=<check>` when the file selects no codes), run in that file's
+    folder, then one `<silencers>` argument, `--config=lint.extend-per-file-ignores = {"*" = [..], ..}`, holding the
+    project's `ignore` and `extend-ignore` entries and then Tao's `ignore` and `per_file_ignores`.
+  - **The settings file found, `settings_win = "tao"`, a Tao rule:** the same, with `--config=<a stripped copy>` and
+    only Tao's entries in `<silencers>`. The copy is a temporary file with `ignore`, `extend-ignore`,
+    `per-file-ignores` and `extend-per-file-ignores` removed at the top level and under `lint`; a file it `extend`s is
+    copied and stripped too, named by absolute path, and the `[tool.ruff]` tables of a `pyproject.toml` are copied
+    out as a `ruff.toml`. A copy that cannot be written fails the rule with the write error; the unstripped file is
+    never used. A settings file ruff cannot read is passed as `--select=<check> --config=<file>`, so ruff reports its
+    own error.
+
+  The ignores go in as per-file entries because in ruff 0.17 any selection turns on again a code that `ignore` turns
+  off, while per-file entries always hold. Every value is written as an escaped TOML string, so none can add a
+  setting. When a run's folder is not the rule file's, its targets are made absolute.
 - **Paths given:** the folders holding the paths replace `.`, with `--force-exclude`. Findings are cut to the paths,
   and the key lists every ruff file under those folders.
+- **`ruff-project`:** a finding of a code that the project's settings select and no Tao rule selects is reported under
+  the rule `ruff-project` (kind `quality`, severity `warning`, fix "Follow ruff's advice for `<code>`, or turn it off
+  in tao.toml."), once however many runs print it. It comes from the settings file found, never from a rule's own
+  `config`, and exists only when that file selects codes. Public: `RUFF_PROJECT` and
+  `ruff_project_rule(file, repo)`.
+- **Silenced counts:** `silenced_by_settings(file, rule_file, repo, only, checked)` gives
+  `Result<Vec<SettingsSilenced>, String>`, one `SettingsSilenced { source, file, setting, entry, rule, silenced }`
+  per silencer entry and rule that took out a finding. For each settings file whose rules have a silencer on either
+  side, one run in that file's folder with `--config=<the stripped copy, or the file when it holds no silencer>` and
+  `--select=<every check of those rules>`, without silencers, gives the findings the reports lack; each goes to the
+  first silencer that covers it, the project's first where they apply. For a per-file entry, ruff is asked again with
+  `--select=<its selectors>` and `--config=lint.per-file-ignores = {"<glob>" = ["ALL"]}`, and a path that drops out
+  is one the glob matches. `Err` with the reason, never a partial list, when the rule file's folder does not resolve,
+  a settings file did not read, a stripped copy cannot be written, one of these runs stops, or its output is not
+  ruff's JSON. An `Err` means "not available", never 0 silenced.
+- **Settings files not read:** `--config` reads one file, so a ruff settings file in a folder below the rule file's
+  folder is read by no run. `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`; `Err` when
+  the folder does not resolve or git cannot list its files.
+- **The verdict on a settings file:** `ruff_settings_verdict(settings)` runs
+  `ruff check --show-settings --no-cache --config=<file> .` in the file's folder and gives `SettingsVerdict`:
+  `Accepted` on exit 0, `Rejected(why)` with ruff's stderr otherwise, `NotRun(why)` when ruff could not be run.
 - **`check`:** a ruff selector made of rule codes:
   - a rule code, such as `E711`;
   - a code prefix, such as `E7` or `F`, for every rule whose code starts with it;
@@ -646,8 +692,9 @@ list of its files git gives, fails, and the others run as they do when git canno
   selects has been remapped to another, since its findings would carry the new code. Write the new code.
 - **Not available** when ruff says a part of `check` is an unknown rule selector: a code this ruff does not have,
   often one newer than it. The reason quotes ruff's own line, which names the code.
-- **`config`:** passed as written, so a relative path is taken from the rule file's folder. Tao does not read
-  or copy the file.
+- **`config`:** the rule's settings file, joined to the rule file's folder, so a relative path is taken from there.
+  Under `settings_win = "tao"` Tao reads it and passes a stripped copy, as above; ruff reads the file only through
+  `--config`.
 - **`params`:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`, passed as
   `--config=lint.mccabe.max-complexity=<n>` after the rule's `config`. ruff lays that over the config file, so the
   threshold wins over the same key set there, and nothing is written. A threshold out of range or with another check,

@@ -29,6 +29,7 @@ pub(crate) mod entry_of;
 pub(crate) mod failed;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
+pub(crate) mod flow_ready;
 pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
@@ -163,6 +164,8 @@ pub(crate) mod entry_of_tests;
 pub(crate) mod failed_tests;
 #[cfg(test)]
 pub(crate) mod findings_from_tests;
+#[cfg(test)]
+pub(crate) mod flow_ready_tests;
 #[cfg(test)]
 pub(crate) mod flowed_tests;
 #[cfg(test)]
