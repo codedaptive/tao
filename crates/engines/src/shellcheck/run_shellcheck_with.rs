@@ -1,29 +1,17 @@
-//! `run_shellcheck_with`: shellcheck's flow for one rule, against a given list of shellcheck codes.
-
-use super::{parse_shellcheck, shellcheck_cmd};
+use super::{read_shellcheck, shellcheck_cmd};
 use crate::check_run::check_run;
+use crate::covers::covers;
 use crate::entry::Entry;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
 use crate::read_code_list::read_code_list;
 use crate::types::{Hit, Stop};
-use rules::Rule;
+use crate::Skipped;
+use rules::{RelPath, Rule};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-/// The hits of `rule` under `folder` (canonical), `codes` being the text of cctao's list of shellcheck codes and
-/// `list` the lister of the scripts under a folder. The central `refused` has already settled the rule's refusals and
-/// params (ShellCheck takes none). Each step can stop the rule:
-/// 1. a list `read_code_list` cannot read is `Failed`;
-/// 2. the scripts `list` gives for `folder`, or its `Stop`; when `no_script` finds none of them the rule applies to,
-///    nothing runs and the rule is its `NoFiles`, whether its code is listed or not. `engine_hits_with` settles this
-///    before availability too, but its own listing can error and fall through to this flow, so this check is then the
-///    only guard against running shellcheck with no script;
-/// 3. a check not in the list is `NotListed`, its why naming the check and the list's version; `stopped` adds the
-///    engine and the version `engine_versions` read before the rules ran. Nothing runs for it, so a code not listed is
-///    never clean. Otherwise the check run is given every listed script;
-/// 4. the check run of `shellcheck_cmd` on those scripts with the rule's config, in `folder`, through `check_run` so
-///    it is counted, read by `parse_shellcheck`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_shellcheck_with(
     codes: &str,
     list: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
@@ -37,8 +25,6 @@ pub(crate) fn run_shellcheck_with(
         stderr: format!("cctao's list of {} codes cannot be read: {e}", entry.name),
     })?;
     let files = list(folder)?;
-    // The only guard against running ShellCheck with no files when `engine_hits_with`'s first listing errored and fell
-    // through to this flow.
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
@@ -48,5 +34,34 @@ pub(crate) fn run_shellcheck_with(
         return Err(Stop::NotListed { said });
     }
     let out = check_run(&shellcheck_cmd(rule.config.as_deref(), &files, folder), host)?;
-    parse_shellcheck(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
+    let (hits, unparsed) = read_shellcheck(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))?;
+    if !unparsed.is_empty() {
+        record_skips(host, rule, &files, unparsed, out.code)?;
+    }
+    Ok(hits)
+}
+
+fn record_skips(
+    host: &Host,
+    rule: &Rule,
+    files: &[PathBuf],
+    unparsed: Vec<(RelPath, String)>,
+    code: Option<i32>,
+) -> Result<(), Stop> {
+    let broken: HashSet<_> = unparsed.iter().map(|(path, _)| path).collect();
+    let mut scoped = files.iter()
+        .map(|script| RelPath::new(&script.to_string_lossy()))
+        .filter(|path| rule.applies(path))
+        .filter(|path| host.only.is_empty() || host.only.iter().any(|entry| covers(entry, path)));
+    if scoped.all(|path| broken.contains(&path)) {
+        let reasons = unparsed.iter().map(|(path, why)| format!("{}: {why}", path.as_str())).collect::<Vec<_>>();
+        return Err(Stop::Failed {
+            code,
+            stderr: format!("shellcheck could not parse any script the rule checks, so nothing was checked: {}", reasons.join("; ")),
+        });
+    }
+    let mut skipped = host.skipped.take();
+    skipped.extend(unparsed.into_iter().map(|(path, why)| Skipped { rule: rule.id.clone(), engine: rule.engine, path, why }));
+    host.skipped.set(skipped);
+    Ok(())
 }
