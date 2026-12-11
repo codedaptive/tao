@@ -71,7 +71,7 @@ fn not_applicable_rules_are_a_count_and_cctao_prints_less_than_the_engines() {
     assert!(count(counts, "not applicable") > 0, "assertion 2: no rule counted not applicable\n{shown}");
     assert_eq!(count(counts, "not available"), 0, "assertion 2: an engine was not available\n{shown}");
     assert_eq!(count(counts, "failed"), 0, "assertion 2: a rule failed\n{shown}");
-    assert!(count(counts, "findings") >= 1, "assertion 2: the new findings were not reported\n{shown}");
+    assert!(count(counts, "finding") >= 1, "assertion 2: the new findings were not reported\n{shown}");
     let saved = stdout
         .lines()
         .find(|line| line.starts_with(SAVED))
@@ -83,7 +83,8 @@ fn not_applicable_rules_are_a_count_and_cctao_prints_less_than_the_engines() {
     assert!(this_output < raw, "assertion 3: cctao's output ({this_output}) is not below the raw ({raw})\n{shown}");
 }
 
-/// The number the counts line prints before ` <label>`: `3` from `3 findings` or from `, 3 failed,`.
+/// The number the counts line prints before ` <label>`: `3` from `3 failed,`. A label matches a longer word it starts,
+/// so `finding` reads `1` from `1 finding (` and `3` from `3 findings (`, the noun agreeing with either count.
 fn count(line: &str, label: &str) -> u64 {
     let (before, _) = line
         .split_once(&format!(" {label}"))

@@ -1,4 +1,5 @@
-//! `import_ruff`: `cctao import ruff` and `--dry-run`, from the rule file to the exit code (SPEC-engine-settings, 2).
+//! `import_ruff`: `cctao import ruff` and `--dry-run`, from the rule file to the exit code (SPEC-engine-settings, 2);
+//! both refuse, changing nothing, settings ruff rejects or cannot be run to judge.
 //! No sibling ZUT: it reads and writes the project's files and the record on the disk (rule 11); the ZITs in
 //! integration/import_restore_tests.rs cover it.
 
@@ -11,14 +12,16 @@ use super::write_problems::write_problems;
 use super::write_usage_error::write_usage_error;
 use crate::output::import_preview_text;
 use crate::UsageError;
+use engines::ruff::SettingsVerdict;
 use rules::RuleFile;
 use std::io::Write;
 use std::path::Path;
 
-/// Imports the project's ruff settings into the rule file at `rules`, `top` being the repository's top. With `write`,
-/// the record goes under its home folder at its time; without it, a dry run. The rule file not reading before
-/// anything is written is `write_problems` on `out`, exit 2, as for any subcommand. Every failure after that is exit
-/// 2 on `err`: a refusal of `plan_import`, or a failed write of `write_import` (every write undone), as
+/// Imports the project's ruff settings into the rule file at `rules`, `top` being the repository's top, judging the
+/// settings file found with `settings_verdict` (ruff's verdict, `plan_import`). With `write`, the record goes under its
+/// home folder at its time; without it, a dry run. The rule file not reading before anything is written is
+/// `write_problems` on `out`, exit 2, as for any subcommand. Every failure after that is exit 2 on `err`: a refusal of
+/// `plan_import` (a settings verdict other than `Accepted` among them, the dry run's too), or a failed write of `write_import` (every write undone), as
 /// `write_usage_error` prints it; the edited rule file not reading back (its text put back) as `write_problems`
 /// prints it. A dry run is `import_preview_text` on `out` and exit 0, nothing written; else the writes and
 /// `import_done_text` on `out`, exit 0. Write errors on `out` and `err` are ignored.
@@ -26,6 +29,7 @@ pub(crate) fn import_ruff(
     rules: &Path,
     top: &Path,
     write: Option<(&Path, u64)>,
+    settings_verdict: &dyn Fn(&Path) -> SettingsVerdict,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
@@ -33,7 +37,7 @@ pub(crate) fn import_ruff(
         Ok(rule_file) => rule_file,
         Err(problems) => return write_problems(rules, &problems, false, out),
     };
-    let plan = match plan_import(rules, &rule_file, top) {
+    let plan = match plan_import(rules, &rule_file, top, settings_verdict) {
         Ok(plan) => plan,
         Err(e) => {
             write_usage_error(err, &e);

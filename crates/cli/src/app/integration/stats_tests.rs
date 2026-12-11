@@ -19,13 +19,11 @@ fn check_without_line_is_counted_by_stats() {
     let w = CheckWorld { home: &home_path, now: &now, env: &|_| None, read: &read, run_rules: &runs, rev_parse: &|_, _| Ok(None), ..world() };
     let (code, out, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
-    let forms = [
-        "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\nnext: nothing to do\n",
-        "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\nnext: nothing to do\n",
-    ];
-    assert!(forms.contains(&out.as_str()), "{out}");
-    // 4,000 raw characters = 1,000 tokens; the body (187 characters now, 189 with its nouns agreeing) rounds to 47
-    // either way, leaving 953.
+    assert_eq!(
+        out,
+        "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\nnext: nothing to do\n"
+    );
+    // 4,000 raw characters = 1,000 tokens; the body (189 characters) rounds to 47, leaving 953.
     for json in [false, true] {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run_stats(&StatsArgs { since: Since::Days(7), json }, &StatsWorld { home: &home_path, now: &now, ..StatsWorld::real() }, &mut out, &mut err);

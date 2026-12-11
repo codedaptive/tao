@@ -292,3 +292,23 @@ fn the_approvals_line_comes_last_and_names_the_by_word_or_says_not_checked() {
         assert_eq!(rules_text(Path::new("t.toml"), &parse(text), &all_available, day(), &[]), expected, "{text:?}");
     }
 }
+
+#[test]
+fn the_project_ruff_rule_line_ends_with_its_mark_and_no_other_line_does() {
+    let mut rf = parse(
+        "version = 1\n\n[[rule]]\nid = \"lint-all\"\nengine = \"clippy\"\ncheck = \"clippy::all\"\nfix = \"Fix it.\"\n",
+    );
+    rf.rules.push(rules::Rule {
+        severity: rules::Severity::Warning,
+        ..rules::Rule::new("ruff-project", Engine::Ruff, "E,F")
+    });
+    let expected = "rule file: t.toml\n\
+                    rules (2):\n  \
+                    lint-all  clippy  quality  error  paths: all files  available\n  \
+                    ruff-project  ruff  quality  warning  paths: all files  available  (from the project's ruff settings)\n\
+                    not applicable (0):\n\
+                    exceptions in force (0):\n\
+                    exceptions expired (0):\n\
+                    approvals: not checked (no [approvals])\n";
+    assert_eq!(rules_text(Path::new("t.toml"), &rf, &all_available, day(), &[]), expected);
+}

@@ -15,15 +15,16 @@ use std::path::Path;
 
 /// With `--base`, runs `run_loosened` instead: what the rule file loosened since that base, exit 0, 1 or 2
 /// (`parse_rules_args` gives `--base` only together with `--loosened`).
-/// Otherwise finds the rule file, reads it and prints its rules with each engine's availability for the rule file's
-/// folder, the rules not applicable here with the whys `cctao check` run in `cwd` gives them (`world.no_file_rules`; no
-/// engine runs), and its exceptions in force and expired on the UTC day holding `world.now` (exit 0, whatever the
-/// availability or the dates: listing is not checking) or its problems (exit 2), as text ending in a `next:` line or
-/// as one JSON object carrying `exit` and `next`. After the listing, each distinct engine of the rules is asked its
-/// version once (`world.version`, for the same folder) and one line goes on `err` per engine newer than every line
-/// engines tested; the listing and the exit code are the same either way. A rule file that cannot be found is a
-/// usage error on `err` (and, under `--json`, an `{"error", "exit", "next"}` object on `out`), exit 2. Write errors
-/// are ignored: a closed pipe is not cctao's failure.
+/// Otherwise finds the rule file, reads it, adds the rule `ruff-project` when `world.ruff_project_rule` gives one for
+/// `cwd` (so the listing, the not-applicable judgment and the version warnings all see it), and prints its rules with
+/// each engine's availability for the rule file's folder, the rules not applicable here with the whys `cctao check`
+/// run in `cwd` gives them (`world.no_file_rules`; no engine runs), and its exceptions in force and expired on the UTC
+/// day holding `world.now` (exit 0, whatever the availability or the dates: listing is not checking) or its problems
+/// (exit 2), as text ending in a `next:` line or as one JSON object carrying `exit` and `next`. After the listing,
+/// each distinct engine of the rules is asked its version once (`world.version`, for the same folder) and one line
+/// goes on `err` per engine newer than every line engines tested; the listing and the exit code are the same either
+/// way. A rule file that cannot be found is a usage error on `err` (and, under `--json`, an `{"error", "exit",
+/// "next"}` object on `out`), exit 2. Write errors are ignored: a closed pipe is not cctao's failure.
 pub fn run_rules(
     args: &RulesArgs,
     cwd: &Path,
@@ -39,11 +40,14 @@ pub fn run_rules(
         Err(e) => return write_failure(&e, args.json, out, err),
     };
     let day = report::utc_date((world.now)());
-    let rf = match (world.read)(&path) {
+    let mut rf = match (world.read)(&path) {
         Ok(rf) => rf,
         Err(problems) => return write_problems(&path, &problems, args.json, out),
     };
     // `cwd` is the folder `cctao check` hands the engines as `repo`, so both judge the same folder.
+    if let Some(rule) = (world.ruff_project_rule)(&rf, cwd) {
+        rf.rules.push(rule);
+    }
     let not_applicable = rules_not_applicable(&rf, &(world.no_file_rules)(&rf, cwd));
     let folder = cwd.join(&rf.folder);
     let availability = |engine| (world.availability)(engine, &folder);

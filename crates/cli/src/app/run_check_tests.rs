@@ -1,9 +1,10 @@
 //! ZUT for run_check.rs, with closure worlds: no git, no disk, no PATH. Every run is in /repo with the rule file
 //! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
 
-use super::run_check_savings_tests::{assert_counts_tail, assert_either_form};
-use super::{run_check, BaseError, CheckWorld};
+use super::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
+use super::{run_check, BaseError, CheckWorld, RuffNotRead};
 use crate::{CheckArgs, UsageError};
+use engines::ruff::{SettingsSilenced, SilencerSource};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
 use ccvcslib::VcsError;
 use report::{ApprovalCheck, Failed, NotAvailable, Oid, Report, ReportError};
@@ -70,6 +71,9 @@ fn world() -> CheckWorld<'static> {
         run_rules: &no_runs,
         run_rules_at_base: &|_, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
         availability: &|_, _| engines::Availability::Available,
+        ruff_project_rule: &|_, _| None,
+        ruff_not_read: &|_, _| super::RuffNotRead::default(),
+        silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         build_report: &clean,
         build_report_compared: &|_, _, _, _, _, _| Ok(report(vec![], vec![])),
         approvals: &|_, _, _, _| unreachable!("approvals"),
@@ -410,10 +414,8 @@ fn a_rule_failed_on_the_base_exits_5_and_names_added_lines_next() {
 fn a_clean_report_is_the_counts_then_nothing_to_do() {
     let (code, out, err) = check(&CheckArgs::default(), &world());
     assert_eq!((code, err.as_str()), (0, ""));
-    assert_either_form(
-        &out,
-        "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\n\
-         next: nothing to do\n",
+    assert_eq!(
+        without_counts_tail(&out),
         "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\n\
          next: nothing to do\n",
     );
@@ -468,13 +470,8 @@ fn a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next() {
     };
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { build_report: &failed, ..world() });
     assert_eq!((code, err.as_str()), (5, ""));
-    assert_either_form(
-        &out,
-        "failed: q (ruff), exit 2\n\
-         0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed\n\
-         stderr of q (ruff):\n\
-         \x20 ruff: Failed to parse /repo/pyproject.toml\n\
-         next: see the engine output above\n",
+    assert_eq!(
+        without_counts_tail(&out),
         "failed: q (ruff), exit 2\n\
          0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed\n\
          stderr of q (ruff):\n\
@@ -587,4 +584,144 @@ fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
             base.map(|rev| (PathBuf::from("/repo/tao.toml"), HEX.to_string(), rev.to_string())).into_iter().collect();
         assert_eq!(*asked.borrow(), expected_asked, "{name}");
     }
+}
+
+/// One row of `run_check_ruff_settings_rows`: what the ruff settings seams answer and what the check comes to.
+struct RuffRow {
+    name: &'static str,
+    kind: Option<Kind>,
+    project: bool,
+    counted: Result<Vec<SettingsSilenced>, String>,
+    not_read: RuffNotRead,
+    run_ids: Vec<&'static str>,
+    seams_asked: usize,
+    exit: u8,
+    err: &'static str,
+    findings: Vec<&'static str>,
+    failed: serde_json::Value,
+    settings_silenced: serde_json::Value,
+    exceptions_in_force: usize,
+}
+
+#[test]
+fn run_check_ruff_settings_rows() {
+    let why = "cannot make the stripped copy of the ruff settings /repo/pyproject.toml: denied";
+    let entry = SettingsSilenced {
+        source: SilencerSource::Project,
+        file: PathBuf::from("/repo/pyproject.toml"),
+        setting: "lint.ignore".to_string(),
+        entry: "F401".to_string(),
+        rule: "q".to_string(),
+        silenced: 2,
+    };
+    let unread = RuffNotRead { unread: vec!["sub/ruff.toml".to_string()], passed: vec!["pyproject.toml".to_string()] };
+    let row = |name, kind, project, counted, not_read: &RuffNotRead| RuffRow {
+        name,
+        kind,
+        project,
+        counted,
+        not_read: not_read.clone(),
+        run_ids: vec!["q", "s"],
+        seams_asked: 1,
+        exit: 1,
+        err: "",
+        findings: vec!["q"],
+        failed: json!([]),
+        settings_silenced: json!([]),
+        exceptions_in_force: 0,
+    };
+    let none = RuffNotRead::default();
+    let rows = [
+        row("no project selectors, nothing silenced, nothing unread", None, false, Ok(vec![]), &none),
+        RuffRow { run_ids: vec!["q", "s", "ruff-project"], ..row("ruff-project reaches the run", None, true, Ok(vec![]), &none) },
+        RuffRow {
+            run_ids: vec!["s"],
+            seams_asked: 0,
+            exit: 0,
+            findings: vec![],
+            ..row("--kind security drops ruff-project; no ruff rule asks nothing of ruff", Some(Kind::Security), true, Err(why.to_string()), &unread)
+        },
+        RuffRow {
+            err: "cctao: warning: ruff settings not read: sub/ruff.toml (ruff reads only pyproject.toml under --config)\n",
+            ..row("the not-read line on err", None, false, Ok(vec![]), &unread)
+        },
+        RuffRow {
+            settings_silenced: json!([{"source": "project", "file": "/repo/pyproject.toml", "setting": "lint.ignore",
+                "entry": "F401", "rule": "q", "silenced": 2}]),
+            exceptions_in_force: 1,
+            ..row("the count's entries reach settings_silenced", None, false, Ok(vec![entry]), &none)
+        },
+        RuffRow {
+            exit: 5,
+            findings: vec![],
+            failed: json!([{"rule": "q", "engine": "ruff", "code": null, "stderr_tail": why}]),
+            ..row("a count that cannot be made fails the ruff rule with the why", None, false, Err(why.to_string()), &none)
+        },
+    ];
+    for r in rows {
+        let run_ids = RefCell::new(Vec::new());
+        let asked = RefCell::new(Vec::new());
+        let ruff_project_rule = |_: &RuleFile, repo: &Path| {
+            asked.borrow_mut().push(("ruff_project_rule", repo.to_path_buf(), PathBuf::new()));
+            r.project.then(|| rules::Rule::new("ruff-project", Engine::Ruff, "E711"))
+        };
+        let run_rules = |rf: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            *run_ids.borrow_mut() = rf.rules.iter().map(|rule| rule.id.clone()).collect::<Vec<_>>();
+            let q = rf.rules.iter().any(|rule| rule.id == "q");
+            let runs = q.then(|| RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None));
+            CheckedRules { runs: runs.into_iter().collect(), engines: vec![] }
+        };
+        let silenced_by_settings = |_: &RuleFile, path: &Path, repo: &Path, _: &[RelPath], _: &CheckedRules| {
+            asked.borrow_mut().push(("silenced_by_settings", repo.to_path_buf(), path.to_path_buf()));
+            r.counted.clone()
+        };
+        let ruff_not_read = |_: &RuleFile, repo: &Path| {
+            asked.borrow_mut().push(("ruff_not_read", repo.to_path_buf(), PathBuf::new()));
+            r.not_read.clone()
+        };
+        let w = CheckWorld {
+            ruff_project_rule: &ruff_project_rule,
+            run_rules: &run_rules,
+            silenced_by_settings: &silenced_by_settings,
+            ruff_not_read: &ruff_not_read,
+            build_report: &transcribed,
+            ..world()
+        };
+        let quiet = CheckWorld { ruff_not_read: &|_, _| RuffNotRead::default(), ..w };
+        let args = CheckArgs { kind: r.kind, ..CheckArgs::default() };
+        let (code, out, err) = check(&args, &w);
+        assert_eq!((code, err.as_str()), (r.exit, r.err), "{}", r.name);
+        assert_eq!(*run_ids.borrow(), r.run_ids, "{}", r.name);
+        let mut expected_asked = vec![("ruff_project_rule", PathBuf::from("/repo"), PathBuf::new())];
+        if r.seams_asked == 1 {
+            expected_asked.push(("silenced_by_settings", PathBuf::from("/repo"), PathBuf::from("/repo/tao.toml")));
+            expected_asked.push(("ruff_not_read", PathBuf::from("/repo"), PathBuf::new()));
+        }
+        assert_eq!(*asked.borrow(), expected_asked, "{}", r.name);
+        assert_eq!(check(&args, &quiet), (r.exit, out, String::new()), "{}: stdout and exit as without the line", r.name);
+        let (code, out, _) = check(&CheckArgs { json: true, ..args }, &w);
+        let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let rule_ids: Vec<&str> = value["findings"].as_array().unwrap().iter().filter_map(|f| f["rule"].as_str()).collect();
+        assert_eq!((code, rule_ids), (r.exit, r.findings), "{}", r.name);
+        assert_eq!(value["failed"], r.failed, "{}", r.name);
+        assert_eq!(value["settings_silenced"], r.settings_silenced, "{}", r.name);
+        assert_eq!(value["exceptions_in_force"], r.exceptions_in_force, "{}", r.name);
+    }
+}
+
+/// A report builder that carries the outcomes as they come: each `Findings` run's findings kept, each `Failed` run
+/// listed as failed with its stderr; the rule file's exceptions are not looked at.
+fn transcribed(_: &RuleFile, outcomes: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck) -> Result<Report, ReportError> {
+    let mut r = report(vec![], vec![]);
+    for (_, outcome) in outcomes {
+        match outcome {
+            RuleOutcome::Findings(found) => r.findings.extend(found),
+            RuleOutcome::Failed { rule, engine, code, stderr } => {
+                r.failed.push(Failed { rule, engine, code, stderr_tail: stderr });
+                r.counts.failed += 1;
+            }
+            RuleOutcome::NotAvailable { .. } => {}
+        }
+    }
+    Ok(r)
 }

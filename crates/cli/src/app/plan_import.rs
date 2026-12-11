@@ -9,6 +9,7 @@ use super::ruff_config_naming::ruff_config_naming;
 use crate::ruff_import::pyproject::cut_ruff_tables;
 use crate::ruff_import::settings::{import_rule_text, plan_import_rules, rebase_kept_paths, split_ruff_settings};
 use crate::UsageError;
+use engines::ruff::SettingsVerdict;
 use rules::RuleFile;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,10 +22,16 @@ const TAO_RUFF: &str = "tao-ruff.toml";
 /// symbolic link or not a regular file (`regular_file_refusal`); no ruff settings file is found from the rule file's
 /// folder up to `top` (`find_ruff_settings`), or one found does not read; the settings file found is a symbolic link
 /// or not a regular file, since the import writes pyproject.toml in place and renames `.ruff.toml` or `ruff.toml`; a
-/// ruff rule's `config` names that file; the settings or the rule file's edited text do not work out;
+/// ruff rule's `config` names that file; `settings_verdict` of that file is `Rejected` (ruff rejects it) or `NotRun`
+/// (ruff could not be run, so nothing says ruff reads it); the settings or the rule file's edited text do not work out;
 /// `tao-ruff.toml` is wanted and already there; the `.old` name is taken; or pyproject.toml's ruff tables cannot be
 /// cut byte for byte.
-pub(crate) fn plan_import(rules: &Path, rule_file: &RuleFile, top: &Path) -> Result<ImportPlan, UsageError> {
+pub(crate) fn plan_import(
+    rules: &Path,
+    rule_file: &RuleFile,
+    top: &Path,
+    settings_verdict: &dyn Fn(&Path) -> SettingsVerdict,
+) -> Result<ImportPlan, UsageError> {
     let shown = rules.display();
     let folder = rules.parent().unwrap_or(Path::new("."));
     let again = |file: &Path| format!("Fix {}, then import again.", file.display());
@@ -49,6 +56,18 @@ pub(crate) fn plan_import(rules: &Path, rule_file: &RuleFile, top: &Path) -> Res
             format!("the config of {} in {shown} names {settings_shown}, which the import moves", naming.join(", ")),
             format!("remove that config line from {shown}, then import again"),
         ));
+    }
+    match settings_verdict(&settings) {
+        SettingsVerdict::Accepted => {}
+        SettingsVerdict::Rejected(why) => {
+            return Err(refusal(format!("ruff rejects the settings in {settings_shown}: {why}"), again(&settings)))
+        }
+        SettingsVerdict::NotRun(why) => {
+            return Err(refusal(
+                format!("ruff could not be run to judge {settings_shown}: {why}"),
+                "Make ruff runnable here, then import again.".to_string(),
+            ))
+        }
     }
     let not_settings = |e: String| refusal(format!("{settings_shown}: {e}"), again(&settings));
     // tao-ruff.toml and the rules' globs are read from the rule file's folder, `found.up` folders below the settings.

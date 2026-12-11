@@ -92,7 +92,7 @@ test_paths = ["tests/**"]
     let stderr = String::from_utf8_lossy(&output.stderr);
     if with_base {
         assert!(text.lines().any(|line| line.starts_with("tests/a_tests.rs:2  ") && line.split_whitespace().any(|word| word == "test-ratio")), "stdout:\n{text}\nstderr:\n{stderr}");
-        assert!(text.lines().any(|line| line.starts_with("1 findings (") || line.starts_with("1 finding (")), "stdout:\n{text}\nstderr:\n{stderr}");
+        assert!(text.lines().any(|line| line.starts_with("1 finding (")), "stdout:\n{text}\nstderr:\n{stderr}");
         assert!(!text.contains("not available: test-ratio"), "stdout:\n{text}");
         assert!(!text.contains("not applicable: test-ratio"), "stdout:\n{text}");
         assert_eq!(output.code, Some(1), "stdout:\n{text}\nstderr:\n{stderr}");

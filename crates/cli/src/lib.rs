@@ -40,7 +40,7 @@ pub use accept_head_line::accept_head_line;
 pub use accept_row::accept_row;
 pub use app::{
     discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
-    BaselineWorld, CheckWorld, RulesWorld,
+    BaselineWorld, CheckWorld, RuffNotRead, RulesWorld,
 };
 pub use args::{
     parse_args, BaselineArgs, CheckArgs, Command, ImportArgs, ImportMode, InstallArgs, RulesArgs, Since, StateArgs,

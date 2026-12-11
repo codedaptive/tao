@@ -7,6 +7,7 @@
 
 mod append_telemetry;
 mod approval_check_at;
+mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
 mod base_compared;
@@ -63,6 +64,7 @@ mod leftover_folders_next;
 mod look;
 mod loosened_entries;
 mod move_settings;
+mod not_read_line;
 mod now_secs;
 mod oid_of_revision;
 mod only_paths;
@@ -82,6 +84,9 @@ mod restore_import;
 mod restore_open_imports;
 mod restore_refusal;
 mod ruff_config_naming;
+mod ruff_not_read;
+mod ruff_not_read_at;
+mod ruff_runs_failed;
 mod ruff_settings_found;
 mod rule_counts;
 mod rule_file_pick;
@@ -106,6 +111,7 @@ mod run_stats;
 mod run_uninstall;
 mod select_rules;
 mod session_counts;
+mod settings_silencers;
 mod stats_totals_of;
 mod stats_world;
 mod stats_world_real;
@@ -142,6 +148,8 @@ mod fnv1a_64_tests;
 mod run_key_tests;
 #[cfg(test)]
 mod approval_check_at_tests;
+#[cfg(test)]
+mod approval_check_of_tests;
 #[cfg(test)]
 mod approval_verdict_tests;
 #[cfg(test)]
@@ -189,6 +197,8 @@ mod judge_case_tests;
 #[cfg(test)]
 mod leftover_folders_next_tests;
 #[cfg(test)]
+mod not_read_line_tests;
+#[cfg(test)]
 mod now_secs_tests;
 #[cfg(test)]
 mod oid_of_revision_tests;
@@ -208,6 +218,8 @@ mod report_engines_tests;
 mod resolve_base_tests;
 #[cfg(test)]
 mod ruff_config_naming_tests;
+#[cfg(test)]
+mod ruff_runs_failed_tests;
 #[cfg(test)]
 mod rule_file_pick_tests;
 #[cfg(test)]
@@ -251,6 +263,8 @@ mod run_uninstall_tests;
 #[cfg(test)]
 mod select_rules_tests;
 #[cfg(test)]
+mod settings_silencers_tests;
+#[cfg(test)]
 mod stats_totals_of_tests;
 #[cfg(test)]
 mod unrecorded_next_tests;
@@ -271,6 +285,7 @@ pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
+pub use ruff_not_read::RuffNotRead;
 pub use rules_world::RulesWorld;
 pub(crate) use stats_world::StatsWorld;
 pub use run::run;

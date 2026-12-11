@@ -148,6 +148,9 @@ fn loosened_with(
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+            panic!("ruff_project_rule must not be called")
+        },
     };
     let args = RulesArgs { loosened: true, base: Some("v1".to_string()), json, ..RulesArgs::default() };
     let (mut out, mut err) = (Vec::new(), Vec::new());

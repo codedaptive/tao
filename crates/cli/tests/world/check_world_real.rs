@@ -1,6 +1,6 @@
-//! Tests of crates/cli/src/app/check_world_real.rs: six of the fourteen seams of `CheckWorld::real()` (toplevel,
+//! Tests of crates/cli/src/app/check_world_real.rs: six of the seventeen seams of `CheckWorld::real()` (toplevel,
 //! exists, read, rev_parse, run_rules, build_report) are wired to their real functions. `availability`, `approvals`,
-//! `home`, `now`, `env`, `run_rules_at_base`, `build_report_compared` and `bound` (`StateBound::DEFAULT`) have
+//! `home`, `now`, `env`, `run_rules_at_base`, `build_report_compared`, `ruff_project_rule`, `ruff_not_read`, `silenced_by_settings` and `bound` (`StateBound::DEFAULT`) have
 //! no case here: `availability` (wired to `availability_at`) is told in
 //! tests/world/local_eslint_real.rs and src/app/integration/availability_at_tests.rs, `approvals` (wired to
 //! `approval_check_at` over git) in tests/world/approvals_real.rs, `home` would read the real HOME, `now` the real

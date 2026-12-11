@@ -4,6 +4,7 @@ use super::home::Home;
 use crate::app::import_world::ImportWorld;
 use crate::app::run_import::run_import;
 use crate::args::{ImportArgs, ImportMode};
+use engines::ruff::SettingsVerdict;
 use rules::{RuleFile, Severity};
 use std::collections::BTreeMap;
 use std::fs;
@@ -39,7 +40,7 @@ impl Fixture {
 
     pub(super) fn call(&self, mode: ImportMode, rules: Option<&str>) -> (u8, String, String) {
         let toplevel = |_: &Path| Ok(self.project.clone());
-        let world = ImportWorld { toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000 };
+        let world = ImportWorld { toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
         let args = ImportArgs { rules: rules.map(PathBuf::from), mode };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run_import(&args, &self.project, &world, &mut out, &mut err);
@@ -141,6 +142,42 @@ fn import_refusals_leave_files_unchanged() {
     }
 }
 
+fn refusal_for_settings_verdict(mode: ImportMode, verdict: SettingsVerdict, why: &str) {
+    let f = Fixture::new();
+    f.write("ruff.toml", SETTINGS);
+    let before = f.snapshot();
+    let toplevel = |_: &Path| Ok(f.project.clone());
+    let settings_verdict = |_: &Path| verdict.clone();
+    let world = ImportWorld { toplevel: &toplevel, home: Some(f.home.clone()), now: &|| 1_700_000_000, settings_verdict: &settings_verdict };
+    let args = ImportArgs { rules: None, mode };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run_import(&args, &f.project, &world, &mut out, &mut err);
+    let err = String::from_utf8(err).unwrap();
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains(f.project.join("ruff.toml").to_str().unwrap()), "{err}");
+    assert!(err.contains(why), "{err}");
+    assert!(err.starts_with("cctao:"), "{err}");
+    assert!(out.is_empty(), "{}", String::from_utf8_lossy(&out));
+    assert_eq!(f.snapshot(), before);
+    assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes());
+    assert_eq!(fs::read(f.project.join("tao.toml")).unwrap(), b"version = 1\n# keep this comment\n");
+    assert!(!f.project.join("ruff.toml.old").exists());
+    assert!(!f.project.join("tao-ruff.toml").exists());
+    assert!(!f.record().exists());
+}
+
+macro_rules! settings_refusal_case {
+    ($name:ident, $mode:expr, $verdict:expr, $why:expr) => {
+        #[test]
+        fn $name() { refusal_for_settings_verdict($mode, $verdict($why.to_string()), $why); }
+    };
+}
+
+settings_refusal_case!(rejected_settings_import_refuses_without_changes, ImportMode::Import, SettingsVerdict::Rejected, "ruff rejected settings");
+settings_refusal_case!(rejected_settings_dry_run_refuses_without_changes, ImportMode::DryRun, SettingsVerdict::Rejected, "ruff rejected settings");
+settings_refusal_case!(not_run_settings_import_refuses_without_changes, ImportMode::Import, SettingsVerdict::NotRun, "ruff could not run");
+settings_refusal_case!(not_run_settings_dry_run_refuses_without_changes, ImportMode::DryRun, SettingsVerdict::NotRun, "ruff could not run");
+
 #[test]
 fn dry_run_describes_move_without_changes() {
     for (name, contents, token) in [("ruff.toml", SETTINGS, "ruff.toml.old"), ("pyproject.toml", PYPROJECT, "pyproject.toml.ruff.old")] {
@@ -204,7 +241,7 @@ fn dry_run_without_home() {
     f.write("ruff.toml", SETTINGS);
     let before = f.snapshot();
     let toplevel = |_: &Path| Ok(f.project.clone());
-    let world = ImportWorld { toplevel: &toplevel, home: None, now: &|| 1_700_000_000 };
+    let world = ImportWorld { toplevel: &toplevel, home: None, now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
     let args = ImportArgs { rules: None, mode: ImportMode::DryRun };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_import(&args, &f.project, &world, &mut out, &mut err);
