@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 /// One rule `cctao import ruff` writes: id `ruff-<selector in lower case>`, check the selector, and the project's
-/// silencer entries the selector covers.
+/// silencer entries that overlap the selector (`plan_import_rules`'s `covers`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NewRuffRule {
     pub(crate) id: String,

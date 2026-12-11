@@ -73,6 +73,8 @@ mod record_by_hand_next;
 mod regular_file_refusal;
 mod report_engines;
 mod resolve_base;
+mod restore_facts;
+mod restore_facts_of;
 mod restore_import;
 mod restore_open_imports;
 mod restore_refusal;
@@ -117,6 +119,8 @@ mod write_newer_warnings;
 mod write_problems;
 mod write_usage_error;
 
+#[cfg(test)]
+mod check_restore_tests;
 #[cfg(test)]
 mod import_done_text_tests;
 #[cfg(test)]

@@ -8,6 +8,7 @@ use super::file_mode::file_mode;
 use super::import_hash::import_hash;
 use super::imports_folders::IMPORTS_FOLDERS;
 use super::imports_path::imports_path;
+use super::restore_facts_of::restore_facts_of;
 use super::restore_refusal::RestoreRefusal;
 use crate::home_files::{restore_record_line, try_append_under_home, utc_rfc3339, ImportRecord, IMPORTS_FILE};
 use crate::ruff_import::pyproject::put_back_ruff_tables;
@@ -16,7 +17,8 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-/// Puts `record`'s import back at `now`, once `check_restore` passes (a refusal changes nothing):
+/// Puts `record`'s import back at `now`, once `check_restore` passes on what `restore_facts_of` finds (a
+/// refusal changes nothing):
 /// - the `.old` file renamed back (`renamed <old> back to <settings>` on `out`); or the cut tables put back into
 ///   pyproject.toml with `put_back_ruff_tables`, exactly when its bytes still have the recorded hash, written through
 ///   `write_through_temp` keeping its mode (`put the [tool.ruff] tables back into <pyproject.toml>`, then each line
@@ -34,7 +36,7 @@ pub(crate) fn restore_import(
     now: u64,
     out: &mut dyn Write,
 ) -> Result<(), RestoreRefusal> {
-    check_restore(record)?;
+    check_restore(record, &restore_facts_of(record))?;
     let settings = Path::new(&record.settings);
     if let Some(old) = &record.renamed {
         fs::rename(old, settings).map_err(|e| failed(&format!("renaming {old} back to {}: {e}", record.settings)))?;

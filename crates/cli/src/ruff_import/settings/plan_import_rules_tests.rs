@@ -1,5 +1,7 @@
 //! ZUT for plan_import_rules.rs: selectors and silencers planned against rule files parsed from text; the baseline
-//! set standard@1 gives the ruff rules tm-python-unused-import (F401) and tm-python-blanket-noqa (PGH004).
+//! set standard@1 gives, in this order, the ruff rules tm-python-unused-import (F401), tm-python-unused-variable,
+//! tm-python-blanket-noqa (PGH004), tm-python-complexity, tm-python-print, tm-python-bare-except,
+//! tm-python-blind-except and tm-python-commented-out-code.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -29,14 +31,14 @@ fn gain(id: &str, from_set: bool, ignore: &[&str], per_file: &[(&str, &[&str])],
     RuleGain { id: id.to_string(), from_set, ignore, per_file_ignores, config }
 }
 
+fn parts(selectors: &[&str], ignore: &[&str], per_file: &[(&str, &[&str])]) -> RuffSettingsParts {
+    let (selectors, ignore, per_file_ignores) = (strings(selectors), strings(ignore), globs(per_file));
+    RuffSettingsParts { selectors, ignore, per_file_ignores, others: toml::Table::new() }
+}
+
 #[test]
 fn plan_import_rules_rows() {
-    let silencers = |selectors: &[&str]| RuffSettingsParts {
-        selectors: strings(selectors),
-        ignore: strings(&["E501", "W291", "F401"]),
-        per_file_ignores: globs(&[("tests/*", &["E402", "S101"])]),
-        others: toml::Table::new(),
-    };
+    let silencers = |selectors: &[&str]| parts(selectors, &["E501", "W291", "F401"], &[("tests/*", &["E402", "S101"])]);
     let rows: Vec<(&str, RuffSettingsParts, &str, Option<&str>, Result<ImportRules, String>)> = vec![
         (
             "new rules take the entries they cover; the rest is not carried",
@@ -50,6 +52,19 @@ fn plan_import_rules_rows() {
                 ],
                 gains: vec![],
                 not_carried: strings(&["ignore W291", "per-file-ignores tests/* S101"]),
+                without_config: vec![],
+            }),
+        ),
+        (
+            "a silencer broader than its selector, or ALL, is carried; one that does not overlap is not",
+            parts(&["E501"], &["E5", "ALL", "F401"], &[("tests/*", &["E", "S101"])]),
+            "version = 1\n",
+            Some("tao-ruff.toml"),
+            Ok(ImportRules {
+                new_rules: vec![new("ruff-e501", "E501", &["E5", "ALL"], &[("tests/*", &["E"])], Some("tao-ruff.toml"))],
+                gains: vec![],
+                not_carried: strings(&["ignore F401", "per-file-ignores tests/* S101"]),
+                without_config: vec![],
             }),
         ),
         (
@@ -67,6 +82,7 @@ fn plan_import_rules_rows() {
                 )],
                 gains: vec![],
                 not_carried: vec![],
+                without_config: vec![],
             }),
         ),
         (
@@ -82,15 +98,17 @@ fix = \"x\"\n",
                     gain("tm-python-unused-import", true, &["F401"], &[], None),
                 ],
                 not_carried: strings(&["per-file-ignores tests/* E402", "per-file-ignores tests/* S101"]),
+                without_config: vec![],
             }),
         ),
         (
-            "with a config file, own rules with no config of their own gain it; a set's rule does not",
+            "with a config file, own rules with no config of their own gain it; the rest are named without it",
             silencers(&["C90", "E5", "E4", "F401"]),
             "version = 1\nbaseline = [\"standard@1\"]\n\
 [[rule]]\nid = \"bare\"\nengine = \"ruff\"\ncheck = \"C90\"\nfix = \"x\"\n\
 [[rule]]\nid = \"long\"\nengine = \"ruff\"\ncheck = \"E5\"\nfix = \"x\"\n\
-[[rule]]\nid = \"elsewhere\"\nengine = \"ruff\"\ncheck = \"E4\"\nconfig = \"other.toml\"\nfix = \"x\"\n",
+[[rule]]\nid = \"elsewhere\"\nengine = \"ruff\"\ncheck = \"E4\"\nconfig = \"other.toml\"\nfix = \"x\"\n\
+[[rule]]\nid = \"untouched\"\nengine = \"ruff\"\ncheck = \"T20\"\nfix = \"x\"\n",
             Some("tao-ruff.toml"),
             Ok(ImportRules {
                 new_rules: vec![],
@@ -101,6 +119,18 @@ fix = \"x\"\n",
                     gain("tm-python-unused-import", true, &["F401"], &[], None),
                 ],
                 not_carried: strings(&["ignore W291", "per-file-ignores tests/* S101"]),
+                without_config: strings(&[
+                    "tm-python-unused-import",
+                    "tm-python-unused-variable",
+                    "tm-python-blanket-noqa",
+                    "tm-python-complexity",
+                    "tm-python-print",
+                    "tm-python-bare-except",
+                    "tm-python-blind-except",
+                    "tm-python-commented-out-code",
+                    "elsewhere",
+                    "untouched",
+                ]),
             }),
         ),
         (

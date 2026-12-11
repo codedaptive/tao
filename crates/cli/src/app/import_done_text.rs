@@ -7,7 +7,8 @@ use std::path::Path;
 /// - `imported <settings> into <rules>: added <ids>` (`added no rules` when none is new), then
 ///   `; params added to <ids>` for the existing rules that gained params and `; config added to <ids>` for those
 ///   that gained `config`; ids are joined by `, `;
-/// - `wrote <tao-ruff.toml>` when it was written;
+/// - `wrote <tao-ruff.toml>` when it was written, then `run without the kept settings in <tao-ruff.toml>: <ids>`
+///   when any of the rule file's ruff rules will not name it in `config`;
 /// - `renamed <settings> to <old>`, or `cut the [tool.ruff] tables of <pyproject.toml> into <old>`;
 /// - `not read: <path> (ruff reads <settings> first)` per other settings file left in the settings file's folder;
 /// - `not carried (no imported rule's check covers it): <entry>` per silencer entry no selector covers;
@@ -32,6 +33,10 @@ pub(crate) fn import_done_text(plan: &ImportPlan, imports: &Path) -> String {
     out.push('\n');
     if let Some((file, _)) = &plan.tao_ruff {
         out.push_str(&format!("wrote {}\n", file.display()));
+        let without = &plan.planned.without_config;
+        if !without.is_empty() {
+            out.push_str(&format!("run without the kept settings in {}: {}\n", file.display(), without.join(", ")));
+        }
     }
     out.push_str(&match plan.cut {
         None => format!("renamed {settings} to {old}\n"),

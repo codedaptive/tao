@@ -1,5 +1,6 @@
 //! ZUT for import_done_text.rs: the lines after a rename import and after a cut import, as the brief words them:
-//! params and config gained named apart, the settings files not read, the entries not carried.
+//! params and config gained named apart, the rules left without the written tao-ruff.toml, the settings files not
+//! read, the entries not carried.
 
 use super::import_done_text::import_done_text;
 use super::import_plan::ImportPlan;
@@ -42,14 +43,16 @@ fn import_done_text_rows() {
         new_rules: vec![new_rule("ruff-f"), new_rule("ruff-e")],
         gains: vec![gain("mine", true, false)],
         not_carried: vec!["ignore W291".to_string()],
+        without_config: vec!["tm-python-unused-import".to_string(), "elsewhere".to_string()],
     };
     let gains = vec![gain("a", true, true), gain("b", false, true)];
-    let cut = ImportRules { new_rules: Vec::new(), gains, not_carried: Vec::new() };
+    let cut = ImportRules { new_rules: Vec::new(), gains, not_carried: Vec::new(), without_config: Vec::new() };
     let rows = [
         (
             plan("/p/ruff.toml", "/p/ruff.toml.old", false, renamed, true, &["/p/pyproject.toml"]),
             "imported /p/ruff.toml into /p/tao.toml: added ruff-f, ruff-e; params added to mine\n\
              wrote /p/tao-ruff.toml\n\
+             run without the kept settings in /p/tao-ruff.toml: tm-python-unused-import, elsewhere\n\
              renamed /p/ruff.toml to /p/ruff.toml.old\n\
              not read: /p/pyproject.toml (ruff reads /p/ruff.toml first)\n\
              not carried (no imported rule's check covers it): ignore W291\n\

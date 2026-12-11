@@ -10,7 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub(super) const SETTINGS: &str = "line-length = 99\n[lint]\nselect = [\"F\", \"E\"]\nignore = [\"F401\"]\n[lint.per-file-ignores]\n\"tests/*.py\" = [\"E501\"]\n";
-const PYPROJECT: &str = "# before\n[project]\nname = \"sample\"\nversion = \"1.0\"\n\n[tool.ruff]\nline-length = 99\n[tool.ruff.lint]\nselect = [\"F\", \"E\"]\nignore = [\"F401\"]\n[tool.ruff.lint.per-file-ignores]\n\"tests/*.py\" = [\"E501\"]\n\n[tool.other]\nvalue = 7\n";
+pub(super) const PYPROJECT: &str = "# before\n[project]\nname = \"sample\"\nversion = \"1.0\"\n\n[tool.ruff]\nline-length = 99\n[tool.ruff.lint]\nselect = [\"F\", \"E\"]\nignore = [\"F401\"]\n[tool.ruff.lint.per-file-ignores]\n\"tests/*.py\" = [\"E501\"]\n\n[tool.other]\nvalue = 7\n";
 const CUT: &str = "[tool.ruff]\nline-length = 99\n[tool.ruff.lint]\nselect = [\"F\", \"E\"]\nignore = [\"F401\"]\n[tool.ruff.lint.per-file-ignores]\n\"tests/*.py\" = [\"E501\"]\n\n";
 const REMAINDER: &str = "# before\n[project]\nname = \"sample\"\nversion = \"1.0\"\n\n[tool.other]\nvalue = 7\n";
 
@@ -88,6 +88,23 @@ fn import_and_restore_settings() {
         assert_eq!(fs::read_to_string(f.project.join("tao.toml")).unwrap(), rules);
         assert_eq!(f.call(ImportMode::Restore, None).0, 0, "{name}");
     }
+}
+
+#[test]
+fn import_and_restore_with_other_settings_left_in_place() {
+    let f = Fixture::new();
+    f.write("ruff.toml", SETTINGS);
+    f.write("pyproject.toml", PYPROJECT);
+    let (code, _, err) = f.call(ImportMode::Import, None);
+    assert_eq!(code, 0, "{err}");
+    assert!(!f.project.join("ruff.toml").exists());
+    assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
+    assert_eq!(fs::read(f.project.join("pyproject.toml")).unwrap(), PYPROJECT.as_bytes());
+    let (code, _, err) = f.call(ImportMode::Restore, None);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes());
+    assert_eq!(fs::read(f.project.join("pyproject.toml")).unwrap(), PYPROJECT.as_bytes());
+    assert!(!f.project.join("ruff.toml.old").exists());
 }
 
 #[test]
