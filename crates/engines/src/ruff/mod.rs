@@ -12,6 +12,7 @@ mod ruff_refusal;
 mod ruff_selects;
 mod ruff_table;
 mod ruff_targets;
+mod ruff_unanswered;
 mod ruff_unmerged;
 mod run_ruff_merged;
 mod settings;
@@ -43,6 +44,8 @@ mod ruff_table_tests;
 #[cfg(test)]
 mod ruff_targets_tests;
 #[cfg(test)]
+mod ruff_unanswered_tests;
+#[cfg(test)]
 mod ruff_unmerged_tests;
 #[cfg(test)]
 mod run_ruff_merged_tests;
@@ -65,6 +68,7 @@ pub(crate) use ruff_refusal::ruff_refusal;
 pub(crate) use ruff_selects::ruff_selects;
 pub(crate) use ruff_table::ruff_table;
 pub(crate) use ruff_targets::ruff_targets;
+pub(crate) use ruff_unanswered::ruff_unanswered;
 pub(crate) use ruff_unmerged::ruff_unmerged;
 #[cfg(test)]
 pub(crate) use run_ruff_merged_tests::hits_without_settings;

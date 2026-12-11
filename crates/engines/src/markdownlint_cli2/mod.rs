@@ -8,6 +8,7 @@ mod markdownlint_entry;
 mod markdownlint_reads;
 mod markdownlint_refusal;
 mod markdownlint_since;
+mod markdownlint_unanswered;
 mod markdownlint_version;
 mod md_rule;
 mod md_rule_of;
@@ -38,6 +39,8 @@ mod markdownlint_reads_tests;
 #[cfg(test)]
 mod markdownlint_refusal_tests;
 #[cfg(test)]
+mod markdownlint_unanswered_tests;
+#[cfg(test)]
 mod markdownlint_version_tests;
 #[cfg(test)]
 mod md_rule_of_tests;
@@ -63,6 +66,7 @@ pub(crate) use json_settings::json_settings;
 pub use markdownlint_entry::MARKDOWNLINT;
 pub(crate) use markdownlint_reads::markdownlint_reads;
 pub(crate) use markdownlint_refusal::markdownlint_refusal;
+pub(crate) use markdownlint_unanswered::markdownlint_unanswered;
 pub(crate) use markdownlint_version::markdownlint_version;
 pub(crate) use md_rule::MdRule;
 pub(crate) use md_rule_of::md_rule_of;
