@@ -74,7 +74,6 @@ pub(crate) fn run_rules_listed(
     runs.into_iter().map(|(_, run)| run).collect()
 }
 
-/// `rule` run on its own by `hits` through `host`, its count read from `host.raw_chars`, cleared first.
 fn run_alone(
     file: &RuleFile,
     rule: &Rule,
@@ -84,9 +83,13 @@ fn run_alone(
     versions: &[EngineVersion],
     hits: &HitsFn,
 ) -> RuleRun {
+    use super::skipped_from::skipped_from;
+
     host.raw_chars.set(None);
+    host.skipped.set(Vec::new());
     let got = hits(rule, folder, host);
     rule_run_of(file, rule, got, only, versions, host.raw_chars.get())
+        .with_skipped(skipped_from(rule, host.skipped.take(), only))
 }
 
 /// `runs`, one shared group's, with every carrier (`raw_chars` Some, files known) given the sorted, deduplicated union
