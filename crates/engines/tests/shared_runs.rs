@@ -88,6 +88,34 @@ fn ruff_incompatible_rules_match_separate_runs() {
 }
 
 #[test]
+fn markdownlint_shared_runs_match_separate_rules() {
+    let repo = TempFolder::new("markdownlint");
+    assert!(std::process::Command::new("git").args(["init", "-q"]).current_dir(&repo.0).status().unwrap().success());
+    assert_eq!(availability_in(Engine::Markdownlint, &repo.0), Availability::Available);
+    fs::write(repo.0.join("example.md"), format!("# Heading\n\n{}\n\n\nlast", ["word"; 25].join(" "))).unwrap();
+    let rules = [
+        rule("long", "markdownlint", "MD013", None),
+        rule("blank", "markdownlint", "MD012", None),
+        rule("end", "markdownlint", "MD047", None),
+    ];
+    let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), &repo.0).unwrap();
+    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    assert_eq!(grouped.len(), 3);
+    for (index, rule) in rules.iter().enumerate() {
+        let file = RuleFile::parse(&format!("version = 1\n{rule}"), &repo.0).unwrap();
+        let alone = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+        assert_eq!(alone.len(), 1);
+        assert_eq!(grouped[index].rule, file.rules[0].id);
+        assert_eq!(sorted_outcome(&grouped[index].outcome), sorted_outcome(&alone[0].outcome), "{}", grouped[index].rule);
+        let RuleOutcome::Findings(findings) = &grouped[index].outcome else {
+            panic!("{} did not produce findings: {:?}", grouped[index].rule, grouped[index].outcome);
+        };
+        assert!(!findings.is_empty(), "{} found nothing", grouped[index].rule);
+    }
+    assert_eq!(grouped.iter().filter(|run| run.raw_chars.is_some()).count(), 1, "shared check runs: {grouped:?}");
+}
+
+#[test]
 fn ruff_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("ruff");
     assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
