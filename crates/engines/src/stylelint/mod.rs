@@ -12,6 +12,7 @@ mod stylelint_reads;
 mod stylelint_refusal;
 mod stylelint_report;
 mod stylelint_unknown;
+mod stylelint_unanswered;
 
 #[cfg(test)]
 mod configs_stop_tests;
@@ -37,6 +38,8 @@ mod stylelint_refusal_tests;
 mod stylelint_report_tests;
 #[cfg(test)]
 mod stylelint_unknown_tests;
+#[cfg(test)]
+mod stylelint_unanswered_tests;
 
 pub(crate) use configs_stop::configs_stop;
 pub(crate) use file_report::FileReport;
@@ -52,3 +55,4 @@ pub(crate) use stylelint_reads::stylelint_reads;
 pub(crate) use stylelint_refusal::stylelint_refusal;
 pub(crate) use stylelint_report::stylelint_report;
 pub(crate) use stylelint_unknown::stylelint_unknown;
+pub(crate) use stylelint_unanswered::stylelint_unanswered;

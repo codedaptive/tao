@@ -13,6 +13,7 @@ mod run_vulture_with;
 mod vulture_entry;
 mod vulture_kinds;
 mod vulture_refusal;
+mod vulture_unanswered;
 
 #[cfg(test)]
 mod exclude_arg_tests;
@@ -28,6 +29,8 @@ mod run_vulture_with_tests;
 mod vulture_entry_tests;
 #[cfg(test)]
 mod vulture_refusal_tests;
+#[cfg(test)]
+mod vulture_unanswered_tests;
 
 pub(crate) use exclude_arg::exclude_arg;
 pub(crate) use ignored_entries::ignored_entries;
@@ -39,3 +42,4 @@ pub(crate) use run_vulture_with::run_vulture_with;
 pub use vulture_entry::VULTURE;
 pub(crate) use vulture_kinds::VULTURE_KINDS;
 pub(crate) use vulture_refusal::vulture_refusal;
+pub(crate) use vulture_unanswered::vulture_unanswered;

@@ -13,6 +13,7 @@ mod python_files;
 mod run_mypy;
 mod toml_settings;
 mod unknown_code;
+mod mypy_unanswered;
 
 #[cfg(test)]
 mod mypy_reads_tests;
@@ -38,6 +39,8 @@ mod parse_mypy_tests;
 mod toml_settings_tests;
 #[cfg(test)]
 mod unknown_code_tests;
+#[cfg(test)]
+mod mypy_unanswered_tests;
 
 pub(crate) use mypy_reads::mypy_reads;
 pub(crate) use config_suppression::config_suppression;
@@ -54,3 +57,4 @@ pub(crate) use python_files::python_files;
 pub(crate) use run_mypy::run_mypy;
 pub(crate) use toml_settings::toml_settings;
 pub(crate) use unknown_code::unknown_code;
+pub(crate) use mypy_unanswered::mypy_unanswered;
