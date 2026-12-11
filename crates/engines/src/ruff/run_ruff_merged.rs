@@ -18,8 +18,8 @@ use std::path::Path;
 /// 2. the check run, through `check_run` so it is counted and a shared run replays it:`merged_cmd` with the
 ///    threshold's arguments, less its first when the rule has a config (that one is the rule's config, which
 ///    `merged_cmd` passes itself), narrowed to `host.only`, with the threshold's environment added; the threshold is
-///    removed right after the run. A command `merged_cmd` cannot give (its stripped copy was not made) is `Failed`
-///    with its text, before anything runs;
+///    removed right after the run. A command `merged_cmd` cannot give (its stripped copy was not made, or under
+///    settings_win tao its settings did not read) is `Failed` with its text, before anything runs;
 /// 3. ruff saying it does not know the check (`RUFF.unknown`) is `UnknownCheck` with its words;
 /// 4. the reader, from the folder the command ran in: the `ruff-project` rule keeps each code its check selects that
 ///    no Tao check (`merge.tao_checks`) selects, with the code first in `what` (`ruff_project_fixed` moves it to the

@@ -12,8 +12,9 @@ use std::path::Path;
 /// The paths of `silenced` (the silenced run's hits, with their codes) whose code one of `silencer`'s selectors
 /// selects and which drop out of the glob run:`silenced_cmd` over those selectors, with the same `config`, `cwd`,
 /// `folder` and `only` as the silenced run, and the override `--config=lint.per-file-ignores = {<glob> = ["ALL"]}`, the
-/// glob written by `toml_quoted`. A path whose hits that override removes is one the glob matches, as ruff itself
-/// matches it (proof m4); Tao matches no glob of its own. A glob run that stops is `Err` with the stop's text
+/// glob as given (the caller rebases a Tao glob to the run's folder, `cwd`) written by `toml_quoted`. A path whose
+/// hits that override removes is one the glob matches, as ruff itself matches it (proof m4); Tao matches no glob of
+/// its own. A glob run that stops is `Err` with the stop's text
 /// (`stop_text`), and one that prints what `coded_hits` cannot read is `Err` with its why; a silencer with no glob
 /// matches nothing.
 pub(crate) fn glob_paths(

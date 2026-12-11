@@ -27,7 +27,7 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 |---|---|---|
 | `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
 | `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
-| `ruff` | `ruff check` in the rule file's folder | Python |
+| `ruff` | `ruff check` in the rule's settings file's folder when it has one, else the rule file's folder | Python |
 | `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
 | `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
 | `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
@@ -246,12 +246,12 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above;
   a shared pass carries it only when the repository has no `clippy.toml` of its own ([clippy](#clippy)).
   A ruff threshold is layered over the rule's `config`, or over the settings file `cctao` finds when the rule has
-  none (`--isolated` when there is none), and turns nothing off. A rule's `config` is also passed to ESLint, RuboCop, sqlfluff and stylelint as their config
-  file. mypy, hadolint and actionlint are always told which config to read, the rule's or the repository's own that
-  `cctao` finds, so none on your machine outside the repository is read. detekt, PHPStan, yamllint and Vale get a config
-  `cctao` writes for the run, which rests on the rule's `config` or the repository's own and turns off what would hide
-  findings. A rule's `config` does not reach PMD or dart, and a markdownlint rule that names one fails
-  ([markdownlint](#markdownlint)).
+  none (`--isolated` when there is none), and turns nothing off. A rule's `config` is also passed to ESLint, RuboCop,
+  sqlfluff and stylelint as their config file. mypy, hadolint and actionlint are always told which config to read, the
+  rule's or the repository's own that `cctao` finds, so none on your machine outside the repository is read. detekt,
+  PHPStan, yamllint and Vale get a config `cctao` writes for the run, which rests on the rule's `config` or the
+  repository's own and turns off what would hide findings. A rule's `config` does not reach PMD or dart, and a
+  markdownlint rule that names one fails ([markdownlint](#markdownlint)).
 - **Exceptions outside the rule file.** The rule file is the only home for an exception, and many engines have
   ways of their own to silence a finding: a comment in the code, an ignore file, a list in their config. Where `cctao`
   turns one off, fails the rule over one it cannot turn off, or has to leave one honoured, the engine's section
@@ -624,7 +624,8 @@ list of its files git gives, fails, and the others run as they do when git canno
 ## ruff
 
 - **Available when** `ruff` is on `PATH`.
-- **Where:** the rule file's folder.
+- **Where:** the folder of the rule's settings file; the rule file's folder when there is none (the `--isolated` run)
+  or when the file did not read under `settings_win = "project"` or for `ruff-project`.
 - **Which settings file a rule uses:** its `config`, else the first one found from the rule file's folder up to the
   repository's top, no higher: in each folder, nearest first, `.ruff.toml`, `ruff.toml`, then `pyproject.toml` with a
   `[tool.ruff]` table (an empty `.ruff.toml` or `ruff.toml` counts; a `pyproject.toml` without the table is skipped).
@@ -651,12 +652,21 @@ list of its files git gives, fails, and the others run as they do when git canno
     `per-file-ignores` and `extend-per-file-ignores` removed at the top level and under `lint`; a file it `extend`s is
     copied and stripped too, named by absolute path, and the `[tool.ruff]` tables of a `pyproject.toml` are copied
     out as a `ruff.toml`. A copy that cannot be written fails the rule with the write error; the unstripped file is
-    never used. A settings file ruff cannot read is passed as `--select=<check> --config=<file>`, so ruff reports its
-    own error.
+    never used. Under `settings_win = "tao"`, a Tao rule whose settings file (found, or its own `config`) cannot be
+    read or parsed fails with `cannot make the stripped copy of the ruff settings <file>: <the read error>`, and
+    nothing runs for it; `ruff-project` has no copy to fail, since it runs on the file itself. Under
+    `settings_win = "project"`, and for `ruff-project`, that file is passed as `--select=<check> --config=<file>` in
+    the rule file's folder, so ruff reports its own error.
 
   The ignores go in as per-file entries because in ruff 0.17 any selection turns on again a code that `ignore` turns
   off, while per-file entries always hold. Every value is written as an escaped TOML string, so none can add a
   setting. When a run's folder is not the rule file's, its targets are made absolute.
+
+  Tao's `per_file_ignores` globs are written from the rule file's folder. Ruff reads a command-line glob from the
+  folder it runs in, so a glob with a `/` that is not at its start gets the path from the run's folder to the rule
+  file's folder in front (`sub/tests/*`, or `../tests/*` for a config below the rule file's folder). A glob without a
+  `/`, `*`, or one starting with `/` is passed as written. A project per-file glob stays in its file: with `--config`,
+  ruff reads the globs of that file and of every file it extends from the folder it runs in.
 - **Paths given:** the folders holding the paths replace `.`, with `--force-exclude`. Findings are cut to the paths,
   and the key lists every ruff file under those folders.
 - **`ruff-project`:** a finding of a code that the project's settings select and no Tao rule selects is reported under
@@ -671,12 +681,22 @@ list of its files git gives, fails, and the others run as they do when git canno
   `--select=<every check of those rules>`, without silencers, gives the findings the reports lack; each goes to the
   first silencer that covers it, the project's first where they apply. For a per-file entry, ruff is asked again with
   `--select=<its selectors>` and `--config=lint.per-file-ignores = {"<glob>" = ["ALL"]}`, and a path that drops out
-  is one the glob matches. `Err` with the reason, never a partial list, when the rule file's folder does not resolve,
+  is one the glob matches (a Tao glob is passed in the same rebased form as in the check run; the counted entry keeps
+  the rule's text). `Err` with the reason, never a partial list, when the rule file's folder does not resolve,
   a settings file did not read, a stripped copy cannot be written, one of these runs stops, or its output is not
-  ruff's JSON. An `Err` means "not available", never 0 silenced.
-- **Settings files not read:** `--config` reads one file, so a ruff settings file in a folder below the rule file's
-  folder is read by no run. `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`; `Err` when
-  the folder does not resolve or git cannot list its files.
+  ruff's JSON. On an `Err` the check fails every ruff rule that gave findings, `ruff-project` included, never 0
+  silenced.
+- **Settings files not read:** `--config` reads that file and the files its `extend` names, and no other settings
+  discovery would find, so a ruff settings file in a folder below the rule file's folder is read by no run.
+  `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`: a deeper `.ruff.toml` or `ruff.toml`
+  whether or not it reads, a deeper `pyproject.toml` when it holds `[tool.ruff]` or cannot be read; `Err` when the
+  folder does not resolve or git cannot list its files.
+- **Settings files passed:** `ruff_settings_passed(file, repo)` gives `Result<Vec<PathBuf>, String>`: the settings file
+  each ruff rule of the rule file runs with (its `config` joined to the rule file's folder, else the file
+  `ruff_settings_file` finds from that folder up to the repository's top, inclusive), each once in first-use order, as
+  full paths; a rule that runs `--isolated` adds none. Under `settings_win = "tao"` a Tao rule whose settings file holds
+  a silencer runs on a stripped copy of it; this names the file itself. It reads the disk and writes nothing. `Err`
+  when the rule file's folder does not resolve.
 - **The verdict on a settings file:** `ruff_settings_verdict(settings)` runs
   `ruff check --show-settings --no-cache --config=<file> .` in the file's folder and gives `SettingsVerdict`:
   `Accepted` on exit 0, `Rejected(why)` with ruff's stderr otherwise, `NotRun(why)` when ruff could not be run.

@@ -1,14 +1,14 @@
 //! `ruff_merge_of`: the merge of a rule file's ruff rules with the project's ruff settings, read from the disk. It
 //! reads and writes real files, so its test is ruff/integration/ruff_merge_of_tests.rs.
 
-use super::{project_settings_of, ruff_settings_file, tao_silencers, RuffMerge, StrippedCopy, RUFF_PROJECT};
+use super::{project_settings_of, ruff_settings_file, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy, RUFF_PROJECT};
 use rules::{Engine, RuleFile, SettingsWin};
 use std::path::{Path, PathBuf};
 
 /// What `merged_cmd` needs for each ruff rule of `file`, read once per check. `folder` is the rule file's canonical
 /// folder (None when it did not resolve: then nothing is found and no settings are read) and `top` the repository's
 /// top, above which no settings file is looked for. `found` is `ruff_settings_file(folder, top)`; each distinct
-/// settings file a ruff rule uses (its `config` joined to `folder`, else `found`) is read once by `project_settings_of`;
+/// settings file a ruff rule uses (`rule_settings_file`) is read once by `project_settings_of`;
 /// under settings_win tao, each one a rule other than `ruff-project` runs with whose settings read and hold a silencer
 /// gets its `StrippedCopy` (or the message of why it could not be written), which lives as long as the value.
 pub(crate) fn ruff_merge_of(file: &RuleFile, folder: Option<&Path>, top: &Path) -> RuffMerge {
@@ -17,8 +17,7 @@ pub(crate) fn ruff_merge_of(file: &RuleFile, folder: Option<&Path>, top: &Path) 
     // Each settings file in first use, and whether a rule other than `ruff-project` runs with it.
     let mut used: Vec<(PathBuf, bool)> = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
-        let config = folder.zip(rule.config.as_deref()).map(|(folder, config)| folder.join(config));
-        let Some(path) = config.or_else(|| found.clone()) else { continue };
+        let Some(path) = folder.and_then(|folder| rule_settings_file(rule, folder, found.as_deref())) else { continue };
         let tao = rule.id != RUFF_PROJECT;
         match used.iter_mut().find(|(seen, _)| *seen == path) {
             Some((_, by_tao)) => *by_tao |= tao,

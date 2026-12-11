@@ -42,3 +42,49 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
     assert_eq!(merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(), Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"), "stripped copy error");
 }
+
+#[test]
+fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
+    let rows = [
+        ("tao relative", "r", None, true, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
+        ("tao slashless", "r", None, true, false, false, "*.pyi", Ok(("/repo", "/repo/ruff.toml", "*.pyi"))),
+        ("tao star", "r", None, true, false, false, "*", Ok(("/repo", "/repo/ruff.toml", "*"))),
+        ("project relative", "r", None, false, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
+        ("tao stripped", "r", None, true, true, false, "tests/*", Ok(("/repo", "/temp/copy.toml", "sub/tests/*"))),
+        ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", "/repo/sub/cfg/one.toml", "../tests/*"))),
+        ("unreadable found", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
+        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/sub/cfg/one.toml: unreadable")),
+        ("not read", "r", None, true, false, false, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not read")),
+        ("ruff-project unreadable", "ruff-project", None, true, false, true, "tests/*", Ok(("/repo/sub", "/repo/ruff.toml", "tests/*"))),
+    ];
+    let mut failed = Vec::new();
+    for (name, id, own, tao, project_silencer, unreadable, glob, expected) in rows {
+        let case = std::panic::catch_unwind(|| {
+            let config = own.map(|value| format!("config = '{value}'\n")).unwrap_or_default();
+            let text = format!("version = 1\n[[rule]]\nid = '{id}'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n{config}");
+            let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
+            let path = own.map(|p| Path::new("/repo/sub").join(p)).unwrap_or_else(|| PathBuf::from("/repo/ruff.toml"));
+            let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: if project_silencer { vec![silencer(SilencerSource::Project, "E501")] } else { vec![] } };
+            let merge = RuffMerge {
+                settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project },
+                tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
+                tao_checks: vec![], found: Some("/repo/ruff.toml".into()),
+                settings: if name == "not read" { vec![] } else { vec![(path.clone(), if unreadable { Err("unreadable".into()) } else { Ok(settings) })] },
+                stripped: if project_silencer { vec![(path, Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] },
+            };
+            let result = merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]);
+            match expected {
+                Err(error) => assert_eq!(result.err().as_deref(), Some(error), "{name}"),
+                Ok((cwd, config, rewritten)) => {
+                    let cmd = result.unwrap();
+                    let args: Vec<String> = cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
+                    assert_eq!(cmd.cwd.as_deref(), Some(Path::new(cwd)), "{name}");
+                    assert!(args.contains(&format!("--config={config}")), "{name}: {args:?}");
+                    assert!(args.contains(&format!("--config=lint.extend-per-file-ignores = {{\"{rewritten}\" = [\"F401\"]}}")), "{name}: {args:?}");
+                }
+            }
+        });
+        if case.is_err() { failed.push(name); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}

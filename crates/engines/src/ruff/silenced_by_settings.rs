@@ -1,15 +1,14 @@
 //! `silenced_by_settings`: what the ruff settings of either side silenced in one check. It reads the settings and
 //! writes stripped copies on the disk, so its test is ruff/integration/silenced_by_settings_tests.rs.
 
-use super::{coded_hits, glob_paths, ruff_merge_of, ruff_selects, silenced_cmd, silenced_of, stop_text};
-use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, SilencerSource, StrippedCopy, RUFF_PROJECT};
+use super::{coded_hits, glob_paths, missing_of, rebased_silencer, ruff_merge_of, rule_settings_file, silenced_cmd, silenced_of, stop_text};
+use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, SilencerSource, StrippedCopy};
 use crate::check_host::check_host;
-use crate::covers::covers;
 use crate::host::Host;
 use crate::ran::ran;
 use crate::rule_folder::rule_folder;
-use crate::types::{CheckedRules, Hit};
-use rules::{Engine, Finding, RelPath, Rule, RuleFile, RuleOutcome, SettingsWin};
+use crate::types::CheckedRules;
+use rules::{Engine, Finding, RelPath, Rule, RuleFile, RuleOutcome};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
@@ -34,8 +33,9 @@ pub fn silenced_by_settings(
 /// run (`silenced_cmd`, every check of the group) in S's folder (the rule file's when there is no S), with `--config=`
 /// a new stripped copy of S's settings when they hold a silencer, S itself when they hold none. It runs through `ran`,
 /// not `check_run`: it is no rule's check run and is not counted. `silenced_of` then attributes each group's missing
-/// hits (`missing_of`) to its silencers, a per-file one's glob asked of ruff once per silencer (`glob_paths`). Project
-/// entries come first, then Tao's, each in group order. The stripped copies are removed before it returns.
+/// hits (`missing_of`) to its silencers, a per-file one's glob asked of ruff once per silencer (`glob_paths`, a Tao
+/// glob rebased to the run's folder by `rebased_silencer`). Project entries come first, then Tao's, each in group
+/// order. The stripped copies are removed before it returns.
 ///
 /// `Err`, and no entries, when a count cannot be trusted: the rule file's folder does not resolve (`cannot resolve the
 /// rule file's folder <path>: <err>`); a group's settings did not read (the read error); its stripped copy cannot be
@@ -58,7 +58,7 @@ pub(crate) fn silenced_by_settings_with(
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         let run = checked.runs.iter().find(|run| run.rule == rule.id && run.no_files.is_none());
         let Some(RuleOutcome::Findings(findings)) = run.map(|run| &run.outcome) else { continue };
-        let path = rule.config.as_deref().map(|config| folder.join(config)).or_else(|| merge.found.clone());
+        let path = rule_settings_file(rule, &folder, merge.found.as_deref());
         match groups.iter_mut().find(|(seen, _)| *seen == path) {
             Some((_, rules)) => rules.push((rule, findings)),
             None => groups.push((path, vec![(rule, findings)])),
@@ -110,7 +110,7 @@ fn group_silenced(
     let mut first_err: Option<String> = None;
     let mut glob_matches = |silencer: &Silencer, file: &RelPath| {
         let at = matched.iter().position(|(seen, _)| seen == silencer).unwrap_or_else(|| {
-            let paths = glob_paths(silencer, &hits, folder, only, config, cwd, host);
+            let paths = glob_paths(&rebased_silencer(silencer, folder, cwd), &hits, folder, only, config, cwd, host);
             first_err = first_err.take().or_else(|| paths.as_ref().err().cloned());
             matched.push((silencer.clone(), paths));
             matched.len() - 1
@@ -119,32 +119,4 @@ fn group_silenced(
     };
     let entries = silenced_of(&missing, project, &merge.tao, rule_file, &mut glob_matches);
     first_err.map_or(Ok(entries), Err)
-}
-
-/// The hits of `silenced` that `rule`'s reported `findings` lack: those whose code its check selects (for
-/// `ruff-project`, and no Tao check selects, as its run kept them), in `only` when it is not empty, in a file the
-/// rule applies to; a finding holds a hit when path, line, column and message are the same (a `ruff-project`
-/// finding's message is ruff's, `ruff_project_fixed` having moved its code to the fix).
-fn missing_of(rule: &Rule, findings: &[Finding], silenced: &[(String, Hit)], only: &[RelPath], merge: &RuffMerge) -> Vec<SilencedHit> {
-    let project_rule = rule.id == RUFF_PROJECT;
-    let taos = |code: &str| merge.tao_checks.iter().any(|check| ruff_selects(check, code));
-    let held = |hit: &Hit| {
-        findings.iter().any(|f| f.path == hit.path && f.line == hit.line && f.col == hit.col && f.what == hit.what)
-    };
-    silenced
-        .iter()
-        .filter(|(code, hit)| {
-            ruff_selects(&rule.check, code)
-                && !(project_rule && taos(code))
-                && (only.is_empty() || only.iter().any(|entry| covers(entry, &hit.path)))
-                && rule.applies(&hit.path)
-                && !held(hit)
-        })
-        .map(|(code, hit)| SilencedHit {
-            rule: rule.id.clone(),
-            code: code.clone(),
-            path: hit.path.clone(),
-            project_side: merge.settings_win == SettingsWin::Project || project_rule,
-        })
-        .collect()
 }
