@@ -41,7 +41,10 @@ mod layers;
 mod home_var_tests;
 
 pub use availability_in::availability_in;
-pub use entry::{entry_cmd, newer_warning, tested_line, Entry, Narrow, ParamArg, Params, Pick, ReadFn, TempFile, VersionProbe};
+pub use entry::{
+    entry_cmd, newer_warning, older_warning, tested_line, unreadable_warning, Entry, Narrow, ParamArg, Params, Pick,
+    ReadFn, Since, TempFile, Uses, VersionProbe,
+};
 pub use entry_of::entry_of;
 pub use home_var::HOME_VAR;
 pub use no_file_rules::no_file_rules;

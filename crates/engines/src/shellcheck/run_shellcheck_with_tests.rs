@@ -1,11 +1,3 @@
-//! ZUT for run_shellcheck_with.rs with a test list of codes, a fake lister of scripts and a fake host: each step's
-//! stop, what runs and what is listed before it, the scripts and config reaching the check run, the count taken once
-//! from the check run; a code not in the list runs nothing, not even a version probe. No engine or git runs. Also
-//! `rule`, `answers` and `listed`, which run_shellcheck_tests.rs builds on.
-//!
-//! The fixture is real output: sc2086.json is a check run on quote.sh (see parse_shellcheck_tests.rs), 862
-//! characters.
-
 use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellcheck_version};
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
@@ -39,6 +31,7 @@ fn entry(params: Params) -> Entry {
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),
         lines: &[],
+        since: &[],
         refuse: shellcheck_refusal,
         unknown: |_: &Output, _: &str| None,
         read: parse_shellcheck,
