@@ -72,6 +72,7 @@ mod scope_or_problem;
 mod settings_win_value;
 mod severity_value;
 mod standard_1;
+mod standard_2;
 mod string_list;
 mod string_value;
 mod syntax_problem;
@@ -195,6 +196,8 @@ mod settings_win_value_tests;
 mod severity_value_tests;
 #[cfg(test)]
 mod standard_1_tests;
+#[cfg(test)]
+mod standard_2_tests;
 #[cfg(test)]
 mod string_list_tests;
 #[cfg(test)]
