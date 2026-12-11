@@ -12,7 +12,9 @@ SPEC-engines-common.md.
 - **Two sets, versioned** (note 17, two layers): `standard` (what any team would take, per language and for any
   language) and `house` (ours and not everyone's: small files, booleans as bitmaps, localization, Swift Testing).
   A set's version is a whole number. A released version is frozen: a later change is the next version, and `cctao` keeps
-  every released version, so a repository's results move only when its rule file moves.
+  every released version, so a repository's results move only when its rule file moves. So the released sets'
+  prose that says "Tessera's unused-export" or "Tessera's graph" (standard@1, house@1, house@2) stays as released;
+  a set's next version, made for any other reason, says Ting (SPEC-engines, ting).
 - **A rule file takes sets by name and version:** top-level `baseline = ["standard@1", "house@1"]`. Without the key,
   nothing changes from today.
 - **Ids:** every baseline rule's id starts `tm-` (`tm-rust-no-unwrap`); a repository's own id may not (a Problem). An

@@ -23,8 +23,8 @@ exit codes and the order they win in, and the `next:` line.
 
 **A rule says "not available" or "failed", or an engine does not behave as you expect.**
 [`reference/ENGINES.md`](reference/ENGINES.md) gives the exact command line run for each engine, what `check`, `config`
-and `params` mean to each, which of an engine's own exceptions are turned off or fail the rule, and what Tessera rules
-do today (Tessera is now Code Chi Ting, which `cctao` does not run yet).
+and `params` mean to each, which of an engine's own exceptions are turned off or fail the rule, and what `ting` rules
+do today (Code Chi Ting, once Tessera, which `cctao` does not run yet).
 
 **You want to run it on code you do not trust, or report a vulnerability.**
 [`SECURITY.md`](../SECURITY.md) says what Tao runs, what the rule file can make it do, and how to report.

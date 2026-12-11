@@ -55,7 +55,7 @@ The short version:
 | "Give me the security findings alone" | Yes. `cctao check --kind security` |
 | "Fix or format my code" | No. Tao reports; it never edits |
 | "Lint a language none of its engines reads" (the engines are listed in the [`README`](README.md#engines)) | No. Tao parses nothing itself |
-| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does. Tessera is now Code Chi Ting (`ccting`); rules with `engine = "tessera"` are accepted and reported not available, and `cctao` does not run Ting yet |
+| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does. Rules with `engine = "ting"` (Code Chi Ting, `ccting`) are accepted and reported not available, and `cctao` does not run Ting yet |
 | "Decide whether this merge is blocked" | No. Tao sets an exit code; the caller decides what it blocks |
 
 If the repository has no `tao.toml`, Tao has nothing to check until someone writes one. Offer to write
@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 0.7.3 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 0.7.4 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 
@@ -75,9 +75,9 @@ Do not promise:
 - that a run with exit code 3 or 5 was a pass;
 - that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
   older version is "not available" (exit 3). A newer one runs untested: `cctao` warns on stderr that its findings
-  may differ, and its engines entry has `"tested": false` (0.7.3 refuses it as "not available", exit 3);
-- that rules with `engine = "tessera"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported
-  "not available", and `cctao` does not run Ting yet;
+  may differ, and its engines entry has `"tested": false` (0.7.3 and earlier refuse it as "not available", exit 3);
+- that rules with `engine = "ting"` run. Tessera is now Code Chi Ting (`ccting`); those rules, and rules that still name
+  `tessera`, its old name, are reported "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
 - that its test suite has been run on Linux or Windows. Releases are built for both and `cctao --version` is run on
   each release build; the whole suite and the acceptance checks run on macOS;
@@ -236,12 +236,12 @@ Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the p
 |---|---|
 | `cctao: command not found` | `~/.local/bin` is not on PATH. Run `~/.local/bin/cctao` by its path, or ask before you add the folder to a shell startup file |
 | The installer says `minisign is required` | Ask the user before you install `minisign`; then run the installer again |
-| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.3 sh` |
+| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.4 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | Run it inside the repository, or name the rule file with `--rules <path>` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | There is no rule file. Offer to write one with the user, or pass `--rules <path>` |
 | Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |
 | Exit 3, `not available: <rule> (<engine>): <engine> not found on PATH` | Tell the user which engine is missing. The code was not fully checked. Do not report it as clean |
-| Exit 3, `<engine> <version> is not a version cctao 0.7.3 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
+| Exit 3, `<engine> <version> is not a version cctao 0.7.4 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
 | On stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ` | The engine ran and the check counts. Tell the user its findings may differ; `engines[].tested` is false. The warning does not change the exit code |
 | Exit 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
 | Exit 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line, after `stderr of <rule> (<engine>):`) and report it. The code was not fully checked |
@@ -256,7 +256,7 @@ engine is not available: read each rule's line, not its last line alone.
 ## Why try it
 
 - **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
-  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.3 release binary it ends
+  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.4 release binary it ends
   `128 rules: 128 hold, 0 broken, 0 not available, 0 not applicable`. The release's acceptance run passed all 80 of
   its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
 - **A check that did not run is never a pass.** A missing engine, or one at a version `cctao` does not run, is
@@ -307,8 +307,8 @@ Follow these strictly:
 
 **`not available: ... no Cargo.toml at or above the rule file's folder`.** A clippy rule needs a Cargo package.
 
-**`not available: ... (tessera)`.** Expected today. Tessera is now Code Chi Ting (`ccting`), and `cctao` does not
-run Ting yet; the `next:` line says `Tessera's checks are not available yet`.
+**`not available: ... (ting)`.** Expected today. `cctao` does not run Code Chi Ting (`ccting`) yet; the why is
+`no adapter for ting in this build`, and the `next:` line says `Ting's checks are not available yet`.
 
 **`not available: ... cargo-clippy not found on PATH`, or `clippy-driver not found on PATH`.** A clippy rule needs
 both programs on `PATH`. Tell the user which one is missing.

@@ -17,7 +17,7 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
 [periphery](#periphery), [eslint](#eslint), [mypy](#mypy), [pmd](#pmd), [detekt](#detekt), [rubocop](#rubocop),
 [phpstan](#phpstan), [dart](#dart), [actionlint](#actionlint), [sqlfluff](#sqlfluff), [hadolint](#hadolint),
 [yamllint](#yamllint), [vale](#vale), [stylelint](#stylelint), [markdownlint](#markdownlint),
-[cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [tessera](#tessera).
+[cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [ting](#ting).
 
 ## The engines at a glance
 
@@ -54,7 +54,7 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 | `markdownlint` | `markdownlint-cli2` on the Markdown files git lists that the rule covers, under the repository's own markdownlint config | Markdown |
 | `cargo-metadata` | `cargo metadata --no-deps --offline` for each `Cargo.toml` git lists that the rule covers; nothing is fetched or built | The layers of a Rust workspace: no package depends, by path, on a package in a higher layer (`layers`) |
 | `swift-package` | `swift package dump-package` in the folder of each `Package.swift` git lists that the rule covers, which runs that manifest; nothing is fetched or built | The layers of Swift packages, the same check (`layers`) |
-| `tessera` | Nothing | Not available today |
+| `ting` | Nothing | Not available today |
 
 The program each engine needs. `cctao` installs no engine. It finds each one on your `PATH` (ESLint first in the
 rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, whether its engine is available:
@@ -119,7 +119,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   same rule file with no params. Only those four engines share. A rule of any other engine runs alone: pylint,
   clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ShellCheck, git, ESLint, mypy, PMD, detekt,
   RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata,
-  swift-package and Tessera. Each
+  swift-package and Ting. Each
   rule still keeps only its own check's
   findings, in its own paths and with its own exceptions. A rule that is refused, or
   that covers no file ([below](#the-order-a-rule-settles-in)), runs nothing and joins no shared run. A shared run is
@@ -196,7 +196,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   `--force-default-config` because a plain `--version` loads the folder's config first. markdownlint-cli2 is asked
   with `--help` because it has no version flag: `--version` would lint. swift-package's version is the word after
   `Swift version`, since on macOS the answer opens with the driver's version. clang-tidy's version is the word after
-  `version` on the first line that has it, since an LLVM release build prints that line second. Tessera is not
+  `version` on the first line that has it, since an LLVM release build prints that line second. Ting is not
   asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
   in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
   markdownlint rule that is not on `cctao`'s list (below).
@@ -208,14 +208,14 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   stderr, once per command:
   `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`
   (`<lines>` is the engine's tested lines, joined by `, `). The report's engines entry carries `"tested": false`
-  (text: ` (untested)` after the version). Neither changes the exit code. `cctao` 0.7.3 does not run it, and
-  reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot read,
-  makes every rule of that engine not available (exit 3), never clean.
+  (text: ` (untested)` after the version). Neither changes the exit code. `cctao` 0.7.3 and earlier do not run
+  it, and report it not available (exit 3). A version in no line and not above the newest, or one `cctao`
+  cannot read, makes every rule of that engine not available (exit 3), never clean.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
   phpstan 2.3; pmd 7.29; pylint 4.1; rubocop 1.92; ruff 0.17; shellcheck 0.11; sqlfluff 4.5; stylelint 18.1;
-  swift-package (swift) 6.4; swiftlint 0.65; vale 3.28; vulture 2.16; yamllint 1.38. Tessera: none (never available).
+  swift-package (swift) 6.4; swiftlint 0.65; vale 3.28; vulture 2.16; yamllint 1.38. ting: none (never available).
 - **No time limit.** `cctao` waits for an engine as long as it runs. The git questions `cctao` asks through `ccvcslib`
   (the top of the repository, the files git lists, the lines a change adds) are the exception: git is stopped once
   it is stuck for 10 seconds or has run for 60, and the question fails. The rule that asked fails, or `cctao` stops
@@ -293,13 +293,13 @@ Neither is ever "clean".
 | `Vale would read the config <file>, outside the repository: ...` | A Vale rule where the config Vale finds, or one it loads, is outside the repository ([vale](#vale)) |
 | ``no BasedOnStyles in <config> names the style `<style>`: cctao never turns on a Vale style the repository did not choose`` | A Vale rule whose check's style the repository's Vale config does not use ([vale](#vale)) |
 | `reports only what a change adds; run with --base` | A git rule, and an ast-grep rule in count mode, run without `--base` ([git](#git), [ast-grep](#ast-grep)) |
-| `no adapter for tessera in this build` | A rule with `engine = "tessera"` ([below](#tessera)) |
+| `no adapter for ting in this build` | A rule with `engine = "ting"` ([below](#ting)) |
 
 A rule that is refused, or that covers no file, is settled before any of these is looked at
 ([the order a rule settles in](#the-order-a-rule-settles-in)).
 
 An engine too old for a rule is not available rather than failed: the fix is a newer engine, or a `check` this one
-knows. ast-grep, git and Tessera have no such case: an ast-grep `check` is your own YAML, which ast-grep either reads
+knows. ast-grep, git and Ting have no such case: an ast-grep `check` is your own YAML, which ast-grep either reads
 or rejects. ShellCheck, detekt, hadolint and markdownlint are not asked whether they know a name: none of them says
 so when it does not, so the name is looked up in a list built into `cctao`. (detekt does say so for a rule on `cctao`'s
 list that the installed detekt lacks.) dart is asked in a run of its own, in a temporary package, before the
@@ -383,7 +383,7 @@ Each rule is settled by the first of these that applies:
    ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)). An engine that is found is still asked its version for
    the engines line.
 4. **Not available.** A program the engine needs is not on `PATH` (for ESLint's own program, not in the rule
-   file's folder's `node_modules/.bin` either), or it is Tessera. (What else an engine needs
+   file's folder's `node_modules/.bin` either), or it is Ting. (What else an engine needs
    is looked for in the run, at step 5: cargo-audit's advisory database, a Swift or Dart package, a PHPStan or
    Vale config, a compile database, a name on `cctao`'s list.)
 5. **The run.** What the engine's run comes to: findings, none, not available or failed.
@@ -2160,36 +2160,35 @@ from SwiftPM's own reading of each `Package.swift`.
   driver's version (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 ...`), so the first version word would
   be the driver's. An answer with no `Swift version` gives an unknown version.
 
-## tessera
+## ting
 
-Tessera is now Code Chi Ting (`ccting`); the engine key keeps the name `tessera`. A rule may name `tessera` as its
-engine. The rule file accepts it, and a Tessera rule that covers a file is reported "not available" with the reason
-`no adapter for tessera in this build`. `cctao` does not run Ting yet, and does not look for it on `PATH`.
+Tessera is now Code Chi Ting (`ccting`), and its engine key is `ting`. The rule file still reads `tessera`, the old
+name, as `ting`, and both print as `ting`. A rule may name `ting` as its engine. The rule file accepts it, and a ting
+rule that covers a file is reported "not available" with the reason `no adapter for ting in this build`. `cctao` does
+not run Ting yet, and does not look for it on `PATH`.
 
-Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A Tessera rule takes
-no params: one with any param is failed (exit 5), with the reason
-`tessera param <name>: a tessera rule takes no params`. And a Tessera rule that covers no file git lists runs
-nothing and covers nothing ([above](#a-rule-that-covers-no-file)).
+Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A ting rule takes no params:
+one with any param is failed (exit 5), with the reason `ting param <name>: a ting rule takes no params`. And a ting rule
+that covers no file git lists runs nothing and covers nothing ([above](#a-rule-that-covers-no-file)).
 
-A run with a not-available Tessera rule ends with exit 3, unless a quality error (1) or a failed engine (5) comes
-first. The `next:` line says `Tessera's checks are not available yet` and does not ask you to install it. To get an
-exit 0, leave Tessera rules out of the rule file, or check with a rule file that has none
-(`--rules <path>`).
+A run with a not-available ting rule ends with exit 3, unless a quality error (1) or a failed engine (5) comes first.
+The `next:` line says `Ting's checks are not available yet` and does not ask you to install it. To get an exit 0, leave
+ting rules out of the rule file, or check with a rule file that has none (`--rules <path>`).
 
-A Tessera rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as
-any such rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
+A ting rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as any such
+rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
 
-## The engines version 0.5.0 was accepted with
+## The engines version 0.7.4 was accepted with
 
-The acceptance checks for 0.5.0 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
+The acceptance checks for 0.7.4 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
 golangci-lint 2.15.0 (built with go 1.27.2), pylint 4.1.4, clang-tidy 23.1.6 (Homebrew LLVM), vulture 2.16,
 Periphery 3.8.0, gitleaks 8.30.1, cargo-audit 0.23.0, ESLint 10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8,
 RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, actionlint 1.7.12, sqlfluff 4.5.0, hadolint 2.15.1, yamllint 1.38.0,
-Vale 3.28.1, stylelint 18.1.0, markdownlint-cli2 0.24.2 (which carries markdownlint 0.42.2), ShellCheck 0.11.0
-and git 2.56.0.
+Vale 3.28.1, stylelint 18.1.0, markdownlint-cli2 0.24.2 (which carries markdownlint 0.42.2), ShellCheck 0.11.0,
+git 2.56.0, cargo 1.95.0 (for cargo-metadata) and Swift 6.4.2 (for swift-package).
 
 ShellCheck's 510 codes, which `cctao` carries as its list, are those of ShellCheck 0.11.0. The git engine has no
-version of its own: it is the `git` that `cctao` uses to list files. Tessera is not among them: its checks are not
+version of its own: it is the `git` that `cctao` uses to list files. Ting is not among them: its checks are not
 available yet, so there is nothing to accept.
 
 Tao reads each engine's own output, so another version of an engine may print something it reads

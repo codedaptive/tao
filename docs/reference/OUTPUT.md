@@ -31,7 +31,7 @@ src/new.py:2:17  error quality no-none-compare  owner payments
   Comparison to `None` should be `cond is None`
   fix: Compare with `is None`.
 
-not available: file-erosion (tessera): Tessera's slop records are not defined yet
+not available: file-erosion (ting): no adapter for ting in this build
 failed: clippy-warnings (clippy), no exit code
 engines: ruff 0.17.4, clippy 0.1.95
 1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
@@ -77,7 +77,7 @@ In order:
    know, still counts. An engine that is absent (a program it needs is not on `PATH`, nor, for ESLint's own program, in
    the rule file's folder's `node_modules/.bin`) is left out, and its rules appear only on their `not available:` or
    `covers nothing:` lines, on a `failed:` line when the rule was refused, or in the not-applicable count. A rule with
-   `only_with_base` run with no `--base` is counted as not applicable whatever its engine's state. Tessera is never
+   `only_with_base` run with no `--base` is counted as not applicable whatever its engine's state. Ting is never
    listed today, since `cctao` does not look for it. `<engine> (version unknown)` when a found engine gave no version. A
    version newer than every line `cctao` was tested with is followed by ` (untested)`. No line when no engine ran.
 8. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
@@ -161,9 +161,10 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
   "next": "fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao.toml",
   "not_applicable": [],
   "not_available": [
-    { "engine": "tessera", "rule": "file-erosion", "why": "Tessera's slop records are not defined yet" }
+    { "engine": "ting", "rule": "file-erosion", "why": "no adapter for ting in this build" }
   ],
   "saved": { ... },
+  "settings_silenced": [],
   "silenced": [
     {
       "exception": {
@@ -195,8 +196,9 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 |---|---|
 | `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)) |
 | `silenced` | Each finding an exception covered, with that exception |
-| `silenced_by_rule` | The silenced findings counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
-| `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
+| `silenced_by_rule` | The silenced findings (exceptions and `settings_silenced` entries) counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
+| `settings_silenced` | Each entry of an engine's settings that took out at least one finding: `source` (`"project"`, the project's own settings, or `"tao"`, the settings `cctao` writes from the rule file), `file` (the settings file), `setting` (the key the entry is under), `entry` (the glob or selector), `rule` (the rule whose findings it took out) and `silenced` (how many). An entry that took out none is not listed. Each entry counts once in `exceptions_in_force`, and its `silenced` in `counts.silenced` and that rule's `silenced_by_rule`, unless the rule is a watch rule. Always present, `[]` with none |
+| `exceptions_in_force` | How many of the rule file's exceptions have not expired on `date`, used in this run or not, plus each `settings_silenced` entry. An exception still counts on its `expires` day; an expired one is under `expired` instead, never in both. Always present |
 | `expired` | Each exception past its `expires` day on `date`, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`), `reason`, `approved`. Such an exception silences nothing. Always present, `[]` when empty |
 | `unverified` | Each exception cli checked and did not verify, in rule-file order: `rule`, `path`, `what` (`null` when the exception has none), `expires` (`YYYY-MM-DD`, empty when it has none), `reason`, `approved`, and `why`, what the check found. Such an exception silences nothing, and its findings are kept. Always present, `[]` when empty |
 | `approvals` | How approvals were judged on this run: `by` is the `by` of the governing `[approvals]` (`author` or `signature`), or `null` with none. With `--base` the base's table governs when the base has one, else the current file's; without `--base`, the current file's. `checked` is true when this run checked approvals: a `--base` and a governing table. Always present |
@@ -246,7 +248,7 @@ Every engine's findings have this one shape.
 | `findings` | The kept findings |
 | `errors`, `warnings` | The kept findings of each severity |
 | `quality`, `security` | The kept findings of each kind |
-| `silenced` | The findings an exception covered |
+| `silenced` | The findings an exception covered, and the `silenced` of each `settings_silenced` entry |
 | `not_available` | The rules that were not available |
 | `not_applicable` | The rules the check does not apply |
 | `covers_nothing` | The repository's own rules that cover nothing |
@@ -433,7 +435,7 @@ Each entry of `rules`:
 | `state` | `ran` (its engine ran, with findings or none), `not_available`, `failed`, `not_applicable` or `covers_nothing` |
 | `why` | Why, for `not_available` and `not_applicable` as the report gives it, and for `covers_nothing` as the engine gave it; `null` for `ran` and `failed` |
 | `findings` | The rule's kept findings, in the report's order, each `{ "path", "line", "what" }`: the path relative to the rule file's folder, the line (`null` when the engine gives none) and the engine's message. With `--base`, only the findings new since that commit (see [New findings only](#new-findings-only---base)) |
-| `silenced` | How many of the rule's findings an exception covered |
+| `silenced` | How many of the rule's findings an exception or a `settings_silenced` entry took out |
 
 A `watch` rule's findings, and what its engine came to, are in this file and nowhere else (see
 [`cctao check`, as text](#cctao-check-as-text)). The line carries no fix text, owner or column: those are the rule's and
@@ -524,10 +526,10 @@ golangci-lint to install, a PHPStan rule with `php` missing names phpstan, and a
 is `markdownlint-cli2`, names markdownlint. A program an engine needs only as a helper is not named to install:
 its reason is given as below, as `actionlint: shellcheck not found on PATH` for an actionlint rule whose check is
 `shellcheck`, or `mypy: git not found on PATH`.
-Tessera (now Code Chi Ting) is never among the engines to install, because `cctao` does not run Ting yet:
+Ting (Code Chi Ting, once Tessera) is never among the engines to install, because `cctao` does not run it yet:
 
-- only Tessera rules were not available: `Tessera's checks are not available yet (run without those rules)`;
-- Tessera rules and others: `install ruff; Tessera's checks are not available yet (or run without those rules)`.
+- only ting rules were not available: `Ting's checks are not available yet (run without those rules)`;
+- ting rules and others: `install ruff; Ting's checks are not available yet (or run without those rules)`.
 
 Only an engine missing from PATH is named to install. Any other reason is given as `<engine>: <reason>`, each once.
 A clippy rule in a folder with no `Cargo.toml` at or above it gives `clippy: no Cargo.toml at or above the rule
@@ -591,7 +593,7 @@ the rule file's folder, a `--base` that names no commit) prints the two lines on
 A rule file with problems prints, with `--json`:
 
 ```json
-{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, tessera, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
+{"exit":2,"next":"fix each problem listed for /path/to/tao.toml","problems":[{"col":10,"fix":"Use one of: clippy, swiftlint, ruff, ast-grep, ting, golangci-lint, pylint, clang-tidy, shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, sqlfluff, cargo-metadata, swift-package.","line":5,"what":"unknown engine \"pylnit\""}],"rule_file":"/path/to/tao.toml"}
 ```
 
 Without `--json` it prints one line per problem, `file:line:col  what  fix`, then the `next:` line. See
@@ -604,7 +606,7 @@ rule file: /path/to/tao.toml
 rules (3):
   no-none-compare  ruff  quality  error  paths: all files  available
   git-only-in-deploy  ast-grep  quality  error  paths: **/*.rs  exclude: **/generated/**  outside kits: deploy  available
-  file-erosion  tessera  quality  error  paths: all files  not available: Tessera's slop records are not defined yet
+  file-erosion  ting  quality  error  paths: all files  not available: no adapter for ting in this build
 not applicable (0):
 exceptions in force (1):
   no-none-compare  legacy.py  what: Comparison to  approved: who approved it  reason: the legacy module is rewritten in 2.0

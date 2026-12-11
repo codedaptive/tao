@@ -164,8 +164,8 @@ Some of them start programs of their own, which they find on `PATH` themselves: 
 is on `PATH`, and the rule is not available when it is not); actionlint runs `shellcheck` or `pyflakes` for a rule
 whose check is that name, and neither for any other check. PMD and detekt each start a Java they find for
 themselves; `cctao` looks for none. Whoever controls `PATH` (on Windows, `PATHEXT` too) controls what runs. There is
-no sandbox. One engine, Tessera (now Code Chi Ting), is the exception: a rule that names it is reported not
-available, and `cctao` neither looks for it nor runs it.
+no sandbox. One engine, Code Chi Ting (`ccting`, once Tessera), is the exception: a rule that names it, as `ting` or by
+its old name `tessera`, is reported not available, and `cctao` neither looks for it nor runs it.
 
 **The engines get your environment, with a few variables changed.** Tao sets and removes the variables
 listed here and no others, so every other variable reaches the engine as you set it:
@@ -499,6 +499,8 @@ disclose once a fix is out. We are glad to credit reporters. There is no bug bou
 
 | Version | Supported |
 |---|---|
-| The `main` branch (0.1.x) | Yes. Fixes land here |
+| The latest release on `main` (0.7.x) | Yes. A fix ships as the next release |
+| Earlier releases | No. Move to the latest |
+| The `develop` branch | No. It moves fast and promises nothing |
 
 There are no release branches yet.

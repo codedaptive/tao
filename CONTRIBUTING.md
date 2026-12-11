@@ -32,6 +32,11 @@ Do not put a security problem in a public issue. See [Reporting security issues]
 Keep a change focused, include its tests, and say what it does and why. For a large change, open an issue first to
 check the direction.
 
+How the code moves is worth knowing before you start. `main` holds the releases, one commit for each version, and
+every tag names a commit on it. Day-to-day work lands on `develop`, which moves fast and promises nothing. A pull
+request is taken as a patch: the maintainers carry an accepted change into `develop`, and it reaches `main` with
+the next release.
+
 ### Build and test
 
 You need git, a current stable Rust toolchain with cargo, `make` and a POSIX `sh`. The workspace sets no minimum
@@ -104,8 +109,10 @@ These hold today, and a pull request that breaks one will be asked to change.
    (`--select=<check>`), and an ast-grep rule file is read only from inside the rule file's folder.
 5. **It checks and reports.** No code path edits the code under check, and none decides what a finding blocks.
 6. **The rule file is the only home** of a rule and of an exception. Nothing is read from a comment in the code.
-7. **Useful alone.** Reads no environment variable of its own, no service, nothing needed beyond git and the engines the
-   rules name.
+7. **Useful alone.** No service and nothing needed beyond git and the engines the rules name. It reads two
+   environment variables of its own besides `HOME`, `CCTAO_SESSION` (and `CODETEAM_SESSION`, its older name) and
+   `CCTAO_TOKENS_SAVED`, and only to count tokens saved once per session and to switch the tokens-saved line: a check
+   gives the same findings and the same exit code with or without them.
 8. **The output is a contract.** The fields of a finding, the JSON keys, the text lines, the exit codes and their
    order are what callers build on. A change to any of them is a breaking change: say so, and update
    [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md) and [`CHANGELOG.md`](CHANGELOG.md) in the same pull

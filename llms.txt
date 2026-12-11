@@ -40,7 +40,7 @@ sources.
 - Verify: cctao --version prints "cctao 0.7.3 (33a07d2f2f37)", the version and the commit it was built from.
 - A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
   -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt and checksums.txt.minisig, at
-  https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.3).
+  https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.4).
 - The curl installer verifies the minisign signature on checksums.txt, then the archive's SHA-256 sum, and on macOS
   the binary's Codedaptive signature; it needs minisign. It puts the binary in ~/.cctao/bin and links it into
   ~/.local/bin. CCTAO_VERSION names a release; CCTAO_INSTALL_DIR and CCTAO_BIN_DIR name the folders. The Windows
@@ -56,10 +56,10 @@ sources.
 ## First success in five minutes
 
 - Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
-  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; cctao 0.7.3 refuses
-  a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner = "web-team" and
-  one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.". app.py holds
-  "def is_missing(x):" and "    return x == None".
+  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; cctao 0.7.3 and
+  earlier refuse a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
+  "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.".
+  app.py holds "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
   do", exit 0.
 - cctao check exits 1 with the finding "app.py:2:17  error quality no-none-compare  owner web-team", ruff's message,
@@ -79,7 +79,7 @@ sources.
 - Every failure cctao reports ends with a next: line that says what to do.
 - "cctao: command not found": ~/.local/bin is not on PATH; export PATH="$HOME/.local/bin:$PATH".
 - The curl installer, "minisign is required": install minisign and run it again. "could not resolve the latest
-  version; set CCTAO_VERSION": pipe to CCTAO_VERSION=v0.7.3 sh.
+  version; set CCTAO_VERSION": pipe to CCTAO_VERSION=v0.7.4 sh.
 - Exit 2, "cctao: not in a git repository: <folder>": run inside a git repository, or pass --rules <path>.
 - Exit 2, "cctao: no rule file at <folder>/tao.toml": write tao.toml at the top of the repository.
 - Exit 2, "<file>:<line>:<col>  <what>  <fix>" lines: the rule file has a problem and nothing was checked; fix each
@@ -98,7 +98,7 @@ sources.
 
 ## Why try it
 
-- cctao baseline test, on the 0.7.3 release binary: "128 rules: 128 hold, 0 broken, 0 not available, 0 not
+- cctao baseline test, on the 0.7.4 release binary: "128 rules: 128 hold, 0 broken, 0 not available, 0 not
   applicable". Each rule of the three built-in sets is run on a file that breaks it and a file that does not.
 - The release's acceptance run (make accept, report in target/accept-report.md) passed all 80 checks: the built
   binary against each of the 29 engines for real, on throwaway repositories.
@@ -387,8 +387,9 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 - It does not install the engines.
 - With a CCTAO_SESSION that is a plain file name, a check reads back that session's keys
   (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there.
-  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every
-  check that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
+  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every check
+  that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The
+  engines it runs are separate programs.
 - The telemetry file is ~/.local/state/cctao/telemetry/<root>.jsonl, <root> the id of HEAD's first-parent root
   commit, so every clone and worktree of a repository writes the same file. Each cctao check that ends in a report
   (every exit but 2) appends one JSON line after printing: format, time, version, folder, head, base, kind, paths,
@@ -403,10 +404,10 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
   carries it as "saved", and every check that counted an engine run for a rule other than a watch rule logs it,
   line on or off, unless recording is off. With CCTAO_SESSION a plain file name (no /, \, :, NUL or ..) an engine
   run counts once per session; without one every run counts. CCTAO_SESSION never turns the line on.
-- Tessera is now Code Chi Ting (ccting). Rules with engine = "tessera" are accepted and, when they cover a file and
-  have no params, are reported "not available"; cctao does not run Ting yet. A Tessera rule with a param fails
-  (exit 5).
-- The acceptance checks for 0.7.3 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
+- Tessera is now Code Chi Ting (ccting). Rules with engine = "ting" (or "tessera", its old name, still read) are
+  accepted and, when they cover a file and have no params, are reported "not available"
+  ("no adapter for ting in this build"); cctao does not run Ting yet. A ting rule with a param fails (exit 5).
+- The acceptance checks for 0.7.4 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
   accepted with.
 - A cargo-metadata or swift-package rule (check layers) reports a package that depends, by path, on a package in a
   higher layer, on that package's Cargo.toml or Package.swift with no line. cargo-metadata runs cargo metadata
@@ -421,7 +422,7 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 
 ## Version note
 
-This is version 0.7.3. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
+This is version 0.7.4. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
 the README). Releases are built for macOS, Linux and Windows. The whole test suite and the acceptance checks run on
 macOS. The workspace type-checks for Linux and Windows, and each release build runs cctao --version there; its tests
 have not been run there. cctao has no network code; its local records (docs/reference/STATE.md) stay on the

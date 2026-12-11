@@ -18,7 +18,7 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 0.7.3 is released for macOS, Linux and Windows. Every archive is covered by a minisign-signed
+> **Status:** version 0.7.4 is released for macOS, Linux and Windows. Every archive is covered by a minisign-signed
 > `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)). The test suite runs on macOS only
 > so far ([What it needs](#what-it-needs-and-what-it-touches)).
 
@@ -45,11 +45,12 @@ The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what
 - A version in the line runs: ruff 0.17.4 is in 0.17.
 - An older version, or one whose version `cctao` cannot read, is "not available": its rules end in exit 3, never a
   pass.
-- A newer version: `cctao` 0.7.3 refuses it as not available (exit 3), so with 0.7.3 install the tested line
-  (`pipx install "ruff==0.17.*"`). From the next release, a newer version runs untested: `cctao check`,
+- A newer version runs untested: `cctao check`,
   `cctao baseline test` and `cctao rules` print one warning per such engine on stderr, such as
   `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ`,
-  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code.
+  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code. `cctao` 0.7.3 and
+  earlier refuse a newer version as not available (exit 3); with one of those, install the tested line
+  (`pipx install "ruff==0.17.*"`).
 
 **2. Check a tiny repository with one broken rule:**
 
@@ -181,7 +182,7 @@ That is the version and the commit it was built from. Now go to [First run](#fir
   `linux`; `arm64` or `x86_64`). It verifies the minisign signature on the release's `checksums.txt`, then the
   archive's SHA-256 sum against that file, and on macOS that the binary is signed by Codedaptive and that Gatekeeper
   accepts it. Then it puts the binary in `~/.cctao/bin` and links it into `~/.local/bin`. It needs `minisign`, and
-  says how to get it when it is missing. `CCTAO_VERSION=v0.7.3` installs a given release, and `CCTAO_INSTALL_DIR`
+  says how to get it when it is missing. `CCTAO_VERSION=v0.7.4` installs a given release, and `CCTAO_INSTALL_DIR`
   and `CCTAO_BIN_DIR` choose the folders. Run the command again to upgrade.
 - **Homebrew** installs the same archive, checked against the SHA-256 sum in the formula.
 - **The Windows installer** downloads `cctao-<version>-windows-x64.zip` (or `-windows-arm64.zip`) and makes the same
@@ -435,13 +436,13 @@ ones a newcomer meets:
 |---|---|---|
 | `cctao: command not found` | `~/.local/bin` is not on your PATH | `export PATH="$HOME/.local/bin:$PATH"`, then `cctao --version` |
 | `cctao: minisign is required for release signature verification but was not found.` | The curl installer checks the release's signature with `minisign` | `brew install minisign` or `apt-get install minisign`, then run the installer again |
-| `cctao: could not resolve the latest version; set CCTAO_VERSION` | The installer could not ask GitHub for the newest release | `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh \| CCTAO_VERSION=v0.7.3 sh` |
+| `cctao: could not resolve the latest version; set CCTAO_VERSION` | The installer could not ask GitHub for the newest release | `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh \| CCTAO_VERSION=v0.7.4 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | `cctao` finds the rule file at the top of a git repository | `cd` into the repository, or `git init`; then `cctao rules` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
 | Exit 3, `not available: <rule> (ruff): ruff not found on PATH` | The rule's engine is not installed. The code was not fully checked | Install the engine the `next:` line names; `cctao rules` then shows the rule as `available` |
-| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.3 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line or, with 0.7.3, newer | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
-| On stderr, `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ` | From the release after 0.7.3: the engine is newer than every line this `cctao` was tested with. It ran, the check counts, and the engines line shows ` (untested)` after its version | Nothing is needed. To match the tested results, `pipx install "ruff==0.17.*"` |
+| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.4 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line (0.7.3 and earlier also refuse a newer one) | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| On stderr, `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ` | From 0.7.4: the engine is newer than every line this `cctao` was tested with. It ran, the check counts, and the engines line shows ` (untested)` after its version | Nothing is needed. To match the tested results, `pipx install "ruff==0.17.*"` |
 | Exit 1, with findings | A quality rule at severity `error` was broken | Fix each finding as its `fix:` line says, or record an approved exception; then `cctao check` |
 | Exit 5, a line starting `failed: <rule> (<engine>)` | The rule gave no answer: its `check` or `params` were refused, or the engine failed | Read the reason under `stderr of <rule> (<engine>):`, correct the rule, then `cctao check` |
 | Exit 6, `covers nothing: <rule> (<engine>)` | The rule's `paths` match no file, so it checks nothing | Fix the rule's `paths` or remove the rule; then `cctao check` |
@@ -465,7 +466,7 @@ exceptions somebody agreed to. Tao puts them in one file and answers with one re
   `covers nothing` (exit 6).
 - **A new rule does not wait for old code.** `--base <rev>` reports only what the change since that commit caused.
 - **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
-  `cctao`, each on a file that breaks it and a file that does not, in throwaway repositories. On the 0.7.3 release
+  `cctao`, each on a file that breaks it and a file that does not, in throwaway repositories. On the 0.7.4 release
   binary it ends:
 
   ```
@@ -573,8 +574,8 @@ runs as a program, at a version in its tested line or, untested, above it ([Firs
 links no engine and takes its findings only from what the engine prints; the report shows the rule's own `severity` and
 `fix`.
 
-Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "tessera"` is accepted and reported not available;
-`cctao` does not run Ting yet.
+Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "ting"` is accepted and reported not available;
+`tessera`, its old name, is still read as `ting`. `cctao` does not run Ting yet.
 
 What each engine runs, the program it needs, its tested line, and when its rule is "not available" or "failed":
 [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
@@ -609,9 +610,8 @@ What Tao takes from the others:
 
 - **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
   library, pinned by tag in `Cargo.toml`.
-- **Code Chi Ting.** Tessera is now Code Chi Ting (`ccting`). A rule file may name `tessera` as an engine; those
-  rules are accepted and reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs
-  Ting.
+- **Code Chi Ting.** A rule file may name `ting` as an engine (or `tessera`, its old name); those rules are accepted and
+  reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
 With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
@@ -692,7 +692,7 @@ Tao runs other programs with your privileges, and the rule file decides what the
 
 ## Status and license
 
-- **Version:** 0.7.3, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
+- **Version:** 0.7.4, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
 - **Proven:** the acceptance checks run the built binary against every engine `cctao` runs, each real: clippy,
   SwiftLint, ruff, ast-grep, ShellCheck, git, golangci-lint, pylint, clang-tidy, vulture, Periphery, gitleaks,
   cargo-audit, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale,
@@ -709,8 +709,8 @@ Tao runs other programs with your privileges, and the rule file decides what the
   arm64). The whole test suite and the acceptance checks run on macOS, where every engine runs for real. For Linux
   and Windows the code and every test are type-checked (`make check-cross`), and the release build runs
   `cctao --version` on both; the test suite has not been run there.
-- **Not available today:** rules with `engine = "tessera"`; Tessera is now Code Chi Ting, and `cctao` does not run
-  it yet (see [Engines](#engines)).
+- **Not available today:** rules with `engine = "ting"`, for Code Chi Ting, which `cctao` does not run yet (see
+  [Engines](#engines)).
 - **License:** MIT; see [`LICENSE`](LICENSE).
 
 ---

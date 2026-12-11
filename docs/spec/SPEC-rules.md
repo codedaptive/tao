@@ -180,7 +180,8 @@ by = "author"        # or "signature"
 ## WO-rules-4: the types
 - `Engine` enum, each variant named in the rule file as shown: Clippy `clippy`, SwiftLint `swiftlint`, Ruff `ruff`,
   AstGrep `ast-grep`, Ting `ting` (the rule file may also write `tessera`, its old name, read as `ting`; the report
-  and `cctao rules` name it `ting`); wave 1's GolangciLint `golangci-lint`, Pylint `pylint`, ClangTidy
+  and `cctao rules` name it `ting`; the Rust variant stays `Engine::Tessera`, rules squash vmurrtvw); wave 1's
+  GolangciLint `golangci-lint`, Pylint `pylint`, ClangTidy
   `clang-tidy`, ShellCheck `shellcheck`; and Git `git` and the later waves' Vulture, Periphery, Gitleaks, CargoAudit
   `cargo-audit`, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint, Actionlint, Hadolint,
   Vale, Stylelint, Sqlfluff (each named in lower case) (rules-engine-variants; each not available until its adapter
