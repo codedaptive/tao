@@ -54,10 +54,10 @@ fn gives_every_exit_code() {
 }
 
 #[test]
-fn says_tessera_checks_are_not_available_yet() {
-    assert!(!SKILL_TEXT.contains("Tessera when it is there"));
-    assert!(SKILL_TEXT.contains("Tessera's checks are not available yet"));
-    assert!(SKILL_TEXT.contains("installing Tessera changes nothing"));
+fn says_cctao_does_not_run_ting_yet() {
+    assert!(SKILL_TEXT.contains("cctao does not run Ting yet"));
+    assert!(!SKILL_TEXT.contains("Tessera"));
+    assert!(!SKILL_TEXT.contains("changes nothing"));
 }
 
 #[test]

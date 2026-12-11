@@ -17,8 +17,8 @@ description: Check code against the rules this repository has chosen, with Code 
 # Code Chi Tao
 
 Tao checks code against the rules a repository or kit has chosen to enforce, and reports what it finds. It
-runs engines (clippy, SwiftLint, ruff and ast-grep; Tessera's checks are not available yet, so a tessera rule always
-reports not available) and never edits the code it checks.
+runs engines (clippy, SwiftLint, ruff and ast-grep; cctao does not run Ting yet, so a ting rule always reports not
+available) and never edits the code it checks.
 The rules come from `tao.toml` at the top of the git repository.
 
 ## Commands
@@ -52,7 +52,7 @@ per session; without one, every run counts.
 - 2: a usage error. The message says what to type instead.
 - 3: a rule could not run because its engine, or what the rule needs, is not available. Do what the message names
   (install the engine; for clippy, put the rule file inside the Cargo project it checks), or run without those rules;
-  Tessera's checks are not available yet, so installing Tessera changes nothing.
+  cctao does not run Ting yet.
 - 4: security error findings only. Raise them with their owner; work goes on.
 - 5: an engine failed. Read its output.
 - 6: a rule of the repository's own covers nothing: its paths match no file, or no file its engine checks.
