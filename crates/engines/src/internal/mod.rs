@@ -117,6 +117,8 @@ pub(crate) mod under_only;
 pub(crate) mod union_args;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
+pub(crate) mod version_in;
+pub(crate) mod version_with;
 pub(crate) mod widened_only;
 pub(crate) mod windows_path;
 pub(crate) mod write_compile_database;
@@ -279,6 +281,8 @@ pub(crate) mod union_args_tests;
 pub(crate) mod unknown_rule_run_tests;
 #[cfg(test)]
 pub(crate) mod unrun_tests;
+#[cfg(test)]
+pub(crate) mod version_with_tests;
 #[cfg(test)]
 pub(crate) mod widened_only_tests;
 #[cfg(test)]

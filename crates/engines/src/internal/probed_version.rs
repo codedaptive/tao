@@ -1,6 +1,6 @@
 //! `probed_version`: an engine's version, probed once per engine and program for the process. It runs real programs,
 //! so it has no unit-test sibling; the zone integration tests tests/tested_versions.rs and tests/availability.rs run
-//! it, through `availability_in`.
+//! it, through `availability_in`. `version_in` calls it too.
 
 use crate::engine_version::engine_version;
 use crate::entry::Entry;
@@ -16,9 +16,9 @@ type Probed = HashMap<(Engine, PathBuf), Option<String>>;
 
 /// `engine_version`, remembered for the process by `entry`'s engine and the program it runs: `program_for` in
 /// `folder`, looked up on PATH when it is a bare name, then canonicalized (the path as found when that fails). So the
-/// head run, the base copy's run (whose `node_modules` links lead to the same file) and `availability_in` share one
-/// probe, while another program at another path gets its own. The lock is held across the probe, so threads asking for
-/// the same engine probe it once; a lock a panicking thread left poisoned is taken as it is.
+/// head run, the base copy's run (whose `node_modules` links lead to the same file), `availability_in` and `version_in`
+/// share one probe, while another program at another path gets its own. The lock is held across the probe, so threads
+/// asking for the same engine probe it once; a lock a panicking thread left poisoned is taken as it is.
 pub(crate) fn probed_version(entry: &Entry, folder: &Path, host: &Host) -> Option<String> {
     static PROBED: OnceLock<Mutex<Probed>> = OnceLock::new();
     let key = (entry.engine, resolved(entry, folder));

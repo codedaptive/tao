@@ -48,4 +48,5 @@ pub use no_file_rules::no_file_rules;
 pub use run_rules_at_base::run_rules_at_base;
 pub use run_rules_versioned_at::run_rules_versioned_at;
 pub use types::{Availability, CheckedRules, EngineVersion, Hit, NoFileRule, NotAvailableCause, ParamError, ParseError, RuleRun};
+pub use version_in::version_in;
 pub(crate) use internal::*;
