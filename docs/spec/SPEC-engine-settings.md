@@ -17,11 +17,14 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 (counting them), cli (the import command, restore, uninstall).
 
 ## The project's ruff settings
-- They are one file, the same for the merge and the import: the file a rule's `config` names; else the first
-  folder, from the rule file's folder up to the repository's top and no higher, that holds `.ruff.toml`,
-  `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]` table, in that order. ruff's own search would go on above
-  the top and to ruff's user settings; cctao stops at the top, so a check depends on the repository, not on the
-  machine it runs on.
+- They are one file per rule file, found by a search: the first folder, from the rule file's folder up to the
+  repository's top and no higher, that holds `.ruff.toml`, `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]`
+  table, in that order. ruff's own search would go on above the top and to ruff's user settings; cctao stops at the
+  top, so a check depends on the repository, not on the machine it runs on.
+- **A rule's settings file** is the file its `config` names, else the project's settings. The merge is made per
+  rule, with that rule's settings file: ruff rules whose settings files differ run apart, one run per file. `P`
+  and `ruff-project` come only from the project's settings, in the run of the rules that use them (with no such
+  rule, in a run of their own); a code in `P` is reported once.
 - **Silencers** are the settings that turn a code off: `ignore`, `extend-ignore`, `per-file-ignores`,
   `extend-per-file-ignores`, at the top level or under `lint`. **Selectors** turn a code on: `select`,
   `extend-select`, under either. Every other setting (line length, target version, a plugin's options, `exclude`,
@@ -72,13 +75,14 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `--config` override merges with the project's `ignore`,
   `extend-ignore` and `extend-per-file-ignores` rather than emptying them, so overrides cannot empty silencers).
   ruff resolves selectors, silencers and globs in every run; cctao applies none of ruff's.
-  - **The settings file passed:** every run passes the project's settings with `--config <path>` and runs with its
-    working folder at the folder of the project's settings file, where ruff resolves the relative paths of a
+  - **The settings file passed:** every run passes its rules' settings file with `--config <path>` and runs with its
+    working folder at the folder of that file, where ruff resolves the relative paths of a
     `--config` file. With `--config`, ruff reads that one file for every checked file, so a ruff settings file
     deeper under the rule file's folder is not read; `cctao check` says so on stderr once per check, naming it.
-  - **The merged run:** the project's file as it is, with Tao's checks added by `--extend-select` when the project
-    has selectors and by `--select` when it has none, and Tao's silencers added as quoted TOML `--config` overrides.
-  - **The stripped copy:** a temporary copy of the project's settings with every silencer key removed, in cctao's
+  - **The merged run:** the run's settings file as it is, with Tao's checks added by `--extend-select` when that
+    file has selectors and by `--select` when it has none, and Tao's silencers added as quoted TOML `--config`
+    overrides.
+  - **The stripped copy:** a temporary copy of the run's settings file with every silencer key removed, in cctao's
     temporary folder and removed after the run. A `pyproject.toml` gives its `[tool.ruff]` tables, copied out the
     same way. A file the settings `extend` is copied and stripped too, and the copy's `extend` names that copy.
     Only silencer keys are removed; every other setting is kept as written.
@@ -93,8 +97,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 ## 2. `cctao import ruff`
 - `cctao import ruff [--rules <path>] [--dry-run]`: moves the project's ruff settings into the rule file, so one rule
   system is left.
-  - **Which file:** the file the search above finds; a rule's `config` is not used for it. Import never renames or
-    cuts a file outside the repository.
+  - **Which file:** the project's settings, the file the search finds; a rule's `config` does not choose it.
+    Import never renames or cuts a file outside the repository. Rules whose `config` names another file are left
+    as they are.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
     `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
@@ -109,7 +114,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     renamed or cut, the cut tables' bytes and the byte offset where they sat, and each written file's hash. It is
     written whatever `state` says, as the install record is (SPEC-cli, WO-cli-state lists it).
   - `--dry-run` prints what it would write, rename and cut, and changes nothing.
-  - Refused, exit 2, changing nothing: no project ruff settings inside the repository; a `.old` name already taken;
+  - Refused, exit 2, changing nothing: no project ruff settings inside the repository; a ruff rule whose `config`
+    names the project's settings file, since import moves that file (the fix: remove that `config` line first); a
+    `.old` name already taken;
     a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails).
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
     result back with `RuleFile::read` before any project file is renamed or cut.
