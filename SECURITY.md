@@ -109,11 +109,13 @@ These are properties of the code, not of how it is deployed.
   regular-expression syntax) and their support crates, and on Unix `libc`, for the calls that open a file without
   following a symlink: an ast-grep rule file, the first bytes of a file that may be a shell script, the savings
   log and the telemetry file.
-- **A check reads back only its session's keys between runs.** There is no cache and no background process. The files Tao
-  keeps are the record `cctao install` writes (see [What install touches](#what-install-touches)) and the savings
-  log and the telemetry files above, which it only appends to and never reads, and each session's keys file under
-  `~/.local/state/cctao/sessions/`, which a check reads and appends to. It reads one file of the user's,
-  `~/.config/cctao/config.toml`, for the switch that turns the savings line off, and never writes it.
+- **A check reads back only its session's keys between runs.** There is no cache and no background process. The
+  files Tao keeps are the record `cctao install` writes (see [What install touches](#what-install-touches)), the
+  savings log and the telemetry files above, which `cctao check` only appends to (`cctao state` and `cctao stats`
+  read them), and each session's keys file under `~/.local/state/cctao/sessions/`, which a check reads and
+  appends to ([`STATE.md`](docs/reference/STATE.md)). It reads one file of the user's,
+  `~/.config/cctao/config.toml`, for the savings-line and recording switches; only `cctao state off` and
+  `cctao state on` write it.
 - **git is pointed at one repository.** git runs with the variables that could redirect it to another repository,
   index or object store removed, with credential prompts turned off, and without taking the index lock.
 - **A program it runs cannot read your terminal.** The caller's stdin is never passed on.
@@ -162,8 +164,8 @@ Some of them start programs of their own, which they find on `PATH` themselves: 
 is on `PATH`, and the rule is not available when it is not); actionlint runs `shellcheck` or `pyflakes` for a rule
 whose check is that name, and neither for any other check. PMD and detekt each start a Java they find for
 themselves; `cctao` looks for none. Whoever controls `PATH` (on Windows, `PATHEXT` too) controls what runs. There is
-no sandbox. One engine, Tessera, is the exception: a rule that names it is reported not available, and `cctao`
-neither looks for it nor runs it.
+no sandbox. One engine, Tessera (now Code Chi Ting), is the exception: a rule that names it is reported not
+available, and `cctao` neither looks for it nor runs it.
 
 **The engines get your environment, with a few variables changed.** Tao sets and removes the variables
 listed here and no others, so every other variable reaches the engine as you set it:

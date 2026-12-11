@@ -303,11 +303,11 @@ that is not plain gives no session; it does not fall through to `CODETEAM_SESSIO
 and the files it checked, each with a hash of its contents; a shared run is keyed on the rule that carries it, with the
 union of its rules' files. A run whose key this session already counted counts 0: its `counted` entry has `chars` 0 and
 it adds nothing to K or B. Change a file it checked and it counts again. The keys are kept in
-`~/.local/state/cctao/sessions/<session>.keys`, one per line, appended after a check that produced a report
-and counted a run; a check that stops with exit 2 writes none. A run whose files are not known, or one of whose files
-cannot be read, counts as new and writes no key. A store that cannot be read counts every run as new; one that can be read but not written
-keeps its keys, so a repeat counts 0, and drops the new keys, silently. A symbolic link on the store's path is never read or written through. `cctao uninstall` does not remove the
-store.
+`~/.local/state/cctao/sessions/<session>.keys`, one per line, appended after a check that produced a report and counted
+a run; a check that stops with exit 2 writes none. A run whose files are not known, or one of whose files cannot be
+read, counts as new and writes no key. A store that cannot be read counts every run as new; one that can be read but not
+written keeps its keys, so a repeat counts 0, and drops the new keys, silently. A symbolic link on the store's path is
+never read or written through. `cctao uninstall` does not remove the store.
 
 **`saved`.** Under `--json` the object always carries `saved` when the run produced a report. The run above:
 
@@ -340,7 +340,7 @@ savings_line = true
 `savings_line = false` keeps the line off even where `CODETEAM_SESSION` is set. The switch only changes the line:
 `saved` and the log stay. `savings_line` and `state` are the file's keys; `state = false` is recording off: nothing is
 counted and nothing is written under the state folder. `cctao state off|on` writes `state` and keeps every other key and
-comment (README, What cctao keeps); it refuses, exit 2 with `fix or remove <the entry refused>` and nothing written, a
+comment ([`STATE.md`](STATE.md)); it refuses, exit 2 with `fix or remove <the entry refused>` and nothing written, a
 `config.toml` that is a symbolic link (on Windows any reparse point) or not a regular file, or a `.config` or
 `.config/cctao` that is a link or not a folder, while reading follows a link. A missing file, or no `HOME`, leaves
 recording on and `savings_line` unset. A file cctao cannot read, that is not TOML, that has another key, or whose
@@ -445,8 +445,8 @@ What the file cannot tell apart:
 
 The root is found again on every run that writes a line, with about 2 log2(D) + 1 runs of git for D first-parent
 commits: 17 for 222. The file grows by one line per check up to 16 MiB; a line that would pass that renames it to `<root>.jsonl.1`,
-replacing the old one. With recording off, no line is written. Where `HOME` is not set, usual on
-Windows, no line is written, as for the savings log.
+replacing the old one. With recording off, no line is written. Where the home folder is not set (`HOME`, or
+`USERPROFILE` on Windows), no line is written, as for the savings log.
 
 ## Exit codes
 
@@ -518,7 +518,7 @@ golangci-lint to install, a PHPStan rule with `php` missing names phpstan, and a
 is `markdownlint-cli2`, names markdownlint. A program an engine needs only as a helper is not named to install:
 its reason is given as below, as `actionlint: shellcheck not found on PATH` for an actionlint rule whose check is
 `shellcheck`, or `mypy: git not found on PATH`.
-Tessera is never among the engines to install, because installing it changes nothing today:
+Tessera (now Code Chi Ting) is never among the engines to install, because `cctao` does not run Ting yet:
 
 - only Tessera rules were not available: `Tessera's checks are not available yet (run without those rules)`;
 - Tessera rules and others: `install ruff; Tessera's checks are not available yet (or run without those rules)`.

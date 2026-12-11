@@ -24,11 +24,19 @@ exit code: that is report's and cli's.
   rule file in `folder` (its canonical folder), with the same program the run uses: ESLint's
   `<folder>/node_modules/.bin/eslint` when that is a file, else PATH's; every other name, `node` included, on PATH.
   clippy needs both `cargo-clippy` and `clippy-driver`; the first missing name is the why. Since milestone tao 10
-  (ADR 0015) it also runs the engine's version probe and gives NotAvailable for a version outside the engine's
-  tested lines, or one it cannot read (SPEC-engines-common, Tested versions only); nothing else is run. cli asks
+  (ADR 0015) it also runs the engine's version probe and gives NotAvailable for a version in none of the engine's
+  tested lines and not newer than all of them, or one it cannot read; a newer one is Available (SPEC-engines-common,
+  Tested versions only); nothing else is run. cli asks
   it for the rule file's folder (`availability_at`, develop 0f82d5f), so `cctao rules`, the
   report's engines line and `cctao check` give one answer; a folder that cannot be canonicalized is `NotAvailable`
   naming it, never a PATH-only answer.
+- `version_in(engine: Engine, folder: &Path) -> Option<String>` (engines-newer-warns): the version the probe reads
+  for `engine` in `folder`, as `availability_in` takes it, not judged against the tested lines; `None` when the engine
+  is not available, has no probe, or the probe read nothing. It shares the probe's per-process memo with
+  `availability_in`, so the engine is not probed twice in one command.
+- `newer_warning(engine: Engine, version: &str) -> Option<String>` (engines-newer-warns): the warning text of
+  SPEC-engines-common, Newer than tested warns and runs, when `version` is newer than every tested line, else `None`.
+  engines gives the text; cli prints it on stderr and sets the report's `tested` (SPEC-report, The engines entry).
 - `entry_of(engine: Engine) -> &'static Entry` (crate root; engines-entry-total, develop ec9844e): the entry of
   `engine`, total, one arm per `Engine` variant. `entry_for` is gone (the contract stage).
 - `HOME_VAR: &str` (crate root; engines-ci-fixes, develop f99e9ec): the variable that names the user's home folder,

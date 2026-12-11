@@ -1,12 +1,15 @@
 # Engines
 
-An engine is a program Code Chi Tao runs to do the reading. Tao parses no source code, links no engine, and
-takes its findings only from what the engine prints (detekt writes its report to a file `cctao` names, which `cctao`
-reads). One read of the code is its own: for a ShellCheck rule it reads the first line of a
-file with no extension, to tell a shell script by its `#!` line ([shellcheck](#shellcheck)). For some engines it also
-reads the repository's config for that engine, to find a setting that would hide findings outside the rule file; each
-engine's section says which files. This page says exactly
-what is run for each one, what `check` means to it, and what is "not available" and what is "failed".
+An engine is a program Code Chi Tao runs to do the reading. Tao parses no source code, links no engine, and takes its
+findings only from what the engine prints (detekt writes its report to a file `cctao` names, which `cctao` reads). It
+reads source files itself only as bytes and lines, never as code: for a ShellCheck rule, the first line of a file with
+no extension, to tell a shell script by its `#!` line ([shellcheck](#shellcheck)); for a git rule or an ast-grep rule in
+count mode, the bytes of an untracked file, to count its lines and tell it is not binary; with `--base`, the text of
+each finding's line, in the working tree and at the base commit, to match a finding across the change; and with a
+session (`CCTAO_SESSION`), the bytes of the files a run checked, to hash them into the session's keys. For some engines
+it also reads the repository's config for that engine, to find a setting that would hide findings outside the rule file;
+each engine's section says which files. This page says exactly what is run for each one, what `check` means to it, and
+what is "not available" and what is "failed".
 
 The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlint), [ruff](#ruff),
 [ast-grep](#ast-grep), [shellcheck](#shellcheck), [git](#git), [pylint](#pylint), [clang-tidy](#clang-tidy),
@@ -15,6 +18,78 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
 [phpstan](#phpstan), [dart](#dart), [actionlint](#actionlint), [sqlfluff](#sqlfluff), [hadolint](#hadolint),
 [yamllint](#yamllint), [vale](#vale), [stylelint](#stylelint), [markdownlint](#markdownlint),
 [cargo-metadata](#cargo-metadata), [swift-package](#swift-package) and [tessera](#tessera).
+
+## The engines at a glance
+
+What `cctao` runs for each engine, and what it checks. Each engine's section below gives the exact command line.
+
+| Engine | What Tao runs | Checks |
+|---|---|---|
+| `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
+| `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
+| `ruff` | `ruff check` in the rule file's folder | Python |
+| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
+| `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
+| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
+| `pylint` | `pylint` in the rule file's folder, with only the rule's message on | Python |
+| `clang-tidy` | `clang-tidy` on the C-family sources git lists that the rule covers, with only the rule's check on; each source needs a `compile_commands.json` or `compile_flags.txt` | C, C++, Objective-C, Objective-C++ |
+| `golangci-lint` | `golangci-lint run` in the rule file's folder, with only the rule's linters on, and go kept from downloading anything | Go |
+| `gitleaks` | `gitleaks dir` on the rule file's folder, with only the rule's rule ids on; the secret is never printed | Secrets in any file |
+| `cargo-audit` | `cargo-audit audit` on the rule file's folder's `Cargo.lock`, against the advisory database already on this machine | Rust dependencies with a RustSec advisory |
+| `vulture` | `vulture` in the rule file's folder, leaving out what git ignores and reading none of the repository's config | Dead code in Python |
+| `periphery` | A build of the Swift package with `swift`, in a temporary folder, then `periphery scan` on its index, reading none of the repository's config; only on a Swift package inside the repository whose local packages are the repository's own, never fetching a dependency or binary | Dead code in Swift |
+| `eslint` | `eslint` on the rule file's folder, with the rule's rule id on, and inline config and the config's ignores off | JavaScript and TypeScript, as the repository's ESLint config sets it up |
+| `mypy` | `mypy` on the Python files git lists that the rule covers, with the rule's error code on and its config named, so none outside the repository is read | Python types |
+| `pmd` | `pmd check` on the Java files git lists that the rule covers, with only the rule's PMD rules or categories | Java |
+| `detekt` | `detekt` on the Kotlin files git lists that the rule covers, with only the rule's detekt rules on and no classpath, so a rule that needs type resolution is not available | Kotlin |
+| `rubocop` | `rubocop` in the rule file's folder, with only the rule's cops, then up to three more runs that find what the repository's config hides | Ruby |
+| `phpstan` | `phpstan analyse` on the PHP files git lists that the rule covers, at the rule's level, through a config of its own that includes the repository's and empties its ignore and exclude lists | PHP |
+| `dart` | `dart analyze` in the rule file's folder, inside a Dart package, keeping the diagnostics of the rule's code; a lint must be enabled in the `analysis_options.yaml` | Dart |
+| `actionlint` | `actionlint` on the workflows in the rule file's folder's `.github/workflows` that the rule covers, keeping the errors of the rule's kind | GitHub Actions workflows |
+| `sqlfluff` | `sqlfluff lint` on the SQL files git lists that the rule covers, with only the rule's rule on; the repository's own config sets the dialect | SQL |
+| `hadolint` | `hadolint` on the Dockerfiles git lists that the rule covers, for a code on `cctao`'s list of hadolint 2.15.1's codes | Dockerfiles |
+| `yamllint` | `yamllint` on the YAML files git lists that the rule covers, with the rule's rule turned on over the repository's config | YAML |
+| `vale` | `vale` on the files git lists that the rule covers, in the formats Vale reads, with only the rule's rule, through a config of its own built from the repository's | Prose, and the comments in code |
+| `stylelint` | `stylelint` on the CSS files git lists that the rule covers, after asking what its config is for each file | CSS |
+| `markdownlint` | `markdownlint-cli2` on the Markdown files git lists that the rule covers, under the repository's own markdownlint config | Markdown |
+| `cargo-metadata` | `cargo metadata --no-deps --offline` for each `Cargo.toml` git lists that the rule covers; nothing is fetched or built | The layers of a Rust workspace: no package depends, by path, on a package in a higher layer (`layers`) |
+| `swift-package` | `swift package dump-package` in the folder of each `Package.swift` git lists that the rule covers, which runs that manifest; nothing is fetched or built | The layers of Swift packages, the same check (`layers`) |
+| `tessera` | Nothing | Not available today |
+
+The program each engine needs. `cctao` installs no engine. It finds each one on your `PATH` (ESLint first in the
+rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, whether its engine is available:
+
+| Engine in a rule | Program it must find |
+|---|---|
+| `clippy` | `cargo-clippy` and `clippy-driver` (and `cargo`, which runs it) |
+| `swiftlint` | `swiftlint` |
+| `ruff` | `ruff` |
+| `ast-grep` | `ast-grep` |
+| `shellcheck` | `shellcheck` (and `git`, which lists the scripts) |
+| `git` | `git` |
+| `pylint` | `pylint` |
+| `clang-tidy` | `clang-tidy` (and `git`, which lists the sources) |
+| `golangci-lint` | `golangci-lint` and `go` |
+| `gitleaks` | `gitleaks` |
+| `cargo-audit` | `cargo-audit`, and its advisory database already fetched (`cargo audit update-db`): `cctao` never fetches it |
+| `vulture` | `vulture` |
+| `periphery` | `periphery` and `swift`, which builds the package; the rule file's folder must be inside a Swift package |
+| `eslint` | `eslint` and `node`, which runs it. `cctao` runs an executable `eslint` in the rule file's folder's `node_modules/.bin` when there is one (on Windows, npm's `eslint.cmd`), else the one on `PATH` |
+| `mypy` | `mypy` (and `git`, which lists the files) |
+| `pmd` | `pmd` (and `git`) |
+| `detekt` | `detekt` (and `git`) |
+| `rubocop` | `rubocop` |
+| `phpstan` | `phpstan` and `php` (and `git`); the rule file's folder must hold a PHPStan config, or the rule names one |
+| `dart` | `dart` (and `git`); the rule file's folder must be inside a Dart package |
+| `actionlint` | `actionlint` (and `git`); `shellcheck` or `pyflakes` too for a rule whose check is that kind |
+| `sqlfluff` | `sqlfluff` (and `git`); the repository's sqlfluff config must set a dialect |
+| `hadolint` | `hadolint` (and `git`) |
+| `yamllint` | `yamllint` (and `git`) |
+| `vale` | `vale` (and `git`); the repository must hold a Vale config that uses the rule's style |
+| `stylelint` | `stylelint` and `node`, which runs it (and `git`) |
+| `markdownlint` | `markdownlint-cli2` and `node`, which runs it (and `git`) |
+| `cargo-metadata` | `cargo` (and `git`, which lists each `Cargo.toml`) |
+| `swift-package` | `swift` (and `git`, which lists each `Package.swift`) |
 
 ## What holds for every engine
 
@@ -129,8 +204,9 @@ The engines, in the order of this page: [clippy](#clippy), [swiftlint](#swiftlin
   clippy's line has three parts, `0.1.95`) and at a version above the engine's newest line, untested. Above is read
   only from a version whose parts are all numbers, compared part by part with the newest line (`0.170` is above
   `0.17`; clippy `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line
-  is not above. `cctao` does not yet warn about such an engine or mark it in its report. A version in no line and not
-  above the newest, or one `cctao` cannot read, makes every rule of that engine not available (exit 3), never clean.
+  is not above. `cctao` does not yet warn about such an engine or mark it in its report; `cctao` 0.7.3 does not run
+  it, and reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot
+  read, makes every rule of that engine not available (exit 3), never clean.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
@@ -2082,9 +2158,9 @@ from SwiftPM's own reading of each `Package.swift`.
 
 ## tessera
 
-A rule may name `tessera` as its engine. The rule file accepts it, and a Tessera rule that covers a file is reported
-"not available" with the reason `Tessera's slop records are not defined yet`. This is so whether or not Tessera is
-installed: `cctao` neither runs it nor looks for it on `PATH`.
+Tessera is now Code Chi Ting (`ccting`); the engine key keeps the name `tessera`. A rule may name `tessera` as its
+engine. The rule file accepts it, and a Tessera rule that covers a file is reported "not available" with the reason
+`Tessera's slop records are not defined yet`. `cctao` does not run Ting yet, and does not look for it on `PATH`.
 
 Two cases are settled first, as for any engine ([the order](#the-order-a-rule-settles-in)). A Tessera rule takes
 no params: one with any param is failed (exit 5), with the reason

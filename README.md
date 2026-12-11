@@ -6,7 +6,7 @@
 
 ### One command that checks code against the rules a repository chose, and says how to fix what it finds.
 
-[code-chi.ai/tao](https://code-chi.ai/tao) · [Get it](#get-it) · [First success](#first-success-in-five-minutes) · [Commands](#commands) · [The rule file](#the-rule-file) · [Contributing](#contributing)
+[code-chi.ai/tao](https://code-chi.ai/tao) · [First run](#first-run) · [What it touches](#what-it-needs-and-what-it-touches) · [Get it](#get-it) · [Reference](#reference) · [Contributing](#contributing)
 
 </div>
 
@@ -18,10 +18,125 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-Built and released for macOS, Linux and Windows; its test suite runs on macOS today, with Linux and Windows next.
-
 > **Status:** version 0.7.3 is released for macOS, Linux and Windows. Every archive is covered by a minisign-signed
-> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
+> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)). The test suite runs on macOS only
+> so far ([What it needs](#what-it-needs-and-what-it-touches)).
+
+## First run
+
+**1. Install it** (macOS or Linux; Homebrew and Windows are under [Get it](#get-it)):
+
+```
+curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
+```
+
+This run needs git and ruff too. `cctao` runs each engine at the versions it was tested with:
+
+| Engine | Tested line |
+|---|---|
+| ruff | 0.17 |
+| ast-grep | 0.51 |
+| clippy | 0.1.95 |
+| SwiftLint | 0.65 |
+| git | 2.56 |
+
+The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine).
+
+- A version in the line runs: ruff 0.17.4 is in 0.17.
+- An older version, or one whose version `cctao` cannot read, is "not available": its rules end in exit 3, never a
+  pass.
+- A newer version: `cctao` 0.7.3 refuses it as not available (exit 3), so with 0.7.3 install the tested line
+  (`pipx install "ruff==0.17.*"`).
+
+**2. Check a tiny repository with one broken rule:**
+
+```
+git init -q tao-demo
+cd tao-demo
+cat > tao.toml <<'EOF'
+version = 1
+owner = "web-team"
+
+[[rule]]
+id = "no-none-compare"
+engine = "ruff"
+check = "E711"
+fix = "Compare with `is None`."
+EOF
+cat > app.py <<'EOF'
+def is_missing(x):
+    return x == None
+EOF
+cctao check
+```
+
+It prints this and exits 1 (your folder in place of `/path/to`):
+
+```
+app.py:2:17  error quality no-none-compare  owner web-team
+  Comparison to `None` should be `cond is None`
+  fix: Compare with `is None`.
+
+engines: ruff 0.17.4
+1 findings (1 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
+next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao-demo/tao.toml
+```
+
+The finding says where, how severe, which kind, which rule and who owns the file; then ruff's own message; then the
+fix from the rule file. The last line says what to do next. To fix it and record an approved exception, go on to
+[First success in five minutes](#first-success-in-five-minutes).
+
+**3. Remove it** when you are done:
+
+```
+cd ..
+rm -rf tao-demo
+curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh -s -- --uninstall
+rm -rf ~/.local/state/cctao
+```
+
+`cctao check` wrote lines to `~/.local/state/cctao/savings.jsonl` and nothing else outside `tao-demo` (a repository with
+no commit gets no telemetry line); the last line removes that folder, with the records of every repository you checked.
+With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao install`, run `cctao uninstall` first
+([Remove it](#remove-it)).
+
+## What it needs and what it touches
+
+- **Platforms.** Releases are built for macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and
+  arm64). The test suite and the acceptance checks run on macOS today. Linux and Windows runs of the test suite are
+  not done yet: for those two, the code and every test are type-checked, and each release build runs
+  `cctao --version`.
+- **Required.** git: `cctao` finds the rule file at the top of a git repository. Each engine is optional: only the
+  rules that name an engine need it, and a rule whose engine is missing is reported "not available" (exit 3), never
+  clean. `cctao` installs no engine.
+- **In the repository it checks,** `cctao check` writes nothing and never edits the code. An engine it runs keeps
+  its own files as it does when you run it yourself, such as the build `cargo clippy` makes for a clippy rule.
+  `cctao install --location local` is the one command that writes there: the skill file under `.claude`,
+  `.codex` or `.cursor` in the project.
+- **Under your home folder,** `cctao check` appends to local records in `~/.local/state/cctao`:
+  - `savings.jsonl`: one line for each check that ran an engine for a rule other than a `watch` rule: the time,
+    the rule file's folder, the verb, two token counts and the session.
+  - `telemetry/<root>.jsonl`, one file per repository: one line for each check that ends in a report, once the
+    repository has a commit. It holds the run and each rule's result, with each finding's path, line and the
+    engine's message.
+  - `sessions/<session>.keys`: only when a session is set (`CCTAO_SESSION`). Each line is a rule, its engine and
+    hashes of the files its run checked, so a run is counted once per session.
+
+  `cctao check` never reads the logs back; it reads only its session's keys and `~/.config/cctao/config.toml`.
+  `cctao state` shows the folder and what each file holds, and `cctao stats` sums the savings log. Each log is
+  bounded at 16 MiB, with one older file kept. `cctao state off` stops every one of these writes.
+- **Source files.** `cctao` parses none: it reads the engines' output and the rule file, and reads source only
+  as bytes and lines, for the few cases under [What it is not](#what-it-is-not).
+- **Other files.** `~/.config/cctao/config.toml` is written only by `cctao state off` and `cctao state on`.
+  `cctao install`, which is optional, writes a skill file, `skills/cctao/SKILL.md`, in each harness folder you choose
+  (`~/.claude`, `~/.codex` or `~/.cursor`), copies the binary to `~/.local/bin/cctao` unless you pass `--no-place`, and
+  records both in `~/.local/state/cctao/installed`. It changes no harness setting. Some engine runs, and a `--base` run
+  that runs rules on the base commit, use temporary files in the system's temporary folder and remove them after.
+- **Network.** None. `cctao` has no network code, and its records never leave your machine. An engine is a program
+  of its own: `cargo clippy` may download a crate's dependencies, as it does when you run it
+  ([`SECURITY.md`](SECURITY.md)).
+
+Every file, its lines and the switch: [`docs/reference/STATE.md`](docs/reference/STATE.md).
 
 ## Get it
 
@@ -55,8 +170,7 @@ $ cctao --version
 cctao 0.7.3 (33a07d2f2f37)
 ```
 
-That is the version and the commit it was built from. Now go to
-[First success in five minutes](#first-success-in-five-minutes).
+That is the version and the commit it was built from. Now go to [First run](#first-run), step 2.
 
 ### What each installer does
 
@@ -156,30 +270,12 @@ curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | s
 
 With Homebrew the second line is `brew uninstall cctao`. On Windows, run the installer script again with
 `-Uninstall`; it runs `cctao uninstall` for you and takes the folder off your PATH. The logs `cctao check` wrote
-stay in `~/.local/state/cctao` ([What cctao keeps](#what-cctao-keeps)); delete that folder to remove them.
+stay in `~/.local/state/cctao` ([What cctao keeps](docs/reference/STATE.md)); delete that folder to remove them.
 
 ## First success in five minutes
 
-You agree one rule, break it on purpose, see it caught, fix it, and then record an approved exception. You need
-git and ruff 0.17 (`ruff --version` says which you have; `pipx install "ruff==0.17.*"` gets it). `cctao` runs an
-engine only at a version it was tested with, and for ruff that is 0.17.
-
-**1. Agree the rule.** Make a repository and write the rule file, `tao.toml`:
-
-```
-git init -q tao-demo
-cd tao-demo
-cat > tao.toml <<'EOF'
-version = 1
-owner = "web-team"
-
-[[rule]]
-id = "no-none-compare"
-engine = "ruff"
-check = "E711"
-fix = "Compare with `is None`."
-EOF
-```
+The [First run](#first-run) agreed one rule, broke it on purpose and saw it caught. In the same `tao-demo`, fix it,
+then record an approved exception. `cctao rules` shows the rule file as `cctao` read it:
 
 ```
 $ cctao rules
@@ -193,34 +289,9 @@ approvals: not checked (no [approvals])
 next: nothing to do
 ```
 
-The rule is read, and `available` says ruff was found at a tested version.
+`available` says ruff was found at a version `cctao` runs.
 
-**2. Break it on purpose.**
-
-```
-cat > app.py <<'EOF'
-def is_missing(x):
-    return x == None
-EOF
-```
-
-```
-$ cctao check
-app.py:2:17  error quality no-none-compare  owner web-team
-  Comparison to `None` should be `cond is None`
-  fix: Compare with `is None`.
-
-engines: ruff 0.17.4
-1 findings (1 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
-next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao-demo/tao.toml
-$ echo $?
-1
-```
-
-Each finding says where, how severe, which kind, which rule and who owns the file; then ruff's own message; then
-the fix from the rule file. The last line says what to do next.
-
-**3. Fix it.**
+**1. Fix it.**
 
 ```
 cat > app.py <<'EOF'
@@ -238,7 +309,7 @@ $ echo $?
 0
 ```
 
-**4. Record an exception.** An old file breaks the same rule, and the team agrees to leave it until it is
+**2. Record an exception.** An old file breaks the same rule, and the team agrees to leave it until it is
 replaced:
 
 ```
@@ -307,6 +378,51 @@ applicable, and a rule whose engine is missing is named with what to install. `-
 branch caused, so old findings do not stand in the way. Then add rules of your own beside the set
 ([The rule file](#the-rule-file)).
 
+### A project that already has a lint config
+
+Take a Python project whose `pyproject.toml` already sets up ruff:
+
+```toml
+[tool.ruff]
+line-length = 100
+exclude = ["vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"legacy.py" = ["E711"]
+```
+
+`cctao` runs `ruff check --no-cache --output-format json --select=<check> .` in the rule file's folder, so ruff
+finds that config as it does when you run it, with one difference: the rule's `check` takes the place of the
+config's `select` and `ignore`. Tried with ruff 0.17.4 on that project:
+
+- **Read from your config:** `line-length`, `exclude` and `per-file-ignores`. A `# noqa` comment is honoured too.
+- **Not read:** `select` and `ignore`. A rule with `check = "E,F"` reported `E501`, line too long at 100, though
+  the config ignores it.
+
+So the rule file names the codes the project enforces, leaving out the ones it ignores. One rule does it, since a
+ruff `check` takes prefixes joined by commas; here every `E` prefix but `E5`, and `F`:
+
+```toml
+version = 1
+owner = "py-team"
+
+[[rule]]
+id = "ruff-project"
+engine = "ruff"
+check = "E1,E2,E3,E4,E7,E9,F"
+fix = "Fix it as ruff's message says."
+```
+
+On that project `cctao check` then reports what `ruff check` reports there, and nothing in `vendor` or `legacy.py`.
+Keep the two lists the same: ruff reads `select` when you run it yourself, and `cctao` reads the rule's `check`.
+A `per-file-ignores` entry or a `# noqa` comment hides a finding before `cctao` sees it, so the report does not
+count it as silenced or as an exception in force. `standard@1`'s `tm-python-suppression` rule reports each `noqa`
+comment; nothing reports a `per-file-ignores` entry.
+
 ## When it fails
 
 Every failure `cctao` reports ends with a `next:` line. Do what it says and run the command again. These are the
@@ -318,17 +434,17 @@ ones a newcomer meets:
 | `cctao: minisign is required for release signature verification but was not found.` | The curl installer checks the release's signature with `minisign` | `brew install minisign` or `apt-get install minisign`, then run the installer again |
 | `cctao: could not resolve the latest version; set CCTAO_VERSION` | The installer could not ask GitHub for the newest release | `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh \| CCTAO_VERSION=v0.7.3 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | `cctao` finds the rule file at the top of a git repository | `cd` into the repository, or `git init`; then `cctao rules` |
-| Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([step 1](#first-success-in-five-minutes)); then `cctao rules` |
+| Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
 | Exit 3, `not available: <rule> (ruff): ruff not found on PATH` | The rule's engine is not installed. The code was not fully checked | Install the engine the `next:` line names; `cctao rules` then shows the rule as `available` |
-| Exit 3, `ruff 0.18.0 is not a version cctao 0.7.3 was tested with (0.17)` | The engine is installed at a version `cctao` does not run | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| Exit 3, `ruff 0.18.0 is not a version cctao 0.7.3 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line or, with 0.7.3, newer | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
 | Exit 1, with findings | A quality rule at severity `error` was broken | Fix each finding as its `fix:` line says, or record an approved exception; then `cctao check` |
 | Exit 5, a line starting `failed: <rule> (<engine>)` | The rule gave no answer: its `check` or `params` were refused, or the engine failed | Read the reason under `stderr of <rule> (<engine>):`, correct the rule, then `cctao check` |
 | Exit 6, `covers nothing: <rule> (<engine>)` | The rule's `paths` match no file, so it checks nothing | Fix the rule's `paths` or remove the rule; then `cctao check` |
 | Exit 4, with findings | The only errors are security findings. They never refuse | Raise each with its owner; work goes on |
 
 Exit 3 and exit 5 are never a pass: some rule did not run. `cctao help` prints every command and every exit code,
-and [Exit codes](#exit-codes) has the order they win in.
+and [`OUTPUT.md`](docs/reference/OUTPUT.md#exit-codes) has the order they win in.
 
 ## Why try it
 
@@ -340,9 +456,9 @@ exceptions somebody agreed to. Tao puts them in one file and answers with one re
   and every report counts them.
 - **One report, whichever engine found it.** Text for a person or JSON for a program, a fixed exit code, and a last
   line that says what to do next. 29 engines answer in the same shape.
-- **A check that did not run is never a pass.** A missing engine or an untested version is `not available`
-  (exit 3), a `check` that cannot be read is `failed` (exit 5), and a rule that covers no file `covers nothing`
-  (exit 6).
+- **A check that did not run is never a pass.** A missing engine, or one at a version `cctao` does not run, is
+  `not available` (exit 3), a `check` that cannot be read is `failed` (exit 5), and a rule that covers no file
+  `covers nothing` (exit 6).
 - **A new rule does not wait for old code.** `--base <rev>` reports only what the change since that commit caused.
 - **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
   `cctao`, each on a file that breaks it and a file that does not, in throwaway repositories. On the 0.7.3 release
@@ -356,13 +472,23 @@ exceptions somebody agreed to. Tao puts them in one file and answers with one re
   and checks nothing of yours. The release's acceptance run passed all 80 of its checks, the built binary against
   each of the 29 engines for real; `make accept` runs them and writes the report to `target/accept-report.md`.
 
-For an AI agent the report is also less to read. On the walk-through's failing check, measured for this page,
-`cctao`'s whole answer was 128 tokens against 210 for the JSON ruff printed for it: 39% less. `cctao check` keeps
-that estimate for every check, and `cctao stats` adds it up ([Tokens saved](#tokens-saved)).
+For an AI agent the report is also less to read. Measured once for this page, in the First run's repository (one
+ruff 0.17.4 run of rule `E711` on `app.py`), `CCTAO_TOKENS_SAVED=1 cctao check` opened with:
+
+```
+[cctao] tokens saved ≈ 82 (40%) — this output ≈ 123 tok vs the raw output of 1 engine run(s) ≈ 205 tok (estimate)
+```
+
+Tokens are characters / 4, rounded half up: ruff printed 818 characters of JSON, and `cctao`'s whole answer was 123
+tokens. Both hold the repository's path, 65 characters long in that run, so the numbers move with your folder.
+`cctao check` keeps that estimate for every check, and `cctao stats` adds it up
+([Tokens saved](docs/reference/OUTPUT.md#tokens-saved)).
 
 ## Part of Code Chi, works with MOOT
 
-Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. Tao already keeps a local record of every check (which rules ran and what they found) under
+Tao is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Tao works beside
+[MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to
+the next. Tao already keeps a local record of every check (which rules ran and what they found) under
 `~/.local/state/cctao`; `cctao state` shows it, and nothing leaves your machine. A MOOT-aware mode, off by default,
 will file each check's broken rules in MOOT so a team learns which rules its agents keep breaking. Without MOOT,
 `cctao` works exactly as it does today.
@@ -382,119 +508,24 @@ will file each check's broken rules in MOOT so a team learns which rules its age
 
 ## What it is not
 
-- **Not a linter and not a parser.** Tao parses no source code. Every rule names an engine that does the
-  reading, and a rule that has files to check and no engine to check them is reported "not available", or "failed"
-  when its `check` or `params` were refused, never clean.
+- **Not a linter and not a parser.** Tao parses no source code: every rule names an engine that does the reading, and
+  `cctao` reads the engine's output and the rule file. It reads a source file itself only as bytes and lines, never as
+  code: the `#!` line of a file with no extension, for a ShellCheck rule; with `--base`, the text of each finding's
+  line, now and at the base commit, to match a finding across the change; an untracked file's lines, for a git rule or
+  an ast-grep rule in count mode, to count them; and with a session set (`CCTAO_SESSION`), a hash of each file a run
+  checked. A rule that has files to check and no engine to check them is reported "not available", or "failed" when its
+  `check` or `params` were refused, never clean.
 - **Not a fixer or a formatter.** It never edits the code it checks. There is no `--fix`.
 - **Not a gate.** It reports and sets an exit code. What a finding blocks belongs to whoever calls it.
-- **Not a service.** No daemon, no cache, no network code. The one thing a check reads back is its session's list of
-  the engine runs it already counted (see [Tokens saved](#tokens-saved)). Otherwise it only appends lines it never
-  reads: one to a savings log, which `cctao stats` reads, and one to a telemetry file, both on your own disk (see
-  [The telemetry file](#the-telemetry-file)).
-- **Not an installer for the engines.** You install clippy, SwiftLint, ruff, ast-grep and the others yourself; the
-  [Engines](#engines) section lists the program each one needs.
-
-## Tokens saved
-
-Each `cctao check` that ran an engine for a rule other than a `watch` rule estimates the tokens it saved: its own
-answer against the raw output of the engines it ran, at characters / 4. It is an upper bound, the saving against
-reading that output whole, and it is never below 0.
-
-- **The line is off by default.** `CCTAO_TOKENS_SAVED=1`, or `savings_line = true` in `~/.config/cctao/config.toml`,
-  opens the text output with it; `CCTAO_TOKENS_SAVED=0` keeps it off whatever the file says:
-
-  ```
-  [cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)
-  ```
-
-- **The estimate is always kept.** `--json` carries it as `saved`, on or off. Each such check appends one line (time,
-  folder, verb, output and baseline tokens, session) to `~/.local/state/cctao/savings.jsonl`, unless recording is off
-  ([What cctao keeps](#what-cctao-keeps)). `cctao check` never reads it back.
-- **`cctao stats`** adds it up: tokens saved per repository and in total, most saved first, for the last 7 days or
-  `--since <n>d`, `<n>h` or `YYYY-MM-DD`; `--json` gives the same figures. It says they are estimates and how they are
-  counted.
-- **Sessions.** With `CCTAO_SESSION` set to a plain file name (not empty; no `/`, `\`, `:`, NUL or `..`), an engine
-  run counts once per session: run again on the same files, it counts 0; change a file it checked and it counts again.
-  The runs a session counted are kept in `~/.local/state/cctao/sessions/<CCTAO_SESSION>.keys`. Without a session every
-  run counts. `CCTAO_SESSION` never turns the line on.
-- A `watch` rule's run is not counted: cctao reports nothing a watch rule finds, so no one would have read that output.
-
-The arithmetic, the JSON fields and the log line: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#tokens-saved).
-
-## The telemetry file
-
-Each `cctao check` that ends in a report appends one JSON line, after it has printed, to
-`~/.local/state/cctao/telemetry/<root>.jsonl`. `<root>` is the id of the commit HEAD's first-parent line starts
-from, so every clone and worktree of a repository writes to the same file. The line holds the run (time, version,
-the rule file's folder, HEAD, the base and its mode, `--kind`, the paths, the exit code, the engines that ran) and, for each rule,
-its severity, what it came to, and its kept findings: path, line and the engine's message. A `watch` rule's
-findings are reported nowhere else.
-
-- `cctao check` never reads the file, and its output never names it; only `cctao state` reads it, to show what it
-  holds. `cctao uninstall` leaves it.
-- A run that exits 2 writes no line, and neither do `cctao rules`, `cctao baseline test` or install. With no `HOME`, before
-  the first commit, or when the file cannot be written, there is no line, nothing is said, and the output and exit
-  code are the same.
-- A shallow clone writes a file of its own. Two repositories that share a root commit, such as a fork that kept its
-  history, share one. In a history with more than one root, a branch whose first-parent line ends in another root
-  writes another file. Its size is bounded as below.
-
-The line and its fields: [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md#the-telemetry-file).
-
-## What cctao keeps
-
-cctao keeps its files in `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows): `savings.jsonl`,
-`telemetry/<root>.jsonl` (one per repository), `sessions/<session>.keys` and `installed`. `cctao state` shows where
-that folder is and what each file holds; `--json` gives the same as one object.
-
-- **What a line holds:** a savings line has the time, folder, verb, output and baseline tokens and session. A
-  telemetry line has the time, version, folder, head, base and its mode, kind, paths, exit, engines, and each rule's
-  state with its findings' path, line and message. A keys line has a rule, its engine and hashes of the files its
-  run read.
-- **The bound:** each log holds at most 16 MiB. A line that would pass it renames the file to `<name>.1`, replacing
-  the old one, so each log takes at most 32 MiB. When `<name>.1` is a link or not a regular file the rename is refused and nothing is
-  written. A keys file past 16 MiB starts anew, and keys files unchanged for 30 days are removed when a check writes
-  keys.
-- **The switch:** `cctao state off` writes `state = false` to `~/.config/cctao/config.toml`, and `cctao state on`
-  writes `state = true`; other keys and comments are kept, and a file that does not parse is exit 2 with "fix or
-  remove <file>". A `config.toml` that is a symbolic link (on Windows any reparse point) or not a regular file, or a
-  `.config` or `.config/cctao` that is a link or not a folder, is refused the same way, exit 2 with the why and "fix
-  or remove <the entry refused>", and nothing is written; `cctao check` still reads the file through a link. With
-  recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no telemetry line, no
-  keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not
-  recording: install and uninstall still write it.
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
-| `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether its engine is available, the baseline rules that are not applicable here with why, the exceptions in force and those expired, and whether approvals are checked. Runs no engine |
-| `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](docs/reference/OUTPUT.md#cctao-rules---loosened). Runs no engine |
-| `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
-| `cctao state [--json]` | Shows the state folder and what each file in it holds (see [What cctao keeps](#what-cctao-keeps)) |
-| `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
-| `cctao stats [--since <period>] [--json]` | Tokens saved, per repository and in total, from the savings log (see [Tokens saved](#tokens-saved)) |
-| `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](#wire-it-into-an-ai-coding-harness)) |
-| `cctao uninstall` | Removes what install placed |
-| `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
-| `cctao --version` | The version and the commit |
-
-| Flag | Meaning |
-|---|---|
-| `--rules <path>` | The rule file to read. Without it: `tao.toml` at the top of the git repository that holds the current folder |
-| `--base <rev>` | A commit, branch or tag. Only the findings the change since it caused are reported: each rule that found something is run again on that commit with the same paths, and a finding it already had there is left out. Change rules (the git engine, ast-grep count mode) are not run on the base. A rule that fails or is not available on the base is failed, `on the base <commit id>: <why>`, exit 5. Without it, a rule with `only_with_base = true` reports nothing and is not applicable (counted in text, listed in `not_applicable` in JSON). With `cctao rules --loosened`, the commit whose rule file the working one is compared with |
-| `--added-lines` | Only with `--base`: keep a finding only on a line added since that commit (lines that differ between it and your working tree, committed or not, and every line of an untracked file git does not ignore); nothing runs on the base. Without `--base` it is exit 2, `--added-lines needs --base <rev>` |
-| `--kind quality\|security` | Run only the rules of that kind. `--kind security` is the security rules alone over the tree |
-| `--json` | Print the report as one JSON object on one line |
-| `<path>...` | Files or folders. Findings are cut to these paths, and each engine that can be given paths runs on them alone; a rule with no file under them is not applicable ([`ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine) says how each engine is narrowed) |
-
-Flags come after the command. Every finding's path in a report is relative to the rule file's folder. With no
-paths given, `cctao check` covers the whole tree even when you start it in a subfolder. A path you give is taken from
-the current folder and must be inside the rule file's folder. With `--rules`, `cctao` also works outside a git
-repository; only `--base` needs git.
+- **Not a service.** No daemon, no background process, no network code. It does keep local records on your own
+  disk, listed under [What it needs and what it touches](#what-it-needs-and-what-it-touches); `cctao check` appends
+  to them, and the one it reads back is its session's keys.
+- **Not an installer for the engines.** You install clippy, SwiftLint, ruff, ast-grep and the others yourself;
+  [`ENGINES.md`](docs/reference/ENGINES.md#the-engines-at-a-glance) lists the program each one needs.
 
 ## The rule file
+
+`tao.toml`, at the top of the repository, holds every rule and every exception:
 
 ```toml
 version = 1
@@ -521,222 +552,38 @@ approved = "who approved it"
 expires = "2027-03-31"
 ```
 
-| Key of a `[[rule]]` | Meaning |
-|---|---|
-| `id` | The rule's name in every report: lower-case letters, digits and `-`, unique in the file |
-| `engine` | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `pylint`, `clang-tidy`, `golangci-lint`, `gitleaks`, `cargo-audit`, `vulture`, `periphery`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `actionlint`, `sqlfluff`, `hadolint`, `yamllint`, `vale`, `stylelint`, `markdownlint`, `cargo-metadata`, `swift-package` or `tessera` (what each runs: [Engines](#engines)) |
-| `check` | What the engine is asked. clippy: one lint the toolchain lists (`clippy::bool_comparison`), or `warnings` for every warning clippy reports; not a lint group. SwiftLint: one rule identifier (`force_cast`). ruff: a rule code, a code prefix or `ALL` (`E711`, `E7`), or several joined by commas. ast-grep: the path of a rule file inside the rule file's folder. ShellCheck: one code (`SC2086`). git: `test_ratio` or `co_change`. pylint: one message id (`C0121`). clang-tidy: one check name (`bugprone-branch-clone`). golangci-lint: linter names (`staticcheck`, or `staticcheck,govet`). gitleaks: rule ids (`aws-access-token`, or several joined by commas). cargo-audit: an advisory id (`RUSTSEC-2023-0071`) or a kind (`vulnerability`, `unmaintained`, `unsound`, `notice`, `all`). vulture: one code (`V104`). Periphery: one result hint (`unused`) or `all`. ESLint: one rule id (`no-var`). mypy: one error code (`arg-type`). PMD: Java rule or category references (`category/java/bestpractices.xml/UnusedPrivateField`). detekt: rule or rule-set names (`MagicNumber`). RuboCop: full cop names (`Lint/UselessAssignment`). PHPStan: a level (`0` to `10`, or `max`). dart: one diagnostic code or lint name (`unused_local_variable`). actionlint: one kind (`expression`). sqlfluff: one rule code, name or group (`LT01`). hadolint: one `DL` code (`DL3006`). yamllint: one rule id (`line-length`). Vale: one rule (`Vale.Spelling`). stylelint: one rule name (`color-no-invalid-hex`). markdownlint: one rule id or alias (`MD013`). cargo-metadata and swift-package: `layers` |
-| `fix` | The text shown with each finding |
-| `severity` | `error` (the default), `warning` or `watch`. A `watch` rule runs, but nothing it finds is reported and it never sets an exit code |
-| `kind` | `quality` (the default) or `security`. A security rule needs a top-level `owner` |
-| `paths` | The files the rule covers, as globs; all files when absent |
-| `exclude` | Globs the rule leaves out |
-| `kits` | The rule applies only inside the named kits |
-| `outside_kits` | The rule applies everywhere except inside the named kits: "this is named only inside kit Y" |
-| `config` | The engine's own config file, passed to SwiftLint, ruff, ShellCheck, pylint, clang-tidy, golangci-lint, gitleaks, ESLint, RuboCop, sqlfluff or stylelint as written; for mypy, detekt, PHPStan, actionlint, hadolint, yamllint and Vale, the config the run is built on, in place of the one `cctao` would find in the repository. The other engines take none, and a markdownlint rule that names one fails |
-| `params` | Values for the engine: names filled into an ast-grep rule (such as a list of type names), `allow` (lints left out) and `max_nesting` for clippy, `max_complexity` for ruff and swiftlint, `max_lines` for swiftlint, `max_ratio`, `floor` and `test_paths` for git's `test_ratio`, `changed` and `with` for git's `co_change`, `layers` and `place` for cargo-metadata and swift-package. Every other engine takes none |
+A rule names its engine, what the engine is asked (`check`), the files it covers, its severity (`error`, `warning`
+or `watch`) and the fix shown with each finding. An exception names one rule and one file, who approved it and its
+last day. `baseline = ["standard@1"]` adds a set of rules built into `cctao`. A rule file with a problem is never
+half-used: `cctao` lists every problem as `file:line:col  what  fix`, runs nothing, and exits 2.
 
-`version = 1` is required, and so are a rule's `id`, `engine`, `check` and `fix`. A kit is a named set of paths,
-`[kits.<name>]`, with an optional `owner`. A finding's owner is the owner of the first kit that holds its file, else
-the top-level `owner`.
-
-An exception names one rule and one file. `reason`, `approved` and `expires` are required, and an optional `what`
-limits it to the findings whose message contains that text. A finding it covers is counted as silenced and left out
-of the findings; the JSON report lists it under `silenced` with the exception that covered it. `expires`, written
-`"YYYY-MM-DD"`, is the exception's last day, in UTC; a rule file with an exception that has none is a problem, and
-`cctao` exits 2. From the day after, the exception silences nothing and its findings are reported again, unless a
-later exception in the file covers them. `cctao check` lists it on an `expired: <rule> <path> (expired <YYYY-MM-DD>)`
-line (under `expired` in JSON), counts it as expired, and leaves it out of the exceptions in force.
-
-A rule file can also take a baseline set, a list of rules built into `cctao`: `baseline = ["standard@1"]` at the top
-level adds that set's 53 rules, all at severity `warning`, ahead of the file's own, and an `[[override]]` changes
-one of them (its severity, paths, exclude or params) or turns it off. Their ids start with `tm-`, which a rule of
-your own may not. A second set, `house@1`, adds 36 rules (`baseline = ["house@1"]`, or both sets); five of them
-need params from your file and are not applicable until an `[[override]]` gives them. `house@2` is those 36 and
-three warnings for a comment, or a string in test code, that a change adds and that cites a register number, a fact
-id or a "(name, date)" label instead of saying the reason; a file takes `house@1` or `house@2`, not both. See
-[Baseline sets](docs/reference/RULE_FILE.md#baseline-sets).
-
-A rule file with a problem is never half-used: `cctao` lists every problem as `file:line:col  what  fix`, runs
-nothing, and exits 2.
-
-Every key, the glob rules and every problem `cctao` reports: [`docs/reference/RULE_FILE.md`](docs/reference/RULE_FILE.md).
-
-## Exit codes
-
-`cctao check` ends with one of these:
-
-| Code | Meaning |
-|---|---|
-| 0 | Nothing to refuse. Warnings alone end here |
-| 1 | A quality rule at severity `error` was broken |
-| 2 | The command was used wrongly, or the rule file has a problem |
-| 3 | A rule was not available, most often because its engine is not installed |
-| 4 | The only errors are security findings. A security finding is reported with its severity, place and owner, and never refuses |
-| 5 | A rule failed: its engine gave no answer, or its `check` could not be used |
-| 6 | A rule of your own covers nothing: no file it checks is in its scope |
-
-When more than one applies, the first of 2, 1, 5, 3, 4, 6 wins. So exit 0 means every rule that is not at severity
-`watch` ran or is listed under `not_applicable`, and exit 4 the same except that a rule may cover nothing. Exit 1 does not: read the
-`not available`, `failed` and `covers nothing` counts as well.
-
-`cctao check` ends with a `next:` line that says what to do, and `--json` carries the same text as `next` beside
-`exit` (for exit 6 it names `covers_nothing` where the text says "above"). For a failed rule the text also prints why, under the counts line. The text and JSON shapes in full:
-[`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md).
-
-`cctao rules` exits 0 when the rule file is good and 2 when it is not. `cctao rules --loosened` exits 0 when nothing
-loosened, 1 when something did, and 2 for a bad `--base` or a rule file it cannot read. `cctao install` and `cctao uninstall` exit 0 when
-done, 1 when a step failed, and 2 when used wrongly. `cctao baseline test` exits 0 when every rule holds, 1 when a rule
-is broken, 2 when used wrongly or the set or version is unknown, and 3 when nothing broke but a rule was not
-available or not applicable.
+Every key, the baseline sets, the glob rules and every problem `cctao` reports:
+[`docs/reference/RULE_FILE.md`](docs/reference/RULE_FILE.md).
 
 ## Engines
 
-| Engine | What Tao runs | Checks |
-|---|---|---|
-| `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
-| `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
-| `ruff` | `ruff check` in the rule file's folder | Python |
-| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
-| `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
-| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
-| `pylint` | `pylint` in the rule file's folder, with only the rule's message on | Python |
-| `clang-tidy` | `clang-tidy` on the C-family sources git lists that the rule covers, with only the rule's check on; each source needs a `compile_commands.json` or `compile_flags.txt` | C, C++, Objective-C, Objective-C++ |
-| `golangci-lint` | `golangci-lint run` in the rule file's folder, with only the rule's linters on, and go kept from downloading anything | Go |
-| `gitleaks` | `gitleaks dir` on the rule file's folder, with only the rule's rule ids on; the secret is never printed | Secrets in any file |
-| `cargo-audit` | `cargo-audit audit` on the rule file's folder's `Cargo.lock`, against the advisory database already on this machine | Rust dependencies with a RustSec advisory |
-| `vulture` | `vulture` in the rule file's folder, leaving out what git ignores and reading none of the repository's config | Dead code in Python |
-| `periphery` | A build of the Swift package with `swift`, in a temporary folder, then `periphery scan` on its index, reading none of the repository's config; only on a Swift package inside the repository whose local packages are the repository's own, never fetching a dependency or binary | Dead code in Swift |
-| `eslint` | `eslint` on the rule file's folder, with the rule's rule id on, and inline config and the config's ignores off | JavaScript and TypeScript, as the repository's ESLint config sets it up |
-| `mypy` | `mypy` on the Python files git lists that the rule covers, with the rule's error code on and its config named, so none outside the repository is read | Python types |
-| `pmd` | `pmd check` on the Java files git lists that the rule covers, with only the rule's PMD rules or categories | Java |
-| `detekt` | `detekt` on the Kotlin files git lists that the rule covers, with only the rule's detekt rules on and no classpath, so a rule that needs type resolution is not available | Kotlin |
-| `rubocop` | `rubocop` in the rule file's folder, with only the rule's cops, then up to three more runs that find what the repository's config hides | Ruby |
-| `phpstan` | `phpstan analyse` on the PHP files git lists that the rule covers, at the rule's level, through a config of its own that includes the repository's and empties its ignore and exclude lists | PHP |
-| `dart` | `dart analyze` in the rule file's folder, inside a Dart package, keeping the diagnostics of the rule's code; a lint must be enabled in the `analysis_options.yaml` | Dart |
-| `actionlint` | `actionlint` on the workflows in the rule file's folder's `.github/workflows` that the rule covers, keeping the errors of the rule's kind | GitHub Actions workflows |
-| `sqlfluff` | `sqlfluff lint` on the SQL files git lists that the rule covers, with only the rule's rule on; the repository's own config sets the dialect | SQL |
-| `hadolint` | `hadolint` on the Dockerfiles git lists that the rule covers, for a code on `cctao`'s list of hadolint 2.15.1's codes | Dockerfiles |
-| `yamllint` | `yamllint` on the YAML files git lists that the rule covers, with the rule's rule turned on over the repository's config | YAML |
-| `vale` | `vale` on the files git lists that the rule covers, in the formats Vale reads, with only the rule's rule, through a config of its own built from the repository's | Prose, and the comments in code |
-| `stylelint` | `stylelint` on the CSS files git lists that the rule covers, after asking what its config is for each file | CSS |
-| `markdownlint` | `markdownlint-cli2` on the Markdown files git lists that the rule covers, under the repository's own markdownlint config | Markdown |
-| `cargo-metadata` | `cargo metadata --no-deps --offline` for each `Cargo.toml` git lists that the rule covers; nothing is fetched or built | The layers of a Rust workspace: no package depends, by path, on a package in a higher layer (`layers`) |
-| `swift-package` | `swift package dump-package` in the folder of each `Package.swift` git lists that the rule covers, which runs that manifest; nothing is fetched or built | The layers of Swift packages, the same check (`layers`) |
-| `tessera` | Nothing | Not available today |
+`cctao` runs 29 engines: clippy, SwiftLint, ruff, ast-grep, ShellCheck, git, pylint, clang-tidy, golangci-lint,
+gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint,
+sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint-cli2, cargo (for cargo-metadata) and Swift (for
+swift-package). Each runs as a program, at a version in its tested line ([First run](#first-run) has the policy).
+Tao links no engine and takes its findings only from what the engine prints; the report shows the rule's own
+`severity` and `fix`.
 
-Engines are run as programs. Rules on the same engine with the same `config` and `params` share one run where the
-engine can answer each of them in it, so ten ruff rules for ten codes can be one ruff run; each rule still keeps
-only its own findings. A rule whose params reach the engine through a temporary file runs alone, even with
-identical params: a SwiftLint rule with `max_complexity` or `max_lines`, an ast-grep rule with `params`. A clippy
-rule with `max_nesting` shares the one `cargo clippy` pass of the rule file's clippy rules, unless the repository
-has a `clippy.toml` of its own, another rule of the pass sets a different threshold, or a
-`clippy::excessive_nesting` rule of the pass sets none; then it runs alone
-([`ENGINES.md`](docs/reference/ENGINES.md#clippy)). Only clippy, SwiftLint, ruff and ast-grep rules share a run; a
-rule of any other engine always runs alone.
-Tao links no engine and takes
-its findings only from what the engine prints. The report shows the rule's own `severity` and `fix`; the engine's
-own severity for a finding is not read.
+Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "tessera"` is accepted and reported not available;
+`cctao` does not run Ting yet.
 
-**Only a tested version of an engine runs.** `cctao` runs an engine at a version in one of its tested lines, such as
-ruff 0.17 or ast-grep 0.51. An engine at another version, or one whose version cannot be read, makes its rules "not
-available" (exit 3), and the reason names the version found and the tested ones. Every engine's tested line is in
-[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine).
+What each engine runs, the program it needs, its tested line, and when its rule is "not available" or "failed":
+[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
 
-**The program each engine needs.** `cctao` installs no engine. It finds each one on your PATH (ESLint first in the
-rule file's folder, below), and `cctao rules` shows, for each rule, whether its engine is available:
+## Reference
 
-| Engine in a rule | Program it must find |
+| Page | What it answers |
 |---|---|
-| `clippy` | `cargo-clippy` and `clippy-driver` (and `cargo`, which runs it) |
-| `swiftlint` | `swiftlint` |
-| `ruff` | `ruff` |
-| `ast-grep` | `ast-grep` |
-| `shellcheck` | `shellcheck` (and `git`, which lists the scripts) |
-| `git` | `git` |
-| `pylint` | `pylint` |
-| `clang-tidy` | `clang-tidy` (and `git`, which lists the sources) |
-| `golangci-lint` | `golangci-lint` and `go` |
-| `gitleaks` | `gitleaks` |
-| `cargo-audit` | `cargo-audit`, and its advisory database already fetched (`cargo audit update-db`): `cctao` never fetches it |
-| `vulture` | `vulture` |
-| `periphery` | `periphery` and `swift`, which builds the package; the rule file's folder must be inside a Swift package |
-| `eslint` | `eslint` and `node`, which runs it. `cctao` runs an executable `eslint` in the rule file's folder's `node_modules/.bin` when there is one (on Windows, npm's `eslint.cmd`), else the one on `PATH` |
-| `mypy` | `mypy` (and `git`, which lists the files) |
-| `pmd` | `pmd` (and `git`) |
-| `detekt` | `detekt` (and `git`) |
-| `rubocop` | `rubocop` |
-| `phpstan` | `phpstan` and `php` (and `git`); the rule file's folder must hold a PHPStan config, or the rule names one |
-| `dart` | `dart` (and `git`); the rule file's folder must be inside a Dart package |
-| `actionlint` | `actionlint` (and `git`); `shellcheck` or `pyflakes` too for a rule whose check is that kind |
-| `sqlfluff` | `sqlfluff` (and `git`); the repository's sqlfluff config must set a dialect |
-| `hadolint` | `hadolint` (and `git`) |
-| `yamllint` | `yamllint` (and `git`) |
-| `vale` | `vale` (and `git`); the repository must hold a Vale config that uses the rule's style |
-| `stylelint` | `stylelint` and `node`, which runs it (and `git`) |
-| `markdownlint` | `markdownlint-cli2` and `node`, which runs it (and `git`) |
-| `cargo-metadata` | `cargo` (and `git`, which lists each `Cargo.toml`) |
-| `swift-package` | `swift` (and `git`, which lists each `Package.swift`) |
-
-**A ShellCheck code is looked up in `cctao`'s own list.** ShellCheck never says it does not know a code, so `cctao`
-carries the 510 codes of ShellCheck 0.11.0. A rule whose code is not on that list is reported "not available",
-never clean. The same holds for detekt (the 214 rules and 9 rule sets of detekt 1.23.8), hadolint (the 71 `DL` codes
-of hadolint 2.15.1; an `SC` code is never on it) and markdownlint (the 53 rules of markdownlint 0.42.2).
-
-**An exception lives in the rule file, not in an engine's config.** For the engines from `eslint` to `markdownlint`
-in the table, `cctao` turns off what it can of the engine's own ways to silence a finding: `eslint-disable`,
-`rubocop:disable`, `-- noqa`, `# hadolint ignore=`, `stylelint-disable` and `markdownlint-disable` comments, ignore
-files, and the ignore lists of a PHPStan, sqlfluff or yamllint config. Where an engine has no switch for one, such
-as a RuboCop todo file, an `exclude` in a Dart `analysis_options.yaml`, or an `ignore` in an actionlint config, the
-rule fails (exit 5) and the reason names the file. What an engine still honours, such as `@Suppress` for detekt and
-`# type: ignore` for mypy, is listed for each engine in
-[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
-
-**Some engines need more than the program.** A PHPStan or Vale rule needs the repository's own config for that
-engine, a dart rule a Dart package, and a sqlfluff rule a dialect set in the repository's config. A detekt rule
-that needs type resolution cannot run, since `cctao` gives detekt no classpath; detekt's `Deprecation` rule, for
-calls to deprecated Kotlin code, is one of those. Each is reported "not available" with the reason.
-
-**git rules and ast-grep count mode need `--base`.** A git rule judges the change since the commit `--base` names:
-`test_ratio` counts the lines it adds, and `co_change` the files it touches. An ast-grep rule in count mode (`params.count`) counts each file's setup and
-test lines whole, and reports a file the change adds lines to, at its first added line, against that commit. Without `--base`, one that gets as
-far as its run is reported "not available" with the reason `reports only what a change adds; run with --base`.
-
-**Tessera rules are not available today.** A rule with `engine = "tessera"` is accepted in the rule file and, when
-it covers a file and has no `params`, is reported "not available", whether or not Tessera is installed: `cctao` neither
-runs nor looks for it. With a param it fails (exit 5), since a Tessera rule takes none. The report gives the reason,
-and a run with a not-available Tessera rule ends with exit 3 unless a quality error (1) or a failed engine (5) comes
-first. The `next:` line says Tessera's checks are not available yet; installing Tessera changes nothing, so run
-without those rules. One exception: a Tessera rule with `only_with_base = true`, run without `--base`, is not
-applicable instead, like any such rule.
-
-**A `check` that cannot be matched is "failed", never clean.** A clippy lint group or `rustdoc::` lint, SwiftLint's
-`custom_rules`, a ruff rule name in place of a code, and an ast-grep rule file outside the rule file's folder each
-fail their rule (exit 5) before the engine runs. So does a param the rule's engine does not take. The report says why.
-A rule `cctao` can refuse from the rule file alone fails whether or not its engine is installed; the order is in
-[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#the-order-a-rule-settles-in).
-
-**A rule that covers no file runs nothing, and the report says so.** Before any rule runs, `cctao` asks git for the
-files of the rule file's folder: the tracked files in the work tree and the untracked files git does not ignore. A
-rule that covers none of them is not run (nor is a ShellCheck rule that covers no script, a cargo-audit rule whose
-folder has no `Cargo.lock` it covers, a clang-tidy rule that covers no C-family source, or a rule of another engine
-`cctao` picks the files for, such as mypy or hadolint, that covers none of that engine's kind of file),
-and whether its engine is
-installed does not change its result (the engine is still asked its version for the engines list). A rule of your
-own is then listed as `covers nothing: <rule> (<engine>)`, is counted, and makes the exit 6 when nothing ranks
-above it; the `next:` line says to fix its paths or remove it. A baseline set's rule is not applicable instead:
-the text counts it, and `--json` lists it with its why. When git cannot list the files, no rule is settled this way
-except a cargo-audit rule, whose `Cargo.lock` is looked for on disk. ESLint and RuboCop differ in one way: their own
-config decides which files they read, so a rule of theirs that covers some file is run, and covers nothing when the
-engine read none of the rule's files.
-
-**A `check` the installed engine does not know is "not available".** A clippy lint the toolchain does not list
-(a `rustdoc::` lint is not among these: it fails, exit 5, as above), or a SwiftLint rule identifier or ruff selector
-the installed version rejects, makes the rule not available (exit 3), with the engine's version (or `(version
-unknown)` when it could not be read) and the check named. Upgrade the engine or write a check it knows.
-
-The exact command line for each engine, and what counts as a failure:
-[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
+| [`COMMANDS.md`](docs/reference/COMMANDS.md) | Every command and every flag of `cctao check` |
+| [`RULE_FILE.md`](docs/reference/RULE_FILE.md) | Every key of `tao.toml`, the baseline sets and exceptions |
+| [`OUTPUT.md`](docs/reference/OUTPUT.md) | The text and JSON reports, the exit codes and the order they win in, tokens saved, the telemetry line |
+| [`ENGINES.md`](docs/reference/ENGINES.md) | What is run for each engine, its tested line, "not available" and "failed" |
+| [`STATE.md`](docs/reference/STATE.md) | What `cctao` keeps on your disk, its bound, and the switch that turns it off |
 
 ## How it fits Code Chi
 
@@ -758,16 +605,17 @@ What Tao takes from the others:
 
 - **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
   library, pinned by tag in `Cargo.toml`.
-- **Code Chi Ting.** A rule file may name `tessera`, Ting's engine name, as an engine. Those rules are "not
-  available" today (see above). Nothing else in Tao needs Ting.
+- **Code Chi Ting.** Tessera is now Code Chi Ting (`ccting`). A rule file may name `tessera` as an engine; those
+  rules are accepted and reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs
+  Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
 With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
 switch and the recording switch, both in `~/.config/cctao/config.toml`. Its public environment variables are: `HOME`,
 which places that file, the savings log, the session keys and the telemetry file; `CCTAO_TOKENS_SAVED`, which turns the
 tokens-saved line on or off; and `CCTAO_SESSION`, which names the session a tokens-saved count belongs to (see [Tokens
-saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
-`node_modules/.bin`).
+saved](docs/reference/OUTPUT.md#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's
+folder's `node_modules/.bin`).
 
 ## For AI agents
 
@@ -857,9 +705,9 @@ Tao runs other programs with your privileges, and the rule file decides what the
   arm64). The whole test suite and the acceptance checks run on macOS, where every engine runs for real. For Linux
   and Windows the code and every test are type-checked (`make check-cross`), and the release build runs
   `cctao --version` on both; the test suite has not been run there.
-- **Not available today:** rules with `engine = "tessera"` (see [Engines](#engines)).
-- **License:** MIT; see [`LICENSE`](LICENSE). The software Tao is built with and the lists it carries from other
-  projects are named in [`NOTICE`](NOTICE).
+- **Not available today:** rules with `engine = "tessera"`; Tessera is now Code Chi Ting, and `cctao` does not run
+  it yet (see [Engines](#engines)).
+- **License:** MIT; see [`LICENSE`](LICENSE).
 
 ---
 

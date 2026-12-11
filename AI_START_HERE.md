@@ -4,22 +4,25 @@ You are an AI assistant meeting the Code Chi Tao (`cctao`) repository for the fi
 "this looks useful, can you explain it and set it up?", or you are deciding whether this tool helps with the work
 you are doing.
 
-Use this document before improvising. Its path is the README's: get it, a first success in five minutes, what to
-do when it fails, why try it, and how to contribute.
+Use this document before improvising. Its path is the README's: a first run, what it needs and touches, get it, a
+first success in five minutes, what to do when it fails, why try it, and how to contribute.
 
 ## Read in this order
 
 1. **This file.** What Tao is, whether it helps, how to get it and run it safely.
-2. **[`README.md`](README.md).** The same path for a person, with every output in full and the tables of
-   commands, rule-file keys and exit codes.
+2. **[`README.md`](README.md).** The same path for a person, with every output in full, the files `cctao` writes
+   and the engine versions it runs. The tables of commands and flags are in
+   [`docs/reference/COMMANDS.md`](docs/reference/COMMANDS.md).
 3. **[`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md).** Read this before you parse anything: the JSON form
    field by field, and what each exit code does and does not tell you.
 4. **[`docs/reference/RULE_FILE.md`](docs/reference/RULE_FILE.md).** Read this when you are asked to write or change
    rules.
 5. **[`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).** Read this when a rule is "not available" or
    "failed", or an engine does not do what you expect. It lists the version of each engine `cctao` runs.
-6. **[`SECURITY.md`](SECURITY.md).** Read this before you run Tao on a repository the user does not trust.
-7. **[`CONTRIBUTING.md`](CONTRIBUTING.md).** Only when you are changing Tao itself.
+6. **[`docs/reference/STATE.md`](docs/reference/STATE.md).** What `cctao` keeps on the user's disk, and how to
+   turn it off.
+7. **[`SECURITY.md`](SECURITY.md).** Read this before you run Tao on a repository the user does not trust.
+8. **[`CONTRIBUTING.md`](CONTRIBUTING.md).** Only when you are changing Tao itself.
 
 [`llms.txt`](llms.txt) is the compact index of the same set.
 
@@ -52,7 +55,7 @@ The short version:
 | "Give me the security findings alone" | Yes. `cctao check --kind security` |
 | "Fix or format my code" | No. Tao reports; it never edits |
 | "Lint a language none of its engines reads" (the engines are listed in the [`README`](README.md#engines)) | No. Tao parses nothing itself |
-| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does, and rules with `engine = "tessera"` are not available today |
+| "Answer questions about how the code is built" (who calls this, what is unused) | No. That is not what it does. Tessera is now Code Chi Ting (`ccting`); rules with `engine = "tessera"` are accepted and reported not available, and `cctao` does not run Ting yet |
 | "Decide whether this merge is blocked" | No. Tao sets an exit code; the caller decides what it blocks |
 
 If the repository has no `tao.toml`, Tao has nothing to check until someone writes one. Offer to write
@@ -70,12 +73,17 @@ Do not promise:
 
 - that Tao fixes anything;
 - that a run with exit code 3 or 5 was a pass;
-- that an engine at any version runs. `cctao` runs an engine only at a version it was tested with, such as ruff
-  0.17, and reports any other as "not available";
-- that rules with `engine = "tessera"` run. They are always "not available" today;
+- that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
+  older version is "not available" (exit 3). A newer one is "not available" in 0.7.3 too; from the release that
+  carries the newer-engine warning it runs, with a warning that `cctao` was not tested with it;
+- that rules with `engine = "tessera"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported
+  "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
 - that its test suite has been run on Linux or Windows. Releases are built for both and `cctao --version` is run on
-  each release build; the whole suite and the acceptance checks run on macOS.
+  each release build; the whole suite and the acceptance checks run on macOS;
+- that it keeps nothing on disk. `cctao check` appends to local records under `~/.local/state/cctao` (a savings
+  log, a telemetry file per repository that holds each finding's path, line and message, and session keys); none
+  of them leaves the machine, and `cctao state off` stops them ([`STATE.md`](docs/reference/STATE.md)).
 
 ## License
 
@@ -152,9 +160,9 @@ Tell the user what changed: the binary's place and each skill file written.
 
 ## First success in five minutes
 
-This is the README's walk-through: agree a rule, break it on purpose, see it caught, fix it, record an approved
-exception. Offer it when the user wants to see Tao work before using it on their own code. It needs git and ruff
-0.17 (`ruff --version`); do not install or upgrade ruff without the user's agreement.
+This is the README's first run and walk-through: agree a rule, break it on purpose, see it caught, fix it, record
+an approved exception. Offer it when the user wants to see Tao work before using it on their own code. It needs
+git and ruff 0.17 (`ruff --version`); do not install or upgrade ruff without the user's agreement.
 
 ```
 git init -q tao-demo
@@ -213,6 +221,12 @@ the approver. In a real repository you do not write an exception on your own (se
 them, and `cctao check --base main` reports only what the branch caused. Write that file only when the user asks
 for it.
 
+**A project with its own ruff config.** `cctao` runs ruff in the rule file's folder, so ruff reads the project's
+config (`line-length`, `exclude`, `per-file-ignores`, and `# noqa` comments), but the rule's `check` takes the
+place of the config's `select` and `ignore`. Name the codes the project enforces in the rule's `check`, leaving out
+the ones it ignores, and tell the user that a `per-file-ignores` entry or a `# noqa` hides a finding the report
+does not count as silenced (the README's "A project that already has a lint config").
+
 ## When it fails
 
 Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the process exit code, or `exit` in
@@ -244,11 +258,12 @@ engine is not available: read each rule's line, not its last line alone.
   `cctao`, each on a file that breaks it and a file that does not. On the 0.7.3 release binary it ends
   `128 rules: 128 hold, 0 broken, 0 not available, 0 not applicable`. The release's acceptance run passed all 80 of
   its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
-- **A check that did not run is never a pass.** A missing engine or an untested version is exit 3, a `check` that
-  cannot be read is exit 5, and a rule that covers no file is exit 6.
-- **The report is short.** On the walk-through's failing check, measured for the README, `cctao`'s whole answer was
-  128 tokens against 210 for the JSON ruff printed for it. `cctao check` keeps that estimate for every check, and
-  `cctao stats` adds it up; `CCTAO_TOKENS_SAVED=1` prints it as the first line.
+- **A check that did not run is never a pass.** A missing engine, or one at a version `cctao` does not run, is
+  exit 3, a `check` that cannot be read is exit 5, and a rule that covers no file is exit 6.
+- **The report is short.** Measured once for the README, on the first run's failing check (one ruff 0.17.4 run of
+  `E711` on `app.py`), `cctao`'s whole answer was 123 tokens against 205 for the JSON ruff printed for it, at
+  characters / 4; both hold the repository's path, so the numbers move with the folder. `cctao check` keeps that
+  estimate for every check, and `cctao stats` adds it up; `CCTAO_TOKENS_SAVED=1` prints it as the first line.
 
 ## Works with MOOT
 
@@ -291,8 +306,8 @@ Follow these strictly:
 
 **`not available: ... no Cargo.toml at or above the rule file's folder`.** A clippy rule needs a Cargo package.
 
-**`not available: ... (tessera)`.** Expected today. Installing Tessera does not change it; the `next:` line says
-`Tessera's checks are not available yet`.
+**`not available: ... (tessera)`.** Expected today. Tessera is now Code Chi Ting (`ccting`), and `cctao` does not
+run Ting yet; the `next:` line says `Tessera's checks are not available yet`.
 
 **`not available: ... cargo-clippy not found on PATH`, or `clippy-driver not found on PATH`.** A clippy rule needs
 both programs on `PATH`. Tell the user which one is missing.
