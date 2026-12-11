@@ -51,6 +51,18 @@ fn tracked_and_untracked_scripts_are_listed_but_ignored_and_plain_files_are_not(
 }
 
 #[test]
+fn a_shell_extension_file_naming_another_shell_is_not_listed() {
+    let root = repo("other-shell-shebang");
+    fs::write(root.join("z.sh"), "#!/bin/zsh\necho z\n").unwrap();
+    fs::write(root.join("f.bash"), "#!/usr/bin/env fish\necho f\n").unwrap();
+    fs::write(root.join("b.sh"), "#!/bin/bash\necho b\n").unwrap();
+    fs::write(root.join("p.sh"), "echo p\n").unwrap();
+    git(&root, &["add", "z.sh", "f.bash", "b.sh", "p.sh"]);
+    assert_files(&root, &["b.sh", "p.sh"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn tracked_file_deleted_from_disk_is_not_listed() {
     let root = repo("deleted");
     fs::write(root.join("d.sh"), "echo d\n").unwrap();
