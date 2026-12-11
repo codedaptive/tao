@@ -1,0 +1,148 @@
+{
+  "build": "009091143db90d9e999e44d589e2db0d01ddcbb0",
+  "check": {
+    "definition": {
+      "also": [],
+      "broken_when": [],
+      "cover": {
+        "package": "procio"
+      },
+      "env": {},
+      "file": "jin.toml",
+      "fresh": null,
+      "id": "procio-integration",
+      "ignore": [],
+      "kind": "test",
+      "level": "integration",
+      "limit_secs": null,
+      "numbers": [],
+      "outside": [],
+      "parallel": false,
+      "platforms": [],
+      "results": null,
+      "run": [
+        "make",
+        "test-one",
+        "DIR=crates/procio",
+        "GROUP=integration"
+      ],
+      "runner": "cargo",
+      "starts": null,
+      "tools": [
+        "git"
+      ]
+    },
+    "definition_hash": "61aef8c799bcf4660adc10413a559f55fb8b981d376da2863a70e639026b8b5b",
+    "id": "procio-integration",
+    "kind": "test",
+    "level": "integration"
+  },
+  "code": {
+    "after": "4aadeef7165f4f2b730b8374a986ae52b7a46346e3cab73163e5347592a82892",
+    "before": "4aadeef7165f4f2b730b8374a986ae52b7a46346e3cab73163e5347592a82892",
+    "clean": true,
+    "commit": "887903c6f7af0ad810b09a85a7a7b67b3e954781",
+    "cover": "package",
+    "files": {
+      ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
+      ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
+      "Cargo.lock": "4cef1f07b5741428d565103ab411a1eb9d4168587d532936abc0c52ec74bde2b",
+      "Cargo.toml": "e5b557b552957864ba64f0ad602a876f67fffa35a16f0fa21508fb18eb50f17c",
+      "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
+      "Makefile": "344fe313fa77f6b664f84481eacb0d249ca5d9b37bff29b55147c7f3913caec3",
+      "crates/procio/Cargo.toml": "f301319568c046357f601a3ebeb6032ee0191ec2dfd770183fe1a6c56ecdc93f",
+      "crates/procio/src/cmd.rs": "d76e954c819f7459b32d3743493e6b98e85b71418b1a104793862f73415115ac",
+      "crates/procio/src/cmd_new.rs": "2a71aee432b07205c37c58aeaae585bb21e1a8249797b69276a9571d39350cfe",
+      "crates/procio/src/cmd_new_tests.rs": "947aba34f101a5e3d58d4d4b0913147986c1d4061c36cdbf7e55899c82d9e7c6",
+      "crates/procio/src/cmd_tests.rs": "7dca5021c922c3ae500417b14f5fe0cfb2e4925f3e61cf385c89ee8960a798fc",
+      "crates/procio/src/command_from.rs": "5e499619533c0d0be49f2eaf092d32184be1f5d51652c8467971e554e2afb0f4",
+      "crates/procio/src/command_from_tests.rs": "0ef6318d456c0c0db47340c8604cdb3d141ba2007f8e6f402a2a90fa3859c74c",
+      "crates/procio/src/effective_path.rs": "4a7ba16f3d577ab1bb28f53084599b9fe3ec1ba937a87b99e113ce287f7e79b7",
+      "crates/procio/src/effective_path_tests.rs": "24cb65cafb32d547e0a18c05c59dbf99aa3d52c6ea3b5e88bca066c4d4490779",
+      "crates/procio/src/first_in_dir.rs": "4a6691f3b341a0f1d22eb30b7b91e15d4f51bd016e3c067add3946b3c98e1e8a",
+      "crates/procio/src/has_path_separator.rs": "9a4cfb37ba9aad3d467ea3556b687e6dae885e41db78978f2765e10066d4fee9",
+      "crates/procio/src/has_path_separator_tests.rs": "607439320d0a72142dc3a8fb3e0c6f4c5d95281ceb3ec3d5d8c71e9338934840",
+      "crates/procio/src/is_executable.rs": "87a174bbc3dac3df4803c3b9802235c77f6ef06bff7cc90e6d2e68f6b5a630f1",
+      "crates/procio/src/kill_group_cmd.rs": "5620b425ca79cb6a6d41abb7930d4ff20c2a4c2df7da48bbb8a578e99976d87f",
+      "crates/procio/src/kill_group_cmd_tests.rs": "ff00b8c140fa64650e154176e4bd3a847b6175f33e1454ee28a3fdf5248ff874",
+      "crates/procio/src/lib.rs": "56fc37d239dfc862333efac1a04c5ba725b72cce4b89e6fe16ed60fe78910275",
+      "crates/procio/src/names_to_try.rs": "c64852519aaa12bfb9a8699c12ba022c26da41f9fe8ac3e2cb584d54082c1cac",
+      "crates/procio/src/names_to_try_tests.rs": "0d5f136853a8666a52cd16a1ad32187474d4c4f0d28a10a7b50e6b6ae239282f",
+      "crates/procio/src/output.rs": "3eac251b04fd2e5f6f34c725d5836c2f12a198979eccd25e5041682e9457b5fe",
+      "crates/procio/src/output_tests.rs": "14d384754eda27fe18639a712f73551e1ad446ab635d3b79fcb28e21cc72eef3",
+      "crates/procio/src/pathext.rs": "9f394a83cfa954a83dde9a55588e98f222f2e935662078ea7fc38f76ae8ca129",
+      "crates/procio/src/proc_error.rs": "6a3fe00ec4562686d7fe4aafc5ec5148b3c75ee95d7a42d62cc40f62d499b344",
+      "crates/procio/src/proc_error_display.rs": "d76b511c5e2de8f2a3d83c4dddb8e26ca26ebad49a3b4beff95cab7acacdabb4",
+      "crates/procio/src/proc_error_display_tests.rs": "6b9048214eefe8fe0986fe0a9c5a0199a6ad31b0d97636bae8706ef4646a5342",
+      "crates/procio/src/proc_error_source.rs": "f34d2422ff6d2ae102263400babf5a5de412727c8c4710b1ff3762d2d9ab9c00",
+      "crates/procio/src/proc_error_source_tests.rs": "f88b93b70114da804b867852b7ecc5c4e7dfc6ba9cf2e693267bcc6ac7f1e84b",
+      "crates/procio/src/proc_error_tests.rs": "150f662c06a29a36e1c5cd22ec6cea11c477182f974bd20bf1f8dd349544f8df",
+      "crates/procio/src/run.rs": "fe0d8a71730e93b8d572aec3dcbb4cd0c7f6f5b6b3ae91a2d7be32e0cc7320f1",
+      "crates/procio/src/spawn_error.rs": "367100f75e9e63b3c6e17c9306977c32e99314dfe84afacead0f344394d001da",
+      "crates/procio/src/spawn_error_tests.rs": "99b1e0f6021917ca5a01e673eff5fe7b6759dd9861d1239eeaccbd913719f340",
+      "crates/procio/src/spawn_reader.rs": "55014948205b81040e271771b13c6f9f87eee7edb2d5e84bf6fa25f9d20a425a",
+      "crates/procio/src/spawn_reader_tests.rs": "8750909eed9c4dfd199a240a81b0be1397bca2a3009355f772a701e76e476a44",
+      "crates/procio/src/spawn_writer.rs": "937e1c621b0a02529dc64f32222155275cbb783fcffbbdc4f96313d5abc2e39c",
+      "crates/procio/src/spawn_writer_tests.rs": "5d95bde69e68ae74a8e90d78ccabf47111e93ff2cb3fa85be1d9b990d9e628a0",
+      "crates/procio/src/tree.rs": "772792bd4dc69d23b7a3c40842fd8f68a9409e660ae410fd1aa8d9e9c1474bac",
+      "crates/procio/src/tree_kill.rs": "97550724fecd2caa9692ded5fd5a766cb7a85e73ea40d4cdfd382a91a0d32a46",
+      "crates/procio/src/tree_start.rs": "9b9294f1203590664d4d1fec80e91786baa8bd3bedf5e485dda7978299a47adb",
+      "crates/procio/src/wait_deadline.rs": "2b6d625a4a2f665346e9548ceba506551931c2feaa66b2cc1c6a97e16b90a6da",
+      "crates/procio/src/wait_deadline_tests.rs": "bdcf80a8b3bd4a975d6d0170c6596e9b70db1d9656023541fd4cd218a5ee8a45",
+      "crates/procio/src/which.rs": "0e67233861529e5b7f51ea5bf8a56fbf3abee76f1e99f200ac0623daf447f637",
+      "crates/procio/src/which_in_dir.rs": "9ee5364d5f5800359b64dfd82323a145c992ed4856c5a45b917606673cb07331",
+      "crates/procio/src/which_tests.rs": "7a6e3d6d58a8365042f8539f21d2a140bbe9024ee4be9161034d33afb37895ff",
+      "crates/procio/src/win32.rs": "556f0547ec822b3a0db53369e77b3c0dabdb0973e30ac2e71f5e5781d0460405",
+      "crates/procio/tests/run.rs": "2e02a2f0a3f6c0e00ea1dfc5c062107d772ff9f9d660232a45b4bbcce4d54e1d",
+      "crates/procio/tests/run_windows.rs": "feb89814c7c392630440c4a4e824a3eb23f96814941b8f41ec08750d6515e210",
+      "crates/procio/tests/which_in_dir.rs": "00cc9689314f0465ad381d8dedba2ee174490677f71abd920bd7168c02d92330",
+      "crates/procio/tests/which_windows.rs": "f0a2f85aecd8f5ec56ef36f311b99fed3dbc7d55e0f6ab2be194da8de56c8edf",
+      "install.ps1": "be78ef0b13cbfac58f06be00d4082172ea862568c3e823a9496d7c7ddbca5af2",
+      "install.sh": "4de3d633e60f9ffdbba93215cd36180cbfa4e9276a8721c306460917158a1581",
+      "llms.txt": "461c3796a97e47cc5eb08a9c3341c77ab44ed65e41c62b71d9781f0f9e3fe5e7",
+      "tao.toml": "e11083d20f78ca62696ebcf1d62b2e281895c39fa819f04537d7306cb45b5242"
+    },
+    "paths": [],
+    "sealed": false
+  },
+  "durations": {
+    "build": "measured",
+    "cpu": "measured",
+    "wall": "measured"
+  },
+  "id": "2b5624ed1dcb3be1",
+  "log": {
+    "chars": 2128,
+    "hash": "7b3497c7bd07b4ec2f6833a3a9f69041c5163294fea4fa3c83cc260c1c31bb04"
+  },
+  "machine": "33874ca7ef37",
+  "outcome": {
+    "exit_code": 0,
+    "reason": "",
+    "verdict": "proven"
+  },
+  "platform": "macos-arm64",
+  "selection": "all",
+  "signature": "ba3746e9fc1653437aa95476b21e1e5496379389d251f7e716e8d4934d2766ba",
+  "tests": {
+    "earlier_list": null,
+    "failed": 0,
+    "failures": [],
+    "list": "8526f3d5fc199eb4",
+    "missing": [],
+    "passed": 21,
+    "skipped": 0
+  },
+  "time": {
+    "build_seconds": 1.0699999999999998,
+    "cpu_seconds": 0.7,
+    "load": null,
+    "started_ms": 1797031513070,
+    "wall_seconds": 13.819422667
+  },
+  "tools": {
+    "cargo": "1.100.1",
+    "git": "2.56.0",
+    "rustc": "1.100.1"
+  }
+}
