@@ -123,8 +123,14 @@ fn a_thresholds_entrys_args_become_arguments_and_its_threshold_gives_none() {
 
 #[test]
 fn a_key_in_neither_list_is_bad_naming_the_args_then_the_thresholds() {
-    let got = param_args(&thresholds_entry(), &json!({"foo": 1}));
-    assert_eq!(got, bad("foo", "a lint rule reads only the `allow`, `max_nesting` param"));
+    let lint = thresholds_entry();
+    let rows = [
+        (&lint, "a lint rule reads only the `allow`, `max_nesting` param"),
+        (&crate::ruff::RUFF, "a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param"),
+    ];
+    for (entry, why) in rows {
+        assert_eq!(param_args(entry, &json!({"foo": 1})), bad("foo", why), "{}", entry.name);
+    }
 }
 
 #[test]

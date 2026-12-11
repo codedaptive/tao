@@ -14,9 +14,11 @@ use std::path::{Path, PathBuf};
 #[test]
 fn base_contract_engine_hits() {
     let cases = [
-        ("base present", "ruff", "E711", "only_with_base = true", Some("abc123"), true, Ok(vec![]), vec!["lookup ruff", "run ruff"]),
+        ("base present", "swiftlint", "force_cast", "only_with_base = true", Some("abc123"), true,
+            Ok(vec![]), vec!["lookup swiftlint", "run swiftlint"]),
         ("no script", "shellcheck", "SC2086", "only_with_base = true", None, true, Err(Stop::NoFiles { why: "no file its engine checks".into() }), vec![]),
-        ("unmarked", "ruff", "E711", "", None, true, Ok(vec![]), vec!["lookup ruff", "run ruff"]),
+        ("unmarked", "swiftlint", "force_cast", "", None, true,
+            Ok(vec![]), vec!["lookup swiftlint", "run swiftlint"]),
         ("base missing", "ruff", "E711", "only_with_base = true", None, true, Err(Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }), vec![]),
         ("base missing, off path", "ruff", "E711", "only_with_base = true", None, false, Err(Stop::NotAvailable { why: "reports only what a change adds; run with --base".into() }), vec![]),
     ];

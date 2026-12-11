@@ -56,7 +56,10 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
             "",
             Some("swiftlint check `custom_rules` names no rule swiftlint runs under --only-rule: name the custom rule's own identifier"),
         ),
-        ("ruff", "E711", "params = { nope = [\"x\"] }\n", Some("ruff param nope: a ruff rule reads only the `max_complexity` param")),
+        (
+            "ruff", "E711", "params = { nope = [\"x\"] }\n",
+            Some("ruff param nope: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param"),
+        ),
         ("shellcheck", "SC2086", "params = { x = [\"y\"] }\n", Some("shellcheck param x: a shellcheck rule takes no params")),
         ("ruff", "E711", "params = { max_complexity = 5 }\n", Some("ruff param max_complexity: read only with check `C901`")),
         (

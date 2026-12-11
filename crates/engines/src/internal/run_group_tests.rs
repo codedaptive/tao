@@ -3,6 +3,7 @@
 //! and the ruff flow reads no file, so the rule file's folder is a path that need not exist.
 
 use crate::host::Host;
+use crate::ruff::hits_without_settings;
 use crate::run_group::run_group;
 use crate::types::{EngineVersion, NotAvailableCause, RuleRun, Stop};
 use procio::{Cmd, Output, ProcError};
@@ -84,14 +85,13 @@ fn selects(cmd: &Cmd) -> String {
     select.unwrap_or_else(|| panic!("not a check run: {cmd:?}")).into_owned()
 }
 
-/// `run_group` over `ids` with `run` as the host's run and ruff on PATH when `ruff` is true.
 fn grouped(ids: &[&str], run: &dyn Fn(&Cmd) -> Result<Output, ProcError>, ruff: bool) -> Vec<RuleRun> {
     let (file, rules) = group(ids);
     let rules: Vec<&Rule> = rules.iter().collect();
     let on_path = move |program: &str| ruff && program == "ruff";
     let host = Host { run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
-    run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]))
+    run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits_without_settings)
 }
 
 fn finding(rule: &str, path: &str, (line, col): (u32, u32), what: &str, fix: &str) -> Finding {
@@ -204,9 +204,6 @@ fn an_unknown_check_falls_on_its_rule_and_the_rest_run_again_without_it() {
     assert_eq!(ran.into_inner(), vec!["--select=E711,ZZZ999", "--select=E711"]);
 }
 
-/// A rule whose flow stops before its check run (here a `hits` that fails `stopped` and gives the rest to
-/// `engine_hits`) keeps its `Failed` with no count, its check stays out of the shared run, and the run's count goes on
-/// the first rule that ran.
 #[test]
 fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first_rule_run() {
     let ran = RefCell::new(Vec::new());
@@ -216,7 +213,7 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| match rule.id.as_str() {
         "stopped" => Err(Stop::Failed { code: None, stderr: "stopped before its run".into() }),
-        _ => crate::engine_hits::engine_hits(rule, folder, host, &[]),
+        _ => hits_without_settings(rule, folder, host),
     };
     let (file, rules) = group(&["stopped", "none-compare", "unused"]);
     let rules: Vec<&Rule> = rules.iter().collect();
@@ -259,5 +256,8 @@ fn a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run() {
             .with_cause(NotAvailableCause::Other),
         rule_run("unused", RuleOutcome::Findings(vec![finding("unused", "src/b.py", (3, 8), "unused b", "g")]), Some(262)),
     ]);
-    assert_eq!(ran.into_inner(), vec![vec!["check", "--no-cache", "--output-format", "json", "--select=F401", "."]]);
+    assert_eq!(
+        ran.into_inner(),
+        vec![vec!["check", "--no-cache", "--output-format", "json", "--isolated", "--select=F401", "."]]
+    );
 }
