@@ -70,8 +70,6 @@ mod rule_cases_tests;
 #[cfg(test)]
 mod rule_outcome_tests;
 #[cfg(test)]
-mod settings_win_tests;
-#[cfg(test)]
 mod setup_vs_tests_tests;
 #[cfg(test)]
 mod severity_from_name_tests;

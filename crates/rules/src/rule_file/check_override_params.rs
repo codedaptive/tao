@@ -30,7 +30,7 @@ pub(crate) fn check_override_params(
         };
         if let Some((types, engine)) = taken.iter().find_map(|(set, _)| set_rule(set, id)) {
             check_param_types(text, id, &types, params, out);
-            check_ruff_params(text, table, engine, out);
+            check_ruff_params(text, table, &format!("baseline rule \"{id}\""), engine, out);
         }
     }
 }
