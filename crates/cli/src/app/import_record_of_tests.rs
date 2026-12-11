@@ -20,7 +20,6 @@ fn plan(settings: &str, old: &str, cut: Option<RuffCut>, tao_ruff: bool) -> Impo
         edit: RuleFileEdit { text: "a".to_string(), added: Vec::new() },
         planned: ImportRules::default(),
         settings: PathBuf::from(settings),
-        not_read: Vec::new(),
         tao_ruff: tao_ruff.then(|| (PathBuf::from("/p/sub/tao-ruff.toml"), String::new())),
         old: PathBuf::from(old),
         cut,

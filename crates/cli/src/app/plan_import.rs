@@ -6,7 +6,7 @@ use super::find_ruff_settings::find_ruff_settings;
 use super::import_plan::ImportPlan;
 use super::regular_file_refusal::regular_file_refusal;
 use super::ruff_config_naming::ruff_config_naming;
-use super::settings_file_at::settings_file_at;
+use super::settings_bytes_at::settings_bytes_at;
 use crate::ruff_import::pyproject::cut_ruff_tables;
 use crate::ruff_import::settings::{import_rule_text, plan_import_rules, rebase_kept_paths, split_ruff_settings};
 use crate::UsageError;
@@ -18,17 +18,6 @@ use std::path::{Path, PathBuf};
 /// The file the other settings go to, beside the rule file; the imported rules' `config` names it.
 const TAO_RUFF: &str = "tao-ruff.toml";
 
-/// What importing the project's ruff settings into the rule file at `rules` (read as `rule_file`) will do, `top` being
-/// the repository's top. Refused, as a usage error naming the file and its fix, when: the rule file is a symbolic link
-/// or not a regular file (`regular_file_refusal`); no ruff settings file is found from the rule file's folder up to
-/// `top` (`find_ruff_settings`), or one found does not read; a settings name ruff reaches before the found file (an
-/// earlier name in its folder, or any settings name in a folder below) is there and cannot be read, since ruff fails on
-/// a file it reaches (an unreadable later name beside the found file is left in place and named as not read); the
-/// settings file found is a symbolic link or not a regular file, since the import writes pyproject.toml in place and
-/// renames `.ruff.toml` or `ruff.toml`; a ruff rule's `config` names that file; `settings_verdict` of that file is
-/// `Rejected` (ruff rejects it) or `NotRun` (ruff could not be run, so nothing says ruff reads it); the settings or the
-/// rule file's edited text do not work out; `tao-ruff.toml` is wanted and already there; the `.old` name is taken; or
-/// pyproject.toml's ruff tables cannot be cut byte for byte.
 pub(crate) fn plan_import(
     rules: &Path,
     rule_file: &RuleFile,
@@ -39,9 +28,9 @@ pub(crate) fn plan_import(
     let folder = rules.parent().unwrap_or(Path::new("."));
     let again = |file: &Path| format!("Fix {}, then import again.", file.display());
     plain(rules)?;
-    let found = match find_ruff_settings(folder, top, &read_from_disk) {
-        Ok(Some(found)) => found,
-        Ok(None) => {
+    let found = match find_ruff_settings(folder, top, &settings_bytes_at)? {
+        Some(found) => found,
+        None => {
             return Err(refusal(
                 format!("no project ruff settings inside the repository: {}", top.display()),
                 "Write .ruff.toml, ruff.toml or a [tool.ruff] table in pyproject.toml between the rule file's folder \
@@ -49,7 +38,6 @@ pub(crate) fn plan_import(
                     .to_string(),
             ))
         }
-        Err(e) => return Err(refusal(e, "Fix that file, then import again.".to_string())),
     };
     let settings = found.file.clone();
     plain(&settings)?;
@@ -73,7 +61,6 @@ pub(crate) fn plan_import(
         }
     }
     let not_settings = |e: String| refusal(format!("{settings_shown}: {e}"), again(&settings));
-    // tao-ruff.toml and the rules' globs are read from the rule file's folder, `found.up` folders below the settings.
     let parts = rebase_kept_paths(split_ruff_settings(&found.settings).map_err(not_settings)?, found.up);
     let tao_ruff = if parts.others.is_empty() {
         None
@@ -99,19 +86,7 @@ pub(crate) fn plan_import(
     };
     taken(&old)?;
     let (rules, top) = (rules.to_path_buf(), top.to_path_buf());
-    let not_read = found.not_read;
-    Ok(ImportPlan { rules, top, original, edit, planned, settings, not_read, tao_ruff, old, cut })
-}
-
-/// `file`'s bytes from the disk: Ok(None) when `settings_file_at` finds no regular file there once links are followed
-/// (nothing, a folder, a symbolic link to nothing), which ruff skips; Err, in plain words, when its metadata cannot be
-/// read for any other reason, or a regular file is there that cannot be read.
-fn read_from_disk(file: &Path) -> Result<Option<Vec<u8>>, String> {
-    match settings_file_at(file) {
-        Ok(false) => Ok(None),
-        Ok(true) => fs::read(file).map(Some).map_err(|e| e.to_string()),
-        Err(e) => Err(e.to_string()),
-    }
+    Ok(ImportPlan { rules, top, original, edit, planned, settings, tao_ruff, old, cut })
 }
 
 /// `file` with `.old` added to its name.

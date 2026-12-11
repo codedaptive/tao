@@ -3,8 +3,8 @@
 //! (`ruff_settings_loosenings`); the names it tries come from `RUFF_SETTINGS_NAMES`.
 
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
+use super::ruff_table_or_unreadable::ruff_table_or_unreadable;
 use std::path::{Component, Path, PathBuf};
-use toml::{Table, Value};
 
 /// The first ruff settings file from `folder`, relative to the repository's top (empty or `.` at the top), up to
 /// and including the top, never above it: in each folder `.ruff.toml`, `ruff.toml`, then `pyproject.toml` only when
@@ -31,12 +31,4 @@ pub(crate) fn ruff_settings_search<E>(
         }
     }
     Ok(None)
-}
-
-/// Whether a `pyproject.toml`'s bytes hold a `tool.ruff` table, or do not read as UTF-8 TOML.
-fn ruff_table_or_unreadable(bytes: &[u8]) -> bool {
-    let Some(table) = std::str::from_utf8(bytes).ok().and_then(|text| text.parse::<Table>().ok()) else {
-        return true;
-    };
-    matches!(table.get("tool").and_then(|tool| tool.get("ruff")), Some(Value::Table(_)))
 }

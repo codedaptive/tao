@@ -24,6 +24,7 @@ fn facts(old_there: bool, settings_there: bool, pyproject: Result<Option<&str>, 
         old_there,
         settings_there,
         ruff_files_there: Vec::new(),
+        between_files: Vec::new(),
         pyproject_not_file: None,
         pyproject: pyproject.map(|text| text.map(str::to_string)).map_err(str::to_string),
     }
@@ -41,7 +42,32 @@ fn check_restore_rows() {
         pyproject_not_file: Some("/p/pyproject.toml is a symbolic link".to_string()),
         ..facts(true, true, Ok(Some("")))
     };
+    let deep = ImportRecord { rules: "/p/a/b/tao.toml".to_string(), ..record("/p/ruff.toml", Some("/p/ruff.toml.old"), None) };
+    let between = vec!["/p/a/b/pyproject.toml".to_string(), "/p/a/ruff.toml".to_string()];
     let rows = [
+        (
+            "rename, settings files between the rule file and the settings file",
+            &deep,
+            RestoreFacts { between_files: between.clone(), ..facts(true, false, Ok(None)) },
+            refused(
+                "/p/a/b/pyproject.toml is there, between /p/a/b and /p/ruff.toml, and the search reaches it before /p/ruff.toml",
+                "move /p/a/b/pyproject.toml aside, then run the command again",
+            ),
+        ),
+        (
+            "rename, same-folder .ruff.toml wins over a file between",
+            &deep,
+            RestoreFacts {
+                ruff_files_there: vec!["/p/.ruff.toml".to_string()],
+                between_files: between,
+                ..facts(true, false, Ok(None))
+            },
+            refused(
+                "/p/.ruff.toml is there, and ruff reads it before /p/ruff.toml",
+                "move /p/.ruff.toml aside, then run the command again",
+            ),
+        ),
+        ("rename, nothing between", &deep, facts(true, false, Ok(None)), Ok(())),
         ("rename, another settings file left", &rename, facts(true, false, Ok(None)), Ok(())),
         (
             "rename, higher precedence .ruff.toml",

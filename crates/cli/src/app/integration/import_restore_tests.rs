@@ -94,20 +94,64 @@ fn import_and_restore_settings() {
 }
 
 #[test]
-fn import_and_restore_with_other_settings_left_in_place() {
-    let f = Fixture::new();
-    f.write("ruff.toml", SETTINGS);
-    f.write("pyproject.toml", PYPROJECT);
-    let (code, _, err) = f.call(ImportMode::Import, None);
-    assert_eq!(code, 0, "{err}");
-    assert!(!f.project.join("ruff.toml").exists());
-    assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
-    assert_eq!(fs::read(f.project.join("pyproject.toml")).unwrap(), PYPROJECT.as_bytes());
-    let (code, _, err) = f.call(ImportMode::Restore, None);
-    assert_eq!(code, 0, "{err}");
-    assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes());
-    assert_eq!(fs::read(f.project.join("pyproject.toml")).unwrap(), PYPROJECT.as_bytes());
-    assert!(!f.project.join("ruff.toml.old").exists());
+fn import_refuses_other_settings_the_search_reaches_next() {
+    let mut failures = Vec::new();
+    for (case, found, other, contents, rules) in [
+        ("later sibling", "ruff.toml", "pyproject.toml", PYPROJECT, None),
+        ("above", "sub/ruff.toml", "ruff.toml", SETTINGS, Some("sub/tao.toml")),
+    ] {
+        for mode in [ImportMode::Import, ImportMode::DryRun] {
+            let result = std::panic::catch_unwind(|| {
+                let f = Fixture::new();
+                if let Some(rules) = rules { f.write(rules, "version = 1\n"); }
+                f.write(found, SETTINGS);
+                f.write(other, contents);
+                let before = f.snapshot();
+                let (code, _, err) = f.call(mode, rules);
+                assert_eq!(code, 2, "{case} {mode:?}: {err}");
+                assert!(err.contains(f.project.join(other).to_str().unwrap()), "{case} {mode:?}: {err}");
+                assert!(err.contains("remove or merge it, then import again"), "{case} {mode:?}: {err}");
+                assert_eq!(f.snapshot(), before, "{case} {mode:?}");
+                assert!(!f.record().exists(), "{case} {mode:?}");
+            });
+            if result.is_err() { failures.push(format!("{case} {mode:?}")); }
+        }
+    }
+    assert!(failures.is_empty(), "failed cases: {failures:?}");
+}
+
+#[test]
+fn restore_refuses_settings_made_between_the_folders() {
+    let mut failures = Vec::new();
+    for (case, between, contents, expected) in [
+        ("middle folder", "sub/ruff.toml", SETTINGS, 1),
+        ("rule folder", "sub/a/.ruff.toml", SETTINGS, 1),
+        ("middle pyproject", "sub/pyproject.toml", PYPROJECT, 1),
+        ("pyproject without ruff", "sub/pyproject.toml", "[project]\nname = \"x\"\n", 0),
+    ] {
+        let result = std::panic::catch_unwind(|| {
+            let f = Fixture::new();
+            f.write("ruff.toml", SETTINGS);
+            f.write("sub/a/tao.toml", "version = 1\n");
+            let (code, _, err) = f.call(ImportMode::Import, Some("sub/a/tao.toml"));
+            assert_eq!(code, 0, "{case}: import: {err}");
+            f.write(between, contents);
+            let before = f.snapshot();
+            let (code, _, err) = f.call(ImportMode::Restore, Some("sub/a/tao.toml"));
+            assert_eq!(code, expected, "{case}: {err}");
+            if expected == 1 {
+                assert!(err.contains(f.project.join(between).to_str().unwrap()), "{case}: {err}");
+                assert_eq!(f.snapshot(), before, "{case}");
+                assert!(f.project.join("ruff.toml.old").is_file(), "{case}");
+            } else {
+                assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes(), "{case}");
+                assert_eq!(fs::read(f.project.join(between)).unwrap(), contents.as_bytes(), "{case}");
+                assert!(!f.project.join("ruff.toml.old").exists(), "{case}");
+            }
+        });
+        if result.is_err() { failures.push(case); }
+    }
+    assert!(failures.is_empty(), "failed cases: {failures:?}");
 }
 
 #[test]
@@ -148,8 +192,7 @@ fn import_refusals_leave_files_unchanged() {
 #[test]
 fn import_unreadable_settings_rows() {
     use std::os::unix::fs::{symlink, PermissionsExt};
-    // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
-    let as_root = unsafe { libc::geteuid() } == 0;
+    let mut failures = Vec::new();
     for (case, name, unreadable) in [
         ("higher directory", ".ruff.toml", false),
         ("dangling link", "ruff.toml", false),
@@ -158,66 +201,55 @@ fn import_unreadable_settings_rows() {
         ("later unreadable file", "ruff.toml", true),
     ] {
         for mode in [ImportMode::Import, ImportMode::DryRun] {
-            let f = Fixture::new();
-            let path = f.project.join(name);
-            match case {
-                "higher directory" => { fs::create_dir(&path).unwrap(); f.write("ruff.toml", SETTINGS); }
-                "dangling link" => { symlink("missing-target", &path).unwrap(); f.write("pyproject.toml", PYPROJECT); }
-                "later directory" => { f.write(".ruff.toml", SETTINGS); fs::create_dir(&path).unwrap(); }
-                "higher unreadable file" => { f.write(name, SETTINGS); f.write("ruff.toml", SETTINGS); }
-                _ => { f.write(".ruff.toml", SETTINGS); f.write(name, SETTINGS); }
-            }
-            let before = f.snapshot();
-            if unreadable {
-                fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-            }
-            let (code, out, err) = f.call(mode, None);
-            if unreadable {
-                let moved = case == "higher unreadable file" && as_root && mode == ImportMode::Import && code == 0;
-                let mode_path = if moved { f.project.join(".ruff.toml.old") } else { path.clone() };
-                let permissions = fs::metadata(&mode_path).unwrap().permissions().mode() & 0o777;
-                fs::set_permissions(&mode_path, fs::Permissions::from_mode(0o644)).unwrap();
-                assert_eq!(permissions, 0o000, "{case} {mode:?}");
-                if case == "higher unreadable file" && !as_root {
+            let result = std::panic::catch_unwind(|| {
+                let f = Fixture::new();
+                let path = f.project.join(name);
+                match case {
+                    "higher directory" => { fs::create_dir(&path).unwrap(); f.write("ruff.toml", SETTINGS); }
+                    "dangling link" => { symlink("missing-target", &path).unwrap(); f.write("pyproject.toml", PYPROJECT); }
+                    "later directory" => { f.write(".ruff.toml", SETTINGS); fs::create_dir(&path).unwrap(); }
+                    "higher unreadable file" => { f.write(name, SETTINGS); f.write("ruff.toml", SETTINGS); }
+                    _ => { f.write(".ruff.toml", SETTINGS); f.write(name, SETTINGS); }
+                }
+                let before = f.snapshot();
+                if unreadable {
+                    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+                }
+                let (code, out, err) = f.call(mode, None);
+                if unreadable {
                     assert_eq!(code, 2, "{case} {mode:?}: {err}");
-                    assert!(err.contains(path.to_str().unwrap()), "{case} {mode:?}: {err}");
+                    let permissions = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+                    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+                    assert_eq!(permissions, 0o000, "{case} {mode:?}");
+                    assert!(err.contains(path.to_str().unwrap()) || err.contains(f.project.join("ruff.toml").to_str().unwrap()), "{case} {mode:?}: {err}");
                     assert!(out.is_empty(), "{case} {mode:?}: {out}");
                     assert_eq!(f.snapshot(), before, "{case} {mode:?}");
                     assert!(!f.record().exists(), "{case} {mode:?}");
-                    continue;
+                    return;
                 }
-            }
-            assert_eq!(code, 0, "{case} {mode:?}: {out} {err}");
-            let not_read_path = if case == "higher unreadable file" { f.project.join("ruff.toml") } else { path.clone() };
-            let not_read = format!("not read: {}", not_read_path.display());
-            if unreadable {
-                assert!(out.contains(&not_read) || err.contains(&not_read), "{case} {mode:?}: {out} {err}");
-                assert!(not_read_path.is_file(), "{case} {mode:?}");
-            } else {
-                assert!(!out.contains(&not_read) && !err.contains(&not_read), "{case} {mode:?}: {out} {err}");
+                assert_eq!(code, 0, "{case} {mode:?}: {out} {err}");
                 if case == "dangling link" {
                     assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink(), "{case} {mode:?}");
                 } else {
                     assert!(path.is_dir(), "{case} {mode:?}");
                 }
-            }
-            if mode == ImportMode::DryRun {
-                assert_eq!(f.snapshot(), before, "{case} {mode:?}");
-                assert!(!f.record().exists(), "{case} {mode:?}");
-                if case == "dangling link" {
-                    assert!(out.contains(&format!("would cut from {}", f.project.join("pyproject.toml").display())), "{out}");
+                if mode == ImportMode::DryRun {
+                    assert_eq!(f.snapshot(), before, "{case} {mode:?}");
+                    assert!(!f.record().exists(), "{case} {mode:?}");
+                    if case == "dangling link" {
+                        assert!(out.contains(&format!("would cut from {}", f.project.join("pyproject.toml").display())), "{out}");
+                    }
+                } else if case == "higher directory" {
+                    assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
+                    assert!(!f.project.join("ruff.toml").exists());
+                } else if case == "dangling link" {
+                    assert_eq!(fs::read(f.project.join("pyproject.toml.ruff.old")).unwrap(), CUT.as_bytes());
                 }
-            } else if unreadable {
-                assert_eq!(fs::read(f.project.join(".ruff.toml.old")).unwrap(), SETTINGS.as_bytes(), "{case} {mode:?}");
-                assert!(!f.project.join(".ruff.toml").exists(), "{case} {mode:?}");
-            } else if case == "higher directory" {
-                assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
-                assert!(!f.project.join("ruff.toml").exists());
-            } else if case == "dangling link" {
-                assert_eq!(fs::read(f.project.join("pyproject.toml.ruff.old")).unwrap(), CUT.as_bytes());
-            }
+            });
+            if result.is_err() { failures.push(format!("{case} {mode:?}")); }
         }
     }
+    assert!(failures.is_empty(), "failed cases: {failures:?}");
 }
 
 fn refusal_for_settings_verdict(mode: ImportMode, verdict: SettingsVerdict, why: &str) {

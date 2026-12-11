@@ -90,10 +90,14 @@ mod ruff_runs_failed;
 mod ruff_settings_found;
 mod rule_counts;
 mod rule_file_pick;
+mod ruff_settings_after;
+mod ruff_settings_between;
 mod ruff_settings_bytes;
 mod ruff_settings_loosenings;
 mod ruff_settings_names;
 mod ruff_settings_search;
+mod ruff_settings_there;
+mod ruff_table_or_unreadable;
 mod rules_not_applicable;
 mod rules_world;
 mod rules_world_real;
@@ -112,6 +116,7 @@ mod run_stats;
 mod run_uninstall;
 mod select_rules;
 mod session_counts;
+mod settings_bytes_at;
 mod settings_file_at;
 mod settings_silencers;
 mod stats_totals_of;
@@ -225,11 +230,21 @@ mod ruff_runs_failed_tests;
 #[cfg(test)]
 mod rule_file_pick_tests;
 #[cfg(test)]
+mod ruff_settings_after_tests;
+#[cfg(test)]
+mod ruff_settings_between_tests;
+#[cfg(test)]
 mod ruff_settings_bytes_tests;
 #[cfg(test)]
 mod ruff_settings_loosenings_tests;
 #[cfg(test)]
+mod ruff_settings_names_tests;
+#[cfg(test)]
 mod ruff_settings_search_tests;
+#[cfg(test)]
+mod ruff_settings_there_tests;
+#[cfg(test)]
+mod ruff_table_or_unreadable_tests;
 #[cfg(test)]
 mod rules_not_applicable_tests;
 #[cfg(test)]

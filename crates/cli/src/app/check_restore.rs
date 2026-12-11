@@ -7,16 +7,6 @@ use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use crate::home_files::ImportRecord;
 use std::path::Path;
 
-/// Refused, naming the file, when the record names no `.old` file, or the `.old` file (`renamed` or `cut_to`) is
-/// gone; then, by the import's kind:
-/// - a rename: something is at the renamed settings path itself (a symbolic link included);
-/// - a cut (the settings file is pyproject.toml): pyproject.toml is gone; it is a symbolic link or not a regular file,
-///   since the tables are written back in place of it; it cannot be read; or it holds a `[tool.ruff]` table (text
-///   that does not parse as TOML is not taken to hold one).
-///
-/// Then, for both kinds, refused on the first of `facts.ruff_files_there` that ruff reads before the settings file
-/// (`RUFF_SETTINGS_NAMES`, the search's order), since it would hide the restored settings; a file ruff reads after it
-/// never refuses (SPEC-engine-settings, 3).
 pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
     let settings = &record.settings;
     let Some(old) = record.renamed.as_ref().or(record.cut_to.as_ref()) else {
@@ -35,11 +25,20 @@ pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Resu
     } else {
         check_cut(settings, facts)?;
     }
-    match facts.ruff_files_there.iter().find(|found| rank(found) < rank(settings)) {
-        Some(found) => Err(refusal(
+    if let Some(found) = facts.ruff_files_there.iter().find(|found| rank(found) < rank(settings)) {
+        return Err(refusal(
             format!("{found} is there, and ruff reads it before {settings}"),
             format!("move {found} aside, then run the command again"),
-        )),
+        ));
+    }
+    match facts.between_files.first() {
+        Some(found) => {
+            let rules_folder = Path::new(&record.rules).parent().unwrap_or(Path::new("")).display();
+            Err(refusal(
+                format!("{found} is there, between {rules_folder} and {settings}, and the search reaches it before {settings}"),
+                format!("move {found} aside, then run the command again"),
+            ))
+        }
         None => Ok(()),
     }
 }

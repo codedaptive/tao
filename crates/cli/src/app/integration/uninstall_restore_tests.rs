@@ -10,9 +10,9 @@ fn uninstall_restores_or_reports_each_import() {
     for case in ["restore", "restore with pyproject", "refused", "project gone"] {
         let f = Fixture::new();
         f.write("ruff.toml", SETTINGS);
-        if case == "restore with pyproject" { f.write("pyproject.toml", PYPROJECT); }
         let (code, _, err) = f.call(ImportMode::Import, None);
         assert_eq!(code, 0, "{case}: {err}");
+        if case == "restore with pyproject" { f.write("pyproject.toml", PYPROJECT); }
         let installed = f.home.join("installed-file");
         let record = f.home.join(".local/state/cctao/installed");
         if case == "refused" {

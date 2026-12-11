@@ -5,6 +5,7 @@
 use super::cut_pyproject_facts::cut_pyproject_facts;
 use super::regular_file_refusal::regular_file_refusal;
 use super::restore_facts::RestoreFacts;
+use super::ruff_settings_between::ruff_settings_between;
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use super::settings_file_at::settings_file_at;
 use crate::home_files::ImportRecord;
@@ -12,11 +13,6 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-/// Whether `record`'s `.old` file and its settings file are there (`fs::symlink_metadata`: a link is looked at, not
-/// followed), which of `.ruff.toml` and `ruff.toml` are regular files in the settings file's folder
-/// (`settings_file_at`: a link is followed; nothing read; a name whose metadata cannot be read counts as not there),
-/// and, for a cut only, pyproject.toml's `regular_file_refusal` and its text, read only when `regular_file_refusal`
-/// finds nothing wrong.
 pub(crate) fn restore_facts_of(record: &ImportRecord) -> RestoreFacts {
     let is_there = |file: &str| fs::symlink_metadata(file).is_ok();
     let settings = Path::new(&record.settings);
@@ -29,9 +25,22 @@ pub(crate) fn restore_facts_of(record: &ImportRecord) -> RestoreFacts {
         old_there: record.renamed.as_ref().or(record.cut_to.as_ref()).is_some_and(|old| is_there(old)),
         settings_there: is_there(&record.settings),
         ruff_files_there: ruff_files_there(settings.parent()),
+        between_files: between_files(Path::new(&record.rules).parent(), settings.parent()),
         pyproject_not_file,
         pyproject: text,
     }
+}
+
+fn between_files(rules_folder: Option<&Path>, settings_folder: Option<&Path>) -> Vec<String> {
+    let (Some(rules_folder), Some(settings_folder)) = (rules_folder, settings_folder) else { return Vec::new() };
+    let read = |file: &Path| match settings_file_at(file) {
+        Ok(true) => fs::read(file).map(Some).map_err(|e| e.to_string()),
+        _ => Ok(None),
+    };
+    ruff_settings_between(rules_folder, settings_folder, &read)
+        .iter()
+        .map(|file| file.to_string_lossy().into_owned())
+        .collect()
 }
 
 /// The paths of `.ruff.toml` and `ruff.toml` in `folder` that `settings_file_at` finds are regular files (a link is
