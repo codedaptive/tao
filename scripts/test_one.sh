@@ -10,6 +10,8 @@
 # call cannot select a module's `integration::` tests; run those with DIR=crates/<crate> GROUP=integration).
 # DIR=crates/<crate>/tests runs the integration targets (GROUP=validation: the validation target);
 # DIR=crates/<crate>/tests/<target> runs that target, and tests/validation runs in release like GROUP=validation.
+# DIR=crates/<crate>/tests/<target>/<file>.rs runs target <target> filtered to <file>:: (a bare CARGO_TEST_ARGS name
+# replaces the filter; tests/<target>/main.rs runs the whole target); DIR=crates/<crate>/tests/<file>.rs runs <file>.
 # CARGO (default cargo) and CARGO_TEST_ARGS come from the environment. A bare CARGO_TEST_ARGS name replaces a module's
 # filter; dash arguments are appended. Arguments after a `--` in CARGO_TEST_ARGS reach libtest beside the group filter.
 set -u
@@ -72,6 +74,14 @@ case "$rest" in
             $cargo test -p "$p" $targets $args
         fi ;;
     /tests/validation) run_validation ;;
+    /tests/*/*.rs)
+        t=${rest#/tests/}; target=${t%%/*}; stem=${t##*/}; stem=${stem%.rs}
+        release=""; [ "$target" = validation ] && release="--release"
+        case "$stem:$args" in
+            main:*|*:[!-]*) $cargo test -p "$p" $release --test "$target" $args ;;
+            *) $cargo test -p "$p" $release --test "$target" "$stem::" $args ;;
+        esac ;;
+    /tests/*.rs) f=${rest##*/}; $cargo test -p "$p" --test "${f%.rs}" $args ;;
     /tests/*) $cargo test -p "$p" --test "${rest##*/}" $args ;;
     *) echo "test-one: DIR must name a crate, source module, or test target"; exit 2 ;;
 esac
