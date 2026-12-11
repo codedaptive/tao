@@ -45,16 +45,19 @@ fn a_known_engine_is_read() {
 fn an_unknown_engine_is_none_with_a_problem_at_the_value() {
     let (engine, out) = read("id = \"r\"\nengine = \"lint\"\n", 0);
     assert_eq!(engine, None);
-    let fix = format!("Use one of: {}.", Engine::ALL.map(Engine::name).join(", "));
+    let fix = concat!(
+        "Use one of: clippy, swiftlint, ruff, ast-grep, ting, golangci-lint, pylint, clang-tidy, ",
+        "shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, ",
+        "rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, ",
+        "sqlfluff, cargo-metadata, swift-package."
+    );
     assert_eq!(
         out,
         vec![Problem {
             line: 2,
             col: 10,
             what: "unknown engine \"lint\"".to_string(),
-            fix,
+            fix: fix.to_string(),
         }]
     );
-    assert!(out[0].fix.starts_with("Use one of: clippy, swiftlint, "), "{:?}", out[0].fix);
-    assert!(out[0].fix.ends_with(", sqlfluff, cargo-metadata, swift-package."), "{:?}", out[0].fix);
 }

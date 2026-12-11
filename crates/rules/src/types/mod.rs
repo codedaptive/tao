@@ -8,7 +8,6 @@ mod engine;
 mod engine_all;
 mod engine_from_name;
 mod engine_name;
-mod engine_needs_graph;
 mod expected_finding;
 mod finding;
 mod finding_line;
@@ -37,8 +36,6 @@ mod engine_all_tests;
 mod engine_from_name_tests;
 #[cfg(test)]
 mod engine_name_tests;
-#[cfg(test)]
-mod engine_needs_graph_tests;
 #[cfg(test)]
 mod engine_tests;
 #[cfg(test)]

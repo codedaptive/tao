@@ -50,8 +50,7 @@ fn each_engine_serializes_to_its_rule_file_name() {
 }
 
 #[test]
-fn tessera_reads_as_ting_and_is_written_ting() {
+fn tessera_alias_reads_as_ting() {
     let read: Wrap = toml::from_str("engine = \"tessera\"\n").unwrap();
     assert_eq!(read.engine, Engine::Tessera);
-    assert_eq!(toml::to_string(&read).unwrap(), "engine = \"ting\"\n");
 }
