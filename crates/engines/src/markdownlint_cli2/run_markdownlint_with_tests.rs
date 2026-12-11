@@ -52,7 +52,7 @@ fn run_markdownlint_with_stops_before_the_run() {
         };
         let raw_chars = Cell::new(None);
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &only };
+        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let got = run_markdownlint_with(&list, &is_file, &read, &MARKDOWNLINT, &rule, Path::new(FOLDER), &host);
         let said = match (&got, kind) {
             (Err(Stop::Failed { code: _, stderr }), "failed") => stderr,

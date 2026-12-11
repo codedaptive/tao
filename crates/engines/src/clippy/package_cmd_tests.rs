@@ -62,7 +62,7 @@ fn package_cmd_cases() {
         let on_path = |_: &str| -> bool { panic!("package_cmd looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let cmd = Cmd { args: os(&CHECK), cwd: Some(PathBuf::from(W)), ..Cmd::new("cargo") };
         let got = package_cmd(cmd, Path::new(W), Path::new(W), &host);
         assert_eq!(got.map(|cmd| cmd.args), want, "{case}");

@@ -42,5 +42,5 @@ use std::path::Path;
 /// `rules::ONLY_WITH_BASE_WHY`; with one, it counts the change against it. For every rule that is neither marked
 /// `only_with_base` nor read by the git entry or ast-grep's count mode, the outcome is the same for any `base`.
 pub fn run_rules_versioned_at(file: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>) -> CheckedRules {
-    run_rules_versioned_with(file, repo, only, &check_host(base, &Cell::new(None)), probed_version)
+    run_rules_versioned_with(file, repo, only, &check_host(base, &Cell::new(None), &Default::default()), probed_version)
 }

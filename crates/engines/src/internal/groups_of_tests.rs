@@ -52,7 +52,7 @@ fn groups_of_cases() {
         ("a dir threshold, no conf answer: alone", &["nesting", "plain"], vec![vec![0], vec![1]]),
     ];
     let unresolved = Stop::Failed { code: None, stderr: "no folder".into() };
-    let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     for (label, ids, expected) in cases {
         assert_eq!(groups_of(&pick(ids), Err(&unresolved), &host), expected, "{label}");
     }

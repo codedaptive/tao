@@ -54,7 +54,7 @@ pub(crate) fn run_rubocop_with(
         }
         Ok(out)
     };
-    let hits = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only })?;
+    let hits = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only })?;
     let show = format!("--show-cops={}", rule.check);
     let config = rule.config.as_ref().map(|config| format!("--config={config}"));
     let mut args = vec![show.as_str(), "--debug"];

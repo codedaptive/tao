@@ -65,7 +65,7 @@ fn listed(
     on_path: &dyn Fn(&str) -> bool,
     files: Option<&[RelPath]>,
 ) -> Vec<RuleRun> {
-    let host = Host { run, on_path, raw_chars: &Cell::new(Some(999)), base: None, only: &[] };
+    let host = Host { run, on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
     run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], files, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]))
 }
 
@@ -125,7 +125,7 @@ fn the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group() {
             ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
             ok(0, "[]")
         };
-        let host = Host { run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), base: Some("abc123"), only: &[] };
+        let host = Host { run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
         let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &hits);
         assert_eq!(got.len(), ids.len(), "{ids:?}");
         assert_eq!(*seen.borrow(), want, "{ids:?}");
@@ -146,7 +146,7 @@ fn the_central_settle_runs_before_every_flow() {
     for (name, engine, check, stderr) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{name}\"\ncheck = \"{check}\"\npaths = [\"src/**\"]\nfix = \"f\"\n");
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();
-        let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let files = [RelPath::new("src/a.py")];
         let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Some(&files), None, &hits);
@@ -277,7 +277,7 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
             Ok(Output { code: Some(code), stdout: stdout.as_bytes().to_vec(), stderr: stderr.as_bytes().to_vec() })
         };
         let on_path = |program: &str| present && program == "ruff";
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
         assert_eq!(got, vec![expected], "{name}");
     }
@@ -296,7 +296,7 @@ fn base_contract_run_rules_listed() {
         seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
         ok(0, "[]")
     };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &|rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]));
     let expected = RuleRun::new(
         "r".into(), Engine::Ruff,
@@ -313,7 +313,7 @@ fn base_contract_run_rules_listed() {
 fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"names.yml\"\npaths = [\"src/**\"]\nparams = { count = \"wrong\" }\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: Some("abc123"), only: &[] };
+    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
     let stderr = "param count in names.yml: takes only \"setup-vs-tests\"";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
@@ -327,7 +327,7 @@ fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
 fn a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"../x.yml\"\npaths = [\"src/**\"]\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stderr = "ast-grep rule ../x.yml is outside the rule file's folder";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
@@ -349,7 +349,7 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
         ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
         ok(0, "[]")
     };
-    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let files = [
         RelPath::new("src/a.py"),
         RelPath::new("src/z.py"),
@@ -387,7 +387,7 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     ];
     for (label, ids, only, expected) in cases {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
         assert_eq!(got, expected, "{label}");
@@ -395,7 +395,7 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     }
     let run = |_: &Cmd| ok(1, E711);
     let only = [RelPath::new("src")];
-    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| crate::engine_hits::engine_hits(rule, folder, host, &[]);
     let got = run_rules_listed(&file(&["first"]), Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
     assert_eq!(got, vec![first_found(Some(88)).with_files(vec![RelPath::new("src/a.py")])], "a file under only runs");
@@ -422,7 +422,7 @@ fn an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths() {
         Ok(if rule.id == "dup" { vec![hit("docs/b.py"), hit("src/a.py")] } else { vec![] })
     };
     let run = |_: &Cmd| ok(0, "[]");
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
     let given = || vec!["src/a.py".to_string()];
     assert_eq!(*seen.borrow(), vec![
