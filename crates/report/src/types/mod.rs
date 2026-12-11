@@ -1,6 +1,3 @@
-//! The report's data types: its lists' entries, its counts, the per-rule record and the approval check; each depends
-//! only on rules, serde or another type here.
-
 mod approval_check;
 mod approvals_report;
 mod base_mode;
@@ -20,6 +17,7 @@ mod rule_state;
 mod settings_silencer;
 mod settings_source;
 mod silenced;
+mod skipped;
 mod unverified;
 
 #[cfg(test)]
@@ -61,6 +59,8 @@ mod settings_source_tests;
 #[cfg(test)]
 mod silenced_tests;
 #[cfg(test)]
+mod skipped_tests;
+#[cfg(test)]
 mod unverified_tests;
 
 pub use approval_check::ApprovalCheck;
@@ -80,4 +80,5 @@ pub use rule_state::RuleState;
 pub use settings_silencer::SettingsSilencer;
 pub use settings_source::SettingsSource;
 pub use silenced::Silenced;
+pub use skipped::Skipped;
 pub use unverified::Unverified;
