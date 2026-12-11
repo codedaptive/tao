@@ -35,7 +35,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 
 ## 1. The merge
 - Tao's ruff rules gain two params (SPEC-engines, params into ruff): `ignore = ["<selector>", ...]` and
-  `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's own silencers. Any other param stays Failed.
+  `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's own silencers. Any other param stays Failed. A
+  `per_file_ignores` glob with a `/` in it is relative to the rule file's folder, as import writes it (section 2,
+  Paths); one without a `/`, `*` included, matches at any depth under the checked paths, as in ruff.
   - When the rule file is read (SPEC-rules, WO-rules-2): a selector or glob beginning with `-` is a Problem, as for
     `check`. A `per_file_ignores` glob is ruff's, so cctao does not compile it; ruff judges it. Each must be a string
     (a list of strings for the selectors), on a rule or an `[[override]]` alike; otherwise it is a Problem.
@@ -73,6 +75,12 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `exceptions_in_force`, their `n` only in the telemetry record. engines and cli hand report every entry; report
   applies the watch split. Handing the list in again replaces it. So `0 silenced, 0 exceptions in force` holds only
   when nothing was turned off.
+  - **A count that cannot be made** (under either `settings_win`: the rule file's folder does not resolve, a
+    settings file does not read, a stripped copy cannot be made, the silenced run or a glob run stops, or its
+    output cannot be read): every ruff rule whose check run completed in that check is Failed with the why, and none
+    of their findings is reported. The engine is there but the run could not be made as asked, and a report
+    without the count would say `0 silenced` when nothing was counted. The count is made once per check, so one
+    failure fails every ruff rule it covers.
 - **How** (proven on ruff 0.17.4; the record is ENGINES.md, where the engines lead writes each run's arguments: a
   `--config` override merges with the project's `ignore`,
   `extend-ignore` and `extend-per-file-ignores` rather than emptying them, so overrides cannot empty silencers).
@@ -81,13 +89,24 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     working folder at the folder of that file, where ruff resolves the relative paths of a
     `--config` file. With `--config`, ruff reads that one file for every checked file, so a ruff settings file
     deeper under the rule file's folder is not read; `cctao check` says so on stderr once per check, naming it.
+  - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
+    file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
+    file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
+    without a `/`, `*` included, is passed as written: ruff matches it at any depth, and a prefix would narrow it.
   - **The merged run:** the run's settings file as it is, with Tao's checks added by `--extend-select` when that
-    file has selectors and by `--select` when it has none, and Tao's silencers added as quoted TOML `--config`
-    overrides.
+    file has selectors and by `--select` when it has none. The silencers go in one quoted TOML `--config` override
+    of `lint.extend-per-file-ignores`: every ignore-type silencer (the project's `ignore` and `extend-ignore`, then
+    Tao's `ignore`) as one entry for the glob `*`, then Tao's `per_file_ignores` entries. ruff 0.17 turns back on a
+    code an `ignore` turned off when a selection names it, and a per-file entry holds under any selection. The
+    project's own per-file entries stay in its file. What is reported is as above.
   - **The stripped copy:** a temporary copy of the run's settings file with every silencer key removed, in cctao's
     temporary folder and removed after the run. A `pyproject.toml` gives its `[tool.ruff]` tables, copied out the
     same way. A file the settings `extend` is copied and stripped too, and the copy's `extend` names that copy.
-    Only silencer keys are removed; every other setting is kept as written.
+    Only silencer keys are removed; every other setting is kept as written. Under `settings_win = "tao"`, a copy
+    that cannot be made (a settings file cctao cannot read or parse though ruff accepts it, or a copy that cannot
+    be written) makes each rule of that run Failed with the why, `cannot make the stripped copy of the ruff settings
+    <file>: <why>`: running on the file itself would let its silencers win. That holds for the project's settings
+    and for a Tao rule's own `config` file alike.
   - **The silenced run:** on the stripped copy, every code of `T` and `P` selected, no silencer of either side. Made
     only when either side has a silencer. A finding it gives that the reported set lacks is silenced.
   - **`settings_win = "tao"`:** codes in `T` come from a run on the stripped copy with Tao's silencers added; codes
@@ -103,15 +122,19 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     Import never renames or cuts a file outside the repository. Rules whose `config` names another file are left
     as they are. When that folder holds more than one of the three, the search's order picks one; import takes
     that file alone, leaves the others in place, and names each in its output as not read (ruff skips them too).
-  - **Paths:** relative paths in the settings moved to `tao-ruff.toml`, and the globs moved into `per_file_ignores`,
-    are rewritten relative to the rule file's folder, where `tao-ruff.toml` sits, so the runs resolve them to the
-    same files as before.
-  - **A silencer no imported rule's selector covers** changes no finding, so it is not carried; the output lists
-    it.
+  - **Paths:** relative paths in the settings moved to `tao-ruff.toml`, and the globs with a `/` moved into
+    `per_file_ignores`, are rewritten relative to the rule file's folder, where `tao-ruff.toml` sits, so the runs
+    resolve them to the same files as before. A glob without a `/`, `*` included, is carried as written.
+  - **A silencer that shares no code with any imported rule's selector** changes no finding, so it is not carried;
+    the output lists it.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
-    `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
-    code; `per-file-ignores` and `extend-per-file-ignores` into `per_file_ignores` the same way. A rule file that
+    `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where the entry and the rule's
+    selector share a code; `per-file-ignores` and `extend-per-file-ignores` into `per_file_ignores` the same way.
+    They share a code when the selector covers the entry (select `E5`, ignore `E501`) or the entry covers the
+    selector (select `E501`, ignore `E5` or `ALL`). An entry is carried as written, never narrowed: ruff decides
+    which of a selector and an ignore wins, as it did in the project's own run (How, above), so the findings stay
+    as they were (The proof, below). A rule file that
     already has a ruff rule with the same check gains the params and keeps its own id, severity and fix.
   - **The other settings** (not selectors, not silencers) go to `tao-ruff.toml` beside the rule file, with every
     imported ruff rule's `config` naming it. Written only when there are any.
