@@ -17,9 +17,11 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 (counting them), cli (the import command, restore, uninstall).
 
 ## The project's ruff settings
-- They are the settings ruff itself finds for the rule file's folder, in ruff's order: `.ruff.toml`, `ruff.toml`,
-  then `pyproject.toml`'s `[tool.ruff]` tables; or the file a rule's `config` names. cctao does not search further
-  than ruff would.
+- They are one file, the same for the merge and the import: the file a rule's `config` names; else the first
+  folder, from the rule file's folder up to the repository's top and no higher, that holds `.ruff.toml`,
+  `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]` table, in that order. ruff's own search would go on above
+  the top and to ruff's user settings; cctao stops at the top, so a check depends on the repository, not on the
+  machine it runs on.
 - **Silencers** are the settings that turn a code off: `ignore`, `extend-ignore`, `per-file-ignores`,
   `extend-per-file-ignores`, at the top level or under `lint`. **Selectors** turn a code on: `select`,
   `extend-select`, under either. Every other setting (line length, target version, a plugin's options, `exclude`,
@@ -85,15 +87,14 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - **`settings_win = "tao"`:** codes in `T` come from a run on the stripped copy with Tao's silencers added; codes
     only in `P` come from the merged run.
   - The engines lead writes each run's arguments in ENGINES.md, from the proof at the tested ruff line.
-- Without a project ruff file, the merge is Tao's rules alone, as today, plus Tao's own silencers.
+- Without project ruff settings, the merge is Tao's rules alone plus Tao's own silencers, and ruff runs with
+  `--isolated`, so no settings file above the repository's top and no user settings apply.
 
 ## 2. `cctao import ruff`
 - `cctao import ruff [--rules <path>] [--dry-run]`: moves the project's ruff settings into the rule file, so one rule
   system is left.
-  - **Which file:** the first folder, from the rule file's folder up to the repository's top and no higher, that
-    holds `.ruff.toml`, `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]` table, in that order; that is the
-    file ruff finds for the folder inside the repository. A settings file above the repository's top, or ruff's
-    user settings, is not the project's: import never renames or cuts a file outside the repository.
+  - **Which file:** the file the search above finds; a rule's `config` is not used for it. Import never renames or
+    cuts a file outside the repository.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
     `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
