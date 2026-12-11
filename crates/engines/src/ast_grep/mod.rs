@@ -5,6 +5,7 @@
 
 mod added_in_folder;
 mod ast_grep_entry;
+mod ast_grep_keeps;
 mod ast_grep_parse_error;
 mod count_ast_grep;
 mod count_file;
@@ -27,6 +28,8 @@ mod split_count_params;
 #[cfg(test)]
 mod ast_grep_entry_tests;
 #[cfg(test)]
+mod ast_grep_keeps_tests;
+#[cfg(test)]
 mod ast_grep_parse_error_tests;
 #[cfg(test)]
 mod count_file_tests;
@@ -45,6 +48,7 @@ mod split_count_params_tests;
 
 pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
+pub(crate) use ast_grep_keeps::ast_grep_keeps;
 pub(crate) use ast_grep_parse_error::ast_grep_parse_error;
 pub(crate) use count_ast_grep::count_ast_grep;
 pub(crate) use count_file::count_file;
