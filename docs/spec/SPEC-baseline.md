@@ -297,6 +297,67 @@ SPEC-engines-common.md.
   by override for now. codeteam-jj's file is codeteam-jj's. Each can take house@2 only once the cctao it runs
   carries the set, which is the installed cctao, not develop's: the release of Tao plan step 5.
 
+## standard@2: the comment rule (Bob, through creator #7551; ADR 0038)
+- Comments in files are deprecated (Bob, 2026-12-11; the comments skill). A team turns the rule on by taking
+  **standard@2** in its rule file: `baseline = ["standard@2"]`. standard@2 is standard@1's 53 rules unchanged, in
+  their order, then the rules below. standard@1 stays frozen, and cctao keeps carrying it. Ships in the next release.
+- **The rules,** one per language with an ast-grep rule in standard@1: `tm-change-adds-comment-rust`, `-swift`,
+  `-python`, `-javascript`, `-typescript`, `-go`, `-c` and `-cpp`, with the paths of that language's
+  `tm-*-suppression` rule (Python: `**/*.py` and `**/*.pyi`). Plus `tm-change-adds-doc-comment-rust` and `-swift`
+  (below).
+  Each is `engine = "ast-grep"`, `kind = "quality"`, **`severity = "error"`** (Bob's word; standard@1 being
+  all-warning bound version 1 only), `only_with_base = true`. Without `--base` each is not applicable, so comments
+  already in a repository are never reported and none is removed because of the rule.
+- **What it finds:** a comment node (line or block comment, doc comments included) that the change adds or whose
+  line the change touches. The base filter decides which, as for every rule (SPEC-report WO-report-3): under the
+  comparison a comment on a line whose text changed is new, and one on an unchanged line is not; under
+  `--added-lines`, a comment on an added line. A Python docstring is a string, not a comment node, so it is never
+  found.
+- **Allowed, never found:**
+  - **A licence header:** the run of comments before the first code in the file, when any comment in that run holds
+    `copyright`, `licence`, `license` or `SPDX-License-Identifier`, in any case. In vendored or third-party code
+    (paths under `vendor/`, `vendored/`, `third_party/` or `third-party/` at any depth) that leading run is allowed
+    whatever it says.
+  - **A shebang:** a comment beginning `#!` on the file's first line.
+  - **A tool directive,** a comment the build, a compiler or a linter reads. At least: Python `noqa`, `type:`,
+    `pylint:`, `pyright:`, `mypy:`, `fmt:`, `isort:`, `ruff:`, `pragma:` and the encoding line (`-*- coding:`);
+    Swift `swiftlint:` and `swiftformat:`; Go `//go:`, `// +build`, `//nolint`, `//export` and the
+    `// Code generated ... DO NOT EDIT.` line; JavaScript and TypeScript `eslint-`, `@ts-ignore`,
+    `@ts-expect-error`, `@ts-nocheck`, `@ts-check`, `prettier-ignore`, `istanbul ignore`, `c8 ignore` and
+    `/// <reference`; C and C++ `NOLINT`, `NOLINTNEXTLINE`, `clang-format`, `IWYU pragma` and `LCOV_EXCL`. A
+    directive is still a suppression where `tm-*-suppression` says so: that warning stands.
+  - **Rust `// SAFETY:`:** a comment whose text begins `SAFETY:` directly before (past other comments and
+    attributes) a statement or item holding an `unsafe` block, or an `unsafe impl`.
+  - **A doc comment with a compiled example:** a run of adjacent doc comments (Rust `///`, `//!`, `/** */`; Swift
+    `///`, `/** */`) that holds a fenced code block (```` ``` ````): a Rust doctest, a Swift DocC snippet. Every
+    comment of that run is allowed.
+- **Doc comments on public items, by opt-in:** a Rust or Swift doc comment on a public item (Rust `pub`; Swift
+  `public` or `open`) is not found by `tm-change-adds-comment-*`; it is found by `tm-change-adds-doc-comment-rust`
+  or `-swift`, an error like the rest. A repository whose public API is documented in doc comments (ccvcslib, a
+  published library) opts in by turning that rule off: `[[override]]` `rule = "tm-change-adds-doc-comment-rust"`,
+  `off = true`.
+- `what`: "this change adds a comment" (the doc rule: "this change adds a doc comment on a public item"). `fix`:
+  "Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes
+  in the docs, which are written after landing."
+- `leaves`: a comment added inside a multi-line block comment or comment run whose first line did not change (a
+  finding sits at its comment's first line); vendored code outside the four folder names (a repository excludes its
+  own with an `[[override]]` `exclude`, which leaves every comment there unfound); a licence header without any of
+  the four words; a tool directive not on the list (reported until a later version lists it; an `[[exception]]`
+  meanwhile); Go doc comments and JavaScript JSDoc type annotations, which are comments here; a language with no
+  rule; an unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads as one run with
+  it and so allows. Where ast-grep cannot scope an allowed kind as written, the rules lead says so here, as built:
+  the vendored header (a second rule document in the same YAML, scoped by `files` and `ignores`, when engines runs
+  it), the first-line shebang and encoding line (the file's first child, by `nthChild`, when ast-grep takes it).
+- **The digest:** standard@2 gets its frozen-digest test when it is released, as house@2 did, not before.
+- **Cases.** Each rule has its failing and passing case: the failing case adds a plain comment at the expected line;
+  the passing case adds, in that language, each allowed kind above and a docstring where the language has one. The
+  doc rules' failing case adds a doc comment without a fence on a public item. A validation case (the built cctao on
+  a throwaway repository) shows an old comment in a touched file not reported: a file is committed with a comment,
+  the change adds a line of code and a new comment in that file, and `cctao check --base` reports the new comment's
+  line alone.
+- **Who takes it.** Tao's own rule file (SPEC-selfcheck) takes standard@2 in place of standard@1 once the installed
+  cctao carries it; the doc rules stay on, since Tao publishes no library API. Other teams' rule files are theirs.
+
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
   `[[override]]`, the `enforces`, `leaves` and `only_with_base` keys, required params, and the Problems for each.
@@ -350,10 +411,9 @@ SPEC-engines-common.md.
   their rules on purpose and are frozen, so they are not code under check: orc's rule file leaves them out with an
   `[[override]]` `exclude` for each rule that finds one.
 
-## Later, not in M8: the comments that stay
-- pstack's four comment rows (note 16, 4.1 to 4.4) go with objective Stage 3, which is Forge's (F9), after slice 1.
-  The list of comments that stay is pstack's, with our UUID and title line added. Tao holds the rule that
-  enforces it when Forge runs the stage. Nothing is designed or built for it now.
+## The comments that stay
+- The list of comments that stay is now Bob's (the comments skill, 2026-12-11), and the rule that enforces it is
+  standard@2's comment rule (above). pstack's four comment rows (note 16, 4.1 to 4.4) are not built apart from it.
 
 ## Not chosen
 - **A baseline file a repository copies in:** copies drift and their ids get reused; a named, versioned set does not.
