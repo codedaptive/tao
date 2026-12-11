@@ -41,7 +41,7 @@ fn run(rule: &Rule, base: Option<&str>, given: Result<Change, Stop>) -> (Result<
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base, only: &[] };
+    let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base, only: &[] };
     let got = run_git_with(&read, &GIT, rule, Path::new(FOLDER), &host);
     (got, asked.into_inner(), ran.get(), raw_chars.get())
 }
@@ -120,7 +120,7 @@ fn the_reader_keeps_only_the_paths_the_rule_covers() {
         kept.borrow_mut().extend(listed.iter().filter(|path| keep(&RelPath::new(path))));
         change(&[])
     };
-    let host = Host { run: &|_| unreachable!(), on_path: &|_| true, raw_chars: &Cell::new(None), base: Some("abc123"), only: &[] };
+    let host = Host { run: &|_| unreachable!(), on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
     let got = run_git_with(&read, &GIT, &rule("test_ratio", PARAMS), Path::new(FOLDER), &host);
     assert_eq!(got, Ok(vec![]));
     assert_eq!(kept.into_inner(), vec!["src/a.rs", "tests/t.rs"]);

@@ -63,7 +63,7 @@ fn run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw() {
         };
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
         let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
         assert!(!format!("{got:?}").contains(&key), "{case}: the key reached the outcome");
         assert_eq!(got, want, "{case}");
@@ -105,7 +105,7 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
         assert_eq!(got, want, "{case}");
         assert_eq!(raw_chars.get(), Some(raw), "{case}");

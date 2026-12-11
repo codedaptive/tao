@@ -84,7 +84,7 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize
     };
     let on_path = |_: &str| -> bool { panic!("run_stylelint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let sources = |at: &Path| {
         assert_eq!(at, folder);
         Ok(row.listed.iter().map(PathBuf::from).collect())

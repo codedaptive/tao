@@ -27,6 +27,7 @@ fn with_files_sets_the_files_sorted_and_deduplicated_and_keeps_every_other_field
             no_files: Some("why".to_string()),
             not_available_cause: Some(NotAvailableCause::Other),
             files: Some(want),
+            skipped: Vec::new(),
         }, "{name}");
     }
 }
