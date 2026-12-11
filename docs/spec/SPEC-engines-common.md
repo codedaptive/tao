@@ -63,8 +63,9 @@ repositories hold them, and prose last.
     than tested should warn and run, not exit 3"; ADR 0031; a weekly engine update must not break every check). A version above
     the newest listed line runs as a tested one would. "Above" is read only from a version whose major, minor and
     any patch parts are all numbers, compared part by part with the newest line; a version with any other part
-    (`0.17.4-dev`) or fewer parts than the line is not above, so it is judged as below (older than tested, below,
-    when in no listed line): a version cctao cannot read is no evidence that it is newer. Each command that probes it gives one warning per engine on
+    (`0.17.4-dev`) or fewer parts than the line is not above: when it is in no listed line, it is older than tested
+    (below), since a version cctao cannot read is no evidence that it is newer. Each command that probes it gives
+    one warning per engine on
     stderr, `cctao: warning: <engine> <version> is newer than cctao <cctao version> was tested with (<lines>); its
     findings may differ` (engines gives the text, cli prints it), and the report's engines entry carries `"tested": false` in JSON (`true` for a listed line; SPEC-report, The engines entry)
     and ` (untested)` after the version in text. The exit code is what the findings make it.
@@ -87,7 +88,9 @@ repositories hold them, and prose last.
     per engine per command.
   - ENGINES.md lists each engine's tested lines, from the list in the code.
   - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below, the line above (runs, warns,
-    `tested` false), a line between two listed lines (not available), and an unreadable version, each with its verdict and why; `availability_in` and a check agree.
+    `tested` false), a line between two listed lines and one below every listed line (each runs, warns older,
+    `tested` false), a version below a flag's oldest version (that flag's rules not available), and an unreadable
+    version, each with its verdict and why; `availability_in` and a check agree.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Ting, below): today clippy's unknown lint is Failed,
@@ -102,6 +105,13 @@ repositories hold them, and prose last.
   fetched at run time). A well-formed check outside the list is NotAvailable, and its why says whose list it missed:
   `<engine> <version>: <check> is not in cctao's list of <engine> codes (taken from <engine> <list version>)`,
   so a code newer than cctao's list reads as cctao's gap, not the engine's. Updating the list is a code change in engines.
+  Each code in the list carries the oldest release that has it, from the engine's source or release notes (for
+  markdownlint, the oldest markdownlint-cli2 release bundling a library that has it, since the probe reads the CLI).
+  That is the code's entry in the flag-and-feature table above: an installed version read below it makes a rule
+  using that code NotAvailable, with that table's why (`<engine> <version> lacks <check>, which cctao uses for this
+  rule; install <engine> <oldest version> or later`). There is no floor over the whole list: an engine older than the
+  release the list was taken from runs every code it has, with the older-than-tested warning (ADR 0041). `cctao
+  check` and `availability_in` apply it alike.
   A malformed check (for ShellCheck, not `SC` and digits) is Failed, as before. Each later engine that cannot report
   an unknown check takes the same shape; an engine whose check is the repository's own file (ast-grep) does not.
 - **ast-grep has no unknown-check path:** its check is the repository's own YAML, not a name
