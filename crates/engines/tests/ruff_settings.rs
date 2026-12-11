@@ -198,6 +198,21 @@ fn settings_discovery_and_deeper_file_not_read() {
 
 #[cfg(unix)]
 #[test]
+fn ruff_settings_file_prefers_an_unreadable_nearer_file() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let project = Project::new();
+    let folder = project.0.join("sub");
+    let nearer = folder.join("ruff.toml");
+    fs::set_permissions(&nearer, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read(&nearer).is_err() {
+        assert_eq!(ruff_settings_file(&folder, &project.0), Some(nearer));
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn settings_not_read_names_unreadable_pyproject() {
     use std::os::unix::fs::PermissionsExt;
 
