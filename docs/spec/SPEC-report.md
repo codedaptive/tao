@@ -16,8 +16,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - **The base filters are public** (WO-report-3), so cli's baseline test judges a change case with the filter
   `cctao check --base` uses:
   - `keep_caused(head: Vec<Finding>, base: &[Finding], rules: &RuleFile, top: &Path, base_commit: &Oid, folder:
-    &Path) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison; as built, report
-    squash vynqtzmq): given the head's findings, the base's findings of the same rules, the rule file, the
+    &Path) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison, as built): given the
+    head's findings, the base's findings of the same rules, the rule file, the
     repository top, the base commit and the rule file's folder relative to the top, it keeps the head's findings
     the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
     ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
