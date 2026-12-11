@@ -7,6 +7,7 @@ mod glob_table_text;
 mod import_rule_text;
 mod import_rules;
 mod key_line;
+mod key_line_type;
 mod list_text;
 mod new_rule_lines;
 mod new_ruff_rule;

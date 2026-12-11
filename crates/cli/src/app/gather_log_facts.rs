@@ -1,7 +1,8 @@
 //! `log_facts`: what `cctao state` finds for one log file under the home folder, from the disk.
 //! It touches the disk, so it has no ZUT; gather_state's ZIT, on a temporary home folder, covers it.
 
-use super::gather_state::{carry, look};
+use super::carry::carry;
+use super::look::look;
 use crate::home_files::read_under_home;
 use crate::output::{LastLine, LogFacts, Seen};
 use std::path::Path;

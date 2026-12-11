@@ -16,6 +16,7 @@ mod base_rule_file_from_bytes;
 mod base_usage_error;
 mod baseline_world;
 mod baseline_world_real;
+mod carry;
 mod case_path;
 mod case_rel_path;
 mod case_rule;
@@ -27,6 +28,7 @@ mod commit_step;
 mod check_report;
 mod check_world;
 mod check_world_real;
+mod cut_pyproject_facts;
 mod discover_rule_file;
 mod exception_pick;
 mod exception_verdict;
@@ -58,6 +60,7 @@ mod imports_folders;
 mod imports_path;
 mod judge_case;
 mod leftover_folders_next;
+mod look;
 mod loosened_entries;
 mod move_settings;
 mod now_secs;
@@ -120,7 +123,11 @@ mod write_problems;
 mod write_usage_error;
 
 #[cfg(test)]
+mod carry_tests;
+#[cfg(test)]
 mod check_restore_tests;
+#[cfg(test)]
+mod cut_pyproject_facts_tests;
 #[cfg(test)]
 mod import_done_text_tests;
 #[cfg(test)]

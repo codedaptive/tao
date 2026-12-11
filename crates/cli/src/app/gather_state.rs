@@ -2,14 +2,14 @@
 //! savings log, the telemetry files, the session keys, the install record and the import record.
 //! It touches the disk, so it has no ZUT; its ZIT, on a temporary home folder, belongs in app/integration.
 
+use super::carry::carry;
 use super::gather_log_facts::log_facts;
+use super::look::look;
 use crate::home_files::{config_path, read_user_config, StateBound, SESSIONS_FOLDERS};
-use crate::metadata_refusal::metadata_refusal;
 use crate::output::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
 use crate::InstallPaths;
 use engines::HOME_VAR;
-use std::fs::{self, Metadata};
-use std::io::ErrorKind;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -54,15 +54,6 @@ fn kept_facts(home: &Path) -> KeptFacts {
     }
 }
 
-/// `then` of what was read; what was not there or refused, as it is.
-pub(super) fn carry<T, U>(seen: Seen<T>, then: impl FnOnce(T) -> Seen<U>) -> Seen<U> {
-    match seen {
-        Seen::Read(read) => then(read),
-        Seen::Missing => Seen::Missing,
-        Seen::NotRead(why) => Seen::NotRead(why),
-    }
-}
-
 /// Each of `folders` in turn, from `home` down: the first not there or refused (named with its path), else read.
 fn look_folders(home: &Path, folders: &[&str]) -> Seen<()> {
     let mut path = home.to_path_buf();
@@ -75,18 +66,6 @@ fn look_folders(home: &Path, folders: &[&str]) -> Seen<()> {
         }
     }
     Seen::Read(())
-}
-
-/// What `symlink_metadata` finds at `path`, refused as `metadata_refusal` refuses a folder or a file.
-pub(super) fn look(path: &Path, want_folder: bool) -> Seen<Metadata> {
-    match fs::symlink_metadata(path) {
-        Err(e) if e.kind() == ErrorKind::NotFound => Seen::Missing,
-        Err(e) => Seen::NotRead(e.to_string()),
-        Ok(looked) => match metadata_refusal(&looked, want_folder) {
-            Some(why) => Seen::NotRead(why.to_string()),
-            None => Seen::Read(looked),
-        },
-    }
 }
 
 /// The paths in `folder`, itself looked at first; its parents are already looked at by `look_folders`.

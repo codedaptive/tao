@@ -1,17 +1,8 @@
 //! `key_line`: a key/value line of a TOML table, read by toml.
 //! Covered by import_rule_text_tests.rs (through import_rule_text).
 
-use std::ops::Range;
-
+use super::key_line_type::KeyLine;
 use toml::{Table, Value};
-
-/// One `key = value` line.
-pub(super) struct KeyLine {
-    /// The key's dotted path as toml reads it: `params . "ignore"` is ["params", "ignore"].
-    pub(super) path: Vec<String>,
-    /// Where the value sits in the line and what it is; None when the value does not end on this line.
-    pub(super) value: Option<(Range<usize>, Value)>,
-}
 
 /// `line` (with or without its ending) read as `key = value`: the key is the text before the first `=`, read by
 /// toml. The value ends at the first `#` (or the line's end) before which the text parses as a value, so a `#`

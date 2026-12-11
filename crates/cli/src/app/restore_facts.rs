@@ -11,6 +11,7 @@ pub(crate) struct RestoreFacts {
     pub(crate) settings_there: bool,
     /// For a cut, why pyproject.toml is not to be written through (`regular_file_refusal`'s text).
     pub(crate) pyproject_not_file: Option<String>,
-    /// For a cut, pyproject.toml's text; `Ok(None)` when nothing is there; `Err` with why it could not be read.
+    /// For a cut, pyproject.toml's text; `Ok(None)` when nothing is there, and `Ok(None)`, unread, when
+    /// `pyproject_not_file` holds; `Err` with why it could not be read.
     pub(crate) pyproject: Result<Option<String>, String>,
 }
