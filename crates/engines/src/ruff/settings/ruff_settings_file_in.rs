@@ -1,6 +1,6 @@
 //! `ruff_settings_file_in`: the ruff settings file ruff uses for a folder, read through a given reader.
 
-use super::ruff_table;
+use crate::ruff::ruff_table;
 use std::path::{Path, PathBuf};
 
 /// ruff's settings file names in the order it looks at them within one folder.

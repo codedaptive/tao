@@ -12,8 +12,7 @@ use std::ffi::OsString;
 /// ones that apply.
 ///
 /// Why one per-file override and not `ignore`: on ruff 0.17.4 any later selection re-enables a code an `ignore`
-/// turns off, but a per-file entry silences it whatever the selection, and glob `*` matches every file at any depth
-/// (proof L1-L11).
+/// turns off, but a per-file entry holds under any selection (proof L1-L11).
 pub(crate) fn silencer_args(silencers: &[Silencer]) -> Vec<OsString> {
     if silencers.is_empty() {
         return Vec::new();

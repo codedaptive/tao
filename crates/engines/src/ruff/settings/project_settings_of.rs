@@ -1,6 +1,7 @@
 //! `project_settings_of`: read a project's ruff settings file and the files it extends.
 
-use super::{ruff_table, ProjectSettings, Silencer, SilencerSource};
+use super::{ProjectSettings, Silencer, SilencerSource};
+use crate::ruff::ruff_table;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 

@@ -1,7 +1,8 @@
 //! `ruff_merge_of`: the merge of a rule file's ruff rules with the project's ruff settings, read from the disk. It
 //! reads and writes real files, so its test is ruff/integration/ruff_merge_of_tests.rs.
 
-use super::{project_settings_of, ruff_settings_file, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy, RUFF_PROJECT};
+use super::{project_settings_of, ruff_settings_file, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy};
+use crate::ruff::RUFF_PROJECT;
 use rules::{Engine, RuleFile, SettingsWin};
 use std::path::{Path, PathBuf};
 

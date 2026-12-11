@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use engines::ruff::{ruff_project_rule, ruff_settings_file, ruff_settings_passed, settings_not_read, silenced_by_settings, SilencerSource, RUFF_PROJECT};
-use engines::{availability_in, run_rules_versioned_at, Availability};
+use engines::{availability_in, run_rules_versioned_at, Availability, NotAvailableCause, RuleRun};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
@@ -111,37 +111,80 @@ merge_case!(merge_tao_preference, "tao", true);
 fn ruff_settings_passed_rows() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut failed = Vec::new();
-    for name in ["ordered and deduplicated", "isolated", "missing folder"] {
+    for name in ["ordered and deduplicated", "isolated", "missing folder", "not available", "no files", "ran"] {
         let case = std::panic::catch_unwind(|| {
             let project = Project::new();
             let mut file = project.rules("project");
-            let mut own = file.rules[0].clone();
-            own.config = Some("sub/ruff.toml".into());
-            let mut other_engine = own.clone();
-            other_engine.engine = Engine::Clippy;
-            other_engine.config = Some("other.toml".into());
-            let mut project_rule = file.rules[0].clone();
-            project_rule.id = RUFF_PROJECT.into();
-            file.rules = vec![other_engine, own.clone(), project_rule, file.rules[0].clone(), own];
+            if name == "no files" {
+                let text = "version = 1\n[[rule]]\nid = 'e7'\nengine = 'ruff'\ncheck = 'E7'\npaths = ['missing/**']\nfix = 'fix'\n";
+                file = RuleFile::parse(text, &project.0).unwrap();
+            } else if name == "ordered and deduplicated" {
+                let mut own = file.rules[0].clone();
+                own.id = "own".into();
+                own.config = Some("sub/ruff.toml".into());
+                let mut another_own = own.clone();
+                another_own.id = "another-own".into();
+                let mut other_engine = own.clone();
+                other_engine.id = "other".into();
+                other_engine.engine = Engine::Clippy;
+                other_engine.config = Some("other.toml".into());
+                file.rules = vec![other_engine, own, file.rules[0].clone(), another_own];
+            } else if name == "isolated" {
+                fs::remove_file(project.0.join("ruff.toml")).unwrap();
+                fs::remove_file(project.0.join("sub/ruff.toml")).unwrap();
+            }
+            let mut checked = run_rules_versioned_at(&file, &project.0, &[], None);
+            if name == "not available" {
+                checked.runs = vec![RuleRun::new("e7".into(), Engine::Ruff, RuleOutcome::NotAvailable {
+                    rule: "e7".into(), engine: Engine::Ruff, why: "ruff not found on PATH".into(),
+                }, None).with_cause(NotAvailableCause::EngineNotOnPath)];
+            }
+            if name == "no files" { assert!(checked.runs[0].no_files.is_some(), "{name}: {:?}", checked.runs); }
+            if name == "ran" { assert!(matches!(checked.runs[0].outcome, RuleOutcome::Findings(_)) && checked.runs[0].no_files.is_none(), "{name}: {:?}", checked.runs); }
             match name {
-                "isolated" => {
-                    fs::remove_file(project.0.join("ruff.toml")).unwrap();
-                    fs::remove_file(project.0.join("sub/ruff.toml")).unwrap();
-                    file.rules.retain(|rule| rule.config.is_none());
-                    assert_eq!(ruff_settings_passed(&file, &project.0).unwrap(), Vec::<PathBuf>::new(), "{name}");
-                }
                 "missing folder" => {
                     file.folder = "gone".into();
-                    let err = ruff_settings_passed(&file, &project.0).unwrap_err();
+                    let err = ruff_settings_passed(&file, &project.0, &checked).unwrap_err();
                     assert!(err.starts_with("cannot resolve the rule file's folder"), "{name}: {err}");
                 }
-                _ => assert_eq!(ruff_settings_passed(&file, &project.0).unwrap(),
+                "isolated" | "not available" | "no files" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(), Vec::<PathBuf>::new(), "{name}"),
+                "ran" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(), vec![project.0.join("ruff.toml")], "{name}"),
+                _ => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(),
                     vec![project.0.join("sub/ruff.toml"), project.0.join("ruff.toml")], "{name}"),
             }
         });
         if case.is_err() { failed.push(name); }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn project_ignore_counts_only_with_project_rule() {
+    let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut failed = Vec::new();
+    for (include_project, expected) in [(true, 1), (false, 0)] {
+        let row = std::panic::catch_unwind(|| {
+            let project = Project::new();
+            fs::write(project.0.join("ruff.toml"), "[lint]\nselect = ['F']\nignore = ['F401']\n").unwrap();
+            fs::write(project.0.join("main.py"), "import os\n").unwrap();
+            fs::remove_file(project.0.join("tests/test_a.py")).unwrap();
+            let mut file = project.rules("project");
+            if include_project {
+                file.rules.push(ruff_project_rule(&file, &project.0).unwrap());
+            }
+            let checked = run_rules_versioned_at(&file, &project.0, &[], None);
+            let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked).unwrap();
+            let entries: Vec<_> = silenced.iter().filter(|entry| entry.source == SilencerSource::Project
+                && entry.setting == "lint.ignore" && entry.entry == "F401" && entry.rule == RUFF_PROJECT).collect();
+            assert_eq!(entries.len(), expected, "include_project={include_project}: {silenced:?}");
+            if include_project {
+                assert_eq!(entries[0].file, project.0.join("ruff.toml"));
+                assert_eq!(entries[0].silenced, 1);
+            }
+        });
+        if row.is_err() { failed.push(include_project); }
+    }
+    assert!(failed.is_empty(), "failed include_project rows: {failed:?}");
 }
 
 #[test]

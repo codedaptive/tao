@@ -41,6 +41,7 @@ pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
+pub(crate) mod listed_in_folder;
 pub(crate) mod make_base_copy;
 // Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
 #[cfg(windows)]

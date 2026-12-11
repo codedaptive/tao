@@ -59,6 +59,40 @@ fn settings_not_read_lists_nested_settings_not_used_by_any_rule() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn settings_not_read_ignores_nonfiles_and_names_links_to_files() {
+    use std::os::unix::fs::symlink;
+
+    let mut failed = Vec::new();
+    for (name, expected) in [
+        ("link to folder", vec![]),
+        ("dangling ruff", vec![]),
+        ("dangling pyproject", vec![]),
+        ("valid symlink", vec![RelPath::new("sub/ruff.toml")]),
+    ] {
+        let row = std::panic::catch_unwind(|| {
+            let repo = Repo(TempDir::write("settings-not-read-link", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
+            let root = &repo.0.path;
+            git_support::git(root, &["init", "-q"], b"");
+            for folder in ["sub", "sub2", "cfg"] { std::fs::create_dir(root.join(folder)).unwrap(); }
+            std::fs::write(root.join("cfg/real.toml"), "[lint]\nselect = ['F']\n").unwrap();
+            match name {
+                "link to folder" => symlink("../cfg", root.join("sub/ruff.toml")).unwrap(),
+                "dangling ruff" => symlink("../missing.toml", root.join("sub/ruff.toml")).unwrap(),
+                "dangling pyproject" => symlink("../missing.toml", root.join("sub2/pyproject.toml")).unwrap(),
+                "valid symlink" => symlink("../cfg/real.toml", root.join("sub/ruff.toml")).unwrap(),
+                _ => unreachable!(),
+            }
+            git_support::git(root, &["add", "."], b"");
+            let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
+            assert_eq!(settings_not_read(&file, root).unwrap(), expected, "{name}");
+        });
+        if row.is_err() { failed.push(name); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
 #[test]
 fn settings_not_read_reports_git_listing_failure() {
     let repo = Repo(TempDir::write("settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());

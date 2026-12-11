@@ -1,6 +1,7 @@
 //! `silenced_of`: which silencer took out each missing hit, counted per silencer entry and rule.
 
-use super::{ruff_selects, SettingsSilenced, SilencedHit, Silencer};
+use super::{SettingsSilenced, SilencedHit, Silencer};
+use crate::ruff::ruff_selects;
 use rules::RelPath;
 use std::path::Path;
 

@@ -1,6 +1,6 @@
 //! `stripped_text`: one ruff settings file's text with its silencer keys removed, as a `ruff.toml` text.
 
-use super::ruff_table;
+use crate::ruff::ruff_table;
 use std::path::Path;
 
 /// The keys that silence a code, removed at the top level and inside a `lint` table.

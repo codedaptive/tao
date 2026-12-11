@@ -1,6 +1,6 @@
 //! `silenced_cmd`: the ruff run that shows what the settings' silencers took out, and the glob run that places it.
 
-use super::{ruff_targets, RUFF};
+use crate::ruff::{ruff_targets, RUFF};
 use crate::program_for::program_for;
 use procio::Cmd;
 use rules::RelPath;

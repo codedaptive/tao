@@ -678,7 +678,9 @@ list of its files git gives, fails, and the others run as they do when git canno
   `Result<Vec<SettingsSilenced>, String>`, one `SettingsSilenced { source, file, setting, entry, rule, silenced }`
   per silencer entry and rule that took out a finding. For each settings file whose rules have a silencer on either
   side, one run in that file's folder with `--config=<the stripped copy, or the file when it holds no silencer>` and
-  `--select=<every check of those rules>`, without silencers, gives the findings the reports lack; each goes to the
+  `--select=<every check of those rules>`, without silencers, gives the findings the reports lack. Only rules whose check
+  run completed are grouped. The project's selectors reach that run as the check of the `ruff-project` rule when `file`
+  holds it, so a code a project `ignore` silenced is counted under `ruff-project`. Each finding goes to the
   first silencer that covers it, the project's first where they apply. For a per-file entry, ruff is asked again with
   `--select=<its selectors>` and `--config=lint.per-file-ignores = {"<glob>" = ["ALL"]}`, and a path that drops out
   is one the glob matches (a Tao glob is passed in the same rebased form as in the check run; the counted entry keeps
@@ -690,13 +692,16 @@ list of its files git gives, fails, and the others run as they do when git canno
   discovery would find, so a ruff settings file in a folder below the rule file's folder is read by no run.
   `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`: a deeper `.ruff.toml` or `ruff.toml`
   whether or not it reads, a deeper `pyproject.toml` when it holds `[tool.ruff]` or cannot be read; `Err` when the
-  folder does not resolve or git cannot list its files.
-- **Settings files passed:** `ruff_settings_passed(file, repo)` gives `Result<Vec<PathBuf>, String>`: the settings file
-  each ruff rule of the rule file runs with (its `config` joined to the rule file's folder, else the file
-  `ruff_settings_file` finds from that folder up to the repository's top, inclusive), each once in first-use order, as
-  full paths; a rule that runs `--isolated` adds none. Under `settings_win = "tao"` a Tao rule whose settings file holds
-  a silencer runs on a stripped copy of it; this names the file itself. It reads the disk and writes nothing. `Err`
-  when the rule file's folder does not resolve.
+  folder does not resolve or git cannot list its files. A settings name counts when the entry there is a regular file or
+  a link to one, readable or not, reached through no linked folder; a folder or a dangling link at that name is absent.
+- **Settings files passed:** `ruff_settings_passed(file, repo, checked)` gives `Result<Vec<PathBuf>, String>`: the
+  settings file each ruff rule of the rule file ran with in the check whose runs are `checked` (its `CheckedRules`), its
+  `config` joined to the rule file's folder, else the file `ruff_settings_file` finds from that folder up to the
+  repository's top, inclusive; each once in first-use order, as full paths. `repo` is the absolute repository top. A rule
+  adds its file only when its check run completed: a rule settled before its run (not available, refused, no file to
+  check) adds none, and so does a rule that runs `--isolated`. Under `settings_win = "tao"` a Tao rule whose settings
+  file holds a silencer runs on a stripped copy of it; this names the file itself. It reads the disk and writes
+  nothing. `Err` when the rule file's folder does not resolve.
 - **The verdict on a settings file:** `ruff_settings_verdict(settings)` runs
   `ruff check --show-settings --no-cache --config=<file> .` in the file's folder and gives `SettingsVerdict`:
   `Accepted` on exit 0, `Rejected(why)` with ruff's stderr otherwise, `NotRun(why)` when ruff could not be run.

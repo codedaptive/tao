@@ -1,6 +1,7 @@
 //! `merged_cmd`: the check run of one ruff rule under the merge with the project's ruff settings.
 
-use super::{rebased_silencer, ruff_targets, rule_settings_file, silencer_args, RuffMerge, Silencer, RUFF, RUFF_PROJECT};
+use super::{rebased_silencer, rule_settings_file, silencer_args, RuffMerge, Silencer};
+use crate::ruff::{ruff_targets, RUFF, RUFF_PROJECT};
 use crate::program_for::program_for;
 use procio::Cmd;
 use rules::{RelPath, Rule, SettingsWin};
@@ -13,7 +14,8 @@ use std::path::{Path, PathBuf};
 /// - no S: in `folder`, `--isolated --select=<check>`, so no ruff settings above the repository's top and no
 ///   user settings apply (proof i1-i4; `--isolated` refuses a settings file, i5, so it is never given one);
 /// - S whose settings did not read (`unread`): under settings_win tao, a Tao rule is `Err`
-///   `cannot make the stripped copy of the ruff settings <S>: <the read error, or `it was not read`>`, since no copy can be made from it;
+///   `cannot make the stripped copy of the ruff settings <S>: ` followed by the read error, or `it was not read`, since
+///   no copy can be made from it;
 ///   otherwise, and for `ruff-project`, which runs on S itself and so has no copy to fail, in `folder`,
 ///   `--select=<check> --config=<the config as the rule wrote it, or S>`, so ruff reports its own error;
 /// - the project's side (settings_win project, or the `ruff-project` rule): in S's folder, `--config=<S>`, the
@@ -22,15 +24,16 @@ use std::path::{Path, PathBuf};
 ///   project's per-file entries stay in its file and hold under any selection (proof m1, L1-L11);
 /// - Tao's side (settings_win tao, a Tao rule): as the project's side, with `--config=` the stripped copy of S when S's
 ///   settings hold a silencer (S itself when none), and Tao's silencers only. A copy that could not be made is `Err`
-///   `cannot make the stripped copy of the ruff settings <S>: <why>`, the why from `merge.stripped` (`it was not made`
+///   `cannot make the stripped copy of the ruff settings <S>: <why>`, the why from `merge.stripped` (`it was not read`
 ///   when it has no entry for S): running on S itself would let the project's silencers win.
 ///
 /// Relative paths in a `--config` file resolve from the folder ruff runs in, hence S's folder (proof r1-r4), and with
-/// `--config` ruff reads that one file only (d1, d2). A per-file glob given on the command line resolves from that
-/// folder too, so each run in S's folder passes Tao's silencers through `rebased_silencer` (they are written from
-/// `folder`); the runs in `folder` pass them as written. The pick is `--extend-select=` only when S is `merge.found`
-/// (the rule has no config) and its settings select codes, so the project's selection still runs; a rule's own config
-/// file is not the project's and its selectors add nothing, so it gets `--select=`. Targets: `ruff_targets`.
+/// `--config` ruff reads that file and the files its `extend` names, never a deeper one (SPEC-engine-settings section 1
+/// How, The settings file passed). A per-file glob given on the command line resolves from that folder too, so each run
+/// in S's folder passes Tao's silencers through `rebased_silencer` (they are written from `folder`); the runs in
+/// `folder` pass them as written. The pick is `--extend-select=` only when S is `merge.found` (the rule has no config)
+/// and its settings select codes, so the project's selection still runs; a rule's own config file is not the project's
+/// and its selectors add nothing, so it gets `--select=`. Targets: `ruff_targets`.
 pub(crate) fn merged_cmd(
     rule: &Rule,
     folder: &Path,
@@ -58,7 +61,7 @@ pub(crate) fn merged_cmd(
         match merge.stripped.iter().find(|(file, _)| *file == path).map(|(_, made)| made) {
             Some(Ok(copy)) => (copy.path.clone(), tao),
             Some(Err(err)) => return Err(copy_failed(&path, err)),
-            None => return Err(copy_failed(&path, "it was not made")),
+            None => return Err(copy_failed(&path, "it was not read")),
         }
     };
     let pick = if !own && !settings.selectors.is_empty() { "--extend-select=" } else { "--select=" };
@@ -95,7 +98,14 @@ fn copy_failed(path: &Path, why: &str) -> String {
 }
 
 /// RUFF's check run in `folder` with `lead`, `threshold` and `silencers`' argument, its targets placed for `cwd`.
-fn built(folder: &Path, cwd: &Path, only: &[RelPath], lead: Vec<OsString>, threshold: &[OsString], silencers: &[Silencer]) -> Cmd {
+fn built(
+    folder: &Path,
+    cwd: &Path,
+    only: &[RelPath],
+    lead: Vec<OsString>,
+    threshold: &[OsString],
+    silencers: &[Silencer],
+) -> Cmd {
     let mut args: Vec<OsString> = RUFF.args.iter().map(OsString::from).collect();
     args.extend(lead);
     args.extend_from_slice(threshold);

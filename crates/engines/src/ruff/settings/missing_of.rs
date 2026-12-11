@@ -1,6 +1,7 @@
 //! `missing_of`: the hits a silenced run printed that a ruff rule's reported findings lack.
 
-use super::{ruff_selects, RuffMerge, SilencedHit, RUFF_PROJECT};
+use super::{RuffMerge, SilencedHit};
+use crate::ruff::{ruff_selects, RUFF_PROJECT};
 use crate::covers::covers;
 use crate::types::Hit;
 use rules::{Finding, RelPath, Rule, SettingsWin};

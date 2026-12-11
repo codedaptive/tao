@@ -1,18 +1,12 @@
-//! `ruff_settings_verdict`: ask ruff whether it reads a project's ruff settings file.
+//! `ruff_settings_verdict_with`: ask ruff, through a given host, whether it reads a project's ruff settings file.
 
-use super::{stop_text, SettingsVerdict};
-use crate::check_host::check_host;
+use super::SettingsVerdict;
+use crate::ruff::stop_text;
 use crate::host::Host;
 use crate::ran::ran;
 use procio::Cmd;
-use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-
-/// Ruff's verdict on `settings`, run through the production host (`procio::run`).
-pub fn ruff_settings_verdict(settings: &Path) -> SettingsVerdict {
-    ruff_settings_verdict_with(settings, &check_host(None, &Cell::new(None)))
-}
 
 /// Ruff's verdict on `settings`, run through `host`: `ruff check --show-settings --no-cache --config=<settings> .`
 /// in the settings file's folder (`.` when it has none). `--show-settings` makes ruff load the settings and print
