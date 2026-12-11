@@ -1,6 +1,3 @@
-//! `group_silenced`: the settings-silenced entries of one group of ruff rules sharing a settings file. It writes a
-//! stripped copy on the disk and runs ruff, so its test is ruff/integration/silenced_by_settings_tests.rs.
-
 use super::{glob_paths, missing_of, rebased_silencer, silenced_cmd, silenced_of};
 use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, StrippedCopy};
 use crate::ruff::{coded_hits, stop_text};
@@ -9,8 +6,6 @@ use crate::ran::ran;
 use rules::{Finding, RelPath, Rule};
 use std::path::Path;
 
-/// The entries of the group of `rules` whose settings file is `path`: its silenced run and `silenced_of` over its missing
-/// hits, or the first reason a count cannot be trusted. Its stripped copy is dropped on return.
 pub(super) fn group_silenced(
     path: Option<&Path>,
     rules: &[(&Rule, &[Finding])],
@@ -20,9 +15,13 @@ pub(super) fn group_silenced(
     rule_file: &Path,
     host: &Host,
 ) -> Result<Vec<SettingsSilenced>, String> {
-    let settings: Option<&ProjectSettings> = match path.map(|path| merge.settings.iter().find(|(file, _)| file == path)) {
-        Some(Some((_, read))) => Some(read.as_ref().map_err(String::clone)?),
-        Some(None) => return Ok(Vec::new()),
+    let settings: Option<&ProjectSettings> = match path {
+        Some(path) => {
+            let Some((_, read)) = merge.settings.iter().find(|(file, _)| file == path) else {
+                return Err(format!("the ruff settings {} were not read in this check", path.display()));
+            };
+            Some(read.as_ref().map_err(String::clone)?)
+        }
         None => None,
     };
     let project = settings.map_or(&[][..], |settings| settings.silencers.as_slice());
@@ -31,7 +30,9 @@ pub(super) fn group_silenced(
     }
     let read = |file: &Path| std::fs::read_to_string(file).ok();
     let copy = settings.filter(|_| !project.is_empty()).map(|settings| {
-        let why = |err| format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display());
+        let why = |err| {
+            format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display())
+        };
         StrippedCopy::write(settings, &read).map_err(why)
     });
     let copy = copy.transpose()?;
