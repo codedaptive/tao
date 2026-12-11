@@ -250,12 +250,17 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
       - `session keys: <folder>, <n> files, <size> in all, oldest <date>`, then `  each line: a rule, its engine,
         and hashes of the files its run read`;
       - `install record: <path>` with `(none)` when missing;
+      - `import record: <path>, <lines> lines, <size>, last <time>`, then `  each line: time, folder, the rule
+        file, the ruff settings file renamed or cut, the cut tables' bytes and offsets, each written file's hash; or
+        the import a restore closed`. The import record is never rotated, since a restore needs every open import,
+        so it shows no older file;
     - last, `bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed`.
   - Sizes: bytes below 1024 (`512 B`), whole KB below 1 MiB (`312 KB`), then MiB to one place (`16.0 MiB`). Right
     after the path, a file or folder not there says `(none)`, and one refused (a link, or not a regular file) says
     `(not read: <why>)` in place of its size. The `each line:` lines always print.
   - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "savings", "telemetry",
-    "sessions", "installed", "bound"}`. Each file is `{"path", "bytes", "lines", "last"}`.
+    "sessions", "installed", "imports", "bound"}`. Each file is `{"path", "bytes", "lines", "last"}`; a log
+    adds `older_bytes`, the size of its `<name>.1`, which for `imports` is always null.
   - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0; in JSON
     `state_folder` is null and `recording` false.
   - Exit 0; 2 for a usage error. `cctao state` writes nothing and asks git nothing.

@@ -101,7 +101,13 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   system is left.
   - **Which file:** the project's settings, the file the search finds; a rule's `config` does not choose it.
     Import never renames or cuts a file outside the repository. Rules whose `config` names another file are left
-    as they are.
+    as they are. When that folder holds more than one of the three, the search's order picks one; import takes
+    that file alone, leaves the others in place, and names each in its output as not read (ruff skips them too).
+  - **Paths:** relative paths in the settings moved to `tao-ruff.toml`, and the globs moved into `per_file_ignores`,
+    are rewritten relative to the rule file's folder, where `tao-ruff.toml` sits, so the runs resolve them to the
+    same files as before.
+  - **A silencer no imported rule's selector covers** changes no finding, so it is not carried; the output lists
+    it.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
     `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
@@ -131,8 +137,11 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `pyproject.toml` has changed since, they go back after the table that preceded them, or at the end when that table
   is gone, and the command says where. It removes `tao-ruff.toml` when its hash is still the recorded one, else
   keeps it and names it. It leaves the rule file's rules as they are and says so. The record line is closed.
-- Refused, changing nothing, exit 1 naming the file and the fix: the `.old` file is gone, or a new ruff file has been
-  made where the old one goes back.
+- Refused, changing nothing, exit 1 naming the file and the fix, only when:
+  - a renamed import: its `.old` file is gone, or a file is back at the name it goes back to (`ruff.toml` or
+    `.ruff.toml`);
+  - a cut import: `pyproject.toml.ruff.old` is gone, or `pyproject.toml` holds a `[tool.ruff]` table again.
+  A ruff file the import left in place (Which file, above) never refuses a restore.
 - **`cctao uninstall`** restores every import the record holds, first, before it removes anything. A restore that is
   refused stops the uninstall: nothing removed, exit 1, naming the repository and `Fix the cause above and run cctao
   uninstall again.`. A repository no longer there is named and skipped.
