@@ -1,8 +1,9 @@
 use super::{run_ruff_merged, ProjectSettings, RuffMerge, Silencer, SilencerSource};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
-use procio::{Cmd, Output};
-use rules::{RelPath, RuleFile, SettingsWin};
+use procio::{Cmd, Output, ProcError};
+use rules::{Engine, RelPath, Rule, RuleFile, SettingsWin};
+use std::ffi::OsString;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
@@ -60,4 +61,203 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
+}
+
+fn no_settings() -> RuffMerge {
+    RuffMerge {
+        settings_win: SettingsWin::Project,
+        found: None,
+        settings: vec![],
+        stripped: vec![],
+        tao: vec![],
+        tao_checks: vec![],
+    }
+}
+
+pub(crate) fn hits_without_settings(rule: &Rule, folder: Result<&Path, &Stop>, host: &Host) -> Result<Vec<Hit>, Stop> {
+    match rule.engine {
+        Engine::Ruff => {
+            let folder = crate::flow_ready::flow_ready(rule, folder, host, &[], &crate::shellcheck::shell_files)?;
+            run_ruff_merged(rule, folder, host, &no_settings())
+        }
+        _ => crate::engine_hits::engine_hits(rule, folder, host, &[]),
+    }
+}
+
+const WITH_CONFIG: &str =
+    "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\nconfig = 'ruff.toml'\n";
+const NO_CONFIG: &str = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n";
+
+fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Result<Vec<Hit>, Stop>, Option<Cmd>) {
+    let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
+    let seen = RefCell::new(None);
+    let run = |cmd: &Cmd| {
+        *seen.borrow_mut() = Some(cmd.clone());
+        answer()
+    };
+    let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
+    (got, seen.into_inner())
+}
+
+fn run_counted(
+    text: &str,
+    answer: impl Fn() -> Result<Output, ProcError>,
+) -> (Result<Vec<Hit>, Stop>, Option<usize>, usize) {
+    let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
+    let runs = Cell::new(0);
+    let run = |_: &Cmd| {
+        runs.set(runs.get() + 1);
+        answer()
+    };
+    let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
+    let raw_chars = Cell::new(None);
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
+    let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
+    (got, raw_chars.get(), runs.get())
+}
+
+fn captured() -> Result<Output, ProcError> {
+    let stdout = include_bytes!("fixtures/e711_and_f401.json").to_vec();
+    Ok(Output { code: Some(1), stdout, stderr: Vec::new() })
+}
+
+fn os(items: &[&str]) -> Vec<OsString> {
+    items.iter().map(OsString::from).collect()
+}
+
+#[test]
+fn the_rules_config_is_passed_and_ruff_runs_in_the_folder() {
+    let cmd = run_rule(WITH_CONFIG, captured).1.unwrap();
+    assert_eq!(
+        cmd.args,
+        os(&["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=ruff.toml", "."])
+    );
+    assert_eq!(cmd.cwd, Some(PathBuf::from(DIR)));
+}
+
+#[test]
+fn an_unknown_selector_in_the_config_is_failed_not_blamed_on_the_check() {
+    let stderr = "ruff failed\n  Cause: Unknown rule selector `QQQ1` in `lint.select` in ruff.toml\n";
+    let (got, _) = run_rule(WITH_CONFIG, || {
+        Ok(Output { code: Some(2), stdout: Vec::new(), stderr: stderr.as_bytes().to_vec() })
+    });
+    assert_eq!(got, Err(Stop::Failed { code: Some(2), stderr: stderr.to_string() }));
+}
+
+#[test]
+fn ruff_not_found_is_not_available() {
+    let (got, _) = run_rule(NO_CONFIG, || Err(ProcError::NotFound { program: "ruff".into() }));
+    assert_eq!(got, Err(Stop::NotOnPath { program: "ruff".to_string() }));
+}
+
+#[test]
+fn a_run_failed_on_its_output_still_counts() {
+    let (got, chars, _) = run_counted(NO_CONFIG, || {
+        Ok(Output { code: Some(2), stdout: b"garbage".to_vec(), stderr: b"ruff failed: bad config".to_vec() })
+    });
+    assert_eq!(got, Err(Stop::Failed { code: Some(2), stderr: "ruff failed: bad config".to_string() }));
+    assert_eq!(chars, Some(30));
+}
+
+#[test]
+fn ruff_not_found_counts_nothing() {
+    let (_, chars, _) = run_counted(NO_CONFIG, || Err(ProcError::NotFound { program: "ruff".into() }));
+    assert_eq!(chars, None);
+}
+
+#[test]
+fn a_rule_with_an_unknown_param_is_failed_naming_max_complexity_and_nothing_runs() {
+    let rules = format!("{NO_CONFIG}params = {{ select = \"E\" }}\n");
+    let (got, chars, runs) = run_counted(&rules, captured);
+    let stderr =
+        "ruff param select: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param".into();
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr }));
+    assert_eq!((chars, runs), (None, 0));
+}
+
+#[test]
+fn an_unknown_param_foo_is_failed_and_nothing_runs() {
+    let rules = format!("{NO_CONFIG}params = {{ foo = 1 }}\n");
+    let (got, seen) = run_rule(&rules, captured);
+    let stderr =
+        "ruff param foo: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param".into();
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr }));
+    assert!(seen.is_none());
+}
+
+#[test]
+fn max_complexity_on_c901_runs_once_with_the_inline_threshold_config_before_the_folder() {
+    let rules = format!("{}params = {{ max_complexity = 7 }}\n", NO_CONFIG.replace("E711", "C901"));
+    let (_, _, runs) = run_counted(&rules, || Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() }));
+    assert_eq!(runs, 1);
+    let cmd = run_rule(&rules, captured).1.unwrap();
+    assert_eq!(
+        cmd.args,
+        os(&[
+            "check",
+            "--no-cache",
+            "--output-format",
+            "json",
+            "--isolated",
+            "--select=C901",
+            "--config=lint.mccabe.max-complexity=7",
+            "."
+        ])
+    );
+    assert!(cmd.env.is_empty(), "{:?}", cmd.env);
+}
+
+#[test]
+fn max_complexity_comes_after_the_rules_config_so_it_wins_over_the_same_key() {
+    let rules = format!("{}params = {{ max_complexity = 7 }}\n", WITH_CONFIG.replace("E711", "C901"));
+    let cmd = run_rule(&rules, captured).1.unwrap();
+    assert_eq!(
+        cmd.args,
+        os(&[
+            "check",
+            "--no-cache",
+            "--output-format",
+            "json",
+            "--select=C901",
+            "--config=ruff.toml",
+            "--config=lint.mccabe.max-complexity=7",
+            "."
+        ])
+    );
+}
+
+#[test]
+fn max_complexity_on_another_check_is_failed_and_nothing_runs() {
+    let rules = format!("{NO_CONFIG}params = {{ max_complexity = 7 }}\n");
+    let (got, seen) = run_rule(&rules, captured);
+    let stderr =
+        "ruff param max_complexity: read only with check `C901`".to_string();
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr }));
+    assert!(seen.is_none());
+}
+
+#[test]
+fn max_complexity_outside_1_to_1000_is_failed_and_nothing_runs() {
+    let c901 = NO_CONFIG.replace("E711", "C901");
+    for n in ["0", "1001", "-3", "2.5", "\"7\""] {
+        let (got, seen) = run_rule(&format!("{c901}params = {{ max_complexity = {n} }}\n"), captured);
+        let stderr =
+        "ruff param max_complexity: must be a whole number from 1 to 1000".to_string();
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr }), "max_complexity = {n}");
+        assert!(seen.is_none(), "max_complexity = {n}");
+    }
+}
+
+#[test]
+fn max_complexity_at_1_and_1000_runs() {
+    let c901 = NO_CONFIG.replace("E711", "C901");
+    for (n, arg) in [
+        ("1", "--config=lint.mccabe.max-complexity=1"),
+        ("1000", "--config=lint.mccabe.max-complexity=1000"),
+    ] {
+        let cmd = run_rule(&format!("{c901}params = {{ max_complexity = {n} }}\n"), captured).1.unwrap();
+        assert_eq!(cmd.args[cmd.args.len() - 2], OsString::from(arg));
+    }
 }

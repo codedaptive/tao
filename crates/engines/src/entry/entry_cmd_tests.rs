@@ -7,12 +7,10 @@ use rules::Engine;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// An entry `lint` running `lint check <pick> <params> <config> .`, refusing nothing, never saying a check is
-/// unknown, reading no hits, with `run_plain` as its flow.
 pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str>) -> Entry {
     Entry {
         name: "lint",
-        engine: Engine::Ruff,
+        engine: Engine::Clippy,
         program: "lint",
         needs: &["lint"],
         never: None,
