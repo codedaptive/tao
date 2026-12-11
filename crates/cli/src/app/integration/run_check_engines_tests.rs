@@ -15,13 +15,24 @@ use serde_json::json;
 use std::path::Path;
 
 /// The printed report's `engines`, each entry cut to its `engine` and `version`, so a key added beside them changes
-/// nothing here; the raw value when `engines` is not an array.
+/// nothing here. A key the entry lacks stays out, so a dropped `version` never reads as `null`. The raw value when
+/// `engines` is not an array, and the raw entry when it is not an object.
 fn engine_fields(printed: &serde_json::Value) -> serde_json::Value {
     match printed["engines"].as_array() {
-        Some(entries) => {
-            entries.iter().map(|e| json!({"engine": e["engine"], "version": e["version"]})).collect()
-        }
+        Some(entries) => entries.iter().map(engine_and_version).collect(),
         None => printed["engines"].clone(),
+    }
+}
+
+/// The entry's own `engine` and `version` keys, only those it has; anything but an object as it is.
+fn engine_and_version(entry: &serde_json::Value) -> serde_json::Value {
+    match entry.as_object() {
+        Some(keys) => keys
+            .iter()
+            .filter(|(key, _)| *key == "engine" || *key == "version")
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        None => entry.clone(),
     }
 }
 
@@ -41,7 +52,8 @@ fn ruff_and_swiftlint() -> CheckedRules {
 #[test]
 fn json_prints_each_engine_with_its_version_or_null() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
-    let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
+    let (code, out, err) =
+        check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
     assert_eq!((code, err.as_str()), (0, ""));
     let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
@@ -56,7 +68,8 @@ fn text_prints_the_engines_line_just_before_the_counts_line() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { run_rules: &seam, ..world() });
     assert_eq!((code, err.as_str()), (0, ""));
-    let (before, rest) = out.split_once("engines: ruff 0.17.4, swiftlint (version unknown)\n").unwrap_or_else(|| panic!("{out}"));
+    let (before, rest) =
+        out.split_once("engines: ruff 0.17.4, swiftlint (version unknown)\n").unwrap_or_else(|| panic!("{out}"));
     assert!(before.is_empty() || before.ends_with('\n'), "{out}");
     assert_clean_body(rest);
 }

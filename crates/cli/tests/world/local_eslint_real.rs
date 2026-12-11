@@ -1,6 +1,7 @@
 //! ZIT: cctao runs for real with stub engines (sh scripts on unix, `.cmd` files elsewhere) in a throwaway git folder
 //! under the system temp folder, removed on drop.
 
+use crate::engine_fields::engine_fields;
 use procio::{Cmd, Output};
 use serde_json::{json, Value};
 use std::ffi::OsString;
@@ -146,10 +147,10 @@ fn check_reports_local_eslint_and_version() {
     let repo = Repo::new();
     let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"]);
     let report: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
-        panic!("{e}; stdout: {}; stderr: {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
+        let (stdout, stderr) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+        panic!("{e}; stdout: {stdout}; stderr: {stderr}")
     });
-    let engines = report["engines"].as_array().map(|all| all.iter().map(|e| json!({ "engine": e["engine"], "version": e["version"] })).collect::<Vec<_>>());
-    assert_eq!(engines, Some(vec![json!({ "engine": "eslint", "version": "10.15.0" })]), "{report}");
+    assert_eq!(engine_fields(&report), json!([{ "engine": "eslint", "version": "10.15.0" }]), "{report}");
     // Off unix the rule run passes `{"no-var":"error"}` through eslint.cmd, and Rust's std may refuse a batch file's
     // argument holding `"`. The stub answers `[]` to the run, so the own rule covers nothing (exit 6); a refused run
     // would show as failed instead. The stub ignores its arguments, so this shows refusal, not whether the argument

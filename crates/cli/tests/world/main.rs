@@ -22,6 +22,9 @@ mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;
 mod telemetry_real;
+// The report's engines cut to `engine` and `version`, shared with the validation target.
+#[path = "../validation/engine_fields.rs"]
+mod engine_fields;
 // The Windows session and home variables of a child's env.
 #[path = "../support/windows_home_env.rs"]
 mod windows_home_env;
