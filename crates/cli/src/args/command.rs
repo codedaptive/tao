@@ -1,6 +1,6 @@
 //! `Command`: what a cctao command line asks for.
 
-use super::{BaselineArgs, CheckArgs, InstallArgs, RulesArgs, StateArgs};
+use super::{BaselineArgs, CheckArgs, InstallArgs, RulesArgs, StateArgs, StatsArgs};
 
 /// The command parsed from cctao's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,6 +11,7 @@ pub enum Command {
     Install(InstallArgs),
     Uninstall,
     State(StateArgs),
+    Stats(StatsArgs),
     Help,
     Version,
 }

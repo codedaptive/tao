@@ -55,7 +55,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None,
         now: &|| 0,
-        session: &|| None,
+        env: &|_| None,
         bound: crate::StateBound::DEFAULT,
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
@@ -85,14 +85,14 @@ fn mixed_unavailable_entries_each_get_their_own_next_step() {
         vec![
             unavailable("s", Engine::SwiftLint, "swiftlint not found on PATH", NotAvailableCause::EngineNotOnPath),
             unavailable("c", Engine::Clippy, CARGO_WHY, NotAvailableCause::NoCargoProject),
-            unavailable("t", Engine::Tessera, "Tessera's slop records are not defined yet", NotAvailableCause::Other),
+            unavailable("t", Engine::Tessera, "its checks are not defined yet", NotAvailableCause::Other),
         ],
         false,
     );
     assert_eq!((code, err.as_str()), (3, ""));
     assert_eq!(
         out.split_inclusive('\n').last().unwrap(),
-        "next: install swiftlint; clippy: no Cargo.toml at or above the rule file's folder, so put the rule file inside the Cargo project it checks; Tessera's checks are not available yet (or run without those rules)\n"
+        "next: install swiftlint; clippy: no Cargo.toml at or above the rule file's folder, so put the rule file inside the Cargo project it checks; Ting's checks are not available yet (or run without those rules)\n"
     );
 }
 

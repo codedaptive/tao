@@ -18,7 +18,7 @@ fn write_head_into_writes_one_tested_lines_row_per_engine_matching_the_head() {
     let rows = fs::read_to_string(parts.path().join("00-lines.txt")).expect("00-lines.txt is written");
     let head = fs::read_to_string(parts.path().join("00-head.md")).expect("00-head.md is written");
     assert!(rows.ends_with('\n'), "00-lines.txt ends in a newline: {rows:?}");
-    assert!(rows.lines().any(|row| row == "tessera||none|untested"), "Tessera is never available: {rows}");
+    assert!(rows.lines().any(|row| row == format!("{}||none|untested", Engine::Tessera.name())), "Ting is never available: {rows}");
 
     let mut names: Vec<&str> = Vec::new();
     for row in rows.lines() {

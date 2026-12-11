@@ -13,6 +13,7 @@ prints, and its exit codes, are in [`OUTPUT.md`](OUTPUT.md).
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
 | `cctao state [--json]` | Shows the state folder and what each file in it holds (see [`STATE.md`](STATE.md)) |
 | `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
+| `cctao stats [--since <period>] [--json]` | Tokens saved, per repository and in total, from the savings log (see [Tokens saved](OUTPUT.md#tokens-saved)) |
 | `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](../../README.md#wire-it-into-an-ai-coding-harness)) |
 | `cctao uninstall` | Removes what install placed |
 | `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |

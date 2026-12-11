@@ -510,7 +510,7 @@ const SECURITY_SETS: &[BaselineSet] = &[
         name: "guardneeds",
         version: 1,
         ready: true,
-        text: "version = 1\n[[rule]]\nid = \"tm-n1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"n1\"\nfix = \"f\"\n\
+        text: "version = 1\n[[rule]]\nid = \"tm-n1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"n1\"\nfix = \"f\"\n\
                required_params = [\"types\"]\n\
                failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
         yaml: &[],

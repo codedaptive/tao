@@ -74,7 +74,7 @@ fn only_the_rule_naming_an_uncarried_file_is_a_problem() {
 
 #[test]
 fn a_rule_of_another_engine_needs_no_carried_file() {
-    for engine in ["\"clippy\"", "\"ruff\"", "\"swiftlint\"", "\"tessera\""] {
+    for engine in ["\"clippy\"", "\"ruff\"", "\"swiftlint\"", "\"tessera\"", "\"ting\""] {
         let text = format!("version = 1\n{}", rule(engine, "\"a.yml\""));
         assert_eq!(check(&text, &CARRIES_NONE), vec![], "{engine}");
     }

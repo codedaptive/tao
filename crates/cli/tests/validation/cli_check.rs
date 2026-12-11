@@ -482,7 +482,7 @@ fix = "Remove the unsupported parameter."
     let json = crate::run_clean::run_clean(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"], repo.path(), crate::cctao_env::cctao_env(None, home.path()));
     assert_eq!(json.code, Some(5), "{}", String::from_utf8_lossy(&json.stderr));
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-    assert_eq!(value["engines"], serde_json::json!([{ "engine": "ruff", "version": version }]), "{}", String::from_utf8_lossy(&json.stdout));
+    assert_eq!(crate::engine_fields::engine_fields(&value), serde_json::json!([{ "engine": "ruff", "version": version }]), "{}", String::from_utf8_lossy(&json.stdout));
     assert_eq!(value["saved"]["engine_runs"], 0);
     assert_eq!(value["saved"]["counted"], serde_json::json!([{ "rule": "param-rule", "engine": "ruff", "chars": 0 }]));
     let failed = value["failed"].as_array().unwrap_or_else(|| panic!("{}", String::from_utf8_lossy(&json.stdout)));

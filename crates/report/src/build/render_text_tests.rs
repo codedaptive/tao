@@ -186,7 +186,7 @@ not available: r1 (tessera): not installed\n"
 }
 
 fn ran(engine: Engine, version: Option<&str>) -> EngineVersion {
-    EngineVersion { engine, version: version.map(str::to_string) }
+    EngineVersion::new(engine, version.map(str::to_string))
 }
 
 #[test]
@@ -207,6 +207,18 @@ fn the_engines_line_is_not_sorted() {
 fn an_engine_without_a_version_says_version_unknown() {
     let report = Report { engines: vec![ran(Engine::Clippy, None)], ..empty() };
     assert_eq!(render_text(&report), "engines: clippy (version unknown)\n".to_string() + ZERO_COUNTS);
+}
+
+#[test]
+fn an_untested_engine_says_untested_after_its_version_text() {
+    let engines = vec![
+        ran(Engine::AstGrep, Some("0.39.1")),
+        EngineVersion::new(Engine::Ruff, Some("0.7.0".to_string())).with_tested(false),
+        EngineVersion::new(Engine::Clippy, None).with_tested(false),
+    ];
+    let report = Report { engines, ..empty() };
+    let expected = "engines: ast-grep 0.39.1, ruff 0.7.0 (untested), clippy (version unknown) (untested)\n";
+    assert_eq!(render_text(&report), expected.to_string() + ZERO_COUNTS);
 }
 
 #[test]

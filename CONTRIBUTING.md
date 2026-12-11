@@ -109,9 +109,10 @@ These hold today, and a pull request that breaks one will be asked to change.
    (`--select=<check>`), and an ast-grep rule file is read only from inside the rule file's folder.
 5. **It checks and reports.** No code path edits the code under check, and none decides what a finding blocks.
 6. **The rule file is the only home** of a rule and of an exception. Nothing is read from a comment in the code.
-7. **Useful alone.** No service and nothing needed beyond git and the engines the rules name. It reads one
-   environment variable of its own besides `HOME`, `CODETEAM_SESSION`, and only to count tokens saved once per
-   session: a check gives the same report and the same exit code with or without it.
+7. **Useful alone.** No service and nothing needed beyond git and the engines the rules name. It reads two
+   environment variables of its own besides `HOME`, `CCTAO_SESSION` (and `CODETEAM_SESSION`, its older name) and
+   `CCTAO_TOKENS_SAVED`, and only to count tokens saved once per session and to switch the tokens-saved line: a check
+   gives the same report and the same exit code with or without them.
 8. **The output is a contract.** The fields of a finding, the JSON keys, the text lines, the exit codes and their
    order are what callers build on. A change to any of them is a breaking change: say so, and update
    [`docs/reference/OUTPUT.md`](docs/reference/OUTPUT.md) and [`CHANGELOG.md`](CHANGELOG.md) in the same pull
@@ -143,7 +144,7 @@ engine as data (its program, how a rule's check reaches it, how its version is r
 
 1. Add the engine to `Engine` in `crates/rules/src/types/engine.rs` and to `Engine::from_name` beside it
    (`engine_from_name.rs`), and its name to the "unknown engine" fix text in
-   `crates/rules/src/rule_file/read_rule.rs` and to `engine_name` in `crates/report/src/render_text.rs`.
+   `crates/rules/src/rule_file/read_rule.rs` and to `Engine::name` in `crates/rules/src/types/engine_name.rs`.
 2. Write the adapter folder: the entry, its reader of the engine's output, captured output of the real engine as
    fixtures, and unit tests for the entry and the reader. The entry's `program` is what the check runs, and its
    `needs` lists every program it must find to be available, checked in order (clippy needs `cargo-clippy` and

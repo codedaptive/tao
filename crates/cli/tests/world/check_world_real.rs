@@ -1,10 +1,10 @@
 //! Tests of crates/cli/src/app/check_world_real.rs: six of the fourteen seams of `CheckWorld::real()` (toplevel,
 //! exists, read, rev_parse, run_rules, build_report) are wired to their real functions. `availability`, `approvals`,
-//! `home`, `now`, `session`, `run_rules_at_base`, `build_report_compared` and `bound` (`StateBound::DEFAULT`) have
+//! `home`, `now`, `env`, `run_rules_at_base`, `build_report_compared` and `bound` (`StateBound::DEFAULT`) have
 //! no case here: `availability` (wired to `availability_at`) is told in
 //! tests/world/local_eslint_real.rs and src/app/integration/availability_at_tests.rs, `approvals` (wired to
 //! `approval_check_at` over git) in tests/world/approvals_real.rs, `home` would read the real HOME, `now` the real
-//! clock and `session` the real CODETEAM_SESSION. The file
+//! clock and `env` the real environment. The file
 //! mixes kinds, each case marked: RITs (cli→ccvcslib/procio/rules/engines/report, kept beside their
 //! caller) and a std disk seam. `exists` and `read` are told from stubs on
 //! a file the tests write in a throwaway folder under the system temp folder, removed on drop; `run_rules` (wired to

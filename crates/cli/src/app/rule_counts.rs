@@ -1,4 +1,4 @@
-//! `rule_counts`: the rules' runs as the counts cctao check's savings estimate reads, once per session.
+//! `rule_counts`: the rules' runs as the counts cctao check's savings estimate reads: each run, or once per session.
 
 use crate::output::serde_name;
 use crate::RuleCount;
@@ -13,14 +13,16 @@ use std::collections::HashSet;
 /// baseline characters. A rule run alone carries its own run's characters, so a lone watch rule's run is left out
 /// here. Engines put a shared run's characters on the first rule it settled that is not a watch rule, so it is
 /// counted once, there; a shared run that settled only watch rules is counted on none. A run whose id names no rule in
-/// `rf` is counted. With no session (`seen` is `None`) there is no count: the same rows come back, each with chars 0
-/// and not ran, so K and B are 0, `key` is not called and there are no keys. In a session, `key` is called once for
-/// each run with characters: a run whose key is in `seen`, the keys the session counted before, or was counted
-/// earlier in `runs`, is a repeat, with chars 0 and not ran; a run with a new key is counted and its key returned; a
-/// run with no key (`None`: its files are not known or cannot be read) is counted and returns no key.
+/// `rf` is counted. With `recording` off nothing is counted: every row has chars 0 and not ran, `key` is not called
+/// and there are no keys. With recording on and no session (`seen` is `None`) every run with characters counts, `key`
+/// is not called and there are no keys. In a session, `key` is called once for each run with characters: a run whose
+/// key is in `seen`, the keys the session counted before, or was counted earlier in `runs`, is a repeat, with chars 0
+/// and not ran; a run with a new key is counted and its key returned; a run with no key (`None`: its files are not
+/// known or cannot be read) is counted and returns no key.
 pub(crate) fn rule_counts(
     runs: &[RuleRun],
     rf: &RuleFile,
+    recording: bool,
     seen: Option<&HashSet<String>>,
     key: &dyn Fn(&RuleRun) -> Option<String>,
 ) -> (Vec<RuleCount>, Vec<String>) {
@@ -29,7 +31,11 @@ pub(crate) fn rule_counts(
         .iter()
         .filter(|run| !rf.rules.iter().any(|rule| rule.id == run.rule && rule.severity == Severity::Watch))
         .map(|run| {
-            let chars = seen.and_then(|seen| counted(run, seen, &mut keys, key));
+            let chars = match seen {
+                _ if !recording => None,
+                None => run.raw_chars,
+                Some(seen) => counted(run, seen, &mut keys, key),
+            };
             RuleCount {
                 rule: run.rule.clone(),
                 engine: serde_name(serde_json::to_value(run.engine)),

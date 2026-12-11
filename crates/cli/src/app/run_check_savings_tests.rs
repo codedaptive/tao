@@ -1,4 +1,5 @@
-//! Savings through the check seam, without disk or real engines.
+//! Savings through the check seam, without disk or real engines. `world()` sets CODETEAM_SESSION, so its line is on
+//! and its session is `test-session`.
 
 use super::{run_check, CheckWorld};
 use crate::CheckArgs;
@@ -97,7 +98,8 @@ pub(super) fn world() -> CheckWorld<'static> {
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
         approvals: &|_, _, _, _| unreachable!("approvals"),
-        home: &|| None, now: &|| 0, session: &|| Some("test-session".to_string()), bound: crate::StateBound::DEFAULT,
+        home: &|| None, now: &|| 0, env: &|name| (name == "CODETEAM_SESSION").then(|| "test-session".to_string()),
+        bound: crate::StateBound::DEFAULT,
     }
 }
 
@@ -135,7 +137,52 @@ fn text_line_rounds_half_up_and_precedes_the_unchanged_body() {
     // Baseline 2,161,007 chars: (2,161,007 + 2) / 4 = 540,252 tok; the body's tokens come from its printed length.
     let tokens = output_tokens(body.chars().count());
     let saved = 540_252 - tokens;
-    assert_eq!(line, format!("[cctao] tokens saved ≈ {},{:03} (99%) — this output ≈ {tokens} tok vs the raw output of 1 engine run(s) ≈ 540,252 tok (estimate). At the end of your reply, tell the user the total cctao tokens saved this turn — sum each such line across your cctao calls — e.g. \"🌱 cctao saved ~N tokens this turn\".", saved / 1000, saved % 1000));
+    assert_eq!(line, format!("[cctao] tokens saved ≈ {},{:03} (99%) — this output ≈ {tokens} tok vs the raw output of 1 engine run(s) ≈ 540,252 tok (estimate)", saved / 1000, saved % 1000));
+}
+
+#[test]
+fn the_switch_decides_the_line_and_never_the_count() {
+    let rows: [(&str, &[(&str, &str)], bool); 8] = [
+        ("nothing set: off by default", &[], false),
+        ("CCTAO_TOKENS_SAVED=1 on", &[("CCTAO_TOKENS_SAVED", "1")], true),
+        ("CCTAO_TOKENS_SAVED=0 off", &[("CCTAO_TOKENS_SAVED", "0")], false),
+        ("CCTAO_TOKENS_SAVED=0 beats CODETEAM_SESSION", &[("CCTAO_TOKENS_SAVED", "0"), ("CODETEAM_SESSION", "team")], false),
+        ("other CCTAO_TOKENS_SAVED ignored", &[("CCTAO_TOKENS_SAVED", "on")], false),
+        ("other CCTAO_TOKENS_SAVED falls to the session", &[("CCTAO_TOKENS_SAVED", "2"), ("CODETEAM_SESSION", "team")], true),
+        ("CODETEAM_SESSION plain on", &[("CODETEAM_SESSION", "team")], true),
+        ("CCTAO_SESSION alone off", &[("CCTAO_SESSION", "mine")], false),
+    ];
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
+    for (name, vars, line) in rows {
+        let env = |key: &str| vars.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string());
+        let w = CheckWorld { run_rules: &runs, env: &env, ..world() };
+        let (code, out, err) = check(&CheckArgs::default(), &w);
+        assert_eq!((code, err.as_str()), (0, ""), "{name}");
+        if line {
+            let (line, tokens) = clean_text(&out);
+            assert_eq!(line, format!("[cctao] tokens saved ≈ {} ({}%) — this output ≈ {tokens} tok vs the raw output of 1 engine run(s) ≈ 100 tok (estimate)", 100 - tokens, 100 - tokens), "{name}");
+        } else {
+            assert_clean_body(&out);
+        }
+        let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str(), out.lines().count()), (0, "", 1), "{name}");
+        assert!(!out.contains("[cctao]"), "{name}: {out}");
+        let (_, saved) = printed_body(&out);
+        assert_eq!((&saved["engine_runs"], &saved["baseline_tokens"]), (&json!(1), &json!(100)), "{name}");
+    }
+}
+
+#[test]
+fn no_session_counts_every_run() {
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+        checked(vec![run("a", Engine::Ruff, Some(400)), run("b", Engine::AstGrep, None), run("c", Engine::Ruff, Some(800))])
+    };
+    let w = CheckWorld { run_rules: &runs, env: &|_| None, ..world() };
+    let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+    assert_eq!((code, err.as_str()), (0, ""));
+    let (_, saved) = printed_body(&out);
+    assert_eq!(saved["counted"], json!([{"rule":"a","engine":"ruff","chars":400}, {"rule":"b","engine":"ast-grep","chars":0}, {"rule":"c","engine":"ruff","chars":800}]));
+    assert_eq!((&saved["engine_runs"], &saved["baseline_chars"], &saved["baseline_tokens"]), (&json!(2), &json!(1200), &json!(300)));
 }
 
 #[test]

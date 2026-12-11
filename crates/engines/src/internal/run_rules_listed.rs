@@ -30,8 +30,8 @@ use std::path::Path;
 ///    names; cargo-audit by its Cargo.lock), as `Stop::NoFiles`, before availability;
 /// 2b. inside `hits`, a rule with `only_with_base` and no `host.base`: `engine_hits` gives it `Stop::NotAvailable`
 ///    with `rules::ONLY_WITH_BASE_WHY`, so its run is `NotAvailable` with cause `Other` and no count;
-/// 3. an engine that is not available, whose version is in none of its tested lines or was not read (`tested_why`), or
-///    is older than the release its list of codes was taken from (`list_floor`), inside `hits`;
+/// 3. an engine that is not available, whose version is in no tested line and not above the newest, or was not read
+///    (`tested_why`), or is older than the release its list of codes was taken from (`list_floor`), inside `hits`;
 /// 4. the run, inside `hits`.
 ///
 /// Nothing runs or is looked up for a rule settled by 1, 2 or 2a, not even its engine's availability, and it joins

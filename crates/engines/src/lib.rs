@@ -41,11 +41,12 @@ mod layers;
 mod home_var_tests;
 
 pub use availability_in::availability_in;
-pub use entry::{entry_cmd, tested_line, Entry, Narrow, ParamArg, Params, Pick, ReadFn, TempFile, VersionProbe};
+pub use entry::{entry_cmd, newer_warning, tested_line, Entry, Narrow, ParamArg, Params, Pick, ReadFn, TempFile, VersionProbe};
 pub use entry_of::entry_of;
 pub use home_var::HOME_VAR;
 pub use no_file_rules::no_file_rules;
 pub use run_rules_at_base::run_rules_at_base;
 pub use run_rules_versioned_at::run_rules_versioned_at;
 pub use types::{Availability, CheckedRules, EngineVersion, Hit, NoFileRule, NotAvailableCause, ParamError, ParseError, RuleRun};
+pub use version_in::version_in;
 pub(crate) use internal::*;

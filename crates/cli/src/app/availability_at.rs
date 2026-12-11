@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// Whether `engine` can be run for a rule file in `folder`: `folder` is canonicalized and handed to
 /// `engines::availability_in` (ESLint from the folder's node_modules/.bin, else PATH); when found, its version is probed
-/// (once per process) and must be a tested one. A folder that
+/// (once per process) and must be in a tested line or newer than every one. A folder that
 /// cannot be canonicalized gives `NotAvailable`, its why naming the folder and the io error; it never falls back to a
 /// PATH-only answer.
 pub(crate) fn availability_at(engine: Engine, folder: &Path) -> Availability {

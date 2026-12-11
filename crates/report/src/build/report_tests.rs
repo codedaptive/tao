@@ -142,8 +142,8 @@ fn the_default_has_no_engines_and_serializes_them_as_an_empty_list() {
 fn engines_serialize_in_the_order_given_with_a_missing_version_as_null() {
     let report = Report {
         engines: vec![
-            EngineVersion { engine: Engine::Ruff, version: Some("0.6.0".to_string()) },
-            EngineVersion { engine: Engine::Clippy, version: None },
+            EngineVersion::new(Engine::Ruff, Some("0.6.0".to_string())),
+            EngineVersion::new(Engine::Clippy, None).with_tested(false),
         ],
         ..empty(None)
     };
@@ -152,7 +152,8 @@ fn engines_serialize_in_the_order_given_with_a_missing_version_as_null() {
             r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[{{"engine":"ruff","#,
-            r#""version":"0.6.0"}},{{"engine":"clippy","version":null}}],"counts":{COUNTS}}}"#,
+            r#""version":"0.6.0","tested":true}},{{"engine":"clippy","version":null,"tested":false}}],"#,
+            r#""counts":{COUNTS}}}"#,
         ),
         COUNTS = COUNTS,
     );

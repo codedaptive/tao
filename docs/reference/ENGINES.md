@@ -6,7 +6,7 @@ reads source files itself only as bytes and lines, never as code: for a ShellChe
 no extension, to tell a shell script by its `#!` line ([shellcheck](#shellcheck)); for a git rule or an ast-grep rule in
 count mode, the bytes of an untracked file, to count its lines and tell it is not binary; with `--base`, the text of
 each finding's line, in the working tree and at the base commit, to match a finding across the change; and with a
-session (`CODETEAM_SESSION`), the bytes of the files a run checked, to hash them into the session's keys. For some engines
+session (`CCTAO_SESSION`), the bytes of the files a run checked, to hash them into the session's keys. For some engines
 it also reads the repository's config for that engine, to find a setting that would hide findings outside the rule file;
 each engine's section says which files. This page says exactly what is run for each one, what `check` means to it, and
 what is "not available" and what is "failed".
@@ -98,8 +98,8 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   `node_modules/.bin/eslint` in the rule file's folder ([eslint](#eslint)). ESLint, stylelint and
   markdownlint-cli2 also need `node` on `PATH`. `cctao check`, its engines line and `cctao rules` all give the same
   answer, for the rule file's folder; `cctao rules` gives it per rule. To give it, each of them runs the engine's
-  version probe, once per engine per command, and an engine found at a version outside its tested lines, or whose
-  version cannot be read, is not available (Only a tested version runs, below).
+  version probe, once per engine per command, and an engine found at a version in no tested line and not above the
+  newest, or whose version cannot be read, is not available (A tested or newer version runs, below).
 - **Run as a program, never through a shell.** Each argument is passed as one argument, as written, except a
   repository path an engine receives as an operand: `cctao` gives a relative path as `./<path>` (the folder itself as
   `.`, an absolute path as it is), or after the engine's `--` where it takes one, so a file or folder named like an
@@ -204,9 +204,13 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   clippy's line has three parts, `0.1.95`) and at a version above the engine's newest line, untested. Above is read
   only from a version whose parts are all numbers, compared part by part with the newest line (`0.170` is above
   `0.17`; clippy `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line
-  is not above. `cctao` does not yet warn about such an engine or mark it in its report; `cctao` 0.7.3 does not run
-  it, and reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot
-  read, makes every rule of that engine not available (exit 3), never clean.
+  is not above. For such an engine, `cctao check`, `cctao baseline test` and `cctao rules` each print one line on
+  stderr, once per command:
+  `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`
+  (`<lines>` is the engine's tested lines, joined by `, `). The report's engines entry carries `"tested": false`
+  (text: ` (untested)` after the version). Neither changes the exit code. `cctao` 0.7.3 and earlier do not run it, and
+  reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot read,
+  makes every rule of that engine not available (exit 3), never clean.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
@@ -2168,16 +2172,16 @@ no params: one with any param is failed (exit 5), with the reason
 nothing and covers nothing ([above](#a-rule-that-covers-no-file)).
 
 A run with a not-available Tessera rule ends with exit 3, unless a quality error (1) or a failed engine (5) comes
-first. The `next:` line says `Tessera's checks are not available yet` and does not ask you to install it. To get an
+first. The `next:` line says `Ting's checks are not available yet` and does not ask you to install it. To get an
 exit 0, leave Tessera rules out of the rule file, or check with a rule file that has none
 (`--rules <path>`).
 
 A Tessera rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as
 any such rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
 
-## The engines version 0.7.3 was accepted with
+## The engines version 0.7.4 was accepted with
 
-The acceptance checks for 0.7.3 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
+The acceptance checks for 0.7.4 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
 golangci-lint 2.15.0 (built with go 1.27.2), pylint 4.1.4, clang-tidy 23.1.6 (Homebrew LLVM), vulture 2.16,
 Periphery 3.8.0, gitleaks 8.30.1, cargo-audit 0.23.0, ESLint 10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8,
 RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, actionlint 1.7.12, sqlfluff 4.5.0, hadolint 2.15.1, yamllint 1.38.0,

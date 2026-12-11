@@ -24,7 +24,7 @@ fn missing_owner(line: usize, col: usize) -> Problem {
 /// A quality rule `q`, then security rules `s1` (kind at 9:8) and `s2`; `s1` has no `fix`, a problem elsewhere.
 const TEXT: &str = "[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"c\"\nfix = \"f\"\n\
                     [[rule]]\nid = \"s1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"c\"\n\
-                    [[rule]]\nid = \"s2\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n";
+                    [[rule]]\nid = \"s2\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n";
 
 /// A file with no rule of its own; its `baseline` entry string starts at byte 24 (line 2, column 13).
 const TAKES: &str = "version = 1\nbaseline = [\"sec@1\"]\n";

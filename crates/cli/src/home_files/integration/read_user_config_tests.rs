@@ -35,9 +35,9 @@ enum Expected {
 fn read_user_config_reads_the_file_under_home_and_never_changes_it() {
     let config = |savings_line, state| Expected::Config(UserConfig { savings_line, state });
     let cases: [(&str, Option<&[u8]>, Expected); 6] = [
-        ("missing file", None, config(true, true)),
-        ("savings line off", Some(b"savings_line = false\n"), config(false, true)),
-        ("state off", Some(b"state = false\n"), config(true, false)),
+        ("missing file", None, config(None, true)),
+        ("savings line off", Some(b"savings_line = false\n"), config(Some(false), true)),
+        ("state off", Some(b"state = false\n"), config(None, false)),
         ("unknown key", Some(b"colour = 1\n"), Expected::Why("unknown key `colour`")),
         ("not TOML", Some(b"savings_line = "), Expected::SomeWhy),
         ("not UTF-8", Some(b"\xff"), Expected::SomeWhy),

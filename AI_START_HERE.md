@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 0.7.3 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 0.7.4 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 
@@ -74,8 +74,8 @@ Do not promise:
 - that Tao fixes anything;
 - that a run with exit code 3 or 5 was a pass;
 - that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
-  older version is "not available" (exit 3). A newer one is "not available" in 0.7.3 too; from the release that
-  carries the newer-engine warning it runs, with a warning that `cctao` was not tested with it;
+  older version is "not available" (exit 3). A newer one runs untested: `cctao` warns on stderr that its findings
+  may differ, and its engines entry has `"tested": false` (0.7.3 and earlier refuse it as "not available", exit 3);
 - that rules with `engine = "tessera"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported
   "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
@@ -236,12 +236,13 @@ Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the p
 |---|---|
 | `cctao: command not found` | `~/.local/bin` is not on PATH. Run `~/.local/bin/cctao` by its path, or ask before you add the folder to a shell startup file |
 | The installer says `minisign is required` | Ask the user before you install `minisign`; then run the installer again |
-| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.3 sh` |
+| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.4 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | Run it inside the repository, or name the rule file with `--rules <path>` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | There is no rule file. Offer to write one with the user, or pass `--rules <path>` |
 | Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |
 | Exit 3, `not available: <rule> (<engine>): <engine> not found on PATH` | Tell the user which engine is missing. The code was not fully checked. Do not report it as clean |
-| Exit 3, `<engine> <version> is not a version cctao 0.7.3 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
+| Exit 3, `<engine> <version> is not a version cctao 0.7.4 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
+| On stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ` | The engine ran and the check counts. Tell the user its findings may differ; `engines[].tested` is false. The warning does not change the exit code |
 | Exit 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
 | Exit 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line, after `stderr of <rule> (<engine>):`) and report it. The code was not fully checked |
 | Exit 6 | Tell the user which rules are in `covers_nothing`: each is a rule of the repository's own whose `paths` match no file. Fixing its `paths` or removing it changes the rule file: do it only when the user asks |
@@ -255,13 +256,15 @@ engine is not available: read each rule's line, not its last line alone.
 ## Why try it
 
 - **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
-  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.3 release binary it ends
+  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.4 release binary it ends
   `128 rules: 128 hold, 0 broken, 0 not available, 0 not applicable`. The release's acceptance run passed all 80 of
   its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
-- **A check that did not run is never a pass.** A missing engine or an untested version is exit 3, a `check` that
-  cannot be read is exit 5, and a rule that covers no file is exit 6.
-- **The report is short.** It is less to read than the raw output of the engines. With `CODETEAM_SESSION` naming your
-  session, `cctao check` opens with an estimate of the tokens saved and asks you to tell the user the turn's total.
+- **A check that did not run is never a pass.** A missing engine, or one at a version `cctao` does not run, is
+  exit 3, a `check` that cannot be read is exit 5, and a rule that covers no file is exit 6.
+- **The report is short.** Measured once for the README, on the first run's failing check (one ruff 0.17.4 run of
+  `E711` on `app.py`), `cctao`'s whole answer was 123 tokens against 205 for the JSON ruff printed for it, at
+  characters / 4; both hold the repository's path, so the numbers move with the folder. `cctao check` keeps that
+  estimate for every check, and `cctao stats` adds it up; `CCTAO_TOKENS_SAVED=1` prints it as the first line.
 
 ## Works with MOOT
 
@@ -305,7 +308,7 @@ Follow these strictly:
 **`not available: ... no Cargo.toml at or above the rule file's folder`.** A clippy rule needs a Cargo package.
 
 **`not available: ... (tessera)`.** Expected today. Tessera is now Code Chi Ting (`ccting`), and `cctao` does not
-run Ting yet; the `next:` line says `Tessera's checks are not available yet`.
+run Ting yet; the `next:` line says `Ting's checks are not available yet`.
 
 **`not available: ... cargo-clippy not found on PATH`, or `clippy-driver not found on PATH`.** A clippy rule needs
 both programs on `PATH`. Tell the user which one is missing.

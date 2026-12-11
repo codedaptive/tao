@@ -14,6 +14,28 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::Path;
 
+/// The printed report's `engines`, each entry cut to its `engine` and `version`, so a key added beside them changes
+/// nothing here. A key the entry lacks stays out, so a dropped `version` never reads as `null`. The raw value when
+/// `engines` is not an array, and the raw entry when it is not an object.
+fn engine_fields(printed: &serde_json::Value) -> serde_json::Value {
+    match printed["engines"].as_array() {
+        Some(entries) => entries.iter().map(engine_and_version).collect(),
+        None => printed["engines"].clone(),
+    }
+}
+
+/// The entry's own `engine` and `version` keys, only those it has; anything but an object as it is.
+fn engine_and_version(entry: &serde_json::Value) -> serde_json::Value {
+    match entry.as_object() {
+        Some(keys) => keys
+            .iter()
+            .filter(|(key, _)| *key == "engine" || *key == "version")
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        None => entry.clone(),
+    }
+}
+
 /// One ruff run that printed 400 characters, and the given engines.
 fn ruff_run_naming(engines: Vec<EngineVersion>) -> CheckedRules {
     CheckedRules { runs: vec![run("q", Engine::Ruff, Some(400))], engines }
@@ -30,10 +52,13 @@ fn ruff_and_swiftlint() -> CheckedRules {
 #[test]
 fn json_prints_each_engine_with_its_version_or_null() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
-    let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
+    let (code, out, err) =
+        check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
     assert_eq!((code, err.as_str()), (0, ""));
-    assert!(
-        out.contains(r#""engines":[{"engine":"ruff","version":"0.17.4"},{"engine":"swiftlint","version":null}]"#),
+    let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        engine_fields(&printed),
+        json!([{"engine": "ruff", "version": "0.17.4"}, {"engine": "swiftlint", "version": null}]),
         "{out}"
     );
 }
@@ -43,7 +68,8 @@ fn text_prints_the_engines_line_just_before_the_counts_line() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { run_rules: &seam, ..world() });
     assert_eq!((code, err.as_str()), (0, ""));
-    let (before, rest) = out.split_once("engines: ruff 0.17.4, swiftlint (version unknown)\n").unwrap_or_else(|| panic!("{out}"));
+    let (before, rest) =
+        out.split_once("engines: ruff 0.17.4, swiftlint (version unknown)\n").unwrap_or_else(|| panic!("{out}"));
     assert!(before.is_empty() || before.ends_with('\n'), "{out}");
     assert_clean_body(rest);
 }
@@ -98,7 +124,7 @@ fn json_leaves_an_absent_engine_out_of_engines_while_not_available_carries_it() 
     let (_, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!(err, "");
     let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(printed["engines"], json!([{"engine": "ruff", "version": "0.17.4"}]));
+    assert_eq!(engine_fields(&printed), json!([{"engine": "ruff", "version": "0.17.4"}]));
     assert_eq!(printed["not_available"][0]["engine"], "swiftlint");
 }
 
@@ -139,11 +165,15 @@ fn json_prints_the_engines_in_first_use_order() {
     let (code, out, err) =
         check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
     assert_eq!((code, err.as_str()), (0, ""));
-    assert!(
-        out.contains(concat!(
-            r#""engines":[{"engine":"swiftlint","version":"0.57.0"},{"engine":"ast-grep","version":null},"#,
-            r#"{"engine":"ruff","version":"0.17.4"},{"engine":"clippy","version":"0.1.83"}]"#
-        )),
+    let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        engine_fields(&printed),
+        json!([
+            {"engine": "swiftlint", "version": "0.57.0"},
+            {"engine": "ast-grep", "version": null},
+            {"engine": "ruff", "version": "0.17.4"},
+            {"engine": "clippy", "version": "0.1.83"}
+        ]),
         "{out}"
     );
 }
@@ -188,6 +218,6 @@ fn json_keeps_a_found_engine_whose_rule_check_it_does_not_know() {
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!((code, err.as_str()), (3, ""), "{out}");
     let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(printed["engines"], json!([{"engine": "ruff", "version": "0.17.4"}]));
+    assert_eq!(engine_fields(&printed), json!([{"engine": "ruff", "version": "0.17.4"}]));
     assert_eq!(printed["not_available"][0]["engine"], "ruff");
 }

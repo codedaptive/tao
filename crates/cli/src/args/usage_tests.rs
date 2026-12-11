@@ -1,5 +1,5 @@
-//! Unit tests for usage.rs: command, rule-file, no-short-name, no-link, savings, state and exit-code help as whole lines; the
-//! loosened exits by their tokens.
+//! Unit tests for usage.rs: command, rule-file, no-short-name, no-link, state and exit-code help as whole lines; the
+//! loosened exits and the savings paragraph by their tokens; no codeteam name, no ask and no puffery.
 
 use super::USAGE;
 
@@ -86,26 +86,44 @@ fn says_where_the_rule_file_comes_from() {
 }
 
 #[test]
-fn savings_contract_explains_the_savings_estimate() {
-    for token in ["CODETEAM_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..)", "(characters / 4)", "It is an upper bound"] {
+fn has_the_stats_line_right_after_the_state_off_on_line() {
+    let lines: Vec<&str> = USAGE.lines().collect();
+    let state = lines.iter().position(|l| *l == "cctao state off|on");
+    assert_eq!(state.and_then(|i| lines.get(i + 1)).copied(), Some("cctao stats [--since <period>] [--json]"));
+}
+
+#[test]
+fn savings_paragraph_names_what_a_person_acts_on() {
+    assert!(has_line(
+        "[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)"
+    ));
+    for token in [
+        "(characters / 4)",
+        "upper bound",
+        "off by default",
+        "CCTAO_TOKENS_SAVED=1",
+        "CCTAO_TOKENS_SAVED=0",
+        "savings_line = true in ~/.config/cctao/config.toml",
+        "JSON saved object is always there",
+        "~/.local/state/cctao/savings.jsonl",
+        "cctao stats sums it",
+        "CCTAO_SESSION set to a plain file name (not empty; no /, \\, :, NUL or ..)",
+        "once per session",
+        "~/.local/state/cctao/sessions/<CCTAO_SESSION>.keys",
+    ] {
         assert!(USAGE.lines().any(|line| line.contains(token)), "{token}");
     }
-    assert!(!USAGE.lines().any(|line| line.starts_with("cctao check opens with")));
 }
 
 #[test]
-fn savings_contract_names_the_session_keys_store() {
-    assert!(USAGE.contains("~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys"));
-}
-
-#[test]
-fn savings_contract_explains_the_switch_and_json() {
-    assert!(has_line("savings_line = false in ~/.config/cctao/config.toml turns the line and its ask off; the JSON saved object stays."));
-}
-
-#[test]
-fn savings_contract_names_the_savings_log() {
-    assert!(has_line("Each such check that prints its report, text or JSON, appends a line to ~/.local/state/cctao/savings.jsonl unless recording is off."));
+fn says_nothing_it_must_not() {
+    let lower = USAGE.to_lowercase();
+    for word in [
+        "codeteam_session", "tell the user", "its ask", "honest", "genuinely", "seamless", "robust", "powerful",
+        "blazing", "game-changing",
+    ] {
+        assert!(!lower.contains(word), "{word}");
+    }
 }
 
 #[test]

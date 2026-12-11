@@ -7,6 +7,8 @@ mod base_mode;
 mod counts;
 mod covers_nothing;
 mod engine_version;
+mod engine_version_new;
+mod engine_version_with_tested;
 mod expired;
 mod failed;
 mod not_applicable;
@@ -29,7 +31,11 @@ mod counts_tests;
 #[cfg(test)]
 mod covers_nothing_tests;
 #[cfg(test)]
+mod engine_version_new_tests;
+#[cfg(test)]
 mod engine_version_tests;
+#[cfg(test)]
+mod engine_version_with_tested_tests;
 #[cfg(test)]
 mod expired_tests;
 #[cfg(test)]

@@ -28,7 +28,7 @@ fn world<'a>(
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| unreachable!("home"),
         now: &|| unreachable!("now"),
-        session: &|| None,
+        env: &|_| None,
         bound: crate::StateBound::DEFAULT,
     }
 }

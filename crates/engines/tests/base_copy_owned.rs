@@ -41,7 +41,7 @@ fn base_copy_checkout_failure_and_existing_folder() {
     let blob = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:broken.js"], b""))
         .unwrap().trim().to_owned();
     fs::remove_file(repo.0.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
-    // Some git versions report a missing blob but exit successfully; a missing subtree makes checkout fail.
+    // Removing the objects makes the checkout read a missing object, so it fails.
     let tree = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:nested"], b""))
         .unwrap().trim().to_owned();
     fs::remove_file(repo.0.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();

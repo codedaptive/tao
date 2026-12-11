@@ -468,6 +468,38 @@ fn run_baseline_test_rows() {
 }
 
 #[test]
+fn run_baseline_test_newer_engine_rows() {
+    let warning = concat!("cctao: warning: ruff 0.18.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
+        " was tested with (0.17); its findings may differ\n");
+    for (version, expected_err) in [("0.18.0", warning), ("0.17.4", "")] {
+        let written = RefCell::new(String::new());
+        let calls = RefCell::new(0);
+        let rules_of = |_: &str| Ok(vec![with_cases("first", Engine::Ruff), with_cases("second", Engine::Ruff)]);
+        let write_file = |_: &Path, text: &str| { *written.borrow_mut() = text.to_owned(); Ok(()) };
+        let run_rules = |rf: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            *calls.borrow_mut() += 1;
+            let rule = &rf.rules[0];
+            CheckedRules {
+                runs: vec![RuleRun::new(rule.id.clone(), rule.engine, all_hold(rule, &written.borrow()), None)],
+                engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: Some(version.to_owned()) }],
+            }
+        };
+        let world = BaselineWorld {
+            default_sets: &[], rules_of: &rules_of, make_folder: &|| Ok(PathBuf::from("/case")),
+            write_file: &write_file, commit_all: &|_| Ok("base".to_owned()), remove_folder: &|_| Ok(()),
+            run_rules: &run_rules,
+        };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let args = BaselineArgs { set: Some("test@1".to_owned()), json: false };
+        let exit = run_baseline_test(&args, &world, &mut out, &mut err);
+        assert_eq!(exit, 0, "{version}");
+        assert_eq!(*calls.borrow(), 4, "{version}");
+        assert_eq!(String::from_utf8(out).unwrap(), "test@1 first (ruff): holds\ntest@1 second (ruff): holds\n2 rules: 2 hold, 0 broken, 0 not available, 0 not applicable\nnext: nothing to do\n", "{version}");
+        assert_eq!(String::from_utf8(err).unwrap(), expected_err, "{version}");
+    }
+}
+
+#[test]
 fn a_rule_with_no_cases_is_broken_and_runs_nothing() {
     let args = BaselineArgs { set: Some("bare@1".to_string()), json: false };
     let (exit, out, err, _, calls) = run(args, &[], all_hold);

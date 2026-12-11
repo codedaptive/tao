@@ -73,9 +73,14 @@ fn reads_back_without_owner_or_col() {
 
 #[test]
 fn reads_back_a_security_finding_with_its_owner() {
-    let text = "rule = \"r\"\nengine = \"tessera\"\nkind = \"security\"\nseverity = \"error\"\nowner = \"web\"\n\
-                path = \"a.rs\"\nline = 2\nwhat = \"w\"\nfix = \"f\"\n";
-    let read: Finding = toml::from_str(text).unwrap();
-    assert_eq!(read.kind, Kind::Security);
-    assert_eq!(read.owner.as_deref(), Some("web"));
+    for name in ["tessera", "ting"] {
+        let text = format!(
+            "rule = \"r\"\nengine = \"{name}\"\nkind = \"security\"\nseverity = \"error\"\nowner = \"web\"\n\
+             path = \"a.rs\"\nline = 2\nwhat = \"w\"\nfix = \"f\"\n"
+        );
+        let read: Finding = toml::from_str(&text).unwrap();
+        assert_eq!(read.engine, Engine::Tessera, "{name}");
+        assert_eq!(read.kind, Kind::Security, "{name}");
+        assert_eq!(read.owner.as_deref(), Some("web"), "{name}");
+    }
 }

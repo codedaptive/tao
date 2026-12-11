@@ -31,51 +31,65 @@ fn counts_each_run_in_order_except_a_watch_rules() {
         (
             "order, engine names, absent and empty runs",
             NO_RULES,
-            Some("test-session"),
+            true, Some("test-session"),
             vec![run("missing", Engine::Ruff, None), run("empty", Engine::AstGrep, Some(0)), run("output", Engine::Ruff, Some(123))],
             vec![count("missing", "ruff", 0, false), count("empty", "ast-grep", 0, true), count("output", "ruff", 123, true)],
         ),
         (
             "a watch rule's run has no count",
             ERROR_AND_WATCH,
-            Some("test-session"),
+            true, Some("test-session"),
             vec![run("e", Engine::Clippy, Some(40)), run("w", Engine::Ruff, Some(90))],
             vec![count("e", "clippy", 40, true)],
         ),
         (
             "shared run with a watch rule first",
             WATCH_FIRST,
-            Some("test-session"),
+            true, Some("test-session"),
             vec![run("w", Engine::Ruff, None), run("e", Engine::Ruff, Some(90))],
             vec![count("e", "ruff", 90, true)],
         ),
         (
             "shared run of watch rules only",
             WATCH_ONLY,
-            Some("test-session"),
+            true, Some("test-session"),
             vec![run("w", Engine::Ruff, None), run("v", Engine::Ruff, None)],
             vec![],
         ),
         (
-            "no session preserves order and zeroes absent, empty and output runs",
+            "no session counts every run with characters",
             NO_RULES,
-            None,
+            true, None,
             vec![run("missing", Engine::Ruff, None), run("empty", Engine::AstGrep, Some(0)), run("output", Engine::Ruff, Some(123))],
-            vec![count("missing", "ruff", 0, false), count("empty", "ast-grep", 0, false), count("output", "ruff", 0, false)],
+            vec![count("missing", "ruff", 0, false), count("empty", "ast-grep", 0, true), count("output", "ruff", 123, true)],
         ),
         (
             "no session still leaves watch rules out",
             ERROR_AND_WATCH,
-            None,
+            true, None,
+            vec![run("e", Engine::Clippy, Some(40)), run("w", Engine::Ruff, Some(90))],
+            vec![count("e", "clippy", 40, true)],
+        ),
+        (
+            "recording off counts nothing, even in a session",
+            NO_RULES,
+            false, Some("test-session"),
+            vec![run("missing", Engine::Ruff, None), run("empty", Engine::AstGrep, Some(0)), run("output", Engine::Ruff, Some(123))],
+            vec![count("missing", "ruff", 0, false), count("empty", "ast-grep", 0, false), count("output", "ruff", 0, false)],
+        ),
+        (
+            "recording off with no session counts nothing and leaves watch rules out",
+            ERROR_AND_WATCH,
+            false, None,
             vec![run("e", Engine::Clippy, Some(40)), run("w", Engine::Ruff, Some(90))],
             vec![count("e", "clippy", 0, false)],
         ),
     ];
-    for (name, text, session, runs, want) in rows {
+    for (name, text, recording, session, runs, want) in rows {
         let rf = RuleFile::parse(text, Path::new("/repo")).unwrap();
         let seen = HashSet::new();
-        let got = rule_counts(&runs, &rf, session.map(|_| &seen), &|run| {
-            assert!(session.is_some(), "key called without session");
+        let got = rule_counts(&runs, &rf, recording, session.map(|_| &seen), &|run| {
+            assert!(recording && session.is_some(), "{name}: key called without a recorded session");
             assert!(run.raw_chars.is_some(), "key called for absent run");
             assert_ne!(run.rule, "w", "watch rule keyed");
             None
@@ -93,7 +107,7 @@ fn counts_each_run_in_order_except_a_watch_rules() {
         let seen: HashSet<String> = seen.into_iter().map(str::to_string).collect();
         let runs: Vec<_> = inputs.iter().map(|(id, chars, _)| run(id, Engine::Ruff, *chars)).collect();
         let called = Cell::new(0);
-        let got = rule_counts(&runs, &rf, Some(&seen), &|r| {
+        let got = rule_counts(&runs, &rf, true, Some(&seen), &|r| {
             assert!(r.raw_chars.is_some() && r.rule != "w", "{name}");
             called.set(called.get() + 1);
             inputs.iter().find(|(id, _, _)| *id == r.rule).unwrap().2.map(str::to_string)

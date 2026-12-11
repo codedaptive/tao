@@ -6,9 +6,9 @@ use report::NotAvailable;
 use rules::Engine;
 use std::path::Path;
 
-/// Tessera's checks never run yet: every tessera entry is not available whatever its why, so exit 3 never
-/// tells the user to install it.
-const TESSERA_NOT_YET: &str = "Tessera's checks are not available yet";
+/// Ting's checks never run yet: every Ting entry (`Engine::Tessera`) is not available whatever its why, so
+/// exit 3 never tells the user to install it.
+const TING_NOT_YET: &str = "Ting's checks are not available yet";
 
 /// What the user does next for each exit code: 0 has nothing to do; 1 fixes the findings or adds an exception, with
 /// its expires date, to `rule_file`; 2 gives the error's fix ("see the error above" when there is none); 3 says what
@@ -48,30 +48,30 @@ pub fn next_step(
 }
 
 /// Exit 3's text: the engines whose cause is `EngineNotOnPath`, to install, then each other entry's cause text once,
-/// then Tessera's checks not being available yet, joined with "; ". Only Tessera, or no entries at all, keep their own
+/// then Ting's checks not being available yet, joined with "; ". Only Ting, or no entries at all, keep their own
 /// wording.
 fn not_available_step(not_available: &[(&NotAvailable, Option<NotAvailableCause>)]) -> String {
     if not_available.is_empty() {
         return "install the engines that are not available (or run without those rules)".to_string();
     }
-    let (parts, tessera) = parts(not_available);
+    let (parts, ting) = parts(not_available);
     if parts.is_empty() {
-        return format!("{TESSERA_NOT_YET} (run without those rules)");
+        return format!("{TING_NOT_YET} (run without those rules)");
     }
-    let tail = if tessera { vec![TESSERA_NOT_YET.to_string()] } else { vec![] };
+    let tail = if ting { vec![TING_NOT_YET.to_string()] } else { vec![] };
     format!("{} (or run without those rules)", [parts, tail].concat().join("; "))
 }
 
 /// Groups the entries, keeping their order: the install part (each engine name once, for the entries whose cause is
 /// `EngineNotOnPath`) followed by the other entries' cause texts (each once, a missing helper such as cargo or an entry
 /// with no cause included; an entry whose cause is `NoCargoProject` gets the Cargo text), and whether any entry is
-/// Tessera's, whatever its cause.
+/// Ting's (`Engine::Tessera`), whatever its cause.
 fn parts(not_available: &[(&NotAvailable, Option<NotAvailableCause>)]) -> (Vec<String>, bool) {
-    let (mut install, mut causes, mut tessera) = (Vec::new(), Vec::new(), false);
+    let (mut install, mut causes, mut ting) = (Vec::new(), Vec::new(), false);
     for &(entry, entry_cause) in not_available {
         let name = serde_name(serde_json::to_value(entry.engine));
         if entry.engine == Engine::Tessera {
-            tessera = true;
+            ting = true;
         } else if entry_cause == Some(NotAvailableCause::EngineNotOnPath) {
             push_once(&mut install, name);
         } else {
@@ -81,7 +81,7 @@ fn parts(not_available: &[(&NotAvailable, Option<NotAvailableCause>)]) -> (Vec<S
     if !install.is_empty() {
         causes.insert(0, format!("install {}", install.join(", ")));
     }
-    (causes, tessera)
+    (causes, ting)
 }
 
 /// The cause text for an engine `name` and its `why`; when `entry_cause` is `NoCargoProject` it also says where the

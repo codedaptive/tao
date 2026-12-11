@@ -2,6 +2,13 @@
 
 use super::Engine;
 
+const CLIPPY_NAME: &str = Engine::Clippy.name();
+
+#[test]
+fn name_is_usable_in_const_context() {
+    assert_eq!(CLIPPY_NAME, "clippy");
+}
+
 #[test]
 fn each_engine_has_its_rule_file_name() {
     for (engine, name) in [

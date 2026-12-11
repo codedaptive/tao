@@ -1,5 +1,5 @@
 //! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the report, the approval check, the home folder, the clock,
-//! the CODETEAM_SESSION variable and the bound on the state folder, as fourteen seams.
+//! the environment's variables and the bound on the state folder, as fourteen seams.
 
 use super::BaseError;
 use crate::StateBound;
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 /// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one),
 /// `engines::run_rules_at_base`, `availability_at`, `report::build_report_with_no_files_checked`,
 /// `report::build_report_compared_checked`, `approval_check_at` over git through ccvcslib, the home folder from the environment (HOME; USERPROFILE on Windows), the
-/// system clock, CODETEAM_SESSION from the environment and `StateBound::DEFAULT`; a unit test passes closures, so `cctao check` is tested
+/// system clock, the process environment and `StateBound::DEFAULT`; a unit test passes closures, so `cctao check` is tested
 /// without running git or an engine, reading the disk or the environment, or looking at PATH.
 pub struct CheckWorld<'a> {
     /// The top of the repository holding a folder.
@@ -36,7 +36,7 @@ pub struct CheckWorld<'a> {
     pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String]) -> CheckedRules,
     /// Whether cctao finds an engine for a rule file in the folder given (its program, from the folder's
     /// node_modules/.bin for ESLint, else PATH); when found, its version is probed
-    /// (once per process) and must be a tested one.
+    /// (once per process) and must be in a tested line or newer than every one.
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
     /// The report of the outcomes, new findings only, by the added lines, when given `(repository, base commit)`; the
     /// fourth argument is the rules the engines found no file for, each (rule id, the engines' why), in run order; the
@@ -70,11 +70,10 @@ pub struct CheckWorld<'a> {
     pub home: &'a dyn Fn() -> Option<PathBuf>,
     /// Seconds since the Unix epoch, for the savings log line and the telemetry line.
     pub now: &'a dyn Fn() -> u64,
-    /// CODETEAM_SESSION as the environment gives it (lossy UTF-8); None when it is unset. It gates the savings count
-    /// (without one no engine run is counted), names the session's store of counted runs under the home folder, and
-    /// names the session on the log line. Any value is passed through: one that is empty or not a plain file name
-    /// counts nothing (`session_counts`).
-    pub session: &'a dyn Fn() -> Option<String>,
+    /// The value of the named environment variable (lossy UTF-8); None when it is unset. `cctao check` reads
+    /// CCTAO_SESSION and CODETEAM_SESSION (the session, `pick_session`) and CCTAO_TOKENS_SAVED (the line's switch,
+    /// `savings_line_on`) through it.
+    pub env: &'a dyn Fn(&str) -> Option<String>,
     /// The bound on the state folder: the size at which a log file rotates and a session's keys file starts anew,
     /// and how long a keys file may stay unchanged before a check that writes keys removes it.
     pub bound: StateBound,

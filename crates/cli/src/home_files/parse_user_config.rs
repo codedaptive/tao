@@ -2,10 +2,10 @@
 
 use super::UserConfig;
 
-/// The keys `savings_line` and `state`, each a bool and true when absent; `Err(why)` when the text is not TOML (the
-/// first line of the parser's message), when any other key is present (``unknown key `<key>` ``, the first in sorted
-/// order, escaped as Rust's `escape_debug` does), or when `savings_line` or `state` is not a bool. `why` is always
-/// one line: it never holds a newline.
+/// The keys `savings_line` and `state`, each a bool: `savings_line` None when absent, `state` true when absent.
+/// `Err(why)` when the text is not TOML (the first line of the parser's message), when any other key is present
+/// (``unknown key `<key>` ``, the first in sorted order, escaped as Rust's `escape_debug` does), or when
+/// `savings_line` or `state` is not a bool. `why` is always one line: it never holds a newline.
 pub(crate) fn parse_user_config(text: &str) -> Result<UserConfig, String> {
     // The parser's message spans several lines (a source snippet); the caller prints `why` on one stderr line.
     let table = text
@@ -16,14 +16,14 @@ pub(crate) fn parse_user_config(text: &str) -> Result<UserConfig, String> {
         // A quoted TOML key may hold a newline (`"a\nb"`); escaping keeps `why` on one line.
         return Err(format!("unknown key `{}`", key.escape_debug()));
     }
-    Ok(UserConfig { savings_line: switch(&table, "savings_line")?, state: switch(&table, "state")? })
+    Ok(UserConfig { savings_line: switch(&table, "savings_line")?, state: switch(&table, "state")?.unwrap_or(true) })
 }
 
-/// The bool at `key`, true when absent; ``<key> must be true or false`` when it is not a bool.
-fn switch(table: &toml::Table, key: &str) -> Result<bool, String> {
+/// The bool at `key`, None when absent; ``<key> must be true or false`` when it is not a bool.
+fn switch(table: &toml::Table, key: &str) -> Result<Option<bool>, String> {
     match table.get(key) {
-        None => Ok(true),
-        Some(toml::Value::Boolean(on)) => Ok(*on),
+        None => Ok(None),
+        Some(toml::Value::Boolean(on)) => Ok(Some(*on)),
         Some(_) => Err(format!("{key} must be true or false")),
     }
 }

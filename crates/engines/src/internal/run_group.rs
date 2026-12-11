@@ -19,15 +19,14 @@ use std::path::Path;
 /// is not checked here), none of them refused (`run_rules_listed` settles those first); a rule with `only_with_base`
 /// and no base stops in its flow (`engine_hits`) before its check run, so step 1 keeps it. Every rule goes through its
 /// flow (`hits`, `engine_hits` in production) with a host of its own, made by `rule_host` in both passes, so it keeps
-/// the check's `on_path`, `base` and `only`, and its unknown-check test and reader (which keeps only its own check's hits)
-/// apply as when it runs alone; only its `run` is shared. Any other command (clippy's `clippy-driver -W help`,
+/// the check's `on_path`, `base` and `only`, and its unknown-check test and reader (which keeps only its own check's
+/// hits) apply as when it runs alone; only its `run` is shared. Any other command (clippy's `clippy-driver -W help`,
 /// `cargo locate-project`) runs through `host.run` once per distinct command, replayed to the rest in every pass.
-/// 1. Probe pass: each rule's flow runs until its check run (`pick_at`), which is not run. A rule that stops before
-///    it (no file its engine checks in scope, engine not available, at a version cctao was not tested with or could
-///    not read, or older than its list, folder unresolved, a clippy lint group or unlisted lint) keeps that outcome,
-///    with no count, exactly as alone. Only the rules that reach their
-///    check run put their check into the shared run, so a check that would stop before running never changes the
-///    others' run.
+/// 1. Probe pass: each rule's flow runs until its check run (`pick_at`), which is not run. A rule that stops before it
+///    (no file its engine checks in scope, engine not available, at a version in no tested line and not above the
+///    newest, or one it could not read, or older than its list, folder unresolved, a clippy lint group or unlisted
+///    lint) keeps that outcome, with no count, exactly as alone. Only the rules that reach their check run put their
+///    check into the shared run, so a check that would stop before running never changes the others' run.
 /// 2. Run pass (`run_pass`): each rule that reached runs its flow again; its check run is replaced by one run over the
 ///    distinct checks of those rules (`union_args`, `shared_cmd`), run for real for the first and replayed to the rest.
 ///    When a rule of the pass sets a threshold that reaches its engine through a folder (clippy's `max_nesting`),

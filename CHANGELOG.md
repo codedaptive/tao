@@ -4,6 +4,35 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 0.7.4 — 2026-12-10
+
+**An engine newer than the versions `cctao` was tested with now runs, with a warning, instead of stopping the check.**
+MIT licensed.
+
+### Added
+
+- An engine at a version above its newest tested line runs. `cctao check`, `cctao baseline test` and `cctao rules`
+  print one warning per such engine on stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was
+  tested with (<lines>); its findings may differ`. The report's engines entry carries `"tested": false` and the text
+  shows ` (untested)` after the version. The warning never changes the exit code. An older version, a version between
+  two lines and one `cctao` cannot read are still "not available" (exit 3).
+- `cctao stats [--since <period>] [--json]` sums the tokens saved from the savings log, per repository and in total.
+- `CCTAO_SESSION` names the session whose engine runs are counted once.
+- `CCTAO_TOKENS_SAVED=1` prints the tokens-saved line; `CCTAO_TOKENS_SAVED=0` keeps it off.
+- A rule file may write `engine = "ting"` for the engine written `engine = "tessera"`; both are read the same.
+
+### Changed
+
+- An engine newer than every version `cctao` was tested with used to make its rules "not available" (exit 3); it now
+  runs, with the warning above.
+- The tokens-saved line is off by default. `CCTAO_TOKENS_SAVED=1`, or `savings_line = true` in
+  `~/.config/cctao/config.toml`, turns it on. The line is a plain
+  statement with no request to the agent. `--json` always carries the estimate as `saved`.
+- With no session, every engine run counts and the savings log line carries `"session":null`; before, nothing counted.
+- Exit 3's next step for a rule that names the graph engine says the checks are not available yet.
+- The README gains a first run, what `cctao` needs and touches, and the tested-versions policy; the new
+  `docs/reference/COMMANDS.md` and `STATE.md` list the commands and the local files.
+
 ## 0.7.3 — 2026-12-09
 
 **The first release with built packages: a curl installer, Homebrew, and a Windows installer.** MIT licensed.

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use procio::{Cmd, Output};
+use rules::Engine;
 
 const GOOD_RULES: &str = r#"version = 1
 
@@ -173,7 +174,12 @@ fn rules_text_explains_missing_swiftlint() {
 #[test]
 fn rules_text_explains_unavailable_tessera() {
     let stdout = availability_text();
-    assert!(stdout.lines().any(|line| line == "  slop  tessera  quality  error  paths: all files  not available: Tessera's slop records are not defined yet"), "{stdout}");
+    let expected = format!(
+        "  slop  {}  quality  error  paths: all files  not available: {}",
+        Engine::Tessera.name(),
+        engines::entry_of(Engine::Tessera).never.expect("Ting is never available")
+    );
+    assert!(stdout.lines().any(|line| line == expected), "{stdout}");
 }
 
 #[test]
@@ -282,7 +288,7 @@ fn version_prints_cctao_workspace_version_and_commit() {
     assert_eq!(output.code, Some(0));
     let stdout = String::from_utf8(output.stdout).unwrap();
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(stdout, format!("cctao 0.7.3 ({commit})\n"));
+    assert_eq!(stdout, format!("cctao 0.7.4 ({commit})\n"));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

@@ -1,9 +1,11 @@
-//! Unit tests for parse_args.rs: help and version forms, dispatch to each command (install, uninstall, baseline and state
-//! included), flags given twice, unknown commands.
+//! Unit tests for parse_args.rs: help and version forms, dispatch to each command (install, uninstall, baseline, state and
+//! stats included), flags given twice, unknown commands.
 
 use std::path::PathBuf;
 
-use super::{parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, StateArgs, UsageError};
+use super::{
+    parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, Since, StateArgs, StatsArgs, UsageError,
+};
 use crate::Harness;
 
 fn parse(args: &[&str]) -> Result<Command, UsageError> {
@@ -188,4 +190,16 @@ fn state_command() {
     assert_eq!(parse(&["state"]), Ok(Command::State(StateArgs::Show { json: false })));
     assert_eq!(parse(&["state", "--json"]), Ok(Command::State(StateArgs::Show { json: true })));
     assert_eq!(parse(&["state", "off"]), Ok(Command::State(StateArgs::Set { on: false })));
+}
+
+#[test]
+fn stats_command() {
+    assert_eq!(
+        parse(&["stats", "--json", "--since", "12h"]),
+        Ok(Command::Stats(StatsArgs { since: Since::Hours(12), json: true }))
+    );
+    assert_eq!(
+        parse(&["stats", "--since", "3d", "--since", "4d"]),
+        Err(error("--since given twice", "Give --since once."))
+    );
 }

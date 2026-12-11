@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 
 use crate::check::Check;
 use crate::cctao_env::cctao_env;
+use crate::engine_fields::engine_fields;
 use crate::on_cctao_path::on_cctao_path;
 use crate::repo::Repo;
 use crate::run_clean::run_clean;
@@ -64,8 +65,7 @@ fn two_ruff_rules_share_one_engine_run() {
     assert_eq!(probe.code, Some(0));
     let probe_stdout = String::from_utf8(probe.stdout).unwrap();
     let version = probe_stdout.split_whitespace().nth(1).expect("ruff version");
-    assert!(stdout.contains(&format!(r#""engines":[{{"engine":"ruff","version":"{version}"}}]"#)), "{stdout}");
-    assert_eq!(value["engines"].as_array().map(Vec::len), Some(1), "{stdout}");
+    assert_eq!(engine_fields(&value), json!([{ "engine": "ruff", "version": version }]), "{stdout}");
     // Measured on the printed line itself: one `"engine_runs":` whose value is the number 1.
     let pieces: Vec<&str> = stdout.split("\"engine_runs\":").collect();
     assert_eq!(pieces.len(), 2, "exactly one engine_runs: {stdout}");

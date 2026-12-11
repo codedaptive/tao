@@ -40,7 +40,7 @@ sources.
 - Verify: cctao --version prints "cctao 0.7.3 (33a07d2f2f37)", the version and the commit it was built from.
 - A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
   -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt and checksums.txt.minisig, at
-  https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.3).
+  https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.4).
 - The curl installer verifies the minisign signature on checksums.txt, then the archive's SHA-256 sum, and on macOS
   the binary's Codedaptive signature; it needs minisign. It puts the binary in ~/.cctao/bin and links it into
   ~/.local/bin. CCTAO_VERSION names a release; CCTAO_INSTALL_DIR and CCTAO_BIN_DIR name the folders. The Windows
@@ -55,11 +55,11 @@ sources.
 
 ## First success in five minutes
 
-- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available,
-  exit 3; a newer one is not available in 0.7.3 and, from the release that carries the newer-engine warning, runs
-  with that warning). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
-  "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is
-  None`.". app.py holds "def is_missing(x):" and "    return x == None".
+- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
+  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; cctao 0.7.3 and earlier refuse
+  a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner = "web-team" and
+  one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.". app.py holds
+  "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
   do", exit 0.
 - cctao check exits 1 with the finding "app.py:2:17  error quality no-none-compare  owner web-team", ruff's message,
@@ -79,7 +79,7 @@ sources.
 - Every failure cctao reports ends with a next: line that says what to do.
 - "cctao: command not found": ~/.local/bin is not on PATH; export PATH="$HOME/.local/bin:$PATH".
 - The curl installer, "minisign is required": install minisign and run it again. "could not resolve the latest
-  version; set CCTAO_VERSION": pipe to CCTAO_VERSION=v0.7.3 sh.
+  version; set CCTAO_VERSION": pipe to CCTAO_VERSION=v0.7.4 sh.
 - Exit 2, "cctao: not in a git repository: <folder>": run inside a git repository, or pass --rules <path>.
 - Exit 2, "cctao: no rule file at <folder>/tao.toml": write tao.toml at the top of the repository.
 - Exit 2, "<file>:<line>:<col>  <what>  <fix>" lines: the rule file has a problem and nothing was checked; fix each
@@ -88,6 +88,8 @@ sources.
   those rules)": install the engine, then cctao rules shows it available.
 - Exit 3, "<engine> <found> is not a version cctao <version> was tested with (<tested>); install one of those, or a
   cctao tested with <found>": install the tested version (for ruff, 0.17; docs/reference/ENGINES.md lists each).
+- stderr "cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings
+  may differ": the engine ran untested (engines[].tested false); the warning does not change the exit code.
 - Exit 1: fix each finding as its fix: line says, or record an approved exception; then cctao check.
 - Exit 5, "failed: <rule> (<engine>)": the reason is under "stderr of <rule> (<engine>):"; correct the rule.
 - Exit 6, "covers nothing: <rule> (<engine>)": fix the rule's paths or remove it.
@@ -96,12 +98,14 @@ sources.
 
 ## Why try it
 
-- cctao baseline test, on the 0.7.3 release binary: "128 rules: 128 hold, 0 broken, 0 not available, 0 not
+- cctao baseline test, on the 0.7.4 release binary: "128 rules: 128 hold, 0 broken, 0 not available, 0 not
   applicable". Each rule of the three built-in sets is run on a file that breaks it and a file that does not.
 - The release's acceptance run (make accept, report in target/accept-report.md) passed all 80 checks: the built
   binary against each of the 29 engines for real, on throwaway repositories.
-- The report is less to read than the raw output of the engines; with CODETEAM_SESSION set, cctao check prints an
-  estimate of the tokens saved on its first line.
+- Measured once on the first run's failing check (one ruff 0.17.4 run of E711 on app.py), with
+  CCTAO_TOKENS_SAVED=1: "tokens saved ≈ 82 (40%) — this output ≈ 123 tok vs the raw output of 1 engine run(s) ≈
+  205 tok", at characters / 4; both outputs hold the repository's path (65 characters there), so the numbers move
+  with the folder. cctao check keeps that estimate for every check, and cctao stats adds it up.
 
 ## Works with MOOT
 
@@ -134,10 +138,12 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 
 ## Facts an agent needs before running it
 
-- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao install, cctao uninstall, cctao help,
-  cctao --version.
+- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao install,
+  cctao uninstall, cctao help, cctao --version.
 - cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 - cctao state [--json] shows the state folder and what each file holds; cctao state off|on turns recording off or on.
+- cctao stats [--since <n>d|<n>h|YYYY-MM-DD] [--json] sums the tokens saved per repository and in total (default 7d);
+  the figures are estimates.
 - cctao rules [--rules <path>] [--json]
 - cctao rules --loosened --base <rev> [--rules <path>] [--json]: compares the rule file as committed at <rev> with the
   working file, baseline sets included, and lists each loosening as {kind, about, before, after}: rule_gone,
@@ -373,16 +379,16 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 - It does not parse code, fix code or format code. It reads the engines' output and the rule file. It reads a
   source file itself only as bytes and lines: the #! line of a file with no extension (ShellCheck); with --base,
   the text of each finding's line now and at the base commit; an untracked file's lines (git rules, ast-grep count
-  mode); and with a session (CODETEAM_SESSION), a hash of each file a run checked.
+  mode); and with a session (CCTAO_SESSION), a hash of each file a run checked.
 - A project's own ruff config is read by the ruff run (line-length, exclude, per-file-ignores, # noqa), but the
   rule's check replaces its select and ignore; per-file-ignores and # noqa hide findings the report does not
   count as silenced.
 - It does not decide what a finding blocks.
 - It does not install the engines.
-- With a CODETEAM_SESSION that is a plain file name, a check reads back that session's keys
-  (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there
-  and a line to its savings log (~/.local/state/cctao/savings.jsonl) when it counted a run. Otherwise it only appends
-  one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
+- With a CCTAO_SESSION that is a plain file name, a check reads back that session's keys
+  (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there.
+  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every
+  check that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
 - The telemetry file is ~/.local/state/cctao/telemetry/<root>.jsonl, <root> the id of HEAD's first-parent root
   commit, so every clone and worktree of a repository writes the same file. Each cctao check that ends in a report
   (every exit but 2) appends one JSON line after printing: format, time, version, folder, head, base, kind, paths,
@@ -390,16 +396,17 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
   findings as {path, line, what}, and its silenced count). cctao never reads it, no output names it, and cctao uninstall
   leaves it. No HOME, no commit yet, or a write that fails: no line and nothing said. A shallow clone writes a file of
   its own; repositories that share a root commit share one. docs/reference/OUTPUT.md has the fields.
-- When CODETEAM_SESSION is a plain file name and an engine run for a rule other than a watch rule counted, cctao check's text
-  output opens with an estimate of the tokens saved against the engines' raw output, ending in an ask to the agent to
-  tell the user the turn's total; --json carries it as "saved", and savings_line = false in
-  ~/.config/cctao/config.toml turns the line off. Without a session, or with one that is not a plain file name (it has a /, \, :, NUL
-  or ..), there is no line and no log line, and "saved" has every count 0. An engine run counts once per session: a
-  repeat on unchanged files counts 0, and a check whose every run is a repeat gives no line and no log line. A watch
-  rule's run is not counted, and a watch rule is not in saved.counted.
-- Rules with engine = "tessera" are accepted and, when they cover a file and have no params, are reported "not
-  available" today, whether or not Tessera is installed. A Tessera rule with a param fails (exit 5).
-- The acceptance checks for 0.7.3 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
+- The tokens-saved line is off by default. CCTAO_TOKENS_SAVED=1, or savings_line = true in
+  ~/.config/cctao/config.toml, opens cctao check's text output with it; CCTAO_TOKENS_SAVED=0 keeps it off:
+  [cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)
+  It is an estimate (characters / 4) of the engines' raw output less cctao's answer, an upper bound. --json always
+  carries it as "saved", and every check that counted an engine run for a rule other than a watch rule logs it,
+  line on or off, unless recording is off. With CCTAO_SESSION a plain file name (no /, \, :, NUL or ..) an engine
+  run counts once per session; without one every run counts. CCTAO_SESSION never turns the line on.
+- Tessera is now Code Chi Ting (ccting). Rules with engine = "tessera" are accepted and, when they cover a file and
+  have no params, are reported "not available"; cctao does not run Ting yet. A Tessera rule with a param fails
+  (exit 5).
+- The acceptance checks for 0.7.4 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
   accepted with.
 - A cargo-metadata or swift-package rule (check layers) reports a package that depends, by path, on a package in a
   higher layer, on that package's Cargo.toml or Package.swift with no line. cargo-metadata runs cargo metadata
@@ -414,7 +421,7 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 
 ## Version note
 
-This is version 0.7.3. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
+This is version 0.7.4. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
 the README). Releases are built for macOS, Linux and Windows. The whole test suite and the acceptance checks run on
 macOS. The workspace type-checks for Linux and Windows, and each release build runs cctao --version there; its tests
 have not been run there. cctao has no network code; its local records (docs/reference/STATE.md) stay on the

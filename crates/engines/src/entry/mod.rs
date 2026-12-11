@@ -1,8 +1,10 @@
 //! The engine entry: one engine described as data (its program, how a rule's check, params and thresholds reach it,
 //! how its version is read, its reader and its flow), and the machinery every entry shares: the command, the param
 //! arguments, the flow's params check, the threshold's arguments and its temporary file or folder, the version word,
-//! the too-old why, the tested line, the tested-version why, the list floor and the standard flow.
+//! the too-old why, the tested line, the tested-version why, the newer-than-tested warning, the list floor and the
+//! standard flow.
 
+mod above_newest;
 mod entry;
 mod entry_cmd;
 mod flow_check;
@@ -12,6 +14,7 @@ mod list_version;
 mod narrow;
 mod narrow_cmd;
 mod narrow_paths;
+mod newer_warning;
 mod param_arg;
 mod param_args;
 mod param_why;
@@ -39,6 +42,8 @@ mod version_word;
 mod whole_in;
 
 #[cfg(test)]
+mod above_newest_tests;
+#[cfg(test)]
 mod entry_cmd_tests;
 #[cfg(test)]
 mod flow_check_tests;
@@ -52,6 +57,8 @@ mod list_version_tests;
 mod narrow_cmd_tests;
 #[cfg(test)]
 mod narrow_paths_tests;
+#[cfg(test)]
+mod newer_warning_tests;
 #[cfg(test)]
 mod param_args_tests;
 #[cfg(test)]
@@ -73,6 +80,7 @@ mod version_word_tests;
 #[cfg(test)]
 mod whole_in_tests;
 
+pub(crate) use above_newest::above_newest;
 pub use entry::Entry;
 pub use entry_cmd::entry_cmd;
 pub(crate) use flow_check::flow_check;
@@ -82,6 +90,7 @@ pub(crate) use list_version::list_version;
 pub use narrow::Narrow;
 pub(crate) use narrow_cmd::narrow_cmd;
 pub(crate) use narrow_paths::narrow_paths;
+pub use newer_warning::newer_warning;
 pub use param_arg::ParamArg;
 pub(crate) use param_args::param_args;
 pub(crate) use param_why::param_why;

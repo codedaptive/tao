@@ -1,4 +1,5 @@
-//! Unit test for skill_text.rs: front matter, commands, exit codes and savings guidance.
+//! Unit tests for skill_text.rs: front matter, commands, exit codes and the tokens-saved section by its tokens; no codeteam
+//! name, no ask and no puffery.
 
 use super::SKILL_TEXT;
 
@@ -12,8 +13,13 @@ fn front_matter_names_the_skill_and_describes_it_on_one_line() {
 }
 
 #[test]
-fn teaches_both_commands_as_cctao() {
-    for token in ["`cctao check [--base <rev> [--added-lines]]", "`cctao rules", "tao.toml"] {
+fn teaches_the_commands_as_cctao() {
+    for token in [
+        "`cctao check [--base <rev> [--added-lines]]",
+        "`cctao rules",
+        "tao.toml",
+        "- `cctao stats [--since <period>] [--json]`: ",
+    ] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
 }
@@ -48,40 +54,39 @@ fn gives_every_exit_code() {
 }
 
 #[test]
-fn says_tessera_checks_are_not_available_yet() {
-    assert!(!SKILL_TEXT.contains("Tessera when it is there"));
-    assert!(SKILL_TEXT.contains("Tessera's checks are not available yet"));
-    assert!(SKILL_TEXT.contains("installing Tessera changes nothing"));
+fn says_cctao_does_not_run_ting_yet() {
+    assert!(SKILL_TEXT.contains("cctao does not run Ting yet"));
+    assert!(!SKILL_TEXT.contains("Tessera"));
+    assert!(!SKILL_TEXT.contains("changes nothing"));
 }
 
 #[test]
-fn savings_contract_names_the_savings_line() {
+fn tokens_saved_names_what_an_agent_acts_on() {
     assert!(SKILL_TEXT.lines().any(|line| line == "## Tokens saved"));
-    assert!(SKILL_TEXT.contains("`cctao check`"));
-    assert!(SKILL_TEXT.contains("[cctao]"));
-}
-
-#[test]
-fn savings_contract_explains_the_savings_ask() {
-    for token in ["total cctao tokens saved", "your cctao calls"] {
-        assert!(SKILL_TEXT.contains(token), "{token}");
-    }
-}
-
-#[test]
-fn savings_contract_names_the_session_gate_and_store() {
+    assert!(SKILL_TEXT.lines().any(|line| line
+        == "`[cctao] tokens saved ≈ N (P%) — this output ≈ X tok vs the raw output of K engine run(s) ≈ B tok (estimate)`"));
     for token in [
-        "`CODETEAM_SESSION` set to a plain file name (not empty; no `/`, `\\`, `:`, NUL or `..`)",
-        "With any other `CODETEAM_SESSION`, or none, there is no",
-        "`~/.local/state/cctao/sessions/<CODETEAM_SESSION>.keys`",
+        "off by default",
+        "`CCTAO_TOKENS_SAVED=1`",
+        "`savings_line = true` in `~/.config/cctao/config.toml`",
+        "`saved`",
+        "`~/.local/state/cctao/savings.jsonl`",
+        "`cctao stats` sums the estimates",
+        "`CCTAO_SESSION` set to a plain file name",
     ] {
         assert!(SKILL_TEXT.contains(token), "{token}");
     }
 }
 
 #[test]
-fn savings_contract_names_saved_json_and_the_off_switch() {
-    assert!(SKILL_TEXT.lines().any(|line| line == "`saved`. `savings_line = false` in `~/.config/cctao/config.toml` turns the line and its ask off."));
+fn asks_the_agent_for_nothing_and_says_nothing_it_must_not() {
+    let lower = SKILL_TEXT.to_lowercase();
+    for word in [
+        "codeteam_session", "tell the user", "your reply", "your cctao calls", "its ask", "honest", "genuinely",
+        "seamless", "robust", "powerful", "blazing", "game-changing",
+    ] {
+        assert!(!lower.contains(word), "{word}");
+    }
 }
 
 #[test]

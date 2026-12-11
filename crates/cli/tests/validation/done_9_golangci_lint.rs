@@ -13,6 +13,7 @@ use crate::check::Check;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::{cctao, cctao_with_path};
+use crate::engine_fields::engine_fields;
 use crate::engine_free_path::engine_free_path;
 use crate::temp_home::TempHome;
 
@@ -69,7 +70,7 @@ fn a_golangci_lint_finding_is_reported_with_its_rule_place_fix_and_version() {
     assert_eq!(f[0]["line"], 5);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("golangci-lint", &["--version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "golangci-lint", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "golangci-lint", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

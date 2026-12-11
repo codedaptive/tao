@@ -27,8 +27,8 @@ fn entry(engine: Engine, why: &str, cause: Option<NotAvailableCause>) -> Entry {
 }
 
 /// An engine whose program is missing: the why engines gives for it (`<program> not found on PATH`) with the cause
-/// `EngineNotOnPath`; the program is `Engine::name` except for Clippy (`cargo-clippy`) and Tessera (`ts`; engines
-/// never reports Tessera this way, so its why is made up here).
+/// `EngineNotOnPath`; the program is `Engine::name` except for Clippy (`cargo-clippy`) and Ting (`ts`; engines
+/// never reports Ting this way, so its why is made up here).
 fn absent(engine: Engine) -> Entry {
     let program = match engine {
         Engine::Clippy => "cargo-clippy",
@@ -88,26 +88,26 @@ fn exit_3_with_no_entries_speaks_of_the_engines_not_available() {
 }
 
 #[test]
-fn exit_3_with_only_tessera_says_its_checks_are_not_available_yet() {
+fn exit_3_with_only_ting_says_its_checks_are_not_available_yet() {
     assert_eq!(
-        step(3, None, &[entry(Engine::Tessera, "Tessera's slop records are not defined yet", Some(Other))]),
-        "Tessera's checks are not available yet (run without those rules)"
+        step(3, None, &[entry(Engine::Tessera, "its checks are not defined yet", Some(Other))]),
+        "Ting's checks are not available yet (run without those rules)"
     );
 }
 
 #[test]
-fn exit_3_with_tessera_first_installs_the_others_and_says_tessera_is_not_available_yet() {
+fn exit_3_with_ting_first_installs_the_others_and_says_ting_is_not_available_yet() {
     assert_eq!(
         step(3, None, &[absent(Engine::Tessera), absent(Engine::Ruff)]),
-        "install ruff; Tessera's checks are not available yet (or run without those rules)"
+        "install ruff; Ting's checks are not available yet (or run without those rules)"
     );
 }
 
 #[test]
-fn exit_3_with_tessera_in_the_middle_keeps_the_others_in_the_order_given() {
+fn exit_3_with_ting_in_the_middle_keeps_the_others_in_the_order_given() {
     assert_eq!(
         step(3, None, &[absent(Engine::Ruff), absent(Engine::Tessera), absent(Engine::Clippy)]),
-        "install ruff, clippy; Tessera's checks are not available yet (or run without those rules)"
+        "install ruff, clippy; Ting's checks are not available yet (or run without those rules)"
     );
 }
 
@@ -128,11 +128,11 @@ fn exit_3_names_the_same_cause_once() {
 }
 
 #[test]
-fn exit_3_puts_install_then_causes_then_tessera() {
+fn exit_3_puts_install_then_causes_then_ting() {
     let entries = [absent(Engine::Tessera), entry(Engine::Clippy, "boom", Some(Other)), absent(Engine::Ruff), absent(Engine::Ruff)];
     assert_eq!(
         step(3, None, &entries),
-        "install ruff; clippy: boom; Tessera's checks are not available yet (or run without those rules)"
+        "install ruff; clippy: boom; Ting's checks are not available yet (or run without those rules)"
     );
 }
 

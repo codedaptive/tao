@@ -1,5 +1,5 @@
 //! `CheckWorld::real`: the world wired to the real git, disk, engines, report, approval check, home folder, clock,
-//! CODETEAM_SESSION and the default bound.
+//! environment and the default bound.
 
 use super::approval_check_at::approval_check_at;
 use super::availability_at::availability_at;
@@ -23,7 +23,7 @@ impl CheckWorld<'static> {
     /// `engines::run_rules_versioned_at`, `engines::run_rules_at_base`, `availability_at`,
     /// `report::build_report_with_no_files_checked`, `report::build_report_compared_checked`, `approvals`
     /// (`approval_check_at` over git through ccvcslib), the home folder (`home_folder`: HOME; USERPROFILE on Windows),
-    /// the clock (`now_secs`), CODETEAM_SESSION (`session`) and `StateBound::DEFAULT`. Tests pass closures.
+    /// the clock (`now_secs`), the process environment (`env`) and `StateBound::DEFAULT`. Tests pass closures.
     pub fn real() -> CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
@@ -38,7 +38,7 @@ impl CheckWorld<'static> {
             approvals: &approvals,
             home: &home_folder,
             now: &now_secs,
-            session: &session,
+            env: &env,
             bound: StateBound::DEFAULT,
         }
     }
@@ -56,7 +56,7 @@ fn approvals(path: &Path, now: &RuleFile, base: &Oid, rev: &str) -> Result<Appro
     approval_check_at(&reads, &git_rev_parse, path, now, base, rev)
 }
 
-/// CODETEAM_SESSION from the environment (lossy UTF-8); None when it is unset.
-fn session() -> Option<String> {
-    std::env::var_os("CODETEAM_SESSION").map(|v| v.to_string_lossy().into_owned())
+/// The environment variable `name` (lossy UTF-8); None when it is unset.
+fn env(name: &str) -> Option<String> {
+    std::env::var_os(name).map(|v| v.to_string_lossy().into_owned())
 }

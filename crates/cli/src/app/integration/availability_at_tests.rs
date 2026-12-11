@@ -1,5 +1,5 @@
-//! Zone and cross-crate integration tests for availability_at.rs on the real disk, with no PATH lookup: Tessera answers
-//! from its entry before any lookup, and a folder that does not exist fails at canonicalize before engines is asked.
+//! Zone and cross-crate integration tests for availability_at.rs on the real disk, with no PATH lookup: Ting (`Engine::Tessera`) answers from its
+//! entry before any lookup, and a folder that does not exist fails at canonicalize before engines is asked.
 
 use super::super::availability_at::availability_at;
 use engines::Availability;
@@ -11,7 +11,7 @@ fn availability_at_answers_without_a_path_lookup() {
     let missing = std::env::temp_dir().join(format!("cctao-availability-at-missing-{}", std::process::id()));
     assert_eq!(
         availability_at(Engine::Tessera, Path::new(env!("CARGO_MANIFEST_DIR"))),
-        Availability::NotAvailable { why: "Tessera's slop records are not defined yet".to_string() },
+        Availability::NotAvailable { why: engines::entry_of(Engine::Tessera).never.expect("Ting is never available").to_string() },
         "Tessera on an existing folder"
     );
     // The io error's text is the OS's own (it differs between unix and Windows), so it is taken from the same call

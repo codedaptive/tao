@@ -14,6 +14,7 @@ use crate::check::Check;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::cctao::{cctao, cctao_with_path};
+use crate::engine_fields::engine_fields;
 use crate::engine_free_path::engine_free_path;
 use crate::temp_home::TempHome;
 
@@ -68,7 +69,7 @@ fn a_clang_tidy_warning_is_reported_with_its_rule_place_fix_and_version() {
     assert_eq!(f[0]["line"], 1);
     assert_eq!(f[0]["fix"], FIX);
     let version = probed_version("clang-tidy", &["--version"], repo.path());
-    assert_eq!(a.json["engines"], json!([{ "engine": "clang-tidy", "version": version }]), "{:#}", a.json);
+    assert_eq!(engine_fields(&a.json), json!([{ "engine": "clang-tidy", "version": version }]), "{:#}", a.json);
 }
 
 #[test]

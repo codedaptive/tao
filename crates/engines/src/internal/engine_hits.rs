@@ -23,10 +23,10 @@ use std::path::Path;
 /// `NotAvailable`. Then a rule with `only_with_base` and no base is
 /// `NotAvailable` with `rules::ONLY_WITH_BASE_WHY` before any lookup. Then an engine that `unavailable` stops is
 /// `NotOnPath` for a program it needs that is not on PATH, or `NotAvailable` when it is never available (Tessera); with
-/// the folder resolved, an engine whose version in `versions` is in none of its tested lines, or was not read, is
-/// `NotAvailable` with `tested_why`'s why; an engine whose version is older than the release its list of codes was
-/// taken from is `NotAvailable` with `list_floor`'s why; in each case its flow never runs. An available engine with an
-/// unresolved folder gets that folder's `Stop`; otherwise its entry's flow runs the rule through `host`.
+/// the folder resolved, an engine whose version in `versions` is in no tested line and not above the newest, or was not
+/// read, is `NotAvailable` with `tested_why`'s why; an engine whose version is older than the release its list of
+/// codes was taken from is `NotAvailable` with `list_floor`'s why; in each case its flow never runs. An available
+/// engine with an unresolved folder gets that folder's `Stop`; otherwise its entry's flow runs the rule through `host`.
 pub(crate) fn engine_hits(
     rule: &Rule,
     folder: Result<&Path, &Stop>,

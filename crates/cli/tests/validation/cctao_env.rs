@@ -14,7 +14,8 @@ use crate::clean_env::clean_env;
 /// home (its .cargo/bin first), and CARGO_HOME and RUSTUP_HOME are pinned to the real ones (the variable if set,
 /// else .cargo and .rustup of the real home), so rustup's cargo and clippy still find their toolchain. Git run by
 /// `cctao` here reads no real .gitconfig; `clean_env` keeps the real home for the fixture's own commits. It sets no
-/// CODETEAM_SESSION, so a run with it appends no savings log line unless the caller adds the variable. On Windows it
+/// CCTAO_SESSION, CODETEAM_SESSION or CCTAO_TOKENS_SAVED (the run gets only the variables given), so a run with it has
+/// no session and the tokens-saved line off unless the caller adds one. On Windows it
 /// sets LOCALAPPDATA to `home`\AppData\Local and APPDATA to `home`\AppData\Roaming, so a program that reads these
 /// variables finds its app-data folders under the test home; `TempHome::new` makes the two app-data folders on
 /// Windows. TEMP and TMP still name the parent's temporary folders (`clean_env` says why).
