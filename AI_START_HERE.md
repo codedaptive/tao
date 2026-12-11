@@ -75,7 +75,7 @@ Do not promise:
 - that a run with exit code 3 or 5 was a pass;
 - that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
   older version is "not available" (exit 3). A newer one runs untested: `cctao` warns on stderr that its findings
-  may differ, and its engines entry has `"tested": false` (0.7.3 and earlier refuse it as "not available", exit 3);
+  may differ, and its engines entry has `"tested": false` (releases before 0.7.4 refuse it as "not available", exit 3);
 - that rules with `engine = "ting"` run. Tessera is now Code Chi Ting (`ccting`); those rules, and rules that still name
   `tessera`, its old name, are reported "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
@@ -120,7 +120,7 @@ Then verify, on any of the three:
 
 ```
 $ cctao --version
-cctao 0.7.3 (33a07d2f2f37)
+cctao 0.7.4 (ed15d521a440)
 ```
 
 - None of the three needs root. Never use `sudo`.
@@ -268,11 +268,8 @@ engine is not available: read each rule's line, not its last line alone.
 
 ## Works with MOOT
 
-[MOOT](https://mootx01.ai) keeps what your agents learn from one session to the next. Tao already keeps a local record
-of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
-MOOT-aware mode is specified next (`docs/spec/SPEC-moot.md`): off by default, it files each check's broken rules and
-counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does
-today.
+Tao's MOOT-aware mode, filing each check's broken rules in [MOOT](https://mootx01.ai), is planned; Tao uses no MOOT
+today. Its own record of every check, the local findings log, is under `~/.local/state/cctao` (`cctao state`).
 
 ## Using it in your own work
 

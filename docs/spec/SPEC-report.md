@@ -186,6 +186,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
   P not applicable, C covers nothing, Y expired, U unverified`, as `render_text` prints it
   (crates/report/src/build/render_text.rs); `U unverified` since milestone tao 10, WO-report-2).
+  The four nouns in it agree with their count: `finding`, `error`, `warning` and `exception` take no `s` when the
+  count is 1 and take one otherwise, 0 included (`1 finding (1 error, 0 warnings; 0 security), ..., 1 exception in
+  force, ...`). Every other word, the order and the JSON keys stay as they are.
   The closing next-step line is cli's.
 - **Not-applicable rules in text are a count only** (in place of one line per rule): the
   text prints no `not applicable:` line. The counts line carries `P not applicable` where it stands today (after

@@ -208,7 +208,7 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   stderr, once per command:
   `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`
   (`<lines>` is the engine's tested lines, joined by `, `). The report's engines entry carries `"tested": false`
-  (text: ` (untested)` after the version). Neither changes the exit code. `cctao` 0.7.3 and earlier do not run
+  (text: ` (untested)` after the version). Neither changes the exit code. Releases before 0.7.4 do not run
   it, and report it not available (exit 3). A version in no line and not above the newest, or one `cctao`
   cannot read, makes every rule of that engine not available (exit 3), never clean.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;

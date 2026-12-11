@@ -121,6 +121,9 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 - A refusal names the rule, the place and the fix (from each finding).
 
 ## WO-cli-5: the telemetry file (Tao plan step 4.1; CHARTER-tao, what it does 7; mission Must match 8)
+- **Its public name.** The README, the reference docs and help text call these files the local findings log: on by
+  default, kept on this machine, turned off by `cctao state off` (WO-cli-state). The folder and file names, the
+  `telemetry` key in `cctao state --json` and the `telemetry:` line in its text stay as they are.
 - **When.** Each `cctao check` that ends in a report (every exit but 2), text or `--json`, appends one line after it has
   printed. Exit 2 (usage, rule-file problems, a base that does not resolve) writes none. `cctao rules`, `cctao baseline
   test`, `cctao install` and the other commands write none: `cctao baseline test` runs on folders it makes and removes,
