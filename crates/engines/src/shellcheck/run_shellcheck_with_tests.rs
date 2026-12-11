@@ -10,6 +10,7 @@ use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellchec
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
+use crate::Skipped;
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, RelPath, Rule, RuleFile};
 use std::cell::{Cell, RefCell};
@@ -63,26 +64,24 @@ pub(super) fn answers() -> Answers {
     Answers { check: answer(1, include_bytes!("fixtures/sc2086.json"), b"") }
 }
 
-/// `flow(entry, rule, folder, host)` with the host answering `answers`; also the commands run, in order, and the
-/// count left in `raw_chars`.
 fn run(
     flow: impl Fn(&Entry, &Rule, &Path, &Host) -> Result<Vec<Hit>, Stop>,
     entry: &Entry,
     rule: &Rule,
     answers: &Answers,
-) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>, Option<usize>) {
+) -> (Got, Vec<Cmd>, Option<usize>, Vec<Skipped>) {
     let ran = RefCell::new(Vec::new());
     let host_run = |cmd: &Cmd| -> Result<Output, ProcError> {
         ran.borrow_mut().push(cmd.clone());
         Ok(answers.check.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = flow(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
-    (got, ran.into_inner(), raw_chars.get())
+    let skipped = Cell::new(Vec::new());
+    let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
+    let got = flow(entry, rule, Path::new(FOLDER), &host);
+    (got, ran.into_inner(), raw_chars.get(), skipped.take())
 }
 
-/// `run_shellcheck_with` on `codes` with the lister giving `scripts`, through `run`; also the folders the lister was
-/// asked for.
 pub(super) fn listed(
     codes: &str,
     scripts: Result<Vec<PathBuf>, Stop>,
@@ -95,7 +94,7 @@ pub(super) fn listed(
         scripts.clone()
     };
     let flow = |entry: &Entry, rule: &Rule, folder: &Path, host: &Host| run_shellcheck_with(codes, &list, entry, rule, folder, host);
-    let (got, ran, raw_chars) = run(flow, &entry(Params::Args(&[])), rule, answers);
+    let (got, ran, raw_chars, _) = run(flow, &entry(Params::Args(&[])), rule, answers);
     (got, ran, raw_chars, asked.into_inner())
 }
 
@@ -139,7 +138,7 @@ fn a_code_not_in_the_list_is_not_listed_and_nothing_runs() {
 
 #[test]
 fn a_leading_zero_code_is_not_in_the_list_so_it_is_not_listed_and_nothing_runs() {
-    let (got, ran, raw_chars) = run(with_list, &entry(Params::Args(&[])), &rule("SC02086", ""), &answers());
+    let (got, ran, raw_chars, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC02086", ""), &answers());
     let said = "SC02086 is not in cctao's list of shellcheck codes (taken from shellcheck 9.9.9)";
     assert_eq!(got, Err(Stop::NotListed { said: said.to_string() }));
     assert!(ran.is_empty(), "{ran:?}");
@@ -200,7 +199,7 @@ fn the_scripts_reach_the_check_run_which_is_read_and_counted_once() {
 
 #[test]
 fn the_rules_config_is_the_rcfile() {
-    let (_, ran, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", "config = \"x.rc\"\n"), &answers());
+    let (_, ran, _, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", "config = \"x.rc\"\n"), &answers());
     assert_eq!(ran[0].args, os(&["-f", "json1", "--enable=all", "--rcfile=x.rc", "--", "a.sh", "b.sh"]));
 }
 
@@ -216,7 +215,7 @@ fn a_failed_listing_stops_before_the_check_run() {
 #[test]
 fn a_check_run_that_is_not_json_is_the_parse_failure() {
     let answers = Answers { check: answer(1, b"not json", b"") };
-    let (got, _, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", ""), &answers);
+    let (got, _, _, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", ""), &answers);
     assert_eq!(got, Err(Stop::Failed { code: Some(1), stderr: "shellcheck printed no JSON findings: not json".to_string() }));
 }
 
@@ -232,5 +231,36 @@ fn a_code_not_in_the_list_with_no_script_is_no_files_not_not_listed() {
         assert_eq!(asked, vec![PathBuf::from(FOLDER)]);
         assert!(ran.is_empty(), "{ran:?}");
         assert_eq!(raw_chars, None);
+    }
+}
+
+#[test]
+fn unparsed_scripts_fail_only_when_the_rule_has_no_other_script() {
+    let answers = Answers { check: answer(1, include_bytes!("fixtures/unparsed_script.json"), b"") };
+    let list = |_: &Path| Ok(vec![PathBuf::from("broken.sh"), PathBuf::from("quote.sh")]);
+    let flow = |entry: &Entry, rule: &Rule, folder: &Path, host: &Host| run_shellcheck_with(LIST, &list, entry, rule, folder, host);
+    for (scope, expected, skips) in [
+        (
+            "",
+            Ok(vec![Hit {
+                path: RelPath::new("quote.sh"), line: Some(3), col: Some(6),
+                what: "Double quote to prevent globbing and word splitting.".into(),
+            }]),
+            vec![Skipped {
+                rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("broken.sh"),
+                why: "SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into(),
+            }],
+        ),
+        (
+            "paths = [\"broken.sh\"]",
+            Err(Stop::Failed {
+                code: Some(1),
+                stderr: "shellcheck could not parse any script the rule checks, so nothing was checked: broken.sh: SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into(),
+            }),
+            vec![],
+        ),
+    ] {
+        let (got, _, _, skipped) = run(flow, &entry(Params::Args(&[])), &rule("SC2086", scope), &answers);
+        assert_eq!((got, skipped), (expected, skips), "{scope}");
     }
 }
