@@ -66,7 +66,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `exceptions_in_force`, their `n` only in the telemetry record. engines and cli hand report every entry; report
   applies the watch split. Handing the list in again replaces it. So `0 silenced, 0 exceptions in force` holds only
   when nothing was turned off.
-- **How** (proven on ruff 0.17.4, Coord-engines #6951: a `--config` override merges with the project's `ignore`,
+- **How** (proven on ruff 0.17.4; the record is ENGINES.md, where the engines lead writes each run's arguments: a
+  `--config` override merges with the project's `ignore`,
   `extend-ignore` and `extend-per-file-ignores` rather than emptying them, so overrides cannot empty silencers).
   ruff resolves selectors, silencers and globs in every run; cctao applies none of ruff's.
   - **The settings file passed:** every run passes the project's settings with `--config <path>` and runs with its
@@ -89,6 +90,10 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 ## 2. `cctao import ruff`
 - `cctao import ruff [--rules <path>] [--dry-run]`: moves the project's ruff settings into the rule file, so one rule
   system is left.
+  - **Which file:** the first folder, from the rule file's folder up to the repository's top and no higher, that
+    holds `.ruff.toml`, `ruff.toml` or a `pyproject.toml` with a `[tool.ruff]` table, in that order; that is the
+    file ruff finds for the folder inside the repository. A settings file above the repository's top, or ruff's
+    user settings, is not the project's: import never renames or cuts a file outside the repository.
   - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
     `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
     `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
@@ -103,8 +108,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     renamed or cut, the cut tables' bytes and the byte offset where they sat, and each written file's hash. It is
     written whatever `state` says, as the install record is (SPEC-cli, WO-cli-state lists it).
   - `--dry-run` prints what it would write, rename and cut, and changes nothing.
-  - Refused, exit 2, changing nothing: no project ruff settings; a `.old` name already taken; a rule file that does
-    not read; settings ruff itself rejects (`ruff check --show-settings` fails).
+  - Refused, exit 2, changing nothing: no project ruff settings inside the repository; a `.old` name already taken;
+    a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails).
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
     result back with `RuleFile::read` before any project file is renamed or cut.
 - **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
