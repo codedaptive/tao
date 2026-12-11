@@ -1,10 +1,4 @@
-//! The ruff adapter: the ruff entry (its `ruff check` command, the checks it refuses, ruff's unknown-selector words),
-//! the reader of its JSON output, the files it checks when it walks a folder (`is_ruff_file`), and the folders it is
-//! given for a narrowed check (`ruff_folders`). Each ruff rule's run under the merge with the project's settings
-//! (`ruff_targets`, `run_ruff_merged`), with the rule the project's own selectors report under (`RUFF_PROJECT`,
-//! `ruff_project_rule`, `ruff_project_fixed`), and a stopped run's reason (`stop_text`). The ruff settings layer, from
-//! the settings files and their silencers to the merge and what the silencers took out of a check, is `settings`.
-
+mod ruff_reads;
 mod coded_hits;
 mod is_ruff_file;
 mod parse_ruff;
@@ -23,6 +17,8 @@ mod settings;
 mod stop_text;
 mod unknown_selector;
 
+#[cfg(test)]
+mod ruff_reads_tests;
 #[cfg(test)]
 mod integration;
 #[cfg(test)]
@@ -54,6 +50,7 @@ mod stop_text_tests;
 #[cfg(test)]
 mod unknown_selector_tests;
 
+pub(crate) use ruff_reads::ruff_reads;
 pub(crate) use coded_hits::coded_hits;
 pub(crate) use is_ruff_file::is_ruff_file;
 pub use parse_ruff::parse_ruff;
