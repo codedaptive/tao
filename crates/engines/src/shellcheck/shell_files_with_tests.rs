@@ -1,6 +1,3 @@
-//! ZUT for shell_files_with.rs with fake probes: which listed paths are kept, by folder, regular file, extension and
-//! shebang, and which paths each probe is asked about. No git runs and no file is read.
-
 use super::shell_files_with;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -8,15 +5,12 @@ use std::path::{Path, PathBuf};
 
 const TOP: &str = "/no/such/engines-zut-top";
 
-/// What one call gives: the paths kept, and the full paths `regular` and `head` were asked about, in order.
 struct Listed {
     got: Vec<PathBuf>,
     regular_asked: Vec<PathBuf>,
     head_asked: Vec<PathBuf>,
 }
 
-/// `shell_files_with` on `listed` under `folder`, with `TOP/name` a regular file for each name in `regular` and
-/// `heads[name]` its first bytes.
 fn list(folder: &str, listed: &[&str], regular: &[&str], heads: &[(&str, &[u8])]) -> Listed {
     let top = Path::new(TOP);
     let regular: Vec<PathBuf> = regular.iter().map(|name| top.join(name)).collect();
@@ -42,14 +36,15 @@ fn paths(names: &[&str]) -> Vec<PathBuf> {
 
 #[test]
 fn an_untracked_script_listed_after_the_tracked_ones_is_kept() {
-    let got = list(TOP, &["a.sh", "u.sh"], &["a.sh", "u.sh"], &[]).got;
+    let got = list(TOP, &["a.sh", "u.sh"], &["a.sh", "u.sh"], &[("a.sh", b"echo x\n"), ("u.sh", b"echo x\n")]).got;
     assert_eq!(got, paths(&["a.sh", "u.sh"]));
 }
 
 #[test]
 fn a_symlinked_script_is_dropped_and_its_target_kept() {
-    let listed = list(TOP, &["a.sh", "link.sh"], &["a.sh"], &[]);
+    let listed = list(TOP, &["a.sh", "link.sh"], &["a.sh"], &[("a.sh", b"echo x\n")]);
     assert_eq!(listed.got, paths(&["a.sh"]));
+    assert_eq!(listed.head_asked, [Path::new(TOP).join("a.sh")]);
     assert_eq!(listed.regular_asked, paths(&["/no/such/engines-zut-top/a.sh", "/no/such/engines-zut-top/link.sh"]));
 }
 
@@ -62,14 +57,16 @@ fn an_extensionless_symlink_is_dropped_and_its_head_never_read() {
 
 #[test]
 fn a_path_outside_the_folder_is_dropped_and_not_probed() {
-    let listed = list("/no/such/engines-zut-top/sub", &["other/x.sh", "sub/s.sh"], &["other/x.sh", "sub/s.sh"], &[]);
+    let names = ["other/x.sh", "sub/s.sh"];
+    let listed = list("/no/such/engines-zut-top/sub", &names, &names, &[("sub/s.sh", b"echo x\n")]);
+    assert_eq!(listed.head_asked, [Path::new(TOP).join("sub/s.sh")]);
     assert_eq!(listed.got, paths(&["s.sh"]));
     assert_eq!(listed.regular_asked, paths(&["/no/such/engines-zut-top/sub/s.sh"]));
 }
 
 #[test]
 fn a_vanished_path_is_dropped() {
-    let got = list(TOP, &["gone.sh", "a.sh"], &["a.sh"], &[]).got;
+    let got = list(TOP, &["gone.sh", "a.sh"], &["a.sh"], &[("a.sh", b"echo x\n")]).got;
     assert_eq!(got, paths(&["a.sh"]));
 }
 
@@ -93,16 +90,40 @@ fn a_file_head_cannot_read_is_dropped() {
 }
 
 #[test]
-fn only_the_shell_extensions_are_kept_and_their_heads_are_not_read() {
+fn only_the_shell_extensions_are_kept_and_their_heads_are_read() {
     let names = ["a.bash", "b.ksh", "c.dash", "d.shx", "e.py"];
-    let listed = list(TOP, &names, &names, &[]);
+    let listed = list(TOP, &names, &names, &[("a.bash", b"echo x\n"), ("b.ksh", b"echo x\n"), ("c.dash", b"echo x\n")]);
     assert_eq!(listed.got, paths(&["a.bash", "b.ksh", "c.dash"]));
-    assert_eq!(listed.head_asked, Vec::<PathBuf>::new());
+    let top = Path::new(TOP);
+    assert_eq!(listed.head_asked, [top.join("a.bash"), top.join("b.ksh"), top.join("c.dash")]);
+}
+
+#[test]
+fn a_shell_extension_accepts_a_shell_shebang_or_no_shebang() {
+    for (name, head, expected) in [
+        ("a.sh", "#!/bin/zsh\n", paths(&[])),
+        ("b.bash", "#!/usr/bin/env fish\n", paths(&[])),
+        ("c.sh", "#!/bin/bash\n", paths(&["c.sh"])),
+        ("d.sh", "", paths(&["d.sh"])),
+        ("e.sh", "echo hi\n", paths(&["e.sh"])),
+    ] {
+        let listed = list(TOP, &[name], &[name], &[(name, head.as_bytes())]);
+        assert_eq!(listed.got, expected, "{name}");
+    }
+}
+
+#[test]
+fn a_shell_extension_with_an_unreadable_head_is_dropped() {
+    let listed = list(TOP, &["a.sh"], &["a.sh"], &[]);
+    assert!(listed.got.is_empty());
+    assert_eq!(listed.head_asked, [Path::new(TOP).join("a.sh")]);
 }
 
 #[test]
 fn paths_come_back_relative_to_the_folder() {
-    let got = list("/no/such/engines-zut-top/sub", &["sub/deep/d.sh", "sub/e.sh"], &["sub/deep/d.sh", "sub/e.sh"], &[]).got;
+    let names = ["sub/deep/d.sh", "sub/e.sh"];
+    let heads: &[(&str, &[u8])] = &[("sub/deep/d.sh", b"echo x\n"), ("sub/e.sh", b"echo x\n")];
+    let got = list("/no/such/engines-zut-top/sub", &names, &names, heads).got;
     assert_eq!(got, paths(&["deep/d.sh", "e.sh"]));
 }
 
