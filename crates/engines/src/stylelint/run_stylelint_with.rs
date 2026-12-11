@@ -71,7 +71,7 @@ pub(crate) fn run_stylelint_with(
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only });
+    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only });
     drop(suppressions);
     match (got, seen.into_inner()) {
         (Err(Stop::Failed { code, stderr }), Some(out)) if stylelint_report(&out).is_some() => {

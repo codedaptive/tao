@@ -57,7 +57,7 @@ fn run_rule(
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only });
     fs::remove_dir_all(&folder).unwrap();
     (got, folder, seen.into_inner())
 }
@@ -80,7 +80,7 @@ fn counted_ast_grep(
         runs.set(runs.get() + 1);
         answer()
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &host);
     fs::remove_dir_all(&folder).unwrap();
     (got, raw_chars.get(), runs.get())
@@ -206,7 +206,7 @@ fn outside_case(test: &str, make_check: impl FnOnce(&Path) -> String) -> Result<
     let file = RuleFile::parse(&rule_text(&check, ""), &folder).unwrap();
     let run = |_: &Cmd| never_run();
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
     fs::remove_dir_all(&root).unwrap();
     got
 }

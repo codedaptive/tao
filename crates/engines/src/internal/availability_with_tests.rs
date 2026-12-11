@@ -83,7 +83,7 @@ fn availability_with_rows() {
             runs.set(runs.get() + 1);
             Ok(Output { code, stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = availability_with(engine, Path::new(FOLDER), &host, engine_version);
         if got != expected || runs.get() != probes {
             wrong.push(format!("{name}: got {got:?} after {} runs", runs.get()));
@@ -101,7 +101,7 @@ fn availability_and_a_check_agree_on_an_untested_engine() {
         seen.borrow_mut().push(cmd.args.clone());
         Ok(Output { code: Some(0), stdout: b"ruff 0.16.0\n".to_vec(), stderr: vec![] })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let folder = Path::new(FOLDER);
     let versions = engine_versions(&file, Some(folder), &host, engine_version);
     let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]));
@@ -123,7 +123,7 @@ fn availability_and_a_check_agree_on_a_newer_engine() {
         let stdout: &[u8] = if cmd.args.iter().any(|arg| arg == "--version") { b"ruff 0.18.0\n" } else { b"[]" };
         Ok(Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let folder = Path::new(FOLDER);
     let versions = engine_versions(&file, Some(folder), &host, engine_version);
     let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec![]));

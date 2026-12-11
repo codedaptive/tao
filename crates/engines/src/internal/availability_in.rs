@@ -17,5 +17,5 @@ use std::path::Path;
 /// (once per engine and program for the process, `probed_version`) and the version is held to the entry's tested lines
 /// (`tested_why`: a version above the newest line runs, untested).
 pub fn availability_in(engine: Engine, folder: &Path) -> Availability {
-    availability_with(engine, folder, &check_host(None, &Cell::new(None)), probed_version)
+    availability_with(engine, folder, &check_host(None, &Cell::new(None), &Default::default()), probed_version)
 }

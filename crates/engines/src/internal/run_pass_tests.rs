@@ -70,7 +70,7 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
             let stdout = cmd.args.iter().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>().join(" ");
             Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr: Vec::new() })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let helpers: Seen = RefCell::new(Vec::new());
         if seeded {
             helpers.borrow_mut().push((Cmd::new("helper"), Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })));

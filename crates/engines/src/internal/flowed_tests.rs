@@ -26,7 +26,7 @@ fn flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run() {
         };
         let unused = |_: &Cmd| -> Result<Output, ProcError> { panic!("the rule's own run is used, not the check's") };
         let outer = Cell::new(Some(999));
-        let host = Host { run: &unused, on_path: &|_| true, raw_chars: &outer, base: None, only: &[] };
+        let host = Host { run: &unused, on_path: &|_| true, raw_chars: &outer, skipped: &Default::default(), base: None, only: &[] };
         let got = flowed(&Rule::new("r", Engine::Ruff, "E711"), Ok(Path::new("/engines-zut-flowed")), &host, &run, &flow);
         assert_eq!(got, (Ok(vec![hit.clone()]), count), "reads a check run: {reads}");
         assert_eq!(outer.get(), Some(999), "the check's own count is left alone");

@@ -37,7 +37,7 @@ fn silenced_by_settings_counts_only_hits_attributed_to_applicable_settings() {
             })).collect();
             Ok(Output { code: Some(1), stdout: serde_json::to_vec(&json).unwrap(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = silenced_by_settings_with(&file, rule_file, &repo, &[], &checked, &host).unwrap();
         let expected: Vec<_> = entries.into_iter().map(|(source, setting, entry)| SettingsSilenced {
             source, file: if source == SilencerSource::Project { repo.join("ruff.toml") } else { PathBuf::from("tao.toml") },
@@ -68,7 +68,7 @@ fn silenced_by_settings_reports_failed_or_unreadable_runs() {
         } else {
             Ok(Output { code: Some(1), stdout: b"not JSON".to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         assert_eq!(silenced_by_settings_with(&file, Path::new("tao.toml"), &repo, &[], &checked, &host).err().as_deref(), Some(expected), "{name}");
     }
 }

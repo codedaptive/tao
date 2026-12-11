@@ -77,7 +77,7 @@ fn run(
         Ok(answers.check.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = flow(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] });
+    let got = flow(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 

@@ -58,7 +58,7 @@ fn version_with_rows() {
             runs.set(runs.get() + 1);
             Ok(Output { code, stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = version_with(engine, Path::new(FOLDER), &host, engine_version);
         if got.as_deref() != expected || runs.get() != probes {
             wrong.push(format!("{name}: got {got:?} after {} runs, expected {expected:?} after {probes}", runs.get()));
@@ -68,7 +68,7 @@ fn version_with_rows() {
             runs2.set(runs2.get() + 1);
             Ok(Output { code, stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host2 = Host { run: &run2, on_path: &|_| found, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host2 = Host { run: &run2, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got2 = availability_with(engine, Path::new(FOLDER), &host2, engine_version);
         if got2 != availability || runs2.get() != probes {
             wrong.push(format!("{name}: availability got {got2:?} after {} runs, expected {availability:?} after {probes}", runs2.get()));
