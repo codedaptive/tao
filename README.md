@@ -740,8 +740,8 @@ The exact command line for each engine, and what counts as a failure:
 
 ## How it fits Code Chi
 
-[Code Chi](https://code-chi.ai) is a family of small command-line tools for people and AI coding agents who work in one repository. Each
-is its own program, does one job and works alone. Tao is the one that checks code against rules.
+[Code Chi](https://code-chi.ai) is a family of small command-line tools for people and AI coding agents who work in one
+repository. Each is its own program, does one job and works alone. Tao is the one that checks code against rules.
 
 | Tool | What it does |
 |---|---|
