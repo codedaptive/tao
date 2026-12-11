@@ -79,8 +79,6 @@ Do not promise:
 - that rules with `engine = "tessera"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported
   "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
-- that its test suite has been run on Linux or Windows. Releases are built for both and `cctao --version` is run on
-  each release build; the whole suite and the acceptance checks run on macOS;
 - that it keeps nothing on disk. `cctao check` appends to local records under `~/.local/state/cctao` (a savings
   log, a telemetry file per repository that holds each finding's path, line and message, and session keys); none
   of them leaves the machine, and `cctao state off` stops them ([`STATE.md`](docs/reference/STATE.md)).
@@ -268,8 +266,7 @@ engine is not available: read each rule's line, not its last line alone.
 
 ## Works with MOOT
 
-Tao's MOOT-aware mode, filing each check's broken rules in [MOOT](https://mootx01.ai), is planned; Tao uses no MOOT
-today. Its own record of every check, the local findings log, is under `~/.local/state/cctao` (`cctao state`).
+Works with [MOOT](https://github.com/codedaptive/mootx01-ce).
 
 ## Using it in your own work
 

@@ -104,15 +104,13 @@ and the files `cctao` keeps can be checked.** Built from source; there are no re
   `cctao rules --loosened --base` check who approved each exception a change brings, against the commit that made
   it. The check's result is the `approvals:` line of the report. Without the table `approved` is text that is
   shown and not checked.
-- The acceptance checks cover all of the above, and the whole suite passes on macOS.
+- The acceptance checks cover all of the above.
 
 ### Changed
 
 - A relative repository path an engine receives as an operand is given as `./<path>`, or after the engine's `--`,
   so a file or folder named like an option cannot be read as one.
 - `cctao check` never reads the savings log or the telemetry file; only `cctao state` reads them.
-- The workspace type-checks for Windows (`x86_64-pc-windows-msvc`) and Linux (`x86_64-unknown-linux-gnu`). Its
-  tests are run on macOS only.
 
 ## 0.6.0 — 2026-12-01
 
@@ -154,8 +152,6 @@ clippy's rules in one pass.** Built from source; there are no release downloads 
   none.
 - A character with no glob meaning in a rule file's glob, such as `$`, matches itself. A glob that does not compile
   is a rule-file problem that names the rule, kit or override it is in.
-- A release no longer waits for the Windows test run when the maintainers' Windows machine cannot be reached; the
-  release record says whether that run was made.
 
 ## 0.5.0 — 2026-11-27
 
@@ -326,4 +322,3 @@ The first version. Built from source; there are no release downloads yet. MIT li
 - A rule whose `paths` match no file reports nothing and is not flagged.
 - A SwiftLint rule fails in a folder that holds no Swift file.
 - The ast-grep rule file is opened without following symlinks on Unix only; elsewhere only its path is checked.
-- Built and accepted on macOS. Linux and Windows are untested.

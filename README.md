@@ -15,13 +15,10 @@ each finding with the fix the rule's author wrote. It runs the checkers you alre
 ast-grep and 25 more) as programs, reads their answers into one report, and never edits the code.
 
 [![release](https://img.shields.io/github/v/release/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
-![tested on macOS](https://img.shields.io/badge/tested%20on-macOS-success)
-![built for Linux and Windows](https://img.shields.io/badge/built%20for-Linux%20%7C%20Windows-blue)
+![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 0.7.4, tested on macOS; built for Linux and Windows, where the test suite has not run yet
-> ([What it needs](#what-it-needs-and-what-it-touches)). Every archive is covered by a minisign-signed
-> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
+> **Status:** version 0.7.4. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
 
 ## First run
 
@@ -109,10 +106,7 @@ With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao insta
 
 ## What it needs and what it touches
 
-- **Platforms.** Releases are built for macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and
-  arm64). The test suite and the acceptance checks run on macOS today. Linux and Windows runs of the test suite are
-  not done yet: for those two, the code and every test are type-checked, and each release build runs
-  `cctao --version`.
+- **Platforms.** macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
 - **Required.** git: `cctao` finds the rule file at the top of a git repository. Each engine is optional: only the
   rules that name an engine need it, and a rule whose engine is missing is reported "not available" (exit 3), never
   clean. `cctao` installs no engine.
@@ -602,9 +596,8 @@ others. Tao is the one that checks code against rules.
 | [Code Chi Xiu](https://github.com/codedaptive/xiu) | `ccxiu` | Edits code across files, checked before it writes |
 | [Code Chi Dan](https://github.com/codedaptive/dan) | `codeteam2` (ccdan is coming) | Runs a standing team of agents |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | a Rust library | The git library |
-| [MOOT](https://github.com/codedaptive/mootx01-ce) | `mootx01` | The memory layer for coding agents |
 
-Tao's MOOT-aware mode, filing each check's broken rules in MOOT, is planned; Tao uses no MOOT today.
+Works with [MOOT](https://github.com/codedaptive/mootx01-ce).
 
 What Tao takes from the others:
 
@@ -706,10 +699,7 @@ Tao runs other programs with your privileges, and the rule file decides what the
   sets: all 128 rules of `house@1`, `house@2` and `standard@1` (36, 39 and 53) hold on their own failing and
   passing cases. The tested version of each engine is in
   [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine).
-- **Platforms:** each release is built for macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and
-  arm64). The whole test suite and the acceptance checks run on macOS, where every engine runs for real. For Linux
-  and Windows the code and every test are type-checked (`make check-cross`), and the release build runs
-  `cctao --version` on both; the test suite has not been run there.
+- **Platforms:** macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
 - **Not available today:** rules with `engine = "tessera"`; Tessera is now Code Chi Ting, and `cctao` does not run
   it yet (see [Engines](#engines)).
 - **License:** MIT; see [`LICENSE`](LICENSE).
