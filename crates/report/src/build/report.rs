@@ -43,8 +43,10 @@ pub struct Report {
     /// The silenced findings counted by rule: rule-file order, then rules the file lacks; only rules with any.
     pub silenced_by_rule: Vec<RuleCount>,
     /// One per engine that ran (found and probed for its version), in the order of each one's first applicable rule in
-    /// the rule file; its version is `None` when it could not be read. An absent engine is left out of this list; its
-    /// rules other than watch rules show under `not_available`, `not_applicable` or `covers_nothing`.
+    /// the rule file; its version is `None` when it could not be read, and it carries `tested`: true unless the caller
+    /// sets it with `with_tested` (false when the version is newer than every line engines tested). An absent engine is
+    /// left out of this list; its rules other than watch rules show under `not_available`, `not_applicable` or
+    /// `covers_nothing`.
     /// Filled by the caller: `build_report_with_no_files` and `build_report_compared` leave it empty.
     pub engines: Vec<EngineVersion>,
     pub counts: Counts,

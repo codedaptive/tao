@@ -81,16 +81,18 @@ fn failed_line(rule: &Failed) -> String {
     format!("failed: {} ({}), {code}\n", rule.rule, rule.engine.name())
 }
 
-/// The engines in the report's order, joined by ", "; an empty list gives no line.
+/// The engines in the report's order, joined by ", "; an empty list gives no line. An engine whose `tested` is false
+/// gets " (untested)" after its version text, or after "(version unknown)" when it has none.
 fn engines_line(engines: &[EngineVersion]) -> String {
     if engines.is_empty() {
         return String::new();
     }
     let named: Vec<String> = engines
         .iter()
-        .map(|one| match &one.version {
-            Some(version) => format!("{} {version}", one.engine.name()),
-            None => format!("{} (version unknown)", one.engine.name()),
+        .map(|one| {
+            let version = one.version.as_deref().unwrap_or("(version unknown)");
+            let untested = if one.tested { "" } else { " (untested)" };
+            format!("{} {version}{untested}", one.engine.name())
         })
         .collect();
     format!("engines: {}\n", named.join(", "))
