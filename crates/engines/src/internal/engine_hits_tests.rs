@@ -1,8 +1,3 @@
-//! ZUT for engine_hits.rs: an absent engine stops `NotOnPath` before anything runs, naming the program `unavailable`
-//! found missing; Tessera is never available; ruff and SwiftLint go to their entries' flows; an unresolved
-//! folder fails only an available engine. The host is a fake; nothing runs. ShellCheck, whose scripts are listed
-//! before availability, is engine_hits_with_tests.rs's.
-
 use crate::engine_hits::engine_hits;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
@@ -14,8 +9,6 @@ use std::path::Path;
 
 const FOLDER: &str = "/no/such/engines-zut-folder";
 
-/// `engine_hits` for a one-rule file with `engine` and `check`, PATH answering `on_path`, and every run answering
-/// garbage with exit code 2; also the programs the host was asked to run, in order.
 pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<Hit>, Stop>, Vec<OsString>) {
     let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n");
     let file = RuleFile::parse(&text, Path::new(FOLDER)).unwrap();
@@ -25,8 +18,9 @@ pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<H
         Ok(Output { code: Some(2), stdout: b"garbage".to_vec(), stderr: Vec::new() })
     };
     let lookup = |_: &str| on_path;
-    let got =
-        engine_hits(&file.rules[0], Ok(Path::new(FOLDER)), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] }, &[]);
+    let skipped = Default::default();
+    let host = Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &skipped, base: None, only: &[] };
+    let got = crate::ruff::hits_without_settings(&file.rules[0], Ok(Path::new(FOLDER)), &host);
     (got, ran.into_inner())
 }
 
@@ -89,7 +83,7 @@ fn tessera_is_not_available_even_with_everything_on_path_and_runs_nothing() {
 }
 
 #[test]
-fn ruff_and_swiftlint_go_to_their_entries_flows() {
+fn ruff_and_swiftlint_go_to_their_flows() {
     for program in ["ruff", "swiftlint"] {
         let (got, ran) = hits_of(program, "E711", true);
         assert_eq!(ran, vec![OsString::from(program)]);
