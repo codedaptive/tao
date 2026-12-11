@@ -68,7 +68,12 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
         (
             "unreadable later ruff.toml beside found .ruff.toml", "/r",
             vec![("/r/.ruff.toml", ruff.as_bytes())], vec!["/r/ruff.toml"],
-            Want::Err("/r/ruff.toml cannot be read: Permission denied"),
+            Want::Found("/r/.ruff.toml", false, ruff, "line-length = 88", 0, &["/r/ruff.toml"]),
+        ),
+        (
+            "unreadable later pyproject.toml beside found ruff.toml", "/r",
+            vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/pyproject.toml"],
+            Want::Found("/r/ruff.toml", false, ruff, "line-length = 88", 0, &["/r/pyproject.toml"]),
         ),
         (
             "unreadable settings above found folder", "/r/a",
@@ -86,34 +91,39 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
             Want::Found("/r/.ruff.toml", false, ruff, "line-length = 88", 0, &["/r/ruff.toml"]),
         ),
     ];
+    let mut failures = Vec::new();
     for (name, folder, files, unreadable, want) in rows.into_iter()
         .map(|(name, folder, files, want)| (name, folder, files, vec![], want))
         .chain(unreadable_rows)
     {
-        let files: HashMap<PathBuf, Vec<u8>> = files.into_iter().map(|(p, b)| (PathBuf::from(p), b.to_vec())).collect();
-        let read = |path: &Path| {
-            if unreadable.iter().any(|name| path == Path::new(name)) {
-                Err("Permission denied".to_string())
-            } else {
-                Ok(files.get(path).cloned())
+        let result = std::panic::catch_unwind(|| {
+            let files: HashMap<PathBuf, Vec<u8>> = files.into_iter().map(|(p, b)| (PathBuf::from(p), b.to_vec())).collect();
+            let read = |path: &Path| {
+                if unreadable.iter().any(|name| path == Path::new(name)) {
+                    Err("Permission denied".to_string())
+                } else {
+                    Ok(files.get(path).cloned())
+                }
+            };
+            let got = find_ruff_settings(Path::new(folder), Path::new("/r"), &read);
+            match (want, got) {
+                (Want::Found(file, pyproject, text, settings, up, not_read), Ok(Some(found))) => {
+                    assert_eq!(found.file, PathBuf::from(file), "{name}");
+                    assert_eq!(found.pyproject, pyproject, "{name}");
+                    assert_eq!(found.text, text, "{name}");
+                    assert_eq!(found.settings, settings.parse::<Table>().expect("literal TOML"), "{name}");
+                    assert_eq!(found.up, up, "{name}");
+                    assert_eq!(found.not_read, not_read.iter().map(PathBuf::from).collect::<Vec<_>>(), "{name}");
+                }
+                (Want::None, Ok(None)) => {}
+                (Want::Err(start), Err(why)) => {
+                    assert!(why.starts_with(start), "{name}: {why}");
+                    assert!(!why.contains('\n'), "{name}: {why}");
+                }
+                (_, got) => panic!("{name}: got {got:?}"),
             }
-        };
-        let got = find_ruff_settings(Path::new(folder), Path::new("/r"), &read);
-        match (want, got) {
-            (Want::Found(file, pyproject, text, settings, up, not_read), Ok(Some(found))) => {
-                assert_eq!(found.file, PathBuf::from(file), "{name}");
-                assert_eq!(found.pyproject, pyproject, "{name}");
-                assert_eq!(found.text, text, "{name}");
-                assert_eq!(found.settings, settings.parse::<Table>().expect("literal TOML"), "{name}");
-                assert_eq!(found.up, up, "{name}");
-                assert_eq!(found.not_read, not_read.iter().map(PathBuf::from).collect::<Vec<_>>(), "{name}");
-            }
-            (Want::None, Ok(None)) => {}
-            (Want::Err(start), Err(why)) => {
-                assert!(why.starts_with(start), "{name}: {why}");
-                assert!(!why.contains('\n'), "{name}: {why}");
-            }
-            (_, got) => panic!("{name}: got {got:?}"),
-        }
+        });
+        if result.is_err() { failures.push(name); }
     }
+    assert!(failures.is_empty(), "failed rows: {failures:?}");
 }

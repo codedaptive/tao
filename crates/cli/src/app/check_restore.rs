@@ -3,7 +3,7 @@
 
 use super::restore_facts::RestoreFacts;
 use super::restore_refusal::RestoreRefusal;
-use super::ruff_settings_search::NAMES;
+use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use crate::home_files::ImportRecord;
 use std::path::Path;
 
@@ -15,8 +15,8 @@ use std::path::Path;
 ///   that does not parse as TOML is not taken to hold one).
 ///
 /// Then, for both kinds, refused on the first of `facts.ruff_files_there` that ruff reads before the settings file
-/// (`NAMES`, the search's order), since it would hide the restored settings; a file ruff reads after it never refuses
-/// (SPEC-engine-settings, 3).
+/// (`RUFF_SETTINGS_NAMES`, the search's order), since it would hide the restored settings; a file ruff reads after it
+/// never refuses (SPEC-engine-settings, 3).
 pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
     let settings = &record.settings;
     let Some(old) = record.renamed.as_ref().or(record.cut_to.as_ref()) else {
@@ -63,10 +63,10 @@ fn check_cut(settings: &str, facts: &RestoreFacts) -> Result<(), RestoreRefusal>
     }
 }
 
-/// The place of `file`'s name in `NAMES`; a name not there comes after all of them.
+/// The place of `file`'s name in `RUFF_SETTINGS_NAMES`; a name not there comes after all of them.
 fn rank(file: &str) -> usize {
     let name = Path::new(file).file_name().and_then(|name| name.to_str());
-    NAMES.iter().position(|ruff| Some(*ruff) == name).unwrap_or(NAMES.len())
+    RUFF_SETTINGS_NAMES.iter().position(|ruff| Some(*ruff) == name).unwrap_or(RUFF_SETTINGS_NAMES.len())
 }
 
 fn holds_ruff(text: &str) -> bool {

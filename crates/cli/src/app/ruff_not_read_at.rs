@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 /// The ruff settings files under `file`'s folder in `repo` that no ruff run reads (`engines::ruff::settings_not_read`),
 /// and the settings file each ruff rule's run passes: its `config`, else the file ruff uses for the folder
 /// (`engines::ruff::ruff_settings_file`, looked for no higher than `repo`, canonical, as engines looks); each passed
-/// file once, in first-use order. `repo` is the repository's top as `run_check` hands it; every path is shown relative
-/// to it (canonical), or in full when it is not under it. When `settings_not_read` fails, nothing is unread:
-/// the settings-silenced count fails the check's ruff rules then and says why.
+/// file once, in first-use order. `repo` is the repository's top as `run_check` hands it (cwd when git gives none);
+/// every path is shown relative to it (canonical), or in full when it is not under it. When `settings_not_read`
+/// fails, nothing is unread: the settings-silenced count fails the check's ruff rules then and says why.
 pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path) -> RuffNotRead {
     let joined = repo.join(&file.folder);
     let folder = joined.canonicalize().unwrap_or(joined);

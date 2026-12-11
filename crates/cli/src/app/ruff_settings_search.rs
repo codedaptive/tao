@@ -1,12 +1,10 @@
 //! `ruff_settings_search`: the search for the project's ruff settings file (SPEC-engine-settings, "The project's
-//! ruff settings"), shared by the import (`find_ruff_settings`) and `--loosened` (`ruff_settings_loosenings`); `NAMES`
-//! is also read by the restore checks (`check_restore`, `restore_facts_of`).
+//! ruff settings"), shared by the import (`find_ruff_settings`) and `--loosened`
+//! (`ruff_settings_loosenings`); the names it tries come from `RUFF_SETTINGS_NAMES`.
 
+use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use std::path::{Component, Path, PathBuf};
 use toml::{Table, Value};
-
-/// ruff's settings file names in the order the search tries them in one folder.
-pub(crate) const NAMES: [&str; 3] = [".ruff.toml", "ruff.toml", "pyproject.toml"];
 
 /// The first ruff settings file from `folder`, relative to the repository's top (empty or `.` at the top), up to
 /// and including the top, never above it: in each folder `.ruff.toml`, `ruff.toml`, then `pyproject.toml` only when
@@ -24,7 +22,7 @@ pub(crate) fn ruff_settings_search<E>(
     let parts: Vec<Component> = folder.components().filter(|part| *part != Component::CurDir).collect();
     for up in 0..=parts.len() {
         let dir: PathBuf = parts[..parts.len() - up].iter().collect();
-        for name in NAMES {
+        for name in RUFF_SETTINGS_NAMES {
             let file = dir.join(name);
             let Some(bytes) = read(&file)? else { continue };
             if name != "pyproject.toml" || ruff_table_or_unreadable(&bytes) {

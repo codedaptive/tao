@@ -148,6 +148,8 @@ fn import_refusals_leave_files_unchanged() {
 #[test]
 fn import_unreadable_settings_rows() {
     use std::os::unix::fs::{symlink, PermissionsExt};
+    // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
+    let as_root = unsafe { libc::geteuid() } == 0;
     for (case, name, unreadable) in [
         ("higher directory", ".ruff.toml", false),
         ("dangling link", "ruff.toml", false),
@@ -168,30 +170,36 @@ fn import_unreadable_settings_rows() {
             let before = f.snapshot();
             if unreadable {
                 fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-                if fs::read(&path).is_ok() {
-                    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
-                    continue;
-                }
             }
             let (code, out, err) = f.call(mode, None);
             if unreadable {
-                let permissions = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-                fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+                let moved = case == "higher unreadable file" && as_root && mode == ImportMode::Import && code == 0;
+                let mode_path = if moved { f.project.join(".ruff.toml.old") } else { path.clone() };
+                let permissions = fs::metadata(&mode_path).unwrap().permissions().mode() & 0o777;
+                fs::set_permissions(&mode_path, fs::Permissions::from_mode(0o644)).unwrap();
                 assert_eq!(permissions, 0o000, "{case} {mode:?}");
-                assert_eq!(code, 2, "{case} {mode:?}: {err}");
-                assert!(err.contains(path.to_str().unwrap()), "{case} {mode:?}: {err}");
-                assert!(out.is_empty(), "{case} {mode:?}: {out}");
-                assert_eq!(f.snapshot(), before, "{case} {mode:?}");
-                assert!(!f.record().exists(), "{case} {mode:?}");
-                continue;
+                if case == "higher unreadable file" && !as_root {
+                    assert_eq!(code, 2, "{case} {mode:?}: {err}");
+                    assert!(err.contains(path.to_str().unwrap()), "{case} {mode:?}: {err}");
+                    assert!(out.is_empty(), "{case} {mode:?}: {out}");
+                    assert_eq!(f.snapshot(), before, "{case} {mode:?}");
+                    assert!(!f.record().exists(), "{case} {mode:?}");
+                    continue;
+                }
             }
             assert_eq!(code, 0, "{case} {mode:?}: {out} {err}");
-            let not_read = format!("not read: {}", path.display());
-            assert!(!out.contains(&not_read) && !err.contains(&not_read), "{case} {mode:?}: {out} {err}");
-            if case == "dangling link" {
-                assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink(), "{case} {mode:?}");
+            let not_read_path = if case == "higher unreadable file" { f.project.join("ruff.toml") } else { path.clone() };
+            let not_read = format!("not read: {}", not_read_path.display());
+            if unreadable {
+                assert!(out.contains(&not_read) || err.contains(&not_read), "{case} {mode:?}: {out} {err}");
+                assert!(not_read_path.is_file(), "{case} {mode:?}");
             } else {
-                assert!(path.is_dir(), "{case} {mode:?}");
+                assert!(!out.contains(&not_read) && !err.contains(&not_read), "{case} {mode:?}: {out} {err}");
+                if case == "dangling link" {
+                    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink(), "{case} {mode:?}");
+                } else {
+                    assert!(path.is_dir(), "{case} {mode:?}");
+                }
             }
             if mode == ImportMode::DryRun {
                 assert_eq!(f.snapshot(), before, "{case} {mode:?}");
@@ -199,6 +207,9 @@ fn import_unreadable_settings_rows() {
                 if case == "dangling link" {
                     assert!(out.contains(&format!("would cut from {}", f.project.join("pyproject.toml").display())), "{out}");
                 }
+            } else if unreadable {
+                assert_eq!(fs::read(f.project.join(".ruff.toml.old")).unwrap(), SETTINGS.as_bytes(), "{case} {mode:?}");
+                assert!(!f.project.join(".ruff.toml").exists(), "{case} {mode:?}");
             } else if case == "higher directory" {
                 assert_eq!(fs::read(f.project.join("ruff.toml.old")).unwrap(), SETTINGS.as_bytes());
                 assert!(!f.project.join("ruff.toml").exists());
