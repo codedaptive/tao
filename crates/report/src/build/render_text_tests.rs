@@ -50,6 +50,22 @@ fn an_empty_report_is_only_the_zero_counts_line() {
 }
 
 #[test]
+fn settings_silencers_are_counted_in_the_summary() {
+    // SPEC-engine-settings, "What the settings silenced is counted", and SPEC-report WO-report-4.
+    let mut rules = rules::RuleFile::new(std::path::PathBuf::from("."));
+    rules.rules = vec![rules::Rule::new("r", Engine::Ruff, "S")];
+    let entry = |n| crate::SettingsSilencer {
+        source: crate::SettingsSource::Project, file: "pyproject.toml".into(),
+        setting: "ignore".into(), entry: "S".into(), rule: "r".into(), silenced: n,
+    };
+    assert_eq!(
+        render_text(&empty().with_settings_silenced(&rules, vec![entry(3), entry(1)])),
+        "0 findings (0 error, 0 warning; 0 security), 4 silenced, 2 exceptions in force, 0 not available, \
+         0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
+    );
+}
+
+#[test]
 fn a_finding_with_col_and_owner_shows_both() {
     let report = Report {
         findings: vec![finding(Severity::Error, Kind::Security, Some("cli"), Some(5))],
@@ -175,13 +191,15 @@ fn each_engine_has_its_rule_file_name() {
         ],
         ..empty()
     };
-    let expected = "not available: r1 (clippy): not installed\n\
+    // The graph engine's printed name comes from rules (Engine::name), so this holds whichever name rules prints.
+    let expected = format!(
+        "not available: r1 (clippy): not installed\n\
 not available: r1 (swiftlint): not installed\n\
 not available: r1 (ruff): not installed\n\
 not available: r1 (ast-grep): not installed\n\
-not available: r1 (tessera): not installed\n"
-        .to_string()
-        + ZERO_COUNTS;
+not available: r1 ({}): not installed\n",
+        Engine::Tessera.name()
+    ) + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
 }
 

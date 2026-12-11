@@ -82,7 +82,8 @@ fn failed_line(rule: &Failed) -> String {
 }
 
 /// The engines in the report's order, joined by ", "; an empty list gives no line. An engine whose `tested` is false
-/// gets " (untested)" after its version text, or after "(version unknown)" when it has none.
+/// gets " (untested)" after its version text. cli never hands report an untested engine with no version (it gives
+/// `tested` true whenever there is no version); given one, it renders as written: "(version unknown) (untested)".
 fn engines_line(engines: &[EngineVersion]) -> String {
     if engines.is_empty() {
         return String::new();

@@ -2,7 +2,8 @@
 
 use serde::Serialize;
 
-/// One rule's silenced findings in a report: the rule id and how many of its findings an exception covered.
+/// One rule's silenced findings in a report: the rule id and how many of its findings an exception or a settings
+/// silencer covered.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RuleCount {
     pub rule: String,

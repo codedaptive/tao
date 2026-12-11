@@ -9,7 +9,8 @@ use rules::{Finding, Rule, RuleFile};
 /// list; else the state and why of the first `outcomes` entry for its id. A rule with none of these is left out (in a
 /// run none is: engines runs every rule of the file and cli passes each as (rule id, outcome)). See `out_of_play`
 /// for which rules the two lists hold. `severity` is the rule's own (`Severity::name`); `findings` are the `kept`
-/// findings of the rule, in `kept`'s order; `silenced` counts the `silenced` entries of the rule. Pure.
+/// findings of the rule, in `kept`'s order; `silenced` counts the `silenced` entries of the rule (settings silencers
+/// are added later, by `Report::with_settings_silenced`). Pure.
 pub(crate) fn rules_record(
     rules: &RuleFile,
     outcomes: &[(String, RuleState, Option<String>)],

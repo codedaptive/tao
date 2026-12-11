@@ -13,7 +13,9 @@ mod out_of_play;
 mod render_text;
 mod report;
 mod report_day;
+mod report_with_settings_silenced;
 mod stderr_tail;
+mod watch_ids;
 
 #[cfg(test)]
 mod assemble_report_checked_tests;
@@ -28,7 +30,11 @@ mod render_text_tests;
 #[cfg(test)]
 mod report_tests;
 #[cfg(test)]
+mod report_with_settings_silenced_tests;
+#[cfg(test)]
 mod stderr_tail_tests;
+#[cfg(test)]
+mod watch_ids_tests;
 
 pub use build_report_compared::build_report_compared;
 pub use build_report_compared_checked::build_report_compared_checked;
@@ -43,3 +49,4 @@ use expired_entry::expired_entry;
 use list_lengths::ListLengths;
 use report_day::ReportDay;
 use stderr_tail::stderr_tail;
+use watch_ids::watch_ids;
