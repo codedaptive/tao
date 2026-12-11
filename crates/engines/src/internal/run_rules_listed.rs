@@ -1,5 +1,4 @@
-//! `run_rules_listed`: every rule of a rule file run through a host, a rule cctao refuses, whose paths match no file
-//! of its folder, or none of whose files lies under the paths given settled before anything runs.
+//! Run rules in file order, recording checked files and other reads for each rule and shared run.
 
 use crate::checked_files::checked_files;
 use crate::groups_of::groups_of;
@@ -8,6 +7,7 @@ use crate::narrows::narrows;
 use crate::no_file_match::{no_file_match, NO_FILE_MATCH_WHY};
 use crate::no_file_under::no_file_under;
 use crate::paths_given::paths_given;
+use crate::reads_fn::ReadsFn;
 use crate::refused::refused;
 use crate::rule_run_of::rule_run_of;
 use crate::run_group::run_group;
@@ -25,12 +25,13 @@ pub(crate) fn run_rules_listed(
     files: Option<&[RelPath]>,
     scripts: Option<&[RelPath]>,
     hits: &HitsFn,
+    reads: &ReadsFn,
 ) -> Vec<RuleRun> {
     let mut runs: Vec<(usize, RuleRun)> = Vec::new();
     let mut running: Vec<usize> = Vec::new();
     for (at, rule) in file.rules.iter().enumerate() {
         if let Some(stop) = refused(rule) {
-            runs.push((at, rule_run_of(file, rule, Err(stop), only, versions, None).with_files(Vec::new())));
+            runs.push((at, rule_run_of(file, rule, Err(stop), only, versions, None).with_files(Vec::new()).with_reads(Vec::new())));
             continue;
         }
         let no_files = match files {
@@ -41,7 +42,7 @@ pub(crate) fn run_rules_listed(
         match no_files {
             Some(why) => {
                 let run = RuleRun::new(rule.id.clone(), rule.engine, RuleOutcome::Findings(Vec::new()), None);
-                runs.push((at, run.with_no_files(why).with_files(Vec::new())));
+                runs.push((at, run.with_no_files(why).with_files(Vec::new()).with_reads(Vec::new())));
             }
             None => running.push(at),
         }
@@ -51,12 +52,15 @@ pub(crate) fn run_rules_listed(
     let narrowed = Host { only: &given, ..*host };
     let apart = Host { only: &[], ..*host };
     let with_checked = |rule: &Rule, run: RuleRun| {
+        let Ok(dir) = folder else { return run.with_files(Vec::new()).with_reads(Vec::new()) };
         let cut: &[RelPath] = if narrows(rule, folder, &given) { &given } else { &[] };
-        match (folder, checked_files(rule, &run, files, scripts, cut)) {
-            (Err(_), _) => run.with_files(Vec::new()),
-            (Ok(_), Some(checked)) => run.with_files(checked),
-            (Ok(_), None) => run,
-        }
+        let Some(checked) = checked_files(rule, &run, files, scripts, cut) else { return run };
+        let other = if run.no_files.is_some() || matches!(run.outcome, RuleOutcome::NotAvailable { .. }) {
+            Vec::new()
+        } else {
+            reads(rule, dir, &checked, cut)
+        };
+        run.with_files(checked).with_reads(other)
     };
     for group in groups_of(&rules, folder, host) {
         if let [at] = group[..] {
@@ -92,15 +96,19 @@ fn run_alone(
         .with_skipped(skipped_from(rule, host.skipped.take(), only))
 }
 
-/// `runs`, one shared group's, with every carrier (`raw_chars` Some, files known) given the sorted, deduplicated union
-/// of the members' files. A rerun after an unknown check makes a second carrier, which gets the same union: a superset
-/// of what that pass checked, never narrower.
 fn carrier_union(mut runs: Vec<RuleRun>) -> Vec<RuleRun> {
-    let mut union: Vec<RelPath> = runs.iter().filter_map(|run| run.files.as_deref()).flatten().cloned().collect();
-    union.sort();
-    union.dedup();
+    let mut files: Vec<_> = runs.iter().filter_map(|run| run.files.as_deref()).flatten().cloned().collect();
+    files.sort();
+    files.dedup();
+    let mut reads: Vec<_> = runs.iter().filter_map(|run| run.reads.as_deref()).flatten()
+        .filter(|path| files.binary_search(path).is_err()).cloned().collect();
+    reads.sort();
+    reads.dedup();
     for run in runs.iter_mut().filter(|run| run.raw_chars.is_some() && run.files.is_some()) {
-        run.files = Some(union.clone());
+        run.files = Some(files.clone());
+        if run.reads.is_some() {
+            run.reads = Some(reads.clone());
+        }
     }
     runs
 }

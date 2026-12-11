@@ -7,7 +7,10 @@ use crate::engine_hits::engine_hits;
 use crate::files_in_folder::files_in_folder;
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
+use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use crate::rule_folder::rule_folder;
+use crate::rule_reads::rule_reads;
 use crate::ruff::{ruff_merge_of, ruff_project_fixed, run_ruff_merged};
 use crate::run_rules_listed::run_rules_listed;
 use crate::shellcheck::shell_files;
@@ -55,13 +58,18 @@ pub(crate) fn run_rules_counted_with(
     });
     let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
     let merge = ruff_merge_of(file, folder.as_deref().ok(), &top);
-    // `HitsFn` is a `'static` trait object, so the flow owns its copy of the versions and the merge rather than
-    // borrowing them; the merge, with its stripped copies, is dropped with the flow when this returns.
     let floors = versions.to_vec();
     let hits = move |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| match rule.engine {
         Engine::Ruff => run_ruff_merged(rule, flow_ready(rule, folder, host, &floors, &shell_files)?, host, &merge),
         _ => engine_hits(rule, folder, host, &floors),
     };
-    let runs = run_rules_listed(file, folder.as_deref(), only, host, versions, files.as_deref(), scripts.as_deref(), &hits);
+    let reads = move |rule: &Rule, folder: &Path, files: &[RelPath], given: &[RelPath]| {
+        rule_reads(rule, &ReadsAt {
+            folder, top: &top, files, given, read: &regular_text, env: &|name| std::env::var(name).ok(),
+        })
+    };
+    let runs = run_rules_listed(
+        file, folder.as_deref(), only, host, versions, files.as_deref(), scripts.as_deref(), &hits, &reads,
+    );
     runs.into_iter().map(ruff_project_fixed).collect()
 }

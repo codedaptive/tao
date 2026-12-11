@@ -32,4 +32,5 @@ fn new_has_no_no_files_flag_even_for_an_empty_run_with_no_count() {
     let got = RuleRun::new("quote".to_string(), Engine::ShellCheck, RuleOutcome::Findings(Vec::new()), None);
     assert_eq!(got.no_files, None);
     assert_eq!(got.files, None);
+    assert_eq!(got.reads, None);
 }

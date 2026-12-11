@@ -22,6 +22,7 @@ pub(crate) mod covers;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
 pub(crate) mod engine_keep;
+pub(crate) mod engine_reads;
 pub(crate) mod engine_listed;
 pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
@@ -84,6 +85,9 @@ pub(crate) mod proc_error_copy;
 pub(crate) mod program_for;
 pub(crate) mod ran;
 pub(crate) mod read_code_list;
+pub(crate) mod reads_at;
+pub(crate) mod reads_fn;
+pub(crate) mod regular_text;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
 pub(crate) mod remove_base_copy;
@@ -97,6 +101,7 @@ pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
+pub(crate) mod rule_reads;
 pub(crate) mod rule_run_of;
 pub(crate) mod rules_by_id;
 pub(crate) mod run_group;
@@ -256,6 +261,8 @@ pub(crate) mod rewritten_compile_commands_tests;
 pub(crate) mod rewritten_compile_flags_tests;
 #[cfg(test)]
 pub(crate) mod rule_host_tests;
+#[cfg(test)]
+pub(crate) mod rule_reads_tests;
 #[cfg(test)]
 pub(crate) mod rule_run_of_tests;
 #[cfg(test)]

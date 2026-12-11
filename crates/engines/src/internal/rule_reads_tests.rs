@@ -1,0 +1,30 @@
+use crate::reads_at::ReadsAt;
+use crate::rule_reads::rule_reads;
+use rules::{RelPath, RuleFile};
+use std::path::Path;
+
+#[test]
+fn only_existing_configs_outside_the_checked_set_are_listed() {
+    let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"shellcheck\"\ncheck = \"SC2086\"\nfix = \"f\"\n";
+    let mut file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let rule = &mut file.rules[0];
+    let folder = Path::new(if cfg!(windows) { "C:/repo/pkg" } else { "/repo/pkg" });
+    let outside = if cfg!(windows) { "C:/repo/x.toml" } else { "/repo/x.toml" };
+    let rows = [
+        (Some("cfg.toml"), Some("cfg.toml")),
+        (Some("absent"), None),
+        (Some("../x.toml"), Some(outside)),
+        (Some("checked.sh"), None),
+        (None, None),
+    ];
+    let read = |path: &Path| ["cfg.toml", "../x.toml", "checked.sh"].iter()
+        .any(|name| path == folder.join(name)).then(String::new);
+    let at = ReadsAt {
+        folder, top: folder.parent().unwrap(), files: &[RelPath::new("checked.sh")], given: &[],
+        read: &read, env: &|_| None,
+    };
+    for (config, want) in rows {
+        rule.config = config.map(String::from);
+        assert_eq!(rule_reads(rule, &at), want.map(RelPath::new).into_iter().collect::<Vec<_>>(), "{config:?}");
+    }
+}
