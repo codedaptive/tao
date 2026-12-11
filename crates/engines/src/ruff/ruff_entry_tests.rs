@@ -30,7 +30,7 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &host);
     (got, seen.into_inner())
 }
@@ -49,7 +49,7 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] });
+    let got = run_plain(&RUFF, &file.rules[0], Path::new(DIR), &Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
     (got, raw_chars.get(), runs.get())
 }
 

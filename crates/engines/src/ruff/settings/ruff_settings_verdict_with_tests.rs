@@ -24,7 +24,7 @@ fn ruff_settings_verdict_reads_result_and_runs_in_settings_folder() {
             }
         };
         let on_path = |_: &str| false;
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         assert_eq!(ruff_settings_verdict_with(Path::new("/p/ruff.toml"), &host), expected, "{name}");
         let cmd = seen.into_inner().unwrap();
         assert_eq!(cmd.program, OsString::from("ruff"), "{name}");

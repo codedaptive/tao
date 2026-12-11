@@ -28,7 +28,7 @@ fn run_vulture_with_adds_exclusions_or_stops_before_running() {
                 Ok(Output { code: Some(3), stdout: b"example.py:1: unused function 'dead' (60% confidence)\n".to_vec(), stderr: vec![] })
             };
             let on_path = |_: &str| -> bool { panic!("run_vulture_with does not look up PATH") };
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+            let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
             let ignored = |path: &Path| { assert_eq!(path, folder); entries.clone() };
             let got = run_vulture_with(&ignored, &VULTURE, &file.rules[0], folder, &host);
             let commands = seen.into_inner();

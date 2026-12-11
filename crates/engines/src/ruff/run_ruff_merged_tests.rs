@@ -31,7 +31,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
         let seen = RefCell::new(None);
         let raw = Cell::new(None);
         let run = |cmd: &Cmd| { *seen.borrow_mut() = Some(cmd.clone()); Ok(Output { code: Some(1), stdout: stdout.to_vec(), stderr: stderr.to_vec() }) };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw, base: None, only: &[] };
+        let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw, skipped: &Default::default(), base: None, only: &[] };
         assert_eq!(run_ruff_merged(&rule, Path::new(DIR), &host, &merge), want, "{name}");
         if let Some(chars) = chars { assert_eq!(raw.get(), Some(chars), "{name}"); }
         let cmd = seen.into_inner().unwrap();
@@ -47,7 +47,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![Silencer { source: SilencerSource::Project, file: None, setting: "ignore".into(), glob: None, selectors: vec!["F401".into()] }] };
     let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
     let run = |_: &Cmd| panic!("stripped copy error: host must not run");
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(run_ruff_merged(&rule, Path::new(DIR), &host, &merge), Err(Stop::Failed { code: None, stderr: "cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full".into() }), "stripped copy error");
 }
 
@@ -57,7 +57,7 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     let path = PathBuf::from("/repo/ruff.toml");
     let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path, Err("cannot read the ruff settings /repo/ruff.toml".into()))], stripped: vec![] };
     let run = |_: &Cmd| panic!("unreadable settings: host must not run");
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
 }

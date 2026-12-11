@@ -33,7 +33,7 @@ fn base_contract_engine_hits() {
             seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
             Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
         let got = engine_hits_with(&rule, Ok(Path::new(".")), &host, &[], &|_| Ok(vec![]));
         let seen = seen.into_inner();
         if got != expected || seen != calls {
@@ -61,7 +61,7 @@ fn scripts_settle_before_shellcheck_availability_and_other_engines_skip_the_list
             false
         };
         let run = |cmd: &Cmd| panic!("{name}: nothing may run: {cmd:?}");
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let list = |_: &Path| Ok(scripts.as_ref().expect("lister must not run").iter().map(|path| PathBuf::from(*path)).collect());
         let want = if lookup {
             Stop::NotOnPath { program: why.into() }
@@ -77,7 +77,7 @@ fn eslint_without_node_is_not_on_path_naming_node() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"f\"\n";
     let rule = RuleFile::parse(text, Path::new(".")).unwrap().rules.remove(0);
     let run = |cmd: &Cmd| panic!("nothing may run: {cmd:?}");
-    let host = Host { run: &run, on_path: &|program| program != "node", raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|program| program != "node", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     // An unresolved folder gives no local eslint, so eslint is PATH's and node is looked up after it; the lookup's
     // stop comes before the folder's.
     let unresolved = Stop::NotAvailable { why: "folder not resolved".into() };
@@ -117,7 +117,7 @@ fn a_probed_version_settles_after_no_file_base_and_lookup_tested_lines_before_th
         let seen = RefCell::new(Vec::new());
         let on_path = |program: &str| { seen.borrow_mut().push(program.to_string()); found };
         let run = |cmd: &Cmd| panic!("{name}: nothing may run: {cmd:?}");
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base, only: &[] };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
         let list = |_: &Path| Ok(scripts.iter().map(|path| PathBuf::from(*path)).collect());
         let got = engine_hits_with(&rule, Ok(Path::new("/no/such/engines-zut-folder")), &host, &versions, &list);
         let seen = seen.into_inner();
