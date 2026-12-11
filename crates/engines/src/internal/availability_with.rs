@@ -12,9 +12,8 @@ use std::path::Path;
 /// `availability_from` for `engine` in `folder`, the rule file's absolute canonical folder, with `host`'s PATH lookup;
 /// when that says available, the version `probe` reads is held to the entry's tested lines (`tested_why`): a version
 /// above the newest line is `Available`, untested; one in no line and not above it, or none read, is `NotAvailable`
-/// with that why. An engine not available is never probed, so an
-/// absent engine is never "cannot read"; Tessera keeps its `never` why. Production passes `probed_version`; a test
-/// passes `engine_version`.
+/// with that why. An engine not available is never probed, so an absent engine is never "cannot read"; Tessera keeps
+/// its `never` why. Production passes `probed_version`; a test passes `engine_version`.
 pub(crate) fn availability_with(
     engine: Engine,
     folder: &Path,

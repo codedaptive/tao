@@ -1,4 +1,5 @@
-//! `availability_in`: whether an engine can be run for a rule file's folder at the version installed. It uses
+//! `availability_in`: whether an engine can be run for a rule file's folder at the version installed, a version that
+//! must be in one of the entry's tested lines or above its newest one. It uses
 //! the real PATH, disk and programs, so it has no unit-test sibling: its body, `availability_with`, has the ZUT, and
 //! the zone integration tests tests/tested_versions.rs and tests/availability.rs call it.
 
