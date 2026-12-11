@@ -284,6 +284,34 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
 }
 
 #[test]
+fn skipped_files_are_scoped_to_each_single_rule_run() {
+    let mut file = file(&["first", "third"]);
+    for (rule, check) in file.rules.iter_mut().zip(["SC2086", "SC2046"]) {
+        rule.engine = Engine::ShellCheck;
+        rule.check = check.into();
+    }
+    let entry = |path: &str| crate::Skipped {
+        rule: "first".into(), engine: Engine::ShellCheck, path: RelPath::new(path), why: "SC1009".into(),
+    };
+    let host = Host {
+        run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None),
+        skipped: &Cell::new(vec![entry("src/stale.sh")]), base: None, only: &[],
+    };
+    let hits = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let mut skipped = host.skipped.take();
+        if rule.id == "first" {
+            skipped.extend([entry("src/a.sh"), entry("src/b.sh"), entry("lib/c.sh")]);
+        }
+        host.skipped.set(skipped);
+        Ok(vec![])
+    };
+    let only = [RelPath::new("src/a.sh"), RelPath::new("lib"), RelPath::new("src/stale.sh")];
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], None, None, &hits);
+    assert_eq!(got[0].skipped, vec![entry("src/a.sh")]);
+    assert!(got[1].skipped.is_empty());
+}
+
+#[test]
 fn base_contract_run_rules_listed() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ruff\"\ncheck = \"E711\"\nfix = \"f\"\nonly_with_base = true\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
