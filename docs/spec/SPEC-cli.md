@@ -84,6 +84,8 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     keeping its engine availability.
 - `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
   stops it (WO-cli-state).
+- `cctao import ruff [--rules <path>] [--dry-run | --restore]`: moves the project's ruff settings into the rule
+  file, or puts them back (SPEC-engine-settings).
 - `cctao stats [--since <period>] [--json]`: the tokens saved, per repository and in total, from the savings log
   (SPEC-savings, cctao stats).
 - `cctao --version`, `cctao help`.
@@ -192,7 +194,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - `savings.jsonl`, the savings log (SPEC-savings, The log);
   - `telemetry/<root>.jsonl`, one per repository (WO-cli-5);
   - `sessions/<session>.keys`, the run keys of each session (SPEC-savings, Once per session);
-  - `installed`, the install record, written by `cctao install` and `cctao uninstall` alone (WO-cli-4).
+  - `installed`, the install record, written by `cctao install` and `cctao uninstall` alone (WO-cli-4);
+  - `imports.jsonl`, the record of `cctao import ruff`, written whatever `state` says (SPEC-engine-settings).
   `cctao check` writes the first three. They are what "recording" means below.
 - **The off switch:** `state = false` in `~/.config/cctao/config.toml`, the file that holds `savings_line`
   (SPEC-savings, The off switch). The default is true. Two commands set it, so nobody has to find the file:
@@ -305,7 +308,8 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     `--mode skill` only (no MCP for Tao): writes the Claude Code user skill `skills/cctao/SKILL.md`, or the project's
     `.claude/skills` with `--location local`. The skill text is compiled into the binary. `-y`: everything detected,
     no prompts.
-- `cctao uninstall`: removes exactly what its own record names (the binary and the skill files) and nothing else; it
+- `cctao uninstall`: first restores every import `imports.jsonl` holds (SPEC-engine-settings, Restore, and
+  uninstall); then removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
   - **Order, and the `next:` line of a failure** (milestone tao 10, ADR 0016): the
     recorded files first, then the folders install made that do not hold the record (each only once it is empty,

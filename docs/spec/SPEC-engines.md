@@ -59,6 +59,9 @@ exit code: that is report's and cli's.
   argument) is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config
   from rule <id>`. It is never silently ignored, as a param the engine does not take is never ignored
   (SPEC-baseline, Which outcome wins).
+- **params into ruff (SPEC-engine-settings, ADR 0034):** `ignore = ["<selector>", ...]` and
+  `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's silencers, merged with the project's ruff settings
+  as SPEC-engine-settings says. Any other ruff param is Failed.
 - **params.allow into clippy (WO-engines-8):** `params = { allow = ["<lint>", ...] }`, each passed as
   `--allow=<lint>` after `--warn=<check>`, so it wins.
 - **One clippy pass (SPEC-scripted-checks, WO-engines-clippy-one-pass):** the clippy rules of a rule file share one

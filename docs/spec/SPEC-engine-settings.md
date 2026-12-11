@@ -1,0 +1,101 @@
+# SPEC engine settings: a project's own engine settings and Tao's rules (2026-12-10)
+
+Governed by: Bob, 2026-12-10, through creator #6889 (ADR 0034): "Tao merges its ruff rules with the project's own
+ruff settings (select, ignore, per-file-ignores and the rest). (1) By default the project's settings win where the two
+disagree; a Tao preference flips that so Tao's rules win. (2) A command imports the project's ruff settings into Tao's
+rules and renames the project's ruff file to <name>.old (ruff.toml or .ruff.toml; when the settings live in
+pyproject.toml, do not rename pyproject.toml: move its [tool.ruff] tables out into a .old file and leave the rest of
+pyproject.toml alone). (3) Uninstall restores the project's ruff settings exactly as they were. Same pattern for the
+other engines' own config files where it applies." And product.md: "The rule file is the only home for a rule and for
+an exception; every report counts the exceptions in force."
+
+ruff first. Each other engine whose own config file selects or silences checks (SwiftLint's `.swiftlint.yml`, pylint's
+`.pylintrc`, ESLint's config, and the like) takes the same three parts in an engines order of its own, with its lines
+added here before it is built. ENGINES.md says which engines have them.
+
+Lanes: rules (the preference key, ruff's params), engines (the merged run, the settings-silenced findings), report
+(counting them), cli (the import command, restore, uninstall).
+
+## The project's ruff settings
+- They are the settings ruff itself finds for the rule file's folder, in ruff's order: `.ruff.toml`, `ruff.toml`,
+  then `pyproject.toml`'s `[tool.ruff]` tables; or the file a rule's `config` names. cctao does not search further
+  than ruff would.
+- **Silencers** are the settings that turn a code off: `ignore`, `extend-ignore`, `per-file-ignores`,
+  `extend-per-file-ignores`, at the top level or under `lint`. **Selectors** turn a code on: `select`,
+  `extend-select`, under either. Every other setting (line length, target version, a plugin's options, `exclude`,
+  `extend-exclude`) is neither: it always applies, from whichever side sets it, and a file the project excludes is
+  not checked.
+
+## 1. The merge
+- Tao's ruff rules gain two params (SPEC-engines, params into ruff): `ignore = ["<selector>", ...]` and
+  `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's own silencers. Any other param stays Failed.
+- **The preference:** top-level `settings_win = "project"` or `"tao"` in the rule file, default `"project"`
+  (SPEC-rules, WO-rules-1). It is the rule file's, so every user of the repository gets the same answer.
+- Each `cctao check` runs ruff once with both sides merged. What it reports, with `T` the codes Tao's ruff rules
+  select and `P` the codes the project's selectors select:
+  - **`settings_win = "project"`:** a finding of a code in `T` or `P` is reported unless a silencer of either side
+    turns that code off for that file.
+  - **`settings_win = "tao"`:** for a code in `T`, only Tao's silencers apply; the project's are not used. For a code
+    in `P` and not in `T`, both sides' silencers apply.
+  - The same `[[exception]]` matching then applies to every reported finding, as today.
+- A finding of a code in `P` that no Tao rule selects is reported under the rule `ruff-project`: kind quality,
+  severity warning, owner as `owner_for` gives, fix `Follow ruff's advice for <code>, or turn it off in tao.toml.`.
+  `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors. An
+  `[[exception]]` may name it.
+- **What the settings silenced is counted.** A finding the run would have reported with every silencer emptied, and
+  that a silencer took out, is silenced. It counts in the report's `silenced`, and each silencer entry that took out at
+  least one finding counts once in `exceptions in force`. The JSON lists each as `{"source": "project" | "tao",
+  "file": "<settings file>", "setting": "<key>", "entry": "<glob or selector>", "rule": "<id>", "silenced": n}`.
+  So `0 silenced, 0 exceptions in force` holds only when nothing was turned off.
+- How: engines builds ruff's arguments, `--config` overrides included, so that ruff itself resolves selectors and
+  silencers; cctao applies no glob of ruff's. Counting the silenced takes a second ruff run with every silencer
+  emptied (`--config` overrides), made only when either side has a silencer. Before coding, the engines lead proves
+  each flag set on a throwaway folder at the tested ruff line and writes it in ENGINES.md.
+- Without a project ruff file, the merge is Tao's rules alone, as today, plus Tao's own silencers.
+
+## 2. `cctao import ruff`
+- `cctao import ruff [--rules <path>] [--dry-run]`: moves the project's ruff settings into the rule file, so one rule
+  system is left.
+  - **Into the rule file:** one rule per selector entry of the project's `select` and `extend-select` (id
+    `ruff-<selector in lower case>`, engine ruff, check the selector, kind quality, severity warning, fix as
+    `ruff-project`'s); `ignore` and `extend-ignore` into each rule's `ignore` param where its selector covers the
+    code; `per-file-ignores` and `extend-per-file-ignores` into `per_file_ignores` the same way. A rule file that
+    already has a ruff rule with the same check gains the params and keeps its own id, severity and fix.
+  - **The other settings** (not selectors, not silencers) go to `tao-ruff.toml` beside the rule file, with every
+    imported ruff rule's `config` naming it. Written only when there are any.
+  - **The project's file:** `ruff.toml` or `.ruff.toml` is renamed to `ruff.toml.old` or `.ruff.toml.old`.
+    `pyproject.toml` is not renamed: its `[tool.ruff]` table and every `[tool.ruff.*]` table are cut out, byte for
+    byte, into `pyproject.toml.ruff.old`, and every other byte of `pyproject.toml` stays as it was.
+  - **The record:** `~/.local/state/cctao/imports.jsonl` gains one line per import: the repository's top, the files
+    renamed or cut, the cut tables' bytes and the byte offset where they sat, and each written file's hash. It is
+    written whatever `state` says, as the install record is (SPEC-cli, WO-cli-state lists it).
+  - `--dry-run` prints what it would write, rename and cut, and changes nothing.
+  - Refused, exit 2, changing nothing: no project ruff settings; a `.old` name already taken; a rule file that does
+    not read; settings ruff itself rejects (`ruff check --show-settings` fails).
+  - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
+    result back with `RuleFile::read` before any project file is renamed or cut.
+- **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
+  `settings_win = "project"`.
+
+## 3. Restore, and uninstall
+- `cctao import ruff --restore [--rules <path>]` puts the project's ruff settings back exactly as they were: renames
+  the `.old` file back, or puts the cut tables back into `pyproject.toml` at their offset, byte for byte. Where
+  `pyproject.toml` has changed since, they go back after the table that preceded them, or at the end when that table
+  is gone, and the command says where. It removes `tao-ruff.toml` when its hash is still the recorded one, else
+  keeps it and names it. It leaves the rule file's rules as they are and says so. The record line is closed.
+- Refused, changing nothing, exit 1 naming the file and the fix: the `.old` file is gone, or a new ruff file has been
+  made where the old one goes back.
+- **`cctao uninstall`** restores every import the record holds, first, before it removes anything. A restore that is
+  refused stops the uninstall: nothing removed, exit 1, naming the repository and `Fix the cause above and run cctao
+  uninstall again.`. A repository no longer there is named and skipped.
+
+## Tests (rule 11)
+- ZUT: the merge's reported and silenced sets for each preference, from given ruff outputs of the two runs; the
+  silencer JSON; the import's rule-file text from given settings; pyproject cut and put back byte for byte.
+- ZIT, on a throwaway Python project the test makes, with ruff at its tested line: the merge under both preferences;
+  import then check gives the same findings; restore then a byte comparison of the project's files; uninstall
+  restoring under a HOME the test made.
+
+## Not chosen
+- cctao resolving ruff's globs and selectors itself: ruff's own resolution is the answer, so ruff does it.
+- A `check = "config"` rule (designer's earlier pick): Bob chose the merge and the import.

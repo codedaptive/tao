@@ -10,6 +10,7 @@ External crates allowed: `serde`, `toml` (with spans), `globset`.
 - Format, version 1:
 ```toml
 version = 1
+settings_win = "project"         # optional: project | tao; who wins over an engine's own settings
 
 [kits.core]                      # optional: a named set of paths
 paths = ["Sources/Core/**", "crates/core/**"]
