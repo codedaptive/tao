@@ -99,10 +99,22 @@ sources.
 
 ## Works with MOOT
 
-- Code Chi keeps each run honest; MOOT (https://mootx01.ai) remembers across runs. cctao keeps a local record of
+- MOOT (https://mootx01.ai) keeps what your agents learn from one session to the next. cctao keeps a local record of
   every check under ~/.local/state/cctao (cctao state shows it).
 - A MOOT-aware mode is planned: off by default, it files each check's broken rules
   and counts in MOOT. Without MOOT, cctao works exactly as today.
+
+## How it fits Code Chi
+
+Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program and works alone.
+- Code Chi Ting (https://github.com/codedaptive/ting): reads the code and graphs it
+- Code Chi Tao (this repository): checks the code for lint against standards
+- Code Chi Jin (https://github.com/codedaptive/jin): proves the code via tests and receipts
+- Code Chi Wuji (https://github.com/codedaptive/wuji): keeps agents apart and lands their work in plain git
+- Code Chi Xiu (https://github.com/codedaptive/xiu): changes code by name
+- Code Chi Dan (https://github.com/codedaptive/dan): runs a standing team of agents
+- ccvcslib (https://github.com/codedaptive/ccvcslib): the git library
+- MOOT (https://github.com/codedaptive/mootx01-ce): the memory layer for coding agents
 
 ## Contributing
 
