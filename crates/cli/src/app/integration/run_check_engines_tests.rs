@@ -5,6 +5,7 @@
 //! The report seam returns a report with no engines, so every engine printed came from the check seam through
 //! run_check.
 
+use super::engine_fields::engine_fields;
 use super::super::run_check_savings_tests::{assert_clean_body, check, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
@@ -13,28 +14,6 @@ use report::{ApprovalCheck, NotAvailable, Oid, Report, ReportError};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::Path;
-
-/// The printed report's `engines`, each entry cut to its `engine` and `version`, so a key added beside them changes
-/// nothing here. A key the entry lacks stays out, so a dropped `version` never reads as `null`. The raw value when
-/// `engines` is not an array, and the raw entry when it is not an object.
-fn engine_fields(printed: &serde_json::Value) -> serde_json::Value {
-    match printed["engines"].as_array() {
-        Some(entries) => entries.iter().map(engine_and_version).collect(),
-        None => printed["engines"].clone(),
-    }
-}
-
-/// The entry's own `engine` and `version` keys, only those it has; anything but an object as it is.
-fn engine_and_version(entry: &serde_json::Value) -> serde_json::Value {
-    match entry.as_object() {
-        Some(keys) => keys
-            .iter()
-            .filter(|(key, _)| *key == "engine" || *key == "version")
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect(),
-        None => entry.clone(),
-    }
-}
 
 /// One ruff run that printed 400 characters, and the given engines.
 fn ruff_run_naming(engines: Vec<EngineVersion>) -> CheckedRules {

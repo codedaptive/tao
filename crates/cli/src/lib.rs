@@ -1,7 +1,7 @@
 //! cctao's library: argument parsing, the rule-file listing and what it loosened since a base, cctao check and its
 //! savings estimate and cctao stats' totals of it, the files under the home folder (the user's config, the savings
-//! log, the telemetry file and the bound on them), cctao baseline test, install, the accept report's head line and
-//! tested-lines row, and the run; the binary in main.rs is a thin shell.
+//! log, the telemetry file and the bound on them), cctao baseline test, install, cctao import ruff and its restore, the
+//! accept report's head line and tested-lines row, and the run; the binary in main.rs is a thin shell.
 
 mod accept_head_line;
 mod accept_row;
@@ -20,6 +20,7 @@ mod look_refusal;
 mod metadata_refusal;
 mod output;
 mod rfc3339_secs;
+mod ruff_import;
 mod write_through_temp;
 
 #[cfg(test)]
@@ -42,7 +43,8 @@ pub use app::{
     BaselineWorld, CheckWorld, RulesWorld,
 };
 pub use args::{
-    parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, Since, StateArgs, StatsArgs, UsageError, USAGE,
+    parse_args, BaselineArgs, CheckArgs, Command, ImportArgs, ImportMode, InstallArgs, RulesArgs, Since, StateArgs,
+    StatsArgs, UsageError, USAGE,
 };
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};

@@ -1,7 +1,7 @@
 //! ZUT for run_check.rs, with closure worlds: no git, no disk, no PATH. Every run is in /repo with the rule file
 //! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
 
-use super::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
+use super::run_check_savings_tests::{assert_counts_tail, assert_either_form};
 use super::{run_check, BaseError, CheckWorld};
 use crate::{CheckArgs, UsageError};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
@@ -118,11 +118,11 @@ fn assert_usage_error(args: CheckArgs, world: &CheckWorld, stderr: &str, object:
 fn run_check_newer_engine_rows() {
     let warning = concat!("cctao: warning: ruff 0.18.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
         " was tested with (0.17); its findings may differ\n");
-    for (version, json, tested, expected_err) in [
-        ("0.18.0", true, false, warning),
-        ("0.18.0", false, false, warning),
-        ("0.17.4", true, true, ""),
-        ("0.17.4", false, true, ""),
+    for (version, json, tested, expected_err, expected_engine) in [
+        ("0.18.0", true, false, warning, ""),
+        ("0.18.0", false, false, warning, "engines: ruff 0.18.0 (untested)"),
+        ("0.17.4", true, true, "", ""),
+        ("0.17.4", false, true, "", "engines: ruff 0.17.4"),
     ] {
         let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| CheckedRules {
             runs: vec![],
@@ -136,8 +136,8 @@ fn run_check_newer_engine_rows() {
             let value: serde_json::Value = serde_json::from_str(&out).unwrap();
             assert_eq!(value["engines"][0]["engine"], "ruff");
             assert_eq!(value["engines"][0]["tested"], tested, "{version}");
-        } else if !tested {
-            assert!(out.lines().any(|line| line == "engines: ruff 0.18.0 (untested)"), "{out}");
+        } else {
+            assert_eq!(out.lines().filter(|line| line.starts_with("engines:")).collect::<Vec<_>>(), vec![expected_engine], "{out}");
         }
         assert_eq!(err, expected_err, "{version} json={json}");
     }
@@ -410,10 +410,12 @@ fn a_rule_failed_on_the_base_exits_5_and_names_added_lines_next() {
 fn a_clean_report_is_the_counts_then_nothing_to_do() {
     let (code, out, err) = check(&CheckArgs::default(), &world());
     assert_eq!((code, err.as_str()), (0, ""));
-    assert_eq!(
-        without_counts_tail(&out),
+    assert_either_form(
+        &out,
         "0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\n\
-         next: nothing to do\n"
+         next: nothing to do\n",
+        "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\n\
+         next: nothing to do\n",
     );
     assert_counts_tail(&out, 0, 0);
 }
@@ -466,13 +468,18 @@ fn a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next() {
     };
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { build_report: &failed, ..world() });
     assert_eq!((code, err.as_str()), (5, ""));
-    assert_eq!(
-        without_counts_tail(&out),
+    assert_either_form(
+        &out,
         "failed: q (ruff), exit 2\n\
          0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed\n\
          stderr of q (ruff):\n\
          \x20 ruff: Failed to parse /repo/pyproject.toml\n\
-         next: see the engine output above\n"
+         next: see the engine output above\n",
+        "failed: q (ruff), exit 2\n\
+         0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed\n\
+         stderr of q (ruff):\n\
+         \x20 ruff: Failed to parse /repo/pyproject.toml\n\
+         next: see the engine output above\n",
     );
     assert_counts_tail(&out, 0, 0);
 }

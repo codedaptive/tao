@@ -1,6 +1,6 @@
 //! `version_at`: the version installed for an engine a rule file in a folder can run, asked of the folder's canonical
-//! path. It uses the real disk and PATH, and a ZUT uses only pure code (rules/global.md rule 11), so it has no ZUT
-//! sibling; its binary-level proof is a cli->engines RIT, Nagatha's to write.
+//! path. It uses the real disk and PATH, and a ZUT uses only pure code (the unit-test rule: a ZUT runs no engine), so
+//! it has no ZUT sibling; its binary-level proof is the cli->engines RIT tests/world/newer_engine_real.rs.
 
 use rules::Engine;
 use std::path::Path;

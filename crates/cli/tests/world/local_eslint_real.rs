@@ -147,8 +147,7 @@ fn check_reports_local_eslint_and_version() {
     let repo = Repo::new();
     let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"]);
     let report: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
-        let (stdout, stderr) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-        panic!("{e}; stdout: {stdout}; stderr: {stderr}")
+        panic!("{e}; stdout: {}; stderr: {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
     });
     assert_eq!(engine_fields(&report), json!([{ "engine": "eslint", "version": "10.15.0" }]), "{report}");
     // Off unix the rule run passes `{"no-var":"error"}` through eslint.cmd, and Rust's std may refuse a batch file's

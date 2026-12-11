@@ -1,7 +1,7 @@
 //! `availability_at`: whether cctao finds an engine for a rule file in a folder, asked of the folder's canonical path.
-//! It uses the real disk and PATH, and a ZUT uses only pure code (rules/global.md rule 11), so its tests are not
-//! ZUTs: integration/availability_at_tests.rs on the real disk, and tests/world/local_eslint_real.rs through the
-//! binary.
+//! It uses the real disk and PATH, and a ZUT uses only pure code (the unit-test rule: a ZUT runs no engine), so its
+//! tests are not ZUTs: integration/availability_at_tests.rs on the real disk, and, through the binary,
+//! tests/world/local_eslint_real.rs and tests/world/newer_engine_real.rs.
 
 use engines::Availability;
 use rules::Engine;

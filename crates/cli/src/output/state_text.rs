@@ -10,12 +10,15 @@ const SAVINGS_LINE: &str = "  each line: time, folder, verb, output and baseline
 const TELEMETRY_LINE: &str = "  each line: time, version, folder, head, base, base mode, kind, paths, exit, engines, \
                               and each rule's state with its findings' path, line and message";
 const KEYS_LINE: &str = "  each line: a rule, its engine, and hashes of the files its run read";
+const IMPORTS_LINE: &str = "  each line: time, folder, the rule file, the ruff settings file renamed or cut, the cut tables' \
+                            bytes and offsets, each written file's hash; or the import a restore closed";
 const MIB: u64 = 1024 * 1024;
 const DAY_SECS: u64 = 24 * 60 * 60;
 
 /// The text, each line ending in a newline. With no home folder, the one line `state folder: none (no <home_var>
 /// set): cctao keeps nothing`. Else, in this order: the state folder, recording and how to switch it, the config, the
-/// savings log, the telemetry folder and one line per file, the session keys, the install record, and the bound. A
+/// savings log, the telemetry folder and one line per file, the session keys, the install record, the import record
+/// (its facts as the savings log's), and the bound. A
 /// file or folder not there says `(none)` after its path (a config, `(missing: defaults)`), a refused one `(not read:
 /// <why>)`, a config that does not parse `(ignored: <why>)`.
 pub(crate) fn state_text(facts: &StateFacts) -> String {
@@ -58,7 +61,9 @@ fn write_kept(text: &mut String, kept: &KeptFacts) -> std::fmt::Result {
     writeln!(text, "{TELEMETRY_LINE}")?;
     writeln!(text, "session keys: {}", head(&kept.sessions, keys_facts))?;
     writeln!(text, "{KEYS_LINE}")?;
-    writeln!(text, "install record: {}", head(&kept.installed, |_| String::new()))
+    writeln!(text, "install record: {}", head(&kept.installed, |_| String::new()))?;
+    writeln!(text, "import record: {}", head(&kept.imports, savings_facts))?;
+    writeln!(text, "{IMPORTS_LINE}")
 }
 
 /// `<path>` then ` (none)`, ` (not read: <why>)`, or what `facts` gives for what was read.

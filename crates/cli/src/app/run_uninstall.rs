@@ -1,8 +1,10 @@
-//! `run_uninstall`: `cctao uninstall` from the install record to the exit code (S-32).
+//! `run_uninstall`: `cctao uninstall` from the imports to put back and the install record to the exit code (S-32;
+//! SPEC-engine-settings, 3).
 //!
 //! `failed`, the two lines it writes on a failure, is unit-tested in the sibling run_uninstall_tests.rs; the disk steps
 //! it runs are covered by the zone integration target `tests/install` (uninstall.rs) on a temporary home folder. The
-//! removal order is the pure `uninstall_order`, which has its own unit tests.
+//! removal order is the pure `uninstall_order`, which has its own unit tests. Putting the imports back first
+//! (`restore_open_imports`) is covered by the ZIT integration/uninstall_restore_tests.rs.
 
 use std::fs;
 use std::io::{ErrorKind, Write};
@@ -15,8 +17,10 @@ use crate::install::{
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
 use super::leftover_folders_next::leftover_folders_next;
+use super::now_secs::now_secs;
 use super::outside_copy_next::outside_copy_next;
 use super::record_by_hand_next::record_by_hand_next;
+use super::restore_open_imports::restore_open_imports;
 
 /// Removes what the record at `.local/state/cctao/installed` names (`apply_uninstall`: files by path, folders install
 /// made once they are empty), one line on `out` per removal, in `uninstall_order`'s two stages. The first removes the
@@ -31,6 +35,10 @@ use super::record_by_hand_next::record_by_hand_next;
 /// - after the record is gone: `leftover_folders_next`, naming every second-stage folder still there, else the state
 ///   folder.
 /// When the record does not name the running binary, any first-stage failure is `AGAIN`.
+/// Once the state folders pass `check_state_folders` (below) and before the record is read, every import of
+/// `cctao import ruff` still open in `imports.jsonl` is put back, newest first (`restore_open_imports`, at
+/// `now_secs`), a repository no longer there named on `out` and skipped; a refused restore, or an import record that
+/// cannot be read, fails the run with `AGAIN`, naming the repository or the record, and nothing is removed.
 /// Before the record is read, `check_state_folders` looks at `.local`, `.local/state` and `.local/state/cctao` under
 /// the home folder, outermost first, up to the first not there: a symbolic link (on Windows, any reparse point) or
 /// anything else that is not a folder fails the run with `AGAIN`, record or not, and nothing is read or removed.
@@ -39,14 +47,17 @@ use super::record_by_hand_next::record_by_hand_next;
 /// `recheck_state_folders` looks at the state folders again after the read, where a refusal is `AGAIN` with nothing
 /// removed, and before the record and the folders that hold it are removed, where a refusal has the `next:` line a
 /// failure removing the record has and leaves the record and those folders. Returns 0 when done; 1 when a state
-/// folder or the record is refused or cannot be read or a removal fails, with the `failed` text on `err`. Write
-/// errors on `out` and `err` are ignored.
+/// folder or the record is refused or cannot be read, an import is not put back, or a removal fails, with the
+/// `failed` text on `err`. Write errors on `out` and `err` are ignored.
 pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let paths = InstallPaths::under(&host.home);
     let mut looked = match check_state_folders(&host.home, &paths.state_dir) {
         Ok(looked) => looked,
         Err(e) => return failed(&e.to_string(), AGAIN, err),
     };
+    if let Err(e) = restore_open_imports(&host.home, now_secs(), out) {
+        return failed(&e, AGAIN, err);
+    }
     let text = match read_record_text(&paths.record) {
         Ok(Some(text)) => text,
         Ok(None) => {

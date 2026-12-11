@@ -18,6 +18,7 @@ mod check_json;
 mod entry;
 mod exit_code;
 mod failed_tails;
+mod import_preview_text;
 mod kept_facts;
 mod keys_facts;
 mod last_line;
@@ -70,6 +71,8 @@ mod exit_code_tests;
 #[cfg(test)]
 mod failed_tails_tests;
 #[cfg(test)]
+mod import_preview_text_tests;
+#[cfg(test)]
 mod loosened_json_tests;
 #[cfg(test)]
 mod loosened_text_tests;
@@ -79,6 +82,8 @@ mod next_step_tests;
 mod problem_line_tests;
 #[cfg(test)]
 mod problems_json_tests;
+#[cfg(test)]
+mod repository_total_tests;
 #[cfg(test)]
 mod rules_json_tests;
 #[cfg(test)]
@@ -101,6 +106,8 @@ mod state_text_tests;
 mod stats_json_tests;
 #[cfg(test)]
 mod stats_text_tests;
+#[cfg(test)]
+mod stats_totals_tests;
 #[cfg(test)]
 mod telemetry_bytes_tests;
 #[cfg(test)]
@@ -139,6 +146,7 @@ pub(crate) use baseline_text::baseline_text;
 pub(crate) use case_verdict::CaseVerdict;
 pub(crate) use serde_name::serde_name;
 pub(crate) use entry::Entry;
+pub(crate) use import_preview_text::import_preview_text;
 pub(crate) use kept_facts::KeptFacts;
 pub(crate) use keys_facts::KeysFacts;
 pub(crate) use last_line::LastLine;

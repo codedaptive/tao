@@ -35,6 +35,10 @@ fn all_there() -> Value {
         ]},
         "sessions": {"path": "/h/.local/state/cctao/sessions", "files": 3, "bytes": 900, "oldest": "2026-10-26"},
         "installed": {"path": "/h/.local/state/cctao/installed", "bytes": 120, "lines": null, "last": null},
+        "imports": {
+            "path": "/h/.local/state/cctao/imports.jsonl", "bytes": 600, "lines": 2,
+            "last": {"time": "2026-11-27T09:00:00Z", "folder": "/work/tao"}, "older_bytes": null,
+        },
         "bound": bound(),
     })
 }
@@ -53,10 +57,14 @@ fn none_read(why: Option<&str>) -> Value {
         "telemetry": {"path": "/h/.local/state/cctao/telemetry", "repositories": null, "bytes": null, "files": null},
         "sessions": {"path": "/h/.local/state/cctao/sessions", "files": null, "bytes": null, "oldest": null},
         "installed": {"path": "/h/.local/state/cctao/installed", "bytes": null, "lines": null, "last": null},
+        "imports": {
+            "path": "/h/.local/state/cctao/imports.jsonl", "bytes": null, "lines": null, "last": null,
+            "older_bytes": null,
+        },
         "bound": bound(),
     });
     if let Some(why) = why {
-        for key in ["savings", "telemetry", "sessions", "installed"] {
+        for key in ["savings", "telemetry", "sessions", "installed", "imports"] {
             value[key]["not_read"] = json!(why);
         }
     }
@@ -68,7 +76,7 @@ fn state_json_given_sizes_and_lines() {
     let why = "/h/.local is a symbolic link";
     let no_home_object = json!({
         "state_folder": null, "recording": false, "config": null, "savings": null, "telemetry": null,
-        "sessions": null, "installed": null, "bound": bound(),
+        "sessions": null, "installed": null, "imports": null, "bound": bound(),
     });
     for (name, facts, expected) in [
         ("everything there", everything(), all_there()),

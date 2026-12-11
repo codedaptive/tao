@@ -12,14 +12,13 @@ use std::path::{Path, PathBuf};
 
 const ONCE_RULE: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
-impl Home {
-    fn config(&self, text: &str) {
-        let dir = self.0.join(".config/cctao");
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("config.toml"), text).unwrap();
-    }
-    fn log(&self) -> PathBuf { self.0.join(".local/state/cctao/savings.jsonl") }
+fn config(home: &Home, text: &str) {
+    let dir = home.0.join(".config/cctao");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("config.toml"), text).unwrap();
 }
+
+fn log(home: &Home) -> PathBuf { home.0.join(".local/state/cctao/savings.jsonl") }
 
 #[test]
 fn session_keys_count_each_readable_run_once() {
@@ -61,7 +60,7 @@ fn session_keys_count_each_readable_run_once() {
         assert_eq!(fs::read_to_string(&store).map(|s| s.lines().count()).unwrap_or(0), store_lines, "{name}");
         if !matches!(session, Some("s1")) {
             assert!(!sessions.exists(), "{name}");
-            let log = fs::read_to_string(home.log()).unwrap();
+            let log = fs::read_to_string(log(&home)).unwrap();
             assert_eq!(log.lines().count(), 2, "{name}");
             for line in log.lines() {
                 let record: serde_json::Value = serde_json::from_str(line).unwrap();
@@ -103,12 +102,12 @@ fn session_store_tracks_first_repeat_and_changed_file() {
         let keys = fs::read_to_string(&store).unwrap();
         assert_eq!(keys.lines().count(), lines, "{step}");
         assert!(keys.lines().all(|k| k.len() == 16 && k.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))));
-        assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), lines, "{step}");
+        assert_eq!(fs::read_to_string(log(&home)).unwrap().lines().count(), lines, "{step}");
         if step == "repeat" {
             let (code, text, err) = check(&CheckArgs::default(), &w);
             assert_eq!((code, err.as_str()), (0, ""));
             assert!(!text.contains("tokens saved"));
-            assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), 1);
+            assert_eq!(fs::read_to_string(log(&home)).unwrap().lines().count(), 1);
         }
     }
 }
@@ -122,7 +121,7 @@ fn cctao_session_alone_names_the_logged_session() {
     let w = CheckWorld { home: &home_path, env: &env, run_rules: &runs, rev_parse: &three_commits, ..world() };
     let (code, _, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
-    let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(home.log()).unwrap()).unwrap();
+    let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(log(&home)).unwrap()).unwrap();
     assert_eq!(record["session"], "chosen");
     assert_eq!(record["baseline_tokens"], 100);
 }
@@ -149,7 +148,7 @@ fn cctao_session_wins_for_keys_and_log() {
     let sessions = home.0.join(".local/state/cctao/sessions");
     assert!(sessions.join("chosen.keys").is_file());
     assert!(!sessions.join("other.keys").exists());
-    let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(home.log()).unwrap()).unwrap();
+    let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(log(&home)).unwrap()).unwrap();
     assert_eq!(record["session"], "chosen");
 }
 
@@ -195,7 +194,7 @@ fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
 #[test]
 fn disabled_line_leaves_text_json_and_logging_available() {
     let home = Home::new();
-    home.config("savings_line = false\n");
+    config(&home, "savings_line = false\n");
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() };
@@ -215,7 +214,7 @@ fn disabled_line_leaves_text_json_and_logging_available() {
     assert_eq!(saved["output_tokens"], tokens);
     assert_eq!(saved["tokens_saved"], tokens_saved);
     assert_eq!(saved["percent"], tokens_saved);
-    assert_eq!(fs::read_to_string(home.log()).unwrap(), format!(concat!(
+    assert_eq!(fs::read_to_string(log(&home)).unwrap(), format!(concat!(
         "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n",
         "{{\"time\":\"2026-11-26T08:00:00Z\",\"folder\":\"/repo\",\"verb\":\"check\",\"output_tokens\":{},\"baseline_tokens\":100,\"session\":\"test-session\"}}\n"
     ), output_tokens(text.chars().count()), tokens));
@@ -224,13 +223,13 @@ fn disabled_line_leaves_text_json_and_logging_available() {
 #[test]
 fn disabled_switch_leaves_the_entire_saved_object_unchanged() {
     let home = Home::new();
-    home.config("savings_line = true\n");
+    config(&home, "savings_line = true\n");
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() };
     let args = CheckArgs { json: true, ..CheckArgs::default() };
     let (on_code, on_out, on_err) = check(&args, &w);
-    home.config("savings_line = false\n");
+    config(&home, "savings_line = false\n");
     let (off_code, off_out, off_err) = check(&args, &w);
     assert_eq!((on_code, on_err.as_str(), off_code, off_err.as_str()), (0, "", 0, ""));
     let on: serde_json::Value = serde_json::from_str(&on_out).unwrap();
@@ -242,7 +241,7 @@ fn disabled_switch_leaves_the_entire_saved_object_unchanged() {
 #[test]
 fn unknown_config_key_warns_once_and_keeps_the_default_line_off() {
     let home = Home::new();
-    home.config("extra = true\n");
+    config(&home, "extra = true\n");
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { home: &home_path, env: &|_| None, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() });
@@ -260,7 +259,7 @@ fn json_unknown_config_key_warns_once_without_changing_the_report_or_exit() {
     let args = CheckArgs { json: true, ..CheckArgs::default() };
     let (baseline_code, baseline_out, baseline_err) = check(&args, &w);
     assert_eq!(baseline_err, "");
-    home.config("colour = true\n");
+    config(&home, "colour = true\n");
     let (code, out, err) = check(&args, &w);
     assert_eq!(code, baseline_code);
     let value: serde_json::Value = serde_json::from_str(&out).unwrap();
@@ -273,7 +272,7 @@ fn json_unknown_config_key_warns_once_without_changing_the_report_or_exit() {
 #[test]
 fn json_invalid_toml_warns_once_when_an_engine_ran() {
     let home = Home::new();
-    home.config("not = [toml\n");
+    config(&home, "not = [toml\n");
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() };
@@ -289,7 +288,7 @@ fn json_invalid_toml_warns_once_when_an_engine_ran() {
 #[test]
 fn json_bad_config_warns_when_no_engine_ran() {
     let home = Home::new();
-    home.config("colour = true\n");
+    config(&home, "colour = true\n");
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, None)]);
     let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() };
@@ -328,7 +327,7 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
             let value: serde_json::Value = serde_json::from_str(&out).unwrap();
             assert!(value.get("saved").is_none(), "{out}");
         }
-        assert!(!home.log().exists());
+        assert!(!log(&home).exists());
         assert!(!home.0.join(".local/state/cctao/sessions/s1.keys").exists());
     }
     assert_eq!(calls.get(), 2);
@@ -348,7 +347,7 @@ fn savings_log_names_rule_file_folder_not_cwd() {
     args.rules = Some(rules_path);
     let (mut out, mut err) = (Vec::new(), Vec::new());
     assert_eq!(super::super::run_check(&args, &cwd.0, &w, &mut out, &mut err), 0);
-    let log = fs::read_to_string(home.log()).unwrap();
+    let log = fs::read_to_string(log(&home)).unwrap();
     let value: serde_json::Value = serde_json::from_str(&log).unwrap();
     assert!(rules_dir.0.is_absolute());
     assert_ne!(rules_dir.0, cwd.0);
@@ -368,7 +367,7 @@ fn no_session_counts_every_run_and_logs_null() {
             let (code, _, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
             assert_eq!((code, err.as_str()), (0, ""), "{name}, json={json}");
         }
-        let log = fs::read_to_string(home.log()).unwrap();
+        let log = fs::read_to_string(log(&home)).unwrap();
         assert_eq!(log.lines().count(), 2, "{name}");
         for line in log.lines() {
             let record: serde_json::Value = serde_json::from_str(line).unwrap();
@@ -387,7 +386,7 @@ fn no_log_is_created_when_no_engine_ran() {
     let (code, out, _) = check(&CheckArgs::default(), &CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() });
     assert_eq!(code, 0);
     assert_clean_body(&out);
-    assert!(!home.log().exists());
+    assert!(!log(&home).exists());
 }
 
 #[test]
@@ -397,7 +396,7 @@ fn usage_error_creates_no_log() {
     let w = CheckWorld { home: &home_path, now: &|| 1795680000, toplevel: &|_| Err(ccvcslib::VcsError::NotAWorkingCopy), ..world() };
     let (code, out, _) = check(&CheckArgs::default(), &w);
     assert_eq!((code, out.as_str()), (2, ""));
-    assert!(!home.log().exists());
+    assert!(!log(&home).exists());
 }
 
 #[test]
@@ -448,7 +447,7 @@ fn watch_finding_reaches_telemetry_but_not_output_or_savings() {
     assert_eq!(saved["baseline_tokens"], 0);
     assert_clean_body(&text);
     assert_clean_body(&home_text);
-    assert!(!home.log().exists());
+    assert!(!log(&home).exists());
 }
 
 #[test]
@@ -484,9 +483,9 @@ fn shared_watch_runs_are_excluded_from_savings() {
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
         assert_eq!(out.starts_with("[cctao] tokens saved"), engine_runs == 1, "{name}: {out}");
         if engine_runs == 1 {
-            assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), 1, "{name}");
+            assert_eq!(fs::read_to_string(log(&home)).unwrap().lines().count(), 1, "{name}");
         } else {
-            assert!(!home.log().exists(), "{name}");
+            assert!(!log(&home).exists(), "{name}");
         }
         let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
@@ -495,9 +494,9 @@ fn shared_watch_runs_are_excluded_from_savings() {
         assert_eq!(saved["baseline_tokens"], baseline_tokens, "{name}");
         assert_eq!(saved["counted"], counted, "{name}");
         if engine_runs == 1 {
-            assert_eq!(fs::read_to_string(home.log()).unwrap().lines().count(), 2, "{name}");
+            assert_eq!(fs::read_to_string(log(&home)).unwrap().lines().count(), 2, "{name}");
         } else {
-            assert!(!home.log().exists(), "{name}");
+            assert!(!log(&home).exists(), "{name}");
         }
     }
 }

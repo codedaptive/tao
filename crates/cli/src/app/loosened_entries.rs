@@ -1,40 +1,44 @@
 //! `loosened_entries`: each loosening since the base, with who made it and its approval, read from git.
 //!
-//! No sibling unit test: it is git and disk wiring over `exception_verdict`, `exception_pick`, `rule_file_pick`,
-//! `file_bytes_loosenings`, `folder_relative`, `file_bytes_pick` and `who_of`, covered by the ZITs
-//! `tests/world/approvals_real.rs` and `tests/world/rules_loosened_real.rs`.
+//! No sibling unit test: it is git and disk wiring over the pickers and listers it names, covered by
+//! `run_loosened_tests.rs` and the ZITs `tests/world/approvals_real.rs` and `tests/world/rules_loosened_real.rs`.
 
 use super::commit_reads::CommitReads;
 use super::commit_step::CommitStep;
 use super::exception_pick::exception_pick;
 use super::exception_verdict::exception_verdict;
+use super::file_bytes_at_pick::file_bytes_at_pick;
 use super::file_bytes_loosenings::file_bytes_loosenings;
-use super::file_bytes_pick::file_bytes_pick;
 use super::folder_relative::folder_relative;
 use super::read_history::read_history;
+use super::ruff_settings_bytes::ruff_settings_bytes;
+use super::ruff_settings_loosenings::ruff_settings_loosenings;
 use super::rule_file_pick::rule_file_pick;
 use super::who_of::who_of;
 use super::RulesWorld;
 use crate::{LooseningEntry, UsageError};
 use ccvcslib::VcsError;
 use report::Oid;
-use rules::{ApprovalsBy, RuleFile};
+use rules::{ApprovalsBy, Engine, RuleFile};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+/// A file's bytes as git reads them at one commit; None when the commit holds no such path.
+type Bytes = Result<Option<Vec<u8>>, VcsError>;
+
 /// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid`, the commit the `--base`
-/// revision `rev` names (SPEC-baseline, "What a change loosened"); git and the disk are read through `world`:
-/// `rules::loosened`'s list, then the files whose bytes changed (`file_bytes_loosenings`, now's read with
-/// `world.now_bytes`), each with the commit that made it among those from `base_oid` to HEAD, or why none is
-/// named (`who_of`). An exception the change brings (`rules::brought_exceptions`) is picked by `exception_pick`, and
-/// under a governing `[approvals]` (`rules::governing_approvals`) also carries `verified` or `not verified: <why>`
-/// (`exception_verdict`); a file's change by `file_bytes_pick`; every other loosening by `rule_file_pick`. git is
-/// asked in the rule file's folder (an empty parent is "."), each file once per commit, at the path it was read as:
-/// a rooted path a rule names is read as `folder_relative` makes it from the canonical repository top
-/// (`world.toplevel`, asked only when a rule names one), folder and file. Err is a usage error:
-/// `file_bytes_loosenings`' own for a file a rule names that is outside the repository or that git cannot read at the
-/// base, else "git could not read the commits since base '<rev>'" with `HEAD names no commit` or git's words.
+/// revision `rev` names (SPEC-baseline, "What a change loosened"), git and the disk read through `world`:
+/// `rules::loosened`'s list, the files a rule names whose bytes changed (`file_bytes_loosenings`), then the project's
+/// ruff settings changed, once per ruff rule (`ruff_settings_loosenings`, read at the top `world.toplevel` gives,
+/// asked only when `now` has a ruff rule), each with the commit that made it among those from `base_oid` to HEAD, or
+/// why none is named (`who_of`). An exception the change brings is picked by `exception_pick`, under a governing
+/// `[approvals]` with `verified` or `not verified: <why>` (`exception_verdict`); a file's change by
+/// `file_bytes_at_pick` (over the bytes `ruff_settings_bytes` counts, for the project's ruff settings); any other by
+/// `rule_file_pick`. git is asked in the rule file's folder (an empty parent is "."; the top for the project's ruff
+/// settings), each file once per commit, at the path it was read as, a rooted one as `folder_relative` makes it from
+/// the canonical top. Err is a usage error: `file_bytes_loosenings`' own, else "git could not read the commits since
+/// base '<rev>'" with `HEAD names no commit` or git's words.
 pub(crate) fn loosened_entries(
     world: &RulesWorld,
     path: &Path,
@@ -63,12 +67,12 @@ pub(crate) fn loosened_entries(
     let signature = |id: &Oid| (reads.commit_signature)(folder, id);
     let mut entries = rule_file_entries(base, now, &steps, by, &signature).map_err(|g| git(&g))?;
     let blobs = RefCell::new(HashMap::new());
-    let blob = |oid: &Oid, file: &str| -> Result<Option<Vec<u8>>, VcsError> {
-        let key = (oid.clone(), file.to_string());
+    let blob_in = |at: &Path, oid: &Oid, file: &str| -> Bytes {
+        let key = (at.to_path_buf(), oid.clone(), file.to_string());
         if let Some(bytes) = blobs.borrow().get(&key) {
             return Ok(Option::clone(bytes));
         }
-        let bytes = (reads.blob_at)(folder, oid, file)?;
+        let bytes = (reads.blob_at)(at, oid, file)?;
         blobs.borrow_mut().insert(key, bytes.clone());
         Ok(bytes)
     };
@@ -77,17 +81,23 @@ pub(crate) fn loosened_entries(
         let top = (world.toplevel)(folder)?;
         Ok(folder_relative(&canonical_near(&top), &canonical_near(folder), &canonical_near(Path::new(file))))
     };
-    for (loosening, file) in file_bytes_loosenings(base, now, &|file| blob(base_oid, file), &at_now, &inside)? {
-        let bytes = steps
-            .iter()
-            .map(|step| {
-                Ok((blob(&step.id, &file)?, step.parent.as_ref().map(|p| blob(p, &file)).transpose()?.flatten()))
-            })
-            .collect::<Result<Vec<_>, VcsError>>()
-            .map_err(|g| git(&g))?;
-        let base_bytes = blob(base_oid, &file).map_err(|g| git(&g))?;
-        let (who, why) = who_of(file_bytes_pick(&steps, &base_bytes, &bytes), &steps);
-        entries.push(LooseningEntry { loosening, who, why, approval: None });
+    let named = file_bytes_loosenings(base, now, &|file| blob_in(folder, base_oid, file), &at_now, &inside)?;
+    for (loosening, file) in &named {
+        let pick = file_bytes_at_pick(&steps, base_oid, &|oid| blob_in(folder, oid, file)).map_err(|g| git(&g))?;
+        let (who, why) = who_of(pick, &steps);
+        entries.push(LooseningEntry { loosening: loosening.clone(), who, why, approval: None });
+    }
+    if now.rules.iter().any(|rule| rule.engine == Engine::Ruff) {
+        let top = (world.toplevel)(folder).map_err(|g| git(&g))?;
+        let real_top = canonical_near(&top);
+        let at = folder_relative(&real_top, &real_top, &canonical_near(folder)).unwrap_or_else(|| ".".to_string());
+        let at_now = |file: &str| (world.now_bytes)(&top.join(file));
+        let found = ruff_settings_loosenings(base, now, &at, &|file| blob_in(&top, base_oid, file), &at_now, &named);
+        for (loosening, file) in found.map_err(|g| git(&g))? {
+            let counted = |oid: &Oid| Ok(ruff_settings_bytes(&file, blob_in(&top, oid, &file)?));
+            let (who, why) = who_of(file_bytes_at_pick(&steps, base_oid, &counted).map_err(|g| git(&g))?, &steps);
+            entries.push(LooseningEntry { loosening, who, why, approval: None });
+        }
     }
     Ok(entries)
 }

@@ -10,7 +10,7 @@ use crate::metadata_refusal::metadata_refusal;
 
 /// Makes `folder` when nothing is there; refuses what `metadata_refusal` refuses as a folder: on Windows any reparse
 /// point (a junction included), a symbolic link, or anything that is not a folder. The look uses `symlink_metadata`,
-/// so a link there is not followed. Its callers (`append` in `append_under_home`, `write_state_switch`) check the
+/// so a link there is not followed. Its callers (`try_append_under_home`, `write_state_switch`) check the
 /// folders above it one at a time, from the home folder down; the home folder itself is not looked at.
 pub(super) fn ensure_folder(folder: &Path) -> io::Result<()> {
     match fs::symlink_metadata(folder) {

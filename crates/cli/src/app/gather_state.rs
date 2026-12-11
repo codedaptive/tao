@@ -1,9 +1,11 @@
-//! `gather_state`: what `cctao state` finds under the home folder, from the disk.
+//! `gather_state`: what `cctao state` finds under the home folder, from the disk: the state folder, the config, the
+//! savings log, the telemetry files, the session keys, the install record and the import record.
 //! It touches the disk, so it has no ZUT; its ZIT, on a temporary home folder, belongs in app/integration.
 
-use crate::home_files::{config_path, read_under_home, read_user_config, StateBound, SESSIONS_FOLDERS};
+use super::gather_log_facts::log_facts;
+use crate::home_files::{config_path, read_user_config, StateBound, SESSIONS_FOLDERS};
 use crate::metadata_refusal::metadata_refusal;
-use crate::output::{Entry, KeptFacts, KeysFacts, LastLine, LogFacts, Seen, StateFacts};
+use crate::output::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
 use crate::InstallPaths;
 use engines::HOME_VAR;
 use std::fs::{self, Metadata};
@@ -15,7 +17,7 @@ use std::time::UNIX_EPOCH;
 const TELEMETRY_FOLDERS: [&str; 4] = [".local", "state", "cctao", "telemetry"];
 
 /// The facts under `home`, `kept` None when there is no home folder (None or empty). It reads only sizes, line counts,
-/// modified times, each log's last line's `time` and `folder`, and the config as `read_user_config` reads it (a link
+/// modified times, the last line's `time` and `folder` of each log and of the import record, and the config as `read_user_config` reads it (a link
 /// followed); it creates and writes nothing and asks git nothing. Each state folder from the home folder down and each
 /// file in them is looked at with `symlink_metadata` and refused as `metadata_refusal` refuses it, so no link there is
 /// followed; a log is read as `read_under_home` reads it. Under a folder not there, or refused, all is shown as it is.
@@ -36,7 +38,7 @@ fn kept_facts(home: &Path) -> KeptFacts {
         Ok(_) => Seen::Missing,
     };
     let (savings, telemetry) = (paths.state_dir.join("savings.jsonl"), paths.state_dir.join("telemetry"));
-    let sessions = paths.state_dir.join("sessions");
+    let (sessions, imports) = (paths.state_dir.join("sessions"), paths.state_dir.join("imports.jsonl"));
     KeptFacts {
         recording: user_config.map_or(true, |config| config.state),
         config: Entry { path: config, seen: config_seen },
@@ -47,12 +49,13 @@ fn kept_facts(home: &Path) -> KeptFacts {
             seen: carry(folder.clone(), |()| carry(look(&paths.record, false), |looked| Seen::Read(looked.len()))),
             path: paths.record,
         },
+        imports: Entry { seen: carry(folder.clone(), |()| log_facts(home, state, &imports)), path: imports },
         folder: Entry { path: paths.state_dir, seen: folder },
     }
 }
 
 /// `then` of what was read; what was not there or refused, as it is.
-fn carry<T, U>(seen: Seen<T>, then: impl FnOnce(T) -> Seen<U>) -> Seen<U> {
+pub(super) fn carry<T, U>(seen: Seen<T>, then: impl FnOnce(T) -> Seen<U>) -> Seen<U> {
     match seen {
         Seen::Read(read) => then(read),
         Seen::Missing => Seen::Missing,
@@ -75,7 +78,7 @@ fn look_folders(home: &Path, folders: &[&str]) -> Seen<()> {
 }
 
 /// What `symlink_metadata` finds at `path`, refused as `metadata_refusal` refuses a folder or a file.
-fn look(path: &Path, want_folder: bool) -> Seen<Metadata> {
+pub(super) fn look(path: &Path, want_folder: bool) -> Seen<Metadata> {
     match fs::symlink_metadata(path) {
         Err(e) if e.kind() == ErrorKind::NotFound => Seen::Missing,
         Err(e) => Seen::NotRead(e.to_string()),
@@ -92,31 +95,6 @@ fn listing(folder: &Path) -> Seen<Vec<PathBuf>> {
         Ok(entries) => Seen::Read(entries.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect()),
         Err(e) => Seen::NotRead(e.to_string()),
     })
-}
-
-/// The log at `path`, in `folders` under `home`: its size, its lines and last line as `read_under_home` reads them,
-/// and the size of `<name>.1` beside it.
-fn log_facts(home: &Path, folders: &[&str], path: &Path) -> Seen<LogFacts> {
-    carry(look(path, false), |looked| {
-        let name = path.file_name().map_or(String::new(), |name| name.to_string_lossy().into_owned());
-        let Some(text) = read_under_home(Some(home), folders, &name) else {
-            return Seen::NotRead("cannot be read as UTF-8 text".to_string());
-        };
-        let mut older = path.as_os_str().to_owned();
-        older.push(".1");
-        Seen::Read(LogFacts {
-            bytes: looked.len(),
-            lines: u64::try_from(text.lines().count()).unwrap_or(u64::MAX),
-            older: carry(look(Path::new(&older), false), |older| Seen::Read(older.len())),
-            last: last_line(&text),
-        })
-    })
-}
-
-/// The `time` and `folder` of the last line that is not blank, when it is a JSON object carrying both as strings.
-fn last_line(text: &str) -> Option<LastLine> {
-    let line: serde_json::Value = serde_json::from_str(text.lines().rev().find(|line| !line.trim().is_empty())?).ok()?;
-    Some(LastLine { time: line.get("time")?.as_str()?.to_string(), folder: line.get("folder")?.as_str()?.to_string() })
 }
 
 /// Each `<root>.jsonl` in the telemetry folder, by name.

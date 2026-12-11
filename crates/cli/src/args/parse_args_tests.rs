@@ -1,10 +1,11 @@
 //! ZUT for parse_args.rs: help and version forms, dispatch to each command (install, uninstall, baseline, state and
-//! stats included), flags given twice, unknown commands.
+//! stats and import included), flags given twice, unknown commands.
 
 use std::path::PathBuf;
 
 use super::{
-    parse_args, BaselineArgs, CheckArgs, Command, InstallArgs, RulesArgs, Since, StateArgs, StatsArgs, UsageError,
+    parse_args, BaselineArgs, CheckArgs, Command, ImportArgs, ImportMode, InstallArgs, RulesArgs, Since, StateArgs,
+    StatsArgs, UsageError,
 };
 use crate::Harness;
 
@@ -201,5 +202,17 @@ fn stats_command() {
     assert_eq!(
         parse(&["stats", "--since", "3d", "--since", "4d"]),
         Err(error("--since given twice", "Give --since once."))
+    );
+}
+
+#[test]
+fn import_command() {
+    assert_eq!(
+        parse(&["import", "ruff", "--rules", "sub/tao.toml", "--restore"]),
+        Ok(Command::Import(ImportArgs { rules: Some(PathBuf::from("sub/tao.toml")), mode: ImportMode::Restore }))
+    );
+    assert_eq!(
+        parse(&["import", "ruff", "--dry-run", "--dry-run"]),
+        Err(error("--dry-run given twice", "Give --dry-run once."))
     );
 }
