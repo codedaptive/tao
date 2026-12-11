@@ -64,7 +64,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>) {
         repo,
     ).unwrap();
     let raw_chars = Cell::new(None);
-    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, base: None, only: &[] };
+    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let result = run_shellcheck_with(LIST, &shell_files, &entry, &file.rules.remove(0), repo, &host);
     (result, raw_chars.get())
 }

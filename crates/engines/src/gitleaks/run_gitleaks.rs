@@ -61,7 +61,7 @@ pub(crate) fn run_gitleaks(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
             raw.set(Some(raw.get().unwrap_or(0) + chars(&out.stdout) + chars(&out.stderr)));
             Ok(Output { stderr: error_lines(&out.stderr), ..out })
         };
-        run_plain(entry, &rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only })
+        run_plain(entry, &rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only })
     };
     let got = sources.iter().try_fold(Vec::new(), |mut hits, source| {
         hits.extend(scan(source)?);

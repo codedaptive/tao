@@ -14,5 +14,5 @@ use std::path::Path;
 /// `availability_in` does, so after `availability_in` the same engine and program is not probed again: they share
 /// `probed_version`'s per-process memo.
 pub fn version_in(engine: Engine, folder: &Path) -> Option<String> {
-    version_with(engine, folder, &check_host(None, &Cell::new(None)), probed_version)
+    version_with(engine, folder, &check_host(None, &Cell::new(None), &Default::default()), probed_version)
 }
