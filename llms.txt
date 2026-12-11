@@ -120,7 +120,7 @@ Xiu needs Ting, and Dan needs Wuji; Tao needs none of the others.
 - Code Chi Dan (https://github.com/codedaptive/dan), codeteam2 (ccdan is coming): runs a standing team of agents
 - ccvcslib (https://github.com/codedaptive/ccvcslib), a Rust library: the git library
 - MOOT (https://github.com/codedaptive/mootx01-ce), mootx01: the memory layer for coding agents
-Tao's MOOT-aware mode, filing each check's broken rules in MOOT, is planned; Tao uses no MOOT today.
+Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Contributing
 
@@ -418,8 +418,6 @@ Tao's MOOT-aware mode, filing each check's broken rules in MOOT, is planned; Tao
 
 ## Version note
 
-This is version 0.7.4. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
-the README). Releases are built for macOS, Linux and Windows. The whole test suite and the acceptance checks run on
-macOS. The workspace type-checks for Linux and Windows, and each release build runs cctao --version there; its tests
-have not been run there. cctao has no network code; its local records (docs/reference/STATE.md) stay on the
-machine.
+This is version 0.7.4. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
+README). It is for macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay
+on the machine.

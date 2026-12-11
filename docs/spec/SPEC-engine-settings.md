@@ -79,7 +79,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   when nothing was turned off.
   - **A count that cannot be made** (under either `settings_win`: the rule file's folder does not resolve, a
     settings file does not read, a stripped copy cannot be made, the silenced run or a glob run stops, or its
-    output cannot be read): every ruff rule whose check run completed in that check is Failed with the why, and none
+    output cannot be read): every ruff rule whose check run completed in that check, `ruff-project` included (the
+    silenced run selects `T` and `P`), is Failed with the why, and none
     of their findings is reported. The engine is there but the run could not be made as asked, and a report
     without the count would say `0 silenced` when nothing was counted. The count is made once per check, so one
     failure fails every ruff rule it covers.
@@ -94,11 +95,15 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     same form as the newer-engine warning: `cctao: warning: ruff settings not read: <path>, <path> (ruff reads only
     <settings file> under --config)`, with each settings file the check's ruff runs passed, joined by `, `. When no
     run passed one (no project settings, ruff run with `--isolated`), the brackets say `(ruff runs with
-    --isolated)`. Every path is relative to the repository's top. The line never changes the exit code.
+    --isolated)`. Every path is relative to the repository's top. The line never changes the exit code. It names
+    every deeper `.ruff.toml` and `ruff.toml` present, readable or not, and every deeper `pyproject.toml` that holds
+    a `[tool.ruff]` table or cannot be read.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
     file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
     file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
     without a `/`, `*` included, is passed as written: ruff matches it at any depth, and a prefix would narrow it.
+  - **The project's globs in the run:** passed as written. Under `--config`, ruff reads the per-file globs of the
+    passed file, and of every file it `extend`s, from the run's working folder.
   - **The merged run:** the run's settings file as it is, with Tao's checks added by `--extend-select` when that
     file has selectors and by `--select` when it has none. The silencers go in one quoted TOML `--config` override
     of `lint.extend-per-file-ignores`: every ignore-type silencer (the project's `ignore` and `extend-ignore`, then
@@ -109,10 +114,10 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     temporary folder and removed after the run. A `pyproject.toml` gives its `[tool.ruff]` tables, copied out the
     same way. A file the settings `extend` is copied and stripped too, and the copy's `extend` names that copy.
     Only silencer keys are removed; every other setting is kept as written. Under `settings_win = "tao"`, a copy
-    that cannot be made (a settings file cctao cannot read or parse though ruff accepts it, or a copy that cannot
-    be written) makes each rule of that run Failed with the why, `cannot make the stripped copy of the ruff settings
-    <file>: <why>`: running on the file itself would let its silencers win. That holds for the project's settings
-    and for a Tao rule's own `config` file alike.
+    that cannot be made (a settings file cctao cannot read or parse, whether or not ruff accepts it, or a copy that
+    cannot be written) makes each rule of that run Failed with the why, `cannot make the stripped copy of the ruff
+    settings <file>: <why>`: running on the file itself would let its silencers win. That holds for the project's
+    settings and for a Tao rule's own `config` file alike.
   - **The silenced run:** on the stripped copy, every code of `T` and `P` selected, no silencer of either side. Made
     only when either side has a silencer. A finding it gives that the reported set lacks is silenced.
   - **`settings_win = "tao"`:** codes in `T` come from a run on the stripped copy with Tao's silencers added; codes
@@ -155,7 +160,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     names the project's settings file, since import moves that file (the fix: remove that `config` line first); a
     `.old` name already taken;
     a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails); ruff that
-    cannot judge them (not on PATH, would not start, or stopped), with the why: not available is never clean.
+    cannot judge them (not on PATH, would not start, or stopped), with the why: not available is never clean; a
+    settings name in a folder the search looks in that is present but cannot be read, naming it, since ruff fails on
+    it too. So import never leaves an unreadable settings file in place (Restore, below).
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
     result back with `RuleFile::read` before any project file is renamed or cut.
 - **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
