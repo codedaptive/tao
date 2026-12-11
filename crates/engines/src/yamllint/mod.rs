@@ -7,6 +7,7 @@ mod run_yamllint;
 mod yamllint_config;
 mod yamllint_entry;
 mod yamllint_refusal;
+mod yamllint_unanswered;
 
 #[cfg(test)]
 mod yamllint_reads_tests;
@@ -24,6 +25,8 @@ mod yamllint_config_tests;
 mod yamllint_entry_tests;
 #[cfg(test)]
 mod yamllint_refusal_tests;
+#[cfg(test)]
+mod yamllint_unanswered_tests;
 
 pub(crate) use yamllint_reads::yamllint_reads;
 pub(crate) use config_data::config_data;
@@ -34,3 +37,4 @@ pub(crate) use run_yamllint::run_yamllint;
 pub(crate) use yamllint_config::yamllint_config;
 pub use yamllint_entry::YAMLLINT;
 pub(crate) use yamllint_refusal::yamllint_refusal;
+pub(crate) use yamllint_unanswered::yamllint_unanswered;

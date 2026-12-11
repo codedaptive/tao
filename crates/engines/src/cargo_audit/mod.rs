@@ -15,6 +15,7 @@ mod known_advisory;
 mod lock_listed;
 mod parse_cargo_audit;
 mod run_cargo_audit;
+mod cargo_audit_unanswered;
 
 #[cfg(test)]
 mod advisory_db_tests;
@@ -30,6 +31,8 @@ mod cargo_audit_refusal_tests;
 mod lock_listed_tests;
 #[cfg(test)]
 mod parse_cargo_audit_tests;
+#[cfg(test)]
+mod cargo_audit_unanswered_tests;
 
 pub(crate) use advisory_db::advisory_db;
 pub use cargo_audit_cmd::cargo_audit_cmd;
@@ -42,3 +45,4 @@ pub(crate) use known_advisory::known_advisory;
 pub(crate) use lock_listed::lock_listed;
 pub use parse_cargo_audit::parse_cargo_audit;
 pub(crate) use run_cargo_audit::run_cargo_audit;
+pub(crate) use cargo_audit_unanswered::cargo_audit_unanswered;
