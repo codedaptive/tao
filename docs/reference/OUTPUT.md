@@ -8,7 +8,12 @@ What `cctao` prints, as text and as JSON, and what each exit code means. Both fo
   `cctao baseline test`, the problems of a rule file, the usage text and the version.
 - **stderr:** a usage error, as two lines: `cctao: <what is wrong>` and `next: <what to type instead>`. And, from
   `cctao check`, one line when the user configuration cannot be used:
-  `cctao: ignoring ~/.config/cctao/config.toml: <why>` (see [Tokens saved](#tokens-saved)).
+  `cctao: ignoring ~/.config/cctao/config.toml: <why>` (see [Tokens saved](#tokens-saved)). And, from
+  `cctao check`, `cctao baseline test` and `cctao rules`, one line per engine newer than every line `cctao` was
+  tested with ([`ENGINES.md`](ENGINES.md#what-holds-for-every-engine)):
+  `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`.
+  It adds nothing to stdout and never changes the exit code. `cctao rules --loosened` runs no engine and prints
+  none.
 
 `cctao install` and `cctao uninstall` print one line per step on stdout. A failure is two lines on stderr,
 `cctao: cannot install: <cause>` (or `cannot uninstall`) and a `next:` line. When install asks which harnesses to
@@ -66,15 +71,15 @@ In order:
    listed here as unverified when its commit is not its approver's. `cctao rules --loosened` does not list it, since
    a covered exception loosens nothing; one no base exception covers is added, and `--loosened` lists it. A change
    that only corrects an approver's name, with the same email, is not checked.
-7. **The engines line:** `engines: <engine> <version>, ...`, one entry per engine that ran, in the order the rule
-   file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules came to: a
-   rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not know,
-   still counts. An engine that is absent (a program it needs is not on `PATH`, nor, for ESLint's own program, in
-   the rule file's folder's `node_modules/.bin`) is left out, and its
-   rules appear only on their `not available:` or `covers nothing:` lines, on a `failed:` line when the rule was
-   refused, or in the not-applicable count. A rule with `only_with_base` run with no `--base` is counted as not
-   applicable whatever its engine's state. Tessera is never listed today, since `cctao` does not look for it.
-   `<engine> (version unknown)` when a found engine gave no version. No line when no engine ran.
+7. **The engines line:** `engines: <engine> <version>[ (untested)], ...`, one entry per engine that ran, in the order
+   the rule file first names each. An engine that ran is one `cctao` found and asked its version, whatever its rules
+   came to: a rule refused before its engine ran, a rule that covered no file, or a check the installed engine does not
+   know, still counts. An engine that is absent (a program it needs is not on `PATH`, nor, for ESLint's own program, in
+   the rule file's folder's `node_modules/.bin`) is left out, and its rules appear only on their `not available:` or
+   `covers nothing:` lines, on a `failed:` line when the rule was refused, or in the not-applicable count. A rule with
+   `only_with_base` run with no `--base` is counted as not applicable whatever its engine's state. Tessera is never
+   listed today, since `cctao` does not look for it. `<engine> (version unknown)` when a found engine gave no version. A
+   version newer than every line `cctao` was tested with is followed by ` (untested)`. No line when no engine ran.
 8. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
    nothing, then the number of expired exceptions, then the number of unverified exceptions, `0` included.
    `exceptions in force` counts the exceptions that have not expired on the report's day, an unverified one
@@ -117,6 +122,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 ```json
 {
   "approvals": { "by": null, "checked": false },
+  "base_mode": null,
   "counts": {
     "covers_nothing": 0, "errors": 1, "expired": 0, "failed": 1, "findings": 1, "not_applicable": 0,
     "not_available": 1, "quality": 1, "security": 0, "silenced": 1, "unverified": 0, "warnings": 0
@@ -124,8 +130,8 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
   "covers_nothing": [],
   "date": "2026-11-20",
   "engines": [
-    { "engine": "ruff", "version": "0.17.4" },
-    { "engine": "clippy", "version": "0.1.95" }
+    { "engine": "ruff", "tested": true, "version": "0.17.4" },
+    { "engine": "clippy", "tested": true, "version": "0.1.95" }
   ],
   "exceptions_in_force": 1,
   "exit": 1,
@@ -201,7 +207,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `base` | The full id of the commit `--base` named. Present only with `--base` |
 | `base_mode` | `"compare"` with `--base`, `"added_lines"` with `--base --added-lines`, `null` without a base |
 | `date` | The day of the check in UTC, as `YYYY-MM-DD`. Always present |
-| `engines` | Always present: one `{ "engine", "version" }` entry per engine that ran (as for the text line: found and asked its version, whatever its rules came to), in the order the rule file first names each; `engine` is the rule-file name, `version` a string, or `null` when the found engine gave none. An absent engine is left out; its rules are under `not_available`, or under `failed` when refused. `[]` when no engine ran |
+| `engines` | Always present: one `{ "engine", "tested", "version" }` entry per engine that ran (as for the text line: found and asked its version, whatever its rules came to), in the order the rule file first names each; `engine` is the rule-file name, `version` a string, or `null` when the found engine gave none; `tested` false when the version is newer than every line `cctao` was tested with, else true (also when `version` is null). An absent engine is left out; its rules are under `not_available`, or under `failed` when refused. `[]` when no engine ran |
 | `saved` | The tokens-saved estimate and what it counted. Always present on a report, whatever the user configuration says; shown in full under [Tokens saved](#tokens-saved) |
 | `counts` | The numbers below |
 | `exit` | The exit code of this run |
@@ -397,7 +403,7 @@ is refused, and nothing is written through it.
 The line is one JSON object, with its keys in this order:
 
 ```json
-{"format":1,"time":"2026-11-27T10:15:37Z","version":"0.1.0 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4"}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
+{"format":1,"time":"2026-11-27T10:15:37Z","version":"0.1.0 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4","tested":true}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
 ```
 
 | Key | Value |
@@ -608,14 +614,15 @@ approvals: not checked (no [approvals])
 next: nothing to do
 ```
 
-Each rule line is the id, the engine, the kind, the severity, the scope and the availability. The scope is the
-rule's `paths` (`all files` when it has none), then `exclude:`, `kits:` and `outside kits:`, each only when the
-rule has it. Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, then
-the engine's version probe, once per engine per command, the same look `cctao check` makes; no rule is run. A version
-outside the engine's tested lines is not available with the why `<engine> <version> is not a version cctao <cctao
-version> was tested with (<lines>); install one of those, or a cctao tested with <version>`, and one the probe cannot
-read with `cannot read <engine>'s version, so cctao cannot tell it was tested`. Each exception line is the rule, the path, `what:`
-when the exception has one, who approved it and the reason.
+Each rule line is the id, the engine, the kind, the severity, the scope and the availability. The scope is the rule's
+`paths` (`all files` when it has none), then `exclude:`, `kits:` and `outside kits:`, each only when the rule has it.
+Availability is a look on `PATH` and, for ESLint, in the rule file's folder's `node_modules/.bin`, then the engine's
+version probe, once per engine per command, the same look `cctao check` makes; no rule is run. A version in none of the
+engine's tested lines and not above the newest is not available with the why `<engine> <version> is not a version cctao
+<cctao version> was tested with (<lines>); install one of those, or a cctao tested with <version>`, and one the probe
+cannot read with `cannot read <engine>'s version, so cctao cannot tell it was tested`. A version above the newest tested
+line is available, untested, and warned of on stderr. Each exception line is the rule, the path, `what:` when the
+exception has one, who approved it and the reason.
 
 The exceptions are judged on today's date in UTC, as `cctao check` judges them: in force are those that have not
 expired, an exception still counting on its `expires` day; expired are those whose `expires` day has passed, each
@@ -804,14 +811,15 @@ carries: `house@1` (36 rules), `house@2` (39), then `standard@1` (53). `--set` t
 such as `--set standard@1`. It reads no rule file and checks nothing in your repository.
 
 Each rule runs alone, by its engine, on two cases. Its failing case must give exactly the one finding the set expects
-(that rule, at that path and line) and nothing else; its passing case must give no finding. Each case is written into
-a new git repository under the system temp folder, which is removed when the case is done. A folder that cannot be
-removed is a line on stderr, `cctao: cannot remove the case folder <folder>: <why>`, and the result stands. A rule with
+(that rule, at that path and line) and nothing else; its passing case must give no finding. Each case is written into a
+new git repository under the system temp folder, which is removed when the case is done. A folder that cannot be removed
+is a line on stderr, `cctao: cannot remove the case folder <folder>: <why>`, and the result stands. An engine a case ran
+at a version newer than every tested line gets one warning line on stderr for the whole command. A rule with
 `only_with_base = true` runs each case as a change, as `cctao check --base` would: the failing case's base commit holds
-the passing case's files, and the failing case's files are written over them; the passing case's base is empty, and
-its files are added. Only the findings that are new since the case's base count, kept as `cctao check --base` keeps
-them ([New findings only](#new-findings-only---base)): a finding on an added line; a finding with no line on a file
-with an added line or added since the base, an empty or binary one included; and a git rule's finding at any line.
+the passing case's files, and the failing case's files are written over them; the passing case's base is empty, and its
+files are added. Only the findings that are new since the case's base count, kept as `cctao check --base` keeps them
+([New findings only](#new-findings-only---base)): a finding on an added line; a finding with no line on a file with an
+added line or added since the base, an empty or binary one included; and a git rule's finding at any line.
 
 A case runs with the rule's own `params` and the case's `params` over them, the case's value winning for a key both
 give ([`RULE_FILE.md`](RULE_FILE.md#keys-only-a-sets-own-file-has)). A param the rule requires counts as given only when

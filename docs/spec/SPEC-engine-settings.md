@@ -29,6 +29,19 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 ## 1. The merge
 - Tao's ruff rules gain two params (SPEC-engines, params into ruff): `ignore = ["<selector>", ...]` and
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's own silencers. Any other param stays Failed.
+  - When the rule file is read (SPEC-rules, WO-rules-2): a selector or glob beginning with `-` is a Problem, as for
+    `check`. A `per_file_ignores` glob is ruff's, so cctao does not compile it; ruff judges it. Each must be a string
+    (a list of strings for the selectors), on a rule or an `[[override]]` alike; otherwise it is a Problem.
+  - On a rule of another engine, the two params are that engine's to refuse: Failed at run time, as any param it
+    does not take.
+  - Adding either, or an entry to either, is listed by `cctao rules --loosened` as `params_changed` (SPEC-baseline,
+    What a change loosened), as any other params difference is.
+- **What the merge adds to `--loosened`:** a change of `settings_win` is listed as `settings_win_changed`, `before`
+  and `after` holding the values. A project ruff settings file (The project's ruff settings, above) whose bytes
+  differ between the base and now is listed as `config_file_changed` for each ruff rule, `after` holding its path,
+  since a silencer added there makes a rule report less.
+  - engines writes them into ruff's `--config` values as TOML strings, quoted and escaped, so no value can add a
+    setting of its own.
 - **The preference:** top-level `settings_win = "project"` or `"tao"` in the rule file, default `"project"`
   (SPEC-rules, WO-rules-1). It is the rule file's, so every user of the repository gets the same answer.
 - Each `cctao check` runs ruff once with both sides merged. What it reports, with `T` the codes Tao's ruff rules
@@ -43,10 +56,15 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors. An
   `[[exception]]` may name it.
 - **What the settings silenced is counted.** A finding the run would have reported with every silencer emptied, and
-  that a silencer took out, is silenced. It counts in the report's `silenced`, and each silencer entry that took out at
-  least one finding counts once in `exceptions in force`. The JSON lists each as `{"source": "project" | "tao",
-  "file": "<settings file>", "setting": "<key>", "entry": "<glob or selector>", "rule": "<id>", "silenced": n}`.
-  So `0 silenced, 0 exceptions in force` holds only when nothing was turned off.
+  that a silencer took out, is silenced. The report's JSON lists each silencer entry that took out at least one
+  finding in `settings_silenced`, as `{"source": "project" | "tao", "file": "<settings file>", "setting": "<key>",
+  "entry": "<glob or selector>", "rule": "<id>", "silenced": n}`; an entry that took out none is neither listed nor
+  counted. Each listed entry counts once in `exceptions_in_force`, and its `n` in `counts.silenced`, in that rule's
+  `silenced_by_rule`, and in the telemetry record's per-rule `silenced`, so the per-rule counts add up to the total.
+  A watch rule's entries are treated as its `[[exception]]`s are (SPEC-report, WO-report-5): listed and counted in
+  `exceptions_in_force`, their `n` only in the telemetry record. engines and cli hand report every entry; report
+  applies the watch split. Handing the list in again replaces it. So `0 silenced, 0 exceptions in force` holds only
+  when nothing was turned off.
 - How: engines builds ruff's arguments, `--config` overrides included, so that ruff itself resolves selectors and
   silencers; cctao applies no glob of ruff's. Counting the silenced takes a second ruff run with every silencer
   emptied (`--config` overrides), made only when either side has a silencer. Before coding, the engines lead proves

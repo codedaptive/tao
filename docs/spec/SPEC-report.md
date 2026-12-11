@@ -65,7 +65,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   no file for (rule id and the engines' why), in the comparison mode the base's findings, and cli's `ApprovalCheck`.
   The entries that take them are under "Interface: the approval check" above.
 - `Report` (serde, the `--json` body): `findings` (kept), `silenced` (each finding with the exception that matched
-  it), `exceptions_in_force` (count, from `RuleFile::exceptions_in_force`, always present, mission 4),
+  it), `exceptions_in_force` (count, always present, mission 4: `RuleFile::exceptions_in_force` plus the
+  `settings_silenced` entries, SPEC-engine-settings), `settings_silenced` (always present, `[]` with none),
   `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail), `base` (the Oid or absent),
   `base_mode` (`"compare"`, `"added_lines"`, or null without a base; WO-report-3), `counts` (findings by severity
   and by kind; silenced; not available; failed).
@@ -90,7 +91,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   governing `[approvals]` (the base's, else now's; null without one). `checked` is true when cli checked approvals
   on this run: a base given and a `by`. Without a base, nothing is checked, and `checked` says so.
 - `exceptions_in_force` still counts every exception not past its date, unverified ones included: it says what the
-  rule file holds.
+  rule file holds, plus each `settings_silenced` entry (SPEC-engine-settings), which says what the engine settings
+  turned off.
 
 ## WO-report-3: new violations only (Done 2)
 With a base, the report keeps what the change caused, in one of two modes. **The comparison** is the default:
@@ -208,7 +210,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   outcomes go into the telemetry record alone (WO-report-6).
 - With `--base` a watch rule's findings go through the base filter, as every rule's do (WO-report-3).
 - Exceptions stay counted as the rule file's. `exceptions_in_force`, `expired` and `unverified` count every
-  `[[exception]]`, a watch rule's included. They say what the rule file holds, and an exception past its date or with
+  `[[exception]]`, a watch rule's included; `exceptions_in_force` also counts a watch rule's `settings_silenced`
+  entries, whose `n` goes to the telemetry record alone (SPEC-engine-settings).
+  They say what the rule file holds, and an exception past its date or with
   an approval that does not check out must show (CHARTER-tao, always true 4; WO-report-2). A watch rule's finding
   that an exception covers counts in that rule's `silenced` in the record, never in the report.
 - As built (develop e6debc1): a rule is watch when its `Rule.severity` in the rule file is

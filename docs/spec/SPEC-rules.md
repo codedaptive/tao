@@ -46,7 +46,8 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   but not defined; an exception for an unknown rule; an exception missing `reason` or `approved`; an exception
   missing `expires`, one Problem at its `[[exception]]` header (what "[[exception]] is missing `expires`", fix "Add
   `expires = "YYYY-MM-DD"`, the exception's last day (UTC), to this [[exception]]."), or with one that is not a
-  real date; `version` absent or not 1; a `check`, `config` or `params.allow` string beginning with `-`. All
+  real date; `version` absent or not 1; a `check`, `config` or `params.allow` string beginning with `-`, or a
+  `params.ignore` selector, `params.per_file_ignores` glob or selector beginning with `-` (SPEC-engine-settings). All
   problems are reported, not the first only. A rule file read at a base (`cctao rules --loosened`) is read as strictly
   as today's: no reader is lenient.
 - **Globs are literal outside glob syntax** (tao 7, rules-glob-literal). In `paths`, `exclude`, an override's

@@ -137,7 +137,7 @@ engine as data (its program, how a rule's check reaches it, how its version is r
 
 1. Add the engine to `Engine` in `crates/rules/src/types/engine.rs` and to `Engine::from_name` beside it
    (`engine_from_name.rs`), and its name to the "unknown engine" fix text in
-   `crates/rules/src/rule_file/read_rule.rs` and to `engine_name` in `crates/report/src/render_text.rs`.
+   `crates/rules/src/rule_file/read_rule.rs` and to `Engine::name` in `crates/rules/src/types/engine_name.rs`.
 2. Write the adapter folder: the entry, its reader of the engine's output, captured output of the real engine as
    fixtures, and unit tests for the entry and the reader. The entry's `program` is what the check runs, and its
    `needs` lists every program it must find to be available, checked in order (clippy needs `cargo-clippy` and

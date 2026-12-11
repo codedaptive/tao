@@ -74,8 +74,8 @@ Do not promise:
 - that Tao fixes anything;
 - that a run with exit code 3 or 5 was a pass;
 - that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
-  older version is "not available" (exit 3). A newer one is "not available" in 0.7.3 too; from the release that
-  carries the newer-engine warning it runs, with a warning that `cctao` was not tested with it;
+  older version is "not available" (exit 3). A newer one runs untested: `cctao` warns on stderr that its findings
+  may differ, and its engines entry has `"tested": false` (0.7.3 refuses it as "not available", exit 3);
 - that rules with `engine = "tessera"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported
   "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
@@ -242,6 +242,7 @@ Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the p
 | Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |
 | Exit 3, `not available: <rule> (<engine>): <engine> not found on PATH` | Tell the user which engine is missing. The code was not fully checked. Do not report it as clean |
 | Exit 3, `<engine> <version> is not a version cctao 0.7.3 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
+| On stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ` | The engine ran and the check counts. Tell the user its findings may differ; `engines[].tested` is false. The warning does not change the exit code |
 | Exit 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
 | Exit 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line, after `stderr of <rule> (<engine>):`) and report it. The code was not fully checked |
 | Exit 6 | Tell the user which rules are in `covers_nothing`: each is a rule of the repository's own whose `paths` match no file. Fixing its `paths` or removing it changes the rule file: do it only when the user asks |

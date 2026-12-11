@@ -30,7 +30,7 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
 ```
 
-This run needs git and ruff too. `cctao` runs each engine at the versions it was tested with:
+This run needs git and ruff too. `cctao` was tested with each engine at these versions:
 
 | Engine | Tested line |
 |---|---|
@@ -46,7 +46,10 @@ The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what
 - An older version, or one whose version `cctao` cannot read, is "not available": its rules end in exit 3, never a
   pass.
 - A newer version: `cctao` 0.7.3 refuses it as not available (exit 3), so with 0.7.3 install the tested line
-  (`pipx install "ruff==0.17.*"`).
+  (`pipx install "ruff==0.17.*"`). From the next release, a newer version runs untested: `cctao check`,
+  `cctao baseline test` and `cctao rules` print one warning per such engine on stderr, such as
+  `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ`,
+  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code.
 
 **2. Check a tiny repository with one broken rule:**
 
@@ -437,7 +440,8 @@ ones a newcomer meets:
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
 | Exit 3, `not available: <rule> (ruff): ruff not found on PATH` | The rule's engine is not installed. The code was not fully checked | Install the engine the `next:` line names; `cctao rules` then shows the rule as `available` |
-| Exit 3, `ruff 0.18.0 is not a version cctao 0.7.3 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line or, with 0.7.3, newer | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.3 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line or, with 0.7.3, newer | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| On stderr, `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ` | From the release after 0.7.3: the engine is newer than every line this `cctao` was tested with. It ran, the check counts, and the engines line shows ` (untested)` after its version | Nothing is needed. To match the tested results, `pipx install "ruff==0.17.*"` |
 | Exit 1, with findings | A quality rule at severity `error` was broken | Fix each finding as its `fix:` line says, or record an approved exception; then `cctao check` |
 | Exit 5, a line starting `failed: <rule> (<engine>)` | The rule gave no answer: its `check` or `params` were refused, or the engine failed | Read the reason under `stderr of <rule> (<engine>):`, correct the rule, then `cctao check` |
 | Exit 6, `covers nothing: <rule> (<engine>)` | The rule's `paths` match no file, so it checks nothing | Fix the rule's `paths` or remove the rule; then `cctao check` |
@@ -563,11 +567,11 @@ Every key, the baseline sets, the glob rules and every problem `cctao` reports:
 ## Engines
 
 `cctao` runs 29 engines: clippy, SwiftLint, ruff, ast-grep, ShellCheck, git, pylint, clang-tidy, golangci-lint,
-gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint,
-sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint-cli2, cargo (for cargo-metadata) and Swift (for
-swift-package). Each runs as a program, at a version in its tested line ([First run](#first-run) has the policy).
-Tao links no engine and takes its findings only from what the engine prints; the report shows the rule's own
-`severity` and `fix`.
+gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff,
+hadolint, yamllint, Vale, stylelint, markdownlint-cli2, cargo (for cargo-metadata) and Swift (for swift-package). Each
+runs as a program, at a version in its tested line or, untested, above it ([First run](#first-run) has the policy). Tao
+links no engine and takes its findings only from what the engine prints; the report shows the rule's own `severity` and
+`fix`.
 
 Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "tessera"` is accepted and reported not available;
 `cctao` does not run Ting yet.

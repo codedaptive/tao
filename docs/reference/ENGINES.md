@@ -204,9 +204,13 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   clippy's line has three parts, `0.1.95`) and at a version above the engine's newest line, untested. Above is read
   only from a version whose parts are all numbers, compared part by part with the newest line (`0.170` is above
   `0.17`; clippy `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line
-  is not above. `cctao` does not yet warn about such an engine or mark it in its report; `cctao` 0.7.3 does not run
-  it, and reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot
-  read, makes every rule of that engine not available (exit 3), never clean.
+  is not above. For such an engine, `cctao check`, `cctao baseline test` and `cctao rules` each print one line on
+  stderr, once per command:
+  `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`
+  (`<lines>` is the engine's tested lines, joined by `, `). The report's engines entry carries `"tested": false`
+  (text: ` (untested)` after the version). Neither changes the exit code. `cctao` 0.7.3 does not run it, and
+  reports it not available (exit 3). A version in no line and not above the newest, or one `cctao` cannot read,
+  makes every rule of that engine not available (exit 3), never clean.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;

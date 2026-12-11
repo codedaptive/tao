@@ -55,11 +55,11 @@ sources.
 
 ## First success in five minutes
 
-- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available,
-  exit 3; a newer one is not available in 0.7.3 and, from the release that carries the newer-engine warning, runs
-  with that warning). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
-  "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is
-  None`.". app.py holds "def is_missing(x):" and "    return x == None".
+- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
+  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; cctao 0.7.3 refuses
+  a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner = "web-team" and
+  one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.". app.py holds
+  "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
   do", exit 0.
 - cctao check exits 1 with the finding "app.py:2:17  error quality no-none-compare  owner web-team", ruff's message,
@@ -88,6 +88,8 @@ sources.
   those rules)": install the engine, then cctao rules shows it available.
 - Exit 3, "<engine> <found> is not a version cctao <version> was tested with (<tested>); install one of those, or a
   cctao tested with <found>": install the tested version (for ruff, 0.17; docs/reference/ENGINES.md lists each).
+- stderr "cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings
+  may differ": the engine ran untested (engines[].tested false); the warning does not change the exit code.
 - Exit 1: fix each finding as its fix: line says, or record an approved exception; then cctao check.
 - Exit 5, "failed: <rule> (<engine>)": the reason is under "stderr of <rule> (<engine>):"; correct the rule.
 - Exit 6, "covers nothing: <rule> (<engine>)": fix the rule's paths or remove it.
