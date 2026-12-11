@@ -104,6 +104,18 @@ sources.
 - A MOOT-aware mode is specified next (docs/spec/SPEC-moot.md): off by default, it files each check's broken rules
   and counts in MOOT. Without MOOT, cctao works exactly as today.
 
+## How it fits Code Chi
+
+Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program and works alone.
+- Code Chi Ting (https://github.com/codedaptive/ting): reads the code and graphs it
+- Code Chi Tao (this repository): checks the code for lint against standards
+- Code Chi Jin (https://github.com/codedaptive/jin): proves the code via tests and receipts
+- Code Chi Wuji (https://github.com/codedaptive/wuji): keeps agents apart and lands their work in plain git
+- Code Chi Xiu (https://github.com/codedaptive/xiu): changes code by name
+- Code Chi Dan (https://github.com/codedaptive/dan): runs a standing team of agents
+- ccvcslib (https://github.com/codedaptive/ccvcslib): the git library
+- MOOT (https://github.com/codedaptive/mootx01-ce): the memory layer for coding agents
+
 ## Contributing
 
 - A fresh clone: git clone https://github.com/codedaptive/tao, then cargo build --release --locked (the binary is
@@ -116,8 +128,8 @@ sources.
 
 ## Facts an agent needs before running it
 
-- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao install, cctao uninstall, cctao help,
-  cctao --version.
+- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao install,
+  cctao uninstall, cctao help, cctao --version.
 - cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 - cctao state [--json] shows the state folder and what each file holds; cctao state off|on turns recording off or on.
 - cctao stats [--since <n>d|<n>h|YYYY-MM-DD] [--json] sums the tokens saved per repository and in total (default 7d);

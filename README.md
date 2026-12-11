@@ -740,7 +740,7 @@ The exact command line for each engine, and what counts as a failure:
 
 ## How it fits Code Chi
 
-Code Chi is a family of small command-line tools for people and AI coding agents who work in one repository. Each
+[Code Chi](https://code-chi.ai) is a family of small command-line tools for people and AI coding agents who work in one repository. Each
 is its own program, does one job and works alone. Tao is the one that checks code against rules.
 
 | Tool | What it does |
@@ -749,12 +749,10 @@ is its own program, does one job and works alone. Tao is the one that checks cod
 | **Code Chi Tao** | Checks the code for lint against standards |
 | [Code Chi Jin](https://github.com/codedaptive/jin) | Proves the code via tests and receipts |
 | [Code Chi Wuji](https://github.com/codedaptive/wuji) | Keeps agents apart and lands their work in plain git |
-| [Code Chi Xiu](https://code-chi.ai/xiu) | Changes code by name |
-| [Code Chi Dan](https://code-chi.ai/dan) | Runs a standing team of agents |
+| [Code Chi Xiu](https://github.com/codedaptive/xiu) | Changes code by name |
+| [Code Chi Dan](https://github.com/codedaptive/dan) | Runs a standing team of agents |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | The git library |
-| [MOOT](https://mootx01.ai) | The memory layer for coding agents |
-
-The whole suite: [code-chi.ai](https://code-chi.ai).
+| [MOOT](https://github.com/codedaptive/mootx01-ce) | The memory layer for coding agents |
 
 What Tao takes from the others:
 
@@ -764,11 +762,11 @@ What Tao takes from the others:
   available" today (see above). Nothing else in Tao needs Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
-With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the
-savings switch and the recording switch, both in `~/.config/cctao/config.toml`. It reads three environment variables
-of its own: `HOME`, which places that file, the savings log, the session keys and the telemetry file;
-`CCTAO_TOKENS_SAVED`, which turns the tokens-saved line on or off; and `CCTAO_SESSION`, which names the session a
-tokens-saved count belongs to (see [Tokens saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
+With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings
+switch and the recording switch, both in `~/.config/cctao/config.toml`. Its public environment variables are: `HOME`,
+which places that file, the savings log, the session keys and the telemetry file; `CCTAO_TOKENS_SAVED`, which turns the
+tokens-saved line on or off; and `CCTAO_SESSION`, which names the session a tokens-saved count belongs to (see [Tokens
+saved](#tokens-saved)). It finds git and the engines on `PATH` (ESLint first in the rule file's folder's
 `node_modules/.bin`).
 
 ## For AI agents
