@@ -4,7 +4,7 @@
 //! tests/validation/ (cli_cctao.rs, cli_check.rs, baseline_test_cmd.rs, S-28), covers the runs of the built
 //! `cctao`. The Install and Uninstall arms read the real HOME, so no test here reaches them: the zone integration
 //! target tests/install covers run_install and run_uninstall on a temporary HOME. The Stats arm reads the real HOME
-//! and clock, so run_stats_tests.rs (seams) covers it.
+//! and clock, so run_stats_tests.rs (seams) covers run_stats, which the arm calls.
 
 use super::run;
 use crate::USAGE;

@@ -18,6 +18,6 @@ pub(crate) fn report_engines(
             engines::entry_of(one.engine).version.is_some()
                 && availability(one.engine) == Availability::Available
         })
-        .map(|one| report::EngineVersion { engine: one.engine, version: one.version })
+        .map(|one| report::EngineVersion::new(one.engine, one.version))
         .collect()
 }

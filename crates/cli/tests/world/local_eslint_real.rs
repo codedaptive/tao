@@ -148,7 +148,8 @@ fn check_reports_local_eslint_and_version() {
     let report: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
         panic!("{e}; stdout: {}; stderr: {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
     });
-    assert_eq!(report["engines"], json!([{ "engine": "eslint", "version": "10.15.0" }]), "{report}");
+    let engines = report["engines"].as_array().map(|all| all.iter().map(|e| json!({ "engine": e["engine"], "version": e["version"] })).collect::<Vec<_>>());
+    assert_eq!(engines, Some(vec![json!({ "engine": "eslint", "version": "10.15.0" })]), "{report}");
     // Off unix the rule run passes `{"no-var":"error"}` through eslint.cmd, and Rust's std may refuse a batch file's
     // argument holding `"`. The stub answers `[]` to the run, so the own rule covers nothing (exit 6); a refused run
     // would show as failed instead. The stub ignores its arguments, so this shows refusal, not whether the argument

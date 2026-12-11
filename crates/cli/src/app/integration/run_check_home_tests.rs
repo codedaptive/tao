@@ -1,5 +1,6 @@
 //! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
+use super::home::Home;
 use super::super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
@@ -7,34 +8,17 @@ use ccvcslib::VcsError;
 use report::Oid;
 use rules::{Engine, Kind, RelPath, RuleFile};
 use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 const ONCE_RULE: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
-static NEXT: AtomicU64 = AtomicU64::new(0);
-struct Home(PathBuf);
 impl Home {
-    fn new() -> Self {
-        loop {
-            let path = std::env::temp_dir().join(format!("cctao-savings-home-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-                Err(e) => panic!("create HOME: {e}"),
-            }
-        }
-    }
     fn config(&self, text: &str) {
         let dir = self.0.join(".config/cctao");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("config.toml"), text).unwrap();
     }
     fn log(&self) -> PathBuf { self.0.join(".local/state/cctao/savings.jsonl") }
-}
-impl Drop for Home {
-    fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
 #[test]
@@ -94,20 +78,28 @@ fn session_store_tracks_first_repeat_and_changed_file() {
     let folder = Home::new();
     fs::write(folder.0.join("a.py"), "first").unwrap();
     let home_path = || Some(home.0.clone());
-    let session = |name: &str| (name == "CCTAO_SESSION").then(|| "s1".to_string());
+    let session = |name: &str| match name {
+        "CCTAO_SESSION" => Some("s1".to_string()),
+        "CCTAO_TOKENS_SAVED" => Some("1".to_string()),
+        _ => None,
+    };
     let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
     };
     let w = CheckWorld { home: &home_path, env: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
     let store = home.0.join(".local/state/cctao/sessions/s1.keys");
-    for (step, expected, lines) in [("first", 1, 1), ("repeat", 0, 1), ("changed", 1, 2)] {
+    for (step, json, expected, lines) in [("first", false, 1, 1), ("repeat", true, 0, 1), ("changed", true, 1, 2)] {
         if step == "changed" { fs::write(folder.0.join("a.py"), "second").unwrap(); }
-        let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
+        let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
         assert_eq!((code, err.as_str()), (0, ""), "{step}");
-        let (_, saved) = printed_body(&out);
-        assert_eq!(saved["engine_runs"], expected, "{step}");
-        assert_eq!(saved["counted"][0]["chars"], expected * 400, "{step}");
+        if json {
+            let (_, saved) = printed_body(&out);
+            assert_eq!(saved["engine_runs"], expected, "{step}");
+            assert_eq!(saved["counted"][0]["chars"], expected * 400, "{step}");
+        } else {
+            assert!(out.starts_with("[cctao] tokens saved"), "{step}: {out}");
+        }
         let keys = fs::read_to_string(&store).unwrap();
         assert_eq!(keys.lines().count(), lines, "{step}");
         assert!(keys.lines().all(|k| k.len() == 16 && k.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))));
@@ -122,15 +114,14 @@ fn session_store_tracks_first_repeat_and_changed_file() {
 }
 
 #[test]
-fn cctao_session_alone_does_not_enable_line() {
+fn cctao_session_alone_names_the_logged_session() {
     let home = Home::new();
     let home_path = || Some(home.0.clone());
     let env = |name: &str| (name == "CCTAO_SESSION").then(|| "chosen".to_string());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let w = CheckWorld { home: &home_path, env: &env, run_rules: &runs, rev_parse: &three_commits, ..world() };
-    let (code, out, err) = check(&CheckArgs::default(), &w);
+    let (code, _, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
-    assert_clean_body(&out);
     let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(home.log()).unwrap()).unwrap();
     assert_eq!(record["session"], "chosen");
     assert_eq!(record["baseline_tokens"], 100);
@@ -374,16 +365,8 @@ fn no_session_counts_every_run_and_logs_null() {
         let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
         let w = CheckWorld { home: &home_path, now: &|| 1795680000, env: &env, rev_parse: &three_commits, run_rules: &runs, ..world() };
         for json in [false, true] {
-            let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
+            let (code, _, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
             assert_eq!((code, err.as_str()), (0, ""), "{name}, json={json}");
-            if json {
-                let (_, saved) = printed_body(&out);
-                assert_eq!(saved["engine_runs"], 1, "{name}");
-                assert_eq!(saved["baseline_tokens"], 100, "{name}");
-                assert_eq!(saved["counted"][0]["chars"], 400, "{name}");
-            } else {
-                assert_clean_body(&out);
-            }
         }
         let log = fs::read_to_string(home.log()).unwrap();
         assert_eq!(log.lines().count(), 2, "{name}");

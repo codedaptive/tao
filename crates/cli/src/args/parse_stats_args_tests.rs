@@ -1,5 +1,5 @@
-//! ZUT for parse_stats_args.rs: the default period, each period form, `--json`, both orders, and the usage errors
-//! for a bad period, a missing period and an unknown argument.
+//! ZUT for parse_stats_args.rs: the default period, each period form (0d and 0h included), `--json`, both orders,
+//! and the usage errors for a bad period, a missing period and an unknown argument.
 
 use super::parse_stats_args::parse_stats_args;
 use super::{Since, StatsArgs, UsageError};
@@ -20,6 +20,8 @@ fn parse_stats_args_reads_the_period_and_json() {
         ("nothing is 7 days as text", &[], ok(Since::Days(7), false)),
         ("days", &["--since", "3d"], ok(Since::Days(3), false)),
         ("hours", &["--since", "12h"], ok(Since::Hours(12), false)),
+        ("zero days is from now", &["--since", "0d"], ok(Since::Days(0), false)),
+        ("zero hours is from now", &["--since", "0h"], ok(Since::Hours(0), false)),
         ("a date is its 00:00 UTC", &["--since", "2026-12-01"], ok(Since::From(1_796_083_200), false)),
         ("a leap day", &["--since", "2024-02-29"], ok(Since::From(1_709_164_800), false)),
         ("json alone", &["--json"], ok(Since::Days(7), true)),
