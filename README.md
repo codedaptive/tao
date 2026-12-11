@@ -1,4 +1,4 @@
-<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules in one file, checked on demand. No reviewer has to remember them." width="100%">
+<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules, checked on every change. No reviewer has to remember them." width="100%">
 
 <div align="center">
 
@@ -15,12 +15,13 @@ each finding with the fix the rule's author wrote. It runs the checkers you alre
 ast-grep and 25 more) as programs, reads their answers into one report, and never edits the code.
 
 [![release](https://img.shields.io/github/v/release/codedaptive/tao?label=release&color=success)](https://github.com/codedaptive/tao/releases)
-![platforms](https://img.shields.io/badge/platforms-tested%20on%20macOS%3B%20built%20for%20Linux%20and%20Windows-blue)
+![tested on macOS](https://img.shields.io/badge/tested%20on-macOS-success)
+![built for Linux and Windows](https://img.shields.io/badge/built%20for-Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 0.7.4. Tested on macOS; built for Linux and Windows ([What it
-> needs](#what-it-needs-and-what-it-touches)). Every archive is covered by a minisign-signed `checksums.txt`. MIT
-> licensed (see [Status and license](#status-and-license)).
+> **Status:** version 0.7.4, tested on macOS; built for Linux and Windows, where the test suite has not run yet
+> ([What it needs](#what-it-needs-and-what-it-touches)). Every archive is covered by a minisign-signed
+> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
 
 ## First run
 
@@ -90,12 +91,6 @@ The finding says where, how severe, which kind, which rule and who owns the file
 fix from the rule file. The last line says what to do next. To fix it and record an approved exception, go on to
 [First success in five minutes](#first-success-in-five-minutes).
 
-Recording is on by default. Each `cctao check` appends a line to a savings log, and, once the repository has a commit,
-a line to a local findings log, `~/.local/state/cctao/telemetry/<root>.jsonl`, one file per repository: each rule's
-result with each finding's path, line and the engine's message. Both stay on your machine, and `cctao` never reads
-them back. `cctao state` shows them, and `cctao state off` turns all of this recording off
-([What it touches](#what-it-needs-and-what-it-touches)).
-
 **3. Remove it** when you are done:
 
 ```
@@ -105,9 +100,10 @@ curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | s
 rm -rf ~/.local/state/cctao
 ```
 
-`cctao check` wrote lines to `~/.local/state/cctao/savings.jsonl` and nothing else outside `tao-demo` (a repository with
-no commit gets no findings-log line, see the note under step 2); the last line removes that folder, with the records of
-every repository you checked.
+Outside `tao-demo`, `cctao check` keeps local records in `~/.local/state/cctao`, on by default and never sent anywhere:
+the savings log (`savings.jsonl`) and, for a repository with a commit, the local findings log (each check's rules and
+findings). This run wrote only the savings log, since `tao-demo` has no commit. `cctao state off` stops both;
+`cctao state` shows them. The last line removes that folder, with the records of every repository you checked.
 With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao install`, run `cctao uninstall` first
 ([Remove it](#remove-it)).
 
@@ -127,9 +123,9 @@ With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao insta
 - **Under your home folder,** `cctao check` appends to local records in `~/.local/state/cctao`:
   - `savings.jsonl`: one line for each check that ran an engine for a rule other than a `watch` rule: the time,
     the rule file's folder, the verb, two token counts and the session.
-  - The local findings log, `telemetry/<root>.jsonl`, one file per repository: one line for each check that ends in a report, once the
-    repository has a commit. It holds the run and each rule's result, with each finding's path, line and the
-    engine's message.
+  - The local findings log, `telemetry/<root>.jsonl`, one file per repository: one line for each check that ends in
+    a report, once the repository has a commit. It holds the run and each rule's result, with each finding's path,
+    line and the engine's message.
   - `sessions/<session>.keys`: only when a session is set (`CCTAO_SESSION`). Each line is a rule, its engine and
     hashes of the files its run checked, so a run is counted once per session.
 
@@ -429,9 +425,10 @@ fix = "Fix it as ruff's message says."
 ```
 
 On that project `cctao check` then reports what `ruff check` reports there, and nothing in `vendor` or `legacy.py`.
-Tao will merge a project's own ruff settings with its rules, and import them: decided, not built, so not in this
-release. Until it ships, keep the two lists the same: ruff reads `select` when you run it yourself, and `cctao` reads
-the rule's `check`. A `per-file-ignores` entry or a `# noqa` comment hides a finding before `cctao` sees it, so the report does not
+In 0.7.4, keep the two lists the same: ruff reads `select` when you run it yourself, and `cctao` reads the rule's
+`check`. Reading the project's ruff settings into each ruff rule, so the lists need no copying, is planned for the next
+release; this paragraph changes when it ships.
+A `per-file-ignores` entry or a `# noqa` comment hides a finding before `cctao` sees it, so the report does not
 count it as silenced or as an exception in force. `standard@1`'s `tm-python-suppression` rule reports each `noqa`
 comment; nothing reports a `per-file-ignores` entry.
 
@@ -512,8 +509,7 @@ tokens. Both hold the repository's path, 65 characters long in that run, so the 
 
 ## What it is not
 
-- **Not a linter of its own, and not a parser.** Tao runs the linters you have and holds their rules in one file. It
-  parses no source code: every rule names an engine that does the reading, and
+- **Not a linter and not a parser.** Tao parses no source code: every rule names an engine that does the reading, and
   `cctao` reads the engine's output and the rule file. It reads a source file itself only as bytes and lines, never as
   code: the `#!` line of a file with no extension, for a ShellCheck rule; with `--base`, the text of each finding's
   line, now and at the base commit, to match a finding across the change; an untracked file's lines, for a git rule or
@@ -521,8 +517,8 @@ tokens. Both hold the repository's path, 65 characters long in that run, so the 
   checked. A rule that has files to check and no engine to check them is reported "not available", or "failed" when its
   `check` or `params` were refused, never clean.
 - **Not a fixer or a formatter.** It never edits the code it checks. There is no `--fix`.
-- **Not a gate.** It reports and sets an exit code, and it runs when something runs it. To check every change, call
-  it from a git hook or a CI step; what a finding blocks belongs to whoever calls it.
+- **Not a gate by itself.** It reports and sets an exit code. A CI step or a hook that runs it on every change
+  decides what a finding blocks.
 - **Not a service.** No daemon, no background process, no network code. It does keep local records on your own
   disk, listed under [What it needs and what it touches](#what-it-needs-and-what-it-touches); `cctao check` appends
   to them, and the one it reads back is its session's keys.
@@ -594,21 +590,21 @@ What each engine runs, the program it needs, its tested line, and when its rule 
 ## How it fits Code Chi
 
 [Code Chi](https://code-chi.ai) is a family of small command-line tools for people and AI coding agents who work in one
-repository. Each is its own program and does one job. Most run on their own; Xiu needs Ting, and Dan needs Wuji. Tao
-is the one that checks code against rules, and it needs none of the others.
+repository. Each is its own program and does one job. Xiu needs Ting, and Dan needs Wuji; Tao needs none of the
+others. Tao is the one that checks code against rules.
 
-| Tool | What it does |
-|---|---|
-| [Code Chi Ting](https://github.com/codedaptive/ting) | Reads the code and graphs it |
-| **Code Chi Tao** | Checks code against the rules a repository chose |
-| [Code Chi Jin](https://github.com/codedaptive/jin) | Skips tests that already passed on the same inputs, with a receipt for each run |
-| [Code Chi Wuji](https://github.com/codedaptive/wuji) | Keeps agents apart and lands their work in plain git |
-| [Code Chi Xiu](https://github.com/codedaptive/xiu) | Edits code across files, checked before it writes |
-| [Code Chi Dan](https://github.com/codedaptive/dan) | Runs a standing team of agents (program: `codeteam2`; `ccdan` is coming) |
-| [ccvcslib](https://github.com/codedaptive/ccvcslib) | The git library |
-| [MOOT](https://github.com/codedaptive/mootx01-ce) | The memory layer for coding agents |
+| Tool | Program | What it does |
+|---|---|---|
+| [Code Chi Ting](https://github.com/codedaptive/ting) | `ccting` | Reads the code and graphs it |
+| **Code Chi Tao** | `cctao` | Checks code against the rules a repository chose |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Skips tests that already passed on the same inputs, with a receipt for each run |
+| [Code Chi Wuji](https://github.com/codedaptive/wuji) | `ccwuji` | Keeps agents apart and lands their work in plain git |
+| [Code Chi Xiu](https://github.com/codedaptive/xiu) | `ccxiu` | Edits code across files, checked before it writes |
+| [Code Chi Dan](https://github.com/codedaptive/dan) | `codeteam2` (ccdan is coming) | Runs a standing team of agents |
+| [ccvcslib](https://github.com/codedaptive/ccvcslib) | a Rust library | The git library |
+| [MOOT](https://github.com/codedaptive/mootx01-ce) | `mootx01` | The memory layer for coding agents |
 
-Tao's MOOT-aware mode, which files each check's broken rules in MOOT, is planned; without MOOT, `cctao` works as it does today.
+Tao's MOOT-aware mode, filing each check's broken rules in MOOT, is planned; Tao uses no MOOT today.
 
 What Tao takes from the others:
 

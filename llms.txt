@@ -56,10 +56,10 @@ sources.
 ## First success in five minutes
 
 - Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
-  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; releases before 0.7.4 refuse
-  a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner = "web-team" and
-  one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.". app.py holds
-  "def is_missing(x):" and "    return x == None".
+  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; releases before
+  0.7.4 refuse a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
+  "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.".
+  app.py holds "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
   do", exit 0.
 - cctao check exits 1 with the finding "app.py:2:17  error quality no-none-compare  owner web-team", ruff's message,
@@ -107,24 +107,20 @@ sources.
   205 tok", at characters / 4; both outputs hold the repository's path (65 characters there), so the numbers move
   with the folder. cctao check keeps that estimate for every check, and cctao stats adds it up.
 
-## Works with MOOT
-
-- MOOT (https://mootx01.ai) keeps what your agents learn from one session to the next. cctao keeps a local record of
-  every check under ~/.local/state/cctao (cctao state shows it).
-- A MOOT-aware mode is planned: off by default, it files each check's broken rules
-  and counts in MOOT. Without MOOT, cctao works exactly as today.
-
 ## How it fits Code Chi
 
-Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program. Most run on their own; Xiu needs Ting, and Dan needs Wuji.
-- Code Chi Ting (https://github.com/codedaptive/ting): reads the code and graphs it
-- Code Chi Tao (this repository): checks code against the rules a repository chose
-- Code Chi Jin (https://github.com/codedaptive/jin): skips tests that already passed on the same inputs, with a receipt for each run
-- Code Chi Wuji (https://github.com/codedaptive/wuji): keeps agents apart and lands their work in plain git
-- Code Chi Xiu (https://github.com/codedaptive/xiu): edits code across files, checked before it writes
-- Code Chi Dan (https://github.com/codedaptive/dan): runs a standing team of agents (program: codeteam2; ccdan is coming)
-- ccvcslib (https://github.com/codedaptive/ccvcslib): the git library
-- MOOT (https://github.com/codedaptive/mootx01-ce): the memory layer for coding agents
+Code Chi (https://code-chi.ai) is a family of small command-line tools; each is its own program and does one job.
+Xiu needs Ting, and Dan needs Wuji; Tao needs none of the others.
+- Code Chi Ting (https://github.com/codedaptive/ting), ccting: reads the code and graphs it
+- Code Chi Tao (this repository), cctao: checks code against the rules a repository chose
+- Code Chi Jin (https://github.com/codedaptive/jin), ccjin: skips tests that already passed on the same inputs, with a
+  receipt for each run
+- Code Chi Wuji (https://github.com/codedaptive/wuji), ccwuji: keeps agents apart and lands their work in plain git
+- Code Chi Xiu (https://github.com/codedaptive/xiu), ccxiu: edits code across files, checked before it writes
+- Code Chi Dan (https://github.com/codedaptive/dan), codeteam2 (ccdan is coming): runs a standing team of agents
+- ccvcslib (https://github.com/codedaptive/ccvcslib), a Rust library: the git library
+- MOOT (https://github.com/codedaptive/mootx01-ce), mootx01: the memory layer for coding agents
+Tao's MOOT-aware mode, filing each check's broken rules in MOOT, is planned; Tao uses no MOOT today.
 
 ## Contributing
 
@@ -387,8 +383,9 @@ Code Chi (https://code-chi.ai) is a family of small command-line tools; each is 
 - It does not install the engines.
 - With a CCTAO_SESSION that is a plain file name, a check reads back that session's keys
   (~/.local/state/cctao/sessions/<session>.keys), the engine runs it already counted, and appends the new ones there.
-  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every
-  check that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The engines it runs are separate programs.
+  Each check that counted a run appends a line to its savings log (~/.local/state/cctao/savings.jsonl), and every check
+  that ends in a report appends one line to its repository's telemetry file. Tao has no network code of its own. The
+  engines it runs are separate programs.
 - The telemetry file is ~/.local/state/cctao/telemetry/<root>.jsonl, <root> the id of HEAD's first-parent root
   commit, so every clone and worktree of a repository writes the same file. Each cctao check that ends in a report
   (every exit but 2) appends one JSON line after printing: format, time, version, folder, head, base, kind, paths,

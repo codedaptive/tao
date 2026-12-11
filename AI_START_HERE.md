@@ -268,11 +268,8 @@ engine is not available: read each rule's line, not its last line alone.
 
 ## Works with MOOT
 
-[MOOT](https://mootx01.ai) keeps what your agents learn from one session to the next. Tao already keeps a local record
-of every check, which rules ran and what they found, under `~/.local/state/cctao` (`cctao state` shows it). A
-MOOT-aware mode is planned: off by default, it files each check's broken rules and
-counts in MOOT, so a team learns which rules its agents keep breaking. Without MOOT, `cctao` works exactly as it does
-today.
+Tao's MOOT-aware mode, filing each check's broken rules in [MOOT](https://mootx01.ai), is planned; Tao uses no MOOT
+today. Its own record of every check, the local findings log, is under `~/.local/state/cctao` (`cctao state`).
 
 ## Using it in your own work
 
