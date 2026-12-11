@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use procio::{Cmd, Output};
+use rules::Engine;
 
 const GOOD_RULES: &str = r#"version = 1
 
@@ -173,7 +174,12 @@ fn rules_text_explains_missing_swiftlint() {
 #[test]
 fn rules_text_explains_unavailable_tessera() {
     let stdout = availability_text();
-    assert!(stdout.lines().any(|line| line == "  slop  tessera  quality  error  paths: all files  not available: Tessera's slop records are not defined yet"), "{stdout}");
+    let expected = format!(
+        "  slop  {}  quality  error  paths: all files  not available: {}",
+        Engine::Tessera.name(),
+        engines::entry_of(Engine::Tessera).never.expect("Ting is never available")
+    );
+    assert!(stdout.lines().any(|line| line == expected), "{stdout}");
 }
 
 #[test]
