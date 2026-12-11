@@ -115,6 +115,35 @@ fn assert_usage_error(args: CheckArgs, world: &CheckWorld, stderr: &str, object:
 }
 
 #[test]
+fn run_check_newer_engine_rows() {
+    let warning = concat!("cctao: warning: ruff 0.18.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
+        " was tested with (0.17); its findings may differ\n");
+    for (version, json, tested, expected_err) in [
+        ("0.18.0", true, false, warning),
+        ("0.18.0", false, false, warning),
+        ("0.17.4", true, true, ""),
+        ("0.17.4", false, true, ""),
+    ] {
+        let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| CheckedRules {
+            runs: vec![],
+            engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: Some(version.to_owned()) }],
+        };
+        let w = CheckWorld { run_rules: &run_rules, ..world() };
+        let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
+        assert_eq!(code, 0, "{version} json={json}");
+        assert!(!out.contains("cctao: warning:"), "{out}");
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(value["engines"][0]["engine"], "ruff");
+            assert_eq!(value["engines"][0]["tested"], tested, "{version}");
+        } else if !tested {
+            assert!(out.lines().any(|line| line == "engines: ruff 0.18.0 (untested)"), "{out}");
+        }
+        assert_eq!(err, expected_err, "{version} json={json}");
+    }
+}
+
+#[test]
 fn outside_a_repository_is_a_usage_error() {
     let w = CheckWorld {
         toplevel: &|_| Err(VcsError::NotAWorkingCopy),

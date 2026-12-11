@@ -8,21 +8,23 @@ use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
+use super::version_at::version_at;
 use super::RulesWorld;
 use rules::RuleFile;
 use std::path::Path;
 
 impl RulesWorld<'static> {
     /// The world wired to the real git (through ccvcslib), disk, PATH and clock: `git_toplevel`, `Path::is_file`,
-    /// `RuleFile::read`, `availability_at`, `now_secs`, `git_rev_parse`, `git_blob_at`, `git_commits_between`,
-    /// `git_commit_details`, `git_commit_signature`, a working-tree file read (`std::fs::read`, None on any error) and
-    /// `engines::no_file_rules`. `run` uses it; tests of `run_rules` pass closures instead.
+    /// `RuleFile::read`, `availability_at`, `version_at`, `now_secs`, `git_rev_parse`, `git_blob_at`,
+    /// `git_commits_between`, `git_commit_details`, `git_commit_signature`, a working-tree file read (`std::fs::read`,
+    /// None on any error) and `engines::no_file_rules`. `run` uses it; tests of `run_rules` pass closures instead.
     pub fn real() -> RulesWorld<'static> {
         RulesWorld {
             toplevel: &git_toplevel,
             exists: &Path::is_file,
             read: &RuleFile::read,
             availability: &availability_at,
+            version: &version_at,
             now: &now_secs,
             rev_parse: &git_rev_parse,
             blob_at: &git_blob_at,

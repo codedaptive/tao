@@ -109,6 +109,7 @@ fn loosened(base: Base, now: Option<&'static str>, history: bool) -> (u8, String
         exists: &|_| true,
         read: &read,
         availability: &|_: Engine, _: &Path| Availability::Available,
+        version: &|_: Engine, _: &Path| -> Option<String> { panic!("version must not be called") },
         now: &|| 0,
         rev_parse: &rev_parse,
         blob_at: &blob_at,

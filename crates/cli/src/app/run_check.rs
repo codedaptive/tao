@@ -11,6 +11,7 @@ use super::session_counts::session_counts;
 use super::write_check_json::write_check_json;
 use super::write_check_text::write_check_text;
 use super::write_failure::write_failure;
+use super::write_newer_warnings::write_newer_warnings;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
 use crate::home_files::{append_session_keys, pick_session, read_user_config, savings_line_on, TelemetryRun};
@@ -31,7 +32,9 @@ const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks
 /// rules with findings run again on the base commit; with `--added-lines` too by the added lines. A rule that failed
 /// or was not available on the base is a failed rule (exit 5), and `next:` adds that `--added-lines` checks the
 /// change without running the base. The report carries the engines found for the rule file's folder, each with its
-/// version or none, the rules the engines found no file for, and the approval check: with `--base`, `approvals`
+/// version or none and whether engines tested it; each engine newer than tested gets one warning line on `err`
+/// (`engines::newer_warning`'s text), and stdout and the exit code are unchanged. The report also carries the rules
+/// the engines found no file for, and the approval check: with `--base`, `approvals`
 /// judges each exception the change brings (a git error or an unreadable base rule file is a usage error, exit 2; the
 /// base rule file's problems are listed labelled `<path> (at <rev>)`, exit 2); without one nothing is checked. Text is
 /// report's text, each failed rule's stderr tail and a `next:` line; JSON is one object carrying `exit`, `next` and
@@ -93,6 +96,7 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
             }
         };
     report.engines = report_engines(checked.engines, &|engine| (world.availability)(engine, &folder));
+    write_newer_warnings(&report.engines, err);
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
     let next = next_step(exit, base_failed.then_some(BASE_FAILED_FIX), &path, &pairs, args.json);

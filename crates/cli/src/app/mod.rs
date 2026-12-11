@@ -77,11 +77,13 @@ mod stats_totals_of;
 mod stats_world;
 mod stats_world_real;
 mod unrecorded_next;
+mod version_at;
 mod who_of;
 mod write_case_files;
 mod write_check_json;
 mod write_check_text;
 mod write_failure;
+mod write_newer_warnings;
 mod write_problems;
 mod write_usage_error;
 
@@ -199,6 +201,8 @@ mod who_of_tests;
 mod write_case_files_tests;
 #[cfg(test)]
 mod write_failure_tests;
+#[cfg(test)]
+mod write_newer_warnings_tests;
 #[cfg(test)]
 mod write_problems_tests;
 #[cfg(test)]

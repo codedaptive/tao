@@ -1,4 +1,5 @@
 //! `Since`: the period `cctao stats --since` sums over.
+//! No sibling ZUT: derives only; covered by args/parse_stats_args_tests.rs.
 
 /// Where the period starts: `Days(n)` and `Hours(n)` count back from now, `From(secs)` is the Unix seconds of 00:00 UTC
 /// on the date given.

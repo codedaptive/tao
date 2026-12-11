@@ -1,4 +1,5 @@
 //! `StatsArgs`: what `cctao stats` was asked for.
+//! No sibling ZUT: derives only; covered by args/parse_stats_args_tests.rs.
 
 use super::Since;
 

@@ -1,4 +1,5 @@
 //! `StatsWorld`: what `cctao stats` reads from outside, as seams a test can replace.
+//! No sibling ZUT: a struct of seams with no behaviour; covered by app/run_stats_tests.rs.
 
 use std::path::{Path, PathBuf};
 

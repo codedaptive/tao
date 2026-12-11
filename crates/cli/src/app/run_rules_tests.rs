@@ -1,6 +1,6 @@
-//! ZUT for app/run_rules.rs: the listing (with its not-applicable rules), the problems and the discovery errors, as
-//! text and as JSON, with git, the disk, engine availability, the no-file rules and the clock as closures and rule
-//! files parsed from literal TOML (one test builds its rule file in code: `baseline_and_own`).
+//! ZUT for app/run_rules.rs: the listing (with its not-applicable rules and newer-engine warning), the problems and
+//! discovery errors, as text and JSON, with git, disk, engine availability and version, no-file rules and clock as
+//! closures and rule files parsed from literal TOML (one test builds its rule file in code: `baseline_and_own`).
 
 use super::{run_rules, RulesWorld};
 use crate::RulesArgs;
@@ -9,6 +9,7 @@ use ccvcslib::VcsError;
 use report::Oid;
 use rules::{Engine, Problem, Rule, RuleFile};
 use serde_json::json;
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 const GOOD: &str = r#"version = 1
@@ -62,6 +63,10 @@ fn all_available(_: Engine, _: &Path) -> Availability {
     Availability::Available
 }
 
+fn no_version(_: Engine, _: &Path) -> Option<String> {
+    None
+}
+
 /// 2026-11-21 12:00:00 UTC: 20778 days (56 * 365 + 14 leap days to 2026-01-01, then 324 days to 2026-11-21) *
 /// 86400 + 43200 = 1_795_219_200 + 43_200. GOOD's exception expires long after it.
 fn pinned_now() -> u64 {
@@ -96,17 +101,18 @@ fn rules_with(
     availability: &dyn Fn(Engine, &Path) -> Availability,
     now: &dyn Fn() -> u64,
 ) -> (u8, String, String) {
-    rules_in_world(args, toplevel, exists, read, availability, now, &none_no_file)
+    rules_in_world(args, toplevel, exists, read, availability, &no_version, now, &none_no_file)
 }
 
-/// `rules_with` with the no-file seam given too. The git seams and `now_bytes` panic: `cctao rules` without
-/// `--loosened` never asks git for a base or reads a file a rule names.
+/// `rules_with` with the version and no-file seams given too. The git seams and `now_bytes` panic: `cctao rules`
+/// without `--loosened` never asks git for a base or reads a file a rule names.
 fn rules_in_world(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
     availability: &dyn Fn(Engine, &Path) -> Availability,
+    version: &dyn Fn(Engine, &Path) -> Option<String>,
     now: &dyn Fn() -> u64,
     no_file_rules: &dyn Fn(&RuleFile, &Path) -> Vec<NoFileRule>,
 ) -> (u8, String, String) {
@@ -118,6 +124,7 @@ fn rules_in_world(
         exists,
         read,
         availability,
+        version,
         now,
         rev_parse: &rev_parse,
         blob_at: &blob_at,
@@ -413,6 +420,55 @@ fn baseline_and_own(_: &Path) -> Result<RuleFile, Vec<Problem>> {
 }
 
 #[test]
+fn listing_warns_once_per_newer_engine_without_changing_output() {
+    let warning = engines::newer_warning(Engine::Clippy, "99.0.0").unwrap();
+    let rows = [
+        ("newer text", Some("99.0.0"), false, true),
+        ("newer json", Some("99.0.0"), true, true),
+        ("tested text", Some("0.1.95"), false, false),
+        ("tested json", Some("0.1.95"), true, false),
+        ("unreadable text", None, false, false),
+        ("unreadable json", None, true, false),
+    ];
+    let no_files = |_: &RuleFile, _: &Path| Vec::new();
+    for (row, probed, json, warns) in rows {
+        let calls = Cell::new(0);
+        let version = |engine, folder: &Path| {
+            // Kills probing the wrong engine or using the repository root instead of the rule file's folder.
+            assert_eq!(engine, Engine::Clippy, "{row}");
+            assert_eq!(folder, Path::new("/repo/src").join("."), "{row}");
+            calls.set(calls.get() + 1);
+            probed.map(str::to_string)
+        };
+        let args = || RulesArgs { json, ..RulesArgs::default() };
+        let (code, out, err) = rules_in_world(
+            args(), &repo_top, &there, &baseline_and_own, &all_available, &version, &pinned_now, &no_files,
+        );
+        let (baseline_code, baseline_out, baseline_err) = rules_in_world(
+            args(), &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &no_files,
+        );
+        // Kills probing once per rule rather than once per distinct engine, or not probing at all.
+        assert_eq!(calls.get(), 1, "{row}");
+        assert_eq!(code, 0, "{row}");
+        assert_eq!(baseline_code, 0, "{row}");
+        assert_eq!(baseline_err, "", "{row}");
+        if warns {
+            assert_eq!(err, format!("{warning}\n"), "{row}");
+            assert_eq!(err.lines().count(), 1, "{row}");
+        } else {
+            assert_eq!(err, "", "{row}");
+        }
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            let baseline: serde_json::Value = serde_json::from_str(&baseline_out).unwrap();
+            assert_eq!(value, baseline, "{row}");
+        } else {
+            assert_eq!(out, baseline_out, "{row}");
+        }
+    }
+}
+
+#[test]
 fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_why() {
     // Kills: the seam not called, its list dropped (`&[]` passed on), the seam asked about the top (/repo) not cwd.
     let flags = |rf: &RuleFile, folder: &Path| -> Vec<NoFileRule> {
@@ -422,7 +478,9 @@ fn the_rules_the_no_file_seam_settles_in_cwd_are_listed_not_applicable_with_its_
             .map(|id| NoFileRule { rule: id.to_string(), engine: Engine::Clippy, why: "no file here".to_string() })
             .to_vec()
     };
-    let run = |args| rules_in_world(args, &repo_top, &there, &baseline_and_own, &all_available, &pinned_now, &flags);
+    let run = |args| {
+        rules_in_world(args, &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &flags)
+    };
     let (code, out, _) = run(RulesArgs::default());
     assert_eq!(code, 0);
     assert_eq!(

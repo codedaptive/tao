@@ -1,4 +1,5 @@
 //! `StatsTotals`: what `cctao stats` found in the savings log over its period.
+//! No sibling ZUT: derives only; covered by output/stats_text_tests.rs.
 
 use super::RepositoryTotal;
 
