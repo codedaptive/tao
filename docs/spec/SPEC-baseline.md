@@ -335,7 +335,9 @@ SPEC-engines-common.md.
   `public` or `open`) is not found by `tm-change-adds-comment-*`; it is found by `tm-change-adds-doc-comment-rust`
   or `-swift`, an error like the rest. A repository whose public API is documented in doc comments (ccvcslib, a
   published library) opts in by turning that rule off: `[[override]]` `rule = "tm-change-adds-doc-comment-rust"`,
-  `off = true`.
+  `off = true`. The opt-in covers outer doc comments only (Rust `///` and `/** */`), the `///` of Bob's list. A
+  Rust inner doc comment (`//!`, `/*! */`) sits on no item, so it is `tm-change-adds-comment-rust`'s, opt-in or
+  not; a `//!` run holding a fenced example is still allowed (above).
 - `what`: "this change adds a comment" (the doc rule: "this change adds a doc comment on a public item"). `fix`:
   "Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes
   in the docs, which are written after landing."
