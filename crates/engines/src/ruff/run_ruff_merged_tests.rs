@@ -96,7 +96,7 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
     (got, seen.into_inner())
 }
@@ -113,7 +113,7 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
     (got, raw_chars.get(), runs.get())
 }
