@@ -38,10 +38,10 @@
     "level": "unit"
   },
   "code": {
-    "after": "c28ea27c4f909803fad579bd5894a3c282cc36b081bd47a0beaba420fecf2168",
-    "before": "c28ea27c4f909803fad579bd5894a3c282cc36b081bd47a0beaba420fecf2168",
+    "after": "133899ff3f3aca240fa1399b9d48b7aa6b010556cc0b4fb81259103a3735020a",
+    "before": "133899ff3f3aca240fa1399b9d48b7aa6b010556cc0b4fb81259103a3735020a",
     "clean": true,
-    "commit": "4c12fb4c23c3cadc2a362131fdde47d76fecb2ad",
+    "commit": "80899e7fd4f5294294d35cb0459b600e25126be7",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
@@ -1767,7 +1767,7 @@
       "crates/engines/src/shellcheck/integration/read_head_tests.rs": "b7fcc42a5e0addf0e57021ed93c3fb0c461f555147cf16216fe7f4b9249ba46e",
       "crates/engines/src/shellcheck/integration/run_shellcheck_with_tests.rs": "9f206e6383f2646f7c89b878685a6190a439a3100fcc06d5f74814932cba2e68",
       "crates/engines/src/shellcheck/integration/shell_files_tests.rs": "3b04837d2a90e00f38aa0a47e6fd5cc13906f9180397ed02ec51e8f79af28337",
-      "crates/engines/src/shellcheck/is_shell_shebang.rs": "c69cb1bc49e88bc33fb3a5636d5a903b4a56fc33373b2832664d11b9b69294ca",
+      "crates/engines/src/shellcheck/is_shell_shebang.rs": "499a6d471d4677bf9ae60eed372b1804d69a682b753d7b81836cb3b014351e10",
       "crates/engines/src/shellcheck/is_shell_shebang_tests.rs": "74f22c76133dd1a2475f1036a5d7d89b1b23ea4c123ac50772b2440f0005a2aa",
       "crates/engines/src/shellcheck/mod.rs": "8dc21e7319ecbd00ac958b314618425506d6a9565c0b1e50f074337811dfb3a1",
       "crates/engines/src/shellcheck/parse_shellcheck.rs": "0eed53b9731ee5baa281a20ebfd249259e637149718d42f284cc79aa68e38fd8",
@@ -1780,8 +1780,8 @@
       "crates/engines/src/shellcheck/run_shellcheck_with.rs": "f11499217217299801c36accb2141ea8f9f86b01556436a3799fd6bbbb38841f",
       "crates/engines/src/shellcheck/run_shellcheck_with_tests.rs": "e055b1e5651d98778ce23c56dc255d3a205a04e8951b61e72b93d5ff49b8be43",
       "crates/engines/src/shellcheck/shell_files.rs": "634bca5c1e407a5e030d39e7e43953fd4bd84ae25362dea2682d8d628ec6581a",
-      "crates/engines/src/shellcheck/shell_files_with.rs": "b15a45755938409d55f4d259c88f9440d3b073dc6e76f1c06a686837ad08bc30",
-      "crates/engines/src/shellcheck/shell_files_with_tests.rs": "7bd591942f1ff80b3e8090c9d59c7b9ae8cb6767004af79aba70a4dde62a04ce",
+      "crates/engines/src/shellcheck/shell_files_with.rs": "c2b0b8e14fee7cb650eafa15c6318a3e1885607d7ae9c5085434fdf8d17e759a",
+      "crates/engines/src/shellcheck/shell_files_with_tests.rs": "6388fb6fc9b29c8e5612e925fd4695731945c90d28cb49c6bb17cd78ab257b4a",
       "crates/engines/src/shellcheck/shellcheck_cmd.rs": "ba725a4ca4e2fb84928bec244be63909592ffea2e489a4694a9b8e21951c50ea",
       "crates/engines/src/shellcheck/shellcheck_cmd_tests.rs": "0f590897eb28d3ca89bc631fc75e0f7795a48d1412cadb6a6f8dc1ed46d5068c",
       "crates/engines/src/shellcheck/shellcheck_codes.txt": "8a61507d9d95a2a313bbdd253a63f1238ae17dac702b1577aa0f68dfda35c663",
@@ -3053,12 +3053,12 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "2bc266ba89e5472c",
+  "id": "b8593d5ffb4d7cfe",
   "log": {
-    "chars": 39728,
-    "hash": "56fde57c880b4089a3334f5a74a9f7c99cfebbf11f41439ca08275258ef9f9cf"
+    "chars": 39724,
+    "hash": "0a75d9552fc997a60de0d009f0d1211ae9908979be244c5bccf018ff37350144"
   },
-  "machine": "33874ca7ef37",
+  "machine": "0d331ebc6d0e",
   "outcome": {
     "exit_code": 0,
     "reason": "",
@@ -3066,7 +3066,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "43ca23e5153b8dd5795664869cab56c6b4576342e64cfe6cc4a28ae964c28544",
+  "signature": "c22888fea1b1f6cff44f0d46ba13e0cea8bdd3278d41eed0089a9d0dbbd3bad7",
   "tests": {
     "earlier_list": "6ec1f6efcab9cac7",
     "failed": 0,
@@ -3077,11 +3077,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 71.0,
-    "cpu_seconds": 10.8,
+    "build_seconds": 134.0,
+    "cpu_seconds": 9.52,
     "load": null,
-    "started_ms": 1797052454066,
-    "wall_seconds": 77.9219335
+    "started_ms": 1797058614345,
+    "wall_seconds": 140.83709775
   },
   "tools": {
     "cargo": "1.100.1",
