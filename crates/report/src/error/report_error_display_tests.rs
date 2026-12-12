@@ -8,7 +8,7 @@ use std::path::PathBuf;
 fn vcs_is_prefixed_with_git() {
     let cases = [
         (VcsError::NotAWorkingCopy, "git: not a working copy"),
-        (VcsError::Failed(VcsFailure { message: "bad".into(), exit_status: Some(128) }), "git: bad"),
+        (VcsError::Failed(VcsFailure::new("bad", Some(128))), "git: bad"),
     ];
     for (vcs, want) in cases {
         assert_eq!(ReportError::Vcs(vcs).to_string(), want);
