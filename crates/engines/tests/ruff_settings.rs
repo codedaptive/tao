@@ -206,9 +206,8 @@ fn ruff_settings_file_prefers_an_unreadable_nearer_file() {
     let folder = project.0.join("sub");
     let nearer = folder.join("ruff.toml");
     fs::set_permissions(&nearer, fs::Permissions::from_mode(0o000)).unwrap();
-    if fs::read(&nearer).is_err() {
-        assert_eq!(ruff_settings_file(&folder, &project.0), Some(nearer));
-    }
+    assert!(fs::read(&nearer).is_err(), "permissions did not hold; running as root cannot prove this test");
+    assert_eq!(ruff_settings_file(&folder, &project.0), Some(nearer));
 }
 
 #[cfg(unix)]
