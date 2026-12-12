@@ -9,6 +9,7 @@ mod shell_files_with;
 mod shellcheck_cmd;
 mod shellcheck_entry;
 mod shellcheck_refusal;
+mod shellcheck_since;
 mod shellcheck_version;
 
 #[cfg(test)]
