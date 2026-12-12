@@ -12,6 +12,7 @@ ast_grep::ast_grep_entry_tests::the_command_sets_nothing_else_and_passes_no_conf
 ast_grep::ast_grep_entry_tests::the_entry_is_ast_grep_needing_ast_grep
 ast_grep::ast_grep_entry_tests::the_reader_reads_match_lines_whatever_the_check
 ast_grep::ast_grep_entry_tests::the_version_is_read_from_ast_grep_dash_dash_version
+ast_grep::ast_grep_keeps_tests::ast_grep_keeps_cases
 ast_grep::ast_grep_parse_error_tests::the_error_names_the_exit_and_quotes_stderr
 ast_grep::count_file_tests::a_files_lines_are_setup_or_tests
 ast_grep::count_file_tests::count_edges_per_file
@@ -400,6 +401,7 @@ internal::kept_by_tests::kept_by_cases
 internal::link_plan_tests::the_plan_keeps_each_entry_nothing_holds_or_shadows
 internal::moved_args_tests::paths_under_the_head_are_moved_and_the_rest_kept
 internal::moved_path_tests::a_path_under_a_head_is_named_under_the_copy
+internal::narrow_keep_tests::narrow_keep_cases
 internal::narrows_tests::narrows_cases
 internal::no_file_listed_tests::no_file_listed_cases
 internal::no_file_match_tests::a_file_its_exclude_removes_is_not_a_match
