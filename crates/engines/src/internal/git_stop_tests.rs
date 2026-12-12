@@ -1,6 +1,3 @@
-//! ZUT for git_stop.rs: each kind of `VcsError`, built by hand, with git on PATH or not, read as its `Stop`. Nothing
-//! runs.
-
 use crate::git_stop::git_stop;
 use crate::types::Stop;
 use ccvcslib::{VcsError, VcsFailure};
@@ -21,7 +18,7 @@ fn never_asked(program: &'static str) -> Option<PathBuf> {
 }
 
 fn failure(message: &str, exit_status: Option<i32>) -> VcsError {
-    VcsError::Failed(VcsFailure { message: message.to_string(), exit_status })
+    VcsError::Failed(VcsFailure::new(message.to_string(), exit_status))
 }
 
 fn failed(code: Option<i32>, stderr: &str) -> Stop {
