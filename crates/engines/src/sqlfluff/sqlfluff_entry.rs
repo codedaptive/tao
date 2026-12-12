@@ -1,5 +1,5 @@
 use super::{parse_sqlfluff, run_sqlfluff, sqlfluff_refusal, unknown_rule};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static SQLFLUFF: Entry = Entry {
@@ -26,7 +26,14 @@ pub static SQLFLUFF: Entry = Entry {
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     lines: &["4.5"],
-    since: &[],
+    since: &[
+        Since { what: "JSON start_line_no and start_line_pos", version: "3.0.0", uses: Uses::Every },
+        Since { what: "--disable-noqa", version: "0.9.0", uses: Uses::Every },
+        Since { what: "--config", version: "0.9.0", uses: Uses::Config },
+        Since { what: "--disregard-sqlfluffignores", version: "0.4.0", uses: Uses::Every },
+        Since { what: "--exclude-rules", version: "0.1.4", uses: Uses::Every },
+        Since { what: "--rules", version: "0.0.7", uses: Uses::Every },
+    ],
     refuse: sqlfluff_refusal,
     unknown: unknown_rule,
     read: parse_sqlfluff,

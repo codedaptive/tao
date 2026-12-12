@@ -1,5 +1,5 @@
 use super::{mypy_refusal, parse_mypy, run_mypy, unknown_code};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -17,7 +17,7 @@ pub static MYPY: Entry = Entry {
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     lines: &["2.4"],
-    since: &[],
+    since: &[Since { what: "--output=json", version: "1.11", uses: Uses::Every }],
     refuse: mypy_refusal,
     unknown: unknown_code,
     read: parse_mypy,
