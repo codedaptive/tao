@@ -9,8 +9,10 @@
 //! taken.
 
 mod cargo_root;
+mod cargo_root_with;
 mod clippy_conf_free;
 mod clippy_entry;
+mod clippy_reads;
 mod clippy_refusal;
 mod help_names;
 mod hits_clippy;
@@ -26,7 +28,11 @@ mod parse_lints;
 mod parse_locate_workspace;
 
 #[cfg(test)]
+mod cargo_root_with_tests;
+#[cfg(test)]
 mod clippy_entry_tests;
+#[cfg(test)]
+mod clippy_reads_tests;
 #[cfg(test)]
 mod clippy_refusal_tests;
 #[cfg(test)]
@@ -57,8 +63,10 @@ mod parse_lints_tests;
 mod parse_locate_workspace_tests;
 
 pub use cargo_root::cargo_root;
+use cargo_root_with::cargo_root_with;
 pub(crate) use clippy_conf_free::clippy_conf_free;
 pub use clippy_entry::CLIPPY;
+pub(crate) use clippy_reads::clippy_reads;
 use clippy_refusal::clippy_refusal;
 pub(crate) use help_names::help_names;
 pub(crate) use hits_clippy::hits_clippy;
