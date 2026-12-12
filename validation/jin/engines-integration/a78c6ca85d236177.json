@@ -38,10 +38,10 @@
     "level": "integration"
   },
   "code": {
-    "after": "ccd5cdd1ecad8174acfe4579da0abcbd5e3ac927e70647cc88cba32cf9e69911",
-    "before": "ccd5cdd1ecad8174acfe4579da0abcbd5e3ac927e70647cc88cba32cf9e69911",
+    "after": "4dd4b7f7c95c6662631e3cfaab3bd12d91869bcece51aa87d64ddca5e85d4e5e",
+    "before": "4dd4b7f7c95c6662631e3cfaab3bd12d91869bcece51aa87d64ddca5e85d4e5e",
     "clean": true,
-    "commit": "d8228dd4177b33e8369df0b937e693b3996c1158",
+    "commit": "2018ff56321bfb511368951742dadbb5ea0cb87d",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
@@ -492,8 +492,8 @@
       "crates/engines/src/golangci_lint/go_patterns_tests.rs": "0f9a1ca10798a5aaf245dd4d534f907cb91927762e595815ee89995c408ba06d",
       "crates/engines/src/golangci_lint/golangci_lint_entry.rs": "186fd7a39a8b151a41013e0fcdca1c2247188cd57e26d9d13a49769eddd59e08",
       "crates/engines/src/golangci_lint/golangci_lint_entry_tests.rs": "e42c413bf6e0aa26b21a255b5a4fe4336cb24476818e0b07d8e4e3fa4ee8373f",
-      "crates/engines/src/golangci_lint/golangci_lint_reads.rs": "38642d6bd04fa611690b2fd54b382746c6fd8f7157872ff241f8fe4267d00664",
-      "crates/engines/src/golangci_lint/golangci_lint_reads_tests.rs": "78ced2f6cfacbc1e243f8e7699241584c1ad6bff26d511fd2e9172fab57656fc",
+      "crates/engines/src/golangci_lint/golangci_lint_reads.rs": "7ac3dbcc370510a52285fe5a8d6f32f7e784cc4257eb9c65380f4a0bd2952fe0",
+      "crates/engines/src/golangci_lint/golangci_lint_reads_tests.rs": "f11fc38024598da0b0e87b691b9cbe3361320db6b0c803d5b36516b032e55f6c",
       "crates/engines/src/golangci_lint/golangci_lint_refusal.rs": "b58b6ce67a6fdbd76da5228acd5c5585d2e17d69aa5747d5a32742554e3eb1b6",
       "crates/engines/src/golangci_lint/golangci_lint_refusal_tests.rs": "b67c2ac8dcd70c65906b843b7d997bf39b2012b4cc9a0f71f6f1210bbb73974f",
       "crates/engines/src/golangci_lint/holds_go.rs": "757375d8a9fdaebba4a63c84e4a0907141be7c9f4f38f74da14d37020d5d269c",
@@ -711,7 +711,7 @@
       "crates/engines/src/internal/rule_host.rs": "3ffcfcb273a64336bda2f0b0a8635862f09ba31586afeed9d30880aa0164b1d4",
       "crates/engines/src/internal/rule_host_tests.rs": "44c5b3f07a43fe2c667e0856b8aca670fe28c38416bd0093223645576107c80f",
       "crates/engines/src/internal/rule_reads.rs": "17ccfe3d7313f770a7e27a3e5b8c123c868446a514c02992b79e22160992120c",
-      "crates/engines/src/internal/rule_reads_tests.rs": "e67a2059efd6f25585550d4f0b71867481afd64152f5588e23cbb231c0f00160",
+      "crates/engines/src/internal/rule_reads_tests.rs": "1557a6f421d9412cbf07e833b4dcc3b5b5a661f607822442b1d08c403e0a55c6",
       "crates/engines/src/internal/rule_run_of.rs": "e20ed8827ff8259e23cd4bfa04d7da9ebebb5f3195b39623de5b5f1ed8905eaa",
       "crates/engines/src/internal/rule_run_of_tests.rs": "fd6a041b7dd5e9b23b5a890cd8b33d087f02ce4ace001b168212b20ac3a3135a",
       "crates/engines/src/internal/rules_by_id.rs": "3935d4a472c627e9d498e5b11190ba3786144089539031748e93140d0cdcf644",
@@ -1276,7 +1276,7 @@
       "crates/engines/src/swiftlint/swiftlint_entry.rs": "17a1ced8813520f19d9679a490b1e5511eb024db843e450fb16df9b0708eb096",
       "crates/engines/src/swiftlint/swiftlint_entry_tests.rs": "b37a2aa7b043f833750ec0c7fe5c99c755192589e3f36ecdf21631903c921d3d",
       "crates/engines/src/swiftlint/swiftlint_reads.rs": "b536ad8323c24628f48adcfde4dfda60812b12aa3547f086181b7acbc0699ef0",
-      "crates/engines/src/swiftlint/swiftlint_reads_tests.rs": "9203f138caba404195b857b6e3427f32ae4c97a8e4bc92793a429ff05d5f09af",
+      "crates/engines/src/swiftlint/swiftlint_reads_tests.rs": "0fbd1ff48bfc384c2fc179cb6cf76ea55ca2c370d82f607a14ce61bc492ed29b",
       "crates/engines/src/swiftlint/swiftlint_refusal.rs": "3e2fcb351805873271e85ce62c7fc86c7beeb3aa6fd51141fb454c5ec51055d4",
       "crates/engines/src/swiftlint/swiftlint_refusal_tests.rs": "8e6038d73697a39738fb1858d3ba9b4b68632e7455fda80032738cab23f41718",
       "crates/engines/src/swiftlint/unknown_rule.rs": "30384f861f1f53d43259053af25a79b82e9be3665f88b62dadc72db4cafa0ba4",
@@ -2369,10 +2369,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "c0f8a3f73a18dac5",
+  "id": "a78c6ca85d236177",
   "log": {
-    "chars": 45480,
-    "hash": "3bef9764b495205c49073dc7fa294a0a8f560aa4915b6787ad81073c80dce7ac"
+    "chars": 45335,
+    "hash": "ce5f28fdde684d84cb607ff075dc3b5d91cb4158f6b30a7f09dc5e20d3a8827a"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2382,28 +2382,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "276d0a4102c0cb207805d627337461f0ea4c957ede806d1fb606b698ccfcd133",
+  "signature": "c2de803a1fe461e85cc070e096e5cd2cb9ccb067526bc7a7bb8221c32049d935",
   "tests": {
-    "earlier_list": "23e60da6b1bab2ce",
+    "earlier_list": "36c56f6bf88d4153",
     "failed": 0,
     "failures": [],
     "list": "36c56f6bf88d4153",
-    "missing": [
-      "installed_engines_have_tested_versions_or_are_absent",
-      "old_detekt_no_file_before_floor",
-      "old_hadolint_matching_file_before_floor",
-      "old_hadolint_no_file_before_floor",
-      "old_markdownlint_no_file_before_floor"
-    ],
+    "missing": [],
     "passed": 426,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 201.32999999999998,
-    "cpu_seconds": 188.96,
+    "build_seconds": 180.27,
+    "cpu_seconds": 176.04,
     "load": null,
-    "started_ms": 1797077572994,
-    "wall_seconds": 1943.1020815
+    "started_ms": 1797082239639,
+    "wall_seconds": 1370.057019958
   },
   "tools": {
     "cargo": "1.100.1",
