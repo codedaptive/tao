@@ -1,12 +1,9 @@
-//! Unit tests for rules_text.rs: the listing's exact lines, from rule files parsed from literal TOML (no disk) and engine
-//! availability from closures (never the real PATH).
-
 use super::rules_text;
 use engines::Availability;
 use rules::{Date, Engine};
 use std::path::Path;
 
-fn all_available(_: Engine) -> Availability {
+fn all_available(_: &rules::Rule) -> Availability {
     Availability::Available
 }
 
@@ -118,22 +115,30 @@ exclude = ["gen/**"]
 fix = "Shorten the line."
 
 [[rule]]
+id = "py-new"
+engine = "ruff"
+check = "F401"
+fix = "Remove the import."
+
+[[rule]]
 id = "no-force-cast"
 engine = "swiftlint"
 check = "force_cast"
 kits = ["app"]
 fix = "Cast safely."
 "#;
-    let availability = |engine: Engine| match engine {
-        Engine::Ruff => Availability::Available,
-        Engine::SwiftLint => Availability::NotAvailable { why: "swiftlint not found on PATH".to_string() },
+    let availability = |rule: &rules::Rule| match rule.id.as_str() {
+        "py-lint" => Availability::Available,
+        "py-new" => Availability::NotAvailable { why: "needs newer ruff".to_string() },
+        "no-force-cast" => Availability::NotAvailable { why: "swiftlint not found on PATH".to_string() },
         other => panic!("availability asked for {other:?}"),
     };
     assert_eq!(
         rules_text(Path::new("t.toml"), &parse(text), &availability, day(), &[]),
         "rule file: t.toml\n\
-         rules (2):\n  \
+         rules (3):\n  \
          py-lint  ruff  quality  error  paths: **/*.py  exclude: gen/**  available\n  \
+         py-new  ruff  quality  error  paths: all files  not available: needs newer ruff\n  \
          no-force-cast  swiftlint  quality  error  paths: all files  kits: app  not available: swiftlint not found on PATH\n\
          not applicable (0):\n\
          exceptions in force (0):\n\

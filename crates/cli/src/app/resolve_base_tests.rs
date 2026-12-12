@@ -22,7 +22,7 @@ fn world<'a>(
         run_rules: &|_, _, _, _| unreachable!("run_rules"),
         run_rules_at_base: &|_, _, _, _, _| unreachable!("run_rules_at_base"),
         availability: &|_, _| unreachable!("availability"),
-        ruff_project_rule: &|_, _| None,
+        ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         build_report: &|_, _, _, _, _| unreachable!("build_report"),

@@ -20,12 +20,6 @@ use rules::RuleFile;
 use std::path::Path;
 
 impl CheckWorld<'static> {
-    /// The real world: `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through ccvcslib),
-    /// `engines::run_rules_versioned_at`, `engines::run_rules_at_base`, `availability_at`,
-    /// `engines::ruff::ruff_project_rule`, `ruff_not_read_at`, `engines::ruff::silenced_by_settings`,
-    /// `report::build_report_with_no_files_checked`, `report::build_report_compared_checked`, `approvals`
-    /// (`approval_check_at` over git through ccvcslib), the home folder (`home_folder`: HOME; USERPROFILE on Windows),
-    /// the clock (`now_secs`), the process environment (`env`) and `StateBound::DEFAULT`. Tests pass closures.
     pub fn real() -> CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
@@ -35,7 +29,7 @@ impl CheckWorld<'static> {
             run_rules: &engines::run_rules_versioned_at,
             run_rules_at_base: &engines::run_rules_at_base,
             availability: &availability_at,
-            ruff_project_rule: &engines::ruff::ruff_project_rule,
+            ruff_project_rule: &engines::ruff::ruff_project_rule_read,
             ruff_not_read: &ruff_not_read_at,
             silenced_by_settings: &engines::ruff::silenced_by_settings,
             build_report: &report::build_report_with_no_files_checked,

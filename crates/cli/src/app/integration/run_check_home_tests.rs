@@ -46,7 +46,7 @@ fn session_keys_count_each_readable_run_once() {
         let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
         let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
             let r = run("q", Engine::Ruff, Some(400));
-            checked(vec![if listed { r.with_files(vec![RelPath::new("a.py")]) } else { r }])
+            checked(vec![if listed { r.with_files(vec![RelPath::new("a.py")]).with_reads(vec![]) } else { r }])
         };
         let w = CheckWorld { home: &home_path, env: &session_value, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
         for _ in 0..2 {
@@ -76,6 +76,7 @@ fn session_store_tracks_first_repeat_and_changed_file() {
     let home = Home::new();
     let folder = Home::new();
     fs::write(folder.0.join("a.py"), "first").unwrap();
+    fs::write(folder.0.join("ruff.toml"), "first").unwrap();
     let home_path = || Some(home.0.clone());
     let session = |name: &str| match name {
         "CCTAO_SESSION" => Some("s1".to_string()),
@@ -84,12 +85,13 @@ fn session_store_tracks_first_repeat_and_changed_file() {
     };
     let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
-        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![RelPath::new("ruff.toml")])])
     };
     let w = CheckWorld { home: &home_path, env: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
     let store = home.0.join(".local/state/cctao/sessions/s1.keys");
-    for (step, json, expected, lines) in [("first", false, 1, 1), ("repeat", true, 0, 1), ("changed", true, 1, 2)] {
+    for (step, json, expected, lines) in [("first", false, 1, 1), ("repeat", true, 0, 1), ("changed", true, 1, 2), ("config", true, 1, 3)] {
         if step == "changed" { fs::write(folder.0.join("a.py"), "second").unwrap(); }
+        if step == "config" { fs::write(folder.0.join("ruff.toml"), "second").unwrap(); }
         let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
         assert_eq!((code, err.as_str()), (0, ""), "{step}");
         if json {
@@ -139,7 +141,7 @@ fn cctao_session_wins_for_keys_and_log() {
     };
     let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
-        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let w = CheckWorld { home: &home_path, env: &env, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
@@ -168,7 +170,7 @@ fn session_store_link_is_never_followed() {
     let home_path = || Some(home.0.clone());
     let session = |name: &str| (name == "CCTAO_SESSION").then(|| "s1".to_string());
     let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
-    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])]);
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])]);
     let w = CheckWorld { home: &home_path, env: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
     for _ in 0..2 {
         let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
@@ -309,7 +311,7 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
     let calls = std::cell::Cell::new(0);
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         calls.set(calls.get() + 1);
-        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let fail = |_: &RuleFile, _: Vec<(String, rules::RuleOutcome)>, _: Option<(&Path, &report::Oid)>, _: Vec<(String, String)>, _: &report::ApprovalCheck| {
         Err(report::ReportError::Vcs(ccvcslib::VcsError::NotAWorkingCopy))

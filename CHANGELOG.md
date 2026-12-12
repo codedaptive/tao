@@ -4,6 +4,22 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 1.1.1 — 2026-12-12
+
+**The older-engine warning and the skipped files now reach the report.** MIT licensed.
+
+### Changed
+
+- `cctao check`, `cctao rules` and `cctao baseline test` print a warning for an engine at an older or unreadable
+  version; the engines entry in the report is marked tested only for a listed line.
+- Files an engine skipped (for example scripts ShellCheck cannot parse) reach the report as skipped lines and in the
+  `skipped` list of the JSON output.
+- `cctao rules` shows each rule's own availability.
+- The savings count holds the files each engine run reads, and the not-read line for ruff comes from the completed run.
+- The documents (`ENGINES.md`, `OUTPUT.md`, `COMMANDS.md`, README) describe what 1.1.0 and 1.1.1 do: older engines run
+  with a warning, the flags and features each engine needs, refused configuration, narrowed checks, ShellCheck,
+  shared markdownlint runs and the savings classes.
+
 ## 1.1.0 — 2026-12-12
 
 **The comment rules as a set of their own, and engines that run at an older version.** MIT licensed.

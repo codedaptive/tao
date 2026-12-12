@@ -28,12 +28,15 @@ fn ruff_and_swiftlint() -> CheckedRules {
     ])
 }
 
+const SWIFTLINT_UNREADABLE: &str =
+    "cctao: warning: cannot read swiftlint's version; its findings may differ\n";
+
 #[test]
 fn json_prints_each_engine_with_its_version_or_null() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
     let (code, out, err) =
         check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
-    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!((code, err.as_str()), (0, SWIFTLINT_UNREADABLE));
     let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
         engine_fields(&printed),
@@ -46,9 +49,10 @@ fn json_prints_each_engine_with_its_version_or_null() {
 fn text_prints_the_engines_line_just_before_the_counts_line() {
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { run_rules: &seam, ..world() });
-    assert_eq!((code, err.as_str()), (0, ""));
-    let (before, rest) =
-        out.split_once("engines: ruff 0.17.4, swiftlint (version unknown)\n").unwrap_or_else(|| panic!("{out}"));
+    assert_eq!((code, err.as_str()), (0, SWIFTLINT_UNREADABLE));
+    let (before, rest) = out
+        .split_once("engines: ruff 0.17.4, swiftlint (version unknown) (untested)\n")
+        .unwrap_or_else(|| panic!("{out}"));
     assert!(before.is_empty() || before.ends_with('\n'), "{out}");
     assert_clean_body(rest);
 }
@@ -58,9 +62,12 @@ fn engines_leave_the_baseline_runs_and_counted_alone_and_output_counts_the_print
     let bare = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_run_naming(vec![]);
     let named = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| ruff_and_swiftlint();
     let args = CheckArgs { json: true, ..CheckArgs::default() };
-    for seam in [&bare as &dyn Fn(&RuleFile, &Path, &[RelPath], Option<&str>) -> CheckedRules, &named] {
+    for (seam, expected_err) in [
+        (&bare as &dyn Fn(&RuleFile, &Path, &[RelPath], Option<&str>) -> CheckedRules, ""),
+        (&named, SWIFTLINT_UNREADABLE),
+    ] {
         let (code, out, err) = check(&args, &CheckWorld { run_rules: seam, ..world() });
-        assert_eq!((code, err.as_str()), (0, ""));
+        assert_eq!((code, err.as_str()), (0, expected_err));
         let (body, saved) = printed_body(&out);
         assert_eq!(saved["baseline_chars"], 400);
         assert_eq!(saved["baseline_tokens"], 100);
@@ -124,9 +131,6 @@ fn text_leaves_an_absent_engine_out_of_the_engines_line() {
 
 #[test]
 fn json_prints_the_engines_in_first_use_order() {
-    // The first-use order SwiftLint, AstGrep, Ruff, Clippy disagrees with the serialized-name sort (ast-grep, clippy,
-    // ruff, swiftlint), with its reverse (swiftlint, ruff, clippy, ast-grep), and with the order the runs' rule ids
-    // sort to (a ruff, b clippy, c swiftlint, d ast-grep).
     let seam = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| CheckedRules {
         runs: vec![
             run("c", Engine::SwiftLint, None),
@@ -143,7 +147,19 @@ fn json_prints_the_engines_in_first_use_order() {
     };
     let (code, out, err) =
         check(&CheckArgs { json: true, ..CheckArgs::default() }, &CheckWorld { run_rules: &seam, ..world() });
-    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(code, 0);
+    assert_eq!(
+        err,
+        concat!(
+            "cctao: warning: swiftlint 0.57.0 is older than cctao ",
+            env!("CARGO_PKG_VERSION"),
+            " was tested with (0.65); its findings may differ\n",
+            "cctao: warning: cannot read ast-grep's version; its findings may differ\n",
+            "cctao: warning: clippy 0.1.83 is older than cctao ",
+            env!("CARGO_PKG_VERSION"),
+            " was tested with (0.1.95); its findings may differ\n",
+        )
+    );
     let printed: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
         engine_fields(&printed),

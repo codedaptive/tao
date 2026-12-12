@@ -8,7 +8,7 @@ prints, and its exit codes, are in [`OUTPUT.md`](OUTPUT.md).
 | Command | What it does |
 |---|---|
 | `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
-| `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether its engine is available, the baseline rules that are not applicable here with why, the exceptions in force and those expired, and whether approvals are checked. Runs no engine |
+| `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether it is available (its engine, version and the flags it uses), the baseline rules that are not applicable here with why, the exceptions in force and those expired, and whether approvals are checked. Runs no engine |
 | `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened). Runs no engine |
 | `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
 | `cctao state [--json]` | Shows the state folder and what each file in it holds (see [`STATE.md`](STATE.md)) |

@@ -1,22 +1,12 @@
-//! `rules_text`: the `cctao rules` listing as text.
-
 use super::serde_name::serde_name;
 use super::split_exceptions::split_exceptions;
 use std::fmt::Write;
 use std::path::Path;
 
-/// The rule file's path, each rule with its engine, kind, severity, scope and whether `availability` says its engine
-/// can be run for the rule file's folder (`available`, or `not available: <why>`), the rule
-/// `engines::ruff::RUFF_PROJECT` then marked `  (from the project's ruff settings)`, then each of `not_applicable` in
-/// the given order as `<rule>  <engine>  <why>`, then the exceptions in force on `day`, then those expired by `day`
-/// with their `expires` date, then `approvals: by <by>` (`author` or `signature`) when the rule file has an
-/// `[approvals]` table, else `approvals: not checked (no [approvals])`; the rules and exceptions in file order and
-/// every line ending in a newline. `rf.exceptions_expired(day)` alone decides which are expired. All four header lines
-/// print with their count, (0) included.
 pub fn rules_text(
     file: &Path,
     rf: &rules::RuleFile,
-    availability: &dyn Fn(rules::Engine) -> engines::Availability,
+    availability: &dyn Fn(&rules::Rule) -> engines::Availability,
     day: rules::Date,
     not_applicable: &[report::NotApplicable],
 ) -> String {
@@ -25,12 +15,11 @@ pub fn rules_text(
         let engine = serde_name(serde_json::to_value(r.engine));
         let kind = serde_name(serde_json::to_value(r.kind));
         let severity = serde_name(serde_json::to_value(r.severity));
-        let available = match availability(r.engine) {
+        let available = match availability(r) {
             engines::Availability::Available => "available".to_string(),
             engines::Availability::NotAvailable { why } => format!("not available: {why}"),
         };
         let mark = if r.id == engines::ruff::RUFF_PROJECT { "  (from the project's ruff settings)" } else { "" };
-        // Writing to a String cannot fail.
         let _ = writeln!(text, "  {}  {engine}  {kind}  {severity}  paths: {}  {available}{mark}", r.id, scope(r));
     }
     let _ = writeln!(text, "not applicable ({}):", not_applicable.len());

@@ -1,13 +1,10 @@
-//! Unit tests for rules_json.rs: the object's fields, from rule files parsed from literal TOML (no disk) and engine
-//! availability from closures (never the real PATH).
-
 use super::rules_json;
 use engines::Availability;
 use rules::{Date, Engine};
 use serde_json::json;
 use std::path::Path;
 
-fn all_available(_: Engine) -> Availability {
+fn all_available(_: &rules::Rule) -> Availability {
     Availability::Available
 }
 
@@ -134,14 +131,21 @@ check = "E501"
 fix = "Shorten the line."
 
 [[rule]]
+id = "py-new"
+engine = "ruff"
+check = "F401"
+fix = "Remove the import."
+
+[[rule]]
 id = "no-force-cast"
 engine = "swiftlint"
 check = "force_cast"
 fix = "Cast safely."
 "#;
-    let availability = |engine: Engine| match engine {
-        Engine::Ruff => Availability::Available,
-        Engine::SwiftLint => Availability::NotAvailable { why: "swiftlint not found on PATH".to_string() },
+    let availability = |rule: &rules::Rule| match rule.id.as_str() {
+        "py-lint" => Availability::Available,
+        "py-new" => Availability::NotAvailable { why: "needs newer ruff".to_string() },
+        "no-force-cast" => Availability::NotAvailable { why: "swiftlint not found on PATH".to_string() },
         other => panic!("availability asked for {other:?}"),
     };
     assert_eq!(
@@ -149,6 +153,9 @@ fix = "Cast safely."
         json!([
             {"id": "py-lint", "engine": "ruff", "kind": "quality", "severity": "error", "check": "E501",
              "paths": [], "exclude": [], "kits": [], "outside_kits": [], "available": true, "why": null, "from_project_settings": false},
+            {"id": "py-new", "engine": "ruff", "kind": "quality", "severity": "error", "check": "F401",
+             "paths": [], "exclude": [], "kits": [], "outside_kits": [], "available": false,
+             "why": "needs newer ruff", "from_project_settings": false},
             {"id": "no-force-cast", "engine": "swiftlint", "kind": "quality", "severity": "error",
              "check": "force_cast", "paths": [], "exclude": [], "kits": [], "outside_kits": [],
              "available": false, "why": "swiftlint not found on PATH", "from_project_settings": false},

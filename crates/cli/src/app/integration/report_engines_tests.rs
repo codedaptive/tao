@@ -33,7 +33,7 @@ fn an_engine_not_found_here_is_left_out() {
 #[test]
 fn a_found_engine_with_no_version_read_is_kept_with_none() {
     let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
-    assert_eq!(mapped, vec![entry(Engine::Ruff, Some("0.17.4")), entry(Engine::SwiftLint, None)]);
+    assert_eq!(mapped, vec![entry(Engine::Ruff, Some("0.17.4")), entry(Engine::SwiftLint, None).with_tested(false)]);
 }
 
 #[test]
@@ -55,14 +55,11 @@ fn a_version_serializes_as_a_string_and_none_as_null() {
 #[test]
 fn tessera_is_left_out_even_when_found_as_it_has_no_version_probe() {
     let mapped = report_engines(vec![named(Engine::Tessera, None), named(Engine::Clippy, Some("0.1.83"))], &found);
-    assert_eq!(mapped, vec![entry(Engine::Clippy, Some("0.1.83"))]);
+    assert_eq!(mapped, vec![entry(Engine::Clippy, Some("0.1.83")).with_tested(false)]);
 }
 
 #[test]
 fn the_first_use_order_is_kept() {
-    // SwiftLint, AstGrep, Ruff, Clippy matches no sort a wrong implementation could fall back on: by serialized name
-    // it would be ast-grep, clippy, ruff, swiftlint; reversed, swiftlint, ruff, clippy, ast-grep; by the enum's
-    // declaration order Clippy comes first, and by version text the versionless AstGrep would lead or trail.
     let mapped = report_engines(
         vec![
             named(Engine::SwiftLint, Some("0.57.0")),
@@ -75,10 +72,10 @@ fn the_first_use_order_is_kept() {
     assert_eq!(
         mapped,
         vec![
-            entry(Engine::SwiftLint, Some("0.57.0")),
-            entry(Engine::AstGrep, None),
+            entry(Engine::SwiftLint, Some("0.57.0")).with_tested(false),
+            entry(Engine::AstGrep, None).with_tested(false),
             entry(Engine::Ruff, Some("0.17.4")),
-            entry(Engine::Clippy, Some("0.1.83")),
+            entry(Engine::Clippy, Some("0.1.83")).with_tested(false),
         ]
     );
 }

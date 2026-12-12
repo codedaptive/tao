@@ -1,7 +1,3 @@
-//! Unit tests for read_base_rule_file.rs: git is asked in the rule file's folder, for the commit `--base` names and then for
-//! the file name at that commit, and that commit comes back with the bytes parsed; a file name starting with '-' is refused before any
-//! git call. The other error arms, as printed, are in run_loosened_tests.rs.
-
 use super::base_error::BaseError;
 use super::read_base_rule_file::read_base_rule_file;
 use super::RulesWorld;
@@ -38,7 +34,8 @@ fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
         toplevel: &unused,
         exists: &|_| panic!("exists must not be called"),
         read: &read,
-        availability: &|_: Engine, _: &Path| Availability::Available,
+        availability: &|_: &rules::Rule, _: &Path| Availability::Available,
+        installed: &|_: Engine, _: &Path| Availability::Available,
         version: &|_: Engine, _: &Path| -> Option<String> { panic!("version must not be called") },
         now: &|| panic!("now must not be called"),
         rev_parse: &rev_parse,
@@ -47,11 +44,10 @@ fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
         commit_details: &|_, _| panic!("commit_details must not be called"),
         commit_signature: &|_, _| panic!("commit_signature must not be called"),
         now_bytes: &|_| panic!("now_bytes must not be called"),
-        // --loosened never judges no-file rules.
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
-        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Result<Option<rules::Rule>, String> {
             panic!("ruff_project_rule must not be called")
         },
     };
@@ -72,7 +68,8 @@ fn a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked() {
         toplevel: &|_| panic!("toplevel must not be called"),
         exists: &|_| panic!("exists must not be called"),
         read: &|_| panic!("read must not be called"),
-        availability: &|_: Engine, _: &Path| Availability::Available,
+        availability: &|_: &rules::Rule, _: &Path| Availability::Available,
+        installed: &|_: Engine, _: &Path| Availability::Available,
         version: &|_: Engine, _: &Path| -> Option<String> { panic!("version must not be called") },
         now: &|| panic!("now must not be called"),
         rev_parse: &rev_parse,
@@ -84,7 +81,7 @@ fn a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked() {
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
-        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Result<Option<rules::Rule>, String> {
             panic!("ruff_project_rule must not be called")
         },
     };

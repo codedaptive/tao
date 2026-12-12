@@ -10,6 +10,7 @@ mod approval_check_at;
 mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
+mod rule_availability_at;
 mod base_compared;
 mod base_error;
 mod base_ids;
@@ -182,8 +183,6 @@ mod char_count_tests;
 #[cfg(test)]
 mod check_report_tests;
 #[cfg(test)]
-mod check_world_tests;
-#[cfg(test)]
 mod discover_rule_file_tests;
 #[cfg(test)]
 mod exception_pick_tests;
@@ -247,8 +246,6 @@ mod ruff_settings_there_tests;
 mod ruff_table_or_unreadable_tests;
 #[cfg(test)]
 mod rules_not_applicable_tests;
-#[cfg(test)]
-mod rules_world_tests;
 #[cfg(test)]
 mod integration;
 #[cfg(test)]

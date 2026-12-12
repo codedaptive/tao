@@ -102,7 +102,7 @@ pub(super) fn world() -> CheckWorld<'static> {
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
-        ruff_project_rule: &|_, _| None,
+        ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         approvals: &|_, _, _, _| unreachable!("approvals"),

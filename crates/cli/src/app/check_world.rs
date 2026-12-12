@@ -10,14 +10,6 @@ use report::{ApprovalCheck, Oid, Report, ReportError};
 use rules::{Engine, Finding, Problem, RelPath, Rule, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
 
-/// `CheckWorld::real()` wires `git_toplevel`, `Path::is_file`, `RuleFile::read`, `git_rev_parse` (git through
-/// ccvcslib), `engines::run_rules_versioned_at` (given the base commit, `None` without one),
-/// `engines::run_rules_at_base`, `availability_at`, `engines::ruff::ruff_project_rule`, `ruff_not_read_at`,
-/// `engines::ruff::silenced_by_settings`, `report::build_report_with_no_files_checked`,
-/// `report::build_report_compared_checked`, `approval_check_at` over git through ccvcslib, the home folder from the
-/// environment (HOME; USERPROFILE on Windows), the system clock, the process environment and `StateBound::DEFAULT`; a
-/// unit test passes closures, so `cctao check` is tested without running git or an engine, reading the disk or the
-/// environment, or looking at PATH.
 pub struct CheckWorld<'a> {
     /// The top of the repository holding a folder.
     pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, VcsError>,
@@ -41,9 +33,7 @@ pub struct CheckWorld<'a> {
     /// node_modules/.bin for ESLint, else PATH); when found, its version is probed
     /// (once per process) and must be in a tested line or newer than every one.
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
-    /// The rule `ruff-project` for the rule file in the repository given, when the project's ruff settings select
-    /// codes; None otherwise.
-    pub ruff_project_rule: &'a dyn Fn(&RuleFile, &Path) -> Option<Rule>,
+    pub ruff_project_rule: &'a dyn Fn(&RuleFile, &Path) -> Result<Option<Rule>, String>,
     pub ruff_not_read: &'a dyn Fn(&RuleFile, &Path, &CheckedRules) -> RuffNotRead,
     /// What the project's and Tao's ruff silencers took out of the check whose runs are the last argument, given the
     /// rule file, its path as found, the repository and the paths given; Err with the why when the count cannot be

@@ -1,6 +1,6 @@
 use super::RuffNotRead;
 use engines::CheckedRules;
-use rules::{Engine, RuleFile, RuleOutcome};
+use rules::RuleFile;
 use std::path::Path;
 
 pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRules) -> RuffNotRead {
@@ -14,8 +14,6 @@ pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRu
     let unread = engines::ruff::settings_not_read(file, repo)
         .map(|paths| paths.iter().map(|p| shown(&folder.join(p.as_str()))).collect())
         .unwrap_or_default();
-    let completed = checked.runs.iter().any(|run| {
-        run.engine == Engine::Ruff && run.no_files.is_none() && matches!(run.outcome, RuleOutcome::Findings(_))
-    });
+    let completed = engines::ruff::ruff_run_completed(checked);
     RuffNotRead { completed, unread, passed: passed_files.iter().map(|p| shown(p)).collect() }
 }

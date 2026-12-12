@@ -1,5 +1,3 @@
-//! `run_baseline_test`: `cctao baseline test`, every rule of the sets run on its own failing and passing cases.
-
 use super::case_rule::case_rule;
 use super::run_case::run_case;
 use super::run_change_case::run_change_case;
@@ -13,18 +11,14 @@ use serde_json::Value;
 use std::cell::RefCell;
 use std::io::Write;
 
-/// Tests the set `--set` names whatever its ready mark, or else each of the world's default sets marked ready, in
-/// their order: every set's rules are read before any case runs, and a set that cannot be read is a usage error from
-/// its first problem's what and fix (exit 2: on `err`, and under `--json` also the `{"error", "exit", "next"}` object
-/// on `out`). Each rule, in its set's order, runs on its failing case and then its passing case (`run_case`; an
-/// only_with_base rule's cases run as a change, `run_change_case`), each case with the params it gives over the rule's
-/// (`case_rule`); a rule its set carries no cases for is broken on both, and a case whose own params lack a required
-/// param is not applicable with that why and is not run: no case folder is made for it.
-/// Prints the results as text with a `next:` line, or as one JSON line carrying `exit` and `next`, and returns the
-/// exit code: 1 when a rule is broken, else 3 when one is not applicable or not available, else 0. Before the results,
-/// each engine the cases ran whose version is newer than engines tested gets one warning line on `err`
-/// (`write_newer_warnings`), once for the whole command. Write errors are ignored: a closed pipe is not cctao's
-/// failure.
+fn engine_ran(runs: &[engines::RuleRun], engine: rules::Engine) -> bool {
+    runs.iter().any(|run| {
+        run.engine == engine
+            && run.not_available_cause != Some(engines::NotAvailableCause::EngineNotOnPath)
+            && (run.raw_chars.is_some() || run.files.as_deref() != Some(&[]))
+    })
+}
+
 pub fn run_baseline_test(args: &BaselineArgs, world: &BaselineWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let sets: Vec<&str> = match &args.set {
         Some(set) => vec![set.as_str()],
@@ -40,7 +34,10 @@ pub fn run_baseline_test(args: &BaselineArgs, world: &BaselineWorld, out: &mut d
     let ran = RefCell::new(Vec::new());
     let collecting = |rf: &_, repo: &_, paths: &_, base: Option<&str>| {
         let checked = (world.run_rules)(rf, repo, paths, base);
-        ran.borrow_mut().extend(checked.engines.iter().cloned());
+        ran.borrow_mut().extend(
+            checked.engines.iter().filter(|e| engine_ran(&checked.runs, e.engine))
+                .map(|e| report::EngineVersion::new(e.engine, e.version.clone())),
+        );
         checked
     };
     let world = &BaselineWorld { run_rules: &collecting, ..*world };
@@ -57,8 +54,7 @@ pub fn run_baseline_test(args: &BaselineArgs, world: &BaselineWorld, out: &mut d
             });
         }
     }
-    let ran: Vec<_> = ran.take().into_iter().map(|e| report::EngineVersion::new(e.engine, e.version)).collect();
-    write_newer_warnings(&ran, err);
+    write_newer_warnings(&ran.borrow(), err);
     let exit = baseline_exit(&results);
     let next = baseline_next(exit, &results);
     if args.json {

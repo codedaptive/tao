@@ -12,6 +12,45 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[test]
+fn real_comments_rules_run_both_cases() {
+    let mut failures = Vec::new();
+    let rules = rules::baseline_rules("comments@1").unwrap();
+    assert!(!rules.is_empty());
+    for rule in rules {
+        assert!(rule.only_with_base, "{} is not a change rule", rule.id);
+        let expected = &rule.cases().unwrap().expected;
+        let runs = Cell::new(0);
+        let rules_of = |_: &str| Ok(vec![rule.clone()]);
+        let run_rules = |rf: &rules::RuleFile, _: &std::path::Path, _: &[RelPath], _: Option<&str>| {
+            runs.set(runs.get() + 1);
+            let rule = &rf.rules[0];
+            let findings = if runs.get() == 2 {
+                vec![Finding::new(
+                    &expected.rule_id, (rule.engine, rule.kind, rule.severity), RelPath::new(&expected.path),
+                    u32::try_from(expected.line).unwrap(), None, "finding", "fix it",
+                )]
+            } else {
+                Vec::new()
+            };
+            CheckedRules {
+                runs: vec![RuleRun::new(rule.id.clone(), rule.engine, RuleOutcome::Findings(findings), None)],
+                engines: vec![],
+            }
+        };
+        let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real() };
+        let args = BaselineArgs { set: Some("comments@1".into()), json: false };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let exit = run_baseline_test(&args, &world, &mut out, &mut err);
+        let out = String::from_utf8(out).unwrap();
+        let expected_line = format!("comments@1 {} (ast-grep): holds", rule.id);
+        if exit != 0 || !out.lines().any(|line| line == expected_line) || runs.get() != 4 {
+            failures.push(format!("{}: exit {exit}, runs {}, stdout {out}, stderr {}", rule.id, runs.get(), String::from_utf8_lossy(&err)));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 struct TempFolder(PathBuf);

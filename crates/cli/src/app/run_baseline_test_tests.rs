@@ -471,7 +471,22 @@ fn run_baseline_test_rows() {
 fn run_baseline_test_newer_engine_rows() {
     let warning = concat!("cctao: warning: ruff 0.18.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
         " was tested with (0.17); its findings may differ\n");
-    for (version, expected_err) in [("0.18.0", warning), ("0.17.4", "")] {
+    let older = concat!("cctao: warning: ruff 0.16.0 is older than cctao ", env!("CARGO_PKG_VERSION"),
+        " was tested with (0.17); its findings may differ\n");
+    let unreadable = "cctao: warning: cannot read ruff's version; its findings may differ\n";
+    let holds = "test@1 first (ruff): holds\ntest@1 second (ruff): holds\n2 rules: 2 hold, 0 broken, 0 not available, 0 not applicable\nnext: nothing to do\n";
+    let missing = concat!(
+        "test@1 first (ruff): not available\n  failing: not available: missing ruff\n  passing: not available: missing ruff\n",
+        "test@1 second (ruff): not available\n  failing: not available: missing ruff\n  passing: not available: missing ruff\n",
+        "2 rules: 0 hold, 0 broken, 2 not available, 0 not applicable\nnext: install ruff, then run cctao baseline test again\n",
+    );
+    for (version, absent, expected_exit, expected_out, expected_err) in [
+        (Some("0.18.0"), false, 0, holds, warning),
+        (Some("0.17.4"), false, 0, holds, ""),
+        (Some("0.16.0"), false, 0, holds, older),
+        (None, false, 0, holds, unreadable),
+        (None, true, 3, missing, ""),
+    ] {
         let written = RefCell::new(String::new());
         let calls = RefCell::new(0);
         let rules_of = |_: &str| Ok(vec![with_cases("first", Engine::Ruff), with_cases("second", Engine::Ruff)]);
@@ -479,9 +494,17 @@ fn run_baseline_test_newer_engine_rows() {
         let run_rules = |rf: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
             *calls.borrow_mut() += 1;
             let rule = &rf.rules[0];
+            let run = if absent {
+                let outcome = RuleOutcome::NotAvailable {
+                    rule: rule.id.clone(), engine: rule.engine, why: "missing ruff".to_owned(),
+                };
+                RuleRun::new(rule.id.clone(), rule.engine, outcome, None).with_cause(NotAvailableCause::EngineNotOnPath)
+            } else {
+                RuleRun::new(rule.id.clone(), rule.engine, all_hold(rule, &written.borrow()), None)
+            };
             CheckedRules {
-                runs: vec![RuleRun::new(rule.id.clone(), rule.engine, all_hold(rule, &written.borrow()), None)],
-                engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: Some(version.to_owned()) }],
+                runs: vec![run],
+                engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: version.map(str::to_owned) }],
             }
         };
         let world = BaselineWorld {
@@ -492,10 +515,10 @@ fn run_baseline_test_newer_engine_rows() {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let args = BaselineArgs { set: Some("test@1".to_owned()), json: false };
         let exit = run_baseline_test(&args, &world, &mut out, &mut err);
-        assert_eq!(exit, 0, "{version}");
-        assert_eq!(*calls.borrow(), 4, "{version}");
-        assert_eq!(String::from_utf8(out).unwrap(), "test@1 first (ruff): holds\ntest@1 second (ruff): holds\n2 rules: 2 hold, 0 broken, 0 not available, 0 not applicable\nnext: nothing to do\n", "{version}");
-        assert_eq!(String::from_utf8(err).unwrap(), expected_err, "{version}");
+        assert_eq!(exit, expected_exit, "{version:?} absent={absent}");
+        assert_eq!(*calls.borrow(), 4, "{version:?} absent={absent}");
+        assert_eq!(String::from_utf8(out).unwrap(), expected_out, "{version:?} absent={absent}");
+        assert_eq!(String::from_utf8(err).unwrap(), expected_err, "{version:?} absent={absent}");
     }
 }
 

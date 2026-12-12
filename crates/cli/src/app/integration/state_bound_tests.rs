@@ -40,7 +40,7 @@ fn counted_check(home: &Home, folder: &Home, now: u64, bound: StateBound) {
     let home_path = || Some(home.0.clone());
     let read = |_: &Path| Ok(RuleFile::parse("version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n", &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
-        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")])])
+        checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let clock = || now;
     let w = CheckWorld { home: &home_path, read: &read, run_rules: &runs, rev_parse: &three_commits, now: &clock, bound, ..world() };

@@ -38,7 +38,7 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
     };
     let rf = match (world.read)(&path) {
         Ok(mut rf) => {
-            rf.rules.extend((world.ruff_project_rule)(&rf, &repo));
+            rf.rules.extend((world.ruff_project_rule)(&rf, &repo).ok().flatten());
             select_rules(&rf, args.kind)
         }
         Err(problems) => return write_problems(&path, &problems, args.json, out),

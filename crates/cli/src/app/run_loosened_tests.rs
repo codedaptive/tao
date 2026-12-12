@@ -1,9 +1,3 @@
-//! Unit tests for run_loosened.rs: each way the base, now or the commits since the base cannot be read, as printed with its
-//! exit, and exit 0 and 1 with their `next:` text and who made the loosening, with git, the disk and the clock as
-//! closures and rule files parsed from literal TOML; then a `settings_win` change and a changed ruff.toml beside the
-//! rule file, as text and as JSON. The real git, `--json` and every reachable kind are in
-//! tests/world/rules_loosened_real.rs and tests/world/approvals_real.rs.
-
 use super::run_rules;
 use super::RulesWorld;
 use crate::RulesArgs;
@@ -125,7 +119,8 @@ fn loosened_with(
         toplevel: &toplevel,
         exists: &|_| true,
         read: &read,
-        availability: &|_: Engine, _: &Path| Availability::Available,
+        availability: &|_: &rules::Rule, _: &Path| Availability::Available,
+        installed: &|_: Engine, _: &Path| Availability::Available,
         version: &|_: Engine, _: &Path| -> Option<String> { panic!("version must not be called") },
         now: &|| 0,
         rev_parse: &rev_parse,
@@ -144,11 +139,10 @@ fn loosened_with(
             Some("/repo/ruff.toml") => ruff_now.map(|text| text.as_bytes().to_vec()),
             _ => panic!("now_bytes asked for {}", path.display()),
         },
-        // --loosened never judges no-file rules.
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")
         },
-        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Option<rules::Rule> {
+        ruff_project_rule: &|_: &RuleFile, _: &Path| -> Result<Option<rules::Rule>, String> {
             panic!("ruff_project_rule must not be called")
         },
     };

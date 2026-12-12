@@ -1,15 +1,6 @@
-//! `report_engines`: the engines that ran, as the report carries them.
-
 use engines::Availability;
 use rules::Engine;
 
-/// The report's engines (the spec:228, "one per engine that ran, in first-use order"): of `engines`, in the
-/// order given (the order the rules first name each engine), each that `availability` finds for the rule file's folder
-/// (the folder the caller's closure asks about) and whose entry (`entry_of`) has a version probe, mapped field for
-/// field; its version stays None when the probe gave none. An engine whose entry has no version probe (Tessera), and
-/// one not found for that folder or never available, is left out, whatever its rules' outcomes. An entry's `tested` is
-/// false exactly when its version is newer than every line engines tested (`engines::newer_warning` gives a warning);
-/// an entry with no version is tested.
 pub(crate) fn report_engines(
     engines: Vec<engines::EngineVersion>,
     availability: &dyn Fn(Engine) -> Availability,
@@ -21,7 +12,7 @@ pub(crate) fn report_engines(
                 && availability(one.engine) == Availability::Available
         })
         .map(|one| {
-            let tested = one.version.as_deref().map_or(true, |v| engines::newer_warning(one.engine, v).is_none());
+            let tested = one.version.as_deref().and_then(|v| engines::tested_line(one.engine, v)).is_some();
             report::EngineVersion::new(one.engine, one.version).with_tested(tested)
         })
         .collect()
