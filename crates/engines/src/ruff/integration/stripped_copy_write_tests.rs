@@ -1,5 +1,23 @@
 use crate::entry::TempDir;
 use crate::ruff::{project_settings_of, StrippedCopy};
+use std::io;
+use std::path::Path;
+
+#[test]
+fn stripped_copy_write_preserves_the_read_error_for_extended_settings() {
+    let settings = project_settings_of(Path::new("ruff.toml"), &|path| {
+        Ok(if path == Path::new("ruff.toml") { "extend = 'base.toml'" } else { "" }.to_string())
+    }).unwrap();
+    let read = |path: &Path| {
+        if path == Path::new("base.toml") {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "denied"));
+        }
+        Ok("extend = 'base.toml'".to_string())
+    };
+    let error = StrippedCopy::write(&settings, &read).err().unwrap();
+    assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+    assert_eq!(error.to_string(), "cannot read the ruff settings base.toml: denied");
+}
 
 #[test]
 fn stripped_copy_write_links_the_copies_and_removes_them_on_drop() {
