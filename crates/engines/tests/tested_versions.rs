@@ -1,5 +1,3 @@
-//! Every installed engine reports a tested version, and every entry lists well-formed tested lines.
-
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -61,7 +59,7 @@ impl Drop for TempFolder {
 }
 
 #[test]
-fn installed_engines_have_tested_versions_or_are_absent() {
+fn installed_engines_are_available_or_absent() {
     let folder = TempFolder::new();
     let folder_path = folder.0.canonicalize().unwrap();
     let mut failures = Vec::new();
@@ -74,10 +72,7 @@ fn installed_engines_have_tested_versions_or_are_absent() {
                 }
             }
             Availability::Available if engine != Engine::Tessera => {}
-            Availability::NotAvailable { why }
-                if why.ends_with(" not found on PATH")
-                    && !why.contains("was tested with")
-                    && !why.starts_with("cannot read") => {}
+            Availability::NotAvailable { why } if why.ends_with(" not found on PATH") => {}
             result => failures.push(format!("{}: {result:?}", entry.name)),
         }
     }

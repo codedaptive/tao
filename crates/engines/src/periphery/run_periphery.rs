@@ -49,7 +49,7 @@ pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     }
     let config = scratch.path.join("periphery.yml");
     written(&config, b"")?;
-    let out = check_run(&periphery_cmd(&root, &store, &manifest, &config), host)?;
+    let out = check_run(&periphery_cmd(&root, &store, &manifest, &config), host, rule)?;
     (entry.read)(&out, &rule.check, &root, folder).map_err(|err| parse_failed(&out, err))
 }
 

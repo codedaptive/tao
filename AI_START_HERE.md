@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 1.0.0 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 1.1.0 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 

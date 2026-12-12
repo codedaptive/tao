@@ -9,9 +9,7 @@ use std::path::Path;
 /// still prints a SARIF log, so that log answers a config cctao did not pin.
 const CONFIG_ERROR: &str = "Error parsing your config file";
 
-/// The code hadolint gives a Dockerfile it cannot parse. That file's other findings are then missing (measured), so a
-/// rule would read clean on it.
-const PARSE_FAILURE: &str = "DL1000";
+pub(crate) const PARSE_FAILURE: &str = "DL1000";
 
 /// The hits of `check` in `out`, read by `parse_sarif` with `cwd` as hadolint's working directory and `folder` as the
 /// rule's. Any exit code with a SARIF log on stdout is an answer, except that the run is a `ParseError`:

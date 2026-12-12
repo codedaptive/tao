@@ -21,6 +21,7 @@ mod project_settings_of;
 mod rebased_silencer;
 mod ruff_merge;
 mod ruff_merge_of;
+mod ruff_run_completed;
 mod ruff_settings_file;
 mod ruff_settings_file_in;
 mod ruff_settings_passed;
@@ -49,6 +50,8 @@ mod toml_quoted;
 #[cfg(test)]
 mod completed_findings_tests;
 #[cfg(test)]
+mod group_silenced_tests;
+#[cfg(test)]
 mod merged_cmd_tests;
 #[cfg(test)]
 mod missing_of_tests;
@@ -56,6 +59,8 @@ mod missing_of_tests;
 mod project_settings_of_tests;
 #[cfg(test)]
 mod rebased_silencer_tests;
+#[cfg(test)]
+mod ruff_run_completed_tests;
 #[cfg(test)]
 mod ruff_settings_file_in_tests;
 #[cfg(test)]
@@ -87,6 +92,7 @@ pub(crate) use project_settings_of::project_settings_of;
 pub(crate) use rebased_silencer::rebased_silencer;
 pub(crate) use ruff_merge::RuffMerge;
 pub(crate) use ruff_merge_of::ruff_merge_of;
+pub use ruff_run_completed::ruff_run_completed;
 pub use ruff_settings_file::ruff_settings_file;
 pub(crate) use ruff_settings_file_in::ruff_settings_file_in;
 pub use ruff_settings_passed::ruff_settings_passed;

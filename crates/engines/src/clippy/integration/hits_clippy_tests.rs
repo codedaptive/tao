@@ -61,7 +61,7 @@ fn counted_clippy(
             _ => panic!("unexpected command: {cmd:?}"),
         }
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = hits_clippy(&CLIPPY, &file.rules[0], root, &host);
     (got, raw_chars.get(), seen.into_inner())
 }
@@ -77,7 +77,7 @@ fn counted_clippy_excludes_help_and_locate_and_counts_check_streams() {
     let (got, chars, seen) = counted_clippy("clippy::bool_comparison", &root, &finished);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(vec![]));
-    assert_eq!(chars, Some(44));
+    assert_eq!(chars, Some(2));
     assert_eq!(seen.len(), 3);
     assert_eq!(seen[0].program, "clippy-driver");
     assert_eq!(seen[1].args[0], "locate-project");

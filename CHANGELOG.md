@@ -4,6 +4,28 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 1.1.0 — 2026-12-12
+
+**The comment rules as a set of their own, and engines that run at an older version.** MIT licensed.
+
+### Added
+
+- Baseline set `comments@1`: the ten rules that report a comment a change adds, alone. `standard@2` carries the same
+  ten.
+- ShellCheck leaves out files with a shell extension whose first line names zsh, fish or another interpreter, and skips
+  a script it cannot parse instead of failing the rule.
+
+### Changed
+
+- An engine at an older or unreadable version now runs. A rule is not available only when it needs a flag or feature
+  that version lacks.
+- A rule for one of the eleven engines that take no configuration is refused when it carries any.
+- A narrowed check hands each engine only its own files.
+- Markdownlint rules with the same configuration share one run.
+- The savings count in `cctao stats` is worked out per engine class, counting only the records that answer a rule of the
+  run.
+- An error reading ruff's settings is named.
+
 ## 1.0.0 — 2026-12-11
 
 **First stable release.** MIT licensed.

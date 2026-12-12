@@ -57,7 +57,7 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<OsString>>, Option<usi
     let on_path = |_: &str| -> bool { panic!("run_eslint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
     let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
     let listed = |at: &Path| {
         assert_eq!(at, folder);
         row.listing.map(|files| files.iter().map(|file| RelPath::new(file)).collect())
@@ -72,8 +72,8 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
     let no_file = || Err(Stop::NoFiles { why: NO_FILE.into() });
     let rows = [
         Row { name: "the --rule pair before .", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
-        Row { name: "paths given: the --rule pair before them", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &["example.js", "src"],
-              want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "./example.js", "./src"]), counted: true },
+        Row { name: "paths given: the --rule pair before them", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: None, only: &["example.js", "src/a.js"],
+              want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "./example.js", "./src/a.js"]), counted: true },
         Row { name: "paths given and a config: the --rule pair after the config, before the paths", check: "no-var", params: "config = \"lint.mjs\"\n", folder: NV, answer: (1, two_rules, b""),
               listing: None, only: &["example.js"], want: Ok(vec![no_var_hit()]),
               args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--config=lint.mjs", "--rule", "{\"no-var\":\"error\"}", "./example.js"]), counted: true },

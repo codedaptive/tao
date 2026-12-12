@@ -191,7 +191,7 @@ fn an_unknown_set_is_its_problem() {
         line: 2,
         col: 13,
         what: "unknown baseline set \"nosuch\"".to_string(),
-        fix: "Use one of: house@1, house@2, standard@1, standard@2.".to_string(),
+        fix: "Use one of: comments@1, house@1, house@2, standard@1, standard@2.".to_string(),
     };
     assert_eq!(baseline_rules("nosuch@1").expect_err("nosuch@1 is no set"), vec![expected]);
 }

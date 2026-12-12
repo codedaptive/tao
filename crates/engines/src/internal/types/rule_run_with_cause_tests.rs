@@ -19,5 +19,7 @@ fn with_cause_sets_the_cause_and_keeps_every_other_field() {
         no_files: None,
         not_available_cause: Some(NotAvailableCause::UnknownCheck),
         files: None,
+        skipped: Vec::new(),
+        reads: None,
     });
 }

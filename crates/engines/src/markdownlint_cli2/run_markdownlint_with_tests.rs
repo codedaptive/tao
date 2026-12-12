@@ -20,8 +20,7 @@ fn run_markdownlint_with_stops_before_the_run() {
     let off = ("docs/.markdownlint.json", "{\"MD013\": false}");
     let off_name = Path::new("docs").join(".markdownlint.json").display().to_string();
     let other_options = ("other/.markdownlint-cli2.jsonc", "{}");
-    let rows: [(&str, &str, &str, &[&str], Result<Vec<&str>, Stop>, &[(&str, &str)], &str, &str); 10] = [
-        ("rule config", "MD013", "config = \"x.json\"\n", &[], Ok(vec!["a.md"]), &[], "failed", "takes no config"),
+    let rows: [(&str, &str, &str, &[&str], Result<Vec<&str>, Stop>, &[(&str, &str)], &str, &str); 9] = [
         ("listing error", "MD013", "", &[], Err(git_failed), &[], "failed", "not a working copy"),
         ("no file in paths", "MD013", "paths = [\"docs/**\"]\n", &[], Ok(vec!["a.md"]), &[], "no-files", "no file its engine checks"),
         ("options file", "MD013", "", &[], Ok(vec!["a.md"]), &[(".markdownlint-cli2.yaml", "fix: true\n")], "failed",
@@ -53,7 +52,7 @@ fn run_markdownlint_with_stops_before_the_run() {
         };
         let raw_chars = Cell::new(None);
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &only };
+        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let got = run_markdownlint_with(&list, &is_file, &read, &MARKDOWNLINT, &rule, Path::new(FOLDER), &host);
         let said = match (&got, kind) {
             (Err(Stop::Failed { code: _, stderr }), "failed") => stderr,

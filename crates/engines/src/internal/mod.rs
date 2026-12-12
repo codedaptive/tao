@@ -18,10 +18,12 @@ pub(crate) mod checked_out;
 pub(crate) mod code_list;
 pub(crate) mod command_words;
 pub(crate) mod compile_database;
+pub(crate) mod counted_chars;
 pub(crate) mod covers;
 pub(crate) mod engine_hits;
 pub(crate) mod engine_hits_with;
 pub(crate) mod engine_keep;
+pub(crate) mod engine_reads;
 pub(crate) mod engine_listed;
 pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
@@ -37,6 +39,7 @@ pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
 pub(crate) mod host;
+pub(crate) mod in_scope;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
 pub(crate) mod link_head_entries;
@@ -49,6 +52,7 @@ pub(crate) mod make_junction;
 pub(crate) mod make_link;
 pub(crate) mod moved_args;
 pub(crate) mod moved_path;
+pub(crate) mod narrow_keep;
 pub(crate) mod narrows;
 pub(crate) mod no_file_listed;
 pub(crate) mod no_file_match;
@@ -82,6 +86,9 @@ pub(crate) mod proc_error_copy;
 pub(crate) mod program_for;
 pub(crate) mod ran;
 pub(crate) mod read_code_list;
+pub(crate) mod reads_at;
+pub(crate) mod reads_fn;
+pub(crate) mod regular_text;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
 pub(crate) mod remove_base_copy;
@@ -93,8 +100,11 @@ pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
 pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
+pub(crate) mod rule_availability_in;
+pub(crate) mod rule_availability_with;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
+pub(crate) mod rule_reads;
 pub(crate) mod rule_run_of;
 pub(crate) mod rules_by_id;
 pub(crate) mod run_group;
@@ -110,6 +120,7 @@ pub(crate) mod sets_dir_threshold;
 pub(crate) mod shared_cmd;
 pub(crate) mod shared_groups;
 pub(crate) mod shares_with;
+pub(crate) mod skipped_from;
 pub(crate) mod source_files;
 pub(crate) mod stopped;
 pub(crate) mod strip_verbatim_disk;
@@ -117,6 +128,8 @@ pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
 pub(crate) mod union_args;
+mod union_operands;
+pub(crate) use union_operands::union_operands;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
 pub(crate) mod version_in;
@@ -132,6 +145,8 @@ pub(crate) mod availability_from_tests;
 #[cfg(test)]
 pub(crate) mod availability_with_tests;
 #[cfg(test)]
+pub(crate) mod rule_availability_with_tests;
+#[cfg(test)]
 pub(crate) mod base_copy_name_tests;
 #[cfg(test)]
 pub(crate) mod check_host_tests;
@@ -145,6 +160,8 @@ pub(crate) mod checked_out_tests;
 pub(crate) mod command_words_tests;
 #[cfg(test)]
 pub(crate) mod compile_database_tests;
+#[cfg(test)]
+pub(crate) mod counted_chars_tests;
 #[cfg(test)]
 pub(crate) mod covers_tests;
 #[cfg(test)]
@@ -180,6 +197,8 @@ pub(crate) mod head_top_forms_tests;
 #[cfg(test)]
 pub(crate) mod host_tests;
 #[cfg(test)]
+pub(crate) mod in_scope_tests;
+#[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
 pub(crate) mod kept_by_tests;
@@ -189,6 +208,8 @@ pub(crate) mod link_plan_tests;
 pub(crate) mod moved_args_tests;
 #[cfg(test)]
 pub(crate) mod moved_path_tests;
+#[cfg(test)]
+pub(crate) mod narrow_keep_tests;
 #[cfg(test)]
 pub(crate) mod narrows_tests;
 #[cfg(test)]
@@ -250,6 +271,8 @@ pub(crate) mod rewritten_compile_flags_tests;
 #[cfg(test)]
 pub(crate) mod rule_host_tests;
 #[cfg(test)]
+pub(crate) mod rule_reads_tests;
+#[cfg(test)]
 pub(crate) mod rule_run_of_tests;
 #[cfg(test)]
 pub(crate) mod rules_by_id_tests;
@@ -272,6 +295,8 @@ pub(crate) mod shared_groups_tests;
 #[cfg(test)]
 pub(crate) mod shares_with_tests;
 #[cfg(test)]
+pub(crate) mod skipped_from_tests;
+#[cfg(test)]
 pub(crate) mod stopped_tests;
 #[cfg(test)]
 pub(crate) mod strip_verbatim_disk_tests;
@@ -281,6 +306,8 @@ pub(crate) mod unavailable_tests;
 pub(crate) mod under_only_tests;
 #[cfg(test)]
 pub(crate) mod union_args_tests;
+#[cfg(test)]
+pub(crate) mod union_operands_tests;
 #[cfg(test)]
 pub(crate) mod unknown_rule_run_tests;
 #[cfg(test)]

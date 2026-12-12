@@ -30,16 +30,30 @@ fn settings_not_read_lists_nested_settings_not_used_by_any_rule() {
         }
     }
 
-    for (name, _unreadable, expected) in [
-        ("discovered and rule config", false, vec![RelPath::new("sub/ruff.toml")]),
+    for (name, _unreadable, invalid, expected) in [
+        ("discovered and rule config", false, false, vec![RelPath::new("sub/ruff.toml")]),
+        (
+            "invalid pyproject",
+            false,
+            true,
+            vec![RelPath::new("sub/pyproject.toml"), RelPath::new("sub/ruff.toml")],
+        ),
         #[cfg(unix)]
-        ("unreadable pyproject", true, vec![RelPath::new("sub/ruff.toml"), RelPath::new("sub2/pyproject.toml")]),
+        (
+            "unreadable pyproject",
+            true,
+            false,
+            vec![RelPath::new("sub/ruff.toml"), RelPath::new("sub2/pyproject.toml")],
+        ),
     ] {
         let repo = Repo(TempDir::write("settings-not-read", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
         let root = &repo.0.path;
         git_support::git(root, &["init", "-q"], b"");
         for folder in ["sub", "sub2", "sub3", "cfg"] { std::fs::create_dir(root.join(folder)).unwrap(); }
         std::fs::write(root.join("sub/ruff.toml"), "[lint]\nselect = ['F']\n").unwrap();
+        if invalid {
+            std::fs::write(root.join("sub/pyproject.toml"), "not = [valid").unwrap();
+        }
         for folder in ["sub2", "sub3"] {
             std::fs::write(root.join(folder).join("pyproject.toml"), "[project]\nname = 'example'\n").unwrap();
         }
@@ -54,7 +68,11 @@ fn settings_not_read_lists_nested_settings_not_used_by_any_rule() {
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
             assert!(std::fs::read(&path).is_err(), "permissions did not hold; running as root cannot prove this test");
         }
-        let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E7'\nconfig = 'cfg/ruff.toml'\nfix = 'f'\n", Path::new(".")).unwrap();
+        let file = RuleFile::parse(
+            "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E7'\nconfig = 'cfg/ruff.toml'\nfix = 'f'\n",
+            Path::new("."),
+        )
+        .unwrap();
         assert_eq!(settings_not_read(&file, root).unwrap(), expected, "{name}");
     }
 }
@@ -98,5 +116,9 @@ fn settings_not_read_reports_git_listing_failure() {
     let repo = Repo(TempDir::write("settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
     let root = std::fs::canonicalize(&repo.0.path).unwrap();
     let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
-    assert_eq!(settings_not_read(&file, &root).err(), Some(format!("git cannot list the files of {}", root.display())), "not a git repository");
+    assert_eq!(
+        settings_not_read(&file, &root).err(),
+        Some(format!("git cannot list the files of {}", root.display())),
+        "not a git repository"
+    );
 }

@@ -57,7 +57,7 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
             .filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy())))
             .map(PathBuf::into_os_string),
     );
-    let ran = check_run(&cmd, host);
+    let ran = check_run(&cmd, host, rule);
     let _ = std::fs::remove_dir_all(temp.path.join("cache"));
     drop(temp);
     let out = ran?;

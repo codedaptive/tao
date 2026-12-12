@@ -18,7 +18,7 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 1.0.0. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
+> **Status:** version 1.1.0. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
 
 ## First run
 

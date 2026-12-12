@@ -89,16 +89,6 @@ fn a_comment_on_a_file_outside_the_folder_is_not_a_hit() {
 }
 
 #[test]
-fn a_script_shellcheck_could_not_parse_fails_the_run() {
-    assert_eq!(
-        read(&unparsed(), "SC2086"),
-        Err(ParseError {
-            why: "shellcheck could not parse broken.sh, so it was not checked: SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".to_string()
-        })
-    );
-}
-
-#[test]
 fn a_parse_code_as_the_check_is_read_like_any_other() {
     assert_eq!(
         read(&unparsed(), "SC1073"),

@@ -1,0 +1,72 @@
+id: tm-change-adds-comment-python
+language: python
+message: this change adds a comment
+severity: error
+ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  leading:
+    kind: comment
+    inside: { kind: module }
+    not:
+      follows: { not: { kind: comment }, stopBy: end }
+  licence:
+    matches: leading
+    any:
+      - regex: '(?i)copyright|licence|license|spdx-license-identifier'
+      - follows: { kind: comment, regex: '(?i)copyright|licence|license|spdx-license-identifier', stopBy: end }
+      - precedes:
+          kind: comment
+          regex: '(?i)copyright|licence|license|spdx-license-identifier'
+          stopBy: { not: { kind: comment } }
+  shebang:
+    kind: comment
+    regex: '\A#!'
+    nthChild: 1
+    inside: { kind: module, regex: '\A#!' }
+  encoding:
+    kind: comment
+    regex: '-\*-\s*coding:'
+    any:
+      - nthChild: 1
+        inside: { kind: module, regex: '\A#' }
+      - nthChild: 2
+        inside: { kind: module, regex: '\A#![^\n]*\n#' }
+  directive:
+    kind: comment
+    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:)'
+rule:
+  kind: comment
+  not:
+    any: [{ matches: licence }, { matches: shebang }, { matches: encoding }, { matches: directive }]
+---
+id: tm-change-adds-comment-python
+language: python
+message: this change adds a comment
+severity: error
+files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  leading:
+    kind: comment
+    inside: { kind: module }
+    not:
+      follows: { not: { kind: comment }, stopBy: end }
+  shebang:
+    kind: comment
+    regex: '\A#!'
+    nthChild: 1
+    inside: { kind: module, regex: '\A#!' }
+  encoding:
+    kind: comment
+    regex: '-\*-\s*coding:'
+    any:
+      - nthChild: 1
+        inside: { kind: module, regex: '\A#' }
+      - nthChild: 2
+        inside: { kind: module, regex: '\A#![^\n]*\n#' }
+  directive:
+    kind: comment
+    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:)'
+rule:
+  kind: comment
+  not:
+    any: [{ matches: leading }, { matches: shebang }, { matches: encoding }, { matches: directive }]

@@ -26,7 +26,7 @@ fn check_walk(root: &str, expected: Result<(), Stop>, calls: &[&str]) {
         Ok(Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] })
     };
     let on_path = |_: &str| true;
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = manifest_walk(&top.join(root), &top, Path::new("/scratch"), &host);
     assert_eq!(seen.into_inner(), calls.iter().map(|path| top.join(path)).collect::<Vec<_>>());
     assert_eq!(got, expected);

@@ -1,0 +1,46 @@
+id: tm-change-adds-comment-cpp
+language: cpp
+message: this change adds a comment
+severity: error
+ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  leading:
+    kind: comment
+    inside: { kind: translation_unit }
+    not:
+      follows: { not: { kind: comment }, stopBy: end }
+  licence:
+    matches: leading
+    any:
+      - regex: '(?i)copyright|licence|license|spdx-license-identifier'
+      - follows: { kind: comment, regex: '(?i)copyright|licence|license|spdx-license-identifier', stopBy: end }
+      - precedes:
+          kind: comment
+          regex: '(?i)copyright|licence|license|spdx-license-identifier'
+          stopBy: { not: { kind: comment } }
+  directive:
+    kind: comment
+    regex: '\A(//|/\*)\s*(NOLINT(NEXTLINE)?\b|clang-format\b|IWYU pragma\b|LCOV_EXCL)'
+rule:
+  kind: comment
+  not:
+    any: [{ matches: licence }, { matches: directive }]
+---
+id: tm-change-adds-comment-cpp
+language: cpp
+message: this change adds a comment
+severity: error
+files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  leading:
+    kind: comment
+    inside: { kind: translation_unit }
+    not:
+      follows: { not: { kind: comment }, stopBy: end }
+  directive:
+    kind: comment
+    regex: '\A(//|/\*)\s*(NOLINT(NEXTLINE)?\b|clang-format\b|IWYU pragma\b|LCOV_EXCL)'
+rule:
+  kind: comment
+  not:
+    any: [{ matches: leading }, { matches: directive }]

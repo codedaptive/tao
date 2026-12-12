@@ -17,7 +17,7 @@ fn rubocop_entry_builds_the_command_and_reads_the_version() {
     let cases: [(&str, Option<&str>, &[&str], Vec<&str>); 4] = [
         ("no config", None, &[], vec!["--only=Lint/UselessAssignment", "."]),
         ("a config", Some("ci/rubocop.yml"), &[], vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "."]),
-        ("paths given", None, &["lib", "a.rb"], vec!["--only=Lint/UselessAssignment", "--force-exclusion", "./lib", "./a.rb"]),
+        ("paths given", None, &["lib/b.rb", "a.rb"], vec!["--only=Lint/UselessAssignment", "--force-exclusion", "./lib/b.rb", "./a.rb"]),
         ("paths given, a config", Some("ci/rubocop.yml"), &["a.rb"], vec!["--only=Lint/UselessAssignment", "--config=ci/rubocop.yml", "--force-exclusion", "./a.rb"]),
     ];
     let mut failed = Vec::new();

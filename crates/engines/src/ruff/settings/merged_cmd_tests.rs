@@ -39,8 +39,25 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(".")).unwrap().rules.remove(0);
     let path = PathBuf::from("/repo/ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![silencer(SilencerSource::Project, "F401")] };
-    let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
-    assert_eq!(merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(), Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"), "stripped copy error");
+    let mut merge = RuffMerge {
+        settings_win: SettingsWin::Tao,
+        tao: vec![],
+        tao_checks: vec![],
+        found: Some(path.clone()),
+        settings: vec![(path.clone(), Ok(settings))],
+        stripped: vec![(path, Err("disk full".into()))],
+    };
+    assert_eq!(
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"),
+        "stripped copy error"
+    );
+    merge.stripped.clear();
+    assert_eq!(
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not made"),
+        "missing stripped copy"
+    );
 }
 
 #[test]

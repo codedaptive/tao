@@ -33,7 +33,7 @@ fn a_swiftlint_rule_swiftlint_does_not_know_is_not_available_naming_engine_and_c
             stderr: b"warning: 'no_such_rule' is not a valid rule identifier\nValid rule identifiers:\nforce_cast\n".to_vec(),
         })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stop = engine_hits(&rule, Ok(Path::new(FOLDER)), &host, &[]).unwrap_err();
     assert_eq!(stopped(&rule, stop, &[]), RuleOutcome::NotAvailable {
         rule: "r".to_string(),

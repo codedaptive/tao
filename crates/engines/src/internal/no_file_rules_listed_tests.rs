@@ -32,6 +32,7 @@ fn no_file_rules_listed_cases() {
         Case { name: "kind 1", rules: vec![ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![("ruff-rule", Engine::Ruff, NO_MATCH)] },
         Case { name: "kind 2", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec!["elsewhere/a.sh"])), expected: vec![("shell-rule", Engine::ShellCheck, NO_SCRIPT)] },
         Case { name: "refused kind 1", rules: vec![refused_ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
+        Case { name: "config refused before no file", rules: vec![("pmd-rule", "pmd", "category/java/bestpractices.xml", "paths = [\"src/**\"]\nconfig = \"x\"")], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
         Case { name: "refused kind 2", rules: vec![refused_shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
         Case { name: "base kind 1", rules: vec![base_ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![("base-ruff", Engine::Ruff, NO_MATCH)] },
         Case { name: "base kind 2", rules: vec![base_shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec![])), expected: vec![("base-shell", Engine::ShellCheck, NO_SCRIPT)] },

@@ -36,7 +36,7 @@ pub(crate) fn count_ast_grep(
         code: None,
         stderr: format!("cannot write the filled ast-grep rule {check}: {err}"),
     })?;
-    let out = check_run(&entry_cmd(entry, temp.path.as_os_str(), &[], None, folder), host)?;
+    let out = check_run(&entry_cmd(entry, temp.path.as_os_str(), &[], None, folder), host, rule)?;
     drop(temp);
     let matches = parse_count_matches(&out).map_err(|err| parse_failed(&out, err))?;
     let added = added_in_folder(folder, base, &|path| rule.applies(path))?;

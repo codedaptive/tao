@@ -1,8 +1,3 @@
-//! The adapters' shared value types: an engine's availability, one hit, one rule's flow as a function, the parse and
-//! param errors, why a rule stops without findings, one rule as it was run (flagged when no file it checks exists,
-//! with its cause when it is not available, with the files its check run checked), one rule settled as no-file before
-//! any engine runs, one engine's version, and a whole check's runs with its engines' versions.
-
 mod availability;
 mod checked_rules;
 mod engine_version;
@@ -17,6 +12,9 @@ mod rule_run_new;
 mod rule_run_with_cause;
 mod rule_run_with_files;
 mod rule_run_with_no_files;
+mod rule_run_with_reads;
+mod rule_run_with_skipped;
+mod skipped;
 mod stop;
 
 #[cfg(test)]
@@ -46,6 +44,10 @@ mod rule_run_with_files_tests;
 #[cfg(test)]
 mod rule_run_with_no_files_tests;
 #[cfg(test)]
+mod rule_run_with_reads_tests;
+#[cfg(test)]
+mod rule_run_with_skipped_tests;
+#[cfg(test)]
 mod stop_tests;
 
 pub use availability::Availability;
@@ -58,4 +60,5 @@ pub use not_available_cause::NotAvailableCause;
 pub use param_error::ParamError;
 pub use parse_error::ParseError;
 pub use rule_run::RuleRun;
+pub use skipped::Skipped;
 pub(crate) use stop::Stop;

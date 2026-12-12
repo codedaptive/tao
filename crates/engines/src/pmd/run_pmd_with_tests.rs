@@ -54,7 +54,7 @@ fn run_pmd_with_hands_pmd_the_files_the_rule_applies_to() {
             Ok(Output { code: Some(4), stdout: include_bytes!("fixtures/violation.sarif").to_vec(), stderr: Vec::new() })
         };
         let on_path = |_: &str| -> bool { panic!("run_pmd_with looks nothing up on PATH") };
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &only };
+        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
         let lister = |folder: &Path| {
             assert_eq!(folder, Path::new(DIR), "{name}");
             listed.clone().map(|files| files.into_iter().map(PathBuf::from).collect())

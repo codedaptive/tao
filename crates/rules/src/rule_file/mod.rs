@@ -29,6 +29,7 @@ mod check_security_owner;
 mod check_set_carried;
 mod check_set_yaml;
 mod check_version;
+mod comments_1;
 mod date_value;
 mod embedded_sets;
 mod engine_value;
@@ -128,6 +129,8 @@ mod check_set_carried_tests;
 mod check_set_yaml_tests;
 #[cfg(test)]
 mod check_version_tests;
+#[cfg(test)]
+mod comments_1_tests;
 #[cfg(test)]
 mod date_value_tests;
 #[cfg(test)]

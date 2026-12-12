@@ -52,7 +52,7 @@ fn run(entry: &Entry, rule: &Rule, answer: Output) -> (Result<Vec<Hit>, Stop>, V
         Ok(answer.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, base: None, only: &[] });
+    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 
@@ -167,11 +167,13 @@ fn a_thresholds_entry_with_no_threshold_given_runs_as_args_with_the_rules_config
     assert_eq!(ran[0].args, args.map(OsString::from).to_vec());
 }
 
-/// The check run narrowed to `host.only` by an entry that narrows by paths (a ruff entry, so given the folder that holds
-/// the file); the same entry with no `only`, and an entry that cannot narrow, run as built.
 #[test]
 fn the_check_run_is_narrowed_to_the_hosts_only() {
-    let paths = Entry { narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] }, ..lint() };
+    let paths = Entry {
+        engine: rules::Engine::Ruff,
+        narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
+        ..lint()
+    };
     let only = [RelPath::new("src/a.py")];
     let cases: [(&str, &Entry, &[RelPath], &[&str]); 3] = [
         ("narrowed to the file's folder", &paths, &only, &["check", "--select=E711", "--force-exclude", "./src"]),
@@ -184,7 +186,7 @@ fn the_check_run_is_narrowed_to_the_hosts_only() {
             ran.borrow_mut().push(cmd.args.clone());
             Ok(answer(0, "hit", ""))
         };
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only };
+        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only };
         let got = run_plain(entry, &rule("E711", ""), Path::new(FOLDER), &host);
         assert!(got.is_ok(), "{label}: {got:?}");
         assert_eq!(ran.into_inner(), vec![args.iter().map(OsString::from).collect::<Vec<_>>()], "{label}");

@@ -80,7 +80,7 @@ fn run(name: &str, only: &[&str]) -> Vec<(String, RuleOutcome)> {
     let file = RuleFile::parse(TEXT, Path::new("lint")).unwrap();
     let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
     let on_path = |program: &str| program == "ruff";
-    let host = Host { run: &fake_run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &fake_run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = outcomes(run_rules_counted_with(&file, &repo, &only, &host, &[]));
     fs::remove_dir_all(&repo).unwrap();
     got
@@ -162,7 +162,7 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
         Err(ProcError::NotFound { program: "x".into() })
     };
     let on_path = |program: &str| program == "ruff";
-    let host = Host { run: &count, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &count, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let ran = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
     assert_eq!(runs.get(), 0);
@@ -173,7 +173,7 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
     };
     assert_eq!(
         ran[4],
-        RuleRun::new("base-only".to_string(), Engine::Ruff, base_only, None).with_cause(NotAvailableCause::Other).with_files(vec![])
+        RuleRun::new("base-only".to_string(), Engine::Ruff, base_only, None).with_cause(NotAvailableCause::Other).with_files(vec![]).with_reads(vec![])
     );
     for run in &ran {
         assert_eq!(run.files, Some(vec![]), "{}", run.rule);
