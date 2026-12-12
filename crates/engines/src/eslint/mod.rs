@@ -1,4 +1,5 @@
 mod eslint_entry;
+mod eslint_reads;
 mod eslint_refusal;
 mod eslint_unknown;
 mod eslint_version;
@@ -10,6 +11,8 @@ mod run_eslint_with;
 
 #[cfg(test)]
 mod eslint_entry_tests;
+#[cfg(test)]
+mod eslint_reads_tests;
 #[cfg(test)]
 mod eslint_refusal_tests;
 #[cfg(test)]
@@ -26,6 +29,7 @@ mod parse_eslint_tests;
 mod run_eslint_with_tests;
 
 pub use eslint_entry::ESLINT;
+pub(crate) use eslint_reads::eslint_reads;
 pub(crate) use eslint_refusal::eslint_refusal;
 pub(crate) use eslint_unknown::eslint_unknown;
 pub(crate) use eslint_version::eslint_version;
