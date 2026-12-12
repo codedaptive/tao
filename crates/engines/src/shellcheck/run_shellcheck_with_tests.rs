@@ -170,7 +170,7 @@ fn a_script_inside_the_rules_paths_reaches_the_check_run() {
         what: "Double quote to prevent globbing and word splitting.".to_string(),
     };
     assert_eq!(got, Ok(vec![hit]));
-    assert_eq!(raw_chars, Some(425));
+    assert_eq!(raw_chars, Some(408));
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn the_scripts_reach_the_check_run_which_is_read_and_counted_once() {
         what: "Double quote to prevent globbing and word splitting.".to_string(),
     };
     assert_eq!(got, Ok(vec![hit]));
-    assert_eq!(raw_chars, Some(425));
+    assert_eq!(raw_chars, Some(408));
 }
 
 #[test]

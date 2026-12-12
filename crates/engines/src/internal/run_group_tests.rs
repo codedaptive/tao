@@ -130,7 +130,7 @@ fn watch_first_shared_run_counts_on_the_non_watch_rule() {
     let got = grouped(&["watched", "unused"], &run, true);
     assert_eq!(got, vec![
         rule_run("watched", RuleOutcome::Findings(vec![Finding { severity: Severity::Watch, ..finding("watched", "a.py", (1, 4), "none", "w") }]), None),
-        rule_run("unused", RuleOutcome::Findings(vec![finding("unused", "src/b.py", (3, 8), "unused b", "g")]), Some(180)),
+        rule_run("unused", RuleOutcome::Findings(vec![finding("unused", "src/b.py", (3, 8), "unused b", "g")]), Some(262)),
     ]);
     assert_eq!(ran.into_inner(), vec!["--select=E711,F401"]);
 }
@@ -254,7 +254,7 @@ fn a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run() {
     assert_eq!(got, vec![
         rule_run("base-only", RuleOutcome::NotAvailable { rule: "base-only".into(), engine: Engine::Ruff, why: why.into() }, None)
             .with_cause(NotAvailableCause::Other),
-        rule_run("unused", RuleOutcome::Findings(vec![finding("unused", "src/b.py", (3, 8), "unused b", "g")]), Some(180)),
+        rule_run("unused", RuleOutcome::Findings(vec![finding("unused", "src/b.py", (3, 8), "unused b", "g")]), Some(262)),
     ]);
     assert_eq!(
         ran.into_inner(),

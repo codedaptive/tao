@@ -77,7 +77,7 @@ fn counted_clippy_excludes_help_and_locate_and_counts_check_streams() {
     let (got, chars, seen) = counted_clippy("clippy::bool_comparison", &root, &finished);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(vec![]));
-    assert_eq!(chars, Some(44));
+    assert_eq!(chars, Some(2));
     assert_eq!(seen.len(), 3);
     assert_eq!(seen[0].program, "clippy-driver");
     assert_eq!(seen[1].args[0], "locate-project");

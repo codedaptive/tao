@@ -76,7 +76,7 @@ fn tracked_clean_script_has_no_hits_and_counts_output() {
     let (result, raw_chars, _) = check(&repo.0);
     assert_eq!(result, Ok(vec![]));
     assert_installed_version_is_0_11_0();
-    assert_eq!(raw_chars, Some(16));
+    assert_eq!(raw_chars, Some(0));
 }
 
 /// The clean script's count is shellcheck 0.11.0's output; another version fails here first, with a plain message.

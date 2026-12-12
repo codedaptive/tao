@@ -42,17 +42,17 @@ pub(crate) fn run_pass(
             flowed(rule, folder, host, &run, hits)
         })
         .collect();
-    let counted: Vec<&str> = pending
+    let non_watch_checks: Vec<&str> = pending
         .iter()
         .map(|at| rules[*at])
         .filter(|rule| rule.severity != Severity::Watch)
         .map(|rule| rule.check.as_str())
         .collect();
-    if counted.is_empty() {
+    if non_watch_checks.is_empty() {
         return flows;
     }
-    if let Some(out) = shared.into_inner().into_iter().find_map(|(_, result)| result.ok()) {
-        let chars = counted_chars(rules[pending[0]].engine, &out, &counted);
+    if let [(key, Ok(out))] = shared.borrow().as_slice() {
+        let chars = counted_chars(rules[pending[0]], key, out, &non_watch_checks);
         for (_, count) in &mut flows {
             if count.is_some() {
                 *count = Some(chars);
