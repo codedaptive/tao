@@ -41,6 +41,7 @@ fn each_engine_serializes_to_its_rule_file_name() {
         (Engine::Sqlfluff, "sqlfluff"),
         (Engine::CargoMetadata, "cargo-metadata"),
         (Engine::SwiftPackage, "swift-package"),
+        (Engine::Ripgrep, "ripgrep"),
     ] {
         let text = format!("engine = \"{name}\"\n");
         assert_eq!(toml::to_string(&Wrap { engine }).unwrap(), text, "{engine:?}, {name:?}");
