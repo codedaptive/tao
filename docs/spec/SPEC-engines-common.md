@@ -64,8 +64,8 @@ repositories hold them, and prose last.
     the newest listed line runs as a tested one would. "Above" is read only from a version whose major, minor and
     any patch parts are all numbers, compared part by part with the newest line; a version with any other part
     (`0.17.4-dev`) or fewer parts than the line is not above: when it is in no listed line, it is older than tested
-    (below), since a version cctao cannot read is no evidence that it is newer. Each command that probes it gives
-    one warning per engine on
+    (below), since a version cctao cannot read is no evidence that it is newer. Each command gives one warning per
+    engine that ran (`cctao check`, `cctao baseline test`) or that it found (`cctao rules`; ADR 0048) on
     stderr, `cctao: warning: <engine> <version> is newer than cctao <cctao version> was tested with (<lines>); its
     findings may differ` (engines gives the text, cli prints it), and the report's engines entry carries `"tested": false` in JSON (`true` for a listed line; SPEC-report, The engines entry)
     and ` (untested)` after the version in text. The exit code is what the findings make it.

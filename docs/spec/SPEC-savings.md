@@ -40,6 +40,8 @@ USERPROFILE on Windows.
   - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
   - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose
     output matches the agent's own limited run gives a figure near 0, and N never goes below 0.
+  - "The raw output" in the line, the help and `cctao stats` names B as counted here: what the engine runs print,
+    limited to the rules. The words stay as they are (ADR 0048).
 - **Output X** = the tokens of cctao's own answer: in text, everything on stdout after the line; in JSON, the object as
   printed with `saved` left out.
 - **Saved N** = B − X, never below 0. **P** = N × 100 / B, rounded down; 0 when B is 0.
@@ -166,6 +168,10 @@ Recorded in ADR 0030: the session's public name, and a check with no session.
     extension. cctao runs ShellCheck without `-x`, so it follows a sourced file only when that file is one of its
     inputs, which is keyed already; nothing else is added.
   A shared run's key holds the union of these files too.
+- **The key's form** (ADR 0048): the rule id, the engine, the count of checked files and each one's path and content
+  hash, then the count of read files and each one's path and content hash. A run whose checked files are given but
+  whose read files are not gets no key and counts as new, as a file cli cannot read does. Keys written before the
+  read files joined the key match no run, so each run counts once more in a session that began before that change.
 - **No file cap.** cctao's baseline is already only the checked files' engine output (above), so Gortex's 8-file cap
   does not apply.
 - Tests (rule 11): ZUT for no session, an empty session and a session name that is not plain, where no key is read

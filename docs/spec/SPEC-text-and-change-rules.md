@@ -59,6 +59,9 @@ fix = "Shared files must not name a private path or team machinery; say it witho
 ## WO-engines-line-refs: a `path:N` reference that names no line (engines)
 - **The engine:** git, with a third check `line_refs`. Its param, required: `extensions`, a non-empty list of file
   extensions without the dot (`["rs", "swift", "md"]`). Any other param makes the rule Failed before anything runs.
+  An extension is the tail of a path, so it holds only the path's characters other than `/` (below): an empty one,
+  one starting or ending with `.`, or one holding any other character is refused before anything runs, with a why
+  naming the extension.
 - **A reference** is `<path>:<N>` or `<path>:<N>-<M>` on a line of one of the rule's files, where:
   - `<path>` is one or more of the characters `A-Z a-z 0-9 _ . / + -` and ends in `.<extension>` for one of
     `extensions`;
@@ -66,10 +69,13 @@ fix = "Shared files must not name a private path or team machinery; say it witho
   - the character before `<path>` is not one of the path's characters; `+` is a path character everywhere.
   So a host and port (`localhost:8080`) or a version (`v1.2:3`) is not a reference, since neither ends in an
   extension the rule names.
-- **Who reads:** git. `git grep -n -I -o -E` with cctao's fixed pattern, over the rule's files (tracked, and
-  untracked with `--untracked`), finds each reference and its line. `git ls-files` with the untracked files git does
-  not ignore gives the files a reference can name. `git grep -c` gives each named file's line count. cctao parses no
-  file.
+- **Who reads** (ADR 0049): engines runs no git of its own; every git question goes through ccvcslib
+  (SPEC-engines). ccvcslib's `tracked_entries` and `untracked_entries` (the untracked files git does not ignore)
+  list the files; they are the files a reference can name. cctao reads each of the rule's files from the working
+  tree and finds each reference and its line with its fixed pattern, matched as `change_adds` matches (Rust's regex
+  crate). A file with a NUL byte in its first 8000 bytes is binary, as git counts it: it is not searched for
+  references, though a reference can still name it. A named file's line count is its number of lines, a last line
+  with no line ending counting as one. cctao reads no file's structure: no Markdown, no code.
 - **What a reference names:**
   - a path starting `./` or `../`: that path relative to the citing file's folder, only;
   - another path holding a `/`: that path relative to the rule file's folder; else relative to the citing file's
@@ -85,8 +91,10 @@ fix = "Shared files must not name a private path or team machinery; say it witho
 - **What it leaves:** cctao reads no Markdown structure, so a reference inside a changelog section is checked like
   any other. A file that only records history (a `CHANGELOG.md`) is left out with the rule's `exclude`. Under
   `--base` with `only_with_base = true`, only the references a change adds are reported.
-- **When it does not run:** never for a missing base: it reads the working tree, as every rule does without
-  `--base`. git absent is NotAvailable, as for every git check.
+- **When it does not run:** the check itself needs no base: without `--base` it reads the working tree, as every
+  rule does. A rule with `only_with_base = true` follows that key, as any rule does (SPEC-baseline,
+  `only_with_base`): without `--base` it does not run and gives the only-with-base why. git absent is NotAvailable,
+  as for every git check.
 - **Runs and counts:** it runs alone, and no check run is counted, as for git's other checks (SPEC-savings, under K).
 - An example (moot's check e):
 
@@ -109,10 +117,13 @@ params = { extensions = ["rs", "swift", "py", "md", "toml"] }
   - `changed`: a non-empty list of globs, read as `co_change`'s are;
   - `adds`: a non-empty list of patterns, in the syntax ripgrep reads (Rust's regex crate), so a pattern means the
     same in a `ripgrep` rule and here. A pattern that does not compile makes the rule Failed before anything runs.
-  Any other param makes the rule Failed before anything runs.
+  Any other param makes the rule Failed before anything runs. The refusals' words are the engines lead's, as
+  `co_change`'s are.
 - **The files:** A is the files changed since the base that match `changed` and that the rule's scope keeps, as
   `co_change` reads "changed" (SPEC-scripted-checks), less every file with nothing at its path now (a deleted file
-  adds nothing). A file's added lines are the lines ccvcslib's change from the base to the working tree adds to it;
+  adds nothing) and every path that is not a regular file now (a symlink, a folder, a nested repository), which
+  cannot hold the lines either; a symlink's target, where it is a changed file in scope, is judged itself, as
+  SPEC-engines-common hands no symlink to ShellCheck. A file's added lines are the lines ccvcslib's change from the base to the working tree adds to it;
   every line of an untracked file is added. cctao matches each pattern against each added line, with its line ending
   removed.
 - **A finding:** one per file of A and pattern of `adds` that no added line of that file matches.
@@ -167,7 +178,8 @@ git check `<check>` is not one git counts: the git entry checks only `test_ratio
   - ripgrep: its param refusals; reading `--json` lines into findings (a match, a line over 200 characters, a
     non-UTF-8 line as ripgrep encodes it, no match), exit 2 and unreadable output as Failed, given the output.
   - `line_refs`: the reference pattern's edges (a host and port, a version, `+` in a path, a range, line 0, a
-    backwards range); resolution of each path form against a given file list and line counts.
+    backwards range); resolution of each path form against a given file list and line counts; the extension
+    refusals; a file's line count with and without a last line ending; a NUL in the first 8000 bytes.
   - `change_adds`: its param refusals, a pattern that does not compile, and the findings for given added lines (a
     pattern matched, one not matched, a file with no added line).
   - the git entry's refusal names the four checks.

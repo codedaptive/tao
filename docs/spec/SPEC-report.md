@@ -75,6 +75,11 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   other files were checked (ShellCheck's unparsed scripts first; SPEC-engines-common). `counts` gains `skipped`, its
   length. Text: one line per entry after the failed lines, `skipped: <path> (<rule>): <why>`; the counts line is
   unchanged. A skipped file never sets an exit code: the rule's other files do.
+  - **Interface** (as built, cli batch f8f8866b; ADR 0048): `report::Skipped { rule: String, engine: rules::Engine,
+    path: rules::RelPath, why: String }` (Debug, Clone, PartialEq, Eq, Serialize) is one entry. cli adds the list
+    to a built report with `Report::with_skipped(self, Vec<Skipped>) -> Report`, which sets `skipped` and
+    `counts.skipped` and changes nothing else. cli hands it the head's skips only, in every mode: in the
+    comparison the base run's skips are left out.
 - Order: findings sorted by path, line, col, rule. Same input, same report (safe to repeat, mission 7).
 
 ## WO-report-2: exceptions

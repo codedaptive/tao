@@ -26,6 +26,12 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     folder and made relative to the rule file's folder, with no `.` and no trailing `/`; the rule file's folder
     itself means the whole tree; a path outside it is exit 2 with the fix.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
+  - **Skipped files** (ADR 0042, ADR 0048): `cctao check` lists each file an engine could not read under `skipped`
+    (SPEC-report WO-report-1; `--json`: `skipped` and `counts.skipped`; text: `skipped: <path> (<rule>): <why>`),
+    from the head's runs only: under `--base` the base run adds none. A skipped file never changes the exit code.
+  - **Engine version warnings** (SPEC-engines-common, Newer than tested and Older than tested; ADR 0048): the newer,
+    older and unreadable-version warnings go to stderr, one per engine, only for an engine that ran (`cctao check`,
+    `cctao baseline test`) or that `cctao rules` found. An engine that ran on no file gives none.
   - **`--base <rev>`** reports what the change since `<rev>` caused, by the comparison (SPEC-report WO-report-3;
     milestone tao 10, ADR 0011). cli runs the rules on the working tree as `--base` ran before the comparison: the
     base is handed to engines, so the `git` entry and `only_with_base` rules run (SPEC-baseline, `only_with_base`).
@@ -57,7 +63,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     lines). Nothing runs on the base. Given without `--base` it is exit 2, with the fix `--added-lines needs --base
     <rev>`.
 - `cctao rules [--rules <path>] [--json]`: reads and checks the rule file; lists each rule (id, engine, kind, severity,
-  scope, availability of its engine) and the exceptions in force. Problems print as `file:line:col  what  fix`.
+  scope, its own availability: `engines::rule_availability_in`, SPEC-engines) and the exceptions in force. Problems print as `file:line:col  what  fix`.
   A watch rule is listed as any rule, with severity `watch`: `cctao rules` shows what the rule file holds, never a
   finding.
 - `cctao rules --loosened --base <rev>` (SPEC-baseline, What a change loosened): since milestone tao 10 (ADR 0012)
@@ -86,7 +92,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     `exceptions_expired` count the listing's other lists.
   - The `rules (N):` list is unchanged: a rule set aside for a param is not in it today (`RuleFile::rules` leaves
     `not_applicable_rules` out) and shows under `not applicable` only; a rule with no file is in both, its own line
-    keeping its engine availability.
+    keeping its own availability.
 - `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
   stops it (WO-cli-state).
 - `cctao import ruff [--rules <path>] [--dry-run | --restore]`: moves the project's ruff settings into the rule
