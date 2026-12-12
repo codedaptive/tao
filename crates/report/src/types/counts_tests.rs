@@ -1,5 +1,3 @@
-//! Unit tests for counts.rs: the exact JSON text, keys in field order; the default is every count at 0.
-
 use crate::test_json::to_json;
 use crate::Counts;
 
@@ -14,6 +12,7 @@ fn serializes_every_count_in_order() {
         silenced: 6,
         not_available: 7,
         failed: 8,
+        skipped: 13,
         not_applicable: 9,
         covers_nothing: 10,
         expired: 11,
@@ -23,7 +22,7 @@ fn serializes_every_count_in_order() {
         to_json(&counts),
         concat!(
             r#"{"findings":1,"errors":2,"warnings":3,"quality":4,"security":5,"silenced":6,"not_available":7,"#,
-            r#""failed":8,"not_applicable":9,"covers_nothing":10,"expired":11,"unverified":12}"#
+            r#""failed":8,"skipped":13,"not_applicable":9,"covers_nothing":10,"expired":11,"unverified":12}"#
         )
     );
 }
@@ -39,6 +38,7 @@ fn default_is_every_count_at_zero() {
         silenced: 0,
         not_available: 0,
         failed: 0,
+        skipped: 0,
         not_applicable: 0,
         covers_nothing: 0,
         expired: 0,

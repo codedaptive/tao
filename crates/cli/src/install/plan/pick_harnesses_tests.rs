@@ -3,8 +3,8 @@
 use super::pick_harnesses;
 use crate::Harness;
 
-const BOTH: [Harness; 2] = [Harness::Claude, Harness::Cursor];
-const PROMPT: &str = "Wire the cctao skill into which harnesses?\n  1. claude\n  2. cursor\n\
+const BOTH: [Harness; 2] = [Harness::Claude, Harness::Grok];
+const PROMPT: &str = "Wire the cctao skill into which harnesses?\n  1. claude\n  2. grok\n\
                       Numbers or names, separated by commas; all; or Enter for none: ";
 
 fn answer(detected: &[Harness], input: &str) -> (Vec<Harness>, String) {
@@ -32,13 +32,13 @@ fn all_is_every_detected_harness() {
 
 #[test]
 fn numbers_pick_by_position() {
-    assert_eq!(answer(&BOTH, "2\n").0, vec![Harness::Cursor]);
-    assert_eq!(answer(&BOTH, "2, 1\n").0, vec![Harness::Cursor, Harness::Claude]);
+    assert_eq!(answer(&BOTH, "2\n").0, vec![Harness::Grok]);
+    assert_eq!(answer(&BOTH, "2, 1\n").0, vec![Harness::Grok, Harness::Claude]);
 }
 
 #[test]
 fn names_and_numbers_mix_and_repeats_count_once() {
-    assert_eq!(answer(&BOTH, "cursor,1,2,claude\n").0, vec![Harness::Cursor, Harness::Claude]);
+    assert_eq!(answer(&BOTH, "grok,1,2,claude\n").0, vec![Harness::Grok, Harness::Claude]);
 }
 
 #[test]

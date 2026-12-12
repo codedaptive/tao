@@ -1,12 +1,8 @@
-//! `Counts::of`: the counts of a report's lists.
-
 use super::ListLengths;
 use crate::Counts;
 use rules::{Finding, Kind, Severity};
 
 impl Counts {
-    /// Counts the kept `findings` (all, by severity, by kind) and carries each of `lengths` to its count of the same
-    /// name.
     pub(crate) fn of(findings: &[Finding], lengths: ListLengths) -> Counts {
         let count = |keep: fn(&Finding) -> bool| findings.iter().filter(|f| keep(f)).count();
         Counts {
@@ -18,6 +14,7 @@ impl Counts {
             silenced: lengths.silenced,
             not_available: lengths.not_available,
             failed: lengths.failed,
+            skipped: 0,
             not_applicable: lengths.not_applicable,
             covers_nothing: lengths.covers_nothing,
             expired: lengths.expired,

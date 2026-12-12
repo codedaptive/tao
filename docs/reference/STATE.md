@@ -50,7 +50,7 @@ bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days re
 - **`~/.config/cctao/config.toml`.** `cctao check` reads it for two switches, `savings_line` and `state`. Only
   `cctao state off` and `cctao state on` write it.
 - **What `cctao install` places.** A skill file, `SKILL.md` under `skills/cctao/` in each harness folder you choose
-  (`~/.claude`, `~/.codex` or `~/.cursor`, or the project's with `--location local`), and, without `--no-place`, a
+  (`~/.claude`, `~/.codex` or `~/.grok`, or the project's with `--location local`), and, without `--no-place`, a
   copy of the binary at `~/.local/bin/cctao`. It changes no harness setting. `cctao uninstall` removes what the
   install record names, and nothing else.
 - **Temporary files.** Some engine runs, and a `--base` run that runs rules on the base commit (a copy of it), use

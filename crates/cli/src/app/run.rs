@@ -1,5 +1,3 @@
-//! `run`: cctao's whole run, from the command line to the exit code.
-
 use super::run_baseline_test::run_baseline_test;
 use super::import_world::ImportWorld;
 use super::run_check::run_check;
@@ -11,26 +9,13 @@ use super::run_stats::run_stats;
 use super::run_uninstall::run_uninstall;
 use super::write_usage_error::write_usage_error;
 use super::{BaselineWorld, CheckWorld, RulesWorld, StatsWorld};
+use crate::args::command_help;
 use crate::home_folder::home_folder;
 use crate::install::pick_harnesses;
 use crate::{parse_args, version_text, Command, InstallHost, USAGE};
 use std::io::Write;
 use std::path::Path;
 
-/// Runs the command `args` names (the program name left out) in `cwd`, printing on `out` and `err`, and returns the
-/// exit code: a usage error is 2, help and version are 0, `cctao rules` (also `cctao rules --loosened`) is `run_rules`
-/// and `cctao check` is `run_check`, both against the real git, disk, PATH and clock (`cctao check` also reads the
-/// config under the home folder and, with recording on, writes the telemetry file there and, when an engine run was
-/// counted, the savings log, and with a session (CCTAO_SESSION, else CODETEAM_SESSION) that is a plain file name the session's keys; it never reads
-/// the telemetry file). `cctao baseline test` is
-/// `run_baseline_test` on the sets built into cctao, its cases in folders under the system temp folder run by the
-/// real engines (`BaselineWorld::real`). `install` and `uninstall` are `run_install` and `run_uninstall` on the real
-/// host (`InstallHost::real`), the harness picker reading stdin and asking on stderr; a host that cannot be read (the
-/// home folder's variable not set or not absolute, the running binary not found) is 2. `cctao state` is `run_state`
-/// under the home folder its variable names, and `cctao stats` is `run_stats` on the savings log there and the real
-/// clock (`StatsWorld::real`). `cctao import ruff` (also `--dry-run` and `--restore`) is `run_import` on the real git,
-/// home folder and clock (`ImportWorld::real`); `uninstall` puts back every open import first. Write errors are
-/// ignored: a closed pipe is not cctao's failure.
 pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let command = match parse_args(args) {
         Ok(command) => command,
@@ -42,6 +27,10 @@ pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
     match command {
         Command::Help => {
             let _ = out.write_all(USAGE.as_bytes());
+            0
+        }
+        Command::HelpFor(word) => {
+            let _ = out.write_all(command_help(word).as_bytes());
             0
         }
         Command::Version => {
@@ -71,8 +60,6 @@ pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
     }
 }
 
-/// The real install host, or exit 2 with its error on `err` as `write_usage_error` prints it: `cctao: <what>` and the
-/// `next:` line for that cause.
 fn real_host(cwd: &Path, err: &mut dyn Write) -> Result<InstallHost, u8> {
     InstallHost::real(cwd).map_err(|e| {
         write_usage_error(err, &e);

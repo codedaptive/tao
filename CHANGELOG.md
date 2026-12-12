@@ -4,6 +4,27 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 1.0.0 — 2026-12-11
+
+**First stable release.** MIT licensed.
+
+### Added
+
+- `--help` and `-h` on every command print that command's usage.
+- The report has a `skipped` list (empty until engines report what they skipped), and the text report prints it.
+- Release archives carry SLSA build provenance (an `.intoto.jsonl` file beside the archives), in addition to the
+  minisign-signed `checksums.txt`.
+- `install.sh` fetches a pinned minisign 0.12, checked against its sha256, when none is installed.
+
+### Changed
+
+- The line naming ruff settings files that no ruff run reads now takes the files ruff was actually given from the
+  engine itself, and is not printed when the check did not complete.
+- `cctao install` offers Grok Build instead of Cursor; `--target cursor` is a usage error.
+- `--base` with a rule file that is in no git repository exits 2.
+- Tao's own `tao.toml` uses `standard@2`.
+- Documents name Grok Build.
+
 ## 0.7.5 — 2026-12-11
 
 **A second baseline set, `standard@2`, which also reports comments a change adds, and a way to bring a project's ruff

@@ -6,12 +6,12 @@ use super::Harness;
 fn from_name_reads_each_name_back() {
     assert_eq!(Harness::from_name("claude"), Some(Harness::Claude));
     assert_eq!(Harness::from_name("codex"), Some(Harness::Codex));
-    assert_eq!(Harness::from_name("cursor"), Some(Harness::Cursor));
+    assert_eq!(Harness::from_name("grok"), Some(Harness::Grok));
 }
 
 #[test]
 fn from_name_refuses_other_text() {
-    for text in ["", "Claude", "vscode", " claude", "claude,codex"] {
+    for text in ["", "Claude", "vscode", "cursor", " claude", "claude,codex"] {
         assert_eq!(Harness::from_name(text), None, "{text:?}");
     }
 }

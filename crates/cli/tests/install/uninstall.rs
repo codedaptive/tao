@@ -239,6 +239,24 @@ fn uninstall_restores_home_snapshot_and_preserves_preexisting_bin() {
 }
 
 #[test]
+fn uninstall_removes_recorded_legacy_cursor_skill() {
+    let f = Fixture::new();
+    fs::create_dir(f.host.home.join(".claude")).unwrap();
+    assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
+    let cursor = skill(&f.host.home, ".cursor");
+    fs::create_dir_all(cursor.parent().unwrap()).unwrap();
+    fs::copy(skill(&f.host.home, ".claude"), &cursor).unwrap();
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    let contents = fs::read_to_string(&record).unwrap();
+    fs::write(&record, format!("{contents}file {}\n", cursor.display())).unwrap();
+
+    let (status, out, err) = f.uninstall();
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(!cursor.exists());
+    assert!(!record.exists());
+}
+
+#[test]
 fn uninstall_removes_bin_directory_created_by_install() {
     let f = Fixture::new();
     let bin = f.host.home.join(".local").join("bin");

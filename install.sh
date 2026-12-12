@@ -100,28 +100,55 @@ verify_checksum() {
   fi
 }
 
-# verify_minisign verifies the detached Ed25519 minisign signature of checksums.txt against the public
-# key file given as $3. This is a trust root independent of the TLS connection to GitHub. Fails closed:
-# a missing minisign binary aborts, it is never skipped.
+fetch_minisign() {
+  ms_base="https://github.com/jedisct1/minisign/releases/download/0.12"
+  if [ "$os" = "macos" ]; then
+    ms_file="minisign-0.12-macos.zip"
+    ms_sha="89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63"
+  else
+    ms_file="minisign-0.12-linux.tar.gz"
+    ms_sha="9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73"
+  fi
+  mkdir -p "$1/minisign-bin" || return 1
+  curl -fsSL "$ms_base/$ms_file" -o "$1/$ms_file" || return 1
+  ms_got="$(sha256_file "$1/$ms_file")"
+  if [ "$ms_got" != "$ms_sha" ]; then
+    echo "cctao: minisign archive sha256 mismatch (expected $ms_sha, got $ms_got)." >&2
+    return 1
+  fi
+  if [ "$os" = "macos" ]; then
+    unzip -q -o "$1/$ms_file" minisign -d "$1/minisign-bin" || return 1
+    ms_bin="$1/minisign-bin/minisign"
+  else
+    tar -xzf "$1/$ms_file" -C "$1/minisign-bin" || return 1
+    if [ "$arch" = "arm64" ]; then ms_dir="aarch64"; else ms_dir="x86_64"; fi
+    ms_bin="$1/minisign-bin/minisign-linux/$ms_dir/minisign"
+  fi
+  [ -f "$ms_bin" ] || return 1
+  chmod 0755 "$ms_bin" || return 1
+  printf '%s\n' "$ms_bin"
+}
+
 verify_minisign() {
   checksums_file="$1"
   sig_file="$2"
   pub_key_file="$3"
 
+  minisign_cmd="minisign"
   if ! command -v minisign >/dev/null 2>&1; then
-    echo "cctao: minisign is required for release signature verification but was not found." >&2
-    echo "cctao: install minisign:" >&2
-    echo "  Debian/Ubuntu:  apt-get install minisign" >&2
-    echo "  Arch:           pacman -S minisign" >&2
-    echo "  Fedora:         dnf install minisign" >&2
-    echo "  Homebrew (any): brew install minisign" >&2
-    echo "  From source:    https://github.com/jedisct1/minisign" >&2
-    echo "cctao: minisign verifies the Ed25519 release signature; do not bypass this check." >&2
+    echo "  minisign not found; fetching a pinned copy..."
+    minisign_cmd="$(fetch_minisign "$tmp")" || minisign_cmd=""
+  fi
+  if [ -z "$minisign_cmd" ]; then
+    echo "cctao: minisign is needed to check the release signature; it was not found and could not be fetched." >&2
+    echo "  Homebrew (macOS, Linux):  brew install minisign" >&2
+    echo "  Debian/Ubuntu:            apt-get install minisign" >&2
+    echo "  Fedora:                   dnf install minisign" >&2
+    echo "  Arch:                     pacman -S minisign" >&2
     exit 1
   fi
 
-  # -V = verify, -p = public key, -m = signed file, -x = detached signature.
-  minisign -V -p "$pub_key_file" -m "$checksums_file" -x "$sig_file" \
+  "$minisign_cmd" -V -p "$pub_key_file" -m "$checksums_file" -x "$sig_file" \
     || { echo "cctao: minisign signature verification FAILED for checksums.txt." >&2; \
          echo "cctao: the release may have been tampered with; do not proceed." >&2; exit 1; }
 }
@@ -308,5 +335,5 @@ warn_if_shadowed() {
 
 warn_if_shadowed "cctao"
 echo ""
-echo "Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Cursor):"
+echo "Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Grok Build):"
 echo "  cctao install --no-place"

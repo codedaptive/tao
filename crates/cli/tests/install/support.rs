@@ -103,7 +103,7 @@ pub fn binary(home: &Path) -> PathBuf {
 
 pub fn detected(fixture: &Fixture) {
     fs::create_dir(fixture.host.home.join(".claude")).unwrap();
-    fs::create_dir(fixture.host.home.join(".cursor")).unwrap();
+    fs::create_dir(fixture.host.home.join(".grok")).unwrap();
 }
 
 pub fn skill(base: &Path, folder: &str) -> PathBuf {

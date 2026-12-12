@@ -1,16 +1,13 @@
-# Code Chi Tao's own rule file: the repository is checked by itself (Done 8). It takes standard@1, the first
-# repository on the baseline, and house@2 for its three register-citation rules alone: house@2's other 36 rules are
-# off.
 version = 1
 owner = "maintainers"
-baseline = ["standard@1", "house@2"]
+baseline = ["standard@2", "house@2"]
 
 [kits.procio]
 paths = ["crates/procio/**"]
 owner = "procio"
 
 # The baseline sets' cases (crates/rules/baseline/<set>/<version>/cases) are example code that fails on purpose,
-# frozen as released. Each standard@1 rule that finds one of them leaves them out.
+# frozen as released. Each standard@1 rule that finds one of them leaves them out (SPEC-baseline).
 
 [[override]]
 rule = "tm-rust-suppression"
@@ -82,6 +79,46 @@ exclude = ["crates/rules/baseline/**"]
 
 [[override]]
 rule = "tm-python-commented-out-code"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-rust"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-swift"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-python"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-javascript"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-typescript"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-go"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-c"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-cpp"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-doc-comment-rust"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-doc-comment-swift"
 exclude = ["crates/rules/baseline/**"]
 
 # house@2 brings in the register-citation check alone (Tao step 4.4): its three citation rules leave the sets' cases out,

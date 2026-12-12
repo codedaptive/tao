@@ -1,21 +1,12 @@
-//! `render_text`: the report as the text a person reads.
-
-use crate::{CoversNothing, EngineVersion, Expired, Failed, NotAvailable, Report, Unverified};
+use crate::{CoversNothing, EngineVersion, Expired, Failed, NotAvailable, Report, Skipped, Unverified};
 use rules::{Finding, Kind};
 
-/// The report as text: a three-line block and a blank line per kept finding, one line per not-available rule, one
-/// line per failed rule, one line per covers-nothing rule, one line per expired exception, one line per unverified
-/// exception (each list in the report's order), one line of the engines that ran and their versions (none when the
-/// list is empty), then the counts line, ending with the not-applicable, the covers-nothing, the expired and then the
-/// unverified count, all printed even when 0; its finding, error, warning and exception nouns agree with their count.
-/// A not-applicable rule gets no line of its own: it is counted in the counts line, and `--json` lists it.
-/// Silenced findings are counted, not listed; a failed rule's stderr tail is printed by the caller (cli's
-/// `failed_tails`), and `--json` carries it. Every line ends with '\n'.
 pub fn render_text(report: &Report) -> String {
     let mut text = String::new();
     report.findings.iter().for_each(|finding| text.push_str(&finding_block(finding)));
     report.not_available.iter().for_each(|rule| text.push_str(&not_available_line(rule)));
     report.failed.iter().for_each(|rule| text.push_str(&failed_line(rule)));
+    report.skipped.iter().for_each(|entry| text.push_str(&skipped_line(entry)));
     report.covers_nothing.iter().for_each(|rule| text.push_str(&covers_nothing_line(rule)));
     report.expired.iter().for_each(|exception| text.push_str(&expired_line(exception)));
     report.unverified.iter().for_each(|exception| text.push_str(&unverified_line(exception)));
@@ -67,6 +58,10 @@ fn finding_block(finding: &Finding) -> String {
 
 fn not_available_line(rule: &NotAvailable) -> String {
     format!("not available: {} ({}): {}\n", rule.rule, rule.engine.name(), rule.why)
+}
+
+fn skipped_line(entry: &Skipped) -> String {
+    format!("skipped: {} ({}): {}\n", entry.path.as_str(), entry.rule, entry.why)
 }
 
 fn covers_nothing_line(rule: &CoversNothing) -> String {

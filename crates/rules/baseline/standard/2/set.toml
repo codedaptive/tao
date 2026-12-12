@@ -1095,7 +1095,12 @@ item is tm-change-adds-doc-comment-rust's, not this rule's."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list, and none is listed for Rust (reported until a later version lists it; an \
 [[exception]] meanwhile). A language with no rule. An unfenced doc comment after a blank line that follows a fenced \
 run, which ast-grep reads as one run with it and so allows."""
@@ -1126,7 +1131,12 @@ that is a suppression is still tm-swift-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
 with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads as one run \
 with it and so allows."""
@@ -1157,10 +1167,15 @@ suppression is still tm-python-suppression's finding."""
 leaves = """\
 A comment added inside a comment run whose first line did not change (a finding sits at its comment's first line). \
 Vendored code outside the four folder names (a repository excludes its own with an [[override]] exclude, which \
-leaves every comment there unfound). A licence header without any of the four words. A tool directive not on the \
+leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A tool directive not on the \
 list (reported until a later version lists it; an [[exception]] meanwhile). A language with no rule. A shebang or \
 encoding line after only blank lines at the top of the file is allowed, since ast-grep takes the file's first \
-child, not its first line."""
+child (nthChild 1, or 2 for an encoding line after a shebang), not its first line."""
 fix = """\
 Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
 in the docs, which are written after landing."""
@@ -1187,7 +1202,12 @@ suppression is still tm-javascript-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). JSDoc type \
 annotations, which are comments here. A language with no rule."""
 fix = """\
@@ -1216,7 +1236,12 @@ suppression is still tm-typescript-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). JSDoc type \
 annotations, which are comments here. A language with no rule."""
 fix = """\
@@ -1244,7 +1269,12 @@ directive that is a suppression is still tm-go-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). Go doc \
 comments, which are comments here. A language with no rule."""
 fix = """\
@@ -1272,7 +1302,12 @@ suppression is still tm-c-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
 with no rule."""
 fix = """\
@@ -1300,7 +1335,12 @@ suppression is still tm-cpp-suppression's finding."""
 leaves = """\
 A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
 its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
-[[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. A \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
 tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
 with no rule."""
 fix = """\
@@ -1330,7 +1370,12 @@ opts in by turning this rule off: [[override]] rule = "tm-change-adds-doc-commen
 leaves = """\
 A doc comment added inside a multi-line block comment or comment run whose first line did not change (a finding \
 sits at its comment's first line). Vendored code outside the four folder names (a repository excludes its own with \
-an [[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. \
+an [[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders a doc comment on a public item in the leading run is unfound, whatever \
+it says; any other is found as anywhere else. A licence header without any of the four words. \
 A language with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads \
 as one run with it and so allows."""
 fix = """\
@@ -1360,7 +1405,12 @@ opts in by turning this rule off: [[override]] rule = "tm-change-adds-doc-commen
 leaves = """\
 A doc comment added inside a multi-line block comment or comment run whose first line did not change (a finding \
 sits at its comment's first line). Vendored code outside the four folder names (a repository excludes its own with \
-an [[override]] exclude, which leaves every comment there unfound). A licence header without any of the four words. \
+an [[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders a doc comment on a public item in the leading run is unfound, whatever \
+it says; any other is found as anywhere else. A licence header without any of the four words. \
 A language with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads \
 as one run with it and so allows."""
 fix = """\

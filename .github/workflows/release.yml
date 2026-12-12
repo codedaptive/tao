@@ -427,6 +427,8 @@ jobs:
     # The only job with write permission: it creates the release.
     permissions:
       contents: write
+    outputs:
+      hashes: ${{ steps.hashes.outputs.hashes }}
     steps:
       # Checkout comes before the artifact download: it cleans its working directory.
       - name: Checkout repository
@@ -497,6 +499,18 @@ jobs:
           rm -f "${MINISIGN_KEY_FILE}"
           echo "checksums.txt.minisig produced."
 
+      # The subjects of the build provenance: the name and sha256 of every file the release carries.
+      - name: Hash the release files
+        id: hashes
+        working-directory: assets
+        run: |
+          cp checksums.txt flat/
+          if [ -f checksums.txt.minisig ]; then
+            cp checksums.txt.minisig flat/
+          fi
+          echo "hashes=$(cd flat && sha256sum -- * | base64 -w0)" >> "$GITHUB_OUTPUT"
+          rm -f flat/checksums.txt flat/checksums.txt.minisig
+
       # A release for the tag may already exist, for example with hand-written notes. In that case only the
       # assets are uploaded (--clobber replaces same-named ones) and its notes are left alone. Otherwise the
       # release is created with the annotated tag's message as notes, or generated notes for a lightweight tag.
@@ -550,3 +564,20 @@ jobs:
             "https://api.github.com/repos/codedaptive/homebrew-codechi/dispatches" \
             -d "{\"event_type\":\"release\",\"client_payload\":{\"tool\":\"cctao\",\"tag\":\"$RELEASE_TAG\"}}" \
           || echo "::warning::Homebrew tap dispatch failed; the tap's daily run will catch up."
+
+  # ---- Build provenance (SLSA level 3) ----
+  # The generator is a reusable workflow, which GitHub and SLSA require to be referenced by its release tag,
+  # not by a commit hash. It signs the provenance with the workflow's OIDC identity and uploads
+  # <name>.intoto.jsonl to the release beside the archives. The minisign signature on checksums.txt is kept.
+  provenance:
+    name: Build provenance
+    needs: release
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.release.outputs.hashes }}
+      upload-assets: true
+      upload-tag-name: ${{ github.ref_name }}

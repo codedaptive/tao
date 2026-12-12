@@ -8,9 +8,6 @@ use crate::Harness;
 
 const FIX: &str = "Run cctao help to see the flags of cctao install.";
 
-/// `--no-place`, `-y`, `--target <list>` (commas between claude, codex and cursor; each kept once,
-/// in order), `--mode skill` and `--location local`. Any other value of those, any other flag and a positional
-/// argument are usage errors. A flag given twice keeps its last value here: `parse_args` reports the repeat.
 pub(super) fn parse_install_args(args: &[String]) -> Result<InstallArgs, UsageError> {
     let mut parsed = InstallArgs::default();
     let mut rest = args.iter();
@@ -18,7 +15,7 @@ pub(super) fn parse_install_args(args: &[String]) -> Result<InstallArgs, UsageEr
         match arg.as_str() {
             "--no-place" => parsed.no_place = true,
             "-y" => parsed.yes = true,
-            "--target" => parsed.targets = Some(targets(&flag_value("--target", "claude,codex,cursor", &mut rest)?)?),
+            "--target" => parsed.targets = Some(targets(&flag_value("--target", "claude,codex,grok", &mut rest)?)?),
             "--mode" => only(
                 "--mode",
                 &flag_value("--mode", "skill", &mut rest)?,
@@ -44,13 +41,16 @@ pub(super) fn parse_install_args(args: &[String]) -> Result<InstallArgs, UsageEr
     Ok(parsed)
 }
 
-/// The harnesses `list` names, each once in order; an unknown or empty name is a usage error naming it.
 fn targets(list: &str) -> Result<Vec<Harness>, UsageError> {
+    const TARGET_FIX: &str = "Write --target with claude, codex or grok, commas between them.";
+    if list.split(',').any(|name| name == "cursor") {
+        return Err(UsageError { what: "cursor is no longer offered".to_string(), fix: TARGET_FIX.to_string() });
+    }
     let mut chosen = Vec::new();
     for name in list.split(',') {
         let harness = Harness::from_name(name).ok_or_else(|| UsageError {
             what: format!("unknown harness '{name}' in --target"),
-            fix: "Write --target with claude, codex or cursor, commas between them.".to_string(),
+            fix: TARGET_FIX.to_string(),
         })?;
         if !chosen.contains(&harness) {
             chosen.push(harness);

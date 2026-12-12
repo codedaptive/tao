@@ -49,7 +49,7 @@ sources.
 - By hand: minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12, then
   shasum -a 256 --ignore-missing -c checksums.txt (Linux: sha256sum --ignore-missing -c checksums.txt). The key is
   distribution/minisign.pub.
-- The harness skill, optional: cctao install --no-place [--target claude,codex,cursor | -y]. It prints
+- The harness skill, optional: cctao install --no-place [--target claude,codex,grok | -y]. It prints
   "wired skill <home>/.claude/skills/cctao/SKILL.md". With no terminal and neither flag it wires none.
 - Remove: cctao uninstall (what cctao install placed), then the curl line with "| sh -s -- --uninstall", or
   brew uninstall cctao, or install.ps1 -Uninstall.
@@ -180,7 +180,7 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   read for it.
 - The rules of a set: cctao rules on a rule file that takes it, or crates/rules/baseline/<name>/<version>/set.toml.
 - --json prints one JSON object on one line on stdout, with exit and next beside the result.
-- cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]
+- cctao install [--no-place] [--target claude,codex,grok] [--mode skill] [--location local] [-y]
 - cctao install writes a skill file for the harnesses chosen and records what it placed in
   ~/.local/state/cctao/installed. It also copies the running binary to ~/.local/bin/cctao, unless --no-place is
   given, the binary is under /opt/homebrew or /usr/local, or it already is that file (the curl installer's link).
@@ -418,6 +418,6 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Version note
 
-This is version 0.7.5. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
+This is version 1.0.0. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
 the README). Platforms: macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay on
 the machine.

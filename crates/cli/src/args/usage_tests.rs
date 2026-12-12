@@ -54,7 +54,7 @@ fn has_the_help_and_version_lines() {
 #[test]
 fn has_the_install_line() {
     assert!(has_line(
-        "cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]"
+        "cctao install [--no-place] [--target claude,codex,grok] [--mode skill] [--location local] [-y]"
     ));
     assert!(!USAGE.contains("--short-name"));
 }

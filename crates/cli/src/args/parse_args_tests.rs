@@ -1,6 +1,3 @@
-//! Tests for parse_args.rs: help and version forms, dispatch to each command (install, uninstall, baseline, state and
-//! stats and import included), flags given twice, unknown commands.
-
 use std::path::PathBuf;
 
 use super::{
@@ -27,6 +24,41 @@ fn each_help_form_is_help() {
     assert_eq!(parse(&["help"]), Ok(Command::Help));
     assert_eq!(parse(&["--help"]), Ok(Command::Help));
     assert_eq!(parse(&["-h"]), Ok(Command::Help));
+}
+
+#[test]
+fn command_help_precedes_argument_validation() {
+    let cases: &[(&str, &[&str])] = &[
+        ("check", &["check", "--rules", "--help"]),
+        ("check", &["check", "-h", "--json"]),
+        ("check", &["check", "--help", "--help"]),
+        ("rules", &["rules", "--loosened", "--help"]),
+        ("rules", &["rules", "-h", "--base"]),
+        ("baseline", &["baseline", "--help", "--json"]),
+        ("baseline", &["baseline", "-h"]),
+        ("baseline", &["baseline", "test", "--set", "-h"]),
+        ("install", &["install", "--help", "--target"]),
+        ("install", &["install", "--mode", "mcp", "-h"]),
+        ("uninstall", &["uninstall", "now", "--help"]),
+        ("uninstall", &["uninstall", "-h", "-y"]),
+        ("state", &["state", "off", "--help"]),
+        ("state", &["state", "-h", "--json"]),
+        ("stats", &["stats", "--help", "--json"]),
+        ("stats", &["stats", "--since", "x", "-h"]),
+        ("import", &["import", "--help", "--dry-run"]),
+        ("import", &["import", "ruff", "--restore", "-h"]),
+        ("help", &["help", "--json", "--help"]),
+        ("help", &["help", "-h", "--bad"]),
+        ("help", &["help", "-h"]),
+        ("--version", &["--version", "--help"]),
+        ("--version", &["--version", "-h", "x"]),
+    ];
+    for &(word, args) in cases {
+        assert_eq!(parse(args), Ok(Command::HelpFor(word)), "{args:?}");
+    }
+    for args in [["--help", "x"], ["-h", "x"]] {
+        assert!(parse(&args).is_err(), "{args:?}");
+    }
 }
 
 #[test]
@@ -145,10 +177,10 @@ fn a_flag_before_the_command_is_an_unknown_command() {
 #[test]
 fn install_command() {
     assert_eq!(
-        parse(&["install", "--no-place", "--target", "cursor,claude", "--mode", "skill", "-y"]),
+        parse(&["install", "--no-place", "--target", "grok,claude", "--mode", "skill", "-y"]),
         Ok(Command::Install(InstallArgs {
             no_place: true,
-            targets: Some(vec![Harness::Cursor, Harness::Claude]),
+            targets: Some(vec![Harness::Grok, Harness::Claude]),
             yes: true,
             ..InstallArgs::default()
         }))

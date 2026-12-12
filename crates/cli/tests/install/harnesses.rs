@@ -43,7 +43,7 @@ fn yes_wires_every_detected_harness_with_the_skill_text() {
     let args = InstallArgs { yes: true, ..Default::default() };
     assert_eq!(f.install(&args).0, 0);
     assert_eq!(fs::read_to_string(skill(&f.host.home, ".claude")).unwrap(), SKILL_TEXT);
-    assert_eq!(fs::read_to_string(skill(&f.host.home, ".cursor")).unwrap(), SKILL_TEXT);
+    assert_eq!(fs::read_to_string(skill(&f.host.home, ".grok")).unwrap(), SKILL_TEXT);
     assert!(!f.host.home.join(".codex").exists());
 }
 
@@ -55,7 +55,7 @@ fn undetected_explicit_target_is_not_wired_and_is_noted() {
     let (status, out, _) = f.install(&args);
     assert_eq!(status, 0);
     assert!(!skill(&f.host.home, ".claude").exists());
-    assert!(!skill(&f.host.home, ".cursor").exists());
+    assert!(!skill(&f.host.home, ".grok").exists());
     assert!(!f.host.home.join(".codex").exists());
     assert!(out.to_lowercase().contains("codex"), "{out}");
 }
@@ -78,13 +78,13 @@ fn interactive_picker_receives_detected_harnesses_and_wires_only_selection() {
     let mut calls = 0;
     let (status, _) = interactive_install(&f, &mut |choices| {
         calls += 1;
-        assert_eq!(choices, &[Harness::Claude, Harness::Cursor]);
-        vec![Harness::Cursor]
+        assert_eq!(choices, &[Harness::Claude, Harness::Grok]);
+        vec![Harness::Grok]
     });
     assert_eq!(status, 0);
     assert_eq!(calls, 1);
     assert!(!skill(&f.host.home, ".claude").exists());
-    assert_eq!(fs::read_to_string(skill(&f.host.home, ".cursor")).unwrap(), SKILL_TEXT);
+    assert_eq!(fs::read_to_string(skill(&f.host.home, ".grok")).unwrap(), SKILL_TEXT);
     assert!(!f.host.home.join(".codex").exists());
 }
 
@@ -95,7 +95,7 @@ fn noninteractive_without_yes_or_targets_wires_nothing_and_explains_how() {
     let (status, out, _) = f.install(&InstallArgs::default());
     assert_eq!(status, 0);
     assert!(!skill(&f.host.home, ".claude").exists());
-    assert!(!skill(&f.host.home, ".cursor").exists());
+    assert!(!skill(&f.host.home, ".grok").exists());
     assert!(!f.host.home.join(".codex").exists());
     assert!(out.contains("--target"), "{out}");
     assert!(out.contains("-y"), "{out}");

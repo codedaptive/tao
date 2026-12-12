@@ -448,5 +448,5 @@ if (Get-Command cctao -ErrorAction SilentlyContinue) {
 Warn-IfShadowed "cctao.exe" $BINARY
 
 Write-Host ""
-Write-Host "Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Cursor):"
+Write-Host "Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Grok Build):"
 Write-Host "  cctao install --no-place"

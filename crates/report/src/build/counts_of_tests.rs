@@ -1,6 +1,3 @@
-//! Unit tests for counts_of.rs: the kept findings counted by severity and kind, the other lists' lengths carried each
-//! to its own count.
-
 use super::ListLengths;
 use crate::Counts;
 use rules::{Engine, Finding, Kind, RelPath, Severity};
@@ -31,6 +28,7 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
             },
             Counts {
                 findings: 4,
+                skipped: 0,
                 errors: 3,
                 warnings: 1,
                 quality: 1,
@@ -57,6 +55,7 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
             },
             Counts {
                 findings: 0,
+                skipped: 0,
                 errors: 0,
                 warnings: 0,
                 quality: 0,

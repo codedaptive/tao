@@ -14,7 +14,7 @@ prints, and its exit codes, are in [`OUTPUT.md`](OUTPUT.md).
 | `cctao state [--json]` | Shows the state folder and what each file in it holds (see [`STATE.md`](STATE.md)) |
 | `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
 | `cctao stats [--since <period>] [--json]` | Tokens saved, per repository and in total, from the savings log (see [Tokens saved](OUTPUT.md#tokens-saved)) |
-| `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](../../README.md#wire-it-into-an-ai-coding-harness)) |
+| `cctao install [--no-place] [--target claude,codex,grok] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](../../README.md#wire-it-into-an-ai-coding-harness)) |
 | `cctao uninstall` | Removes what install placed |
 | `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
 | `cctao --version` | The version and the commit |

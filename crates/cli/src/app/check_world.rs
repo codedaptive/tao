@@ -44,9 +44,7 @@ pub struct CheckWorld<'a> {
     /// The rule `ruff-project` for the rule file in the repository given, when the project's ruff settings select
     /// codes; None otherwise.
     pub ruff_project_rule: &'a dyn Fn(&RuleFile, &Path) -> Option<Rule>,
-    /// The ruff settings files under the rule file's folder in the repository given that no ruff run reads, and the
-    /// settings files the ruff runs pass, each relative to the repository's top.
-    pub ruff_not_read: &'a dyn Fn(&RuleFile, &Path) -> RuffNotRead,
+    pub ruff_not_read: &'a dyn Fn(&RuleFile, &Path, &CheckedRules) -> RuffNotRead,
     /// What the project's and Tao's ruff silencers took out of the check whose runs are the last argument, given the
     /// rule file, its path as found, the repository and the paths given; Err with the why when the count cannot be
     /// made.
