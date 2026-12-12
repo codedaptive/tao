@@ -27,25 +27,23 @@ fn output(code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> Output {
 }
 
 #[test]
-fn ascii_stdout_and_stderr_count_together_and_the_output_comes_back_unchanged() {
-    let out = output(Some(1), b"[{\"a\":1}]", b"warn\n");
+fn only_answering_records_and_stderr_count_and_output_comes_back_unchanged() {
+    let out = output(Some(1), br#"[{"ruleNames":["MD013"]}]"#, b"warn\n");
     let (got, chars) = counted(None, || Ok(out.clone()));
-    assert_eq!(got, Ok(output(Some(1), b"[{\"a\":1}]", b"warn\n")));
-    assert_eq!(chars, Some(14));
+    assert_eq!(got, Ok(output(Some(1), br#"[{"ruleNames":["MD013"]}]"#, b"warn\n")));
+    assert_eq!(chars, Some(28));
 }
 
 #[test]
 fn a_non_ascii_character_counts_once() {
-    // "né" is three bytes and two characters; "→" is three bytes and one character.
-    let (_, chars) = counted(None, || Ok(output(Some(0), "né".as_bytes(), "→".as_bytes())));
-    assert_eq!(chars, Some(3));
+    let (_, chars) = counted(None, || Ok(output(Some(0), "né".as_bytes(), "é→".as_bytes())));
+    assert_eq!(chars, Some(2));
 }
 
 #[test]
 fn an_invalid_utf8_byte_counts_once() {
-    // b"\xff" is one byte and one replacement character; "é" is two bytes and one character: 3 bytes, 2 characters.
-    let (got, chars) = counted(None, || Ok(output(Some(2), b"\xff", "é".as_bytes())));
-    assert_eq!(got, Ok(output(Some(2), b"\xff", "é".as_bytes())));
+    let (got, chars) = counted(None, || Ok(output(Some(2), b"[]", b"!\xff")));
+    assert_eq!(got, Ok(output(Some(2), b"[]", b"!\xff")));
     assert_eq!(chars, Some(2));
 }
 
@@ -74,5 +72,5 @@ fn a_program_that_could_not_run_leaves_the_count_and_failed() {
 #[test]
 fn an_unanswered_record_is_not_counted() {
     let (_, chars) = counted(None, || Ok(output(Some(1), br#"[{"ruleNames":["MD009"]}]"#, b"warn")));
-    assert_eq!(chars, Some(6));
+    assert_eq!(chars, Some(4));
 }

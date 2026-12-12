@@ -102,23 +102,56 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
 }
 
 #[test]
-fn shared_count_keeps_records_for_all_non_watch_checks() {
+fn shared_select_counts_both_streams_even_with_watch() {
     let run = |_: &Cmd| Ok(Output {
         code: Some(1),
         stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
         stderr: Vec::new(),
     });
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-    let hits =|rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
         check_run(&cmd, host, rule)?;
         Ok(Vec::new())
     };
     let first = Rule::new("none", Engine::Ruff, "E711");
-    for (severity, expected) in [(Severity::Error, 34), (Severity::Watch, 19)] {
+    for (severity, expected) in [(Severity::Error, 49), (Severity::Watch, 49)] {
         let mut second = Rule::new("unused", Engine::Ruff, "F401");
         second.severity = severity;
         let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[]);
         assert_eq!(flows, vec![(Ok(vec![]), Some(expected)); 2], "{severity:?}");
+    }
+}
+
+#[test]
+fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
+    let run = |cmd: &Cmd| {
+        let stdout: String = ["a", "bb", "other", "watch"].iter().map(|code| {
+            format!("{{\"reason\":\"compiler-message\",\"message\":{{\"code\":{{\"code\":\"{code}\"}}}}}}\n")
+        }).collect();
+        let stderr = if cmd.env.is_empty() { b"!".to_vec() } else { b"!!".to_vec() };
+        Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr })
+    };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let mut cmd = Cmd { args: vec![format!("--warn={}", rule.check).into()], ..Cmd::new("cargo") };
+        if rule.id == "own" {
+            cmd.env.push(("CLIPPY_CONF_DIR".into(), "/own".into()));
+        }
+        check_run(&cmd, host, rule)?;
+        Ok(Vec::new())
+    };
+    let first = Rule::new("first", Engine::Clippy, "a");
+    let mut watch = Rule::new("watch", Engine::Clippy, "watch");
+    watch.severity = Severity::Watch;
+    for (id, pending, expected) in [
+        ("shared", &[0, 1, 2][..], &[126, 126, 126][..]),
+        ("own", &[0, 1], &[63, 65]),
+    ] {
+        let second = Rule::new(id, Engine::Clippy, "bb");
+        let rules = [&first, &second, &watch];
+        let flows = run_pass(&rules, pending, Ok(Path::new(".")), &host, &Seen::default(), &hits, &[]);
+        let want: Vec<_> = expected.iter().map(|chars| (Ok(vec![]), Some(*chars))).collect();
+        assert_eq!(flows, want, "{id}");
     }
 }
