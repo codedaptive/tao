@@ -1,5 +1,5 @@
 use super::{golangci_lint_refusal, parse_golangci_lint, run_golangci_lint, unknown_linters};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static GOLANGCI_LINT: Entry = Entry {
@@ -29,7 +29,10 @@ pub static GOLANGCI_LINT: Entry = Entry {
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     lines: &["2.15"],
-    since: &[],
+    since: &[
+        Since { what: "--path-mode=abs", version: "2.1.0", uses: Uses::Every },
+        Since { what: "v2 output format configuration", version: "2.0.0", uses: Uses::Every },
+    ],
     refuse: golangci_lint_refusal,
     unknown: unknown_linters,
     read: parse_golangci_lint,

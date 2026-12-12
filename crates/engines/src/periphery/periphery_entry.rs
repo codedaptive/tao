@@ -1,5 +1,5 @@
 use super::{parse_periphery, periphery_refusal, run_periphery};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static PERIPHERY: Entry = Entry {
@@ -16,7 +16,13 @@ pub static PERIPHERY: Entry = Entry {
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
     lines: &["3.8"],
-    since: &[],
+    since: &[
+        Since { what: "superfluousIgnoreCommand", version: "3.5.0", uses: Uses::Check("superfluousIgnoreCommand") },
+        Since { what: "redundantPublicAccessibility", version: "2.5.0", uses: Uses::Check("redundantPublicAccessibility") },
+        Since { what: "redundantProtocol", version: "2.3.0", uses: Uses::Check("redundantProtocol") },
+        Since { what: "--skip-build", version: "2.0.0", uses: Uses::Every },
+        Since { what: "Swift Package Manager support", version: "2.0.0", uses: Uses::Every },
+    ],
     refuse: periphery_refusal,
     unknown: |_, _| None,
     read: parse_periphery,
