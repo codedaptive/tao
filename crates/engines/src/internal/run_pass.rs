@@ -14,10 +14,6 @@ use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::Path;
 
-/// The flows of the rules at `pending`, in order, their check runs shared as one run over all their checks. Each
-/// rule's check run first drops every variable `env` names and then takes all of `env` (a group's threshold folder,
-/// `group_threshold`), so a member's own `CLIPPY_CONF_DIR` gives way to the group's and every member's run matches as
-/// one; with `env` empty each check run keeps its own environment.
 pub(crate) fn run_pass(
     rules: &[&Rule],
     pending: &[usize],
@@ -26,6 +22,7 @@ pub(crate) fn run_pass(
     helpers: &Seen,
     hits: &HitsFn,
     env: &[(OsString, OsString)],
+    operands: Option<&[OsString]>,
 ) -> Vec<Flowed> {
     let checks: Vec<&str> = pending.iter().map(|at| rules[*at].check.as_str()).collect();
     let shared: Seen = RefCell::new(Vec::new());
@@ -39,6 +36,10 @@ pub(crate) fn run_pass(
                     let mut cmd = cmd.clone();
                     cmd.env.retain(|(name, _)| env.iter().all(|(set, _)| set != name));
                     cmd.env.extend_from_slice(env);
+                    if let Some(operands) = operands {
+                        cmd.args.truncate(pick + 1);
+                        cmd.args.extend(operands.iter().cloned());
+                    }
                     let (key, union) = shared_cmd(entry, &cmd, pick, &union_args(entry, &checks));
                     replayed_run(&shared, &key, &union, host.run)
                 }

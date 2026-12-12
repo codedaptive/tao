@@ -125,6 +125,8 @@ pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
 pub(crate) mod union_args;
+mod union_operands;
+pub(crate) use union_operands::union_operands;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
 pub(crate) mod version_in;
@@ -297,6 +299,8 @@ pub(crate) mod unavailable_tests;
 pub(crate) mod under_only_tests;
 #[cfg(test)]
 pub(crate) mod union_args_tests;
+#[cfg(test)]
+pub(crate) mod union_operands_tests;
 #[cfg(test)]
 pub(crate) mod unknown_rule_run_tests;
 #[cfg(test)]
