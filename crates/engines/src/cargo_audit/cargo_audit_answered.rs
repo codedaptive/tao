@@ -26,7 +26,7 @@ struct Advisory {
     id: String,
 }
 
-pub(crate) fn cargo_audit_unanswered(stdout: &str, checks: &[&str]) -> usize {
+pub(crate) fn cargo_audit_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(report) = serde_json::from_str::<Report>(stdout) else {
         return 0;
     };
@@ -38,7 +38,9 @@ pub(crate) fn cargo_audit_unanswered(stdout: &str, checks: &[&str]) -> usize {
             let Ok(found) = serde_json::from_str::<Found>(raw.get()) else {
                 return 0;
             };
-            if !found.advisory.is_some_and(|a| checks.contains(&"all") || checks.contains(&kind) || checks.contains(&a.id.as_str())) {
+            if found.advisory.is_some_and(|a| {
+                checks.contains(&"all") || checks.contains(&kind) || checks.contains(&a.id.as_str())
+            }) {
                 count += raw.get().chars().count();
             }
         }
