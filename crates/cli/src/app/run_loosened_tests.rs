@@ -43,7 +43,7 @@ enum Base {
 }
 
 fn git_error() -> VcsError {
-    VcsError::Failed(VcsFailure { message: "fatal: boom".into(), exit_status: Some(128) })
+    VcsError::Failed(VcsFailure::new("fatal: boom", Some(128)))
 }
 
 /// The commit HEAD names: the one commit since the base, by Ana, whose rule file is now's and whose only parent is the

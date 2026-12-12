@@ -122,8 +122,7 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
         let read_base = |path: &str| -> Result<Option<Vec<u8>>, VcsError> {
             assert!(!path.starts_with('/'), "{name}: at_base called for {path}");
             if path == "../x.yml" {
-                let message = "fatal: '../x.yml' is outside repository".into();
-                return Err(VcsError::Failed(VcsFailure { message, exit_status: Some(128) }));
+                return Err(VcsError::Failed(VcsFailure::new("fatal: '../x.yml' is outside repository", Some(128))));
             }
             Ok(bytes(at_base, path))
         };

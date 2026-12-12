@@ -42,7 +42,7 @@ enum Blob<'a> {
 }
 
 fn boom() -> VcsError {
-    VcsError::Failed(VcsFailure { message: "fatal: boom".into(), exit_status: Some(128) })
+    VcsError::Failed(VcsFailure::new("fatal: boom", Some(128)))
 }
 
 /// HEAD's one commit since the base: by Bob, its only parent the base.

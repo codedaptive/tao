@@ -68,7 +68,7 @@ fn any_other_git_error_is_quoted() {
     for (error, what) in [
         (VcsError::Unavailable, "git could not find the repository top: version control unavailable"),
         (
-            VcsError::Failed(VcsFailure { message: "fatal: bad object".to_string(), exit_status: Some(128) }),
+            VcsError::Failed(VcsFailure::new("fatal: bad object", Some(128))),
             "git could not find the repository top: fatal: bad object",
         ),
     ] {

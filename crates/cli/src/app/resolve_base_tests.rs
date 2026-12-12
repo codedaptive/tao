@@ -75,7 +75,7 @@ fn no_repository_names_the_rule_file() {
 fn a_git_failure_finding_the_top_keeps_the_git_error() {
     let toplevel = |folder: &Path| {
         assert_eq!(folder, Path::new("."));
-        Err(VcsError::Failed(VcsFailure { message: "fatal: broken".to_string(), exit_status: Some(128) }))
+        Err(VcsError::Failed(VcsFailure::new("fatal: broken", Some(128))))
     };
     let w = world(&toplevel, &|_, _| unreachable!("rev_parse"));
     assert_eq!(
@@ -106,7 +106,7 @@ fn a_rev_naming_no_commit_is_a_usage_error() {
 #[test]
 fn a_git_failure_resolving_the_rev_is_a_usage_error() {
     let rev_parse = |_: &Path, _: &str| {
-        Err(VcsError::Failed(VcsFailure { message: "fatal: broken".to_string(), exit_status: Some(128) }))
+        Err(VcsError::Failed(VcsFailure::new("fatal: broken", Some(128))))
     };
     let got = resolve_base(Some("main"), Path::new(RULE_FILE), &world(&|_| Ok(PathBuf::from("/repo")), &rev_parse));
     assert_eq!(
