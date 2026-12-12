@@ -62,3 +62,61 @@ fix = "newline"
     }
     assert_eq!(got.len(), 3);
 }
+
+#[test]
+fn run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules() {
+    const SCOPED_OUTPUT: &str = r#"[{"fileName":"a.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"docs/b.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"a.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"docs/b.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"a.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"},{"fileName":"docs/b.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"}]"#;
+    let folder = TempDir::write("markdownlint-scoped-group", "a.md", "").unwrap();
+    let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "long"
+engine = "markdownlint"
+check = "MD013"
+fix = "shorten"
+[[rule]]
+id = "blank"
+engine = "markdownlint"
+check = "MD012"
+fix = "remove"
+[[rule]]
+id = "end"
+engine = "markdownlint"
+check = "MD047"
+fix = "newline"
+paths = ["docs/**"]
+"#, &folder.path).unwrap();
+    let commands = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| -> Result<Output, ProcError> {
+        commands.borrow_mut().push(cmd.clone());
+        Ok(Output { code: Some(1), stdout: SCOPED_OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
+    };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
+        crate::markdownlint_cli2::run_markdownlint_with(
+            &|_| Ok(vec![PathBuf::from("a.md"), PathBuf::from("docs/b.md")]),
+            &|_| false,
+            &|_| Err(io::Error::from(io::ErrorKind::NotFound)),
+            &crate::markdownlint_cli2::MARKDOWNLINT,
+            rule,
+            folder.unwrap(),
+            host,
+        )
+    };
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits);
+    let commands = commands.borrow();
+    assert_eq!(commands.len(), 1);
+    let args = commands[0].args.iter().map(|arg| arg.to_string_lossy()).filter(|arg| arg.starts_with(':')).collect::<Vec<_>>();
+    assert_eq!(args, [":a.md", ":docs/b.md"]);
+    assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(508), None, None]);
+    assert_eq!(got.len(), 3);
+    for (run, (id, line, what, fix, paths)) in got.iter().zip([
+        ("long", 1, "MD013 long", "shorten", &["a.md", "docs/b.md"][..]),
+        ("blank", 2, "MD012 blank", "remove", &["a.md", "docs/b.md"][..]),
+        ("end", 3, "MD047 end", "newline", &["docs/b.md"][..]),
+    ]) {
+        assert_eq!(run.rule, id);
+        assert_eq!(run.outcome, RuleOutcome::Findings(paths.iter().map(|path| Finding::new(
+            id, (Engine::Markdownlint, Kind::Quality, Severity::Error), RelPath::new(path), line, None, what, fix,
+        )).collect()));
+    }
+}
