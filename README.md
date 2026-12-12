@@ -42,14 +42,15 @@ This run needs git and ruff too. `cctao` was tested with each engine at these ve
 The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine).
 
 - A version in the line runs: ruff 0.17.4 is in 0.17.
-- An older version, or one whose version `cctao` cannot read, is "not available": its rules end in exit 3, never a
-  pass.
-- A newer version runs untested: `cctao check`,
-  `cctao baseline test` and `cctao rules` print one warning per such engine on stderr, such as
-  `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ`,
-  and the engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code. Releases before
-  0.7.4 refuse a newer version as not available (exit 3); with one of those, install the tested line
-  (`pipx install "ruff==0.17.*"`).
+- Any other version runs untested: `cctao check`, `cctao baseline test` and `cctao rules` print one warning per
+  such engine on stderr, such as
+  `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ`
+  (`is older than` for an older one, and `cannot read ruff's version` when the version cannot be read), and the
+  engines line shows `ruff 0.18.0 (untested)`. The warning never changes the exit code.
+- A rule is not available (exit 3) only when the installed version lacks a flag or feature the rule uses; the
+  reason names it and the oldest version that has it.
+- Releases before 1.1.0 refuse an older version, or one they cannot read, as not available (exit 3), and releases
+  before 0.7.4 refuse a newer one too; with one of those, install the tested line (`pipx install "ruff==0.17.*"`).
 
 **2. Check a tiny repository with one broken rule:**
 
@@ -444,7 +445,7 @@ ones a newcomer meets:
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
 | Exit 3, `not available: <rule> (ruff): ruff not found on PATH` | The rule's engine is not installed. The code was not fully checked | Install the engine the `next:` line names; `cctao rules` then shows the rule as `available` |
-| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.4 was tested with (0.17)` | The engine is at a version this `cctao` does not run: older than its tested line (releases before 0.7.4 also refuse a newer one) | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
+| Exit 3, `ruff 0.16.0 is not a version cctao 0.7.4 was tested with (0.17)` | Releases before 1.1.0: the engine is older than its tested line (releases before 0.7.4 also refuse a newer one). From 1.1.0 an older version runs with a warning, and exit 3 comes only from `<engine> <version> lacks <flag or feature>` | `pipx install "ruff==0.17.*"`, or the tested version of that engine ([the list](docs/reference/ENGINES.md#what-holds-for-every-engine)); then `cctao rules` |
 | On stderr, `cctao: warning: ruff 0.18.0 is newer than cctao <version> was tested with (0.17); its findings may differ` | From 0.7.4: the engine is newer than every line this `cctao` was tested with. It ran, the check counts, and the engines line shows ` (untested)` after its version | Nothing is needed. To match the tested results, `pipx install "ruff==0.17.*"` |
 | Exit 1, with findings | A quality rule at severity `error` was broken | Fix each finding as its `fix:` line says, or record an approved exception; then `cctao check` |
 | Exit 5, a line starting `failed: <rule> (<engine>)` | The rule gave no answer: its `check` or `params` were refused, or the engine failed | Read the reason under `stderr of <rule> (<engine>):`, correct the rule, then `cctao check` |
@@ -509,7 +510,7 @@ tokens. Both hold the repository's path, 65 characters long in that run, so the 
 
 - **Not a linter and not a parser.** Tao parses no source code: every rule names an engine that does the reading, and
   `cctao` reads the engine's output and the rule file. It reads a source file itself only as bytes and lines, never as
-  code: the `#!` line of a file with no extension, for a ShellCheck rule; with `--base`, the text of each finding's
+  code: the `#!` line of a file with no extension or a shell extension, for a ShellCheck rule; with `--base`, the text of each finding's
   line, now and at the base commit, to match a finding across the change; an untracked file's lines, for a git rule or
   an ast-grep rule in count mode, to count them; and with a session set (`CCTAO_SESSION`), a hash of each file a run
   checked. A rule that has files to check and no engine to check them is reported "not available", or "failed" when its
@@ -565,7 +566,7 @@ Every key, the baseline sets, the glob rules and every problem `cctao` reports:
 `cctao` runs 29 engines: clippy, SwiftLint, ruff, ast-grep, ShellCheck, git, pylint, clang-tidy, golangci-lint,
 gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff,
 hadolint, yamllint, Vale, stylelint, markdownlint-cli2, cargo (for cargo-metadata) and Swift (for swift-package). Each
-runs as a program, at a version in its tested line or, untested, above it ([First run](#first-run) has the policy). Tao
+runs as a program, at a version in its tested line or, untested, at any other ([First run](#first-run) has the policy). Tao
 links no engine and takes its findings only from what the engine prints; the report shows the rule's own `severity` and
 `fix`.
 

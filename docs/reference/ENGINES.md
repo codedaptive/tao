@@ -98,8 +98,9 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   `node_modules/.bin/eslint` in the rule file's folder ([eslint](#eslint)). ESLint, stylelint and
   markdownlint-cli2 also need `node` on `PATH`. `cctao check`, its engines line and `cctao rules` all give the same
   answer, for the rule file's folder; `cctao rules` gives it per rule. To give it, each of them runs the engine's
-  version probe, once per engine per command, and an engine found at a version in no tested line and not above the
-  newest, or whose version cannot be read, is not available (A tested or newer version runs, below).
+  version probe, once per engine per command. An engine found at any version runs, with a warning when the version is
+  untested or cannot be read; a rule is not available only when the installed version lacks a flag or feature it
+  uses (Any version runs, below).
 - **Run as a program, never through a shell.** Each argument is passed as one argument, as written, except a
   repository path an engine receives as an operand: `cctao` gives a relative path as `./<path>` (the folder itself as
   `.`, an absolute path as it is), or after the engine's `--` where it takes one, so a file or folder named like an
@@ -116,9 +117,11 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   conditions in [clippy](#clippy). When the two checks
   differ: for clippy, neither check is `warnings`. For ruff, the codes do not overlap, neither selects `RUF100`, and no pair ruff
   calls incompatible is split. For SwiftLint, neither check is `superfluous_disable_command`. For ast-grep, the
-  same rule file with no params. Only those four engines share. A rule of any other engine runs alone: pylint,
+  same rule file with no params. markdownlint rules with the same config share one markdownlint-cli2 run, whatever
+  their paths, exclude or kits: the run is given every file any of them covers, and each rule keeps only the findings
+  in its own files. Only those five engines share. A rule of any other engine runs alone: pylint,
   clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ShellCheck, git, ESLint, mypy, PMD, detekt,
-  RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata,
+  RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, cargo-metadata,
   swift-package and Ting. Each
   rule still keeps only its own check's
   findings, in its own paths and with its own exceptions. A rule that is refused, or
@@ -200,17 +203,50 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   asked. An engine is asked even when every rule that names it is refused or covers no file. The version is named
   in the reason of a check the engine does not know, and of a ShellCheck code, a detekt name, a hadolint code or a
   markdownlint rule that is not on `cctao`'s list (below).
-- **A tested or newer version runs.** `cctao` runs an engine at a version in one of its tested lines (major.minor;
-  clippy's line has three parts, `0.1.95`) and at a version above the engine's newest line, untested. Above is read
-  only from a version whose parts are all numbers, compared part by part with the newest line (`0.170` is above
-  `0.17`; clippy `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line
-  is not above. For such an engine, `cctao check`, `cctao baseline test` and `cctao rules` each print one line on
-  stderr, once per command:
+- **Any version runs.** `cctao` runs an engine at a version in one of its tested lines (major.minor; clippy's line
+  has three parts, `0.1.95`) as tested, and at any other version untested. Above the newest line is read only from a
+  version whose parts are all numbers, compared part by part with the newest line (`0.170` is above `0.17`; clippy
+  `0.1.96` is above `0.1.95`); a part that is not a number (`0.18.0-dev`) or fewer parts than the line is not above,
+  and such a version in no line counts as older. For an untested engine, `cctao check`, `cctao baseline test` and
+  `cctao rules` each print one line on stderr, once per command:
   `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ`
-  (`<lines>` is the engine's tested lines, joined by `, `). The report's engines entry carries `"tested": false`
-  (text: ` (untested)` after the version). Neither changes the exit code. Releases before 0.7.4 do not run
-  it, and report it not available (exit 3). A version in no line and not above the newest, or one `cctao`
-  cannot read, makes every rule of that engine not available (exit 3), never clean.
+  above the newest line, and
+  `cctao: warning: <engine> <version> is older than cctao <version> was tested with (<lines>); its findings may differ`
+  otherwise (`<lines>` is the engine's tested lines, joined by `, `). A version the probe cannot read runs too, with
+  `cctao: warning: cannot read <engine>'s version; its findings may differ`. The report's engines entry carries
+  `"tested": false` (text: ` (untested)` after the version). None of these changes the exit code.
+- **Not available for a missing flag or feature.** `cctao` keeps, for each engine, the flags and features its runs
+  use and the oldest release that has each. A version read below that release makes each rule that uses it not
+  available before it runs (exit 3), with the why
+  `<engine> <version> lacks <flag or feature>, which cctao uses for this rule; install <engine> <oldest version> or later`.
+  A row marked "every rule" applies to all of the engine's rules; a check, param or `config` row only to a rule that
+  uses it (a markdownlint alias counts as its `MD` id). A version `cctao` cannot read is not judged against them;
+  a flag it rejects then fails that run (exit 5), never clean.
+  - actionlint: `allKinds` 1.6.26, `-format` 1.6.0, the json template function 1.6.0 (every rule); pyflakes
+    integration 1.2.0 (check `pyflakes`); shellcheck integration 1.0.0 (check `shellcheck`).
+  - ast-grep: `--json=stream` 0.10.0, `--rule` 0.1.14 (every rule).
+  - cargo-metadata (cargo): `workspace_default_members` 1.71.0, `--offline` 1.36.0 (every rule).
+  - clippy: `locate-project --workspace` and `locate-project --message-format plain` 0.1.48 (every rule).
+  - git: `--inter-hunk-context` 1.6.2, `--relative` 1.5.5, `--src-prefix`, `--dst-prefix` and
+    `--exclude-standard` 1.5.4, `core.quotePath` 1.5.3 (every rule).
+  - gitleaks: `dir` 8.19.0 (every rule).
+  - golangci-lint: `--path-mode=abs` 2.1.0, the v2 output format configuration 2.0.0 (every rule).
+  - markdownlint-cli2: `noBanner` 0.13.0, `--no-globs` and `--help` 0.12.0, `--config` 0.8.0,
+    `.markdownlint-cli2.cjs` 0.4.0, `outputFormatters` 0.0.4 (every rule); each `MD` rule from the oldest
+    markdownlint-cli2 release bundling it.
+  - mypy: `--output=json` 1.11 (every rule).
+  - Periphery: `--skip-build` and Swift Package Manager support 2.0.0 (every rule); `superfluousIgnoreCommand`
+    3.5.0, `redundantPublicAccessibility` 2.5.0, `redundantProtocol` 2.3.0 (that check).
+  - ShellCheck: `-f json1` 0.7.0 (every rule); `--rcfile` 0.10.0 (a rule with `config`); each `SC` code from the
+    release that has it.
+  - SQLFluff: JSON `start_line_no` and `start_line_pos` 3.0.0, `--disable-noqa` 0.9.0,
+    `--disregard-sqlfluffignores` 0.4.0, `--exclude-rules` 0.1.4, `--rules` 0.0.7 (every rule); `--config` 0.9.0
+    (a rule with `config`).
+  - SwiftLint: `--only-rule` 0.56.0, `--reporter json` and `--quiet` 0.9.0 (every rule); `cyclomatic_complexity`
+    0.7.0 (param `max_complexity`); `--config` 0.2.0 (params `max_complexity`, `max_lines`, or `config`).
+  - vulture: `--config` 2.12, exit code 3 for dead code 2.9, `--version` 0.15 (every rule); `V105` 1.6, `V201` 0.22,
+    `V102` 0.16, `V104` 0.12, `V101` 0.3 (that check).
+  - The other engines have no row: any version they report runs.
   Tested lines: actionlint 1.7; ast-grep 0.51; cargo-audit 0.23;
   cargo-metadata (cargo) 1.95; clang-tidy 23.1; clippy 0.1.95; dart 3.14; detekt 1.23; eslint 10.15; git 2.56;
   gitleaks 8.30; golangci-lint 2.15; hadolint 2.15; markdownlint (markdownlint-cli2) 0.24; mypy 2.4; periphery 3.8;
@@ -238,9 +274,12 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   markdownlint-cli2: each resolves its plugins as it does when you run it yourself.
 - **The engine finds its own configuration,** as it does when you run it yourself, except where the rule says
   otherwise. A rule's `config` is passed to SwiftLint, ruff, pylint, golangci-lint, gitleaks, ShellCheck or
-  clang-tidy as its config file. clang-tidy without a `config`, and ShellCheck without one, read no config file of the repository's
-  (see [clang-tidy](#clang-tidy) and [shellcheck](#shellcheck)). vulture and Periphery never read one: a rule's
-  `config` does not reach them, and `cctao` points each at an empty config of its own ([vulture](#vulture),
+  clang-tidy as its config file. PMD, dart, vulture, Periphery, cargo-audit, clippy, ast-grep, git, markdownlint,
+  cargo-metadata and swift-package take no config file: a rule that sets `config` for one of them fails before
+  anything runs, with `<engine> takes no config file; remove config from rule <id>`, even where its paths match no
+  file or the engine is not installed. clang-tidy without a `config`, and ShellCheck without one, read no config file of the repository's
+  (see [clang-tidy](#clang-tidy) and [shellcheck](#shellcheck)). vulture and Periphery never read one of the
+  repository's: `cctao` points each at an empty config of its own ([vulture](#vulture),
   [periphery](#periphery)). A gitleaks config that declares an allowlist fails the rule ([gitleaks](#gitleaks)). A SwiftLint threshold passes a
   config file of its own, after the folder's `.swiftlint.yml` when there is one and the rule has no `config` (see
   [swiftlint](#swiftlint)). A clippy `max_nesting` replaces the repository's `clippy.toml` for that run, as above;
@@ -250,8 +289,8 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   sqlfluff and stylelint as their config file. mypy, hadolint and actionlint are always told which config to read, the
   rule's or the repository's own that `cctao` finds, so none on your machine outside the repository is read. detekt,
   PHPStan, yamllint and Vale get a config `cctao` writes for the run, which rests on the rule's `config` or the
-  repository's own and turns off what would hide findings. A rule's `config` does not reach PMD or dart, and a
-  markdownlint rule that names one fails ([markdownlint](#markdownlint)).
+  repository's own and turns off what would hide findings. A rule's `config` fails the rule for the engines that take
+  none, as above.
 - **Exceptions outside the rule file.** The rule file is the only home for an exception, and many engines have
   ways of their own to silence a finding: a comment in the code, an ignore file, a list in their config. Where `cctao`
   turns one off, fails the rule over one it cannot turn off, or has to leave one honoured, the engine's section
@@ -260,6 +299,47 @@ rule file's folder, [eslint](#eslint)), and `cctao rules` shows, for each rule, 
   reads the output; each engine's section says which exits are an answer and which fail the rule.
 - **The rule decides severity.** A finding's `severity`, `kind` and `fix` come from the rule in `tao.toml`.
   The engine's own severity for it is not read.
+- **Is a rule available.** `rule_availability_in(rule, folder)` gives one rule's verdict: the engine's availability
+  plus every flag-and-feature row the rule uses (every rule's rows, its params, its `config`, its check's code; a
+  markdownlint alias counts as its `MD` id). It judges whether the installed engine can run the rule; a refused
+  param, the rule's files and the run's base belong to the run. `availability_in(engine, folder)` gives the engine's
+  verdict from the every-rule rows only, so an engine can be available while one of its rules is not.
+
+### What a run counts in tokens saved
+
+Each run's characters count toward tokens saved ([`OUTPUT.md`](OUTPUT.md#tokens-saved)) in one of two ways.
+
+- **Counted whole,** all of stdout and stderr, where `cctao` limits the run by the engine's own flag or by a rule
+  file or config it writes: SwiftLint (`--only-rule`), golangci-lint (`--enable-only`), Pylint (`--disable=all
+  --enable`), clang-tidy (`--checks=-*,`), ast-grep (a rule file), RuboCop (`--only`), PMD (`--rulesets`), SQLFluff
+  (`--rules`), PHPStan (`--level`), Vale (`--filter`), Gitleaks (`--enable-rule`; the sum of its runs), and ruff on a
+  `--select` run.
+- **The records that answer the run's rules, plus all of stderr,** where the engine runs more than the rules check:
+  a JSON record counts as its raw object, a line record as the line with its ending. clippy (`--warn` adds the rule's
+  lint to clippy's defaults), markdownlint-cli2, ShellCheck (its parse errors read as skipped included), actionlint,
+  dart, Periphery, cargo-audit, vulture, ESLint (its messages and suppressed messages), yamllint, mypy, Hadolint
+  (`--error=` is a severity; `DL1000` answers every rule), detekt (its records are the SARIF results, plus its own
+  stderr), ruff on an `--extend-select` run, and the `ruff-project` rule. Stylelint writes its report on stderr, so
+  it counts the report records that answer plus the stderr outside the report; its stdout is not counted. Such a
+  count stops at the first record `cctao` cannot read: that record and every one after it count 0.
+- **Not counted:** git, cargo-metadata and swift-package.
+
+### Files a run reads
+
+Each rule's run lists, beside its checked files, the rule's `config` and the config files the engine reads for the
+rule's folder, so a change to one of them gives the run a new savings key:
+
+- actionlint, hadolint, mypy, yamllint, phpstan and ruff read the file `cctao` picks and passes.
+- pylint, sqlfluff, vale, gitleaks (with its `extend` chain and `.gitleaksignore`), ESLint, Stylelint, RuboCop,
+  markdownlint-cli2, dart, clippy, cargo-metadata, SwiftLint, golangci-lint, ast-grep, cargo-audit and git read the
+  files their sections name, at their documented names and places. golangci-lint reads the rule's `config` when it
+  names one; else the first `.golangci.json`, `.golangci.toml`, `.golangci.yaml` or `.golangci.yml` in the rule's
+  folder, then each folder above it, then `HOME`. SwiftLint, with no `--config`, reads the folder's `.swiftlint.yml`
+  and the nearest nested `.swiftlint.yml` for each checked file, none above the folder; when `cctao` passes
+  `--config` (a rule `config`, or the folder's own file for a rule with params), that file only: SwiftLint 0.65.1
+  applies no nested config under `--config`.
+- ShellCheck (run with `--norc`), detekt, Periphery, PMD, clang-tidy, vulture, swift-package and Tessera read the
+  rule's `config` only.
 
 ## Not available, and failed
 
@@ -459,6 +539,18 @@ engines above it is the set shown. For the engines that walk the rule file's fol
 
 These three have no no-file step: a rule whose paths cover files runs, whatever their kind.
 
+**On a narrowed check,** each engine looks only at the files it checks by default under the paths given: ShellCheck
+its shell scripts (chosen by shebang), SwiftLint and Periphery `.swift`, golangci-lint `.go`, RuboCop `.rb`,
+`.rake`, `.gemspec`, `.ru`, `Gemfile` and `Rakefile`, ESLint `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`
+and `.tsx`, cargo-audit `Cargo.lock`; git, gitleaks and Tessera every file. ast-grep looks at the extensions ast-grep
+gives its rule's language, after the rule's params are filled; a rule with several documents takes the extensions of
+every document's language. When `cctao` cannot tell an ast-grep rule's language (the YAML cannot be read, a document
+names no language, or the language is one `cctao` does not know, such as a custom language), every file under the
+paths is kept and ast-grep decides. A rule with none of its files under the paths is reported not applicable, never
+clean, and no engine is given a path it does not check. Limit: a config that adds files beyond these sets (an ESLint
+`files` pattern, a RuboCop `Include`, an ast-grep `languageGlobs`) is not followed on a narrowed run, so a file only
+such a config adds, alone under the paths, reads not applicable. A whole run is unchanged.
+
 **ESLint and RuboCop are settled after their run.** Their own config decides which files they read, so `cctao` cannot
 list those files beforehand. A rule of theirs that covers none of the files git lists runs nothing, as above. One
 that covers some file needs its engine found (ESLint's as [eslint](#eslint) says) and is run; when none of the files the engine says it read is one
@@ -564,7 +656,7 @@ list of its files git gives, fails, and the others run as they do when git canno
 - **`params`:** `allow`, a list of strings; and `max_nesting`, a whole number from 1 to 1000, read only with check
   `clippy::excessive_nesting` (cctao writes it as `excessive-nesting-threshold` in `clippy.toml` for that run). Any other
   param, or a bad value, fails the rule before clippy runs.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **A finding** is placed at the message's primary span. A message cargo prints once per target is reported once.
 - **One pass for the rule file's clippy rules.** They share one `cargo clippy`, with one `--warn=<check>` per rule,
   and each finding goes back to the rule whose lint it is. A rule that sets `max_nesting` joins the pass too, and the
@@ -629,6 +721,8 @@ list of its files git gives, fails, and the others run as they do when git canno
 - **Which settings file a rule uses:** its `config`, else the first one found from the rule file's folder up to the
   repository's top, no higher: in each folder, nearest first, `.ruff.toml`, `ruff.toml`, then `pyproject.toml` with a
   `[tool.ruff]` table (an empty `.ruff.toml` or `ruff.toml` counts; a `pyproject.toml` without the table is skipped).
+  A settings name holding a file that cannot be read counts (a folder or a dangling link does not), and a settings
+  file that cannot be read fails as `cannot read the ruff settings <file>: <why>`.
   The rules are in `docs/spec/SPEC-engine-settings.md`. Rules with different settings files run apart, one run per
   file. The function is `engines::ruff::ruff_settings_file(folder, top)`.
 - **What runs:** every run starts `ruff check --no-cache --output-format json` and ends with `.`:
@@ -653,7 +747,8 @@ list of its files git gives, fails, and the others run as they do when git canno
     copied and stripped too, named by absolute path, and the `[tool.ruff]` tables of a `pyproject.toml` are copied
     out as a `ruff.toml`. A copy that cannot be written fails the rule with the write error; the unstripped file is
     never used. Under `settings_win = "tao"`, a Tao rule whose settings file (found, or its own `config`) cannot be
-    read or parsed fails with `cannot make the stripped copy of the ruff settings <file>: <the read error>`, and
+    read or parsed fails with
+    `cannot make the stripped copy of the ruff settings <file>: cannot read the ruff settings <file>: <why>`, and
     nothing runs for it; `ruff-project` has no copy to fail, since it runs on the file itself. Under
     `settings_win = "project"`, and for `ruff-project`, that file is passed as `--select=<check> --config=<file>` in
     the rule file's folder, so ruff reports its own error.
@@ -672,8 +767,13 @@ list of its files git gives, fails, and the others run as they do when git canno
 - **`ruff-project`:** a finding of a code that the project's settings select and no Tao rule selects is reported under
   the rule `ruff-project` (kind `quality`, severity `warning`, fix "Follow ruff's advice for `<code>`, or turn it off
   in tao.toml."), once however many runs print it. It comes from the settings file found, never from a rule's own
-  `config`, and exists only when that file selects codes. Public: `RUFF_PROJECT` and
-  `ruff_project_rule(file, repo)`.
+  `config`, and exists only when that file selects codes. Public: `RUFF_PROJECT`, and
+  `ruff_project_rule_read(file, repo)`, which gives `Result<Option<Rule>, String>`: `Err` with
+  `cannot read the ruff settings <file>: <why>` when the settings file found, or a file it extends, cannot be read
+  or parsed, and with `cannot resolve the rule file's folder <folder>: <why>` when the rule file's folder does not
+  resolve; `ruff_project_rule(file, repo)` gives the same rule, or None in those cases.
+- **Did a ruff run complete:** `ruff_run_completed(checked)` says whether any ruff run in the check whose runs are
+  `checked` completed.
 - **Silenced counts:** `silenced_by_settings(file, rule_file, repo, only, checked)` gives
   `Result<Vec<SettingsSilenced>, String>`, one `SettingsSilenced { source, file, setting, entry, rule, silenced }`
   per silencer entry and rule that took out a finding. For each settings file whose rules have a silencer on either
@@ -685,13 +785,14 @@ list of its files git gives, fails, and the others run as they do when git canno
   `--select=<its selectors>` and `--config=lint.per-file-ignores = {"<glob>" = ["ALL"]}`, and a path that drops out
   is one the glob matches (a Tao glob is passed in the same rebased form as in the check run; the counted entry keeps
   the rule's text). `Err` with the reason, never a partial list, when the rule file's folder does not resolve,
-  a settings file did not read, a stripped copy cannot be written, one of these runs stops, or its output is not
+  a settings file did not read or was not read in this check, a stripped copy cannot be written, one of these runs stops, or its output is not
   ruff's JSON. On an `Err` the check fails every ruff rule that gave findings, `ruff-project` included, never 0
   silenced.
 - **Settings files not read:** `--config` reads that file and the files its `extend` names, and no other settings
   discovery would find, so a ruff settings file in a folder below the rule file's folder is read by no run.
   `settings_not_read(file, repo)` gives them as `Result<Vec<RelPath>, String>`: a deeper `.ruff.toml` or `ruff.toml`
-  whether or not it reads, a deeper `pyproject.toml` when it holds `[tool.ruff]` or cannot be read; `Err` when the
+  whether or not it reads, a deeper `pyproject.toml` when it holds `[tool.ruff]`, is not valid TOML, or cannot be
+  read; `Err` when the
   folder does not resolve or git cannot list its files. A settings name counts when the entry there is a regular file or
   a link to one, readable or not, reached through no linked folder; a folder or a dangling link at that name is absent.
 - **Settings files passed:** `ruff_settings_passed(file, repo, checked)` gives `Result<Vec<PathBuf>, String>`: the
@@ -723,7 +824,9 @@ list of its files git gives, fails, and the others run as they do when git canno
 - **`params`:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`, passed as
   `--config=lint.mccabe.max-complexity=<n>` after the rule's `config`. ruff lays that over the config file, so the
   threshold wins over the same key set there, and nothing is written. A threshold out of range or with another check,
-  and any other param, fail the rule before ruff runs.
+  and any param other than `max_complexity`, `ignore` and `per_file_ignores` (Tao's silencers, above), fail the
+  rule before ruff runs, with
+  ``ruff param <name>: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param``.
 
 ## ast-grep
 
@@ -800,7 +903,7 @@ ast-grep is for rules about the shape of code that no stock linter states: a hou
   as any such rule is.
 - **A YAML that ast-grep rejects** fails the rule. ast-grep has no "not available" case for an unknown `check`: the
   check is your own YAML, which ast-grep either reads or rejects.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **A finding's message** is the `message` of the ast-grep rule that matched, or that rule's `id` when it has no
   message.
 
@@ -899,7 +1002,9 @@ rule:
   `shellcheck param <name>: a shellcheck rule takes no params`.
 - **Which files it is handed.** `cctao` picks the scripts itself, among the files git lists under the rule file's
   folder: the tracked files, then the untracked files git does not ignore. A file is a script when
-  - its extension is `sh`, `bash`, `ksh` or `dash`; or
+  - its extension is `sh`, `bash`, `ksh` or `dash`, unless its first line is a `#!` line of at most 256 bytes
+    that runs anything other than `sh`, `bash`, `dash` or `ksh` (`#!/bin/zsh`, `#!/usr/bin/env fish`,
+    `#!/usr/bin/env python3`); a first line longer than that keeps the file; or
   - it has no extension and its first line is a `#!` line that runs `sh`, `bash`, `dash` or `ksh`, named directly
     (`#!/bin/sh`) or through `env` (`#!/usr/bin/env bash`; env's own flags are skipped). `cctao` reads at most the
     file's first 257 bytes for this, and a first line longer than 256 bytes is not read as a shebang. Another shell,
@@ -907,7 +1012,7 @@ rule:
 
   A file with any other extension is never a script, whatever its first line. Never handed over:
   - a symlink, and any file under a symlinked folder, whatever it points at;
-  - anything that is not a regular file, and a file with no extension that cannot be read;
+  - anything that is not a regular file, and a file with no extension or a shell extension that cannot be read;
   - a tracked file deleted from the work tree;
   - a skip-worktree file, whether or not it is there.
 
@@ -935,9 +1040,13 @@ rule:
   Tao does not read or copy the file. Without a `config` the run gets `--norc`, so no `.shellcheckrc` in the
   code is read: a `disable=` there cannot silence a rule.
 - **Failed,** for a code on the list, when ShellCheck exits with anything but 0 or 1; when it says it was
-  `unable to read --rcfile`; when what it prints is not its `json1` output; and when it reports that it could not
-  parse a script (an error-level comment with a code from `SC1000` to `SC1999`), unless the rule's own code is one
-  of those.
+  `unable to read --rcfile`; and when what it prints is not its `json1` output.
+- **A script ShellCheck cannot parse is skipped,** whatever the rule checks: ShellCheck gave it an error-level
+  comment with a parser code (`SC1000` to `SC1999` at 0.11.0, for example `SC1071` for a shell it does not
+  support, `SC1072` and `SC1073` for a parse failure). Its other comments are dropped, except that a rule whose
+  check is itself a parser code keeps that comment as its finding. The rule's other scripts are checked as usual,
+  and the script is listed under `skipped` with its path and ShellCheck's message (`SC<code> <message>`) as the
+  why. A rule whose every script in scope is skipped is Failed, and its scripts are still listed under `skipped`.
 - **A finding** is placed at the comment's line and column, and its message is ShellCheck's.
 - **Runs alone.** A ShellCheck rule never shares a run, even with another ShellCheck rule.
 
@@ -992,7 +1101,7 @@ rule:
     `<n> file(s) matching changed changed since the base (<first path>[ and <n-1> more]), and no file matching with did (<the with globs>)`,
     such as
     `2 file(s) matching changed changed since the base (crates/cli/src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)`.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **Runs alone.** A git rule never shares a run, and no git run is counted in tokens saved: no reader would read
   what git prints for it.
 
@@ -1207,7 +1316,7 @@ rule:
   Put an exception in the rule file instead ([`RULE_FILE.md`](RULE_FILE.md#an-exception-exception)).
 - **Failed** also when what cargo-audit prints is not its JSON report, with the reason
   `cargo-audit printed no JSON report: <the start of what it printed>`.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **`params`:** none. Any param fails the rule before cargo-audit runs, with the reason
   `cargo-audit param <name>: a cargo-audit rule takes no params`.
 - **A finding** is on `Cargo.lock`, with no line, and reads
@@ -1258,7 +1367,7 @@ rule:
 - **Failed** when vulture exits with anything but 0 (nothing found) or 3 (findings), and when it writes anything to
   stderr, which it does only for a file it could not read or parse: a rule never reads clean over a file vulture
   skipped. Also when it prints a line that is not a finding.
-- **`config`:** not used. `--config=` the null device (`/dev/null`, `nul` on Windows) keeps vulture from reading
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)). `--config=` the null device (`/dev/null`, `nul` on Windows) keeps vulture from reading
   the folder's `pyproject.toml`, whose `[tool.vulture]` settings (`ignore_names`, `ignore_decorators`, `exclude`,
   `min_confidence`) would hide findings outside the rule file.
 - **What vulture still honours,** which `cctao` cannot turn off:
@@ -1324,7 +1433,7 @@ rule:
   `all` for every result. Periphery reports every result at once, so `cctao` keeps those with the rule's hint. Any other
   check fails the rule before anything runs, with the reason
   ``periphery check `<check>` is not a Periphery result hint: all, unused, assignOnlyProperty, redundantProtocol, redundantConformance, redundantPublicAccessibility or superfluousIgnoreCommand``.
-- **`config`:** not used. `--config` names an empty file `cctao` writes, so the package's `.periphery.yml`, whose
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)). `--config` names an empty file `cctao` writes, so the package's `.periphery.yml`, whose
   retain and exclude options are exceptions outside the rule file, is never read.
 - **What Periphery still honours,** which `cctao` cannot turn off: `// periphery:ignore` comments in the code (also
   `periphery:ignore:all` and `periphery:ignore:parameters`) and `// periphery:override`. No released baseline set
@@ -1477,7 +1586,7 @@ rule:
   `cctao` renames it to a text no code carries.
 - **What PMD still honours,** which `cctao` cannot turn off: `@SuppressWarnings` naming `"PMD"`, `"PMD.<Rule>"`,
   `"all"` or `"unused"`.
-- **`config`:** not used. A rule's `config` does not reach PMD.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **`params`:** none. Any param fails the rule before PMD runs, with the reason
   `pmd param <name>: a pmd rule takes no params`.
 - **A finding** is placed at the result's line and column, and its message is PMD's.
@@ -1744,7 +1853,7 @@ rule:
 - **Failed** when dart exits with anything but 0, 2 or 3, which are its answers (nothing or infos only, warnings,
   errors); when a line it prints is not a diagnostic; and when the first run, in the temporary package, exits with
   anything but 0 or 2.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **`params`:** none. Any param fails the rule before dart runs, with the reason
   `dart param <name>: a dart rule takes no params`.
 - **A finding** is placed at the diagnostic's line and column, and its message is dart's.
@@ -2099,8 +2208,7 @@ The engine `markdownlint` runs the program `markdownlint-cli2`.
   Each file is passed as a literal path, never a glob. `<options module>` is a file `cctao` writes in a new temporary
   folder and removes after the run. It turns inline config off, turns fixing off, and prints the results as one JSON
   array, since markdownlint-cli2 ships no JSON output of its own.
-- **`config`:** not taken. A rule that names one fails, once markdownlint-cli2 is found, with the reason
-  `a markdownlint rule takes no config: markdownlint reads the repository's own .markdownlint.json or .yaml in the rule file's folder and below`.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)). markdownlint reads the repository's own config in the rule file's folder and below.
 - **The repository's own config applies.** markdownlint-cli2 reads the first of `.markdownlint.jsonc`,
   `.markdownlint.json`, `.markdownlint.yaml`, `.markdownlint.yml`, `.markdownlint.cjs` and `.markdownlint.mjs` in a
   folder; the nearest folder's applies to a file; and it looks in the rule file's folder and below, never above it
@@ -2136,7 +2244,10 @@ The engine `markdownlint` runs the program `markdownlint-cli2`.
 - **A finding** is placed at the result's line, and at the column of its range when markdownlint gives one. Its
   message is worded as markdownlint-cli2's own output: the rule's names joined by `/`, its description, then the
   detail and the context in brackets when there are any.
-- **Runs alone.** A markdownlint rule never shares a run.
+- **Shares a run.** markdownlint rules with the same config share one markdownlint-cli2 run, whatever their paths,
+  exclude or kits. The run is given every file any of them covers, and each rule keeps only the findings in its own
+  files. The run's characters are counted once, on the first rule it settles whose severity is not watch; the other
+  rules have no count.
 
 ## cargo-metadata
 
@@ -2191,7 +2302,7 @@ package in a higher layer. It takes the path dependencies from cargo's own answe
   prints cannot be read, with its stderr, or when it printed none a reason that starts `cargo metadata` and quotes
   the start of what it printed; and when a manifest's path cannot be resolved, with
   `cannot read <manifest>: <why>`.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **Runs alone,** and its run is not counted in tokens saved: no reader would read cargo's JSON.
 - **Version:** the first version word of `cargo --version`.
 
@@ -2226,7 +2337,7 @@ from SwiftPM's own reading of each `Package.swift`.
   prints is not the manifest's JSON, with its stderr, or when it printed none
   `swift package dump-package printed no manifest JSON: <the start of what it printed>`; and when a manifest's path
   cannot be resolved, with `cannot read <manifest>: <why>`.
-- **`config`:** not used.
+- **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **Runs alone,** and its run is not counted in tokens saved.
 - **Version:** the word after `Swift version` in what `swift --version` prints. On macOS the answer opens with the
   driver's version (`swift-driver version: 1.168.6 Apple Swift version 6.4.2 ...`), so the first version word would
