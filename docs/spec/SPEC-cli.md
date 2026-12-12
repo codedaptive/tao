@@ -96,7 +96,8 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 - `cctao --version`, `cctao help`.
 - **`--help` and `-h` on every command** (creator #7661, item 6; built after the stop lifts): `cctao <command>
   --help` prints that command's lines of `cctao help` and exits 0, running nothing else, whatever other flags are
-  given. It is never `unknown option`.
+  given. It is never `unknown option`. `--version` and `help` are commands here too: `cctao --version --help` prints
+  the `--version` line. The output is those lines alone, as `cctao help` prints them, with no header of its own.
 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
 | Code | Meaning |
