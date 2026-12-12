@@ -406,12 +406,10 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
     ]);
 }
 
-/// With `only` given, a rule none of whose listed files lies under it is settled before anything runs or is looked
-/// up, with the under-paths why: `first` and `third` are this rule file's own rules (owner "repo", from no baseline
-/// set), so an own rule is settled so too. A rule whose paths match no file at all keeps the no-match why, and a rule
-/// with a file under `only` runs.
 #[test]
 fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
+    let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
     let files = files();
     let under = |rule: &str| {
         RuleRun::new(rule.into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None)
@@ -426,12 +424,20 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     ];
     for (label, ids, only, expected) in cases {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-        let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &only, &host, &[], Some(&files), None, &hits);
         assert_eq!(got, expected, "{label}");
         assert_eq!(got[0].raw_chars, None, "{label}");
     }
+    let text = "version = 1\n[[rule]]\nid = 'shell'\nengine = 'shellcheck'\ncheck = 'SC2086'\nfix = 'f'\n";
+    let shell = RuleFile::parse(text, Path::new(".")).unwrap();
+    let listed = [RelPath::new("README.md"), RelPath::new("bin/deploy")];
+    let got = run_rules_listed(
+        &shell, Ok(Path::new(FOLDER)), &listed[..1], &host, &[], Some(&listed), Some(&listed[1..]), &hits,
+    );
+    let expected = RuleRun::new("shell".into(), Engine::ShellCheck, RuleOutcome::Findings(vec![]), None)
+        .with_no_files(rules::NO_FILE_UNDER_PATHS_WHY)
+        .with_files(vec![]);
+    assert_eq!(got, vec![expected], "Markdown excludes the only listed script");
     let run = |_: &Cmd| ok(1, E711);
     let only = [RelPath::new("src")];
     let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
