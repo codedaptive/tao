@@ -236,31 +236,48 @@ fn a_code_not_in_the_list_with_no_script_is_no_files_not_not_listed() {
 
 #[test]
 fn unparsed_scripts_fail_only_when_the_rule_has_no_other_script() {
-    let answers = Answers { check: answer(1, include_bytes!("fixtures/unparsed_script.json"), b"") };
-    let list = |_: &Path| Ok(vec![PathBuf::from("broken.sh"), PathBuf::from("quote.sh")]);
-    let flow = |entry: &Entry, rule: &Rule, folder: &Path, host: &Host| run_shellcheck_with(LIST, &list, entry, rule, folder, host);
-    for (scope, expected, skips) in [
+    let mixed = include_bytes!("fixtures/unparsed_script.json").as_slice();
+    let broken = Skipped {
+        rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("broken.sh"),
+        why: "SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into(),
+    };
+    let hits = vec![Hit {
+        path: RelPath::new("quote.sh"), line: Some(3), col: Some(6),
+        what: "Double quote to prevent globbing and word splitting.".into(),
+    }];
+    for (scope, only, scripts, stdout, expected, skips) in [
+        ("", vec![], ["broken.sh", "quote.sh"], mixed, Ok(hits.clone()), vec![broken.clone()]),
+        ("", vec![RelPath::new("other.sh")], ["broken.sh", "quote.sh"], mixed, Ok(hits), vec![broken.clone()]),
         (
-            "",
-            Ok(vec![Hit {
-                path: RelPath::new("quote.sh"), line: Some(3), col: Some(6),
-                what: "Double quote to prevent globbing and word splitting.".into(),
-            }]),
-            vec![Skipped {
-                rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("broken.sh"),
-                why: "SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into(),
-            }],
-        ),
-        (
-            "paths = [\"broken.sh\"]",
+            "paths = [\"broken.sh\"]", vec![], ["broken.sh", "quote.sh"], mixed,
             Err(Stop::Failed {
                 code: Some(1),
                 stderr: "shellcheck could not parse any script the rule checks, so nothing was checked: broken.sh: SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into(),
             }),
-            vec![],
+            vec![broken],
+        ),
+        (
+            "paths = [\"a.sh\"]", vec![], ["a.sh", "b.sh"],
+            br#"{"comments":[
+                {"file":"a.sh","line":1,"column":1,"level":"error","code":1071,"message":"Unsupported shell."},
+                {"file":"b.sh","line":2,"column":1,"level":"error","code":1072,"message":"Missing quote."}
+            ]}"#,
+            Err(Stop::Failed {
+                code: Some(1),
+                stderr: "shellcheck could not parse any script the rule checks, so nothing was checked: a.sh: SC1071 Unsupported shell.".into(),
+            }),
+            vec![
+                Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("a.sh"), why: "SC1071 Unsupported shell.".into() },
+                Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("b.sh"), why: "SC1072 Missing quote.".into() },
+            ],
         ),
     ] {
+        let answers = Answers { check: answer(1, stdout, b"") };
+        let list = |_: &Path| Ok(scripts.map(PathBuf::from).to_vec());
+        let flow = |entry: &Entry, rule: &Rule, folder: &Path, host: &Host| {
+            run_shellcheck_with(LIST, &list, entry, rule, folder, &Host { only: &only, ..*host })
+        };
         let (got, _, _, skipped) = run(flow, &entry(Params::Args(&[])), &rule("SC2086", scope), &answers);
-        assert_eq!((got, skipped), (expected, skips), "{scope}");
+        assert_eq!((got, skipped), (expected, skips), "{scope} {only:?}");
     }
 }
