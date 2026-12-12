@@ -118,7 +118,7 @@ fn shared_select_counts_both_streams_even_with_watch() {
     for (severity, expected) in [(Severity::Error, 49), (Severity::Watch, 49)] {
         let mut second = Rule::new("unused", Engine::Ruff, "F401");
         second.severity = severity;
-        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[]);
+        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
         assert_eq!(flows, vec![(Ok(vec![]), Some(expected)); 2], "{severity:?}");
     }
 }
@@ -150,7 +150,7 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     ] {
         let second = Rule::new(id, Engine::Clippy, "bb");
         let rules = [&first, &second, &watch];
-        let flows = run_pass(&rules, pending, Ok(Path::new(".")), &host, &Seen::default(), &hits, &[]);
+        let flows = run_pass(&rules, pending, Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
         let want: Vec<_> = expected.iter().map(|chars| (Ok(vec![]), Some(*chars))).collect();
         assert_eq!(flows, want, "{id}");
     }
