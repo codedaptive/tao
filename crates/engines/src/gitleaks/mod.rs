@@ -1,10 +1,5 @@
-//! The gitleaks adapter: the gitleaks entry (its redacted SARIF command over the folder, the checks it refuses,
-//! gitleaks' words for a rule id it does not know), its flow (a guard that fails the rule when a gitleaks allowlist or
-//! `.gitleaksignore` would silence findings outside the rule file, or a config does not parse, the config read with
-//! the `toml` crate and its keys matched in any ASCII case as gitleaks reads them; one run per path a check is given,
-//! `gitleaks_sources`, unless a path holds gitleaks settings of its own, `settings_held`; the rule's config kept, stderr cut to error lines) and the reader of its SARIF log, which never
-//! copies gitleaks' message into a hit.
-
+mod gitleaks_reads;
+mod extend_chain;
 mod allowlist_key;
 mod config_why;
 mod error_lines;
@@ -18,6 +13,10 @@ mod settings_held;
 mod suppression_why;
 mod unknown_rule_id;
 
+#[cfg(test)]
+mod gitleaks_reads_tests;
+#[cfg(test)]
+mod extend_chain_tests;
 #[cfg(test)]
 mod allowlist_key_tests;
 #[cfg(test)]
@@ -41,6 +40,8 @@ mod settings_held_tests;
 #[cfg(test)]
 mod unknown_rule_id_tests;
 
+pub(crate) use gitleaks_reads::gitleaks_reads;
+pub(crate) use extend_chain::extend_chain;
 pub(crate) use allowlist_key::allowlist_key;
 pub(crate) use config_why::config_why;
 pub(crate) use error_lines::error_lines;
