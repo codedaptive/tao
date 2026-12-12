@@ -1,5 +1,5 @@
 use super::{parse_swiftlint, swiftlint_refusal, unknown_rule};
-use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
 use rules::Engine;
 
 pub static SWIFTLINT: Entry = Entry {
@@ -33,7 +33,15 @@ pub static SWIFTLINT: Entry = Entry {
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
     lines: &["0.65"],
-    since: &[],
+    since: &[
+        Since { what: "--only-rule", version: "0.56.0", uses: Uses::Every },
+        Since { what: "--reporter json", version: "0.9.0", uses: Uses::Every },
+        Since { what: "--quiet", version: "0.9.0", uses: Uses::Every },
+        Since { what: "cyclomatic_complexity", version: "0.7.0", uses: Uses::Param("max_complexity") },
+        Since { what: "--config", version: "0.2.0", uses: Uses::Param("max_complexity") },
+        Since { what: "--config", version: "0.2.0", uses: Uses::Param("max_lines") },
+        Since { what: "--config", version: "0.2.0", uses: Uses::Config },
+    ],
     refuse: swiftlint_refusal,
     unknown: unknown_rule,
     read: parse_swiftlint,

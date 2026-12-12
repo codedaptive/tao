@@ -1,5 +1,5 @@
 use super::{gitleaks_refusal, parse_gitleaks, run_gitleaks, unknown_rule_id};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static GITLEAKS: Entry = Entry {
@@ -16,7 +16,7 @@ pub static GITLEAKS: Entry = Entry {
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),
     lines: &["8.30"],
-    since: &[],
+    since: &[Since { what: "dir", version: "8.19.0", uses: Uses::Every }],
     refuse: gitleaks_refusal,
     unknown: unknown_rule_id,
     read: parse_gitleaks,

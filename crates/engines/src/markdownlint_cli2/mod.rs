@@ -7,6 +7,7 @@ mod json_settings;
 mod markdownlint_entry;
 mod markdownlint_reads;
 mod markdownlint_refusal;
+mod markdownlint_since;
 mod markdownlint_version;
 mod md_rule;
 mod md_rule_of;
