@@ -19,7 +19,17 @@ fn swiftlint_reads_cases() {
             &["/repo/pkg/.swiftlint.yml"],
         ),
         (
-            "config = \"own.yml\"", &["/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
+            "params = { max_lines = 100 }", &["/repo/pkg/src/.swiftlint.yml"],
+            &[],
+        ),
+        (
+            "config = \"own.yml\"",
+            &["/repo/pkg/own.yml", "/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
+            &[],
+        ),
+        (
+            "config = \"own.yml\"\nparams = { max_lines = 100 }",
+            &["/repo/pkg/own.yml", "/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
             &[],
         ),
     ];
