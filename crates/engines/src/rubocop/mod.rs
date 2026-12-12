@@ -6,6 +6,7 @@ mod parse_rubocop;
 mod rubocop_args;
 mod rubocop_entry;
 mod rubocop_probe;
+mod rubocop_reads;
 mod rubocop_refusal;
 mod run_rubocop;
 mod run_rubocop_with;
@@ -36,6 +37,8 @@ mod rubocop_entry_tests;
 #[cfg(test)]
 mod rubocop_probe_tests;
 #[cfg(test)]
+mod rubocop_reads_tests;
+#[cfg(test)]
 mod rubocop_refusal_tests;
 #[cfg(test)]
 mod run_rubocop_with_tests;
@@ -54,6 +57,7 @@ pub use parse_rubocop::parse_rubocop;
 pub(crate) use rubocop_args::rubocop_args;
 pub use rubocop_entry::RUBOCOP;
 pub(crate) use rubocop_probe::rubocop_probe;
+pub(crate) use rubocop_reads::rubocop_reads;
 pub(crate) use rubocop_refusal::rubocop_refusal;
 pub(crate) use run_rubocop::run_rubocop;
 pub(crate) use run_rubocop_with::run_rubocop_with;
