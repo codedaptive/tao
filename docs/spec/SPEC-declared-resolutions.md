@@ -32,8 +32,10 @@ Lanes:
   - An entry Ting cannot read is a finding at the config file, with no line: `resolve entry <n>: <why>; Ting skips
     it`, the why one of `language <language> is not python`, `call is not <word>.<name>`, `to is not a list of globs
     holding <name>`. Only Python is declared today, as in Ting's spec; another language is added there first.
-  - The config absent, or holding no `resolve` list or an empty one: the rule is not applicable, with the why
-    `<config> declares no resolve entries`. The config that is not JSON, or a `resolve` that is not a list: the rule
+  - The config absent, or holding no `resolve` list or an empty one: the rule checks nothing. The engine gives the
+    no-files stop with the why `<config> declares no resolve entries`, so the report lists a repository's own rule
+    as covering nothing (exit 6, as an own rule whose paths match no file; SPEC-baseline), and a baseline set's as
+    not applicable. The report does not change. The config that is not JSON, or a `resolve` that is not a list: the rule
     is Failed with the reader's why.
 - **The files of an entry:** the rule's files (the files git tracks and the untracked files git does not ignore, in
   the rule file's folder, that the rule's scope keeps) whose path matches one of the entry's `to` globs with

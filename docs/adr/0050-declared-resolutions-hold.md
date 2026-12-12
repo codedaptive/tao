@@ -29,5 +29,7 @@
   that. This is reversible until built.
 - **Rules lane has no part:** Orc-Tao picked rules as the one lane. The reading is an engines adapter mode, and the
   rule lives in the project's rule file, so the lane that builds it is engines.
-- **Not applicable with no declarations:** with none, the rule checks nothing, and "not applicable" says so rather
-  than reading clean.
+- **Covers nothing with no declarations** (engines #8280): with none, a repository's own rule checks nothing,
+  which is what "covers nothing" already says for an own rule (exit 6), rather than reading clean. The first text
+  said "not applicable", which the report gives only to set-aside, baseline-set and no-file-under-paths rules
+  (`out_of_play`). That would have needed a report change while every other lane is stopped.
