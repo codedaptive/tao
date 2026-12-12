@@ -9,7 +9,7 @@ mod is_dockerfile;
 mod not_listed;
 mod parse_hadolint;
 mod run_hadolint;
-mod hadolint_unanswered;
+mod hadolint_answered;
 
 #[cfg(test)]
 mod hadolint_cmd_tests;
@@ -32,7 +32,7 @@ mod not_listed_tests;
 #[cfg(test)]
 mod parse_hadolint_tests;
 #[cfg(test)]
-mod hadolint_unanswered_tests;
+mod hadolint_answered_tests;
 
 pub(crate) use hadolint_cmd::hadolint_cmd;
 pub(crate) use hadolint_config::hadolint_config;
@@ -45,4 +45,4 @@ pub(crate) use is_dockerfile::is_dockerfile;
 pub(crate) use not_listed::not_listed;
 pub use parse_hadolint::parse_hadolint;
 pub(crate) use run_hadolint::run_hadolint;
-pub(crate) use hadolint_unanswered::hadolint_unanswered;
+pub(crate) use hadolint_answered::hadolint_answered;

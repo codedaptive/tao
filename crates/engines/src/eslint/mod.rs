@@ -8,7 +8,7 @@ mod linted_files;
 mod parse_eslint;
 mod run_eslint;
 mod run_eslint_with;
-mod eslint_unanswered;
+mod eslint_answered;
 
 #[cfg(test)]
 mod eslint_entry_tests;
@@ -29,7 +29,7 @@ mod parse_eslint_tests;
 #[cfg(test)]
 mod run_eslint_with_tests;
 #[cfg(test)]
-mod eslint_unanswered_tests;
+mod eslint_answered_tests;
 
 pub use eslint_entry::ESLINT;
 pub(crate) use eslint_reads::eslint_reads;
@@ -41,4 +41,4 @@ pub(crate) use linted_files::linted_files;
 pub(crate) use parse_eslint::parse_eslint;
 pub(crate) use run_eslint::run_eslint;
 pub(crate) use run_eslint_with::run_eslint_with;
-pub(crate) use eslint_unanswered::eslint_unanswered;
+pub(crate) use eslint_answered::eslint_answered;

@@ -1,3 +1,4 @@
+use super::report_line;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
@@ -13,19 +14,21 @@ struct Record {
     id: Option<String>,
 }
 
-pub(crate) fn stylelint_unanswered(stdout: &str, checks: &[&str]) -> usize {
-    let Some(report) = stdout.lines().rev().map(str::trim).find(|line| line.starts_with('[')) else {
-        return 0;
+pub(crate) fn stylelint_counted(stderr: &str, checks: &[&str]) -> usize {
+    let total = stderr.chars().count();
+    let Some(report) = report_line(stderr) else {
+        return total;
     };
+    let outside = total - report.chars().count();
     let Ok(files) = serde_json::from_str::<Vec<File>>(report) else {
-        return 0;
+        return outside;
     };
-    let mut count = 0;
+    let mut count = outside;
     for raw in files.into_iter().flat_map(|file| file.warnings) {
         let Ok(record) = serde_json::from_str::<Record>(raw.get()) else {
-            return 0;
+            return outside;
         };
-        if !record.id.is_some_and(|id| checks.contains(&id.as_str())) {
+        if record.id.is_some_and(|id| checks.contains(&id.as_str())) {
             count += raw.get().chars().count();
         }
     }

@@ -26,7 +26,7 @@ mod run_detekt;
 mod typed_rule;
 mod typed_why;
 mod unknown_rule;
-mod detekt_unanswered;
+mod detekt_answered;
 
 #[cfg(test)]
 mod detekt_args_tests;
@@ -59,7 +59,7 @@ mod typed_why_tests;
 #[cfg(test)]
 mod unknown_rule_tests;
 #[cfg(test)]
-mod detekt_unanswered_tests;
+mod detekt_answered_tests;
 
 pub(crate) use detekt_args::detekt_args;
 pub(crate) use detekt_code::detekt_code;
@@ -78,4 +78,4 @@ pub(crate) use run_detekt::run_detekt;
 pub(crate) use typed_rule::typed_rule;
 pub(crate) use typed_why::typed_why;
 pub(crate) use unknown_rule::unknown_rule;
-pub(crate) use detekt_unanswered::detekt_unanswered;
+pub(crate) use detekt_answered::detekt_answered;

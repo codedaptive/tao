@@ -15,7 +15,7 @@ struct Record {
     id: Option<String>,
 }
 
-pub(crate) fn eslint_unanswered(stdout: &str, checks: &[&str]) -> usize {
+pub(crate) fn eslint_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(files) = serde_json::from_str::<Vec<File>>(stdout) else {
         return 0;
     };
@@ -24,7 +24,7 @@ pub(crate) fn eslint_unanswered(stdout: &str, checks: &[&str]) -> usize {
         let Ok(record) = serde_json::from_str::<Record>(raw.get()) else {
             return 0;
         };
-        if !record.id.is_some_and(|id| checks.contains(&id.as_str())) {
+        if record.id.is_some_and(|id| checks.contains(&id.as_str())) {
             count += raw.get().chars().count();
         }
     }
