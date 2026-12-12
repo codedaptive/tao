@@ -69,6 +69,12 @@ fn run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules() {
     let folder = TempDir::write("markdownlint-scoped-group", "a.md", "").unwrap();
     let file = RuleFile::parse(r#"version = 1
 [[rule]]
+id = "end"
+engine = "markdownlint"
+check = "MD047"
+fix = "newline"
+paths = ["docs/**"]
+[[rule]]
 id = "long"
 engine = "markdownlint"
 check = "MD013"
@@ -78,12 +84,6 @@ id = "blank"
 engine = "markdownlint"
 check = "MD012"
 fix = "remove"
-[[rule]]
-id = "end"
-engine = "markdownlint"
-check = "MD047"
-fix = "newline"
-paths = ["docs/**"]
 "#, &folder.path).unwrap();
     let commands = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -110,9 +110,9 @@ paths = ["docs/**"]
     assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(508), None, None]);
     assert_eq!(got.len(), 3);
     for (run, (id, line, what, fix, paths)) in got.iter().zip([
+        ("end", 3, "MD047 end", "newline", &["docs/b.md"][..]),
         ("long", 1, "MD013 long", "shorten", &["a.md", "docs/b.md"][..]),
         ("blank", 2, "MD012 blank", "remove", &["a.md", "docs/b.md"][..]),
-        ("end", 3, "MD047 end", "newline", &["docs/b.md"][..]),
     ]) {
         assert_eq!(run.rule, id);
         assert_eq!(run.outcome, RuleOutcome::Findings(paths.iter().map(|path| Finding::new(
