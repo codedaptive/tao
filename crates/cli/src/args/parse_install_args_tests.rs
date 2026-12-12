@@ -14,7 +14,7 @@ fn error(what: &str, fix: &str) -> Result<InstallArgs, UsageError> {
 }
 
 const INSTALL_FIX: &str = "Run cctao help to see the flags of cctao install.";
-const TARGET_FIX: &str = "Write --target with claude, codex or cursor, commas between them.";
+const TARGET_FIX: &str = "Write --target with claude, codex or grok, commas between them.";
 
 #[test]
 fn nothing_is_the_default() {
@@ -23,12 +23,12 @@ fn nothing_is_the_default() {
 
 #[test]
 fn every_flag_together() {
-    let args = ["--no-place", "-y", "--target", "cursor,claude"];
+    let args = ["--no-place", "-y", "--target", "grok,claude"];
     assert_eq!(
         parse(&[&args[..], &["--mode", "skill", "--location", "local"]].concat()),
         Ok(InstallArgs {
             no_place: true,
-            targets: Some(vec![Harness::Cursor, Harness::Claude]),
+            targets: Some(vec![Harness::Grok, Harness::Claude]),
             local: true,
             yes: true,
         })
@@ -42,8 +42,13 @@ fn mode_skill_alone_changes_nothing() {
 
 #[test]
 fn a_target_list_is_kept_in_order_once_each() {
-    let want = vec![Harness::Codex, Harness::Claude, Harness::Cursor];
-    assert_eq!(parse(&["--target", "codex,claude,codex,cursor,claude"]).map(|a| a.targets), Ok(Some(want)));
+    let want = vec![Harness::Codex, Harness::Claude, Harness::Grok];
+    assert_eq!(parse(&["--target", "codex,claude,codex,grok,claude"]).map(|a| a.targets), Ok(Some(want)));
+}
+
+#[test]
+fn cursor_is_no_longer_offered() {
+    assert_eq!(parse(&["--target", "claude,cursor"]), error("cursor is no longer offered", TARGET_FIX));
 }
 
 #[test]
@@ -56,7 +61,7 @@ fn an_unknown_or_empty_target_name_is_refused_by_name() {
 
 #[test]
 fn a_flag_without_its_value() {
-    assert_eq!(parse(&["--target"]), error("--target needs a value", "Write --target claude,codex,cursor."));
+    assert_eq!(parse(&["--target"]), error("--target needs a value", "Write --target claude,codex,grok."));
     assert_eq!(parse(&["--mode", "-y"]), error("--mode needs a value", "Write --mode skill."));
     assert_eq!(parse(&["--location"]), error("--location needs a value", "Write --location local."));
 }

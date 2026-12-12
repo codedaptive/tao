@@ -221,7 +221,7 @@ fn import_unreadable_settings_rows() {
                     let permissions = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
                     fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
                     assert_eq!(permissions, 0o000, "{case} {mode:?}");
-                    assert!(err.contains(path.to_str().unwrap()) || err.contains(f.project.join("ruff.toml").to_str().unwrap()), "{case} {mode:?}: {err}");
+                    assert!(err.contains(path.to_str().unwrap()), "{case} {mode:?}: {err}");
                     assert!(out.is_empty(), "{case} {mode:?}: {out}");
                     assert_eq!(f.snapshot(), before, "{case} {mode:?}");
                     assert!(!f.record().exists(), "{case} {mode:?}");

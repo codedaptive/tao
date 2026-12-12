@@ -128,3 +128,14 @@ macro_rules! not_read_case {
 
 not_read_case!(ruff_settings_proof_warns_with_config, true, "ruff reads only ruff.toml under --config");
 not_read_case!(ruff_settings_proof_warns_when_isolated, false, "ruff runs with --isolated");
+
+#[test]
+fn ruff_settings_proof_no_line_when_no_run_completed() {
+    let repo = Repo::new();
+    repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"own-f401\"\nengine = \"ruff\"\ncheck = \"F401\"\npaths = [\"missing/**/*.py\"]\nfix = \"Remove unused imports.\"\n");
+    repo.write("ruff.toml", "line-length = 30\n");
+    repo.write("sub/ruff.toml", "[lint]\nselect = [\"F401\"]\n");
+    let output = repo.check(&["check"]);
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(!stderr.lines().any(|line| line.contains("ruff settings not read:")), "{stderr}");
+}

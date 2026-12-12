@@ -59,11 +59,12 @@ app::read_base_rule_file_tests::a_rule_file_name_starting_with_a_dash_is_refused
 app::read_base_rule_file_tests::loosened_base_is_asked_of_git_in_the_folder_and_parsed
 app::record_by_hand_next_tests::record_and_remaining_folders_are_named_in_the_given_order
 app::report_engines_tests::report_engines_tested_rows
+app::resolve_base_tests::a_git_failure_finding_the_top_keeps_the_git_error
 app::resolve_base_tests::a_git_failure_resolving_the_rev_is_a_usage_error
 app::resolve_base_tests::a_resolved_base_is_the_top_and_the_commit
 app::resolve_base_tests::a_rev_naming_no_commit_is_a_usage_error
 app::resolve_base_tests::no_base_calls_nothing_and_is_none
-app::resolve_base_tests::no_repository_is_a_usage_error
+app::resolve_base_tests::no_repository_names_the_rule_file
 app::ruff_config_naming_tests::ruff_config_naming_lists_the_ruff_rules_whose_config_is_the_file
 app::ruff_runs_failed_tests::ruff_runs_failed_rows
 app::ruff_settings_after_tests::ruff_settings_after_rows
@@ -142,6 +143,7 @@ app::run_tests::a_closed_output_does_not_change_the_exit_code
 app::run_tests::a_usage_error_goes_to_stderr_with_exit_2
 app::run_tests::an_argument_after_uninstall_exits_2_on_stderr_before_any_disk_step
 app::run_tests::an_install_usage_error_exits_2_on_stderr_before_any_disk_step
+app::run_tests::command_help_prints_only_its_usage_and_exits_0
 app::run_tests::help_prints_the_usage_and_exits_0
 app::run_tests::no_arguments_is_help
 app::run_tests::version_prints_cctao_the_workspace_version_and_the_commit
@@ -173,6 +175,7 @@ app::write_problems_tests::json_is_the_problems_object_with_exit_and_next_on_one
 app::write_problems_tests::text_is_each_problem_line_then_the_next_line
 app::write_usage_error_tests::writes_what_then_next_each_on_its_own_line
 args::check_args_tests::default_has_nothing_set
+args::command_help_tests::each_command_gets_its_usage_lines
 args::flag_value_tests::a_lone_dash_is_not_a_value
 args::flag_value_tests::flag_last_is_a_missing_value
 args::flag_value_tests::next_argument_starting_with_dash_is_a_missing_value
@@ -187,6 +190,7 @@ args::parse_args_tests::an_install_flag_given_twice
 args::parse_args_tests::an_unknown_command
 args::parse_args_tests::baseline_command
 args::parse_args_tests::check_command
+args::parse_args_tests::command_help_precedes_argument_validation
 args::parse_args_tests::each_help_form_is_help
 args::parse_args_tests::import_command
 args::parse_args_tests::install_alone_is_install_with_no_flags
@@ -216,6 +220,7 @@ args::parse_install_args_tests::a_mode_other_than_skill_is_refused_with_no_mcp
 args::parse_install_args_tests::a_target_list_is_kept_in_order_once_each
 args::parse_install_args_tests::an_unknown_flag_or_positional_is_refused
 args::parse_install_args_tests::an_unknown_or_empty_target_name_is_refused_by_name
+args::parse_install_args_tests::cursor_is_no_longer_offered
 args::parse_install_args_tests::every_flag_together
 args::parse_install_args_tests::mode_skill_alone_changes_nothing
 args::parse_install_args_tests::nothing_is_the_default

@@ -1,9 +1,7 @@
-//! cctao's command line: the parsed command, its arguments (cctao install's, cctao baseline test's, cctao state's,
-//! cctao stats' and cctao import ruff's among them), the usage text and the usage error.
-
 mod baseline_args;
 mod check_args;
 mod command;
+mod command_help;
 mod flag_value;
 mod import_args;
 mod import_mode;
@@ -25,6 +23,8 @@ mod usage_error;
 
 #[cfg(test)]
 mod check_args_tests;
+#[cfg(test)]
+mod command_help_tests;
 #[cfg(test)]
 mod command_tests;
 #[cfg(test)]
@@ -61,6 +61,7 @@ mod usage_tests;
 pub use baseline_args::BaselineArgs;
 pub use check_args::CheckArgs;
 pub use command::Command;
+pub use command_help::command_help;
 pub use import_args::ImportArgs;
 pub use import_mode::ImportMode;
 pub use install_args::InstallArgs;

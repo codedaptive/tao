@@ -48,12 +48,12 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
         ),
         ("a folder outside the top finds nothing", "/elsewhere", vec![("/elsewhere/ruff.toml", ruff.as_bytes())], Want::None),
         ("ruff.toml not UTF-8", "/r", vec![("/r/ruff.toml", b"line-length = \xff\n")], Want::Err("/r/ruff.toml does not read: not UTF-8", FIX)),
-        ("ruff.toml not TOML", "/r", vec![("/r/ruff.toml", b"line-length = \n")], Want::Err("/r/ruff.toml does not read: TOML parse error", FIX)),
+        ("ruff.toml not TOML", "/r", vec![("/r/ruff.toml", b"line-length = \n")], Want::Err("/r/ruff.toml does not read: TOML parse error at line 1, column 15", FIX)),
         (
             "pyproject.toml not TOML stops the search",
             "/r/a",
             vec![("/r/a/pyproject.toml", b"[tool.ruff\n"), ("/r/ruff.toml", ruff.as_bytes())],
-            Want::Err("/r/a/pyproject.toml does not read: TOML parse error", FIX),
+            Want::Err("/r/a/pyproject.toml does not read: TOML parse error at line 1, column 11", FIX),
         ),
     ];
     let unreadable_rows = vec![
@@ -122,9 +122,8 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
                     assert_eq!(found.up, up, "{name}");
                 }
                 (Want::None, Ok(None)) => {}
-                (Want::Err(start, fix), Err(refused)) => {
-                    assert!(refused.what.starts_with(start), "{name}: {refused:?}");
-                    assert!(!refused.what.contains('\n'), "{name}: {refused:?}");
+                (Want::Err(what, fix), Err(refused)) => {
+                    assert_eq!(refused.what, what, "{name}");
                     assert_eq!(refused.fix, fix, "{name}");
                 }
                 (_, got) => panic!("{name}: got {got:?}"),

@@ -4,7 +4,7 @@
 use super::choose_targets;
 use crate::{Harness, InstallArgs};
 
-const BOTH: [Harness; 2] = [Harness::Claude, Harness::Cursor];
+const BOTH: [Harness; 2] = [Harness::Claude, Harness::Grok];
 
 fn never(_: &[Harness]) -> Vec<Harness> {
     panic!("the picker must not be asked")
@@ -13,11 +13,11 @@ fn never(_: &[Harness]) -> Vec<Harness> {
 #[test]
 fn targets_keep_the_detected_ones_in_order_deduped() {
     let args = InstallArgs {
-        targets: Some(vec![Harness::Cursor, Harness::Claude, Harness::Cursor]),
+        targets: Some(vec![Harness::Grok, Harness::Claude, Harness::Grok]),
         yes: true,
         ..Default::default()
     };
-    assert_eq!(choose_targets(&args, &BOTH, true, &mut never), (vec![Harness::Cursor, Harness::Claude], vec![]));
+    assert_eq!(choose_targets(&args, &BOTH, true, &mut never), (vec![Harness::Grok, Harness::Claude], vec![]));
 }
 
 #[test]
@@ -44,10 +44,10 @@ fn at_a_terminal_the_picker_gets_the_detected_list_and_its_answer_is_used() {
     let mut asked = Vec::new();
     let mut pick = |choices: &[Harness]| {
         asked.push(choices.to_vec());
-        vec![Harness::Cursor]
+        vec![Harness::Grok]
     };
     let (chosen, notes) = choose_targets(&InstallArgs::default(), &BOTH, true, &mut pick);
-    assert_eq!(chosen, vec![Harness::Cursor]);
+    assert_eq!(chosen, vec![Harness::Grok]);
     assert!(notes.is_empty());
     assert_eq!(asked, vec![BOTH.to_vec()]);
 }
@@ -59,7 +59,7 @@ fn no_terminal_and_no_yes_wires_nothing_and_says_how() {
     assert_eq!(
         notes,
         vec!["no terminal to ask which harnesses to wire, so none was; to wire them, run cctao install \
-              --target claude,cursor -y"
+              --target claude,grok -y"
             .to_string()]
     );
 }
@@ -69,9 +69,9 @@ fn nothing_detected_names_the_folders_looked_for_and_asks_no_one() {
     let (chosen, notes) = choose_targets(&InstallArgs::default(), &[], true, &mut never);
     assert!(chosen.is_empty());
     let want = if cfg!(windows) {
-        "no harness found (looked for .claude, .codex, .cursor in USERPROFILE); no skill wired"
+        "no harness found (looked for .claude, .codex, .grok in USERPROFILE); no skill wired"
     } else {
-        "no harness found (looked for .claude, .codex, .cursor in HOME); no skill wired"
+        "no harness found (looked for .claude, .codex, .grok in HOME); no skill wired"
     };
     assert_eq!(notes, vec![want]);
 }

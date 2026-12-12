@@ -77,11 +77,11 @@ fn running_the_placed_binary_copies_nothing() {
 
 #[test]
 fn skills_go_under_home_or_under_the_project_with_local() {
-    let targets = [Harness::Claude, Harness::Cursor];
+    let targets = [Harness::Claude, Harness::Grok];
     let home = plan_install(&InstallArgs::default(), &host(), &targets);
     assert_eq!(
         home.skills,
-        vec![p("/home/ann/.claude/skills/cctao/SKILL.md"), p("/home/ann/.cursor/skills/cctao/SKILL.md")]
+        vec![p("/home/ann/.claude/skills/cctao/SKILL.md"), p("/home/ann/.grok/skills/cctao/SKILL.md")]
     );
     let args = InstallArgs { local: true, ..Default::default() };
     let local = plan_install(&args, &host(), &[Harness::Claude]);

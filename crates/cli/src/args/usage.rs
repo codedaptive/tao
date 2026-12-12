@@ -1,27 +1,12 @@
 //! `USAGE`: the text `cctao help` prints for Code Chi Tao.
 
-/// Tao's usage: one line per command form, then where the rule file comes from. Then the savings paragraph: each
-/// check that ran an engine for a rule other than a watch rule estimates the tokens saved (characters / 4, an upper
-/// bound against reading the raw output whole); the line that prints it is off by default, `CCTAO_TOKENS_SAVED=1` or
-/// `savings_line = true` in ~/.config/cctao/config.toml turns it on (`CCTAO_TOKENS_SAVED=0` keeps it off, the variable
-/// winning over the file); the JSON `saved` object is always there; each such check appends to
-/// ~/.local/state/cctao/savings.jsonl unless recording is off, and `cctao stats` sums it; with a plain CCTAO_SESSION
-/// each engine run counts once per session (its keys in ~/.local/state/cctao/sessions/), without one every run counts.
-/// Then the state paragraph: what `cctao state` shows, where the state folder and the config are, what
-/// `cctao state off` and `on` write, that a config or a folder on its way that is not a plain file or folder is
-/// refused, and the bound on what is kept. Then the import paragraph: which ruff settings `cctao import ruff` moves
-/// into the rule file and where each part goes, what it leaves behind as `.old`, its record in
-/// ~/.local/state/cctao/imports.jsonl, what `--dry-run` and `--restore` do, and that `cctao uninstall` restores every
-/// import first. Last, cctao check's exit codes, one line each, worded from OUTPUT.md's
-/// "Exit codes" table plus 6 (SPEC-baseline "Which rules apply"), and the order in which the first that applies wins;
-/// then one line for the exit codes of `cctao rules --loosened`.
 pub const USAGE: &str = "\
 usage:
 cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 cctao rules [--rules <path>] [--json]
 cctao rules --loosened --base <rev> [--rules <path>] [--json]
 cctao baseline test [--set <name@version>] [--json]
-cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]
+cctao install [--no-place] [--target claude,codex,grok] [--mode skill] [--location local] [-y]
 cctao uninstall
 cctao state [--json]
 cctao state off|on

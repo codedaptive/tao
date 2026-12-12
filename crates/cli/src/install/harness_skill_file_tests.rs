@@ -11,7 +11,7 @@ fn the_skill_file_is_under_the_folder_in_base() {
         PathBuf::from("/home/ann/.claude/skills/cctao/SKILL.md")
     );
     assert_eq!(
-        Harness::Cursor.skill_file(Path::new("/work/project")),
-        PathBuf::from("/work/project/.cursor/skills/cctao/SKILL.md")
+        Harness::Grok.skill_file(Path::new("/work/project")),
+        PathBuf::from("/work/project/.grok/skills/cctao/SKILL.md")
     );
 }

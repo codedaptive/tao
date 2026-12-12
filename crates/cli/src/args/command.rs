@@ -1,8 +1,5 @@
-//! `Command`: what a cctao command line asks for.
-
 use super::{BaselineArgs, CheckArgs, ImportArgs, InstallArgs, RulesArgs, StateArgs, StatsArgs};
 
-/// The command parsed from cctao's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Check(CheckArgs),
@@ -14,5 +11,6 @@ pub enum Command {
     Stats(StatsArgs),
     Import(ImportArgs),
     Help,
+    HelpFor(&'static str),
     Version,
 }

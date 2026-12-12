@@ -13,6 +13,7 @@ mod run_check_engines_tests;
 mod run_check_home_tests;
 mod run_check_kind_not_applicable_tests;
 mod settings_file_at_tests;
+mod settings_bytes_at_tests;
 mod state_bound_tests;
 // Windows needs admin rights or developer mode to create a file symlink.
 #[cfg(unix)]

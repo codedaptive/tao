@@ -60,8 +60,6 @@ fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &Ap
     Ok(report(vec![], vec![]))
 }
 
-/// A world that finds and reads the rule file, runs no rule, on the base neither, reports nothing in either mode and
-/// has no HOME; `rev_parse` and `approvals` panic.
 fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top,
@@ -72,7 +70,7 @@ fn world() -> CheckWorld<'static> {
         run_rules_at_base: &|_, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
         availability: &|_, _| engines::Availability::Available,
         ruff_project_rule: &|_, _| None,
-        ruff_not_read: &|_, _| super::RuffNotRead::default(),
+        ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         build_report: &clean,
         build_report_compared: &|_, _, _, _, _, _| Ok(report(vec![], vec![])),
@@ -628,7 +626,11 @@ fn run_check_ruff_settings_rows() {
         rule: "q".to_string(),
         silenced: 2,
     };
-    let unread = RuffNotRead { unread: vec!["sub/ruff.toml".to_string()], passed: vec!["pyproject.toml".to_string()] };
+    let unread = RuffNotRead {
+        completed: true,
+        unread: vec!["sub/ruff.toml".to_string()],
+        passed: vec!["pyproject.toml".to_string()],
+    };
     let row = |name, kind, project, counted, not_read: &RuffNotRead| RuffRow {
         name,
         kind,
@@ -690,7 +692,8 @@ fn run_check_ruff_settings_rows() {
             asked.borrow_mut().push(("silenced_by_settings", repo.to_path_buf(), path.to_path_buf()));
             r.counted.clone()
         };
-        let ruff_not_read = |_: &RuleFile, repo: &Path| {
+        let ruff_not_read = |_: &RuleFile, repo: &Path, checked: &CheckedRules| {
+            assert_eq!(checked.runs.iter().map(|run| run.rule.as_str()).collect::<Vec<_>>(), ["q"], "{}", r.name);
             asked.borrow_mut().push(("ruff_not_read", repo.to_path_buf(), PathBuf::new()));
             r.not_read.clone()
         };
@@ -702,7 +705,7 @@ fn run_check_ruff_settings_rows() {
             build_report: &transcribed,
             ..world()
         };
-        let quiet = CheckWorld { ruff_not_read: &|_, _| RuffNotRead::default(), ..w };
+        let quiet = CheckWorld { ruff_not_read: &|_, _, _| RuffNotRead::default(), ..w };
         let args = CheckArgs { kind: r.kind, ..CheckArgs::default() };
         let (code, out, err) = check_in(&args, &w, Path::new("/repo/src"));
         assert_eq!((code, err.as_str()), (r.exit, r.err), "{}", r.name);

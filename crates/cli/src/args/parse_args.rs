@@ -1,5 +1,3 @@
-//! `parse_args`: cctao's arguments to a `Command`, by hand on std (S-16).
-
 use super::parse_baseline_args::parse_baseline_args;
 use super::parse_check_args::parse_check_args;
 use super::parse_import_args::parse_import_args;
@@ -9,34 +7,36 @@ use super::parse_state_args::parse_state_args;
 use super::parse_stats_args::parse_stats_args;
 use super::{Command, UsageError};
 
-/// The command `args` asks for; `args` excludes the program name. Pure: no I/O, no environment.
-/// No arguments, `help`, `--help` or `-h` is Help; `--version` is Version; `uninstall` is Uninstall; none of them
-/// takes anything after it. `baseline` takes its subcommand `test` and that subcommand's flags; `state` takes `--json`,
-/// `off` or `on`, or nothing; `stats` takes `--since <period>` and `--json`; `import` takes `ruff` and its flags.
-/// Flags come after the command. A flag the command takes but given twice is reported once the rest parses.
+const COMMANDS: &[(&str, fn(&[String]) -> Result<Command, UsageError>)] = &[
+    ("check", |rest| parse_check_args(rest).map(Command::Check)),
+    ("rules", |rest| parse_rules_args(rest).map(Command::Rules)),
+    ("baseline", |rest| parse_baseline_args(rest).map(Command::Baseline)),
+    ("install", |rest| parse_install_args(rest).map(Command::Install)),
+    ("uninstall", |rest| alone("uninstall", Command::Uninstall, rest)),
+    ("state", |rest| parse_state_args(rest).map(Command::State)),
+    ("stats", |rest| parse_stats_args(rest).map(Command::Stats)),
+    ("import", |rest| parse_import_args(rest).map(Command::Import)),
+    ("help", |rest| alone("help", Command::Help, rest)),
+    ("--version", |rest| alone("--version", Command::Version, rest)),
+];
+
 pub fn parse_args(args: &[String]) -> Result<Command, UsageError> {
-    let Some(first) = args.first() else {
+    let Some((first, rest)) = args.split_first() else {
         return Ok(Command::Help);
     };
-    let rest = &args[1..];
-    let command = match first.as_str() {
-        "help" | "--help" | "-h" => alone(first, Command::Help, rest)?,
-        "--version" => alone(first, Command::Version, rest)?,
-        "rules" => Command::Rules(parse_rules_args(rest)?),
-        "check" => Command::Check(parse_check_args(rest)?),
-        "baseline" => Command::Baseline(parse_baseline_args(rest)?),
-        "install" => Command::Install(parse_install_args(rest)?),
-        "uninstall" => alone(first, Command::Uninstall, rest)?,
-        "state" => Command::State(parse_state_args(rest)?),
-        "stats" => Command::Stats(parse_stats_args(rest)?),
-        "import" => Command::Import(parse_import_args(rest)?),
-        other => {
-            return Err(UsageError {
-                what: format!("unknown command '{other}'"),
-                fix: "Run cctao help to see the commands.".to_string(),
-            })
-        }
+    if matches!(first.as_str(), "--help" | "-h") {
+        return alone(first, Command::Help, rest);
+    }
+    let Some(row) = COMMANDS.iter().find(|row| row.0 == first.as_str()) else {
+        return Err(UsageError {
+            what: format!("unknown command '{first}'"),
+            fix: "Run cctao help to see the commands.".to_string(),
+        });
     };
+    if rest.iter().any(|arg| matches!(arg.as_str(), "--help" | "-h")) {
+        return Ok(Command::HelpFor(row.0));
+    }
+    let command = (row.1)(rest)?;
     match repeated_flag(rest) {
         Some(flag) => Err(UsageError {
             what: format!("{flag} given twice"),
@@ -46,7 +46,6 @@ pub fn parse_args(args: &[String]) -> Result<Command, UsageError> {
     }
 }
 
-/// `command` when nothing follows `word`; else a usage error naming the first extra argument.
 fn alone(word: &str, command: Command, rest: &[String]) -> Result<Command, UsageError> {
     match rest.first() {
         None => Ok(command),
@@ -57,8 +56,6 @@ fn alone(word: &str, command: Command, rest: &[String]) -> Result<Command, Usage
     }
 }
 
-/// The first flag that appears again later. Values never start with `-` (`flag_value`), so every argument that
-/// does is a flag.
 fn repeated_flag(rest: &[String]) -> Option<&String> {
     rest.iter()
         .enumerate()
