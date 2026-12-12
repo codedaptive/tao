@@ -176,8 +176,9 @@ WO-baseline-sets) where note 17 names them.
     of a regular file opened without following a symlink; a file that cannot be read is left out, not Failed. A hook
     or a `bin/` script is the common case, and leaving it out would let it read clean. Other shells (`zsh`, `fish`)
     are not ShellCheck's and are left out, a file with a shell extension included: a `.sh` whose first line is a
-    shebang naming another shell (`#!/bin/zsh`, `#!/usr/bin/env fish`) is left out too (creator #7661, item 2;
-    ShellCheck answers it only with SC1071). No such file in scope: SPEC-baseline's "no file the engine checks".
+    shebang naming anything but `sh`, `bash`, `dash` or `ksh` (`#!/bin/zsh`, `#!/usr/bin/env fish`,
+    `#!/usr/bin/env python3`) is left out too (creator #7661, item 2; ShellCheck answers it only with SC1071).
+    No such file in scope: SPEC-baseline's "no file the engine checks".
     A file git marks skip-worktree is not handed over, even on disk: the list is git's index (ccvcslib's tracked
     entries kept only `CheckedOut`). ENGINES.md states it as a limit.
     **Untracked files count too:** the list adds the untracked files git does not ignore (ccvcslib's
