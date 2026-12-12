@@ -33,10 +33,27 @@ fn flow(rule: &Rule, _: Result<&Path, &Stop>, host: &Host) -> Result<Vec<Hit>, S
 }
 
 #[test]
+fn markdownlint_replaces_files_after_the_config() {
+    let log = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        log.borrow_mut().push(line(cmd));
+        Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
+    };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let check = |_: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let args = ["--no-globs", "--config", "one.cjs", ":b.md"].map(OsString::from).to_vec();
+        (host.run)(&Cmd { args, ..Cmd::new("markdownlint-cli2") }).unwrap();
+        Ok(Vec::new())
+    };
+    let rule = Rule::new("a", Engine::Markdownlint, "MD013");
+    let files = [":a.md".into(), ":b.md".into()];
+    run_pass(&[&rule], &[0], Ok(Path::new(".")), &host, &Seen::default(), &check, &[], Some(&files));
+    assert_eq!(log.into_inner(), ["markdownlint-cli2 --no-globs --config one.cjs :a.md :b.md"]);
+}
+
+#[test]
 fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
     let group: &[(OsString, OsString)] = &[("CLIPPY_CONF_DIR".into(), "/group".into())];
-    // (checks, the rule with id `own`, pending, the pass's env, helper already seen, real runs made, each pending
-    // rule's hit message)
     let rows: [(&[&str], Option<usize>, &[usize], &[(OsString, OsString)], bool, &[&str], &[&str]); 4] = [
         (&["E711", "F401"], None, &[0, 1], &[], false, &["helper", "ruff --select=E711,F401"], &["--select=E711,F401"; 2]),
         (&["B006", "F401", "E711"], None, &[1, 2], &[], true, &["ruff --select=F401,E711"], &["--select=F401,E711"; 2]),
@@ -75,7 +92,7 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
         if seeded {
             helpers.borrow_mut().push((Cmd::new("helper"), Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })));
         }
-        let got = run_pass(&rules, pending, Ok(Path::new("/engines-zut-run-pass")), &host, &helpers, &flow, env);
+        let got = run_pass(&rules, pending, Ok(Path::new("/engines-zut-run-pass")), &host, &helpers, &flow, env, None);
         let got: Vec<String> = got.into_iter().map(|(hits, _)| hits.unwrap().remove(0).what).collect();
         assert_eq!(got, whats, "hits for {checks:?} at {pending:?}");
         assert_eq!(log.into_inner(), runs, "real runs for {checks:?} at {pending:?}");

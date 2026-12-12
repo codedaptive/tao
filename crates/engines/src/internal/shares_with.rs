@@ -25,14 +25,7 @@ pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
             a.check == b.check || (a.check != "superfluous_disable_command" && b.check != "superfluous_disable_command")
         }
         Engine::AstGrep => a.check == b.check && a.embedded_text == b.embedded_text && a.params.is_empty(),
-        Engine::Markdownlint => {
-            a.paths == b.paths
-                && a.exclude == b.exclude
-                && a.kits.is_empty()
-                && b.kits.is_empty()
-                && a.outside_kits.is_empty()
-                && b.outside_kits.is_empty()
-        }
+        Engine::Markdownlint => true,
         Engine::ShellCheck => false,
         Engine::Git => false,
         Engine::Tessera => false,
