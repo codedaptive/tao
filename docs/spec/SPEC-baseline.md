@@ -9,8 +9,10 @@ SPEC-engines-common.md.
 - **Sets of rules that ship inside `cctao`,** each a rule file of its own in the same format, embedded in the binary
   (the rules lane keeps them under `crates/rules/baseline/`). A rule lives in a rule file and nowhere else; the
   baseline is rule files too (What it must match 4).
-- **Two sets, versioned** (note 17, two layers): `standard` (what any team would take, per language and for any
-  language) and `house` (ours and not everyone's: small files, booleans as bitmaps, localization, Swift Testing).
+- **Three sets, versioned** (note 17, two layers, and the comment rules alone): `standard` (what any team would
+  take, per language and for any language), `house` (ours and not everyone's: small files, booleans as bitmaps,
+  localization, Swift Testing) and `comments` (standard@2's comment rules alone, for a repository that takes no
+  other set; comments@1 below).
   A set's version is a whole number. A released version is frozen: a later change is the next version, and `cctao` keeps
   every released version, so a repository's results move only when its rule file moves. So the released sets'
   prose that says "Tessera's unused-export" or "Tessera's graph" (standard@1, house@1, house@2) stays as released;
@@ -359,6 +361,53 @@ SPEC-engines-common.md.
   line alone.
 - **Who takes it.** Tao's own rule file (SPEC-selfcheck) takes standard@2 in place of standard@1 once the installed
   cctao carries it; the doc rules stay on, since Tao publishes no library API. Other teams' rule files are theirs.
+
+## house@3: the spec follows the public surface (pending; Bob, through creator #7872; ADR 0043)
+- **Pending:** built after `ccting interface` ships in Ting, and after Tao has a Ting adapter that reads it.
+  Until then nothing here is built, and no set holds these rules.
+- **What Bob decided:** one written document per repository. A zone's interface promises (what a call
+  guarantees, what it refuses, what other zones may rely on) are sections of its SPEC; no INTERFACE file is
+  written by hand. Ting generates the public surface (names and signatures) from the code.
+- **The set:** house@3 is house@2's rules unchanged, in their order, then two more. Each is `engine = "ting"`,
+  `kind = "quality"`, `severity = "error"`, `only_with_base = true`. Without `--base` each is not applicable,
+  with the why "reports only what a change adds; run with --base". With no Ting adapter each is NotAvailable,
+  never clean.
+  - `tm-change-public-without-spec`: the change's `ccting interface --diff` against the base lists public items
+    added, changed or removed, and the change does not carry both of these: a file it adds under the ADR folder,
+    and, for each added or changed item, a line it adds or changes in a SPEC file that names the item. One finding
+    per item not covered, at the item's place in the code; one finding for a missing ADR, at the first item.
+  - `tm-spec-names-gone-item`: a public item that `ccting interface --diff` lists as removed is still named in a
+    SPEC file after the change. One finding per line naming it, at that line.
+  - **Params:** `spec_paths` (default `docs/spec/**/*.md`) and `adr_paths` (default `docs/adr/*.md`). An item is
+    named when its name appears in backticks on the line, as `name` or `Owner::name`.
+- **Left until `ccting interface` ships:** its output shape, so how an item's name and place are read, and the
+  cases. The adapter WO is cut then, with these rules' cases written failing and passing.
+
+## comments@1: the comment rules alone (Bob, through creator #7916; ADR 0044)
+- Every team catches a change that adds a comment, including a repository that takes no baseline set. Such a
+  repository takes **comments@1** alone: `baseline = ["comments@1"]`. A rule file holding only `version = 1` and that
+  line is a whole rule file.
+- **The rules:** standard@2's ten comment rules, `tm-change-adds-comment-rust`, `-swift`, `-python`, `-javascript`,
+  `-typescript`, `-go`, `-c` and `-cpp`, then `tm-change-adds-doc-comment-rust` and `-swift`, in that order. Each
+  keeps its id, engine, kind, severity (`error`), `only_with_base`, paths, ast-grep rule, `enforces`, `leaves`,
+  `what`, `fix` and cases exactly as standard@2 gives them (standard@2: the comment rule, above). So a finding, an
+  override (the doc-comment opt-in included) or an exception reads the same whichever set gave the rule. comments@1
+  holds no other rule.
+- **With other sets:** comments@1 goes with standard@1 or any house version, since none of them holds a comment rule.
+  With standard@2 each comment rule is in both sets, which is the Problem for an id two taken sets hold
+  ("rule \"<id>\" is in both standard@2 and comments@1", fix "Take only one of the two sets."). standard@2 already
+  carries the comment rules, so a file takes one set or the other.
+- **Only with a base:** each rule is not applicable without `--base`, so a repository whose check runs without a base
+  catches nothing. A repository that takes the set runs `cctao check --base <commit>` where it wants the catch.
+- **Release:** a feature, so it ships in Tao 1.1.0 or the next 1.x.0 (global rule 17). It is frozen once released
+  and gets its frozen-digest test then; standard@2 stays as released.
+- **Cases:** `cctao baseline test` runs each rule's failing and passing case under comments@1, as under standard@2.
+  One ZIT in the rules lane reads a rule file holding only `baseline = ["comments@1"]` and gets the ten rules in the
+  order above with no Problem. A second ZIT takes standard@2 and comments@1 together and gets the Problem above for
+  each of the ten ids.
+- **WO-rules-comments-set (rules):** the set file under `crates/rules/baseline/comments/1/`, its loading by name, and
+  the two ZITs. Whether the set's files copy standard@2's ast-grep rules and cases or read the same ones is the rules
+  lead's call, as long as standard@2's released files and digest do not change.
 
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
