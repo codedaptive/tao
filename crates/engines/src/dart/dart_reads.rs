@@ -1,0 +1,10 @@
+use super::{options_files, pubspec_root};
+use crate::reads_at::ReadsAt;
+use rules::Rule;
+use std::path::PathBuf;
+
+pub(crate) fn dart_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+    let Some(root) = pubspec_root(at.folder, at.top) else { return Vec::new() };
+    let Ok(chains) = options_files(at.folder, at.top, &root) else { return Vec::new() };
+    std::iter::once(root.join("pubspec.yaml")).chain(chains.into_iter().flatten().map(|(path, _)| path)).collect()
+}
