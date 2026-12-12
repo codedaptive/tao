@@ -1,4 +1,5 @@
 use super::is_shell_shebang;
+use super::is_shell_shebang::MAX_LINE;
 use std::path::{Path, PathBuf};
 
 const SHELL_EXTENSIONS: [&str; 4] = ["sh", "bash", "ksh", "dash"];
@@ -24,7 +25,13 @@ pub(crate) fn shell_files_with(
                 None => false,
             };
             let bytes = head(&full)?;
-            (shell_extension && !bytes.starts_with(b"#!") || is_shell_shebang(&bytes)).then(|| relative.to_path_buf())
+            let kept = if shell_extension { !names_another_interpreter(&bytes) } else { is_shell_shebang(&bytes) };
+            kept.then(|| relative.to_path_buf())
         })
         .collect()
+}
+
+fn names_another_interpreter(head: &[u8]) -> bool {
+    let line = head.split(|&b| b == b'\n').next().unwrap_or(head);
+    line.starts_with(b"#!") && line.len() <= MAX_LINE && !is_shell_shebang(head)
 }

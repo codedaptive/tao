@@ -100,7 +100,9 @@ fn only_the_shell_extensions_are_kept_and_their_heads_are_read() {
 
 #[test]
 fn a_shell_extension_accepts_a_shell_shebang_or_no_shebang() {
+    let long = format!("{:<257}\necho long\n", "#!/bin/bash");
     for (name, head, expected) in [
+        ("f.sh", long.as_str(), paths(&["f.sh"])),
         ("a.sh", "#!/bin/zsh\n", paths(&[])),
         ("b.bash", "#!/usr/bin/env fish\n", paths(&[])),
         ("c.sh", "#!/bin/bash\n", paths(&["c.sh"])),
