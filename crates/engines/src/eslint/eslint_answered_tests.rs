@@ -1,0 +1,16 @@
+use super::eslint_answered;
+
+#[test]
+fn eslint_answered_records() {
+    let one = r#"[{"messages":[{"ruleId":"a"}]}]"#;
+    let pair = r#"[{"messages":[{"ruleId":"a"}],"suppressedMessages":[ {"ruleId": "é"} ]}]"#;
+    for (label, stdout, checks, expected) in [
+        ("message", one, &["a"][..], 14),
+        ("suppressed unicode", pair, &["é"], 15),
+        ("both", pair, &["a", "é"], 29),
+        ("no match", pair, &["other"], 0),
+        ("unreadable", "bad", &["a"], 0),
+    ] {
+        assert_eq!(eslint_answered(stdout, checks), expected, "{label}");
+    }
+}

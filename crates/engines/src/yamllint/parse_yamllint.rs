@@ -1,19 +1,9 @@
-//! `parse_yamllint`: yamllint's parsable output, read into the hits of one rule.
-
+use super::line_of;
 use crate::printed_start::printed_start;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
 use procio::Output;
 use std::path::Path;
-
-/// One line of `-f parsable` output, split: its path, line, column, message and rule id.
-struct Line<'a> {
-    path: &'a str,
-    line: u32,
-    col: u32,
-    what: &'a str,
-    rule: &'a str,
-}
 
 /// The hits of rule `check` in `out`, in output order: each stdout line `<path>:<line>:<col>: [<level>] <message>
 /// (<rule>)` whose rule is `check`, at `error` or `warning` level alike (the level is the config's, not the finding's
@@ -52,29 +42,6 @@ pub fn parse_yamllint(out: &Output, check: &str, cwd: &Path, folder: &Path) -> R
         }
     }
     Ok(hits)
-}
-
-/// `text` split as a parsable line: the rule is the last ` (<id>)`, an id of ASCII lower-case letters, digits and `-`;
-/// the path is the text before the first `:<digits>:<digits>: [` (a path may hold `:`), and the level after it is
-/// `error` or `warning`. None when any part is missing.
-fn line_of(text: &str) -> Option<Line<'_>> {
-    let (rest, rule) = text.strip_suffix(')')?.rsplit_once(" (")?;
-    if rule.is_empty() || !rule.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-') {
-        return None;
-    }
-    let (at, line, col, leveled) = rest.match_indices(':').find_map(|(at, _)| {
-        let (line, after) = number(&rest[at + 1..])?;
-        let (col, after) = number(after)?;
-        Some((at, line, col, after.strip_prefix(" [")?))
-    })?;
-    let what = leveled.strip_prefix("error] ").or_else(|| leveled.strip_prefix("warning] "))?;
-    Some(Line { path: &rest[..at], line, col, what, rule })
-}
-
-/// The digits that start `text` as a number, and the text after the `:` that must follow them.
-fn number(text: &str) -> Option<(u32, &str)> {
-    let digits = text.bytes().take_while(u8::is_ascii_digit).count();
-    Some((text[..digits].parse().ok()?, text[digits..].strip_prefix(':')?))
 }
 
 fn failed(why: String) -> ParseError {

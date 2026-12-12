@@ -9,9 +9,12 @@ fn block(id: &str, engine: &str, check: &str, extra: &str) -> String {
     format!("[[rule]]\nid = \"{id}\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n{extra}")
 }
 
-/// Whether rule `a` shares with rule `b`, each given as (engine, check, extra lines), parsed from one rule file.
 fn shares(a: (&str, &str, &str), b: (&str, &str, &str)) -> bool {
-    let text = format!("version = 1\n{}{}", block("a", a.0, a.1, a.2), block("b", b.0, b.1, b.2));
+    shares_under("", a, b)
+}
+
+fn shares_under(root: &str, a: (&str, &str, &str), b: (&str, &str, &str)) -> bool {
+    let text = format!("version = 1\n{root}{}{}", block("a", a.0, a.1, a.2), block("b", b.0, b.1, b.2));
     let file = RuleFile::parse(&text, Path::new(".")).unwrap();
     shares_with(&file.rules[0], &file.rules[1])
 }
@@ -26,6 +29,25 @@ fn different_configs_do_not_share() {
     assert!(!shares(("ruff", "E711", "config = \"a.toml\"\n"), ("ruff", "F401", "config = \"b.toml\"\n")));
     assert!(!shares(("swiftlint", "force_cast", "config = \"a.yml\"\n"), ("swiftlint", "force_try", "config = \"b.yml\"\n")));
     assert!(!shares(("swiftlint", "force_cast", "config = \"a.yml\"\n"), ("swiftlint", "force_try", "")));
+}
+
+#[test]
+fn markdownlint_rules_share_whatever_their_scope() {
+    let docs = "paths = [\"docs/**\"]\n";
+    let root = format!("[kits.docs]\n{docs}");
+    let kits = "kits = [\"docs\"]\n";
+    let outside = "outside_kits = [\"docs\"]\n";
+    for (case, a, b, want) in [
+        ("unscoped", "", "", true),
+        ("same paths", docs, docs, true),
+        ("different paths", docs, "paths = [\"src/**\"]\n", true),
+        ("different exclude", "", "exclude = [\"docs/**\"]\n", true),
+        ("kits", kits, "", true),
+        ("outside kits", "", outside, true),
+        ("different config", "", "config = \"other.json\"\n", false),
+    ] {
+        assert_eq!(shares_under(&root, ("markdownlint", "MD013", a), ("markdownlint", "MD022", b)), want, "{case}");
+    }
 }
 
 #[test]

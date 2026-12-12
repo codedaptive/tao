@@ -9,21 +9,28 @@ use crate::types::Stop;
 use rules::{Engine, Rule};
 use std::path::{Component, Path};
 
-/// `Failed` with no exit code when the entry of `rule`'s engine (`entry_of`) refuses it, in this order: a check
-/// `entry.refuse` refuses, with the refusal (clippy's is a `rustdoc::` lint, through `CLIPPY.refuse`); an ast-grep rule
-/// with no embedded YAML whose check is an absolute path, or whose `..` climbs above the rule file's folder at any
-/// step, read from the text alone, since a check names a file inside that folder; params `param_args` cannot use, then
-/// params the entry's own flow cannot use for the rule's check (`flow_check`, git's), each with `param_why`'s text; an
-/// ast-grep rule's count params (`count`, `shared_setup`) `split_count_params` refuses, with its text; a threshold
-/// `threshold_of` refuses, with `param_why`'s text. `None` when none of these refuses it. A refusal
-/// settles a rule first, whatever its files and whether its engine is available, since no run could make such a rule
-/// clean, so its flow does not reach these checks for the refusal; a flow reads the params again only for their values.
-/// ast-grep's count params are refused here; `hits_ast_grep` only splits them off, which this has already checked. Only
-/// its `{{name}}` params are left to its flow, since they are checked by filling the rule YAML, which it reads from the
-/// rule file's folder.
-/// Pure: it reads no file and runs nothing.
+fn takes_no_config(engine: Engine) -> bool {
+    matches!(
+        engine,
+        Engine::Pmd
+            | Engine::Dart
+            | Engine::Vulture
+            | Engine::Periphery
+            | Engine::CargoAudit
+            | Engine::Clippy
+            | Engine::AstGrep
+            | Engine::Git
+            | Engine::Markdownlint
+            | Engine::CargoMetadata
+            | Engine::SwiftPackage
+    )
+}
+
 pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
     let entry = entry_of(rule.engine);
+    if rule.config.is_some() && takes_no_config(rule.engine) {
+        return Some(failed(format!("{} takes no config file; remove config from rule {}", entry.name, rule.id)));
+    }
     if let Some(why) = (entry.refuse)(&rule.check).or_else(|| rule_yaml_refusal(rule)) {
         return Some(failed(why));
     }

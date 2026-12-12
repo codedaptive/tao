@@ -1,7 +1,3 @@
-//! ZUT for narrow_cmd.rs: the argv of the fake entry (`lint check --select=E711 .`, a ruff entry, so it is given the
-//! folders that hold its files) under each way of narrowing, with `only` written by hand under a folder that does not
-//! exist, so no entry is a folder on disk. Nothing runs.
-
 use super::entry_cmd_tests::fake_entry;
 use super::{entry_cmd, narrow_cmd, Entry, Narrow, Params, Pick};
 use rules::RelPath;
@@ -11,7 +7,12 @@ use std::path::Path;
 const FOLDER: &str = "/no/such/engines-zut-folder";
 
 fn entry(narrow: Narrow, after: &'static [&'static str]) -> Entry {
-    Entry { narrow, after, ..fake_entry(Pick::Arg("--select="), Params::Args(&[]), None) }
+    Entry {
+        engine: rules::Engine::Ruff,
+        narrow,
+        after,
+        ..fake_entry(Pick::Arg("--select="), Params::Args(&[]), None)
+    }
 }
 
 #[test]

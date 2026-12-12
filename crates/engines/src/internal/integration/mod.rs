@@ -16,6 +16,7 @@ mod ruff_unknown_selector_tests;
 mod run_rules_counted_tests;
 mod run_rules_counted_with_group_tests;
 mod run_rules_listed_conf_tests;
+mod run_rules_listed_markdownlint_tests;
 mod run_rules_tests;
 mod run_rules_versioned_at_tests;
 mod run_rules_versioned_with_tests;

@@ -88,6 +88,22 @@ fn ruff_incompatible_rules_match_separate_runs() {
 }
 
 #[test]
+fn markdownlint_shared_runs_match_separate_rules() {
+    let repo = TempFolder::new("markdownlint");
+    assert!(std::process::Command::new("git").args(["init", "-q"]).current_dir(&repo.0).status().unwrap().success());
+    assert_eq!(availability_in(Engine::Markdownlint, &repo.0), Availability::Available);
+    let source = format!("# Heading\n\n{}\n\n\nlast\n", ["word"; 25].join(" "));
+    fs::write(repo.0.join("keep.md"), &source).unwrap();
+    fs::write(repo.0.join("omit.md"), &source).unwrap();
+    let rules = [
+        rule("long", "markdownlint", "MD013", None),
+        rule("blank", "markdownlint", "MD012", None),
+        rule("limited", "markdownlint", "MD013", Some("keep.md")),
+    ];
+    assert_shared(&repo.0, &rules, "keep.md", "omit.md");
+}
+
+#[test]
 fn ruff_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("ruff");
     assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);

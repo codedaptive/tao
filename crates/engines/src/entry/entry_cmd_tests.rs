@@ -1,18 +1,13 @@
-//! ZUT for entry_cmd.rs: the argv of a fake entry of each pick kind; the config given, not given, and not taken by
-//! the entry. Also `fake_entry`, the entry the other entry ZUTs build on. Nothing runs.
-
 use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick};
 use procio::Output;
 use rules::Engine;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// An entry `lint` running `lint check <pick> <params> <config> .`, refusing nothing, never saying a check is
-/// unknown, reading no hits, with `run_plain` as its flow.
 pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str>) -> Entry {
     Entry {
         name: "lint",
-        engine: Engine::Ruff,
+        engine: Engine::Clippy,
         program: "lint",
         needs: &["lint"],
         never: None,
@@ -24,6 +19,7 @@ pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str
         narrow: Narrow::Cannot,
         version: None,
         lines: &[],
+        since: &[],
         refuse: |_| None,
         unknown: |_: &Output, _: &str| None,
         read: |_, _, _, _| Ok(Vec::new()),

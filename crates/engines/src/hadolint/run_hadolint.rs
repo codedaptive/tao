@@ -51,7 +51,7 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         }
     };
     let removed = hadolint_vars(std::env::vars_os().map(|(name, _)| name));
-    let out = check_run(&hadolint_cmd(entry, &rule.check, &config, &kept, folder, &removed), host)?;
+    let out = check_run(&hadolint_cmd(entry, &rule.check, &config, &kept, folder, &removed), host, rule)?;
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 

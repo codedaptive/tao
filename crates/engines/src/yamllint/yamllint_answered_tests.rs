@@ -1,0 +1,16 @@
+use super::yamllint_answered;
+
+#[test]
+fn yamllint_answered_records() {
+    let one = "a:1:2: [error] x (a)\r\n";
+    let pair = "a:1:2: [error] x (a)\r\nb:1:2: [warning] é (b)";
+    for (label, stdout, checks, expected) in [
+        ("CRLF", one, &["a"][..], 22),
+        ("unicode", pair, &["b"], 22),
+        ("both", pair, &["a", "b"], 44),
+        ("no match", pair, &["other"], 0),
+        ("unreadable", "bad", &["a"], 0),
+    ] {
+        assert_eq!(yamllint_answered(stdout, checks), expected, "{label}");
+    }
+}

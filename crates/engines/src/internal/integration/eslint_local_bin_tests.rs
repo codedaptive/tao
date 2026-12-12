@@ -105,7 +105,7 @@ fix = "Use the recommended form."
         procio::run(cmd)
     };
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_versioned_with(&file, root, &[], &host, crate::engine_version::engine_version);
 
     assert_eq!(got.runs.len(), 1, "{:?}", got.runs);

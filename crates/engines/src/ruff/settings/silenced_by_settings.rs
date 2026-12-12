@@ -17,5 +17,5 @@ pub fn silenced_by_settings(
     only: &[RelPath],
     checked: &CheckedRules,
 ) -> Result<Vec<SettingsSilenced>, String> {
-    silenced_by_settings_with(file, rule_file, repo, only, checked, &check_host(None, &Cell::new(None)))
+    silenced_by_settings_with(file, rule_file, repo, only, checked, &check_host(None, &Cell::new(None), &Default::default()))
 }

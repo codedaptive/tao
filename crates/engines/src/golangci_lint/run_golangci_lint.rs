@@ -40,5 +40,5 @@ pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host:
         cmd.env_remove.push(OsString::from("GOFLAGS"));
         (host.run)(&cmd)
     };
-    run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, base: host.base, only: host.only })
+    run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only })
 }

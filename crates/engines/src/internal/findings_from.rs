@@ -1,16 +1,10 @@
-//! `findings_from`: a rule's hits as findings.
-
-use crate::covers::covers;
+use crate::in_scope::in_scope;
 use crate::types::Hit;
 use rules::{Finding, RelPath, Rule, RuleFile};
 
-/// One finding per hit, in hit order, for each hit that `rule` applies to and whose path equals an `only` entry or
-/// lies under one (the entry followed by '/'); any path when `only` is empty. The rule id, engine, kind, severity and
-/// fix come from `rule`; the owner from `file.owner_for` the hit's path; the path, line, column and message from the
-/// hit. A hit with no line, or on line 0, gives a finding with no line (`line()` None): the engines count lines from 1.
 pub(crate) fn findings_from(file: &RuleFile, rule: &Rule, hits: Vec<Hit>, only: &[RelPath]) -> Vec<Finding> {
     hits.into_iter()
-        .filter(|hit| (only.is_empty() || only.iter().any(|entry| covers(entry, &hit.path))) && rule.applies(&hit.path))
+        .filter(|hit| in_scope(rule, &hit.path, only))
         .map(|hit| {
             let owner = file.owner_for(&hit.path).map(str::to_string);
             let mut finding = Finding::new(

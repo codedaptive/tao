@@ -1,0 +1,82 @@
+use crate::reads_at::ReadsAt;
+use rules::Rule;
+use std::collections::{BTreeSet, HashSet};
+use std::path::{Path, PathBuf};
+
+const PLACES: [&str; 21] = [
+    "package.json",
+    ".stylelintrc",
+    ".stylelintrc.json",
+    ".stylelintrc.yaml",
+    ".stylelintrc.yml",
+    ".stylelintrc.js",
+    ".stylelintrc.ts",
+    ".stylelintrc.cjs",
+    ".stylelintrc.mjs",
+    ".config/stylelintrc",
+    ".config/stylelintrc.json",
+    ".config/stylelintrc.yaml",
+    ".config/stylelintrc.yml",
+    ".config/stylelintrc.js",
+    ".config/stylelintrc.ts",
+    ".config/stylelintrc.cjs",
+    ".config/stylelintrc.mjs",
+    "stylelint.config.js",
+    "stylelint.config.ts",
+    "stylelint.config.cjs",
+    "stylelint.config.mjs",
+];
+const GLOBAL: [&str; 8] = [
+    "config", "config.json", "config.yaml", "config.yml", "config.js", "config.ts", "config.cjs", "config.mjs",
+];
+
+pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+    if let Some(config) = &rule.config {
+        return Some(at.folder.join(config)).filter(|path| (at.read)(path).is_some()).into_iter().collect();
+    }
+    let home = (at.env)("HOME").map(PathBuf::from);
+    let mut visited = HashSet::new();
+    let mut reads = BTreeSet::new();
+    for file in at.files {
+        for dir in at.folder.join(file.as_str()).ancestors().skip(1) {
+            if !visited.insert(dir.to_path_buf()) {
+                break;
+            }
+            if let Some(config) = config_in(at, dir, &PLACES) {
+                reads.insert(config);
+                break;
+            }
+            if Some(dir) == home.as_deref() || dir.parent().is_none() {
+                reads.extend(global_dir(at, home.as_deref()).and_then(|base| config_in(at, &base, &GLOBAL)));
+                break;
+            }
+        }
+    }
+    reads.into_iter().collect()
+}
+
+fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Option<PathBuf> {
+    names.iter().find_map(|name| {
+        let path = dir.join(name);
+        let text = (at.read)(&path)?;
+        let applies = if *name == "package.json" {
+            serde_json::from_str::<serde_json::Value>(&text).is_ok_and(|json| json.get("stylelint").is_some())
+        } else {
+            !text.trim().is_empty()
+        };
+        applies.then_some(path)
+    })
+}
+
+fn global_dir(at: &ReadsAt, home: Option<&Path>) -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        return Some(home?.join("Library/Preferences/stylelint"));
+    }
+    let env = |key| (at.env)(key).filter(|dir| !dir.is_empty()).map(|dir| at.folder.join(dir));
+    if cfg!(windows) {
+        let base = env("APPDATA").or_else(|| Some(home?.join("AppData/Roaming")))?;
+        return Some(base.join("stylelint/Config"));
+    }
+    let base = env("XDG_CONFIG_HOME").or_else(|| Some(home?.join(".config")))?;
+    Some(base.join("stylelint"))
+}

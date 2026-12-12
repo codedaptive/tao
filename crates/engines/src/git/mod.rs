@@ -13,6 +13,7 @@ mod count_change;
 mod counts;
 mod first_added_lines;
 mod git_entry;
+mod git_reads;
 mod git_params;
 mod git_refusal;
 mod ratio_hit;
@@ -35,6 +36,8 @@ mod count_change_tests;
 mod first_added_lines_tests;
 #[cfg(test)]
 mod git_entry_tests;
+#[cfg(test)]
+mod git_reads_tests;
 #[cfg(test)]
 mod git_params_tests;
 #[cfg(test)]
@@ -64,6 +67,7 @@ pub(crate) use count_change::count_change;
 pub use counts::Counts;
 pub(crate) use first_added_lines::first_added_lines;
 pub use git_entry::GIT;
+pub(crate) use git_reads::git_reads;
 pub(crate) use git_params::git_params;
 pub(crate) use git_refusal::git_refusal;
 pub(crate) use ratio_hit::ratio_hit;

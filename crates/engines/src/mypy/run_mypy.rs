@@ -43,7 +43,7 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     if let Some(config) = &config {
         silenced(config, folder, &rule.check)?;
     }
-    let out = check_run(&mypy_cmd(entry, &rule.check, config.as_deref(), &kept, folder), host)?;
+    let out = check_run(&mypy_cmd(entry, &rule.check, config.as_deref(), &kept, folder), host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
     }

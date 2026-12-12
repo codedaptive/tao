@@ -16,6 +16,7 @@ mod parse_periphery;
 mod periphery_cmd;
 mod periphery_entry;
 mod periphery_refusal;
+mod periphery_answered;
 mod remote_dependencies;
 mod run_periphery;
 mod scratch_dir;
@@ -42,6 +43,8 @@ mod periphery_entry_tests;
 #[cfg(test)]
 mod periphery_refusal_tests;
 #[cfg(test)]
+mod periphery_answered_tests;
+#[cfg(test)]
 mod remote_dependencies_tests;
 
 pub(crate) use answered::answered;
@@ -56,6 +59,7 @@ pub use parse_periphery::parse_periphery;
 pub use periphery_cmd::periphery_cmd;
 pub use periphery_entry::PERIPHERY;
 pub(crate) use periphery_refusal::periphery_refusal;
+pub(crate) use periphery_answered::periphery_answered;
 pub use remote_dependencies::remote_dependencies;
 pub(crate) use run_periphery::run_periphery;
 pub(crate) use scratch_dir::ScratchDir;

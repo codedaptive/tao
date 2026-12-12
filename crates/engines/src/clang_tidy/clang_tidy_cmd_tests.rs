@@ -1,5 +1,3 @@
-//! ZUT for clang_tidy_cmd.rs: the argument lists built for an entry with the clang-tidy entry's field values, with and without a config. Nothing runs.
-
 use super::{clang_tidy_cmd, parse_clang_tidy};
 use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
@@ -20,6 +18,7 @@ const ENTRY: Entry = Entry {
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
     lines: &[],
+    since: &[],
     refuse: |_| None,
     unknown: |_, _| None,
     read: parse_clang_tidy,

@@ -9,10 +9,6 @@ use crate::types::Availability;
 use rules::Engine;
 use std::path::Path;
 
-/// The version `probe` reads for `engine` in `folder`, the rule file's absolute canonical folder, when
-/// `availability_from` with `host`'s PATH lookup says the engine is available; `None` when it is not (an engine not
-/// available is never probed, and Tessera, never available, is `None`) or when the probe reads nothing. The version
-/// is not held to the entry's tested lines. Production passes `probed_version`; a test passes `engine_version`.
 pub(crate) fn version_with(
     engine: Engine,
     folder: &Path,

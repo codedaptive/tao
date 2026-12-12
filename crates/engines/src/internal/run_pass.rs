@@ -1,5 +1,4 @@
-//! `run_pass`: one run pass of a shared group (`run_group`), the check runs of its rules shared as one run.
-
+use crate::counted_chars::counted_chars;
 use crate::entry_of::entry_of;
 use crate::flowed::{flowed, Flowed};
 use crate::host::Host;
@@ -9,15 +8,11 @@ use crate::shared_cmd::shared_cmd;
 use crate::types::{HitsFn, Stop};
 use crate::union_args::union_args;
 use procio::Cmd;
-use rules::Rule;
+use rules::{Rule, Severity};
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::Path;
 
-/// The flows of the rules at `pending`, in order, their check runs shared as one run over all their checks. Each
-/// rule's check run first drops every variable `env` names and then takes all of `env` (a group's threshold folder,
-/// `group_threshold`), so a member's own `CLIPPY_CONF_DIR` gives way to the group's and every member's run matches as
-/// one; with `env` empty each check run keeps its own environment.
 pub(crate) fn run_pass(
     rules: &[&Rule],
     pending: &[usize],
@@ -26,10 +21,11 @@ pub(crate) fn run_pass(
     helpers: &Seen,
     hits: &HitsFn,
     env: &[(OsString, OsString)],
+    operands: Option<&[OsString]>,
 ) -> Vec<Flowed> {
     let checks: Vec<&str> = pending.iter().map(|at| rules[*at].check.as_str()).collect();
     let shared: Seen = RefCell::new(Vec::new());
-    pending
+    let mut flows: Vec<Flowed> = pending
         .iter()
         .map(|at| {
             let rule = rules[*at];
@@ -39,6 +35,10 @@ pub(crate) fn run_pass(
                     let mut cmd = cmd.clone();
                     cmd.env.retain(|(name, _)| env.iter().all(|(set, _)| set != name));
                     cmd.env.extend_from_slice(env);
+                    if let Some(operands) = operands {
+                        cmd.args.truncate(pick + 1);
+                        cmd.args.extend(operands.iter().cloned());
+                    }
                     let (key, union) = shared_cmd(entry, &cmd, pick, &union_args(entry, &checks));
                     replayed_run(&shared, &key, &union, host.run)
                 }
@@ -46,5 +46,23 @@ pub(crate) fn run_pass(
             };
             flowed(rule, folder, host, &run, hits)
         })
-        .collect()
+        .collect();
+    let non_watch_checks: Vec<&str> = pending
+        .iter()
+        .map(|at| rules[*at])
+        .filter(|rule| rule.severity != Severity::Watch)
+        .map(|rule| rule.check.as_str())
+        .collect();
+    if non_watch_checks.is_empty() {
+        return flows;
+    }
+    if let [(key, Ok(out))] = shared.borrow().as_slice() {
+        let chars = counted_chars(rules[pending[0]], key, out, &non_watch_checks);
+        for (_, count) in &mut flows {
+            if count.is_some() {
+                *count = Some(chars);
+            }
+        }
+    }
+    flows
 }

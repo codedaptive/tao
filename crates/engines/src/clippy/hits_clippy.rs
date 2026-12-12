@@ -73,7 +73,7 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     args.extend(threshold.iter().flat_map(|threshold| threshold.args.iter().cloned()));
     let mut cmd = package_cmd(entry_cmd(entry, OsStr::new(&rule.check), &args, None, &root), &root, folder, host)?;
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
-    let linted = check_run(&cmd, host);
+    let linted = check_run(&cmd, host, rule);
     drop(threshold);
     let out = linted?;
     (entry.read)(&out, &rule.check, &workspace, folder).map_err(|err| parse_failed(&out, err))

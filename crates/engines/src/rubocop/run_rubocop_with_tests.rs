@@ -44,7 +44,7 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
             let on_path = |_: &str| -> bool { panic!("run_rubocop_with looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
             let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, base: None, only: &only };
+            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
             let read = |path: &Path| match path.to_str() {
                 _ if path == options => row.dot_rubocop.map(str::to_string),
                 Some(TODO) => Some(TODO_TEXT.to_string()),

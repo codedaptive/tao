@@ -40,7 +40,7 @@ pub(crate) fn run_sqlfluff(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         host.only,
     )?;
     let home = repo_top(folder).unwrap_or_else(|_| folder.to_path_buf());
-    let out = check_run(&sqlfluff_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, &home), host)?;
+    let out = check_run(&sqlfluff_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, &home), host, rule)?;
     if let Some(why) = no_dialect(&out) {
         return Err(Stop::NotAvailable { why });
     }

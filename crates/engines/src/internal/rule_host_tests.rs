@@ -12,7 +12,7 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         let check_run = |_: &Cmd| -> Result<Output, ProcError> { panic!("the rule's own run is used") };
         let on_path = |name: &str| name == "ruff";
         let check_chars = Cell::new(None);
-        let host = Host { run: &check_run, on_path: &on_path, raw_chars: &check_chars, base, only: &[] };
+        let host = Host { run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), base, only: &[] };
 
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {

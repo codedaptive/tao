@@ -1,8 +1,4 @@
-//! The sqlfluff adapter: its entry (`SQLFLUFF`) and the flow it runs for one rule, the refusal of a check that is not
-//! one rule reference, its no-file outcome before availability (settled by `engine_listed`, in `engine_hits_with`'s
-//! step 1), sqlfluff's unknown-rule and no-dialect words, the files it was handed and left out of its report, the
-//! reader of its JSON report, its command, and which files are SQL.
-
+mod sqlfluff_reads;
 mod is_sql_source;
 mod no_dialect;
 mod parse_sqlfluff;
@@ -13,6 +9,8 @@ mod sqlfluff_refusal;
 mod unknown_rule;
 mod unreported_files;
 
+#[cfg(test)]
+mod sqlfluff_reads_tests;
 #[cfg(test)]
 mod is_sql_source_tests;
 #[cfg(test)]
@@ -30,6 +28,7 @@ mod unknown_rule_tests;
 #[cfg(test)]
 mod unreported_files_tests;
 
+pub(crate) use sqlfluff_reads::sqlfluff_reads;
 pub(crate) use is_sql_source::is_sql_source;
 pub(crate) use no_dialect::no_dialect;
 pub use parse_sqlfluff::parse_sqlfluff;

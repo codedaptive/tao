@@ -8,7 +8,9 @@ use std::cell::Cell;
 fn check_host_carries_the_base_and_the_raw_chars_cell_it_is_given() {
     for (base, want) in [(Some("abc123"), Some("abc123")), (None, None)] {
         let cell = Cell::new(None);
-        let host = check_host(base, &cell);
+        let skipped = Cell::new(Vec::new());
+        let host = check_host(base, &cell, &skipped);
+        assert!(std::ptr::eq(host.skipped, &skipped));
         assert_eq!(host.base, want, "base {base:?}");
         host.raw_chars.set(Some(7));
         assert_eq!(cell.get(), Some(7), "base {base:?}");

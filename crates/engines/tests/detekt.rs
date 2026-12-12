@@ -6,12 +6,12 @@ use std::sync::{Mutex, MutexGuard};
 use engines::{run_rules_versioned_at, NotAvailableCause, RuleRun};
 use rules::{Engine, Finding, RelPath, RuleFile, RuleOutcome};
 
-#[path = "support/fake_program.rs"]
-mod fake_program;
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/old_sarif_program.rs"]
+mod old_sarif_program;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const DEMO: &str = "package demo\n\nfun area(r: Double): Double {\n    return r * r * 3.14159\n}\n";
@@ -212,13 +212,13 @@ fn no_kotlin_file_precedes_missing_detekt() {
 }
 
 #[test]
-fn old_detekt_no_file_before_floor() {
+fn old_detekt_runs() {
     let mut failed = Vec::new();
-    for (name, file, old_floor) in [("no-file", "README.txt", false), ("matching-file", "src/Demo.kt", true)] {
+    for (name, file) in [("matching-file", "src/Demo.kt")] {
         let result = std::panic::catch_unwind(|| {
             let repo = Repo::new(name, "MagicNumber");
             fs::create_dir(repo.path.join("bin")).unwrap();
-            fake_program::fake_program(&repo.path.join("bin"), "detekt", &["1.23.7"], 0);
+            old_sarif_program::old_sarif_program(&repo.path.join("bin"), "detekt", "1.22.0", true);
             let path = std::env::var_os("PATH").unwrap();
             std::env::set_var("PATH", std::env::join_paths(std::iter::once(repo.path.join("bin"))
                 .chain(std::env::split_paths(&path))).unwrap());
@@ -227,19 +227,13 @@ fn old_detekt_no_file_before_floor() {
             let checked = run_rules_versioned_at(&rules, &repo.path, &[], None);
             assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
             assert_eq!(checked.engines[0].engine, Engine::Detekt, "{name}");
-            assert_eq!(checked.engines[0].version.as_deref(), Some("1.23.7"), "{name}");
+            assert_eq!(checked.engines[0].version.as_deref(), Some("1.22.0"), "{name}");
             assert_eq!(checked.runs.len(), 1, "{name}: {:?}", checked.runs);
             let run = &checked.runs[0];
-            if old_floor {
-                assert_eq!(run.no_files, None, "{name}: {run:?}");
-                assert_eq!(run.not_available_cause, Some(NotAvailableCause::Other), "{name}: {run:?}");
-                let RuleOutcome::NotAvailable { why, .. } = &run.outcome else { panic!("{name}: {run:?}") };
-                assert_eq!(why, "detekt 1.23.7 is older than detekt 1.23.8, the release cctao's list of detekt codes was taken from", "{name}");
-            } else {
-                assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}: {run:?}");
-                assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}");
-                assert_eq!(run.not_available_cause, None, "{name}");
-            }
+            assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}: {run:?}");
+            assert!(run.raw_chars.is_some(), "{name}: {run:?}");
+            assert_eq!(run.not_available_cause, None, "{name}: {run:?}");
+            assert_eq!(run.no_files, None, "{name}: {run:?}");
         });
         if result.is_err() { failed.push(name); } else { eprintln!("{name}: PASS"); }
     }

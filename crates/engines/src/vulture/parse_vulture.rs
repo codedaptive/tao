@@ -1,6 +1,4 @@
-//! `parse_vulture`: vulture's text output, read into the hits of one rule.
-
-use super::VULTURE_KINDS;
+use super::{code_of, finding_of};
 use crate::printed_start::printed_start;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
@@ -38,26 +36,6 @@ pub fn parse_vulture(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Re
         }
     }
     Ok(hits)
-}
-
-/// `line`'s path, line number and message: the ` (<NN>% confidence)` suffix is cut, then the path is the text before
-/// the first `:<digits>: `. None when either is missing.
-fn finding_of(line: &str) -> Option<(&str, u32, &str)> {
-    let (rest, confidence) = line.strip_suffix("% confidence)")?.rsplit_once(" (")?;
-    if confidence.is_empty() || !confidence.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    rest.match_indices(':').find_map(|(at, _)| {
-        let after = &rest[at + 1..];
-        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-        let message = after[digits..].strip_prefix(": ")?;
-        Some((&rest[..at], after[..digits].parse().ok()?, message))
-    })
-}
-
-/// The code of the kind whose message starts `what`.
-fn code_of(what: &str) -> Option<&'static str> {
-    VULTURE_KINDS.iter().find(|(_, starts)| starts.iter().any(|start| what.starts_with(start))).map(|(code, _)| *code)
 }
 
 fn failed(why: String) -> ParseError {
