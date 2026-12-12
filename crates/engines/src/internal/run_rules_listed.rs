@@ -1,5 +1,3 @@
-//! Run rules in file order, recording checked files and other reads for each rule and shared run.
-
 use crate::checked_files::checked_files;
 use crate::groups_of::groups_of;
 use crate::host::Host;
