@@ -28,9 +28,6 @@ use crate::temp_home::TempHome;
 use crate::versions::VERSIONS;
 use crate::write_lines_txt::write_lines_txt;
 
-/// One rule per engine, only so `cctao rules` says whether each engine is available; nothing is checked with them.
-/// head-git gives all three of its params in range, and head-cargo-metadata and head-swift-package their required
-/// `layers`, since a rule without its required params is refused before anything runs.
 const RULES: &str = r#"version = 1
 
 [[rule]]
@@ -187,6 +184,12 @@ fix = "none"
 id = "head-shellcheck"
 engine = "shellcheck"
 check = "SC2086"
+fix = "none"
+
+[[rule]]
+id = "head-ripgrep"
+engine = "ripgrep"
+check = "TODO"
 fix = "none"
 
 [[rule]]
