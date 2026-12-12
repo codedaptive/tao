@@ -1,3 +1,4 @@
+use super::is_parse_failure;
 use crate::printed_start::printed_start;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
@@ -35,7 +36,7 @@ pub(crate) fn read_shellcheck(
         .map_err(|_| ParseError { why: format!("shellcheck printed no JSON findings: {}", printed_start(out)) })?;
     let mut unparsed = Vec::new();
     let mut seen = HashSet::new();
-    for comment in json.comments.iter().filter(|c| c.level == "error" && (1000..=1999).contains(&c.code)) {
+    for comment in json.comments.iter().filter(|c| is_parse_failure(&c.level, c.code)) {
         let Some(path) = rel_to_folder(cwd, folder, &comment.file) else { continue };
         if seen.insert(path.clone()) {
             unparsed.push((path, format!("SC{} {}", comment.code, comment.message)));

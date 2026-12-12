@@ -12,7 +12,7 @@ struct Error {
     kind: String,
 }
 
-pub(crate) fn actionlint_unanswered(stdout: &str, checks: &[&str]) -> usize {
+pub(crate) fn actionlint_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(output) = serde_json::from_str::<Report>(stdout) else {
         return 0;
     };
@@ -21,7 +21,7 @@ pub(crate) fn actionlint_unanswered(stdout: &str, checks: &[&str]) -> usize {
         let Ok(item) = serde_json::from_str::<Error>(raw.get()) else {
             return 0;
         };
-        if !checks.contains(&item.kind.as_str()) {
+        if checks.contains(&item.kind.as_str()) {
             count += raw.get().chars().count();
         }
     }
