@@ -110,6 +110,5 @@ fn unparsed_script_is_skipped_and_other_scripts_keep_their_hits() {
     assert_eq!(skipped[0].rule, "quote");
     assert_eq!(skipped[0].engine, Engine::ShellCheck);
     assert_eq!(skipped[0].path, RelPath::new("conflict.sh"));
-    assert!(skipped[0].why.starts_with("SC1"), "{:?}", skipped[0].why);
-    assert!(skipped[0].why.len() > 6, "{:?}", skipped[0].why);
+    assert_eq!(skipped[0].why, "SC1073 Couldn't parse this here string. Fix to allow more checks.");
 }

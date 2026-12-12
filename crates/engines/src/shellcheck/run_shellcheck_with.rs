@@ -1,8 +1,8 @@
 use super::{read_shellcheck, shellcheck_cmd};
 use crate::check_run::check_run;
-use crate::covers::covers;
 use crate::entry::Entry;
 use crate::host::Host;
+use crate::in_scope::in_scope;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
 use crate::read_code_list::read_code_list;
@@ -48,20 +48,23 @@ fn record_skips(
     unparsed: Vec<(RelPath, String)>,
     code: Option<i32>,
 ) -> Result<(), Stop> {
-    let broken: HashSet<_> = unparsed.iter().map(|(path, _)| path).collect();
-    let mut scoped = files.iter()
-        .map(|script| RelPath::new(&script.to_string_lossy()))
-        .filter(|path| rule.applies(path))
-        .filter(|path| host.only.is_empty() || host.only.iter().any(|entry| covers(entry, path)));
-    if scoped.all(|path| broken.contains(&path)) {
-        let reasons = unparsed.iter().map(|(path, why)| format!("{}: {why}", path.as_str())).collect::<Vec<_>>();
-        return Err(Stop::Failed {
-            code,
-            stderr: format!("shellcheck could not parse any script the rule checks, so nothing was checked: {}", reasons.join("; ")),
-        });
-    }
     let mut skipped = host.skipped.take();
-    skipped.extend(unparsed.into_iter().map(|(path, why)| Skipped { rule: rule.id.clone(), engine: rule.engine, path, why }));
+    skipped.extend(unparsed.iter().map(|(path, why)| Skipped {
+        rule: rule.id.clone(), engine: rule.engine, path: path.clone(), why: why.clone(),
+    }));
     host.skipped.set(skipped);
-    Ok(())
+
+    let scoped: HashSet<_> = files.iter()
+        .map(|script| RelPath::new(&script.to_string_lossy()))
+        .filter(|path| in_scope(rule, path, host.only))
+        .collect();
+    let broken: Vec<_> = unparsed.into_iter().filter(|(path, _)| scoped.contains(path)).collect();
+    if scoped.is_empty() || broken.len() != scoped.len() {
+        return Ok(());
+    }
+    let reasons = broken.iter().map(|(path, why)| format!("{}: {why}", path.as_str())).collect::<Vec<_>>();
+    Err(Stop::Failed {
+        code,
+        stderr: format!("shellcheck could not parse any script the rule checks, so nothing was checked: {}", reasons.join("; ")),
+    })
 }

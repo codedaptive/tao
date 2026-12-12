@@ -35,14 +35,13 @@ pub(crate) fn read_shellcheck(
         .map_err(|_| ParseError { why: format!("shellcheck printed no JSON findings: {}", printed_start(out)) })?;
     let mut unparsed = Vec::new();
     let mut seen = HashSet::new();
-    if !is_parse_code(check) {
-        for comment in json.comments.iter().filter(|c| c.level == "error" && (1000..=1999).contains(&c.code)) {
-            let Some(path) = rel_to_folder(cwd, folder, &comment.file) else { continue };
-            if seen.insert(path.clone()) {
-                unparsed.push((path, format!("SC{} {}", comment.code, comment.message)));
-            }
+    for comment in json.comments.iter().filter(|c| c.level == "error" && (1000..=1999).contains(&c.code)) {
+        let Some(path) = rel_to_folder(cwd, folder, &comment.file) else { continue };
+        if seen.insert(path.clone()) {
+            unparsed.push((path, format!("SC{} {}", comment.code, comment.message)));
         }
     }
+    let parse_check = is_parse_code(check);
     let hits = json
         .comments
         .into_iter()
@@ -55,7 +54,7 @@ pub(crate) fn read_shellcheck(
                 what: comment.message,
             })
         })
-        .filter(|hit| !seen.contains(&hit.path))
+        .filter(|hit| parse_check || !seen.contains(&hit.path))
         .collect();
     Ok((hits, unparsed))
 }
