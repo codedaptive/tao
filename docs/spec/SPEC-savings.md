@@ -25,13 +25,16 @@ USERPROFILE on Windows.
   engine run counted once), not their raw default output"; ADR 0040; built after the stop lifts). Of each counted
   run:
   - **an engine cctao limits by its own flag** to the run's rules' checks (ruff `--select`, SwiftLint
-    `--only-rule`, clippy `--warn`, an ast-grep rule file, and the like): all of its stdout and stderr, as above;
+    `--only-rule`, an ast-grep rule file, and the like): all of its stdout and stderr, as above;
   - **an engine that runs more than the rules check,** where cctao picks the answers out of its output
-    (markdownlint, for one): only the records of the output that answer one of the run's rules, each record (a
+    (markdownlint; clippy, whose `--warn` adds the rule's lint to clippy's default lints): only the records of the
+    output that answer one of the run's rules, each record (a
     JSON object, or a line of a line format) counted whole, plus the run's stderr. A record no rule of the run
     reads is not counted. The records are read from the stream the engine prints its report on: an engine that
     prints it on stderr (stylelint) has its stderr report counted by record the same way, and only its stderr text
-    outside the report counted whole.
+    outside the report counted whole. Counting stops at the first record cctao cannot read: it and every record
+    after it count 0, since a record no rule can read answers none, and what follows it cannot be told apart.
+    Undercounting B lowers the savings; it never inflates them.
   - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
   - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose
     output matches the agent's own limited run gives a figure near 0, and N never goes below 0.

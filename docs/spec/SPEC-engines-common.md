@@ -83,14 +83,18 @@ repositories hold them, and prose last.
     runs, with the why `<engine> <version> lacks <flag or feature>, which cctao uses for this rule; install <engine>
     <oldest version> or later`, exit 3. A version cctao cannot read is not judged against them; a flag it rejects
     then shows as that run's failure (Failed, exit 5), never as clean.
-  - **One answer everywhere:** `availability_in` gives the same verdict. So `cctao rules`, the report's engines line,
-    `cctao check` and `cctao baseline test` agree. To give it, `availability_in` runs the engine's version probe, once
-    per engine per command.
+  - **One answer everywhere** (ADR 0045): a rule's verdict is one answer in `cctao rules`, `cctao check` and `cctao
+    baseline test`, and an engine's is one answer in the report's engines line. Two calls give them, and the engine's
+    version probe runs once per engine per command:
+    - `rule_availability_in` judges one rule, applying every row above that the rule uses, its check's code
+      included (below). `cctao check` gives the same NotAvailable before the rule runs.
+    - `availability_in` judges the engine, applying only the rows every rule of the engine uses. An engine Available
+      in the engines line can still have a rule that is NotAvailable; that rule's own line says why.
   - ENGINES.md lists each engine's tested lines, from the list in the code.
   - Tests (rule 11): ZUT: a version in a listed line, a patch of it, the line below, the line above (runs, warns,
     `tested` false), a line between two listed lines and one below every listed line (each runs, warns older,
     `tested` false), a version below a flag's oldest version (that flag's rules not available), and an unreadable
-    version, each with its verdict and why; `availability_in` and a check agree.
+    version, each with its verdict and why; `rule_availability_in` and a check agree for each rule.
 - **Too old is not available:** a rule whose `check` the installed engine does not know is NotAvailable, with a why
   naming the engine, its version and the check. This holds for every engine whose checks are names it knows (all but
   ast-grep and Ting, below): today clippy's unknown lint is Failed,
@@ -111,7 +115,7 @@ repositories hold them, and prose last.
   using that code NotAvailable, with that table's why (`<engine> <version> lacks <check>, which cctao uses for this
   rule; install <engine> <oldest version> or later`). There is no floor over the whole list: an engine older than the
   release the list was taken from runs every code it has, with the older-than-tested warning (ADR 0041). `cctao
-  check` and `availability_in` apply it alike.
+  check` and `rule_availability_in` apply it alike; `availability_in`, which judges the engine, does not.
   A malformed check (for ShellCheck, not `SC` and digits) is Failed, as before. Each later engine that cannot report
   an unknown check takes the same shape; an engine whose check is the repository's own file (ast-grep) does not.
 - **ast-grep has no unknown-check path:** its check is the repository's own YAML, not a name
