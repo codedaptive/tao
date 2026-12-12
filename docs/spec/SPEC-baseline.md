@@ -360,6 +360,27 @@ SPEC-engines-common.md.
 - **Who takes it.** Tao's own rule file (SPEC-selfcheck) takes standard@2 in place of standard@1 once the installed
   cctao carries it; the doc rules stay on, since Tao publishes no library API. Other teams' rule files are theirs.
 
+## house@3: the spec follows the public surface (pending; Bob, through creator #7872; ADR 0043)
+- **Pending:** built after `ccting interface` ships in Ting, and after Tao has a Ting adapter that reads it.
+  Until then nothing here is built, and no set holds these rules.
+- **What Bob decided:** one written document per repository. A zone's interface promises (what a call
+  guarantees, what it refuses, what other zones may rely on) are sections of its SPEC; no INTERFACE file is
+  written by hand. Ting generates the public surface (names and signatures) from the code.
+- **The set:** house@3 is house@2's rules unchanged, in their order, then two more. Each is `engine = "ting"`,
+  `kind = "quality"`, `severity = "error"`, `only_with_base = true`. Without `--base` each is not applicable,
+  with the why "reports only what a change adds; run with --base". With no Ting adapter each is NotAvailable,
+  never clean.
+  - `tm-change-public-without-spec`: the change's `ccting interface --diff` against the base lists public items
+    added, changed or removed, and the change does not carry both of these: a file it adds under the ADR folder,
+    and, for each added or changed item, a line it adds or changes in a SPEC file that names the item. One finding
+    per item not covered, at the item's place in the code; one finding for a missing ADR, at the first item.
+  - `tm-spec-names-gone-item`: a public item that `ccting interface --diff` lists as removed is still named in a
+    SPEC file after the change. One finding per line naming it, at that line.
+  - **Params:** `spec_paths` (default `docs/spec/**/*.md`) and `adr_paths` (default `docs/adr/*.md`). An item is
+    named when its name appears in backticks on the line, as `name` or `Owner::name`.
+- **Left until `ccting interface` ships:** its output shape, so how an item's name and place are read, and the
+  cases. The adapter WO is cut then, with these rules' cases written failing and passing.
+
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
   `[[override]]`, the `enforces`, `leaves` and `only_with_base` keys, required params, and the Problems for each.
