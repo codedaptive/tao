@@ -1,5 +1,3 @@
-//! `refused`: the `Failed` a rule gets before anything runs, when cctao refuses its check or its params.
-
 use crate::ast_grep::split_count_params;
 use crate::entry::{flow_check, param_args, param_why, threshold_of};
 use crate::entry_of::entry_of;
@@ -23,6 +21,7 @@ fn takes_no_config(engine: Engine) -> bool {
             | Engine::Markdownlint
             | Engine::CargoMetadata
             | Engine::SwiftPackage
+            | Engine::Ripgrep
     )
 }
 

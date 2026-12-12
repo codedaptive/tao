@@ -16,6 +16,7 @@ fn counted_chars_by_engine_and_command() {
     let mypy = "\n{\"severity\":\"error\",\"code\":\"a\"}\n{\"severity\":\"error\",\"code\":\"b\"}";
     let style = "note\n[{\"warnings\":[{\"rule\":\"a\"},{\"rule\":\"b\"}]}]";
     for (engine, id, arg, check, stdout, stderr, expected) in [
+        (Ripgrep, "r", "", "needle", "match", "warning", 0),
         (SwiftLint, "s", "", "s", "né", "→", 3),
         (AstGrep, "a", "", "a", "ast", "!", 4),
         (Tessera, "t", "", "t", "tess", "!", 5),

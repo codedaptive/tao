@@ -1,13 +1,10 @@
-//! ZUT for engine_keep.rs: each per-file engine's predicate, and each layers engine's manifest predicate, judges a path
-//! of its own type and one of another; every other engine has none.
-
 use crate::engine_keep::engine_keep;
 use rules::Engine;
 use std::path::Path;
 
 #[test]
 fn engine_keep_cases() {
-    let rows: [(Engine, &str, Option<bool>); 38] = [
+    let rows: [(Engine, &str, Option<bool>); 40] = [
         (Engine::ClangTidy, "src/a.cpp", Some(true)),
         (Engine::ClangTidy, "src/a.h", Some(false)),
         (Engine::Pmd, "src/A.java", Some(true)),
@@ -38,6 +35,8 @@ fn engine_keep_cases() {
         (Engine::CargoMetadata, "Cargo.lock", Some(false)),
         (Engine::SwiftPackage, "pkg/Package.swift", Some(true)),
         (Engine::SwiftPackage, "Package.resolved", Some(false)),
+        (Engine::Ripgrep, "notes.bin", Some(true)),
+        (Engine::Ripgrep, "src/a.rs", Some(true)),
         (Engine::Clippy, "src/lib.rs", None),
         (Engine::Ruff, "a.py", None),
         (Engine::Pylint, "a.py", None),
