@@ -40,44 +40,50 @@ impl Drop for PathGuard {
     }
 }
 
-#[test]
-fn old_markdownlint_no_file_before_floor() {
+fn old_markdownlint_row(name: &str, file: &str, lacks: bool) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut failed = Vec::new();
-    for (name, file, old_floor) in [("no-file", "notes.txt", false), ("matching-file", "example.md", true)] {
-        let result = std::panic::catch_unwind(|| {
-            let folder = TempFolder::new(name);
-            git_support::git(&folder.0, &["init", "-q"], b"");
-            let bin = folder.0.join("bin");
-            fs::create_dir(&bin).unwrap();
-            fake_program::fake_program(&bin, "markdownlint-cli2", &["markdownlint-cli2 v0.24.1 (markdownlint v0.42.1)"], 2);
-            fake_program::fake_program(&bin, "node", &[], 0);
-            let guard = PathGuard(std::env::var_os("PATH"));
-            std::env::set_var("PATH", std::env::join_paths(std::iter::once(bin)
-                .chain(std::env::split_paths(guard.0.as_ref().unwrap()))).unwrap());
-            fs::write(folder.0.join(file), "example\n").unwrap();
-            fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD013\"\npaths = [\"**\"]\nfix = \"Shorten the line.\"\n").unwrap();
-            let rules = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
-            let checked = run_rules_versioned_at(&rules, &folder.0, &[], None);
-            assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
-            assert_eq!(checked.engines[0].engine, Engine::Markdownlint, "{name}");
-            assert_eq!(checked.engines[0].version.as_deref(), Some("0.24.1"), "{name}");
-            assert_eq!(checked.runs.len(), 1, "{name}: {:?}", checked.runs);
-            let run = &checked.runs[0];
-            if old_floor {
-                assert_eq!(run.no_files, None, "{name}: {run:?}");
-                assert_eq!(run.not_available_cause, Some(NotAvailableCause::Other), "{name}: {run:?}");
-                let RuleOutcome::NotAvailable { why, .. } = &run.outcome else { panic!("{name}: {run:?}") };
-                assert_eq!(why, "markdownlint-cli2 0.24.1 is older than markdownlint-cli2 0.24.2, the release bundling markdownlint 0.42.2, which cctao's list of markdownlint codes was taken from", "{name}");
-            } else {
-                assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}: {run:?}");
-                assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}");
-                assert_eq!(run.not_available_cause, None, "{name}");
-            }
-        });
-        if result.is_err() { failed.push(name); } else { eprintln!("{name}: PASS"); }
+    let folder = TempFolder::new(name);
+    git_support::git(&folder.0, &["init", "-q"], b"");
+    let bin = folder.0.join("bin");
+    fs::create_dir(&bin).unwrap();
+    fake_program::fake_program(&bin, "markdownlint-cli2", &["markdownlint-cli2 v0.17.0 (markdownlint v0.35.0)"], 2);
+    fake_program::fake_program(&bin, "node", &[], 0);
+    let guard = PathGuard(std::env::var_os("PATH"));
+    std::env::set_var("PATH", std::env::join_paths(std::iter::once(bin)
+        .chain(std::env::split_paths(guard.0.as_ref().unwrap()))).unwrap());
+    fs::write(folder.0.join(file), "example\n").unwrap();
+    fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD059\"\npaths = [\"**\"]\nfix = \"Fix the link.\"\n").unwrap();
+    let rules = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+    let checked = run_rules_versioned_at(&rules, &folder.0, &[], None);
+    assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
+    assert_eq!(checked.engines[0].engine, Engine::Markdownlint, "{name}");
+    assert_eq!(checked.engines[0].version.as_deref(), Some("0.17.0"), "{name}");
+    assert_eq!(checked.runs.len(), 1, "{name}: {:?}", checked.runs);
+    let run = &checked.runs[0];
+    if lacks {
+        assert_eq!(run.no_files, None, "{name}: {run:?}");
+        assert_eq!(run.not_available_cause, Some(NotAvailableCause::Other), "{name}: {run:?}");
+        assert_eq!(run.outcome, RuleOutcome::NotAvailable {
+            rule: "markdown-test".into(),
+            engine: Engine::Markdownlint,
+            why: "markdownlint 0.17.0 lacks MD059, which cctao uses for this rule; install markdownlint 0.18.0 or later".into(),
+        }, "{name}");
+    } else {
+        assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}: {run:?}");
+        assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}");
+        assert_eq!(run.not_available_cause, None, "{name}");
     }
-    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+macro_rules! old_markdownlint_cases {
+    ($($name:ident => ($file:expr, $lacks:expr)),+ $(,)?) => {
+        $(#[test] fn $name() { old_markdownlint_row(stringify!($name), $file, $lacks); })+
+    };
+}
+
+old_markdownlint_cases! {
+    old_markdownlint_no_file_before_lacks => ("notes.txt", false),
+    old_markdownlint_matching_file_lacks_md059 => ("example.md", true),
 }
 
 #[test]
