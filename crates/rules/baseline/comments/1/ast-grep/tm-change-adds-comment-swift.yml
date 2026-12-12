@@ -1,0 +1,82 @@
+id: tm-change-adds-comment-swift
+language: swift
+message: this change adds a comment
+severity: error
+ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  comment:
+    any: [{ kind: comment }, { kind: multiline_comment }]
+  leading:
+    matches: comment
+    inside: { kind: source_file }
+    not:
+      follows: { not: { any: [{ matches: comment }, { kind: shebang_line }] }, stopBy: end }
+  licence:
+    matches: leading
+    any:
+      - regex: '(?i)copyright|licence|license|spdx-license-identifier'
+      - follows: { matches: comment, regex: '(?i)copyright|licence|license|spdx-license-identifier', stopBy: end }
+      - precedes:
+          matches: comment
+          regex: '(?i)copyright|licence|license|spdx-license-identifier'
+          stopBy: { not: { matches: comment } }
+  directive:
+    matches: comment
+    regex: '\A(//|/\*)\s*(swiftlint|swiftformat):'
+  doc:
+    matches: comment
+    regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'
+  fenced:
+    matches: doc
+    any:
+      - regex: '```'
+      - follows: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+      - precedes: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+  pub-doc:
+    matches: doc
+    precedes:
+      stopBy: { not: { matches: comment } }
+      has:
+        kind: modifiers
+        has: { kind: visibility_modifier, regex: '\A(public|open)\z' }
+rule:
+  matches: comment
+  not:
+    any: [{ matches: licence }, { matches: directive }, { matches: fenced }, { matches: pub-doc }]
+---
+id: tm-change-adds-comment-swift
+language: swift
+message: this change adds a comment
+severity: error
+files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  comment:
+    any: [{ kind: comment }, { kind: multiline_comment }]
+  leading:
+    matches: comment
+    inside: { kind: source_file }
+    not:
+      follows: { not: { any: [{ matches: comment }, { kind: shebang_line }] }, stopBy: end }
+  directive:
+    matches: comment
+    regex: '\A(//|/\*)\s*(swiftlint|swiftformat):'
+  doc:
+    matches: comment
+    regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'
+  fenced:
+    matches: doc
+    any:
+      - regex: '```'
+      - follows: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+      - precedes: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+  pub-doc:
+    matches: doc
+    precedes:
+      stopBy: { not: { matches: comment } }
+      has:
+        kind: modifiers
+        has: { kind: visibility_modifier, regex: '\A(public|open)\z' }
+rule:
+  matches: comment
+  not:
+    any: [{ matches: leading }, { matches: directive }, { matches: fenced }, { matches: pub-doc }]

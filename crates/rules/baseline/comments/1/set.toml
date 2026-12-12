@@ -1,0 +1,346 @@
+version = 1
+
+[[rule]]
+id = "tm-change-adds-comment-rust"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-rust.yml"
+paths = ["**/*.rs"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment (doc comments included) the change adds or whose line it touches, \
+found by ast-grep. Allowed, never found: a licence header, the run of comments before the first code in the file \
+when any comment in that run holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored \
+or third-party code (under vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever \
+it says; a #! line, which ast-grep does not read as a comment; a comment beginning SAFETY: directly before (past \
+other comments and attributes) a statement or item holding an unsafe block, or an unsafe impl; a run of adjacent \
+doc comments (///, //!, /** */) holding a fenced code block (```), every comment of the run. A doc comment on a pub \
+item is tm-change-adds-doc-comment-rust's, not this rule's."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list, and none is listed for Rust (reported until a later version lists it; an \
+[[exception]] meanwhile). A language with no rule. An unfenced doc comment after a blank line that follows a fenced \
+run, which ast-grep reads as one run with it and so allows."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.rs"], path = "worker.rs", line = 3 }
+passing = { files = ["worker.rs", "vendor/lib.rs"] }
+
+[[rule]]
+id = "tm-change-adds-comment-swift"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-swift.yml"
+paths = ["**/*.swift"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment (doc comments included) the change adds or whose line it touches, \
+found by ast-grep. Allowed, never found: a licence header, the run of comments before the first code in the file \
+when any comment in that run holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored \
+or third-party code (under vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever \
+it says; a #! line, which ast-grep does not read as a comment; a tool directive, a comment beginning swiftlint: or \
+swiftformat:; a run of adjacent doc comments (///, /** */) holding a fenced code block (```), every comment of the \
+run. A doc comment on a public or open item is tm-change-adds-doc-comment-swift's, not this rule's. A directive \
+that is a suppression is still tm-swift-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
+with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads as one run \
+with it and so allows."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["Worker.swift"], path = "Worker.swift", line = 3 }
+passing = { files = ["Worker.swift", "vendor/Lib.swift"] }
+
+[[rule]]
+id = "tm-change-adds-comment-python"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-python.yml"
+paths = ["**/*.py", "**/*.pyi"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment the change adds or whose line it touches, found by ast-grep. A docstring is a string, not a \
+comment, so it is never found. Allowed, never found: a licence header, the run of comments before the first code in \
+the file when any comment in that run holds copyright, licence, license or SPDX-License-Identifier, in any case; in \
+vendored or third-party code (under vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, \
+whatever it says; a shebang, a comment beginning #! on the file's first line; the encoding line (-*- coding:) on the \
+first line, or on the second right after a shebang; a tool directive, noqa (any case), type:, pylint:, pyright:, \
+mypy:, fmt:, isort:, ruff: or pragma:, at the start of the comment or after a later # in it. A directive that is a \
+suppression is still tm-python-suppression's finding."""
+leaves = """\
+A comment added inside a comment run whose first line did not change (a finding sits at its comment's first line). \
+Vendored code outside the four folder names (a repository excludes its own with an [[override]] exclude, which \
+leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A tool directive not on the \
+list (reported until a later version lists it; an [[exception]] meanwhile). A language with no rule. A shebang or \
+encoding line after only blank lines at the top of the file is allowed, since ast-grep takes the file's first \
+child (nthChild 1, or 2 for an encoding line after a shebang), not its first line."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.py"], path = "worker.py", line = 3 }
+passing = { files = ["worker.py", "vendor/lib.py"] }
+
+[[rule]]
+id = "tm-change-adds-comment-javascript"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-javascript.yml"
+paths = ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment the change adds or whose line it touches, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a #! line, which \
+ast-grep does not read as a comment; a tool directive, a comment beginning eslint-, @ts-ignore, @ts-expect-error, \
+@ts-nocheck, @ts-check, prettier-ignore, istanbul ignore, c8 ignore or /// <reference. A directive that is a \
+suppression is still tm-javascript-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). JSDoc type \
+annotations, which are comments here. A language with no rule."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.js"], path = "worker.js", line = 3 }
+passing = { files = ["worker.js", "vendor/lib.js"] }
+
+[[rule]]
+id = "tm-change-adds-comment-typescript"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-typescript.yml"
+paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment the change adds or whose line it touches, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a #! line, which \
+ast-grep does not read as a comment; a tool directive, a comment beginning eslint-, @ts-ignore, @ts-expect-error, \
+@ts-nocheck, @ts-check, prettier-ignore, istanbul ignore, c8 ignore or /// <reference. A directive that is a \
+suppression is still tm-typescript-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). JSDoc type \
+annotations, which are comments here. A language with no rule."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.ts"], path = "worker.ts", line = 3 }
+passing = { files = ["worker.ts", "vendor/lib.ts"] }
+
+[[rule]]
+id = "tm-change-adds-comment-go"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-go.yml"
+paths = ["**/*.go"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment the change adds or whose line it touches, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a tool directive, \
+a comment beginning //go:, // +build, //nolint or //export, or the // Code generated ... DO NOT EDIT. line. A \
+directive that is a suppression is still tm-go-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). Go doc \
+comments, which are comments here. A language with no rule."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.go"], path = "worker.go", line = 3 }
+passing = { files = ["worker.go", "vendor/lib.go"] }
+
+[[rule]]
+id = "tm-change-adds-comment-c"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-c.yml"
+paths = ["**/*.c", "**/*.h"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment the change adds or whose line it touches, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a tool directive, \
+a comment beginning NOLINT, NOLINTNEXTLINE, clang-format, IWYU pragma or LCOV_EXCL. A directive that is a \
+suppression is still tm-c-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
+with no rule."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.c"], path = "worker.c", line = 3 }
+passing = { files = ["worker.c", "vendor/lib.c"] }
+
+[[rule]]
+id = "tm-change-adds-comment-cpp"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-comment-cpp.yml"
+paths = ["**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.hh", "**/*.hpp"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added comment, a line or block comment the change adds or whose line it touches, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a tool directive, \
+a comment beginning NOLINT, NOLINTNEXTLINE, clang-format, IWYU pragma or LCOV_EXCL. A directive that is a \
+suppression is still tm-cpp-suppression's finding."""
+leaves = """\
+A comment added inside a multi-line block comment or comment run whose first line did not change (a finding sits at \
+its comment's first line). Vendored code outside the four folder names (a repository excludes its own with an \
+[[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders every comment of the leading run is unfound, whatever it says; any other \
+comment there is found as anywhere else. A licence header without any of the four words. A \
+tool directive not on the list (reported until a later version lists it; an [[exception]] meanwhile). A language \
+with no rule."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["worker.cpp"], path = "worker.cpp", line = 3 }
+passing = { files = ["worker.cpp", "vendor/lib.cpp"] }
+
+[[rule]]
+id = "tm-change-adds-doc-comment-rust"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-doc-comment-rust.yml"
+paths = ["**/*.rs"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added doc comment on a public item, a /// or /** */ doc comment the change adds or whose line it touches, \
+directly before (past attributes and other comments) an item whose visibility is pub, found by ast-grep. Allowed, \
+never found: a licence header, the run of comments before the first code in the file when any comment in that run \
+holds copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a run of adjacent \
+doc comments (///, //!, /** */) holding a fenced code block (```), every comment of the run. Any other comment is \
+tm-change-adds-comment-rust's. A repository whose public API is documented in doc comments (a published library) \
+opts in by turning this rule off: [[override]] rule = "tm-change-adds-doc-comment-rust", off = true."""
+leaves = """\
+A doc comment added inside a multi-line block comment or comment run whose first line did not change (a finding \
+sits at its comment's first line). Vendored code outside the four folder names (a repository excludes its own with \
+an [[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders a doc comment on a public item in the leading run is unfound, whatever \
+it says; any other is found as anywhere else. A licence header without any of the four words. \
+A language with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads \
+as one run with it and so allows."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["api.rs"], path = "api.rs", line = 3 }
+passing = { files = ["api.rs"] }
+
+[[rule]]
+id = "tm-change-adds-doc-comment-swift"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-change-adds-doc-comment-swift.yml"
+paths = ["**/*.swift"]
+severity = "error"
+only_with_base = true
+enforces = """\
+What a change adds is reported, stated as a fact: \
+an added doc comment on a public item, a /// or /** */ doc comment the change adds or whose line it touches, \
+directly before (past other comments) an item declared public or open, found by ast-grep. Allowed, never found: a \
+licence header, the run of comments before the first code in the file when any comment in that run holds \
+copyright, licence, license or SPDX-License-Identifier, in any case; in vendored or third-party code (under \
+vendor/, vendored/, third_party/ or third-party/ at any depth) that leading run, whatever it says; a run of adjacent \
+doc comments (///, /** */) holding a fenced code block (```), every comment of the run. Any other comment is \
+tm-change-adds-comment-swift's. A repository whose public API is documented in doc comments (a published library) \
+opts in by turning this rule off: [[override]] rule = "tm-change-adds-doc-comment-swift", off = true."""
+leaves = """\
+A doc comment added inside a multi-line block comment or comment run whose first line did not change (a finding \
+sits at its comment's first line). Vendored code outside the four folder names (a repository excludes its own with \
+an [[override]] exclude, which leaves every comment there unfound). \
+As built, the vendored leading run is scoped by a second rule document with the same id in the same YAML: the first \
+document ignores the four folder globs (**/vendor/**, **/vendored/**, **/third_party/**, **/third-party/**), the \
+second takes only them (files) and allows the leading run; engines runs the whole YAML (ast-grep scan --rule), both \
+documents. So in a file under those folders a doc comment on a public item in the leading run is unfound, whatever \
+it says; any other is found as anywhere else. A licence header without any of the four words. \
+A language with no rule. An unfenced doc comment after a blank line that follows a fenced run, which ast-grep reads \
+as one run with it and so allows."""
+fix = """\
+Remove the comment. A constraint the code cannot show goes in a test that fails when it is broken; behaviour goes \
+in the docs, which are written after landing."""
+failing = { files = ["Api.swift"], path = "Api.swift", line = 3 }
+passing = { files = ["Api.swift"] }
