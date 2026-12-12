@@ -64,7 +64,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - The same `[[exception]]` matching then applies to every reported finding, as today.
 - A finding of a code in `P` that no Tao rule selects is reported under the rule `ruff-project`: kind quality,
   severity warning, owner as `owner_for` gives, fix `Follow ruff's advice for <code>, or turn it off in tao.toml.`.
-  `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors; under
+  `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors. When the
+  rule file's folder does not resolve, the selectors cannot be read and it is not listed; the listing still says
+  why, since every rule's engine there is NotAvailable naming the folder (SPEC-engines, `availability_in`). Under
   `--json` every rule object carries `"from_project_settings"`, `true` on `ruff-project` and `false` on the rest. An
   `[[exception]]` may name it.
 - **What the settings silenced is counted.** A finding the run would have reported with every silencer emptied, and

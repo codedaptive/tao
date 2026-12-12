@@ -34,7 +34,8 @@ exit code: that is report's and cli's.
   then every flag-and-feature row the rule uses: the rows for all the engine's rules, the rows for its params and
   config, and for an engine with a code list the row for its check's code (SPEC-engines-common, An engine that
   never says it does not know a check). The first row the installed version is below gives the `why`. `cctao rules`
-  and `cctao baseline test` ask it for each rule, so they and `cctao check` give one answer per rule. It judges the
+  asks it for each rule, so it and `cctao check` give one answer per rule; `cctao baseline test` runs each rule's
+  cases, so its run gives the same verdict and it does not ask again. It judges the
   engine and nothing about the run: a param the engine refuses, the rule's files and the run's base are settled by
   the run, in its order (SPEC-baseline, `only_with_base`: without `--base` such a rule is not applicable, which
   `cctao rules`, taking no base, does not judge; SPEC-cli, WO-cli-rules-not-applicable).
