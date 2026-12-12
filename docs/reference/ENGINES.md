@@ -2250,14 +2250,15 @@ ting rules out of the rule file, or check with a rule file that has none (`--rul
 A ting rule with `only_with_base = true`, run without `--base`, is not applicable rather than not available, as any such
 rule is ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
 
-## The engines version 0.7.4 was accepted with
+## The engines version 1.0.0 was accepted with
 
-The acceptance checks for 0.7.4 ran against clippy 0.1.95, SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
+The acceptance checks for 1.0.0 ran against clippy 0.1.100 (above the tested line 0.1.95, so untested), SwiftLint 0.65.1, ruff 0.17.4, ast-grep 0.51.1,
 golangci-lint 2.15.0 (built with go 1.27.2), pylint 4.1.4, clang-tidy 23.1.6 (Homebrew LLVM), vulture 2.16,
 Periphery 3.8.0, gitleaks 8.30.1, cargo-audit 0.23.0, ESLint 10.15.0, mypy 2.4.1, PMD 7.29.0, detekt 1.23.8,
 RuboCop 1.92.3, PHPStan 2.3.7, dart 3.14.1, actionlint 1.7.12, sqlfluff 4.5.0, hadolint 2.15.1, yamllint 1.38.0,
 Vale 3.28.1, stylelint 18.1.0, markdownlint-cli2 0.24.2 (which carries markdownlint 0.42.2), ShellCheck 0.11.0,
-git 2.56.0, cargo 1.95.0 (for cargo-metadata) and Swift 6.4.2 (for swift-package).
+git 2.56.0, cargo 1.100.1 (for cargo-metadata; above the tested line 1.95, so untested) and Swift 6.4.2 (for
+swift-package).
 
 ShellCheck's 510 codes, which `cctao` carries as its list, are those of ShellCheck 0.11.0. The git engine has no
 version of its own: it is the `git` that `cctao` uses to list files. Ting is not among them: its checks are not

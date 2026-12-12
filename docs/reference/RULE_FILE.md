@@ -287,19 +287,25 @@ rule = "tm-python-print"
 off = true
 ```
 
-Each entry is a set's name, `@` and a whole-number version. A set is taken once, at one version. `cctao` carries two
-sets, `house` at two versions:
+Each entry is a set's name, `@` and a whole-number version. A set is taken once, at one version. `cctao` carries
+three sets, `standard` and `house` at two versions each:
 
 | Set | Rules | State |
 |---|---|---|
 | `standard@1` | 53, every one `kind = "quality"` and `severity = "warning"` | Ready |
+| `standard@2` | 63: `standard@1`'s 53, unchanged and in their order, then the ten comment rules of `comments@1`; 53 at `warning` and 10 at `error`, all `kind = "quality"` | Ready |
 | `house@1` | 36, 30 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
 | `house@2` | 39: `house@1`'s 36, unchanged and in their order, then three that find register citations, each with `only_with_base = true`; 33 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
+| `comments@1` | 10, the comment rules alone: `tm-change-adds-comment-rust`, `-swift`, `-python`, `-javascript`, `-typescript`, `-go`, `-c` and `-cpp`, and `tm-change-adds-doc-comment-rust` and `-swift`; every one `kind = "quality"`, `severity = "error"` and `only_with_base = true` | Ready |
 
-A file may take `standard@1`, one version of `house`, or both, such as `baseline = ["house@2", "standard@1"]`. It
-takes `house@1` or `house@2`, never both: a second `house` entry is the problem `baseline set "house" is taken
-twice`. Five rules of `house@1` require params the file gives, and `house@2` holds the same five; until the file
-gives them, those five are not applicable ([Required params](#required-params)).
+A file may take one version of `standard`, one version of `house`, or both, such as
+`baseline = ["house@2", "standard@2"]`. A second entry of the same set is the problem `baseline set "<name>" is taken
+twice`, whose fix is `Take each set once, at one version.` `comments@1` is for a repository that takes no other set: `version = 1` and `baseline = ["comments@1"]` is a
+complete rule file. It goes with `standard@1` or either `house`; with `standard@2`, which already holds its ten rules,
+each of them is the problem `rule "<id>" is in both standard@2 and comments@1`, whose fix is `Take only one of the two
+sets.` The comment rules report only lines a change adds, so they need `cctao check --base`. Five rules of `house@1`
+require params the file gives, and `house@2` holds the same five; until the file gives them, those five are not
+applicable ([Required params](#required-params)).
 
 The three rules `house@2` adds, `tm-house-no-register-citation-rust`, `-swift` and `-python`, are ast-grep warnings.
 Each finds a comment (doc comments included; in Python, a docstring too), or a string literal inside test code, whose
@@ -387,8 +393,8 @@ In a repository's rule file each of these is an unknown key, which is a problem.
 | Problem | When |
 |---|---|
 | `malformed baseline entry "<entry>"` | The entry is not a name, `@` and a whole number |
-| `unknown baseline set "<name>"` | `cctao` carries no set of that name. The fix names every ready version of each set: `Use one of: house@1, house@2, standard@1.` |
-| `unknown version <n> of baseline set "<name>"` | `cctao` carries the set, and not at that version. The fix names its ready versions, such as `Use one of: standard@1.` for `standard@2` |
+| `unknown baseline set "<name>"` | `cctao` carries no set of that name. The fix names every ready version of each set: `Use one of: comments@1, house@1, house@2, standard@1, standard@2.` |
+| `unknown version <n> of baseline set "<name>"` | `cctao` carries the set, and not at that version. The fix names its ready versions, such as `Use one of: standard@1, standard@2.` for `standard@3` |
 | `baseline set "<name>" is taken twice` | A second entry for a set an earlier entry took, at any version |
 | `rule "<id>" is in both <set> and <set>` | Two taken sets hold a rule of that id. Reported at the later entry |
 | `baseline set <name>@<version> has a problem at <line>:<col>: <what>` | A fault in the set built into `cctao`, not in your file. The fix asks you to report it |

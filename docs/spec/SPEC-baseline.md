@@ -299,7 +299,7 @@ SPEC-engines-common.md.
   by override for now. codeteam-jj's file is codeteam-jj's. Each can take house@2 only once the cctao it runs
   carries the set, which is the installed cctao, not develop's: the release of Tao plan step 5.
 
-## standard@2: the comment rule (Bob, through creator #7551; ADR 0038)
+## standard@2: the comment rule (ADR 0038)
 - Comments in files are deprecated (Bob, 2026-12-11; the comments skill). A team turns the rule on by taking
   **standard@2** in its rule file: `baseline = ["standard@2"]`. standard@2 is standard@1's 53 rules unchanged, in
   their order, then the rules below. standard@1 stays frozen, and cctao keeps carrying it. Ships in the next release.
@@ -362,7 +362,7 @@ SPEC-engines-common.md.
 - **Who takes it.** Tao's own rule file (SPEC-selfcheck) takes standard@2 in place of standard@1 once the installed
   cctao carries it; the doc rules stay on, since Tao publishes no library API. Other teams' rule files are theirs.
 
-## house@3: the spec follows the public surface (pending; Bob, through creator #7872; ADR 0043)
+## house@3: the spec follows the public surface (pending; ADR 0043)
 - **Pending:** built after `ccting interface` ships in Ting, and after Tao has a Ting adapter that reads it.
   Until then nothing here is built, and no set holds these rules.
 - **What Bob decided:** one written document per repository. A zone's interface promises (what a call
@@ -383,7 +383,7 @@ SPEC-engines-common.md.
 - **Left until `ccting interface` ships:** its output shape, so how an item's name and place are read, and the
   cases. The adapter WO is cut then, with these rules' cases written failing and passing.
 
-## comments@1: the comment rules alone (Bob, through creator #7916; ADR 0044)
+## comments@1: the comment rules alone (ADR 0044)
 - Every team catches a change that adds a comment, including a repository that takes no baseline set. Such a
   repository takes **comments@1** alone: `baseline = ["comments@1"]`. A rule file holding only `version = 1` and that
   line is a whole rule file.

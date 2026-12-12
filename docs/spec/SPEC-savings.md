@@ -29,7 +29,9 @@ USERPROFILE on Windows.
   - **an engine that runs more than the rules check,** where cctao picks the answers out of its output
     (markdownlint, for one): only the records of the output that answer one of the run's rules, each record (a
     JSON object, or a line of a line format) counted whole, plus the run's stderr. A record no rule of the run
-    reads is not counted.
+    reads is not counted. The records are read from the stream the engine prints its report on: an engine that
+    prints it on stderr (stylelint) has its stderr report counted by record the same way, and only its stderr text
+    outside the report counted whole.
   - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
   - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose
     output matches the agent's own limited run gives a figure near 0, and N never goes below 0.
@@ -152,9 +154,9 @@ Recorded in ADR 0030: the session's public name, and a check with no session.
   - the config files the engine finds by itself for that folder, by the names and places its own documentation gives
     at the version ENGINES.md names (for example ruff's `ruff.toml`, `.ruff.toml` and `pyproject.toml`; pylint's
     `.pylintrc`, `pylintrc`, `pyproject.toml` and `setup.cfg`; SwiftLint's `.swiftlint.yml`; clippy's `Cargo.toml`,
-    `clippy.toml` and `.clippy.toml`; ShellCheck's `.shellcheckrc`). The engines lead confirms each engine's list
-    from its documentation, on a throwaway folder where the engine can show it, before coding it, and ENGINES.md
-    names the list;
+    `clippy.toml` and `.clippy.toml`). The engines lead confirms each engine's list from its documentation, on a
+    throwaway folder where the engine can show it, before coding it, and ENGINES.md names the list. ShellCheck finds
+    none: cctao runs it with the rule's `--rcfile`, or with `--norc` when the rule names no config;
   - for ShellCheck, every script it is handed, whatever its name, so a script chosen by its shebang is keyed with no
     extension. cctao runs ShellCheck without `-x`, so it follows a sourced file only when that file is one of its
     inputs, which is keyed already; nothing else is added.
