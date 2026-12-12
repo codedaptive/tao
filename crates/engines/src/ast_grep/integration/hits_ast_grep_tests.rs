@@ -143,12 +143,12 @@ fn findings_come_through_from_a_filled_copy_that_is_gone_after() {
 
 #[test]
 fn the_scan_is_narrowed_to_the_paths_given() {
-    let only = [RelPath::new("src"), RelPath::new("a.js")];
+    let only = [RelPath::new("README.md"), RelPath::new("src/a.js"), RelPath::new("a.js")];
     let (got, _, seen) = run_rule("narrowed", Some(YAML), &rule_text("names.yml", NAMES), &only, matches);
     let seen = seen.unwrap();
     assert_eq!(got.map(|hits| hits.len()), Ok(4));
     let rule = seen.rule.to_str().unwrap();
-    assert_eq!(seen.cmd.args, ["scan", "--rule", rule, "--json=stream", "./src", "./a.js"]);
+    assert_eq!(seen.cmd.args, ["scan", "--rule", rule, "--json=stream", "./src/a.js", "./a.js"]);
 }
 
 #[test]
