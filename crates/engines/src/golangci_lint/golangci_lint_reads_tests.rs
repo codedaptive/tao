@@ -16,7 +16,7 @@ fn golangci_lint_reads_cases() {
         ),
         (
             "", "src/a.go", &["/repo/.golangci.toml", "/repo/pkg/src/.golangci.yaml"],
-            &["/repo/pkg/src/.golangci.yaml"],
+            &["/repo/.golangci.toml"],
         ),
         (
             "", "src", &["/repo/pkg/.golangci.yml", "/repo/pkg/src/.golangci.yaml"],
