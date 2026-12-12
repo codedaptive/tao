@@ -1,0 +1,9 @@
+use super::cargo_inputs;
+use crate::reads_at::ReadsAt;
+use rules::Rule;
+use std::path::PathBuf;
+
+pub(crate) fn cargo_metadata_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+    let manifests: Vec<_> = at.files.iter().map(|file| at.folder.join(file.as_str())).collect();
+    cargo_inputs(at, at.folder, &manifests)
+}
