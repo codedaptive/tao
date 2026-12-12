@@ -27,6 +27,29 @@ fn rule_reads_discovers_engine_configs_without_explicit_config() {
 }
 
 #[test]
+fn rule_reads_shellcheck_ignores_local_rc_and_sourced_files() {
+    let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"shellcheck\"\ncheck = \"SC2086\"\nfix = \"f\"\n";
+    let mut file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let rule = &mut file.rules[0];
+    let folder = Path::new(if cfg!(windows) { "C:/repo/pkg" } else { "/repo/pkg" });
+    let disk = [
+        (".shellcheckrc", "disable=SC2086"),
+        ("lib.sh", "value=hello"),
+        ("checked.sh", "#!/bin/bash\nsource lib.sh\necho $value\n"),
+        ("own.rc", "disable=SC1091"),
+    ];
+    let at = ReadsAt {
+        folder, top: folder.parent().unwrap(), files: &[RelPath::new("checked.sh")], given: &[],
+        read: &|path| disk.iter().find_map(|(name, text)| (path == folder.join(name)).then(|| text.to_string())),
+        env: &|_| None,
+    };
+    for (config, want) in [(None, vec![]), (Some("own.rc"), vec![RelPath::new("own.rc")])] {
+        rule.config = config.map(String::from);
+        assert_eq!(rule_reads(rule, &at), want, "{config:?}");
+    }
+}
+
+#[test]
 fn only_existing_configs_outside_the_checked_set_are_listed() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"shellcheck\"\ncheck = \"SC2086\"\nfix = \"f\"\n";
     let mut file = RuleFile::parse(text, Path::new(".")).unwrap();
