@@ -102,7 +102,7 @@ fix = "remove"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits);
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits, &|_, _, _, _| Vec::new());
     let commands = commands.borrow();
     assert_eq!(commands.len(), 1);
     let args = commands[0].args.iter().map(|arg| arg.to_string_lossy()).filter(|arg| arg.starts_with(':')).collect::<Vec<_>>();
