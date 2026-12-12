@@ -125,7 +125,7 @@ narrow check runs a narrow engine; say per engine which cannot."
   so a narrowed path with no Go file yields no package (`.` included). RuboCop: Ruby's default set (`.rb`, `.rake`,
   `.gemspec`, `.ru`, `Gemfile`, `Rakefile`). ESLint: `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`.
   ast-grep: the extensions ast-grep gives the rule's language. cargo-audit: `Cargo.lock` by name. git, gitleaks and
-  Tessera: every file. A whole run is unchanged. Limit, named in ENGINES.md: a config that adds files beyond the
+  ting: every file. A whole run is unchanged. Limit, named in ENGINES.md: a config that adds files beyond the
   default set (an ESLint `files` pattern, a RuboCop `Include`, an ast-grep `languageGlobs`) is not followed on a
   narrowed run, so such a file alone under the paths reads not applicable, never clean.
 - **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
