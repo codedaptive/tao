@@ -1,10 +1,6 @@
-//! The rubocop adapter: the rubocop entry (its command, the checks it refuses, the unknown-cop line it reads), the
-//! reader of its JSON report, its flow with the environment that keeps it local, and the probes that make a rule
-//! `Failed` when the repository's rubocop config hides a file or a cop from it (its todo file, a cop's Exclude beyond
-//! the stock one, the files left out of the stock target list).
-
 mod cop_excludes;
 mod inspected_files;
+mod is_rubocop_file;
 mod left_out;
 mod parse_rubocop;
 mod rubocop_args;
@@ -23,6 +19,8 @@ mod cop_excludes_tests;
 mod folder;
 #[cfg(test)]
 mod inspected_files_tests;
+#[cfg(test)]
+mod is_rubocop_file_tests;
 #[cfg(test)]
 mod left_out_tests;
 #[cfg(test)]
@@ -50,6 +48,7 @@ mod with_rubocop_env_tests;
 
 pub(crate) use cop_excludes::cop_excludes;
 pub(crate) use inspected_files::inspected_files;
+pub(crate) use is_rubocop_file::is_rubocop_file;
 pub(crate) use left_out::left_out;
 pub use parse_rubocop::parse_rubocop;
 pub(crate) use rubocop_args::rubocop_args;
