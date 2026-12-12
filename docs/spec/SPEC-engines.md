@@ -23,13 +23,18 @@ exit code: that is report's and cli's.
   `NotAvailable { why }`, the same check `run_rules` uses and the same `why` as `RuleOutcome::NotAvailable`, for a
   rule file in `folder` (its canonical folder), with the same program the run uses: ESLint's
   `<folder>/node_modules/.bin/eslint` when that is a file, else PATH's; every other name, `node` included, on PATH.
-  clippy needs both `cargo-clippy` and `clippy-driver`; the first missing name is the why. Since milestone tao 10
-  (ADR 0015) it also runs the engine's version probe and gives NotAvailable for a version in none of the engine's
-  tested lines and not newer than all of them, or one it cannot read; a newer one is Available (SPEC-engines-common,
-  Tested versions only); nothing else is run. cli asks
-  it for the rule file's folder (`availability_at`, develop 0f82d5f), so `cctao rules`, the
-  report's engines line and `cctao check` give one answer; a folder that cannot be canonicalized is `NotAvailable`
-  naming it, never a PATH-only answer.
+  clippy needs both `cargo-clippy` and `clippy-driver`; the first missing name is the why. It also runs the engine's
+  version probe and holds the version to the flag-and-feature rows that every rule of the engine uses
+  (SPEC-engines-common, Not available only for a missing flag or feature); a version older or newer than the tested
+  lines, or one it cannot read, is Available (ADR 0041); nothing else is run. It judges the engine, not a rule: the
+  report's engines line asks it, for the rule file's folder (`availability_at`, develop 0f82d5f); a folder that
+  cannot be canonicalized is `NotAvailable` naming it, never a PATH-only answer.
+- `rule_availability_in(rule: &Rule, folder: &Path) -> Availability` (ADR 0045): the verdict for one rule, the
+  one `run_rules` gives before the rule runs. It is `availability_in` for the rule's engine, then every
+  flag-and-feature row the rule uses: the rows for all the engine's rules, the rows for its params and config, and
+  for an engine with a code list the row for its check's code (SPEC-engines-common, An engine that never says it
+  does not know a check). The first row the installed version is below gives the `why`. `cctao rules` and `cctao
+  baseline test` ask it for each rule, so they and `cctao check` give one answer per rule.
 - `version_in(engine: Engine, folder: &Path) -> Option<String>` (engines-newer-warns): the version the probe reads
   for `engine` in `folder`, as `availability_in` takes it, not judged against the tested lines; `None` when the engine
   is not available, has no probe, or the probe read nothing. It shares the probe's per-process memo with
