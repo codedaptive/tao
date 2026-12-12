@@ -1,7 +1,30 @@
 use crate::reads_at::ReadsAt;
 use crate::rule_reads::rule_reads;
-use rules::{RelPath, RuleFile};
+use rules::{Engine, RelPath, RuleFile};
 use std::path::Path;
+
+#[test]
+fn rule_reads_discovers_engine_configs_without_explicit_config() {
+    let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"hadolint\"\ncheck = \"DL3000\"\nfix = \"f\"\n";
+    let mut file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let rule = &mut file.rules[0];
+    let folder = Path::new(if cfg!(windows) { "C:/repo/pkg" } else { "/repo/pkg" });
+    let top = folder.parent().unwrap();
+    let outside = if cfg!(windows) { "C:/repo/mypy.ini" } else { "/repo/mypy.ini" };
+    let rows = [
+        (Engine::Hadolint, Some(folder.join(".hadolint.yaml")), vec![RelPath::new(".hadolint.yaml")]),
+        (Engine::Hadolint, None, vec![]),
+        (Engine::Mypy, Some(top.join("mypy.ini")), vec![RelPath::new(outside)]),
+    ];
+    for (engine, present, want) in rows {
+        rule.engine = engine;
+        let at = ReadsAt {
+            folder, top, files: &[], given: &[],
+            read: &|path| (Some(path) == present.as_deref()).then(String::new), env: &|_| None,
+        };
+        assert_eq!(rule_reads(rule, &at), want, "{engine:?} {present:?}");
+    }
+}
 
 #[test]
 fn only_existing_configs_outside_the_checked_set_are_listed() {
