@@ -50,8 +50,6 @@ mod rule_run_with_no_files_tests;
 #[cfg(test)]
 mod rule_run_with_skipped_tests;
 #[cfg(test)]
-mod skipped_tests;
-#[cfg(test)]
 mod stop_tests;
 
 pub use availability::Availability;

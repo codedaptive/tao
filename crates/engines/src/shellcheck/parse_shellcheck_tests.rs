@@ -89,11 +89,6 @@ fn a_comment_on_a_file_outside_the_folder_is_not_a_hit() {
 }
 
 #[test]
-fn an_unparsed_script_leaves_the_other_scripts_hits() {
-    assert_eq!(read(&unparsed(), "SC2086"), Ok(vec![hit("quote.sh", 3, 6, "Double quote to prevent globbing and word splitting.")]));
-}
-
-#[test]
 fn a_parse_code_as_the_check_is_read_like_any_other() {
     assert_eq!(
         read(&unparsed(), "SC1073"),

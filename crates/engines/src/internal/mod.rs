@@ -37,6 +37,7 @@ pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
 pub(crate) mod host;
+pub(crate) mod in_scope;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
 pub(crate) mod link_head_entries;
@@ -181,6 +182,8 @@ pub(crate) mod groups_of_tests;
 pub(crate) mod head_top_forms_tests;
 #[cfg(test)]
 pub(crate) mod host_tests;
+#[cfg(test)]
+pub(crate) mod in_scope_tests;
 #[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
