@@ -1,5 +1,6 @@
 mod change_adds;
 mod change_adds_hit;
+mod change_adds_of;
 mod changed_files;
 mod co_change;
 mod co_change_hit;
@@ -17,6 +18,7 @@ mod read_co_change;
 mod read_globs;
 mod read_test_ratio;
 mod rule_params;
+mod run_change_adds_with;
 mod run_co_change_with;
 mod run_git;
 mod run_git_with;
@@ -53,6 +55,8 @@ mod read_test_ratio_tests;
 #[cfg(test)]
 mod rule_params_tests;
 #[cfg(test)]
+mod run_change_adds_with_tests;
+#[cfg(test)]
 mod run_co_change_with_tests;
 #[cfg(test)]
 mod run_git_tests;
@@ -61,6 +65,7 @@ mod run_git_with_tests;
 
 pub(crate) use change_adds::ChangeAdds;
 pub(crate) use change_adds_hit::change_adds_hit;
+pub(crate) use change_adds_of::change_adds_of;
 pub(crate) use changed_files::changed_files;
 pub(crate) use co_change::CoChange;
 pub(crate) use co_change_hit::co_change_hit;
@@ -78,6 +83,7 @@ pub(crate) use read_co_change::read_co_change;
 pub(crate) use read_globs::read_globs;
 pub(crate) use read_test_ratio::read_test_ratio;
 pub(crate) use rule_params::rule_params;
+pub(crate) use run_change_adds_with::run_change_adds_with;
 pub(crate) use run_co_change_with::run_co_change_with;
 pub(crate) use run_git::run_git;
 pub(crate) use run_git_with::run_git_with;

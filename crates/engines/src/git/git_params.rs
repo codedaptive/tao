@@ -1,13 +1,7 @@
-//! `git_params`: the git entry's check of a rule's params, before anything runs.
-
-use super::{read_co_change, read_test_ratio};
+use super::{read_change_adds, read_co_change, read_test_ratio};
 use crate::ParamError;
 use serde_json::{Map, Value};
 
-/// The git entry's `Params::Flow` check. For `test_ratio`: the first key, in the map's order, that is not
-/// `max_ratio`, `floor` or `test_paths` is `Bad`, then `read_test_ratio` reads the values. For `co_change`: the first
-/// key that is not `changed` or `with` is `Bad`, then `read_co_change` reads them. `Ok(())` for any other check, which
-/// `git_refusal` has refused before this is asked.
 pub(crate) fn git_params(check: &str, params: &Map<String, Value>) -> Result<(), ParamError> {
     match check {
         "test_ratio" => {
@@ -17,6 +11,10 @@ pub(crate) fn git_params(check: &str, params: &Map<String, Value>) -> Result<(),
         "co_change" => {
             only(params, check, &["changed", "with"])?;
             read_co_change(params).map(drop)
+        }
+        "change_adds" => {
+            only(params, check, &["changed", "adds"])?;
+            read_change_adds(params).map(drop)
         }
         _ => Ok(()),
     }
