@@ -108,8 +108,8 @@ fn shared_count_keeps_records_for_all_non_watch_checks() {
         stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
         stderr: Vec::new(),
     });
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
-    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits =|rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
         check_run(&cmd, host, rule)?;
         Ok(Vec::new())
