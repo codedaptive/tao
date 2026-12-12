@@ -4,9 +4,9 @@ use rules::{Engine, Rule, RuleFile, Severity};
 use std::path::Path;
 
 pub fn ruff_project_rule_read(file: &RuleFile, repo: &Path) -> Result<Option<Rule>, String> {
-    let Ok(folder) = rule_folder(file, repo) else {
-        return Ok(None);
-    };
+    let folder = rule_folder(file, repo).map_err(|err| {
+        format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display())
+    })?;
     let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
     let Some(found) = ruff_settings_file(&folder, &top) else {
         return Ok(None);
