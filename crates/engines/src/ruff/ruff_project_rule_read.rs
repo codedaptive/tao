@@ -1,0 +1,22 @@
+use super::{project_settings_of, ruff_settings_file, RUFF_PROJECT};
+use crate::rule_folder::rule_folder;
+use rules::{Engine, Rule, RuleFile, Severity};
+use std::path::Path;
+
+pub fn ruff_project_rule_read(file: &RuleFile, repo: &Path) -> Result<Option<Rule>, String> {
+    let Ok(folder) = rule_folder(file, repo) else {
+        return Ok(None);
+    };
+    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
+    let Some(found) = ruff_settings_file(&folder, &top) else {
+        return Ok(None);
+    };
+    let settings = project_settings_of(&found, &|path| std::fs::read_to_string(path))?;
+    if settings.selectors.is_empty() {
+        return Ok(None);
+    }
+    let mut rule = Rule::new(RUFF_PROJECT, Engine::Ruff, &settings.selectors.join(","));
+    rule.severity = Severity::Warning;
+    rule.fix = "Follow ruff's advice for <code>, or turn it off in tao.toml.".to_string();
+    Ok(Some(rule))
+}
