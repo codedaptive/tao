@@ -1,5 +1,5 @@
 use super::{clippy_refusal, hits_clippy, parse_clippy};
-use crate::entry::{version_word, Entry, Narrow, ParamArg, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, ParamArg, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
 use rules::Engine;
 
 pub static CLIPPY: Entry = Entry {
@@ -25,7 +25,10 @@ pub static CLIPPY: Entry = Entry {
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["clippy", "--version"], read: version_word, wrap: None }),
     lines: &["0.1.95"],
-    since: &[],
+    since: &[
+        Since { what: "locate-project --workspace", version: "0.1.48", uses: Uses::Every },
+        Since { what: "locate-project --message-format plain", version: "0.1.48", uses: Uses::Every },
+    ],
     refuse: clippy_refusal,
     unknown: |_, _| None,
     read: parse_clippy,
