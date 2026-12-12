@@ -29,12 +29,15 @@ exit code: that is report's and cli's.
   lines, or one it cannot read, is Available (ADR 0041); nothing else is run. It judges the engine, not a rule: the
   report's engines line asks it, for the rule file's folder (`availability_at`, develop 0f82d5f); a folder that
   cannot be canonicalized is `NotAvailable` naming it, never a PATH-only answer.
-- `rule_availability_in(rule: &Rule, folder: &Path) -> Availability` (ADR 0045): the verdict for one rule, the
-  one `run_rules` gives before the rule runs. It is `availability_in` for the rule's engine, then every
-  flag-and-feature row the rule uses: the rows for all the engine's rules, the rows for its params and config, and
-  for an engine with a code list the row for its check's code (SPEC-engines-common, An engine that never says it
-  does not know a check). The first row the installed version is below gives the `why`. `cctao rules` and `cctao
-  baseline test` ask it for each rule, so they and `cctao check` give one answer per rule.
+- `rule_availability_in(rule: &Rule, folder: &Path) -> Availability` (ADR 0045): whether the installed engine can
+  run one rule here, with the `why` `run_rules` gives when it cannot. It is `availability_in` for the rule's engine,
+  then every flag-and-feature row the rule uses: the rows for all the engine's rules, the rows for its params and
+  config, and for an engine with a code list the row for its check's code (SPEC-engines-common, An engine that
+  never says it does not know a check). The first row the installed version is below gives the `why`. `cctao rules`
+  and `cctao baseline test` ask it for each rule, so they and `cctao check` give one answer per rule. It judges the
+  engine and nothing about the run: a param the engine refuses, the rule's files and the run's base are settled by
+  the run, in its order (SPEC-baseline, `only_with_base`: without `--base` such a rule is not applicable, which
+  `cctao rules`, taking no base, does not judge; SPEC-cli, WO-cli-rules-not-applicable).
 - `version_in(engine: Engine, folder: &Path) -> Option<String>` (engines-newer-warns): the version the probe reads
   for `engine` in `folder`, as `availability_in` takes it, not judged against the tested lines; `None` when the engine
   is not available, has no probe, or the probe read nothing. It shares the probe's per-process memo with
