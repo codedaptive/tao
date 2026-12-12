@@ -1,0 +1,28 @@
+use super::ruff_run_completed;
+use crate::types::{CheckedRules, RuleRun};
+use rules::{Engine, RuleOutcome};
+
+#[test]
+fn ruff_run_completed_rows() {
+    let run = |id: &str, engine, outcome| RuleRun::new(id.into(), engine, outcome, None);
+    let failed = |id: &str| RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: "x".into() };
+    let rows = [
+        ("a ruff run with findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![]))], true),
+        ("no runs", vec![], false),
+        ("ruff failed", vec![run("r", Engine::Ruff, failed("r"))], false),
+        ("ruff with no files", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![])).with_no_files("none")], false),
+        ("only another engine", vec![run("c", Engine::Clippy, RuleOutcome::Findings(vec![]))], false),
+        (
+            "one ruff failed, one completed",
+            vec![run("a", Engine::Ruff, failed("a")), run("b", Engine::Ruff, RuleOutcome::Findings(vec![]))],
+            true,
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (name, runs, expected) in rows {
+        if ruff_run_completed(&CheckedRules { runs, engines: vec![] }) != expected {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "wrong rows: {wrong:?}");
+}
