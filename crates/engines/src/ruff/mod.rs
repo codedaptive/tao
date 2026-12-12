@@ -72,8 +72,8 @@ pub(crate) use run_ruff_merged_tests::hits_without_settings;
 pub(crate) use run_ruff_merged::run_ruff_merged;
 pub(crate) use settings::{merged_cmd, project_settings_of, ruff_merge_of, RuffMerge};
 pub use settings::{
-    ruff_settings_file, ruff_settings_passed, ruff_settings_verdict, settings_not_read, silenced_by_settings,
-    SettingsSilenced, SettingsVerdict, SilencerSource,
+    ruff_run_completed, ruff_settings_file, ruff_settings_passed, ruff_settings_verdict, settings_not_read,
+    silenced_by_settings, SettingsSilenced, SettingsVerdict, SilencerSource,
 };
 #[cfg(test)]
 pub(crate) use settings::{silenced_by_settings_with, ProjectSettings, Silencer, StrippedCopy};
