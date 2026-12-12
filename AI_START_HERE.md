@@ -91,7 +91,7 @@ that file rather than giving legal advice.
 ## Get it
 
 Ask before you install anything: does the user want `cctao` on this machine, and which AI coding harness (Claude
-Code, Codex, Cursor), if any, should get the skill. Then take the program one of three ways.
+Code, Codex, Grok Build), if any, should get the skill. Then take the program one of three ways.
 
 macOS or Linux, with curl:
 
@@ -138,9 +138,9 @@ $ cctao install --no-place --target claude
 wired skill /Users/you/.claude/skills/cctao/SKILL.md
 ```
 
-- `--target claude,codex,cursor` names the harnesses; `-y` takes every one it finds. With neither and no terminal,
+- `--target claude,codex,grok` names the harnesses; `-y` takes every one it finds. With neither and no terminal,
   it wires none and says which command would.
-- A harness is found when its folder is in the user's home: `~/.claude`, `~/.codex` or `~/.cursor`. One you name
+- A harness is found when its folder is in the user's home: `~/.claude`, `~/.codex` or `~/.grok`. One you name
   that is not found is not wired, and install says so.
 - `--no-place` leaves the binary where the installer put it. Without it, install also copies the running binary
   to `~/.local/bin/cctao`; that is for a binary built from source.
