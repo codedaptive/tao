@@ -62,6 +62,8 @@ mod param_why_tests;
 #[cfg(test)]
 mod run_plain_tests;
 #[cfg(test)]
+mod since_tests;
+#[cfg(test)]
 mod tested_line_tests;
 #[cfg(test)]
 mod unreadable_warning_tests;
