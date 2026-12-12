@@ -31,11 +31,32 @@ const LANGUAGES: &[(&[&str], &[&str])] = &[
 ];
 
 pub(crate) fn ast_grep_keeps(yaml: &str, path: &Path) -> bool {
-    let Ok(entries) = yaml_entries(yaml) else { return true };
-    let Some(entry) = entries.iter().find(|entry| entry.path == ["language"]) else { return true };
-    let (YamlValue::Plain(language) | YamlValue::Quoted(language)) = &entry.value else { return true };
-    let Some(extension) = path.extension().and_then(|ext| ext.to_str()) else { return false };
-    LANGUAGES.iter().any(|(names, extensions)| {
-        names.iter().any(|name| name.eq_ignore_ascii_case(language)) && extensions.contains(&extension)
+    let extension = path.extension().and_then(|ext| ext.to_str());
+    let lines: Vec<_> = yaml.lines().collect();
+    let mut found_document = false;
+    for document in lines.split(|line| document_marker(line)) {
+        if document.iter().all(|line| line.trim().is_empty() || line.trim_start().starts_with('#')) {
+            continue;
+        }
+        found_document = true;
+        let Some(extensions) = language_extensions(&document.join("\n")) else { return true };
+        if extension.is_some_and(|ext| extensions.contains(&ext)) {
+            return true;
+        }
+    }
+    !found_document
+}
+
+fn document_marker(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix("---") else { return false };
+    rest.trim_start().is_empty() || rest.trim_start().starts_with('#')
+}
+
+fn language_extensions(document: &str) -> Option<&'static [&'static str]> {
+    let entries = yaml_entries(document).ok()?;
+    let entry = entries.iter().find(|entry| entry.path == ["language"])?;
+    let (YamlValue::Plain(language) | YamlValue::Quoted(language)) = &entry.value else { return None };
+    LANGUAGES.iter().find_map(|(names, extensions)| {
+        names.iter().any(|name| name.eq_ignore_ascii_case(language)).then_some(*extensions)
     })
 }
