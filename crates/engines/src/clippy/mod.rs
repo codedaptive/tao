@@ -14,7 +14,13 @@ mod clippy_conf_free;
 mod clippy_entry;
 mod clippy_reads;
 mod clippy_refusal;
-mod clippy_unanswered;
+mod clippy_answered;
+mod clippy_matches;
+#[cfg(test)]
+mod clippy_matches_tests;
+mod not_taken;
+#[cfg(test)]
+mod not_taken_tests;
 mod help_names;
 mod hits_clippy;
 mod is_rust_source;
@@ -37,7 +43,7 @@ mod clippy_reads_tests;
 #[cfg(test)]
 mod clippy_refusal_tests;
 #[cfg(test)]
-mod clippy_unanswered_tests;
+mod clippy_answered_tests;
 #[cfg(test)]
 mod help_names_tests;
 #[cfg(test)]
@@ -71,7 +77,9 @@ pub(crate) use clippy_conf_free::clippy_conf_free;
 pub use clippy_entry::CLIPPY;
 pub(crate) use clippy_reads::clippy_reads;
 use clippy_refusal::clippy_refusal;
-pub(crate) use clippy_unanswered::clippy_unanswered;
+pub(crate) use not_taken::not_taken;
+pub(crate) use clippy_matches::clippy_matches;
+pub(crate) use clippy_answered::clippy_answered;
 pub(crate) use help_names::help_names;
 pub(crate) use hits_clippy::hits_clippy;
 pub(crate) use is_rust_source::is_rust_source;

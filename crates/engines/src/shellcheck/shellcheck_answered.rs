@@ -1,3 +1,4 @@
+use super::is_parse_failure;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
@@ -10,9 +11,11 @@ struct Report<'a> {
 #[derive(Deserialize)]
 struct Comment {
     code: u32,
+    #[serde(default)]
+    level: String,
 }
 
-pub(crate) fn shellcheck_unanswered(stdout: &str, checks: &[&str]) -> usize {
+pub(crate) fn shellcheck_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(output) = serde_json::from_str::<Report>(stdout) else {
         return 0;
     };
@@ -21,7 +24,7 @@ pub(crate) fn shellcheck_unanswered(stdout: &str, checks: &[&str]) -> usize {
         let Ok(item) = serde_json::from_str::<Comment>(raw.get()) else {
             return 0;
         };
-        if !checks.contains(&format!("SC{}", item.code).as_str()) {
+        if (!checks.is_empty() && is_parse_failure(&item.level, item.code)) || checks.contains(&format!("SC{}", item.code).as_str()) {
             count += raw.get().chars().count();
         }
     }

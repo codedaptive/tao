@@ -2,7 +2,10 @@ mod check_kind;
 mod dart_entry;
 mod dart_reads;
 mod dart_refusal;
-mod dart_unanswered;
+mod dart_answered;
+mod fields_of;
+#[cfg(test)]
+mod fields_of_tests;
 mod include_targets;
 mod is_dart_source;
 mod kind_of;
@@ -23,7 +26,7 @@ mod dart_entry_tests;
 #[cfg(test)]
 mod dart_refusal_tests;
 #[cfg(test)]
-mod dart_unanswered_tests;
+mod dart_answered_tests;
 #[cfg(test)]
 mod include_targets_tests;
 #[cfg(test)]
@@ -49,7 +52,8 @@ pub(crate) use check_kind::CheckKind;
 pub use dart_entry::DART;
 pub(crate) use dart_reads::dart_reads;
 pub(crate) use dart_refusal::dart_refusal;
-pub(crate) use dart_unanswered::dart_unanswered;
+pub(crate) use fields_of::fields_of;
+pub(crate) use dart_answered::dart_answered;
 pub(crate) use include_targets::include_targets;
 pub(crate) use is_dart_source::is_dart_source;
 pub(crate) use kind_of::kind_of;
