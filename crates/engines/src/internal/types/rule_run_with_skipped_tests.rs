@@ -29,6 +29,7 @@ fn with_skipped_keeps_the_given_order_and_all_other_fields() {
             not_available_cause: Some(NotAvailableCause::Other),
             files: Some(vec![RelPath::new("ok.sh")]),
             skipped: expected,
+            reads: None,
         });
     }
 }
