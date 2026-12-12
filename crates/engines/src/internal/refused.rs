@@ -1,6 +1,4 @@
-//! `refused`: the `Failed` a rule gets before anything runs, when cctao refuses its check or its params.
-
-use crate::ast_grep::split_count_params;
+use crate::ast_grep::{split_count_params, split_resolve_param};
 use crate::entry::{flow_check, param_args, param_why, threshold_of};
 use crate::entry_of::entry_of;
 use crate::failed::failed;
@@ -40,7 +38,7 @@ pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
     if let Err(err) = flow_check(entry, &rule.check, &rule.params) {
         return Some(failed(param_why(entry.name, err)));
     }
-    if let Some(why) = count_params_refusal(rule) {
+    if let Some(why) = resolve_params_refusal(rule).or_else(|| count_params_refusal(rule)) {
         return Some(failed(why));
     }
     match threshold_of(entry, &rule.check, &rule.params) {
@@ -75,7 +73,10 @@ fn climbs_out(path: &Path) -> bool {
         .is_none()
 }
 
-/// The refusal of an ast-grep rule's count params, `split_count_params`'s Err text; other engines take no count params.
+fn resolve_params_refusal(rule: &Rule) -> Option<String> {
+    (rule.engine == Engine::AstGrep).then(|| split_resolve_param(&rule.params, &rule.check).err()).flatten()
+}
+
 fn count_params_refusal(rule: &Rule) -> Option<String> {
     (rule.engine == Engine::AstGrep).then(|| split_count_params(&rule.params, &rule.check).err()).flatten()
 }

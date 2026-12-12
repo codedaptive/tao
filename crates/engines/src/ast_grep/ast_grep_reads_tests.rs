@@ -5,23 +5,31 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn ast_grep_reads_cases() {
-    let rows: &[(&[&str], &[&str])] = &[
+    let resolve = r#"params = { resolve = "ccting.json" }"#;
+    let rows: &[(&str, &[&str], &[&str])] = &[
+        (resolve, &["/repo/pkg/ccting.json"], &["/repo/pkg/ccting.json"]),
+        (resolve, &["/repo/ccting.json"], &[]),
+        (resolve, &["/sgconfig.yaml", "/repo/pkg/ccting.json"], &["/sgconfig.yaml", "/repo/pkg/ccting.json"]),
+        ("params = { resolve = 3 }", &["/repo/pkg/3"], &[]),
         (
+            "",
             &["/sgconfig.yaml"],
             &["/sgconfig.yaml"],
         ),
         (
+            "",
             &["/repo/pkg/sgconfig.yml", "/repo/pkg/sgconfig.yaml", "/repo/sgconfig.yml"],
             &["/repo/pkg/sgconfig.yml"],
         ),
         (
+            "",
             &[],
             &[],
         ),
     ];
-    for &(present, want) in rows {
+    for &(params, present, want) in rows {
         let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"ast-grep\"\ncheck = \"rule.yml\"\nfix = \"f\"\n";
-        let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
+        let rule = &RuleFile::parse(&format!("{text}{params}"), Path::new(".")).unwrap().rules[0];
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),

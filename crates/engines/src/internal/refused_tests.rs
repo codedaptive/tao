@@ -1,9 +1,3 @@
-//! ZUT for refused.rs: rules from in-memory rule-file text, each source of refusal (ast-grep's count params and a
-//! check whose `..` climbs above the rule file's folder among them) and the rules refused by none, among them a good
-//! count rule, a check whose `..` stays inside the folder, and an ast-grep rule whose set carries its YAML
-//! (`embedded_text`), whose absolute or climbing check names no file.
-//! Nothing is read from disk and nothing runs.
-
 use crate::refused::refused;
 use crate::types::Stop;
 use rules::{Engine, Rule, RuleFile};
@@ -23,7 +17,7 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
     let abs_refused = format!("ast-grep rule {ABS} is an absolute path: a check names a file inside the rule file's folder");
     let name = Engine::Tessera.name();
     let tessera_refused = format!("{name} param a: a {name} rule takes no params");
-    let cases: [(&str, &str, &str, Option<&str>); 43] = [
+    let cases: [(&str, &str, &str, Option<&str>); 47] = [
         ("pmd", "category/java/bestpractices.xml", "config = \"x\"", Some("pmd takes no config file; remove config from rule r")),
         ("dart", "unused_local_variable", "config = \"x\"", Some("dart takes no config file; remove config from rule r")),
         ("vulture", "V104", "config = \"x\"", Some("vulture takes no config file; remove config from rule r")),
@@ -110,6 +104,13 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
             Some("param shared_setup in names.yml: not a list of globs"),
         ),
         ("ast-grep", "names.yml", "params = { count = \"setup-vs-tests\", shared_setup = [\"common/**\"] }\n", None),
+        ("ast-grep", "names.yml", r#"params = { resolve = "cfg", count = 3 }"#,
+            Some("param count in names.yml: resolve takes no other param")),
+        ("ast-grep", "names.yml", r#"params = { resolve = "cfg", limit = 5 }"#,
+            Some("param limit in names.yml: resolve takes no other param")),
+        ("ast-grep", "names.yml", "params = { resolve = 3 }",
+            Some("param resolve in names.yml: not a string naming Ting's config")),
+        ("ast-grep", "names.yml", r#"params = { resolve = "ccting.json" }"#, None),
     ];
     let mut wrong = Vec::new();
     for (engine, check, extra, stderr) in cases {
