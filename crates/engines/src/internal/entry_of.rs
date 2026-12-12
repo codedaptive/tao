@@ -20,6 +20,7 @@ use crate::periphery::PERIPHERY;
 use crate::phpstan::PHPSTAN;
 use crate::pmd::PMD;
 use crate::pylint::PYLINT;
+use crate::ripgrep::RIPGREP;
 use crate::rubocop::RUBOCOP;
 use crate::ruff::RUFF;
 use crate::shellcheck::SHELLCHECK;
@@ -33,9 +34,6 @@ use crate::vulture::VULTURE;
 use crate::yamllint::YAMLLINT;
 use rules::Engine;
 
-/// The entry of `engine`. Every engine has its arm here and its entry `static`. The match is total, so a new `Engine`
-/// variant fails the build until its adapter's arm is added. An adapter is its entry `static` in its own folder plus
-/// its one arm here.
 pub fn entry_of(engine: Engine) -> &'static Entry {
     match engine {
         Engine::Clippy => &CLIPPY,
@@ -68,5 +66,6 @@ pub fn entry_of(engine: Engine) -> &'static Entry {
         Engine::Markdownlint => &MARKDOWNLINT,
         Engine::CargoMetadata => &CARGO_METADATA,
         Engine::SwiftPackage => &SWIFT_PACKAGE,
+        Engine::Ripgrep => &RIPGREP,
     }
 }

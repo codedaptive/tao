@@ -6,6 +6,7 @@ pub(crate) fn counted_chars(rule: &Rule, cmd: &Cmd, out: &Output, checks: &[&str
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
     let counted = match rule.engine {
+        Engine::Ripgrep => return 0,
         Engine::Clippy => crate::clippy::clippy_answered(&stdout, checks),
         Engine::Ruff if rule.id == RUFF_PROJECT
             || cmd.args.iter().any(|arg| arg.as_encoded_bytes().starts_with(b"--extend-select=")) =>
