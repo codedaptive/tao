@@ -1,8 +1,3 @@
-//! ZUT for markdownlint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds
-//! the files), the programs it needs, the version probe wired to `--help` and
-//! `markdownlint_version` (whose reading markdownlint_version_tests.rs proves), the refusal wired in, and a param
-//! refused by `param_args` naming the engine. Nothing runs.
-
 use super::{markdownlint_version, MARKDOWNLINT};
 use crate::entry::{entry_cmd, param_args, Pick};
 use crate::ParamError;
