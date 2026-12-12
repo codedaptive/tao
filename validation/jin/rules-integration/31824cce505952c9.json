@@ -38,10 +38,10 @@
     "level": "integration"
   },
   "code": {
-    "after": "527d137aef7fc4f58ad89cb48b91d2801a051897f5f2ffbd7d277d7fc622649b",
-    "before": "527d137aef7fc4f58ad89cb48b91d2801a051897f5f2ffbd7d277d7fc622649b",
+    "after": "772f88e0bf716fa1a32e4b1eef209da6155fba80aa30d4eb049fb1abec55d4b3",
+    "before": "772f88e0bf716fa1a32e4b1eef209da6155fba80aa30d4eb049fb1abec55d4b3",
     "clean": true,
-    "commit": "a9442873db05564a34ebc005b11dea9d6637fe68",
+    "commit": "7d7bce176b1c8aaca94780c1f36d974d71e0a573",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
@@ -901,7 +901,7 @@
       "crates/rules/tests/read_rule_file.rs": "de9753624b2be6d05b241deb19146d755ef1a38acc71f48444c02a38fc4db0f3",
       "install.ps1": "be78ef0b13cbfac58f06be00d4082172ea862568c3e823a9496d7c7ddbca5af2",
       "install.sh": "4de3d633e60f9ffdbba93215cd36180cbfa4e9276a8721c306460917158a1581",
-      "llms.txt": "461c3796a97e47cc5eb08a9c3341c77ab44ed65e41c62b71d9781f0f9e3fe5e7",
+      "llms.txt": "4d6a0f66cd7e76d126bacef0975fc846166b6513483d37f859072cc5cb6d4e6d",
       "tao.toml": "e11083d20f78ca62696ebcf1d62b2e281895c39fa819f04537d7306cb45b5242"
     },
     "paths": [],
@@ -912,10 +912,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "278684f1878ff60b",
+  "id": "31824cce505952c9",
   "log": {
-    "chars": 2291,
-    "hash": "4da66ad89d9d3fdccf8123a33d77f206ab5950b7f0a806bcf2ccb722fe5a7e9e"
+    "chars": 2124,
+    "hash": "40c2988e431e2340f977b4e4d49534523b406548778a7e15cae4402d08fd9cd5"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -925,7 +925,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "508a3afd845623f8b8c240ccc41f1a7484cc10c7b55a2b731da06f4357796290",
+  "signature": "9714c0831ccd749747fada715cf535bd8a39f52aaa7f68e927949afcdb36ba80",
   "tests": {
     "earlier_list": "d8b041464ee4bf9b",
     "failed": 0,
@@ -936,11 +936,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 40.11,
-    "cpu_seconds": 6.6899999999999995,
+    "build_seconds": 0.85,
+    "cpu_seconds": 0.73,
     "load": null,
-    "started_ms": 1797037610689,
-    "wall_seconds": 49.077444459
+    "started_ms": 1797045480561,
+    "wall_seconds": 10.431524792
   },
   "tools": {
     "cargo": "1.100.1",
