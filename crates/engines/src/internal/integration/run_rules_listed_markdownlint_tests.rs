@@ -35,7 +35,7 @@ fix = "newline"
         commands.borrow_mut().push(cmd.clone());
         Ok(Output { code: Some(1), stdout: OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), base: None, only: &[] };
+    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md")]),
