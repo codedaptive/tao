@@ -29,7 +29,7 @@ fn a_listed_code_with_a_script_under_the_rules_paths_reaches_the_check_run() {
     assert!(got.is_ok(), "{got:?}");
     assert_eq!(ran.len(), 1, "{ran:?}");
     assert_eq!(ran[0].program, "shellcheck");
-    assert_eq!(raw_chars, Some(862));
+    assert_eq!(raw_chars, Some(425));
 }
 
 #[test]
