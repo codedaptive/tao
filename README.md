@@ -117,7 +117,7 @@ scratch clone, never pushes, and reports measured bytes and time against the pla
 - **In the repository it checks,** `cctao check` writes nothing and never edits the code. An engine it runs keeps
   its own files as it does when you run it yourself, such as the build `cargo clippy` makes for a clippy rule.
   `cctao install --location local` is the one command that writes there: the skill file under `.claude`,
-  `.codex` or `.cursor` in the project.
+  `.codex` or `.grok` in the project.
 - **Under your home folder,** `cctao check` appends to local records in `~/.local/state/cctao`:
   - `savings.jsonl`: one line for each check that ran an engine for a rule other than a `watch` rule: the time,
     the rule file's folder, the verb, two token counts and the session.
@@ -134,7 +134,7 @@ scratch clone, never pushes, and reports measured bytes and time against the pla
   as bytes and lines, for the few cases under [What it is not](#what-it-is-not).
 - **Other files.** `~/.config/cctao/config.toml` is written only by `cctao state off` and `cctao state on`.
   `cctao install`, which is optional, writes a skill file, `skills/cctao/SKILL.md`, in each harness folder you choose
-  (`~/.claude`, `~/.codex` or `~/.cursor`), copies the binary to `~/.local/bin/cctao` unless you pass `--no-place`, and
+  (`~/.claude`, `~/.codex` or `~/.grok`), copies the binary to `~/.local/bin/cctao` unless you pass `--no-place`, and
   records both in `~/.local/state/cctao/installed`. It changes no harness setting. Some engine runs, and a `--base` run
   that runs rules on the base commit, use temporary files in the system's temporary folder and remove them after.
 - **Network.** None. `cctao` has no network code, and its records never leave your machine. An engine is a program
@@ -203,7 +203,7 @@ Quarantine attribute set on /Users/you/.cctao/bin/cctao (Gatekeeper will assess 
 
 cctao 0.7.4 (ed15d521a440)
 
-Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Cursor):
+Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Grok Build):
   cctao install --no-place
 ```
 
@@ -234,7 +234,7 @@ program in a folder on your PATH.
 
 ### Wire it into an AI coding harness
 
-This step is optional. It writes a skill file that tells Claude Code, Codex or Cursor how to run `cctao` and read
+This step is optional. It writes a skill file that tells Claude Code, Codex or Grok Build how to run `cctao` and read
 its report:
 
 ```
@@ -249,9 +249,9 @@ $ cctao install --no-place --target claude
 wired skill /Users/you/.claude/skills/cctao/SKILL.md
 ```
 
-- A harness is found when its folder is in your home: `~/.claude`, `~/.codex` or `~/.cursor`. One you name that is
+- A harness is found when its folder is in your home: `~/.claude`, `~/.codex` or `~/.grok`. One you name that is
   not found is not wired, and install says so.
-- `--target claude,codex,cursor` names the harnesses, and `-y` takes every one it found.
+- `--target claude,codex,grok` names the harnesses, and `-y` takes every one it found.
 - `--location local` writes the skill into the current project (`.claude/skills/cctao/SKILL.md`) and not your home.
 - `--no-place` leaves the binary where your installer put it. Without it, `cctao install` also copies the running
   binary to `~/.local/bin/cctao`, which is what you want for a binary you built yourself
