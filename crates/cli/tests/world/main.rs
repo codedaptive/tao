@@ -21,12 +21,15 @@ mod check_base_real;
 mod check_world_real;
 mod local_eslint_real;
 mod newer_engine_real;
+mod rule_availability_real;
 mod ruff_settings_merge_real;
 mod ruff_settings_proof_real;
 mod ruff_settings_subfolder_real;
 mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;
+#[cfg(unix)]
+mod shellcheck_skipped_real;
 mod telemetry_real;
 // The report's engines cut to `engine` and `version`, shared with the validation target.
 #[path = "../validation/engine_fields.rs"]

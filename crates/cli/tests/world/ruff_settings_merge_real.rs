@@ -1,7 +1,3 @@
-//! RIT: real `run_check`/`CheckWorld` -> engines' ruff merge, `ruff_project_rule`, `silenced_by_settings` and
-//! `settings_not_read` -> report's findings and settings counts (SPEC-engine-settings section 1, Orc #7400).
-//! Four cases only; the separate import proof already covers import. Every program runs on this test's files.
-
 use procio::{Cmd, Output};
 use serde_json::Value;
 use std::ffi::OsString;

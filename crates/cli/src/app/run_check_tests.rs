@@ -69,7 +69,7 @@ fn world() -> CheckWorld<'static> {
         run_rules: &no_runs,
         run_rules_at_base: &|_, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
         availability: &|_, _| engines::Availability::Available,
-        ruff_project_rule: &|_, _| None,
+        ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         build_report: &clean,
@@ -598,11 +598,10 @@ fn the_approval_check_reaches_the_report_and_its_errors_are_exit_2() {
     }
 }
 
-/// One row of `run_check_ruff_settings_rows`: what the ruff settings seams answer and what the check comes to.
 struct RuffRow {
     name: &'static str,
     kind: Option<Kind>,
-    project: bool,
+    project: Result<bool, String>,
     counted: Result<Vec<SettingsSilenced>, String>,
     not_read: RuffNotRead,
     run_ids: Vec<&'static str>,
@@ -648,30 +647,37 @@ fn run_check_ruff_settings_rows() {
     };
     let none = RuffNotRead::default();
     let rows = [
-        row("no project selectors, nothing silenced, nothing unread", None, false, Ok(vec![]), &none),
-        RuffRow { run_ids: vec!["q", "s", "ruff-project"], ..row("ruff-project reaches the run", None, true, Ok(vec![]), &none) },
+        row("no project selectors, nothing silenced, nothing unread", None, Ok(false), Ok(vec![]), &none),
+        row(
+            "project folder cannot be resolved",
+            None,
+            Err("cannot resolve the rule file's folder /repo: denied".into()),
+            Ok(vec![]),
+            &none,
+        ),
+        RuffRow { run_ids: vec!["q", "s", "ruff-project"], ..row("ruff-project reaches the run", None, Ok(true), Ok(vec![]), &none) },
         RuffRow {
             run_ids: vec!["s"],
             seams_asked: 0,
             exit: 0,
             findings: vec![],
-            ..row("--kind security drops ruff-project; no ruff rule asks nothing of ruff", Some(Kind::Security), true, Err(why.to_string()), &unread)
+            ..row("--kind security drops ruff-project; no ruff rule asks nothing of ruff", Some(Kind::Security), Ok(true), Err(why.to_string()), &unread)
         },
         RuffRow {
             err: "cctao: warning: ruff settings not read: sub/ruff.toml (ruff reads only pyproject.toml under --config)\n",
-            ..row("the not-read line on err", None, false, Ok(vec![]), &unread)
+            ..row("the not-read line on err", None, Ok(false), Ok(vec![]), &unread)
         },
         RuffRow {
             settings_silenced: json!([{"source": "project", "file": "/repo/pyproject.toml", "setting": "lint.ignore",
                 "entry": "F401", "rule": "q", "silenced": 2}]),
             exceptions_in_force: 1,
-            ..row("the count's entries reach settings_silenced", None, false, Ok(vec![entry]), &none)
+            ..row("the count's entries reach settings_silenced", None, Ok(false), Ok(vec![entry]), &none)
         },
         RuffRow {
             exit: 5,
             findings: vec![],
             failed: json!([{"rule": "q", "engine": "ruff", "code": null, "stderr_tail": why}]),
-            ..row("a count that cannot be made fails the ruff rule with the why", None, false, Err(why.to_string()), &none)
+            ..row("a count that cannot be made fails the ruff rule with the why", None, Ok(false), Err(why.to_string()), &none)
         },
     ];
     for r in rows {
@@ -679,7 +685,7 @@ fn run_check_ruff_settings_rows() {
         let asked = RefCell::new(Vec::new());
         let ruff_project_rule = |_: &RuleFile, repo: &Path| {
             asked.borrow_mut().push(("ruff_project_rule", repo.to_path_buf(), PathBuf::new()));
-            r.project.then(|| rules::Rule::new("ruff-project", Engine::Ruff, "E711"))
+            r.project.clone().map(|selected| selected.then(|| rules::Rule::new("ruff-project", Engine::Ruff, "E711")))
         };
         let run_rules = |rf: &RuleFile, repo: &Path, _: &[RelPath], _: Option<&str>| {
             asked.borrow_mut().push(("run_rules", repo.to_path_buf(), PathBuf::new()));

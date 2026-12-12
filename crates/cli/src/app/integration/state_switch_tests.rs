@@ -61,7 +61,7 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
             rule: "q".into(), engine: Engine::Ruff, kind: Kind::Quality, severity: Severity::Error,
             owner: None, path: RelPath::new("a.py"), line: Some(1), col: None,
             what: "Unused import".into(), fix: "Remove import.".into(),
-        }]), Some(400)).with_files(vec![RelPath::new("a.py")])])
+        }]), Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let off_home = || Some(off.0.clone());
     let on_home = || Some(on.0.clone());

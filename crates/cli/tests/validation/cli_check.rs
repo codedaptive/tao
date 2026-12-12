@@ -469,7 +469,7 @@ fix = "Remove the unsupported parameter."
     }
     assert_eq!(output.code, Some(5), "{stdout}\n{}", String::from_utf8_lossy(&output.stderr));
     assert!(stdout.contains("failed: param-rule (ruff), no exit code"), "{stdout}");
-    assert!(stdout.contains("stderr of param-rule (ruff):\n  ruff param foo: a ruff rule reads only the `max_complexity` param"), "{stdout}");
+    assert!(stdout.contains("stderr of param-rule (ruff):\n  ruff param foo: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param"), "{stdout}");
     assert_eq!(stdout.lines().last(), Some("next: see the engine output above"));
     assert!(!stdout.contains("[cctao] tokens saved"), "{stdout}");
     // The version is machine-specific, so it is read from the same ruff cctao runs for this expected value only.
@@ -490,5 +490,5 @@ fix = "Remove the unsupported parameter."
     assert_eq!(failed[0]["rule"], "param-rule", "{}", String::from_utf8_lossy(&json.stdout));
     assert_eq!(failed[0]["engine"], "ruff", "{}", String::from_utf8_lossy(&json.stdout));
     let tail = failed[0]["stderr_tail"].as_str().unwrap_or_else(|| panic!("{}", String::from_utf8_lossy(&json.stdout)));
-    assert!(tail.contains("ruff param foo: a ruff rule reads only the `max_complexity` param"), "{}", String::from_utf8_lossy(&json.stdout));
+    assert!(tail.contains("ruff param foo: a ruff rule reads only the `max_complexity`, `ignore`, `per_file_ignores` param"), "{}", String::from_utf8_lossy(&json.stdout));
 }

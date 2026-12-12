@@ -1,5 +1,3 @@
-//! ZUT for check_report.rs, with closure seams that record what they were given: no git, no engine, no disk.
-
 use super::check_report::check_report;
 use super::run_check_savings_tests::world;
 use super::CheckWorld;
@@ -28,11 +26,17 @@ fn finding(line: u32) -> Finding {
     Finding::new("q", (Engine::Ruff, Kind::Quality, Severity::Error), RelPath::new("a.py"), line, None, what, "Fix it.")
 }
 
-/// The head: `q` with a finding on `lines`, and `n`, which had no file to check.
+fn skipped(rule: &str, path: &str, why: &str) -> engines::Skipped {
+    engines::Skipped { rule: rule.into(), engine: Engine::Ruff, path: RelPath::new(path), why: why.into() }
+}
+
 fn head_runs(lines: &[u32]) -> Vec<RuleRun> {
     let q = RuleOutcome::Findings(lines.iter().map(|&line| finding(line)).collect());
     let n = RuleRun::new("n".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![]), None).with_no_files("why-n");
-    vec![RuleRun::new("q".to_string(), Engine::Ruff, q, None), n]
+    vec![
+        RuleRun::new("q".to_string(), Engine::Ruff, q, None).with_skipped(vec![skipped("q", "z.py", "bad indent")]),
+        n.with_skipped(vec![skipped("n", "b.py", "missing colon")]),
+    ]
 }
 
 fn head_outcomes(lines: &[u32]) -> Outcomes {
@@ -124,7 +128,8 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
         let asked_base = RefCell::new(Vec::new());
         let run_rules_at_base = |_: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]| {
             asked_base.borrow_mut().push((repo.to_path_buf(), only.to_vec(), base.to_string(), ids.to_vec()));
-            let runs = vec![RuleRun::new("q".to_string(), Engine::Ruff, base_outcome.clone(), None)];
+            let runs = vec![RuleRun::new("q".to_string(), Engine::Ruff, base_outcome.clone(), None)
+                .with_skipped(vec![skipped("q", "base.py", "bad syntax")])];
             CheckedRules { runs, engines: vec![] }
         };
         let reported = RefCell::new(Vec::new());
@@ -149,8 +154,17 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
         let base = with_base.then_some((Path::new("/repo"), &oid));
         let only = [RelPath::new("a.py")];
         let head = (Path::new("/repo/sub"), &only[..]);
-        let built = check_report(&w, &rules(), head, base, added_lines, head_runs(&lines), &check());
-        assert_eq!(built.ok().map(|(_, failed)| failed), Some(failed), "{name}");
+        let (report, actual_failed) = check_report(&w, &rules(), head, base, added_lines, head_runs(&lines), &check()).expect(name);
+        assert_eq!(actual_failed, failed, "{name}");
+        assert_eq!(report.counts.skipped, 2, "{name}");
+        assert_eq!(
+            report.skipped,
+            vec![
+                report::Skipped { rule: "q".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "bad indent".into() },
+                report::Skipped { rule: "n".into(), engine: Engine::Ruff, path: RelPath::new("b.py"), why: "missing colon".into() },
+            ],
+            "{name}"
+        );
         assert_eq!(*asked_base.borrow(), base_calls, "{name}");
         assert_eq!(*reported.borrow(), report_calls, "{name}");
         assert_eq!(*compared.borrow(), compared_calls, "{name}");

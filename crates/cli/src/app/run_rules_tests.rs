@@ -1,8 +1,3 @@
-//! ZUT for app/run_rules.rs: the listing (with its not-applicable rules, the project's ruff rule and newer-engine
-//! warning), the problems and discovery errors, as text and JSON, with git, disk, engine availability and version,
-//! no-file rules, the project's ruff rule and clock as closures and rule files parsed from literal TOML (one test
-//! builds its rule file in code: `baseline_and_own`).
-
 use super::{run_rules, RulesWorld};
 use crate::RulesArgs;
 use engines::{Availability, NoFileRule};
@@ -60,8 +55,16 @@ fn there(_: &Path) -> bool {
     true
 }
 
-fn all_available(_: Engine, _: &Path) -> Availability {
+fn all_available(_: &Rule, _: &Path) -> Availability {
     Availability::Available
+}
+
+fn all_installed(_: Engine, _: &Path) -> Availability {
+    Availability::Available
+}
+
+fn tested_clippy(_: Engine, _: &Path) -> Option<String> {
+    Some("0.1.95".into())
 }
 
 fn no_version(_: Engine, _: &Path) -> Option<String> {
@@ -74,14 +77,13 @@ fn pinned_now() -> u64 {
     1_795_262_400
 }
 
-/// Runs `cctao rules` in /repo/src with the given seams, every engine available; (exit, out, err).
 fn rules_in_repo(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
 ) -> (u8, String, String) {
-    rules_with(args, toplevel, exists, read, &all_available, &pinned_now)
+    rules_with(args, toplevel, exists, read, &all_available, &all_installed, &pinned_now)
 }
 
 /// No rule settled as no-file; every good rule file here holds only `lint-all`.
@@ -90,36 +92,33 @@ fn none_no_file(rf: &RuleFile, _: &Path) -> Vec<NoFileRule> {
     Vec::new()
 }
 
-/// Runs `cctao rules` in /repo/src with the given seams, engine availability and clock, and no rule settled as no-file;
-/// (exit, out, err).
 fn rules_with(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
-    availability: &dyn Fn(Engine, &Path) -> Availability,
+    availability: &dyn Fn(&Rule, &Path) -> Availability,
+    installed: &dyn Fn(Engine, &Path) -> Availability,
     now: &dyn Fn() -> u64,
 ) -> (u8, String, String) {
-    rules_in_world(args, toplevel, exists, read, availability, &no_version, now, &none_no_file, &no_project)
+    rules_in_world(args, toplevel, exists, read, availability, installed, &tested_clippy, now, &none_no_file, &no_project)
 }
 
-/// The project's ruff settings select nothing, so no `ruff-project` rule.
-fn no_project(_: &RuleFile, _: &Path) -> Option<Rule> {
-    None
+fn no_project(_: &RuleFile, _: &Path) -> Result<Option<Rule>, String> {
+    Ok(None)
 }
 
-/// `rules_with` with the version, no-file and ruff-project seams given too. The git seams and `now_bytes` panic:
-/// `cctao rules` without `--loosened` never asks git for a base or reads a file a rule names.
 fn rules_in_world(
     args: RulesArgs,
     toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
-    availability: &dyn Fn(Engine, &Path) -> Availability,
+    availability: &dyn Fn(&Rule, &Path) -> Availability,
+    installed: &dyn Fn(Engine, &Path) -> Availability,
     version: &dyn Fn(Engine, &Path) -> Option<String>,
     now: &dyn Fn() -> u64,
     no_file_rules: &dyn Fn(&RuleFile, &Path) -> Vec<NoFileRule>,
-    ruff_project_rule: &dyn Fn(&RuleFile, &Path) -> Option<Rule>,
+    ruff_project_rule: &dyn Fn(&RuleFile, &Path) -> Result<Option<Rule>, String>,
 ) -> (u8, String, String) {
     let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, VcsError> { panic!("rev_parse must not be called") };
     let blob_at =
@@ -129,6 +128,7 @@ fn rules_in_world(
         exists,
         read,
         availability,
+        installed,
         version,
         now,
         rev_parse: &rev_parse,
@@ -292,14 +292,26 @@ fn the_rules_flag_reads_relative_to_cwd_and_asks_for_the_top_once() {
     assert!(out.starts_with(&format!("rule file: {}\n", flagged.display())), "{out}");
 }
 
-fn clippy_not_available(engine: Engine, _: &Path) -> Availability {
+fn clippy_not_available(rule: &Rule, _: &Path) -> Availability {
+    assert_eq!(rule.engine, Engine::Clippy);
+    missing_clippy()
+}
+
+fn clippy_not_installed(engine: Engine, _: &Path) -> Availability {
     assert_eq!(engine, Engine::Clippy);
+    missing_clippy()
+}
+
+fn missing_clippy() -> Availability {
     Availability::NotAvailable { why: "cargo-clippy not found on PATH".to_string() }
 }
 
 #[test]
 fn text_with_an_engine_not_available_still_exits_0_with_nothing_to_do() {
-    let (code, out, err) = rules_with(RulesArgs::default(), &repo_top, &there, &good, &clippy_not_available, &pinned_now);
+    let (code, out, err) = rules_in_world(
+        RulesArgs::default(), &repo_top, &there, &good, &clippy_not_available, &clippy_not_installed,
+        &|_, _| panic!("absent clippy must not be probed"), &pinned_now, &none_no_file, &no_project,
+    );
     assert_eq!(code, 0);
     assert_eq!(
         out,
@@ -321,7 +333,7 @@ fn text_with_an_engine_not_available_still_exits_0_with_nothing_to_do() {
 
 #[test]
 fn json_with_an_engine_not_available_still_exits_0_and_says_why() {
-    let (code, out, err) = rules_with(json_args(), &repo_top, &there, &good, &clippy_not_available, &pinned_now);
+    let (code, out, err) = rules_with(json_args(), &repo_top, &there, &good, &clippy_not_available, &clippy_not_installed, &pinned_now);
     assert_eq!(code, 0);
     let value: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(value["rules"][0]["available"], json!(false));
@@ -404,7 +416,7 @@ fn an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_
     let rf = rule_file();
     for (row, now, lines, in_force, expired) in rows {
         let clock = || now;
-        let (code, out, _) = rules_with(RulesArgs::default(), &repo_top, &there, &read, &all_available, &clock);
+        let (code, out, _) = rules_with(RulesArgs::default(), &repo_top, &there, &read, &all_available, &all_installed, &clock);
         assert_eq!(code, 0, "{row}");
         let expected = format!(
             "rule file: {rf}\n\
@@ -414,7 +426,7 @@ fn an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_
              {lines}next: nothing to do\n"
         );
         assert_eq!(out, expected, "{row}");
-        let (code, out, _) = rules_with(json_args(), &repo_top, &there, &read, &all_available, &clock);
+        let (code, out, _) = rules_with(json_args(), &repo_top, &there, &read, &all_available, &all_installed, &clock);
         assert_eq!(code, 0, "{row}");
         let value: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(value["exceptions_in_force"], json!(in_force.as_array().unwrap().len()), "{row}");
@@ -432,21 +444,56 @@ fn baseline_and_own(_: &Path) -> Result<RuleFile, Vec<Problem>> {
 }
 
 #[test]
-fn listing_warns_once_per_newer_engine_without_changing_output() {
-    let warning = engines::newer_warning(Engine::Clippy, "99.0.0").unwrap();
+fn listing_asks_about_each_rule_in_the_rule_file_folder() {
+    let availability = |rule: &Rule, folder: &Path| {
+        assert_eq!(folder, Path::new("/repo/src/."));
+        match rule.id.as_str() {
+            "tm-x" => Availability::Available,
+            "own" => Availability::NotAvailable { why: "needs newer clippy".to_string() },
+            other => panic!("unexpected rule {other}"),
+        }
+    };
+    let (code, out, _) = rules_in_world(
+        json_args(), &repo_top, &there, &baseline_and_own, &availability, &all_installed, &no_version, &pinned_now,
+        &|_, _| Vec::new(), &no_project,
+    );
+    assert_eq!(code, 0);
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let rules = &value["rules"];
+    assert_eq!(rules[0]["id"], "tm-x");
+    assert_eq!(rules[0]["available"], true);
+    assert_eq!(rules[1]["id"], "own");
+    assert_eq!(rules[1]["available"], false);
+    assert_eq!(rules[1]["why"], "needs newer clippy");
+}
+
+#[test]
+fn listing_warns_once_per_engine_without_changing_output() {
+    let newer = concat!(
+        "cctao: warning: clippy 99.0.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
+        " was tested with (0.1.95); its findings may differ\n"
+    );
+    let older = concat!(
+        "cctao: warning: clippy 0.1.94 is older than cctao ", env!("CARGO_PKG_VERSION"),
+        " was tested with (0.1.95); its findings may differ\n"
+    );
+    let unreadable = "cctao: warning: cannot read clippy's version; its findings may differ\n";
+    let available: fn(&Rule, &Path) -> Availability = all_available;
+    let needs_newer = |_: &Rule, _: &Path| Availability::NotAvailable { why: "needs newer clippy".into() };
     let rows = [
-        ("newer text", Some("99.0.0"), false, true),
-        ("newer json", Some("99.0.0"), true, true),
-        ("tested text", Some("0.1.95"), false, false),
-        ("tested json", Some("0.1.95"), true, false),
-        ("unreadable text", None, false, false),
-        ("unreadable json", None, true, false),
+        ("newer text", Some("99.0.0"), false, newer, available),
+        ("newer json", Some("99.0.0"), true, newer, available),
+        ("older text", Some("0.1.94"), false, older, available),
+        ("older with no available rules", Some("0.1.94"), false, older, needs_newer),
+        ("tested text", Some("0.1.95"), false, "", available),
+        ("tested json", Some("0.1.95"), true, "", available),
+        ("unreadable text", None, false, unreadable, available),
+        ("unreadable json", None, true, unreadable, available),
     ];
     let no_files = |_: &RuleFile, _: &Path| Vec::new();
-    for (row, probed, json, warns) in rows {
+    for (row, probed, json, expected, availability) in rows {
         let calls = Cell::new(0);
         let version = |engine, folder: &Path| {
-            // Kills probing the wrong engine or using the repository root instead of the rule file's folder.
             assert_eq!(engine, Engine::Clippy, "{row}");
             assert_eq!(folder, Path::new("/repo/src").join("."), "{row}");
             calls.set(calls.get() + 1);
@@ -454,24 +501,18 @@ fn listing_warns_once_per_newer_engine_without_changing_output() {
         };
         let args = || RulesArgs { json, ..RulesArgs::default() };
         let (code, out, err) = rules_in_world(
-            args(), &repo_top, &there, &baseline_and_own, &all_available, &version, &pinned_now, &no_files,
+            args(), &repo_top, &there, &baseline_and_own, &availability, &all_installed, &version, &pinned_now, &no_files,
             &no_project,
         );
         let (baseline_code, baseline_out, baseline_err) = rules_in_world(
-            args(), &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &no_files,
+            args(), &repo_top, &there, &baseline_and_own, &availability, &all_installed, &tested_clippy, &pinned_now, &no_files,
             &no_project,
         );
-        // Kills probing once per rule rather than once per distinct engine, or not probing at all.
         assert_eq!(calls.get(), 1, "{row}");
         assert_eq!(code, 0, "{row}");
         assert_eq!(baseline_code, 0, "{row}");
         assert_eq!(baseline_err, "", "{row}");
-        if warns {
-            assert_eq!(err, format!("{warning}\n"), "{row}");
-            assert_eq!(err.lines().count(), 1, "{row}");
-        } else {
-            assert_eq!(err, "", "{row}");
-        }
+        assert_eq!(err, expected, "{row}");
         if json {
             let value: serde_json::Value = serde_json::from_str(&out).unwrap();
             let baseline: serde_json::Value = serde_json::from_str(&baseline_out).unwrap();
@@ -484,7 +525,6 @@ fn listing_warns_once_per_newer_engine_without_changing_output() {
 
 #[test]
 fn the_rules_the_no_file_seam_settles_at_top_are_listed_not_applicable_with_its_why() {
-    // Kills: the seam not called, its list dropped, or the seam asked about cwd rather than the top.
     let flags = |rf: &RuleFile, folder: &Path| -> Vec<NoFileRule> {
         assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["tm-x", "own"]);
         assert_eq!(folder, Path::new("/repo"));
@@ -494,7 +534,7 @@ fn the_rules_the_no_file_seam_settles_at_top_are_listed_not_applicable_with_its_
     };
     let run = |args| {
         rules_in_world(
-            args, &repo_top, &there, &baseline_and_own, &all_available, &no_version, &pinned_now, &flags, &no_project,
+            args, &repo_top, &there, &baseline_and_own, &all_available, &all_installed, &no_version, &pinned_now, &flags, &no_project,
         )
     };
     let (code, out, _) = run(RulesArgs::default());
@@ -526,23 +566,25 @@ fn the_rules_the_no_file_seam_settles_at_top_are_listed_not_applicable_with_its_
 fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() {
     let line =
         "  ruff-project  ruff  quality  warning  paths: all files  available  (from the project's ruff settings)\n";
-    let rows = [("project selectors", true, 2, line), ("no project selectors", false, 1, "")];
+    let rows = [
+        ("project selectors", Ok(true), 2, line),
+        ("no project selectors", Ok(false), 1, ""),
+        ("project folder cannot be resolved", Err("cannot resolve the rule file's folder /repo: denied"), 1, ""),
+    ];
     for (row, selects, count, project_line) in rows {
-        let project = |rf: &RuleFile, repo: &Path| -> Option<Rule> {
-            // Kills: the seam asked of cwd rather than the top, or after the rule file was changed.
+        let project = |rf: &RuleFile, repo: &Path| -> Result<Option<Rule>, String> {
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"], "{row}");
             assert_eq!(repo, Path::new("/repo"), "{row}");
-            selects.then(|| Rule { severity: Severity::Warning, ..Rule::new("ruff-project", Engine::Ruff, "E,F") })
+            Ok(selects?.then(|| Rule { severity: Severity::Warning, ..Rule::new("ruff-project", Engine::Ruff, "E,F") }))
         };
-        // Kills: the rule added after the not-applicable judgment rather than before it.
         let no_files = |rf: &RuleFile, repo: &Path| -> Vec<NoFileRule> {
             assert_eq!(repo, Path::new("/repo"), "{row}");
-            let expected: &[&str] = if selects { &["lint-all", "ruff-project"] } else { &["lint-all"] };
+            let expected: &[&str] = if count == 2 { &["lint-all", "ruff-project"] } else { &["lint-all"] };
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), expected, "{row}");
             Vec::new()
         };
         let (code, out, _) = rules_in_world(
-            RulesArgs::default(), &repo_top, &there, &good, &all_available, &no_version, &pinned_now, &no_files,
+            RulesArgs::default(), &repo_top, &there, &good, &all_available, &all_installed, &no_version, &pinned_now, &no_files,
             &project,
         );
         assert_eq!(code, 0, "{row}");
@@ -564,12 +606,13 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
             "{row}"
         );
         let (code, out, _) = rules_in_world(
-            json_args(), &repo_top, &there, &good, &all_available, &no_version, &pinned_now, &no_files, &project,
+            json_args(), &repo_top, &there, &good, &all_available, &all_installed, &no_version, &pinned_now, &no_files, &project,
         );
         assert_eq!(code, 0, "{row}");
         let value: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(value["rules"][0]["from_project_settings"], json!(false), "{row}");
-        if selects {
+        assert_eq!(value["rules"].as_array().unwrap().len(), count, "{row}");
+        if count == 2 {
             assert_eq!(value["rules"][1]["id"], "ruff-project", "{row}");
             assert_eq!(value["rules"][1]["from_project_settings"], json!(true), "{row}");
         }

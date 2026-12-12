@@ -1,21 +1,11 @@
-//! `rules_json`: the `cctao rules` listing as one JSON object.
-
 use super::split_exceptions::split_exceptions;
 use serde_json::{json, Map, Value};
 use std::path::Path;
 
-/// The rule file, its rules, its exceptions in force on `day` (`exceptions`, counted in `exceptions_in_force`) and
-/// those expired by `day` (`expired`, each with its `expires` as "YYYY-MM-DD", counted in `exceptions_expired`), each
-/// list in file order, and `not_applicable` in the given order (each `{"rule", "engine", "why"}`, counted in
-/// `rules_not_applicable`); `rf.exceptions_expired(day)` alone decides which are expired. Engine, kind and severity
-/// take their serde names, which are the rule-file names. Each rule carries `available`, whether `availability` says
-/// its engine can be run for the rule file's folder, and `why` (the reason when not available, null when available);
-/// `outside_kits` is always present, [] when the rule has none; each rule carries `from_project_settings`, true only on
-/// `ruff-project` (`engines::ruff::RUFF_PROJECT`). An exception's `what` is present only when the exception names one.
 pub fn rules_json(
     file: &Path,
     rf: &rules::RuleFile,
-    availability: &dyn Fn(rules::Engine) -> engines::Availability,
+    availability: &dyn Fn(&rules::Rule) -> engines::Availability,
     day: rules::Date,
     not_applicable: &[report::NotApplicable],
 ) -> Value {
@@ -23,7 +13,7 @@ pub fn rules_json(
         .rules
         .iter()
         .map(|r| {
-            let why = match availability(r.engine) {
+            let why = match availability(r) {
                 engines::Availability::Available => None,
                 engines::Availability::NotAvailable { why } => Some(why),
             };

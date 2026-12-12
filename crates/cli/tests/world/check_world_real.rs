@@ -1,19 +1,3 @@
-//! Tests of crates/cli/src/app/check_world_real.rs: six of the seventeen seams of `CheckWorld::real()` (toplevel,
-//! exists, read, rev_parse, run_rules, build_report) are wired to their real functions. `availability`, `approvals`,
-//! `home`, `now`, `env`, `run_rules_at_base`, `build_report_compared`, `ruff_project_rule`, `ruff_not_read`, `silenced_by_settings` and `bound` (`StateBound::DEFAULT`) have
-//! no case here: `availability` (wired to `availability_at`) is told in
-//! tests/world/local_eslint_real.rs and src/app/integration/availability_at_tests.rs, `approvals` (wired to
-//! `approval_check_at` over git) in tests/world/approvals_real.rs, `home` would read the real HOME, `now` the real
-//! clock and `env` the real environment. The file
-//! mixes kinds, each case marked: RITs (cli→ccvcslib/procio/rules/engines/report, kept beside their
-//! caller) and a std disk seam. `exists` and `read` are told from stubs on
-//! a file the tests write in a throwaway folder under the system temp folder, removed on drop; `run_rules` (wired to
-//! `engines::run_rules_versioned_at`) and `build_report` (wired to `report::build_report_with_no_files_checked`) on a
-//! rule file with no rules in such a folder; `toplevel` and `rev_parse` are told by a folder that does not exist,
-//! where the spawn fails. Nothing here needs a real repository or an engine: `run_rules` and `build_report` get rule
-//! files with no rules, so no engine is looked up, and the report has no base and an empty approval check, so no git
-//! diff is run.
-
 use cli::CheckWorld;
 use report::ApprovalCheck;
 use rules::{Exception, RuleFile};
