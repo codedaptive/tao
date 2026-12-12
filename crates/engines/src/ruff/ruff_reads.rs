@@ -2,18 +2,20 @@ use super::settings::{project_settings_of, ruff_settings_file_in, rule_settings_
 use crate::reads_at::ReadsAt;
 use rules::Rule;
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::io::{Error, ErrorKind};
+use std::path::{Path, PathBuf};
 
 pub(crate) fn ruff_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let found = ruff_settings_file_in(at.folder, at.top, at.read);
+    let read = |path: &Path| (at.read)(path).ok_or_else(|| Error::from(ErrorKind::NotFound));
+    let found = ruff_settings_file_in(at.folder, at.top, &read);
     let Some(path) = rule_settings_file(rule, at.folder, found.as_deref()) else {
         return Vec::new();
     };
     let paths = RefCell::new(Vec::new());
     let _ = project_settings_of(&path, &|file| {
-        let text = (at.read)(file)?;
+        let text = read(file)?;
         paths.borrow_mut().push(file.to_path_buf());
-        Some(text)
+        Ok(text)
     });
     paths.into_inner()
 }
