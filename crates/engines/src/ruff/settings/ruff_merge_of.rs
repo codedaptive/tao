@@ -21,7 +21,7 @@ pub(crate) fn ruff_merge_of(file: &RuleFile, folder: Option<&Path>, top: &Path) 
     let stripped = copied
         .filter_map(|((path, _), (_, settings))| {
             let settings = settings.as_ref().ok().filter(|settings| !settings.silencers.is_empty())?;
-            let copy = StrippedCopy::write(settings, &|p| std::fs::read_to_string(p).ok());
+            let copy = StrippedCopy::write(settings, &|p| std::fs::read_to_string(p));
             Some((path.clone(), copy.map_err(|error| error.to_string())))
         })
         .collect();

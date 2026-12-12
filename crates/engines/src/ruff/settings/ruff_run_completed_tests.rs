@@ -1,5 +1,5 @@
 use super::ruff_run_completed;
-use crate::types::{CheckedRules, RuleRun};
+use crate::types::{CheckedRules, NotAvailableCause, RuleRun};
 use rules::{Engine, RuleOutcome};
 
 #[test]
@@ -9,6 +9,15 @@ fn ruff_run_completed_rows() {
     let rows = [
         ("a ruff run with findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![]))], true),
         ("no runs", vec![], false),
+        (
+            "ruff not available",
+            vec![run(
+                "r",
+                Engine::Ruff,
+                RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff not found".into() },
+            ).with_cause(NotAvailableCause::EngineNotOnPath)],
+            false,
+        ),
         ("ruff failed", vec![run("r", Engine::Ruff, failed("r"))], false),
         ("ruff with no files", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![])).with_no_files("none")], false),
         ("only another engine", vec![run("c", Engine::Clippy, RuleOutcome::Findings(vec![]))], false),

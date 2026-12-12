@@ -50,6 +50,8 @@ mod toml_quoted;
 #[cfg(test)]
 mod completed_findings_tests;
 #[cfg(test)]
+mod group_silenced_tests;
+#[cfg(test)]
 mod merged_cmd_tests;
 #[cfg(test)]
 mod missing_of_tests;
