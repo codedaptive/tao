@@ -1,7 +1,6 @@
 //! `is_shell_shebang`: whether a file's first bytes start with a shebang that runs a shell shellcheck checks.
 
-/// The longest first line read, in bytes before its `\n`.
-const MAX_LINE: usize = 256;
+pub(crate) const MAX_LINE: usize = 256;
 
 /// The shells shellcheck checks, as the last part of the interpreter's path.
 const SHELLS: [&[u8]; 4] = [b"sh", b"bash", b"dash", b"ksh"];
