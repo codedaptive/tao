@@ -14,7 +14,9 @@ USERPROFILE on Windows.
   its output reaches no one, so reading it raw was never the cost cctao saves. Nor is a run whose output no agent
   would read in cctao's place, for the same reason: counting it would inflate the savings. These are the git
   entry's checks, whose counts come from git's own listings rather than from a diff anyone would read, and the
-  layer engines `cargo-metadata` and `swift-package`, whose JSON answers no agent reads (SPEC-scripted-checks).
+  layer engines `cargo-metadata` and `swift-package`, whose JSON answers no agent reads (SPEC-scripted-checks),
+  and `ripgrep`, whose `--json` records no agent reads either: an agent's own rg prints far less, so counting
+  them would inflate the savings (SPEC-text-and-change-rules).
   Nor are the runs on the base under `--base` (SPEC-engines WO-engines-base-run; milestone tao 10, ADR 0011): an
   agent without cctao runs its linters once, on its own tree, so only the head's runs are the cost cctao saves. They
   write no once-per-session key.

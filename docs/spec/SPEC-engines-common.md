@@ -199,8 +199,8 @@ WO-baseline-sets) where note 17 names them.
     gives it an error-level comment from its parser: SC1071 (a shell it does not support) and the parse errors
     (SC1072, SC1073 and the others the engines lead finds at ShellCheck's tested line, listed in ENGINES.md). Its
     other comments are dropped, since ShellCheck did not read it through. The rule keeps every other file's
-    findings, and the file goes in the report's `skipped` list (SPEC-report) with its path and the parser's message
-    as the why. The rule's outcome is what the other files make it; a rule whose every file is skipped is Failed,
+    findings, and the file goes in the report's `skipped` list (SPEC-report) with its path and, as the why, the
+    parser's code and message: `SC<code> <message>`, the code being what a reader looks up. The rule's outcome is what the other files make it; a rule whose every file is skipped is Failed,
     since nothing was checked.
 - Wave 2: WO-engines-vulture (its text lines), WO-engines-periphery (its JSON; it builds the project, so NotAvailable
   without a project it can build).
