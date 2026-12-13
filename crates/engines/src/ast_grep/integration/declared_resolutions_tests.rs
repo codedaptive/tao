@@ -52,12 +52,16 @@ impl Repo {
             ("share/land.py", "def land():\n    pass\n\ndef _helper():\n    pass\n"),
             ("share/hold.py", "@decorator\nasync def hold():\n    def nested():\n        pass\n\nclass Thing:\n    def method(self):\n        pass\n"),
             ("bin/land_v55/deep/sub/push.py", "def push():\n    pass\n"),
+            ("bin/land_v55/.hidden/send.py", "def send():\n    pass\n"),
+            (".gitignore", "bin/land_v55/ignored/\n"),
+            ("bin/land_v55/ignored/keep.py", "def keep():\n    pass\n"),
         ] {
             let full = repo.0.join(path);
             fs::create_dir_all(full.parent().unwrap()).unwrap();
             fs::write(full, text).unwrap();
         }
         git_support::git(&repo.0, &["add", "."], b"");
+        git_support::git(&repo.0, &["add", "-f", "bin/land_v55/ignored/keep.py"], b"");
         git_support::git(&repo.0, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"], b"");
         repo
     }
