@@ -1,4 +1,4 @@
-<img src="docs/assets/tao-hero.png" alt="Code Chi Tao: your code rules, checked on every change. No reviewer has to remember them." width="100%">
+<img src="docs/assets/tao-hero.png" alt="Code Chi Tao. Check the new lines." width="100%">
 
 <div align="center">
 
