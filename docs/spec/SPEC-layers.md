@@ -4,7 +4,7 @@ Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
 interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
-which functions CONDITIONS.md lists, ADR 0058.
+which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -119,3 +119,7 @@ kind = "logic"
   `pub(super)`): under the small-files charter, each file's one public symbol. A private helper inside a file is
   covered by the conditions of its file's function.
 - A test that checks no condition is deleted. A condition that no test checks gets a test.
+- **A condition no test can reach yet** is one that can only be reached through a seam the code lacks, such as an OS
+  failure with nothing to inject it through. It keeps its line, marked `(no test: refactor candidate, <the seam it
+  needs>)`. It is a refactor candidate (house rule 8), so the seam and its test are owed before the clean-up ends;
+  the mark comes off when they land.
