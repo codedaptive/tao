@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for rule_host.rs: a rule's host keeps the check's `on_path` and `base` and uses the `run` and `raw_chars` it
 //! is given.
 

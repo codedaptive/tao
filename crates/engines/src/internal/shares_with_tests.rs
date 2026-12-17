@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for shares_with.rs: each case that keeps two rules apart, by itself, and the cases that share.
 
 use crate::shares_with::shares_with;

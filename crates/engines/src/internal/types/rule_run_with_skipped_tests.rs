@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{NotAvailableCause, RuleRun, Skipped};
 use rules::{Engine, RelPath, RuleOutcome};
 

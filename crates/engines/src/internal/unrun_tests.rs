@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for unrun.rs: a run per rule carrying the outcome given, with no count and no files; each engine once.
 
 use crate::types::{CheckedRules, EngineVersion, RuleRun};
