@@ -2,7 +2,8 @@
 
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
-ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054.
+ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
+interface crate may hold beside its traits, ADR 0056.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -21,7 +22,7 @@ kind = "logic"
 |---|---|---|
 | `data` | plain types | nothing |
 | `pure` | functions with nothing behind them, with the plain types they take | `data` |
-| `interface` | traits, and the plain types they take and give; no other code | `data` |
+| `interface` | traits, and the plain types they take and give, with those types' derived and standard trait impls (`Display`, `Error` and the like) and their constructors; no other code | `data` |
 | `logic` | the work; it reaches processes, git and files only through interfaces | `data`, `pure`, `interface` |
 | `implementation` | the real adapters behind the interfaces | `data`, `pure`, `interface` |
 | `program` | the binary; the one place implementations are joined to logic | every kind |
