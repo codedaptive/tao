@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for kit_loosenings.rs, on rule files built here: a kit narrowed or widened, reordered, unchanged, added or
-//! deleted.
+// codechi:test zut
 
 use super::kit_loosenings::kit_loosenings;
 use super::{Loosening, LooseningKind};

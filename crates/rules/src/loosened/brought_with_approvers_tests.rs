@@ -1,7 +1,4 @@
-// codechi:test zit
-//! ZUT for brought_with_approvers.rs, on rule files built here: an exception added or given a later expiry is brought
-//! with its loosening; one whose approver's email is new is brought with none; one whose approver's name or case alone
-//! changed, or that names no email, is not.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind, brought_with_approvers};
 use crate::{Date, Exception, RuleFile};
