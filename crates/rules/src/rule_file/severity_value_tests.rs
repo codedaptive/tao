@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for severity_value.rs.
+// codechi:test zut
 
 use super::severity_value::severity_value;
 use crate::{Problem, Severity};
@@ -40,4 +39,15 @@ fn an_unknown_severity_is_none_with_a_problem_at_the_value() {
             fix: "Use \"error\", \"warning\" or \"watch\".".to_string(),
         }]
     );
+}
+
+#[test]
+fn a_non_string_severity_is_rejected_at_the_value() {
+    let expected = Problem {
+        line: 1,
+        col: 12,
+        what: "`severity` must be a string, not integer".into(),
+        fix: "Write `severity` as a string.".into(),
+    };
+    assert_eq!(read("severity = 7"), (None, vec![expected]));
 }

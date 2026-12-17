@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_case.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::read_case::read_case;
@@ -274,4 +273,11 @@ fn every_repeated_file_is_a_problem_at_the_repeat_and_only_the_first_is_looked_u
         ),
     ];
     assert_eq!(read(text, "passing"), (None, expected));
+}
+
+#[test]
+fn a_line_in_a_passing_case_is_an_unknown_key() {
+    let text = "passing = { files = ['src/lib.rs'], line = 1 }";
+    let expected = problem(37, "unknown key `line` in passing", "Remove it, or use one of: files, params.");
+    assert_eq!(read(text, "passing"), (None, vec![expected]));
 }

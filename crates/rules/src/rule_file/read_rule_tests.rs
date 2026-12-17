@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_rule.rs.
+// codechi:test zut
 
 use super::read_rule::read_rule;
 use crate::{Engine, Kind, Kit, Problem, RelPath, Rule, Severity};
@@ -376,4 +375,29 @@ fn an_undefined_outside_kit_leaves_the_rule_out_with_a_problem_at_its_string() {
     assert_eq!((out[0].line, out[0].col), (4, 17));
     assert!(out[0].what.contains("\"nope\""), "{}", out[0].what);
     assert!(out[0].fix.contains("`outside_kits`"), "{}", out[0].fix);
+}
+
+#[test]
+fn invalid_local_rule_fields_are_rejected() {
+    let rows = [
+        ("leaves", "leaves = 7", 10, "`leaves` must be a string, not integer"),
+        ("passing", "passing = { files = ['a.rs'] }", 1, "unknown key `passing` in [[rule]]"),
+    ];
+    for (name, field, col, what) in rows {
+        let text = format!("[[rule]]\nid = 'r'\nengine = 'clippy'\ncheck = 'c'\nfix = 'f'\n{field}");
+        let (rule, out) = read(&text, toml::Table::new());
+        assert!(rule.is_none(), "{name}");
+        let (line, column, message, _) = only_problem(&out);
+        assert_eq!((line, column, message), (6, col, what), "{name}");
+    }
+}
+
+#[test]
+fn a_glob_problem_without_a_string_id_names_the_rule_header() {
+    let text = "[[rule]]\nid = 7\nengine = 'clippy'\ncheck = 'c'\nfix = 'f'\npaths = ['src/[']";
+    let (rule, out) = read(text, toml::Table::new());
+    assert!(rule.is_none());
+    assert_eq!(out.len(), 2);
+    assert_eq!((out[1].line, out[1].col), (6, 10));
+    assert!(out[1].what.starts_with("[[rule]]: bad glob \"src/[\": "));
 }
