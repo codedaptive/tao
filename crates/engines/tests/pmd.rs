@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
