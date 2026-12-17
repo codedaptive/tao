@@ -67,3 +67,8 @@ fn the_first_of_two_covering_exceptions_that_hold_wins() {
     let hit = rules.exception_on(&finding("no-unwrap", "src/a.rs"), day(2026, 11, 27));
     assert_eq!(hit.map(|e| e.reason.as_str()), Some("startup only"));
 }
+
+#[test]
+fn no_exceptions_give_no_match() {
+    assert_eq!(file(vec![]).exception_on(&finding("no-unwrap", "src/a.rs"), day(2026, 11, 27)), None);
+}

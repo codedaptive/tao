@@ -243,3 +243,16 @@ fn baseline_sets_reserved_own_id_reports_id_location_and_fix() {
         vec![(3, 6, "id \"tm-mine\" starts with \"tm-\", which is kept for baseline rules", "Give the rule an id that does not start with \"tm-\", or change the baseline rule with an [[override]].")],
     );
 }
+
+#[test]
+fn invalid_utf8_is_a_read_problem() {
+    let tmp = TempFolder::new("invalid-utf8");
+    let path = tmp.0.join("tao.toml");
+    fs::write(&path, b"version = 1\n# \xff\n").unwrap();
+    let problems = RuleFile::read(&path).unwrap_err();
+    assert_eq!(problems.len(), 1);
+    assert_eq!((problems[0].line, problems[0].col), (0, 0));
+    assert!(problems[0].what.starts_with(&format!("cannot read {}: ", path.display())));
+    assert!(problems[0].what.contains("UTF-8"));
+    assert_eq!(problems[0].fix, "Pass the path of a readable tao.toml.");
+}
