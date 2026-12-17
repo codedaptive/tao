@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for field_loosenings.rs, on rules built here: one row per kind, the moves back, unchanged, and the order.
+// codechi:test zut
 
 use super::field_loosenings::field_loosenings;
 use super::{Loosening, LooseningKind};

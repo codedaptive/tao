@@ -3,7 +3,6 @@
 use super::Engine;
 
 impl Engine {
-    /// The engine's rule-file name, the one `Engine::from_name` reads and serde writes.
     pub const fn name(self) -> &'static str {
         match self {
             Engine::Clippy => "clippy",
@@ -36,6 +35,7 @@ impl Engine {
             Engine::Sqlfluff => "sqlfluff",
             Engine::CargoMetadata => "cargo-metadata",
             Engine::SwiftPackage => "swift-package",
+            Engine::Ripgrep => "ripgrep",
         }
     }
 }

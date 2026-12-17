@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_case.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::read_case::read_case;
@@ -68,9 +67,13 @@ fn an_unknown_key_in_a_failing_case_is_a_problem_at_it() {
 
 #[test]
 fn a_path_in_a_passing_case_is_an_unknown_key() {
-    let text = "passing = { files = [\"src/lib.rs\"], path = \"src/lib.rs\" }";
-    let expected = problem(37, "unknown key `path` in passing", "Remove it, or use one of: files, params.");
-    assert_eq!(read(text, "passing"), (None, vec![expected]));
+    for (label, text, what) in [
+        ("path", "passing = { files = [\"src/lib.rs\"], path = \"src/lib.rs\" }", "unknown key `path` in passing"),
+        ("line", "passing = { files = ['src/lib.rs'], line = 1 }", "unknown key `line` in passing"),
+    ] {
+        let expected = problem(37, what, "Remove it, or use one of: files, params.");
+        assert_eq!(read(text, "passing"), (None, vec![expected]), "{label}");
+    }
 }
 
 #[test]

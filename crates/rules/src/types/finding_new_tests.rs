@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for finding_new.rs: `line` takes a number or an Option, owner is None, and every other
-//! argument lands in its field.
+// codechi:test zut
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 
