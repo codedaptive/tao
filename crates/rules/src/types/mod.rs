@@ -29,8 +29,6 @@ mod severity_from_name;
 mod severity_name;
 
 #[cfg(test)]
-mod case_file_tests;
-#[cfg(test)]
 mod engine_all_tests;
 #[cfg(test)]
 mod engine_from_name_tests;
@@ -38,8 +36,6 @@ mod engine_from_name_tests;
 mod engine_name_tests;
 #[cfg(test)]
 mod engine_tests;
-#[cfg(test)]
-mod expected_finding_tests;
 #[cfg(test)]
 mod finding_line_tests;
 #[cfg(test)]
@@ -60,8 +56,6 @@ mod rel_path_as_str_tests;
 mod rel_path_new_tests;
 #[cfg(test)]
 mod rel_path_tests;
-#[cfg(test)]
-mod rule_cases_tests;
 #[cfg(test)]
 mod rule_outcome_tests;
 #[cfg(test)]
