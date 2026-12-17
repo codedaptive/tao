@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for ast_grep_entry.rs: what `AST_GREP` needs, the scan command `entry_cmd` builds from it with and without paths
 //! given (`narrow_cmd`), its reader on a fixed match line, and the version read from fixed output. Nothing runs.
 
