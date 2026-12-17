@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for savings_from: rounding, totals, run counts, flooring and percentages.
 
 use super::{savings_from, RuleCount, Savings};

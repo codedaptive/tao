@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for savings_line_on: the switch's order (SPEC-savings, The switch).
 
 use super::savings_line_on;

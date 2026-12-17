@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! Tests the comparison open_file uses to accept an opened handle; these tests do not run open_file.
 
 use crate::home_files::same_file;

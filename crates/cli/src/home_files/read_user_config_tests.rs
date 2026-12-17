@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for read_user_config that needs no disk: an absent or empty home folder gives the defaults before any read.
 
 use super::{read_user_config, UserConfig};
