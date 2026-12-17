@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{declared_name_hits, NamedMatch, ResolveEntry};
 use crate::Hit;
 use rules::RelPath;

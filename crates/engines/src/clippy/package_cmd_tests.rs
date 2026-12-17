@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for package_cmd.rs: clippy's check run with and without paths given, through a host that answers `cargo
 //! metadata` with a hand-built answer and records what it is asked to run. Nothing runs; the folder does not exist,
 //! so each manifest is read as printed.
