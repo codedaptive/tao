@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for lint discovery: `hits_clippy` with the real `parse_lints` and `known_lint`, the captured clippy-driver
 //! help and a fake process host. An unlisted or renamed check is an unknown check after the help and before
 //! locate-project; a listed lint runs help, locate-project and clippy.

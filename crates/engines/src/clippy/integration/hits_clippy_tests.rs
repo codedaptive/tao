@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for hits_clippy.rs. These are integration, not unit: the real `cargo_root` reads real folders, a canonical temp
 //! folder of empty `Cargo.toml` files (the link test has cargo print its root through a link) or, for the no-`Cargo.toml` test, the real ancestors of a missing path. The others compose `hits_clippy` with `CLIPPY` and the real `param_args`,
 //! `parse_lint_groups`, `lint_group`, `parse_lints`, `known_lint` and `parse_clippy`. The fake host answers clippy-driver help with the captured
