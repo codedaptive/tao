@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_file_parse.rs: literal and invalid globs in each rule-file scope.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::rule_file_parse::parse_with_sets;
