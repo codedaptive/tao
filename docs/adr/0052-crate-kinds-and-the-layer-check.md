@@ -13,7 +13,7 @@
   - cli's layer check and its allowlist;
   - tests per kind;
   - `CONDITIONS.md`.
-  SPEC-cli's tests point at it.
+  SPEC-cli's tests point at it. What a ZUT may use is ADR 0053's.
 
 ## Why
 - **Kong's finding on rules #8410:** wave 0 added a key that no spec defined. The key is Ting's form under Tao's
@@ -30,20 +30,3 @@
 - **Normal dependencies only:** contract suites and real-engine tests need real implementations as dev
   dependencies. Jin's depth warning and the test levels judge tests. cli's build dependency on ccvcslib serves the
   program.
-- **What a ZUT may use from another crate** (Orc-Tao #8485 to report #8482, written in by the designer): data and
-  pure code, for real. Nothing sits below either of them, so the test still proves one level (house rule 5), and
-  rule 11 already lets a ZUT use pure code for real. Reaching logic or an implementation adds a level, so that test is
-  a ZIT.
-- **Pure by the function, not by the crate** (Orc-Tao #8507, cli #8505): 13 cli unit tests call pure functions that
-  live in logic crates (engines' tested_line and newer_warning, report's out_of_play and change_rule_ids). The first
-  wording keyed "pure" to the crate's kind, which made those tests ZITs. Rule 11 ("pure code") and house rule 3
-  ("small pure helpers ... can be called directly, because nothing sits below them") judge the code itself. Moving
-  the functions to a pure crate only to change a test's level would be churn: house rule 1 moves a function when a
-  caller cannot reach it, and cli reaches engines and report.
-- **Level by what the test runs** (Orc-Tao #8519, Coord-cli #8517):
-  - Rule 11 defines a ZUT by what it uses for real. So a test whose path does no I/O is a ZUT, and a seam driven by
-    stand-ins is a unit test's stand-in (house rule 5).
-  - SPEC-cli's old ZIT line, "drives the zone in process through its seams", called such tests ZITs. It now says
-    what SPEC-layers says.
-  - A function whose test keeps off the disk only because a parameter is None (cctao check's home) is house rule 8's
-    warning. It goes on the wave's list, and the test is not moved up a level.

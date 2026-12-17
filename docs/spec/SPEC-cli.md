@@ -315,8 +315,9 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - Signatures: a commit signed with a throwaway SSH key and an allowed-signers file the test writes is verified,
     and an unsigned one is `no good signature`.
 - ZUT and ZIT by what a test runs (SPEC-layers, tests per kind):
-  - A test that drives cli in process through its worlds' seams with stand-ins is a ZUT.
-  - One that runs the real world (git, the disk, processes, the clock) is a ZIT.
+  - cli's worlds are cli's own code, so a test that drives cli through a world with stand-ins is a ZIT (rule 11).
+  - So is one that runs the real world (git, the disk, processes, the clock).
+  - A ZUT tests a function whose path reaches no world and does no I/O.
 - The layer check (SPEC-layers): the ZUT `layer_judge` and the RIT `layer_dependencies`.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the

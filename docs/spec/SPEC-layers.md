@@ -2,7 +2,7 @@
 
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
-ADR 0052.
+ADR 0052, and for what a ZUT may use, ADR 0053.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -74,20 +74,22 @@ kind = "logic"
 ## Tests per kind (house rules 5 to 7)
 - A `data` or `pure` crate tests its functions directly.
 - A `logic` crate's unit tests prove one level and use the interfaces' fakes.
-- **What a ZUT may use from another crate,** for real:
+- **What a ZUT may use from another crate** (rule 11: "it uses for real only pure code"):
   - plain types, their derived traits and their constructors, in the test's setup;
-  - pure functions, whatever the kind of the crate they live in. Nothing sits below a pure function (house rule 3;
-    rule 11, "it uses for real only pure code"). A function is pure when it does no I/O, reads no clock or
-    environment, and reaches no interface. A crate's kind says where side effects may live, not that each of its
-    functions has one.
-  - Nothing else. A test that reaches code that is not pure (a process, git, the disk, the clock, or logic that does
-    any of these) is a ZIT.
-- **A test's level follows what it runs.** A test whose path does no I/O is a ZUT, even when the function it calls
-  does I/O on another path. The same holds for a test that drives a seam (an interface, or one of cli's worlds) with
-  stand-ins. A test that drives a seam with the real thing is a ZIT.
+  - pure functions, whatever the kind of the crate they live in. Nothing sits below a pure function (house rule 3).
+    A function is pure when it does no I/O, reads no clock or environment, and reaches no interface. A crate's kind
+    says where side effects may live, not that each of its functions has one.
+  - an interface, through that interface's fake.
+- **A test is a ZIT when any of these holds:**
+  - it runs code that does I/O or reads the clock or the environment: a process, git, the disk;
+  - it reaches another crate's logic or implementation other than through an interface's fake;
+  - it needs a stand-in for its own crate's code, such as one of cli's worlds. Rule 11: "A test that would need a
+    fake of the zone's own code is not a ZUT: it is written as a ZIT, for real."
+- **The level follows what the test runs.** A test whose path meets none of those is a ZUT, even when the function it
+  calls would meet one on another path.
 - **I/O kept off only by a parameter is a refactor candidate** (house rule 8). An example is cctao check's user
-  config, savings and telemetry, which stay off disk in a test only because home is None. Its test stays a ZUT, and
-  the I/O moves behind a seam in its crate's wave.
+  config, savings and telemetry, which stay off disk in a test only because home is None. The I/O moves behind a
+  seam in its crate's wave. The test's level follows the lines above.
 - Each `interface` has one contract suite, run against each implementation and each fake.
 - The program keeps the end-to-end suites (cli's `tests/world`, `tests/validation` and `tests/install`).
 - No test outside the program's end-to-end suites is deeper than 3 links.
