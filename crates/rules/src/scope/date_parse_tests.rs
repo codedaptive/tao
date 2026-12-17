@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for date_parse.rs: exactly "YYYY-MM-DD" naming a real day, and nothing else.
+// codechi:test zut
 
 use super::Date;
 
