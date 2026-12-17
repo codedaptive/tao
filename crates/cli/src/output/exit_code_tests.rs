@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for exit_code.rs: every S-15 row alone, and the precedence between them (WO-cli-1b2 contract); exit 6 for a
 //! rule that covers nothing, below 1, 5, 3 and 4 (SPEC-baseline "Which rules apply", "Not chosen" and "The work
 //! orders").

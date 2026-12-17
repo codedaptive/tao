@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::rules_text;
 use engines::Availability;
 use rules::{Date, Engine};

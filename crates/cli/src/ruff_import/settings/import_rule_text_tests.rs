@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for import_rule_text.rs: rule-file texts edited for given import plans, compared whole as literals.
 
 use std::collections::BTreeMap;
