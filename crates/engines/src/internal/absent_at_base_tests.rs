@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for absent_at_base.rs: every rule is findings, none, with no count and no files.
 
 use crate::absent_at_base::absent_at_base;

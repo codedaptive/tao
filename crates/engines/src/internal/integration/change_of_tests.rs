@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! `change_of` against real throwaway git repositories, each removed when its test ends, pass or fail: the added
 //! lines and whole untracked files under the folder, a bad base, the paths `keep` rejects, and untracked symlinks.
 

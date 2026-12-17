@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for hit.rs: plain data; equality covers every field, the column included.
 
 use super::Hit;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for no_file_match.rs: a rule's paths, excludes and kits, as the rule file compiles them, against a listing
 //! of the folder's files. The rules come from `RuleFile::parse` on in-memory text; nothing is read from disk.
 
@@ -35,8 +35,6 @@ fn a_rule_matching_only_an_untracked_file_is_not_flagged() {
 
 #[test]
 fn a_rule_matching_only_an_ignored_file_is_flagged() {
-    // An ignored build/c.py is in neither of git's listings (the ZIT tests/no_file_flag.rs proves that with a
-    // .gitignore), so the listings given here leave it out.
     let files = listed(&["src/a.py", "docs/readme.md"], &["lib/b.py"]);
     assert!(no_file_match(&rule("paths = [\"build/**\"]"), &files));
 }

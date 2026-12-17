@@ -1,5 +1,4 @@
-// codechi:test rit
-//! ZIT for run_rules_counted_with's grouping: rules that share a run make one host run and one count, through the real folder resolution (the rule file's folder is "/", which canonicalizes).
+// codechi:test zut
 
 use crate::host::Host;
 use crate::run_rules_counted_with::run_rules_counted_with;

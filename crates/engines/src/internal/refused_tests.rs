@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::refused::refused;
 use crate::types::Stop;
 use rules::{Engine, Rule, RuleFile};

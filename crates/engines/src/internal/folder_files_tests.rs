@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for folder_files.rs: listings shaped as ccvcslib gives them (top-relative) made by hand, cut to the rule file's
 //! folder.
 

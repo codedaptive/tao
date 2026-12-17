@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for availability_from.rs: engine program lookups, including both Clippy programs and ShellCheck, exact absence
 //! reasons, the Node engines' `node`, and Tessera never available, from `availability_from`.
 

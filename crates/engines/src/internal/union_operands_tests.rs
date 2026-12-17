@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::markdownlint_cli2::MARKDOWNLINT;
 use crate::ruff::RUFF;
 use crate::union_operands;

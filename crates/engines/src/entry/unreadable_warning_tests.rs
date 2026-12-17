@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::unreadable_warning;
 use rules::Engine;
 

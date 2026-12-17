@@ -1,7 +1,4 @@
-// codechi:test rit
-//! ZIT for run_rules_listed.rs over a real temporary Cargo folder (`clippy_conf_free` looks for its `Cargo.toml` on
-//! disk), with a fake host answering `cargo metadata` and counting each `cargo clippy` run, and a fake flow that runs
-//! only the rule's check run.
+// codechi:test zit
 
 use crate::entry::{entry_cmd, TempDir};
 use crate::entry_of::entry_of;

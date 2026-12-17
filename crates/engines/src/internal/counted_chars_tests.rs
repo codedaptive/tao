@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::counted_chars::counted_chars;
 use crate::ruff::RUFF_PROJECT;
 use procio::{Cmd, Output};
