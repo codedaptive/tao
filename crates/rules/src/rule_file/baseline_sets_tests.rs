@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for baseline_sets.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::baseline_sets::{baseline_sets, baseline_sets_in};

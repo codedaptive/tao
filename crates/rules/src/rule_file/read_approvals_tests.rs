@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for read_approvals.rs: `[approvals]` read with each `by`, and refused with another word or key
-//! (SPEC-rules WO-rules-10, the switch).
+// codechi:test zut
 
 use super::read_approvals::read_approvals;
 use crate::{Approvals, ApprovalsBy, Problem};

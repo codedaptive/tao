@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for severity_value.rs.
+// codechi:test zut
 
 use super::severity_value::severity_value;
 use crate::{Problem, Severity};
