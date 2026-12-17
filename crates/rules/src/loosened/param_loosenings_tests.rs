@@ -28,6 +28,7 @@ fn allowed(lint: &str) -> Loosening {
 fn params_loosened_or_changed_are_found() {
     use Engine::{Clippy, Ruff};
     let rows = [
+        ("mixed clippy allow", Clippy, "", r#"allow = ["a", 1]"#, vec![changed(None, Some(r#"allow = ["a", 1]"#))]),
         ("max_complexity raised", Ruff, "max_complexity = 10", "max_complexity = 12", vec![raised("max_complexity = 10", "max_complexity = 12")]),
         ("max_lines raised", Ruff, "max_lines = 100", "max_lines = 150", vec![raised("max_lines = 100", "max_lines = 150")]),
         ("max_nesting raised", Ruff, "max_nesting = 3", "max_nesting = 4", vec![raised("max_nesting = 3", "max_nesting = 4")]),

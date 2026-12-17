@@ -11,6 +11,7 @@ fn a_well_formed_real_day_parses_to_that_day() {
 #[test]
 fn an_impossible_day_is_refused() {
     assert_eq!(Date::parse("2026-02-30"), None);
+    assert_eq!(Date::parse("0000-01-01"), None, "year zero");
 }
 
 #[test]
