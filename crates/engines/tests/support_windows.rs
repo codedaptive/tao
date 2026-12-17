@@ -1,3 +1,4 @@
+// codechi:test zit
 #![cfg(windows)]
 //! Windows checks of the shared test helpers in `support/`: what `git_only_path` takes from `git --exec-path`, and
 //! that `fake_program`'s batch file prints its lines as given. Both are about how Windows and cmd.exe behave, so off
