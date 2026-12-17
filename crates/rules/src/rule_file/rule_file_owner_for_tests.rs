@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 
 use crate::{RelPath, RuleFile};
 use std::path::Path;

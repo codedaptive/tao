@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZIT for check_override_params.rs, through parse_with_sets.
+// codechi:test zut
 
 use super::super::baseline_set::BaselineSet;
 use super::super::rule_file_parse::parse_with_sets;
