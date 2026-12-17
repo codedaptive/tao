@@ -151,6 +151,17 @@ fn a_deleted_file_counts_with_no_line() {
 }
 
 #[test]
+fn untracked_empty_and_binary_files_count_with_no_line() {
+    for bytes in [b"".as_slice(), b"a\0b"] {
+        check_co_change(Base::Commit, Expected::Finding {
+            path: "src/new.rs",
+            line: None,
+            what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+        }, |repo| fs::write(repo.join("src/new.rs"), bytes).unwrap());
+    }
+}
+
+#[test]
 fn a_pure_rename_counts_both_paths_with_no_line() {
     check_co_change(Base::Commit, Expected::Finding {
         path: "src/tools.rs",

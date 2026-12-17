@@ -2,6 +2,7 @@ use super::{line_refs_hit, line_refs_in, line_refs_pattern, line_refs_resolve, r
 use crate::entry::{param_why, Entry};
 use crate::failed::failed;
 use crate::host::Host;
+use crate::too_many_lines::too_many_lines;
 use crate::types::{Hit, Stop};
 use rules::{RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::collections::BTreeMap;
@@ -36,7 +37,7 @@ pub(crate) fn run_line_refs_with(
         });
         for (index, text) in text.split_terminator('\n').enumerate() {
             let line = u32::try_from(index + 1)
-                .map_err(|_| failed(format!("{} has more lines than cctao counts", folder.join(citing.as_str()).display())))?;
+                .map_err(|_| too_many_lines(&folder.join(citing.as_str())))?;
             if ranges.as_ref().is_some_and(|lines| !lines.iter().any(|range| range.contains(&line))) {
                 continue;
             }

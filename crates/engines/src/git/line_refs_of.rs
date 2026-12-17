@@ -3,8 +3,11 @@ use crate::checked_out::checked_out;
 use crate::failed::failed;
 use crate::folder_files::folder_files;
 use crate::git_stop::git_stop;
+use crate::is_binary_span::is_binary_span;
 use crate::is_regular_file::is_regular_file;
+use crate::line_count_of::line_count_of;
 use crate::repo_top::repo_top;
+use crate::too_many_lines::too_many_lines;
 use crate::types::Stop;
 use ccvcslib::{GitVcs, Vcs};
 use rules::RelPath;
@@ -35,17 +38,11 @@ pub(crate) fn line_refs_of(
         }
         let bytes = std::fs::read(&full).map_err(|err| failed(format!("cannot read {}: {err}", full.display())))?;
         if target {
-            files.counts.push((path.clone(), line_count(&full, &bytes)?));
+            files.counts.push((path.clone(), u32::try_from(line_count_of(&bytes)).map_err(|_| too_many_lines(&full))?));
         }
-        if citing && !bytes[..bytes.len().min(8000)].contains(&0) {
+        if citing && !is_binary_span(&bytes) {
             files.cited.push((path, String::from_utf8_lossy(&bytes).into_owned()));
         }
     }
     Ok(files)
-}
-
-fn line_count(full: &Path, bytes: &[u8]) -> Result<u32, Stop> {
-    let ends_open = bytes.last().is_some_and(|last| *last != b'\n');
-    u32::try_from(bytes.iter().filter(|byte| **byte == b'\n').count() + usize::from(ends_open))
-        .map_err(|_| failed(format!("{} has more lines than cctao counts", full.display())))
 }

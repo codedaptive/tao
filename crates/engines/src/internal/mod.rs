@@ -40,8 +40,10 @@ pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
 pub(crate) mod host;
 pub(crate) mod in_scope;
+pub(crate) mod is_binary_span;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
+pub(crate) mod line_count_of;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
 pub(crate) mod listed_in_folder;
@@ -124,6 +126,7 @@ pub(crate) mod skipped_from;
 pub(crate) mod source_files;
 pub(crate) mod stopped;
 pub(crate) mod strip_verbatim_disk;
+pub(crate) mod too_many_lines;
 pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
@@ -201,7 +204,11 @@ pub(crate) mod in_scope_tests;
 #[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
+pub(crate) mod is_binary_span_tests;
+#[cfg(test)]
 pub(crate) mod kept_by_tests;
+#[cfg(test)]
+pub(crate) mod line_count_of_tests;
 #[cfg(test)]
 pub(crate) mod link_plan_tests;
 #[cfg(test)]
@@ -300,6 +307,8 @@ pub(crate) mod skipped_from_tests;
 pub(crate) mod stopped_tests;
 #[cfg(test)]
 pub(crate) mod strip_verbatim_disk_tests;
+#[cfg(test)]
+pub(crate) mod too_many_lines_tests;
 #[cfg(test)]
 pub(crate) mod unavailable_tests;
 #[cfg(test)]
