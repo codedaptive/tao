@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::ffi::OsStr;
 use std::fs;
 

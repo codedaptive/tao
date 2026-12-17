@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::fs;
 
 use engines::{availability_in, ast_grep::{fill_params, parse_ast_grep, AST_GREP}, entry_cmd, run_rules_versioned_at, Availability, TempFile};

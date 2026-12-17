@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! The shared git helper, run with `GIT_DIR` and `GIT_INDEX_FILE` pointing at another repository as a git hook
 //! leaves them, works in its own throwaway repository and leaves the other repository's `.git` tree unchanged.
 
