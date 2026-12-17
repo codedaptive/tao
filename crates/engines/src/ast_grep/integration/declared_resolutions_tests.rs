@@ -98,3 +98,64 @@ fn declared_resolutions_report_duplicate_names_and_extra_module_functions() {
         ("share/land.py", Some(1), "resolve entry 1 (host.<name>) declares land here, but the file defines land, _helper"),
     ]);
 }
+
+fn resolve(
+    repo: &Repo,
+    scope: &str,
+    run: &dyn Fn(&procio::Cmd) -> Result<procio::Output, procio::ProcError>,
+) -> Result<Vec<crate::Hit>, crate::types::Stop> {
+    use super::super::{resolve_ast_grep, AST_GREP};
+    let file = RuleFile::parse(&RULE.replace("**/*.py", scope), &repo.0).unwrap();
+    let host = crate::host::Host {
+        run, on_path: &|_| panic!("unexpected lookup"), raw_chars: &Default::default(),
+        skipped: &Default::default(), base: None, only: &[],
+    };
+    resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "ccting.json")
+}
+
+#[test]
+fn resolve_checks_the_config_and_file_list_before_scanning() {
+    use crate::types::Stop;
+    let repo = Repo::new("config");
+    let config = repo.0.join("ccting.json");
+    let never = |_: &procio::Cmd| panic!("no scan expected");
+    assert_eq!(resolve(&repo, "other/*.py", &never), Ok(vec![]));
+    fs::remove_file(&config).unwrap();
+    assert_eq!(resolve(&repo, "**/*.py", &never), Err(Stop::NoFiles {
+        why: "ccting.json declares no resolve entries".into(),
+    }));
+    fs::create_dir(&config).unwrap();
+    assert_eq!(resolve(&repo, "**/*.py", &never), Err(Stop::Failed {
+        code: None, stderr: "cannot read resolve config ccting.json: ast-grep rule ccting.json is not a regular file".into(),
+    }));
+    fs::remove_dir(&config).unwrap();
+    fs::write(&config, r#"{"resolve":false}"#).unwrap();
+    assert_eq!(resolve(&repo, "**/*.py", &never), Err(Stop::Failed {
+        code: None, stderr: "resolve config ccting.json: resolve is not a list".into(),
+    }));
+    fs::write(&config, r#"{"resolve":[{"language":"rust"}]}"#).unwrap();
+    assert_eq!(resolve(&repo, "**/*.py", &never), Ok(vec![crate::Hit {
+        path: rules::RelPath::new("ccting.json"), line: None, col: None,
+        what: "resolve entry 1: language rust is not python; Ting skips it".into(),
+    }]));
+    fs::write(repo.0.join(".git/index"), "broken").unwrap();
+    assert!(matches!(resolve(&repo, "**/*.py", &never), Err(Stop::Failed { .. })));
+}
+
+#[test]
+fn resolve_scans_only_scoped_declarations_and_propagates_scan_errors() {
+    use crate::types::Stop;
+    let repo = Repo::new("scans");
+    fs::write(repo.0.join("share/hold-more.py"), "").unwrap();
+    let missing = |cmd: &procio::Cmd| {
+        assert_eq!(cmd.args[3..], ["--json=stream", "./share/hold.py"]);
+        Err(procio::ProcError::NotFound { program: "ast-grep".into() })
+    };
+    assert_eq!(resolve(&repo, "share/hold*.py", &missing), Err(Stop::NotOnPath { program: "ast-grep".into() }));
+    let malformed = |_: &procio::Cmd| Ok(procio::Output {
+        code: Some(0), stdout: b"not-json".to_vec(), stderr: vec![],
+    });
+    assert_eq!(resolve(&repo, "share/hold*.py", &malformed), Err(Stop::Failed {
+        code: Some(0), stderr: "ast-grep output is not JSON match lines (exit Some(0)): not-json".into(),
+    }));
+}

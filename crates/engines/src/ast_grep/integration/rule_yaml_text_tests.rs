@@ -61,3 +61,11 @@ fn hard_link_made_after_open_is_refused() {
         Err("ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link".to_string())
     );
 }
+
+#[test]
+fn non_utf8_yaml_fails_the_read() {
+    let tree = Tree::new("non-utf8");
+    fs::write(tree.folder.join("names.yml"), [0xff]).unwrap();
+    let err = rule_yaml_text(tree.open_names(), "names.yml").unwrap_err();
+    assert!(err.starts_with("cannot read ast-grep rule names.yml: "), "{err}");
+}
