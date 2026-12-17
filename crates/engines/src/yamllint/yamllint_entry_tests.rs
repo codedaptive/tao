@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for yamllint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds for a check (the flow then
 //! adds the `-d` data and the files; the check is not an argument), the program it needs, the version read from
 //! yamllint 1.38.0's `--version` stdout as fixtures/fixtures.txt records it, the refusal wired in, and a param `refused`

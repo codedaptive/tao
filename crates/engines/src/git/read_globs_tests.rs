@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for read_globs.rs: a list of globs is kept as written and compiled as a rule's paths are; missing, not a
 //! non-empty list of strings, and a glob that does not compile are `Bad` with the contract's texts.
 

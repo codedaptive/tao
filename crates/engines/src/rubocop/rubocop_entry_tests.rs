@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for rubocop_entry.rs: the entry's names, the command `entry_cmd` builds from `RUBOCOP` with and without a
 //! config and with and without paths given (`narrow_cmd`), and the version read from `rubocop --force-default-config --version`'s real output (`1.92.3`).
 

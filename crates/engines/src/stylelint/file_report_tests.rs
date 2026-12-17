@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for file_report.rs: file results copied from stylelint 18.1.0's report (fixtures/ignored.txt,
 //! fixtures/autofixed.txt, fixtures/invalid_option.txt; see fixtures/fixtures.txt), read with what each carries;
 //! `ignored` and `autofixed` are false where stylelint leaves them out.

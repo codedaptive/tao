@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for with_rubocop_env.rs: the variables added, after the command's own, and nothing else changed.
 
 use super::with_rubocop_env;

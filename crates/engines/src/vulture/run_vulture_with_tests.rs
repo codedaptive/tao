@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{run_vulture_with::run_vulture_with, VULTURE};
 use crate::host::Host;
 use crate::null_device::null_device;

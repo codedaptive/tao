@@ -1,7 +1,4 @@
-// codechi:test rit
-//! ZUT for `manifest_walk` on a fake host: the root's manifest is dumped once even when it names itself, and a local
-//! package at the repository top is named "." in a why. The repository top is the canonical filesystem root ("/" on
-//! Unix, `\\?\C:\` on Windows), which exists on every host; canonicalizing it is the only disk touch.
+// codechi:test zit
 
 use super::manifest_walk;
 use crate::host::Host;
