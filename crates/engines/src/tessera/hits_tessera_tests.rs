@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for hits_tessera.rs: every `Engine::Tessera` rule is not available with the no-adapter why, and nothing is run or looked up.
 
 use super::{hits_tessera, TESSERA};

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_stylelint.rs: real stylelint 18.1.0 stderr (fixtures/*.txt; commands, files and exit codes in
 //! fixtures/fixtures.txt) read into hits. Each capture keeps its folder under `/private/tmp/tm-stylelint-fixtures`,
 //! which the rows pass as `cwd` and `folder`; no folder is read.

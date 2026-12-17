@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::build_index_cmd;
 use procio::Cmd;
 use std::path::{Path, PathBuf};

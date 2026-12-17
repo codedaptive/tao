@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::periphery_cmd;
 use procio::Cmd;
 use std::path::{Path, PathBuf};

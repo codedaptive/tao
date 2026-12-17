@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_gitleaks.rs: real gitleaks 8.30.1 SARIF logs (fixtures/, see fixtures.txt) and logs holding a fake
 //! key built at runtime, read into hits that carry cctao's fixed text. `DIR` is the folder gitleaks ran in; a narrower
 //! rule folder tests an unplaced result.

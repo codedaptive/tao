@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{run_line_refs_with, LineRefsFiles, GIT};
 use crate::host::Host;
 use crate::types::{Hit, Stop};

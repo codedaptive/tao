@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for read_test_ratio.rs.
 
 use super::read_test_ratio;

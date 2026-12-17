@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for unreported_files.rs: the files handed to sqlfluff 4.5.0 that its report leaves out, named with its stderr;
 //! None when all are reported or there is no report. fixtures/large_file.txt is the stderr of a run whose stdout was
 //! `[]` (fixtures/fixtures.txt).

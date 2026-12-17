@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_cargo_audit.rs: real cargo-audit 0.23.0 reports (fixtures/commands.txt) read for each kind of check,
 //! the audit.toml guard and output that is not a report.
 
