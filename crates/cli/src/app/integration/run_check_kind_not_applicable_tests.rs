@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! Kind selection carries through to the printed not-applicable report.
 
 use super::super::run_check_savings_tests::{check, checked, run, world};
