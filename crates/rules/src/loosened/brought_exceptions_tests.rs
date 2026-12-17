@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for brought_exceptions.rs, on rule files built here: an exception added or given a later expiry is brought, with
-//! its loosening; one unchanged, with only `approved` changed, or with an earlier expiry is not.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind, brought_exceptions};
 use crate::{Date, Exception, RuleFile};

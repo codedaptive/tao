@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for set_loosenings.rs, on rule files built here: a set dropped and a set taken at an older version.
+// codechi:test zut
 
 use super::set_loosenings::set_loosenings;
 use super::{Loosening, LooseningKind};
