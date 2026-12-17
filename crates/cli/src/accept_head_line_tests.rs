@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! ZUT for accept_head_line.rs: a read version shows its tested line or `untested`; an unread one shows its text.
 
 use super::accept_head_line::accept_head_line;
