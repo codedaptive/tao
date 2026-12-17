@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! house@2's Python citation rule reads a test's strings: a Python file committed with a test_* function holding no
 //! citation, then changed to add a citing string inside that test and another in a plain function, is checked against
 //! the base by its added lines (`--added-lines`) with the real ast-grep. The string in the test alone is reported; the one outside test code is left. Only
