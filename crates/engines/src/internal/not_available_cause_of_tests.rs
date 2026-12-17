@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for mapping a stop to its not-available cause.
 
 use crate::not_available_cause_of::not_available_cause_of;

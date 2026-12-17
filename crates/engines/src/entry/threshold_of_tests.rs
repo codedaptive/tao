@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for threshold_of.rs: a threshold in range is read with its number; 0, past the max, a string, a float, the
 //! wrong check and a second threshold are `Bad`; a dashed check matches an underscored threshold check; no threshold
 //! given, and an entry without thresholds, give `None`.

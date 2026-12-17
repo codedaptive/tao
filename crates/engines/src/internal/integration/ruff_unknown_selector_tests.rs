@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for an unknown ruff selector: real ruff runs on files the test made.
 
 use procio::Cmd;

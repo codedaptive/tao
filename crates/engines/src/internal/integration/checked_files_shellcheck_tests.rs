@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ShellCheck checked files use the real script listing and each rule's scope.
 
 use crate::host::Host;

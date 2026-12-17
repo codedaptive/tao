@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for engine_hits_with: ShellCheck's script scope settles first, then a base-marked rule's missing base, both
 //! before availability; then the probed version's tested lines, then the list floor.
 //! The base-present, no-script, and unmarked rows are regression guards; the off-path row guards that the missing base

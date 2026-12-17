@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::engine_hits::engine_hits;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
