@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! ZUT for approval_check_of.rs, with the approvals seam as a closure: no base checks nothing; a base asks the seam.
 
 use super::approval_check_of::approval_check_of;
