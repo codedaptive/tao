@@ -2,8 +2,9 @@
 
 - Date: 2026-12-17
 - Decided by: Dan-Creator through creator #8391 and Orc-Tao #8393 (required): the comment rules must allow Jin's
-  level line. That it goes into new set versions, not into the released ones, is the designer's call while Bob was
-  away (#8440), from SPEC-baseline's freeze.
+  level line. That it goes into new set versions, not into the released ones, was the designer's call while Bob was
+  away (#8440), from SPEC-baseline's freeze. Creator confirmed it (#8453): "Released sets stay frozen, as
+  SPEC-baseline says ... Nothing changes in place."
 - Spec change: SPEC-baseline, new section "standard@3 and comments@2: Jin's level line". standard@3 is standard@2,
   and comments@2 is comments@1, each with `tm-change-adds-comment-*` also allowing a comment that begins
   `codechi:test`. standard@2 and comments@1 do not change, and they get the frozen-digest tests they were due at
@@ -21,5 +22,5 @@
   New versions cost each repository one word in its rule file.
 - Neither released set had its frozen-digest test, though both were due one at release. Without it nothing would have
   stopped this change from landing in place, so the tests come with this order.
-- Open for Bob: if he wants every repository fixed without an edit to its rule file, that means patching the released
-  sets, which breaks the freeze. That is his call.
+- Patching the released sets in place, so that no repository has to edit its rule file, would break the freeze.
+  Creator ruled against it (#8453).

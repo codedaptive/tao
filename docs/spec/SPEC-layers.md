@@ -74,6 +74,11 @@ kind = "logic"
 ## Tests per kind (house rules 5 to 7)
 - A `data` or `pure` crate tests its functions directly.
 - A `logic` crate's unit tests prove one level and use the interfaces' fakes.
+- **What a ZUT may use from another crate:**
+  - its `data` and `pure` code for real: plain types, their derived traits and constructors in the test's setup, and
+    pure functions, which nothing sits below (house rule 3; rule 11, "it uses for real only pure code");
+  - nothing else. A test that reaches another crate's `logic` or an `implementation` (a process, git, the disk, the
+    clock) is a ZIT.
 - Each `interface` has one contract suite, run against each implementation and each fake.
 - The program keeps the end-to-end suites (cli's `tests/world`, `tests/validation` and `tests/install`).
 - No test outside the program's end-to-end suites is deeper than 3 links.

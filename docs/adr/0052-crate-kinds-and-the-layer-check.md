@@ -30,3 +30,7 @@
 - **Normal dependencies only:** contract suites and real-engine tests need real implementations as dev
   dependencies. Jin's depth warning and the test levels judge tests. cli's build dependency on ccvcslib serves the
   program.
+- **What a ZUT may use from another crate** (Orc-Tao #8485 to report #8482, written in by the designer): data and
+  pure code, for real. Nothing sits below either of them, so the test still proves one level (house rule 5), and
+  rule 11 already lets a ZUT use pure code for real. Reaching logic or an implementation adds a level, so that test is
+  a ZIT.
