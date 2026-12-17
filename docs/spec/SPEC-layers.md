@@ -43,19 +43,24 @@ kind = "logic"
 | Crate | Kind | Lane |
 |---|---|---|
 | rules | `pure`, with the data types its functions take | rules |
+| ports | `interface` | procio |
+| ports-fakes | `implementation` | procio |
 | procio | `implementation` | procio |
+| repo-git | `implementation` | procio |
+| host | `implementation` | procio |
 | engines | `logic` | engines |
 | report | `logic` | report |
 | cli | `program` | cli |
 
-- **Planned,** all in the procio lane. A crate is listed in the table once it exists.
-  - `ports` (`interface`): the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
-  - `ports-fakes` (`implementation`): an in-memory fake of each trait, and each trait's contract suite as a public
-    generic test function. Its own tests run each suite on the fake. Each real implementation's tests run it on the
-    real thing, as a dev dependency.
-  - `repo-git` (`implementation`): `Repo` over ccvcslib.
-  - `host` (`implementation`): `Files` and `Clock` on the machine's disk and clock.
-  - procio implements `Processes`.
+- **What the procio lane's crates hold:**
+  - `ports`: the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
+  - `ports-fakes`: an in-memory fake of each trait, and each trait's contract suite as a public generic test
+    function. Its own tests run each suite on the fake. Each real implementation's tests run it on the real thing,
+    as a dev dependency.
+  - `procio`: `Processes` for real.
+  - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
+    needs.
+  - `host`: `Files` and `Clock` on the machine's disk and clock.
 - **Breaches today,** held on the layer check's allowlist: engines on procio, engines on ccvcslib, report on
   ccvcslib.
 - **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
