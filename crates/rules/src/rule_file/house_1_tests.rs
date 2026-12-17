@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for house_1.rs.
+// codechi:test zut
 
 use super::baseline_set_digest::baseline_set_digest;
 use super::house_1::HOUSE_1;
