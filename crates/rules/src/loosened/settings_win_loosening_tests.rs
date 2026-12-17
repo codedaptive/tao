@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use crate::{Approvals, ApprovalsBy, Loosening, LooseningKind, RuleFile, SettingsWin, loosened};
 use std::path::PathBuf;
 

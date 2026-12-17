@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_rule.rs.
+// codechi:test zut
 
 use super::read_rule::read_rule;
 use crate::{Engine, Kind, Kit, Problem, RelPath, Rule, Severity};
