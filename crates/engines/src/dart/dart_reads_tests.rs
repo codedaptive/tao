@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::dart::dart_reads;
 use crate::reads_at::ReadsAt;
 use rules::RuleFile;
