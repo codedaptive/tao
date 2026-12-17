@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::{ffi::OsStr, fs};
 // Unix only: used by the /tmp rewrite test; there is no /tmp on Windows.
 #[cfg(unix)]
