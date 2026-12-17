@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for kit_union.rs.
+// codechi:test zut
 
 use super::kit_union::kit_union;
 use crate::Kit;

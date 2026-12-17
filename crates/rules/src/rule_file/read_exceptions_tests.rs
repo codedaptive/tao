@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_exceptions.rs.
+// codechi:test zut
 
 use super::read_exceptions::read_exceptions;
 use crate::{Date, Exception, Problem, RelPath};
