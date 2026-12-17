@@ -1,9 +1,4 @@
-// codechi:test rit
-//! ZUT for run_plain.rs with a fake entry and a fake host: each step's stop, the arguments reaching the command,
-//! the check run counted, an unknown check, words about another check left to the reader, output the reader cannot
-//! read, a threshold passed as an argument after the rule's config, a threshold out of range, the check run narrowed to
-//! the host's `only`.
-//! No engine runs and no file is written; a threshold's file is the ZIT's (integration/run_plain_threshold_tests.rs).
+// codechi:test zut
 
 use super::entry_cmd_tests::fake_entry;
 use super::{run_plain, Entry, Narrow, ParamArg, Params, Pick, Reach, Threshold};

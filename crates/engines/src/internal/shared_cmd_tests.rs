@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for shared_cmd.rs: an arg pick replaced by the union (a narrowed clippy run's packages kept, found by `pick_at`),
 //! a file pick run as it is and keyed without its path.
 

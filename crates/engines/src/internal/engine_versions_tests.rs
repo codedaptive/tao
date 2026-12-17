@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for engine_versions.rs: each distinct engine once, in first-appearance order, probed through a fake host only
 //! when it is available and the folder resolved; nothing runs.
 

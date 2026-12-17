@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for rule_run_with_files.rs: the files are set sorted and without duplicates, and nothing else changes.
 
 use super::{NotAvailableCause, RuleRun};

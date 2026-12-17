@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for `run_rules_counted_with`, with each of its rule runs read as (rule, outcome):
 //! outcomes in rule-file order over mixed engines, findings filled and cut, absent and Tessera rules not available,
 //! garbage output failed, a rule marked `only_with_base` not available without a base, and an unresolvable folder.
