@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for gitleaks_entry.rs: the command `entry_cmd` builds from `GITLEAKS`, the version read from gitleaks 8.30.1's
 //! real `version` text, and a param refused by `GITLEAKS.run` before anything runs. Nothing runs.
 

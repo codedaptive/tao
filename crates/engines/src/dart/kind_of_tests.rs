@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for kind_of.rs on dart 3.14.1's real probe output (fixtures/probe_*.txt, made as fixtures/commands.txt says):
 //! an unknown code is UnknownCheck with dart's words, a code that is not a lint a Diagnostic, a lint a Lint, and an
 //! exit other than 0 or 2 Failed.

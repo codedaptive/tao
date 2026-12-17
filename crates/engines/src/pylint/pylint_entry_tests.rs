@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for pylint_entry.rs: the command `entry_cmd` builds from `PYLINT`, with and without paths given
 //! (`narrow_cmd`), the version read from pylint 4.1.4's real
 //! `--version` text, and a param refused by `run_plain(&PYLINT, ..)` before anything runs. Nothing runs.

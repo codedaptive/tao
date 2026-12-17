@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{silenced_of, SettingsSilenced, SilencedHit, Silencer, SilencerSource};
 use rules::RelPath;
 use std::path::{Path, PathBuf};

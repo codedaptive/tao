@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_detekt.rs: real detekt 1.23.8 SARIF reports (fixtures/, see fixtures/commands.txt) read into hits,
 //! and outputs for the exits that are no answer (exit 1's is detekt's real first line, recorded in commands.txt; exit
 //! 3's and no exit's are hand-made). The reports keep their scratch folder's absolute URIs, so

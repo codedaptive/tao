@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{group_silenced, RuffMerge};
 use crate::host::Host;
 use rules::SettingsWin;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{run_git, GIT};
 use crate::host::Host;
 use crate::types::Stop;

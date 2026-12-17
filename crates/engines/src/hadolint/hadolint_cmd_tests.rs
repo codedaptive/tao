@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for hadolint_cmd.rs: the argument list built for `HADOLINT` and the variables it is given to
 //! remove from its environment. Nothing runs.
 

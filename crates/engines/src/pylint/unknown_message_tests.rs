@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for unknown_message.rs: pylint's W0012 and R0022 messages picked out of real json2 output (fixtures/, see
 //! fixtures.txt) when they quote the rule's check, and left alone otherwise.
 

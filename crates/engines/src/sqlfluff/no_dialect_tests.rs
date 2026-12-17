@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for no_dialect.rs: sqlfluff 4.5.0's no-dialect stderr (fixtures/no_dialect.txt, fixtures/fixtures.txt) gives
 //! the why naming the missing setting; other stderr gives None.
 

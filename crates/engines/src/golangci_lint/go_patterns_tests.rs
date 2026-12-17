@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::go_patterns;
 use rules::RelPath;
 use std::ffi::OsString;

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::cargo_inputs;
 use crate::reads_at::ReadsAt;
 use std::path::{Path, PathBuf};

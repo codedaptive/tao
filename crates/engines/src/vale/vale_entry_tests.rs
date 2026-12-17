@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for vale_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
 //! filter, the wrapper config and the files; the check and the rule's config are not passed), the programs it needs,
 //! the version read from Vale 3.28.1's whole `--version` stdout as fixtures/fixtures.txt records it, the refusal and
