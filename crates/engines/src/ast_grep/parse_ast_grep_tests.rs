@@ -81,6 +81,23 @@ fn a_line_that_is_not_json_is_a_parse_error_quoting_stdout() {
 }
 
 #[test]
+fn stream_boundaries_and_message_fallbacks() {
+    let folder = Path::new("/w");
+    let stream = br#"
+{"file":"a","range":{"start":{"line":0,"column":0}},"message":"","ruleId":"id"}
+
+{"file":"b","range":{"start":{"line":1,"column":1}}}"#;
+    for (stdout, expected) in [
+        (stream.as_slice(), Some(vec![hit("a", 1, 1, "id"), hit("b", 2, 2, "")])),
+        (b"\xff".as_slice(), None),
+        (b"{}".as_slice(), None),
+        (b" \n".as_slice(), Some(vec![])),
+    ] {
+        assert_eq!(parse_ast_grep(&output(Some(0), stdout, b""), folder, folder).ok(), expected, "{stdout:?}");
+    }
+}
+
+#[test]
 fn the_quote_is_cut_at_two_hundred_bytes() {
     let stderr = [b'x'; 300];
     let why = parse_ast_grep(&output(Some(2), b"", &stderr), Path::new("/w"), Path::new("/w")).unwrap_err().why;

@@ -42,6 +42,10 @@ mod ast_grep_parse_error_tests;
 #[cfg(test)]
 mod count_file_tests;
 #[cfg(test)]
+mod hits_ast_grep_tests;
+#[cfg(test)]
+mod open_in_folder_tests;
+#[cfg(test)]
 mod fill_params_tests;
 #[cfg(test)]
 mod integration;

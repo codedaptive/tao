@@ -23,6 +23,13 @@ fn named_match_stream_cases() {
         (Some(0), vec![255], None),
         (Some(0), b"oops".to_vec(), None),
         (Some(0), row.replace("NAME", "OTHER").into_bytes(), None),
+        (Some(0), row.replace("file", "other").into_bytes(), None),
+        (Some(0), row.replace("line", "other").into_bytes(), None),
+        (Some(0), row.replace(":2,", ":-1,").into_bytes(), None),
+        (Some(0), row.replace(":2,", ":4294967294,").into_bytes(),
+            Some(vec![NamedMatch { path: RelPath::new("die.py"), line: 4294967295, name: "die".into() }])),
+        (Some(0), row.replace(":2,", ":4294967295,").into_bytes(), None),
+        (Some(0), row.replace(":2,", ":4294967296,").into_bytes(), None),
     ] {
         let out = Output { code, stdout, stderr: vec![] };
         let got = parse_named_matches(&out, Path::new("/repo"), Path::new("/repo/pkg"));

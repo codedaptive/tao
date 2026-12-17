@@ -17,6 +17,11 @@ fn glob_capture_cases() {
         ("?/<name>/**", "ab/die/c", None),
         ("<name>/<name>", "die/die", None),
         ("**", "die", None),
+        ("<name>.py", "die.py.bak", None),
+        ("x*<name>.py", "xy.py", Some("y")),
+        ("<name>/**", "die/", Some("die")),
+        ("<name>/**", "die", None),
+        ("?/<name>", "//die", None),
     ] {
         assert_eq!(glob_capture(glob, path).as_deref(), want, "{glob} {path}");
     }
