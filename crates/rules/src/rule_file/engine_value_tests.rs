@@ -62,3 +62,14 @@ fn an_unknown_engine_is_none_with_a_problem_at_the_value() {
         }]
     );
 }
+
+#[test]
+fn a_non_string_engine_is_rejected_at_the_value() {
+    let expected = Problem {
+        line: 1,
+        col: 10,
+        what: "`engine` must be a string, not integer".into(),
+        fix: "Write `engine` as a string.".into(),
+    };
+    assert_eq!(read("engine = 7", 0), (None, vec![expected]));
+}

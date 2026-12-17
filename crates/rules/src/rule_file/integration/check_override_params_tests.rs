@@ -73,3 +73,37 @@ fn ruff_override_params_are_checked_using_the_set_rule_engine() {
         assert_eq!(actual, expected, "{name}");
     }
 }
+
+#[test]
+fn override_checks_use_the_first_matching_set_and_skip_malformed_inputs() {
+    let other = BaselineSet { name: "other", text: "[[rule]]\nid = 'tm-p1'\nengine = 'clippy'", ..SETS[0] };
+    let broken = BaselineSet { name: "broken", text: "[[rule", ..SETS[0] };
+    let typed = &SETS[0];
+    let text = "[[override]]\nrule = 'tm-p1'\nparams = { own_package = 7 }";
+    let expected = Problem {
+        line: 3,
+        col: 26,
+        what: "param `own_package` of baseline rule \"tm-p1\" must be a list of strings, not integer".into(),
+        fix: "Write `own_package` as a list of strings, e.g. `own_package = [\"...\"]`.".into(),
+    };
+    let rows = [
+        ("untyped first", text, &other, typed, vec![]),
+        ("typed first", text, typed, &other, vec![expected.clone()]),
+        ("broken set first", text, &broken, typed, vec![expected.clone()]),
+        (
+            "malformed overrides",
+            "override = [7, { rule = 7, params = {} }, { rule = 'tm-p1', params = 7 },\n\
+             { rule = 'tm-p1',\nparams = { own_package = 7 } }]",
+            typed,
+            &other,
+            vec![expected],
+        ),
+    ];
+    for (name, text, first, second, expected) in rows {
+        let root = toml::de::DeTable::parse(text).unwrap();
+        let mut out = Vec::new();
+        let taken = [(first, 0), (second, 1)];
+        super::super::check_override_params::check_override_params(text, root.get_ref(), &taken, &mut out);
+        assert_eq!(out, expected, "{name}");
+    }
+}
