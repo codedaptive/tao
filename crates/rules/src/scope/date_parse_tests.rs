@@ -16,6 +16,7 @@ fn an_impossible_day_is_refused() {
 
 #[test]
 fn a_short_field_is_refused() {
+    assert_eq!(Date::parse("2026-12-1"), None, "2026-12-1");
     assert_eq!(Date::parse("2026-2-03"), None);
     assert_eq!(Date::parse("26-02-03"), None);
 }

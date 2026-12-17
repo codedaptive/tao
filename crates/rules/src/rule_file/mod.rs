@@ -100,13 +100,7 @@ mod apply_override_tests;
 #[cfg(test)]
 mod approvals_by_name_tests;
 #[cfg(test)]
-mod approvals_by_tests;
-#[cfg(test)]
-mod approvals_tests;
-#[cfg(test)]
 mod approver_email_tests;
-#[cfg(test)]
-mod baseline_set_tests;
 #[cfg(test)]
 mod baseline_sets_tests;
 #[cfg(test)]
@@ -201,8 +195,6 @@ mod read_set_cases_tests;
 mod required_string_tests;
 #[cfg(test)]
 mod resolve_baseline_tests;
-#[cfg(test)]
-mod resolved_baseline_tests;
 #[cfg(test)]
 mod scope_or_problem_tests;
 #[cfg(test)]

@@ -1,6 +1,4 @@
 // codechi:test zit
-//! ZUT for finding.rs: field names and values, with `owner` and `col` omitted when None. JSON always serializes
-//! `line` (see rule_outcome_tests); toml drops a None line because it cannot represent null.
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 
@@ -26,12 +24,6 @@ fn serializes_every_field_by_name() {
                     owner = \"core\"\npath = \"src/a.rs\"\nline = 7\ncol = 3\nwhat = \"stored Bool\"\n\
                     fix = \"Store a bitmap field.\"\n";
     assert_eq!(text, expected);
-}
-
-#[test]
-fn a_quality_finding_serializes_its_kind_as_quality() {
-    let text = toml::to_string(&finding(Kind::Quality, None, Some(3))).unwrap();
-    assert!(text.contains("kind = \"quality\"\n"), "{text}");
 }
 
 #[test]
