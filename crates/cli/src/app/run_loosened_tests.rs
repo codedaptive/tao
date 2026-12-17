@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use super::run_rules;
 use super::RulesWorld;
 use crate::RulesArgs;

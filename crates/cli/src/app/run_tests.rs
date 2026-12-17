@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::run;
 use crate::USAGE;
 use std::io::{self, Write};

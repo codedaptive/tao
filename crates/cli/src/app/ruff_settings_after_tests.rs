@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::ruff_settings_after::ruff_settings_after;
 use std::path::{Path, PathBuf};
 

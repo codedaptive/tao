@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! Savings through the check seam, without disk or real engines. `world()` sets CODETEAM_SESSION, so its line is on
 //! and its session is `test-session`.
 

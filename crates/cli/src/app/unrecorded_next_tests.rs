@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for unrecorded_next.rs: safe removal instructions for added files and folders.
 
 use std::path::PathBuf;
