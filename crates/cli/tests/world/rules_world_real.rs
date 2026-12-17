@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Tests of crates/cli/src/app/rules_world_real.rs: the `exists`, `read` and `toplevel` seams of `RulesWorld::real()`
 //! are wired to their real functions. The file mixes kinds, each case marked: RITs (cli→ccvcslib/rules, kept beside
 //! their caller) and a ZIT. `exists` and `read` are real disk functions, so the only way to tell them from a stub is to

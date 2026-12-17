@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! The binary's temporary file is owner-only (0o600) while copied, then 0o755 once complete, before rename.
 
 use crate::support::{Fixture, EXE_BYTES};
