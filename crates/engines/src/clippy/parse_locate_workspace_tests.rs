@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_locate_workspace.rs. `locate_workspace.txt` is the stdout of `cargo locate-project --workspace
 //! --message-format plain`, captured once (exit 0) from the `member/` folder of a throwaway workspace; `CAPTURED` is
 //! the root path it names; no test reads that folder. The other outputs are hand-built.
