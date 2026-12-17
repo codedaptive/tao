@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for Engine::ALL: declaration order, completeness and name round trips.
+// codechi:test zut
 
 use super::Engine;
 

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for engine_name.rs: each engine's rule-file name.
+// codechi:test zut
 
 use super::Engine;
 

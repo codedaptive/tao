@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rel_path.rs: a RelPath serializes as its bare text (serde transparent).
+// codechi:test zut
 
 use super::RelPath;
 use serde::Serialize;
