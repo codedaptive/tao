@@ -1,6 +1,6 @@
 # engines
 
-Each function or method visible outside its own file, with one line per condition and the tests that check it. UNTESTED names a condition only a real repository, filesystem or program can reach.
+Each function or method visible outside its own file, with one line per condition and the tests that check it. A condition no test can reach yet keeps its line, marked `(no test: refactor candidate, <the seam it needs>)`.
 
 ## added_in_folder
 
@@ -8,8 +8,17 @@ Each function or method visible outside its own file, with one line per conditio
 - An untracked nonempty file starts at line one — `the_change_gives_each_file_its_first_added_line`.
 - Unchanged, deletion-only and empty new files contribute nothing — `the_change_gives_each_file_its_first_added_line`.
 - A subfolder excludes outside files and gives relative paths — `a_subfolder_keys_its_files_relative_to_itself_and_drops_the_rest`.
-- A rejected path contributes no line — UNTESTED (needs a repository and a rejecting filter).
-- A failed change lookup stops the count — UNTESTED (needs a repository with a bad base).
+- A rejected path contributes no line — `added_lines_respect_the_filter_and_require_a_valid_base`.
+- A failed change lookup stops the count — `added_lines_respect_the_filter_and_require_a_valid_base`.
+
+## AST_GREP
+
+- The ast-grep engine requires the ast-grep program — `the_entry_is_ast_grep_needing_ast_grep`.
+- The scan uses the rule file and stream JSON from the rule folder — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`.
+- Supplied paths narrow the scan after its options — `the_command_is_narrowed_to_the_paths_given`.
+- The scan passes no config and leaves the process settings alone — `the_command_sets_nothing_else_and_passes_no_config`.
+- The reader converts match lines to hits with one-based positions — `the_reader_reads_match_lines_whatever_the_check`.
+- The version probe reads the version from `ast-grep --version` — `the_version_is_read_from_ast_grep_dash_dash_version`.
 
 ## ast_grep_keeps
 
@@ -40,10 +49,10 @@ Each function or method visible outside its own file, with one line per conditio
 ## count_ast_grep
 
 - Without a base the rule is unavailable and nothing runs — `count_mode_without_a_base_is_not_available_and_nothing_runs`.
-- Failure to write the filled rule stops the scan — UNTESTED (needs an unwritable temporary directory).
+- Failure to write the filled rule stops the scan — `ast_grep_modes_report_rule_write_and_change_failures`.
 - An absent engine leaves no temporary copy — `ast_grep_absent_in_count_mode_is_not_available_and_the_copy_is_gone`.
 - Bad output preserves the exit code and stderr and leaves no copy — `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
-- Failure to read the change stops the rule — UNTESTED (needs a successful scan and a bad base).
+- Failure to read the change stops the rule — `ast_grep_modes_report_rule_write_and_change_failures`.
 - Only changed heavy test files outside shared setup produce hits — `base_reports_only_changed_non_shared_heavy_test_file`.
 - A new untracked heavy file reports at line one — `base_reports_untracked_heavy_test_file_at_line_one`.
 
@@ -116,7 +125,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Count mode removes its options before filling — `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
 - Unknown placeholders prevent launch for either source — `a_param_the_rule_does_not_give_is_failed_and_nothing_runs`, `an_embedded_param_the_rule_does_not_give_is_failed_and_nothing_runs`.
 - Bad values fail with the param and check name — `a_param_that_cannot_fill_is_failed_and_nothing_runs`.
-- A temporary rule write failure stops the run — UNTESTED (needs an unwritable temporary directory).
+- A temporary rule write failure stops the run — `ast_grep_modes_report_rule_write_and_change_failures`.
 - Narrowing keeps directories and matching files — `ast_grep_narrow`, `the_scan_is_narrowed_to_the_paths_given`.
 - Findings survive removal of the filled copy — `findings_come_through_from_a_filled_copy_that_is_gone_after`, `the_temporary_file_is_gone_after_findings`.
 - A missing engine leaves no copy — `ast_grep_not_found_is_not_available_and_the_copy_is_gone`, `the_temporary_file_is_gone_after_a_run_error`.
@@ -140,11 +149,11 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing leaf names the unreadable rule — `open_in_folder_tests::missing_file_reports_read_failure`.
 - An unreadable Unix ancestor names the folder — `unreadable_ancestor_is_failed_naming_it`.
 - Unix refuses a FIFO with or without a writer — `fifo_held_open_is_refused`, `fifo_with_no_other_handle_is_refused_without_blocking`.
-- The folder itself or a directory leaf is not a regular file — UNTESTED (needs a real directory).
-- A missing intermediate directory fails the read — UNTESTED (needs an incomplete directory tree).
-- A non-directory replacing a directory reports a change — UNTESTED (needs a replaced directory).
-- A metadata failure stops the read — UNTESTED (needs a failing file handle).
-- Windows reports an unreadable ancestor by folder — UNTESTED (needs a denied Windows directory).
+- The folder itself or a directory leaf is not a regular file — `a_rule_needs_real_directories_and_a_regular_leaf`.
+- A missing intermediate directory fails the read — `a_rule_needs_real_directories_and_a_regular_leaf`.
+- A non-directory replacing a directory reports a change — `a_rule_needs_real_directories_and_a_regular_leaf`.
+- A metadata failure stops the read — (no test: refactor candidate, a file handle metadata lookup behind an interface).
+- Windows reports an unreadable ancestor by folder — `an_exclusively_held_ancestor_is_named_on_windows`.
 
 ## parse_ast_grep
 
@@ -183,22 +192,22 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
 - A hard link outside the folder is refused — `hard_link_to_file_outside_folder_is_refused`.
-- A resolved file that cannot open fails — UNTESTED (needs an inaccessible rule file).
+- A resolved file that cannot open fails — `a_resolved_directory_cannot_open_as_a_rule`.
 
 ## resolve_ast_grep
 
-- A missing config gives no files — UNTESTED (needs a folder without the config).
-- An unreadable config fails with its name — UNTESTED (needs an unreadable config).
-- Invalid config structure stops resolution — UNTESTED (needs a malformed config file).
-- File enumeration failure stops resolution — UNTESTED (needs a failing repository lookup).
-- Only in-scope declarations reach the scan — UNTESTED (needs a repository with excluded declarations).
-- No declared paths skip the scan — UNTESTED (needs a repository without matching files).
-- Invalid entries report on the config without a line — UNTESTED (needs a config with invalid entries).
+- A missing config gives no files — `resolve_checks_the_config_and_file_list_before_scanning`.
+- An unreadable config fails with its name — `resolve_checks_the_config_and_file_list_before_scanning`.
+- Invalid config structure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
+- File enumeration failure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
+- Only in-scope declarations reach the scan — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
+- No declared paths skip the scan — `resolve_checks_the_config_and_file_list_before_scanning`.
+- Invalid entries report on the config without a line — `resolve_checks_the_config_and_file_list_before_scanning`.
 - Hidden and ignored tracked declarations are scanned — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - Duplicate declarations and extra functions report on their files — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
-- A temporary rule write failure stops resolution — UNTESTED (needs an unwritable temporary directory).
-- A failed scan stops resolution — UNTESTED (needs declared files and a failed engine run).
-- Unreadable match output fails resolution — UNTESTED (needs declared files and bad scan output).
+- A temporary rule write failure stops resolution — `ast_grep_modes_report_rule_write_and_change_failures`.
+- A failed scan stops resolution — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
+- Unreadable match output fails resolution — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
 
 ## resolve_entries
 
@@ -219,15 +228,16 @@ Each function or method visible outside its own file, with one line per conditio
 - An inside symlink resolves to its target — `symlink_to_file_inside_folder_resolves_to_canonical_path`.
 - An outside symlink fails — `symlink_to_file_outside_folder_is_refused`.
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
+- A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
 
 ## rule_yaml_text
 
 - One link permits reading the file — `path_not_swapped_is_read`.
 - A removed or replaced link reports a change — `path_swapped_after_open_is_refused`.
 - A second link after opening is refused — `hard_link_made_after_open_is_refused`.
-- A link count change during the read is refused — UNTESTED (needs a link change during file I/O).
-- A link count lookup failure stops the read — UNTESTED (needs a failing metadata lookup).
-- Unreadable or non-UTF-8 contents fail — UNTESTED (needs an open unreadable or non-UTF-8 file).
+- A link count change during the read is refused — (no test: refactor candidate, a link count interface with distinct before and after readings).
+- A link count lookup failure stops the read — (no test: refactor candidate, a fallible link count lookup behind an interface).
+- Unreadable or non-UTF-8 contents fail — `non_utf8_yaml_fails_the_read`.
 
 ## setup_heavier_hits
 
@@ -288,14 +298,14 @@ Each function or method visible outside its own file, with one line per conditio
 ## base_checked
 
 - No selected rules give no runs or engines — `no_rules_need_no_base_copy`.
-- An unresolved rule folder fails every rule — UNTESTED (needs a missing rule folder).
-- An unresolved repository fails every rule — UNTESTED (needs a missing repository and a resolvable absolute rule folder).
-- A rule folder outside the repository fails every rule — UNTESTED (needs a folder outside the checkout).
-- Failure to find the git top stops all rules — UNTESTED (needs a non-repository folder).
-- A folder outside the reported git top fails every rule — UNTESTED (needs a mismatched git top).
-- Revision lookup errors stop all rules — UNTESTED (needs failing git revision lookup).
-- An unknown base fails every rule without an exit code — UNTESTED (needs a repository and an unknown revision).
-- Rename lookup errors stop all rules — UNTESTED (needs failing git changes).
+- An unresolved rule folder fails every rule — `base_lookup_failures_stop_every_selected_rule`.
+- An unresolved repository fails every rule — `base_lookup_failures_stop_every_selected_rule`.
+- A rule folder outside the repository fails every rule — `base_lookup_failures_stop_every_selected_rule`.
+- Failure to find the git top stops all rules — `base_lookup_failures_stop_every_selected_rule`.
+- A folder outside the reported git top fails every rule — (no test: refactor candidate, git behind an interface (Vcs)).
+- Revision lookup errors stop all rules — (no test: refactor candidate, git behind an interface (Vcs)).
+- An unknown base fails every rule without an exit code — `base_lookup_failures_stop_every_selected_rule`.
+- Rename lookup errors stop all rules — (no test: refactor candidate, git behind an interface (Vcs)).
 - A checkout error cleans up the new copy and fails every rule — `base_copy_checkout_failure_and_existing_folder`.
 - A pre-existing copy folder survives a failed check — `base_copy_checkout_failure_and_existing_folder`.
 - A successful run uses the base contents and removes the copy — `base_copy_links_environment_runs_eslint_and_cleans_up`.
@@ -305,7 +315,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An unarmed guard leaves the folder alone — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Return and unwind remove the owned copy without following links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
-- Inaccessible copy metadata skips cleanup — UNTESTED (needs a missing or inaccessible copy).
+- Inaccessible copy metadata skips cleanup — `a_missing_copy_leaves_the_registered_link_alone`.
 
 ## base_copy_name
 
@@ -316,24 +326,24 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty selection stays unrestricted without a git lookup — `unrestricted_base_needs_no_rename_lookup`.
 - A selected new path adds the old name — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`.
 - A selection without renames keeps its original paths — `base_run_lists_only_base_files_under_the_path`.
-- A changes error stops narrowing — UNTESTED (needs failing git changes).
+- A changes error stops narrowing — (no test: refactor candidate, git behind an interface (Vcs)).
 
 ## change_of
 
-- A repository lookup failure stops the change — UNTESTED (needs a non-repository folder).
-- A revision lookup error stops the change — UNTESTED (needs failing git revision lookup).
+- A repository lookup failure stops the change — `change_outside_a_repository_fails_before_revision_lookup`.
+- A revision lookup error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
 - An unknown revision fails without an exit code — `a_base_that_names_no_commit_is_failed_with_no_code`.
-- A diff error stops the change — UNTESTED (needs failing git added-lines lookup).
+- A diff error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
 - Tracked additions keep separate half-open ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
-- A listing error stops the change — UNTESTED (needs failing git untracked listing).
+- A listing error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
 - Paths outside the folder drop out and results sort by relative path — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Rejected tracked and untracked paths drop out before reading — `a_path_keep_rejects_is_absent_and_its_contents_are_never_read`.
 - Untracked links and files below links drop out — `an_untracked_symlink_and_what_lies_under_one_are_skipped`.
-- An unreadable accepted file fails the check — UNTESTED (needs an unreadable untracked file).
+- An unreadable accepted file fails the check — `a_path_keep_rejects_is_absent_and_its_contents_are_never_read`.
 - Untracked binary files drop out — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Empty untracked files have no ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Untracked text covers every line including an unterminated last line — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
-- An exclusive end above u32 fails the check — UNTESTED (needs an untracked file of at least 4294967295 lines).
+- An exclusive end above u32 fails the check — (no test: refactor candidate, the line count behind an interface).
 
 ## check_host
 
@@ -453,7 +463,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Cargo audit reads audit settings — `each_reader_returns_its_own_inputs`.
 - Cargo metadata reads Cargo inputs — `each_reader_returns_its_own_inputs`.
 - Clippy reads package manifests — `each_reader_returns_its_own_inputs`.
-- Dart discovers package and analysis files — UNTESTED (needs a Dart package on disk for dispatch).
+- Dart discovers package and analysis files — `dart_reads_the_package_and_analysis_options`.
 - ESLint reads its config — `each_reader_returns_its_own_inputs`.
 - Git reads repository settings — `each_reader_returns_its_own_inputs`.
 - Gitleaks reads its ignore file — `each_reader_returns_its_own_inputs`.
@@ -556,7 +566,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No pending threshold setter gives no config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - The first pending setter supplies the group config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - An invalid threshold gives no config — `a_bad_pending_threshold_gives_no_group_config`.
-- A config write failure gives no config — UNTESTED (needs a failing temporary directory write).
+- A config write failure gives no config — (no test: refactor candidate, the temporary folder as a parameter).
 
 ## groups_of
 
@@ -616,18 +626,18 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## link_head_entries
 
-- An ignored-list error stops linking — UNTESTED (needs failing git ignored listing).
-- A nested-repository lookup error stops linking — UNTESTED (needs failing git pin listing).
+- An ignored-list error stops linking — (no test: refactor candidate, git behind an interface (Vcs)).
+- A nested-repository lookup error stops linking — (no test: refactor candidate, git behind an interface (Vcs)).
 - A populated base entry survives unchanged — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - An empty checkout folder can receive a nested repository link — `base_copy_links_environment_runs_eslint_and_cleans_up`.
-- An unreadable directory counts as occupied — UNTESTED (needs an unreadable base directory).
+- An unreadable directory counts as occupied — `an_unreadable_base_directory_is_occupied`.
 - Missing head targets are skipped — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`.
 - Compile databases are rewritten into the copy — `compile_database_is_rewritten_so_the_base_run_reads_the_base_header`.
 - A rewrite failure stops the run — `an_unreadable_compile_database_fails_every_rule`.
-- A regular Cargo.lock gets its own copy — UNTESTED (needs an ignored lockfile in a git checkout).
-- A copy error stops linking — UNTESTED (needs a failing lockfile copy).
+- A regular Cargo.lock gets its own copy — `an_ignored_lockfile_is_independent_of_the_head`.
+- A copy error stops linking — `a_blocked_destination_stops_copying_or_linking`.
 - Other entries link to the head and cleanup preserves their targets — `base_copy_links_environment_runs_eslint_and_cleans_up`, `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`.
-- A link error stops the run — UNTESTED (needs a failing filesystem link).
+- A link error stops the run — `a_blocked_destination_stops_copying_or_linking`.
 
 ## link_plan
 
@@ -640,33 +650,33 @@ Each function or method visible outside its own file, with one line per conditio
 ## listed_in_folder
 
 - An unknown repository top gives no listing — `no_file_rules_outside_a_repository_settles_nothing`.
-- A tracked listing failure gives no listing — UNTESTED (needs failing git tracked listing).
-- An untracked listing failure gives no listing — UNTESTED (needs failing git untracked listing).
+- A tracked listing failure gives no listing — (no test: refactor candidate, git behind an interface (Vcs)).
+- An untracked listing failure gives no listing — (no test: refactor candidate, git behind an interface (Vcs)).
 - The repository top anchors checked-out and untracked paths in the requested folder — `no_file_rules_lists_the_rule_folder_without_running_engines`.
 
 ## make_base_copy
 
 - A checkout lives under base in a newly owned temporary folder — `base_copy_links_environment_runs_eslint_and_cleans_up`
 - An existing folder fails without arming cleanup — `base_copy_checkout_failure_and_existing_folder`
-- Other creation failures name the folder and OS error — UNTESTED (needs an unwritable temporary directory)
+- Other creation failures name the folder and OS error — `base_copy_checkout_failure_and_existing_folder`
 - Checkout failure leaves the owned folder guarded for cleanup — `base_copy_checkout_failure_and_existing_folder`
 
 ## make_junction
 
 - A Windows folder becomes a junction to the target — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Directory creation errors propagate — UNTESTED (needs a Windows filesystem collision)
-- Oversized mount data gives InvalidInput — UNTESTED (needs a Windows folder and long target)
-- Open or mount failure attempts cleanup and preserves the original error — UNTESTED (needs a failed Windows junction operation)
+- Directory creation errors propagate — `junction_creation_and_size_errors`
+- Oversized mount data gives InvalidInput — `junction_creation_and_size_errors`
+- Open or mount failure attempts cleanup and preserves the original error — (no test: refactor candidate, Windows junction open and ioctl behind an interface)
 
 ## make_link
 
-- Missing parent folders are created — UNTESTED (needs a nested link destination)
-- A parent creation failure stops linking — UNTESTED (needs a blocked parent path)
+- Missing parent folders are created — `links_create_parents_but_never_replace_occupied_paths`
+- A parent creation failure stops linking — `links_create_parents_but_never_replace_occupied_paths`
 - An empty checkout directory gives way to the link — `base_copy_links_environment_runs_eslint_and_cleans_up`
-- A nonempty directory or existing file blocks replacement — UNTESTED (needs occupied link destinations)
+- A nonempty directory or existing file blocks replacement — `links_create_parents_but_never_replace_occupied_paths`
 - Unix creates a symbolic link — `base_copy_links_environment_runs_eslint_and_cleans_up`
 - Windows uses junctions for directories and hard links for files — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Windows target lookup and hard-link errors propagate — UNTESTED (needs missing and cross-volume Windows targets)
+- Windows target lookup and hard-link errors propagate — `links_create_parents_but_never_replace_occupied_paths`
 
 ## moved_args
 
@@ -726,7 +736,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The rule folder supplies path and engine-specific listings — `no_file_rules_lists_the_rule_folder_without_running_engines`
 - A failed repository listing does not establish missing files — `no_file_rules_outside_a_repository_settles_nothing`
-- An unresolved rule folder supplies no listing — UNTESTED (needs a missing folder)
+- An unresolved rule folder supplies no listing — `unresolved_rule_folder_settles_nothing`
 
 ## no_file_rules_listed
 
@@ -747,8 +757,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown scripts leave all scoped candidates eligible — `no_file_under_cases`
 - Embedded and filled ast-grep languages filter the candidates — `no_file_under_cases`
 - Missing folders, invalid count parameters and failed substitution leave candidates eligible — `no_file_under_cases`
-- Repository YAML filters files when readable — UNTESTED (needs a repository YAML file and selection)
-- Unreadable YAML leaves candidates eligible — UNTESTED (needs a failed YAML read)
+- Repository YAML filters files when readable — `repository_yaml_limits_selected_files`
+- Unreadable YAML leaves candidates eligible — `no_file_under_cases` (no test: refactor candidate, the YAML read behind an interface)
 
 ## no_script
 
@@ -775,8 +785,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A Windows symlink is identified without reading its target — `symlinked_file_to_outside_is_refused`, `folder_link_at_rule_file_is_refused`
 - Ordinary files and directories open directly — `plain_file_in_folder_is_opened`, `file_in_real_subfolder_is_opened`
 - A missing entry gives an open error — `missing_file_reports_read_failure`
-- A non-symlink reparse point is reopened with its first handle held — UNTESTED (needs a Windows reparse point)
-- Metadata and reopen errors propagate — UNTESTED (needs failing Windows file operations)
+- A non-symlink reparse point is reopened with its first handle held — `compressed_file_is_reopened_with_the_reparse_handle_held`
+- Metadata and reopen errors propagate — (no test: refactor candidate, the Windows file opener behind an interface)
 
 ## operand
 
@@ -845,9 +855,9 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A PATH program supplies its reported version — `run_rules_versioned_at_reports_engines`
 - A folder-local executable can supply the probe — `availability_in_finds_local_eslint`
-- An engine and canonical executable reuse the first version or absence — UNTESTED (needs repeated probes of a counting executable)
-- Different resolved executables get distinct probes — UNTESTED (needs two installed executables)
-- Failed lookup or canonicalization uses the unresolved path — UNTESTED (needs a missing executable)
+- An engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable`
+- Different resolved executables get distinct probes — `probes_cache_versions_and_failures_by_canonical_executable`
+- Failed lookup or canonicalization uses the unresolved path — `unresolved_cargo_does_not_mask_a_later_resolved_probe`
 
 ## proc_error_copy
 
@@ -892,8 +902,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## regular_text
 
-- A readable regular file yields text with invalid bytes replaced — UNTESTED (needs a file with invalid UTF-8)
-- Non-files and failed reads give no text — UNTESTED (needs missing, directory and unreadable paths)
+- A readable regular file yields text with invalid bytes replaced — `regular_text_reads_lossily_or_returns_none`
+- Non-files and failed reads give no text — `regular_text_reads_lossily_or_returns_none`
 
 ## rel_to_folder
 
@@ -909,8 +919,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Cleanup removes the copy without following its links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`
 - Windows cleanup removes junctions and file links without removing targets — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Link removal failure stops cleanup and reports the folder — UNTESTED (needs a failed unlink and captured stderr)
-- Tree removal failure reports the folder — UNTESTED (needs a failed directory removal and captured stderr)
+- Link removal failure stops cleanup and reports the folder — (no test: refactor candidate, an injectable stderr sink)
+- Tree removal failure reports the folder — (no test: refactor candidate, an injectable stderr sink)
 
 ## reopen_followed
 
@@ -928,7 +938,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A nested folder resolves to its repository root — `a_subfolder_keys_its_files_relative_to_itself_and_drops_the_rest`
 - Git lookup errors stop listing — `no_file_rules_outside_a_repository_settles_nothing`
-- Canonicalization failure names the top without an exit code — UNTESTED (needs a root lost after Git lookup)
+- Canonicalization failure names the top without an exit code — (no test: refactor candidate, git behind an interface (Vcs))
 
 ## rewritten_compile_commands
 
@@ -954,8 +964,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## rule_availability_in
 
 - An engine without an adapter is unavailable — `an_engine_without_an_adapter_cannot_run_its_rule`
-- Installed programs are judged against the rule's version needs — UNTESTED (needs installed engine versions)
-- Missing programs prevent the real version probe — UNTESTED (needs controlled PATH)
+- Installed programs are judged against the rule's version needs — `rule_availability_checks_version_and_skips_missing_dependencies`
+- Missing programs prevent the real version probe — `rule_availability_checks_version_and_skips_missing_dependencies`
 
 ## rule_availability_with
 
@@ -1011,7 +1021,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_in_copy
 
-- An absent rule folder settles without running — UNTESTED (needs a folder absent at the base revision)
+- An absent rule folder settles without running — `absent_base_folder_settles_known_rules_before_unknown_failures`
 - A failed head-entry rewrite stops every rule — `an_unreadable_compile_database_fails_every_rule`
 - A present folder runs against base content and selected paths — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_run_lists_only_base_files_under_the_path`
 - Missing nested repositories stay unlinked — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`
@@ -1032,9 +1042,12 @@ Each function or method visible outside its own file, with one line per conditio
 - Selected rules run on the checkout — `base_copy_links_environment_runs_eslint_and_cleans_up`
 - Selection follows renamed files back to their old paths — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`
 - Checkout failure reaches every selected rule — `base_copy_checkout_failure_and_existing_folder`
-- Unknown failures follow known results — UNTESTED (needs a checkout with mixed known and unknown ids)
+- Unknown failures follow known results — `absent_base_folder_settles_known_rules_before_unknown_failures`
 
 ## run_rules_counted_with
+
+- Scoped findings, unavailable rules and failures retain rule-file order — `every_rule_has_its_outcome_in_rule_file_order`
+- Only listed paths retain findings without dropping stopped rules — `only_cuts_the_findings_to_the_listed_paths`
 
 - Results retain rule order and distinguish empty from unrun — `counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run`
 - A missing Cargo project prevents execution — `counted_clippy_without_cargo_project_is_not_available_without_running`
@@ -1042,11 +1055,13 @@ Each function or method visible outside its own file, with one line per conditio
 - An unresolved folder fails available rules — `a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing`
 - Shell scripts are scoped per rule — `shellcheck_checked_files_are_scoped_per_rule`
 - Ruff uses merged settings and adjusts project findings — `ruff_settings_passed_rows`, `project_ignore_counts_only_with_project_rule`
-- A failed script listing leaves the script set unknown — UNTESTED (needs a failed Git script listing)
-- A failed repository canonicalization falls back to the supplied top — UNTESTED (needs an unresolved repository with a usable rule folder)
+- A failed script listing leaves the script set unknown — (no test: refactor candidate, git behind an interface (Vcs))
+- A failed repository canonicalization falls back to the supplied top — `unresolved_top_keeps_the_absolute_rule_folder_usable`
 
 ## run_rules_listed
 
+- Markdownlint rules share one counted command and receive their own findings — `run_rules_listed_markdownlint_shares_one_counted_run`
+- Scoped and unscoped Markdownlint rules share inputs but keep separate scopes — `run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules`
 - Refusal precedes file checks and engine lookup — `a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_up`, `the_central_settle_runs_before_every_flow`
 - Invalid count and escaping YAML fail even without ast-grep — `a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available`, `a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available`
 - A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
@@ -1141,8 +1156,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Tracked regular files survive but paths under symlinked folders do not — `source_files_excludes_files_under_a_symlinked_folder`
 - Untracked sources count while ignored sources do not — `git_ignored_kotlin_is_not_checked`, `violation_is_found`
 - A file outside the engine filter does not count — `no_c_file_precedes_missing_engine`
-- Repository lookup failure stops listing — UNTESTED (needs a non-repository source folder)
-- Tracked and untracked listing failures propagate — UNTESTED (needs Git listing failures)
+- Repository lookup failure stops listing — `source_files_stops_outside_a_repository`
+- Tracked and untracked listing failures propagate — (no test: refactor candidate, git behind an interface (Vcs))
 
 ## stopped
 
@@ -1202,8 +1217,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## version_in
 
 - Engines without adapters have no version — `an_engine_without_an_adapter_has_no_version`
-- An available engine supplies its probed version or none on probe failure — UNTESTED (needs an installed program and failed probe)
-- Missing programs have no version — UNTESTED (needs controlled PATH)
+- An available engine supplies its probed version or none on probe failure — `probes_cache_versions_and_failures_by_canonical_executable`
+- Missing programs have no version — `rule_availability_checks_version_and_skips_missing_dependencies`
 
 ## version_with
 
@@ -1230,12 +1245,12 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A linked commands database is rewritten for the copy without changing the head — `compile_database_is_rewritten_so_the_base_run_reads_the_base_header`
 - Invalid command data fails the base run — `an_unreadable_compile_database_fails_every_rule`
-- Other database names use the flags rewrite — UNTESTED (needs a base copy with compile_flags.txt)
-- Source read or copy resolution failure returns the OS error — UNTESTED (needs missing or unreadable paths)
+- Other database names use the flags rewrite — `flags_are_rebased_and_io_errors_leave_existing_files_intact`
+- Source read or copy resolution failure returns the OS error — `flags_are_rebased_and_io_errors_leave_existing_files_intact`
 - Missing destination parents are created — `compile_database_is_rewritten_so_the_base_run_reads_the_base_header`
-- Parent creation failure propagates — UNTESTED (needs a blocked destination parent)
-- An existing destination is never overwritten — UNTESTED (needs an occupied destination)
-- A write failure propagates — UNTESTED (needs a failing filesystem write)
+- Parent creation failure propagates — `flags_are_rebased_and_io_errors_leave_existing_files_intact`
+- An existing destination is never overwritten — `flags_are_rebased_and_io_errors_leave_existing_files_intact`
+- A write failure propagates — (no test: refactor candidate, an injectable database writer)
 
 ## RuleRun::new
 

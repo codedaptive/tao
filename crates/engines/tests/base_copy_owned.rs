@@ -23,9 +23,15 @@ impl Drop for TempDir {
     }
 }
 
-// One test, with calls in fixed order: the engine's per-process copy counter starts at zero.
+#[cfg(unix)]
+#[path = "support/env_guard.rs"]
+mod env_guard;
+
+static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn base_copy_checkout_failure_and_existing_folder() {
+    let _lock = LOCK.lock().unwrap();
     let temp = std::env::temp_dir();
     let prefix = format!("cctao-base-{}-", std::process::id());
     let repo = TempDir::new(temp.join(format!("engines-owned-test-{}", std::process::id())));
@@ -42,7 +48,6 @@ fn base_copy_checkout_failure_and_existing_folder() {
     let blob = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:broken.js"], b""))
         .unwrap().trim().to_owned();
     fs::remove_file(repo.0.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
-    // Removing the objects makes the checkout read a missing object, so it fails.
     let tree = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:nested"], b""))
         .unwrap().trim().to_owned();
     fs::remove_file(repo.0.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
@@ -76,4 +81,18 @@ fn base_copy_checkout_failure_and_existing_folder() {
             "existing folder: {:?}", run.outcome);
     }
     assert_eq!(fs::read_to_string(existing.0.join("marker")).unwrap(), "leave whole\n");
+
+    #[cfg(unix)]
+    {
+        let blocked = repo.0.join("broken.js");
+        let _tmp = env_guard::EnvGuard::set("TMPDIR", &blocked);
+        let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+        let path = blocked.join(format!("{prefix}2"));
+        let error = fs::metadata(&path).unwrap_err().to_string();
+        assert_eq!(result.runs.len(), 2);
+        for run in result.runs {
+            assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
+                if stderr.contains(&path.display().to_string()) && stderr.contains(&error)), "{:?}", run.outcome);
+        }
+    }
 }

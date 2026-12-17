@@ -126,3 +126,18 @@ fix = "f"
 "#, Path::new(".")).unwrap();
     assert_eq!(no_file_rules(&file, &folder.0), Vec::<NoFileRule>::new());
 }
+
+#[test]
+fn unresolved_rule_folder_settles_nothing() {
+    let repo = TempFolder::new("missing");
+    git_support::git(&repo.0, &["init", "-q"], b"");
+    let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "missing"
+engine = "ruff"
+check = "E711"
+paths = ["src/**"]
+fix = "f"
+"#, Path::new("gone")).unwrap();
+    assert!(no_file_rules(&file, &repo.0).is_empty());
+}

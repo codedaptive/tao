@@ -43,3 +43,11 @@ fn source_files_excludes_files_under_a_symlinked_folder() {
 
     assert_eq!(source_files(root, |path| path.extension().is_some_and(|ext| ext == "py")), Ok(vec![PathBuf::from("real/keep.py")]));
 }
+
+#[test]
+fn source_files_stops_outside_a_repository() {
+    let folder = TempDir::new("not-git");
+    fs::write(folder.0.join("a.py"), "pass").unwrap();
+    assert!(matches!(source_files(&folder.0, |_| panic!("unexpected selection")),
+        Err(crate::types::Stop::Failed { code: None, stderr }) if !stderr.is_empty()));
+}

@@ -192,3 +192,20 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
         assert!(stderr.starts_with(&start), "{id}: {stderr}");
     }
 }
+
+#[test]
+fn unresolved_top_keeps_the_absolute_rule_folder_usable() {
+    let repo = tree("unresolved-top");
+    fs::write(repo.join("ruff.toml"), "[invalid").unwrap();
+    let file = RuleFile::parse(TEXT, &repo.join("lint")).unwrap();
+    let host = Host {
+        run: &fake_run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), base: None, only: &[],
+    };
+    let runs = run_rules_counted_with(&file, &repo.join("missing"), &[], &host, &[]);
+    fs::remove_dir_all(repo).unwrap();
+    assert_eq!(runs[0].outcome, RuleOutcome::Findings(vec![
+        finding("repo", "tools/t.py", 4, 9, "to None (t)"),
+        finding("py-zone", "py/a.py", 3, 13, "to None (a)"),
+    ]));
+}
