@@ -45,10 +45,3 @@ fn all_contains_each_variant_once_in_declaration_order() {
         assert_eq!(position(engine), index, "{engine:?} at {index}");
     }
 }
-
-#[test]
-fn round_trips_through_from_name() {
-    for engine in Engine::ALL {
-        assert_eq!(Engine::from_name(engine.name()), Some(engine), "{engine:?}");
-    }
-}

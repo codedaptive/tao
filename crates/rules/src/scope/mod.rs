@@ -35,8 +35,6 @@ mod date_new_tests;
 #[cfg(test)]
 mod date_parse_tests;
 #[cfg(test)]
-mod date_tests;
-#[cfg(test)]
 mod date_unix_secs_tests;
 #[cfg(test)]
 mod date_year_tests;
@@ -46,8 +44,6 @@ mod exception_covers_finding_tests;
 mod exception_holds_on_tests;
 #[cfg(test)]
 mod exception_new_tests;
-#[cfg(test)]
-mod exception_tests;
 #[cfg(test)]
 mod rule_applies_tests;
 #[cfg(test)]

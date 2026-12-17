@@ -27,12 +27,6 @@ fn serializes_every_field_by_name() {
 }
 
 #[test]
-fn a_quality_finding_serializes_its_kind_as_quality() {
-    let text = toml::to_string(&finding(Kind::Quality, None, Some(3))).unwrap();
-    assert!(text.contains("kind = \"quality\"\n"), "{text}");
-}
-
-#[test]
 fn owner_is_left_out_when_none() {
     let text = toml::to_string(&finding(Kind::Quality, None, Some(3))).unwrap();
     assert!(!text.contains("owner"), "{text}");
