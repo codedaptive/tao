@@ -33,6 +33,14 @@
 - Ignore ASCII case: `src/loosened/new_approver_tests.rs::an_approver_no_coverer_names_is_new` (`same email, other case`)
 - An address on any covering exception suffices: `src/loosened/new_approver_tests.rs::an_approver_no_coverer_names_is_new` (`one of two coverers names it`)
 
+## Loosening
+
+- Write `before` and `after` only when present: `src/loosened/loosening_tests.rs::before_and_after_serialize_only_when_present`
+
+## LooseningKind
+
+- Serialize every kind using its snake_case report name: `src/loosened/loosening_kind_tests.rs::every_variant_serializes_to_its_name`
+
 ## exception_loosenings
 
 - Identify a new path: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`added`)
@@ -46,7 +54,7 @@
 - A covering exception without expiry sets no limit: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`base undated (no end), now dated`)
 - Ignore a date within the latest expiry: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`within the latest coverer`)
 - Compare an extension against the latest expiry: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`past the latest coverer`)
-- Preserve file order across multiple changes: no test
+- Preserve file order across multiple changes: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`file order`)
 
 ## approvals_loosenings
 
@@ -104,7 +112,7 @@
 - Treat other engines' allowances as ordinary values: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`allow added on ruff`)
 - Empty parameter tables give nothing: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`no params`)
 - Compare keys in name order: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`keys in name order`)
-- Treat a mixed-type Clippy allowance list as an ordinary value: no test
+- Treat a mixed-type Clippy allowance list as an ordinary value: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`mixed clippy allow`)
 
 ## rule_loosening
 
@@ -133,8 +141,8 @@
 - Report scope changes before parameters and fields: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`scope, then params, then fields`)
 - Follow base positions: `src/loosened/loosened_tests.rs::rules_then_exceptions_then_sets_with_rules_by_position`
 - Ignore newly added rules: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`tightened`)
-- Ignore rules already set aside in the base: no test
-- Do not report removal of all path restrictions: no test
+- Ignore rules already set aside in the base: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`base not applicable`)
+- Do not report removal of all path restrictions: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`paths cleared`)
 
 ## set_loosenings
 
@@ -142,10 +150,10 @@
 - Report an older set with both versions: `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`set older`)
 - Ignore an upgrade: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`tightened`)
 - Ignore unchanged versions: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`unchanged`)
-- Skip entries missing the separator: no test
-- Split the name at the last at sign: no test
-- Skip version comparisons outside unsigned 32-bit numbers: no test
-- Preserve base order for multiple changed sets: no test
+- Skip entries missing the separator: `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`missing separator`)
+- Split the name at the last at sign: `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`last at sign`)
+- Skip version comparisons outside unsigned 32-bit numbers: `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`overflow in base`, `negative now`)
+- Preserve base order for multiple changed sets: `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`base order`)
 
 ## settings_win_loosening
 
@@ -159,14 +167,13 @@
 - Offset zero starts at line 1 column 1: `src/rule_file/problem_at_tests.rs::offset_zero_is_line_1_col_1`
 - Count later lines and columns from one: `src/rule_file/problem_at_tests.rs::offset_on_a_later_line_counts_lines_and_columns_from_1`
 - Count characters rather than bytes in columns: `src/rule_file/problem_at_tests.rs::column_counts_chars_not_bytes`
-- Locate an offset beyond the text at its end: no test
-- Locate a split UTF-8 character at the end of the text: no test
+- Locate an offset beyond the text at its end: `src/rule_file/problem_at_tests.rs::invalid_offsets_point_to_the_end_of_the_text` (`beyond end`)
+- Locate a split UTF-8 character at the end of the text: `src/rule_file/problem_at_tests.rs::invalid_offsets_point_to_the_end_of_the_text` (`split character`)
 
 ## syntax_problem
 
 - Use the start of the TOML error span: `src/rule_file/syntax_problem_tests.rs::a_syntax_error_is_a_problem_at_its_span_with_the_toml_message`
 - Include the TOML error message: `src/rule_file/syntax_problem_tests.rs::a_syntax_error_is_a_problem_at_its_span_with_the_toml_message`
-- Use line 1 column 1 without a span: no test
 
 ## wrong_type
 
@@ -231,7 +238,7 @@
 - Accept cargo-metadata: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`cargo-metadata`)
 - Accept swift-package: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`swift-package`)
 - Reject an unknown engine and list valid names: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value`
-- Reject a non-string engine: no test
+- Reject a non-string engine: `src/rule_file/engine_value_tests.rs::a_non_string_engine_is_rejected_at_the_value`
 
 ## kind_value
 
@@ -247,7 +254,7 @@
 - Read warning: `src/rule_file/severity_value_tests.rs::a_named_severity_is_read` (`warning`)
 - Read watch: `src/rule_file/severity_value_tests.rs::a_named_severity_is_read` (`watch`)
 - Locate an unknown severity at its value: `src/rule_file/severity_value_tests.rs::an_unknown_severity_is_none_with_a_problem_at_the_value`
-- Reject a non-string severity: no test
+- Reject a non-string severity: `src/rule_file/severity_value_tests.rs::a_non_string_severity_is_rejected_at_the_value`
 
 ## settings_win_value
 
@@ -256,13 +263,13 @@
 - Read Tao priority: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`tao`)
 - Report an unknown priority: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`unknown`)
 - Reject a non-string priority: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`integer`)
-- Return project priority after a malformed setting: no test
+- Return project priority after a malformed setting: `src/rule_file/settings_win_value_tests.rs::malformed_settings_keep_project_priority` (`unknown`, `integer`)
 
 ## check_globs
 
 - Keep good patterns in their original order: `src/rule_file/check_globs_tests.rs::good_globs_are_kept_and_a_bad_one_is_a_problem_at_its_string`
 - Omit a bad pattern and report its owner and position: `src/rule_file/check_globs_tests.rs::good_globs_are_kept_and_a_bad_one_is_a_problem_at_its_string`
-- Report each of several invalid patterns: no test
+- Report each of several invalid patterns: `src/rule_file/check_globs_tests.rs::each_invalid_glob_is_reported_at_its_string`
 
 ## scope_or_problem
 
@@ -275,7 +282,7 @@
 - Combine paths from named kits: `src/rule_file/kit_union_tests.rs::named_kits_give_the_union_of_their_paths`
 - Locate an undefined kit at its name: `src/rule_file/kit_union_tests.rs::an_undefined_kit_is_a_problem_at_its_string`
 - Name the originating key in the fix: `src/rule_file/kit_union_tests.rs::an_undefined_kit_fix_names_the_key_it_came_from`
-- Distinguish a named kit with no paths from no kits: no test
+- Distinguish a named kit with no paths from no kits: `src/rule_file/kit_union_tests.rs::a_named_kit_without_paths_gives_an_empty_union`
 
 ## check_security_owner
 
@@ -336,10 +343,10 @@
 - Keep valid entries beside an invalid item: `src/rule_file/read_required_params_tests.rs::required_params_are_read_with_their_types_and_each_bad_one_is_its_problem` (`["a", 3]`)
 - Reject a scalar instead of an array: `src/rule_file/read_required_params_tests.rs::required_params_are_read_with_their_types_and_each_bad_one_is_its_problem` (`required_params = "a"`)
 - Missing requirements give an empty list: `src/rule_file/read_required_params_tests.rs::required_params_are_read_with_their_types_and_each_bad_one_is_its_problem` (`x = 1`)
-- Reject a table missing its name: no test
-- Reject a table missing its type: no test
-- Reject an extra table key: no test
-- Reject non-string name or type fields: no test
+- Reject a table missing its name: `src/rule_file/required_string_tests.rs::absent_is_a_problem_at_the_given_table_start` (`a = 1\nb = 2\n`)
+- Reject a table missing its type: `src/rule_file/required_string_tests.rs::absent_is_a_problem_at_the_given_table_start` (`a = 1\nb = 2\n`)
+- Reject an extra table key: `src/rule_file/check_keys_tests.rs::each_key_not_allowed_is_a_problem_at_the_key` (`b`, `zz`)
+- Reject non-string name or type fields: `src/rule_file/required_string_tests.rs::wrong_type_is_a_problem_at_the_value_not_missing` (`fix = true`)
 
 ## check_override_params
 
@@ -350,9 +357,9 @@
 - Reject an integer ignore list: `src/rule_file/integration/check_override_params_tests.rs::ruff_override_params_are_checked_using_the_set_rule_engine` (`ignore integer`)
 - Reject a dashed ignore selector: `src/rule_file/integration/check_override_params_tests.rs::ruff_override_params_are_checked_using_the_set_rule_engine` (`ignore dash`)
 - Reject a scalar per-file selector list: `src/rule_file/integration/check_override_params_tests.rs::ruff_override_params_are_checked_using_the_set_rule_engine` (`per-file value`)
-- Use the first selected set defining the rule: no test
-- Skip unparseable sets without duplicating their errors: no test
-- Skip malformed overrides without duplicating their errors: no test
+- Use the first selected set defining the rule: `src/rule_file/integration/check_override_params_tests.rs::override_checks_use_the_first_matching_set_and_skip_malformed_inputs` (`untyped first`, `typed first`)
+- Skip unparseable sets without duplicating their errors: `src/rule_file/integration/check_override_params_tests.rs::override_checks_use_the_first_matching_set_and_skip_malformed_inputs` (`broken set first`)
+- Skip malformed overrides without duplicating their errors: `src/rule_file/integration/check_override_params_tests.rs::override_checks_use_the_first_matching_set_and_skip_malformed_inputs` (`malformed overrides`)
 
 ## override_owner
 
@@ -377,7 +384,7 @@
 - Reject an unknown table key: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`who`)
 - Locate a missing method at the header: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]`)
 - Reject a non-table approval setting: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`approvals = 1`)
-- Reject a non-string method: no test
+- Reject a non-string method: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]\nby = 7\n`)
 
 ## read_kits
 
@@ -391,7 +398,7 @@
 - An absent section gives no kits: `src/rule_file/read_kits_tests.rs::absent_is_no_kits`
 - Keep the kit and valid patterns after a bad glob: `src/rule_file/read_kits_tests.rs::a_kit_with_problems_stays_defined_with_its_good_globs`
 - Reject a non-table kits section: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value`
-- Keep a malformed individual kit defined without paths or owner: no test
+- Keep a malformed individual kit defined without paths or owner: `src/rule_file/read_kits_tests.rs::a_non_table_kit_stays_defined_without_paths_or_owner`
 
 ## read_rule
 
@@ -433,9 +440,9 @@
 - Reject a missing check: `src/rule_file/rule_file_parse_tests.rs::check_6_missing_check_at_the_rule_header`
 - Reject a missing fix: `src/rule_file/rule_file_parse_tests.rs::check_5_missing_fix_at_the_rule_header`
 - Reject an empty id: `src/rule_file/rule_file_parse_tests.rs::check_4_malformed_id_at_the_value`
-- Reject a non-string leaves field: no test
-- Reject a passing case on a local rule: no test
-- Fall back to the rule header for glob errors without a string id: no test
+- Reject a non-string leaves field: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`leaves`)
+- Reject a passing case on a local rule: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`passing`)
+- Fall back to the rule header for glob errors without a string id: `src/rule_file/read_rule_tests.rs::a_glob_problem_without_a_string_id_names_the_rule_header`
 
 ## read_rules
 
@@ -445,8 +452,8 @@
 - Apply baseline id checks to every set rule: `src/rule_file/read_rules_tests.rs::a_set_is_read_as_a_set_each_rule_checked_for_its_tm_id`
 - Apply local id checks to a local file: `src/rule_file/read_rules_tests.rs::an_own_file_is_read_as_an_own_file`
 - Return no rules when the section is missing: `src/rule_file/rule_file_parse_tests.rs::a_file_with_only_the_version_is_valid_and_empty`
-- Reject a non-array rule section: no test
-- Report a non-table entry and continue reading: no test
+- Reject a non-array rule section: `src/rule_file/read_rules_tests.rs::malformed_rule_sections_keep_only_valid_entries` (`non-array`)
+- Report a non-table entry and continue reading: `src/rule_file/read_rules_tests.rs::malformed_rule_sections_keep_only_valid_entries` (`non-table`)
 
 ## read_exceptions
 
@@ -469,9 +476,9 @@
 - Locate a missing approval at the header: `src/rule_file/rule_file_parse_tests.rs::check_11_exception_missing_approved_at_its_header`
 - Locate a missing rule at the header: `src/rule_file/rule_file_parse_tests.rs::an_exception_missing_rule_or_path_is_a_problem_at_its_header`
 - Locate a missing path at the header: `src/rule_file/rule_file_parse_tests.rs::an_exception_missing_rule_or_path_is_a_problem_at_its_header`
-- Reject a non-array exception section: no test
-- Reject a non-table entry and continue reading: no test
-- Reject a non-string message filter: no test
+- Reject a non-array exception section: `src/rule_file/read_exceptions_tests.rs::malformed_exception_sections_keep_only_valid_entries` (`non-array`)
+- Reject a non-table entry and continue reading: `src/rule_file/read_exceptions_tests.rs::malformed_exception_sections_keep_only_valid_entries` (`non-table`)
+- Reject a non-string message filter: `src/rule_file/read_exceptions_tests.rs::malformed_exception_sections_keep_only_valid_entries` (`non-string what`)
 
 ## read_overrides
 
@@ -499,7 +506,7 @@
 - Reject scalar exclusions: `src/rule_file/read_overrides_tests.rs::exclude_not_an_array_is_a_problem`
 - Keep valid strings alongside an invalid path item: `src/rule_file/read_overrides_tests.rs::a_paths_element_that_is_not_a_string_is_a_problem_and_the_strings_are_kept`
 - Reject leaves as an override key: `src/rule_file/read_overrides_tests.rs::leaves_is_not_an_override_key`
-- Discard parameters when their validation fails: no test
+- Discard parameters when their validation fails: `src/rule_file/read_overrides_tests.rs::an_invalid_allow_discards_even_unrelated_params`
 
 ## apply_override
 
@@ -509,7 +516,7 @@
 - Replace paths and exclusions and rebuild the scope: `src/rule_file/apply_override_tests.rs::given_paths_and_exclude_replace_the_rules_and_rebuild_its_scope`
 - Merge parameters by key with the override winning: `src/rule_file/apply_override_tests.rs::given_params_are_merged_key_by_key_with_the_override_winning`
 - Report a failed glob build at the override and omit the rule: `src/rule_file/apply_override_tests.rs::a_bad_glob_is_a_problem_at_the_override_and_no_rule`
-- Keep exclusions when only paths change: no test
+- Keep exclusions when only paths change: `src/rule_file/apply_override_tests.rs::changing_only_paths_keeps_the_exclusions`
 - Keep paths when only exclusions change: `src/rule_file/rule_file_parse_globs_tests.rs::literal_metacharacter_matches_only_literal_paths` (`override exclude`)
 
 ## read_baseline
@@ -645,22 +652,18 @@
 - Preserve the released house@1 digest: `src/rule_file/house_1_tests.rs::house_1_is_frozen_as_released`
 - Preserve the released house@2 digest: `src/rule_file/house_2_tests.rs::house_2_is_frozen_as_released`
 - Preserve the released standard@1 digest: `src/rule_file/standard_1_tests.rs::standard_1_is_frozen_as_released`
-- Ignore set name, version and readiness: no test
+- Ignore set name, version and readiness: `src/rule_file/baseline_set_digest_tests.rs::baseline_set_digest_gives_the_fnv_1a_value_of_each_set` (`other metadata`)
 
-## house_1_tests::expected_rows
+## EMBEDDED_SETS
 
-- Supply the house@1 fixture in declaration order: no test
-
-## standard_1_tests::expected_rows
-
-- Supply the standard@1 fixture in declaration order: no test
+- List `comments@1`, `house@1`, `house@2`, `standard@1`, `standard@2` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
 
 ## baseline_sets_in
 
 - Format each name with its version: `src/rule_file/baseline_sets_tests.rs::baseline_sets_lists_each_set_in_held_order_with_its_ready_mark` (`built into cctao`)
 - Preserve the supplied order rather than sorting: `src/rule_file/baseline_sets_tests.rs::baseline_sets_lists_each_set_in_held_order_with_its_ready_mark` (`fixture`)
 - Keep both ready and unready flags: `src/rule_file/baseline_sets_tests.rs::baseline_sets_lists_each_set_in_held_order_with_its_ready_mark` (`fixture`)
-- An empty input gives no entries: no test
+- An empty input gives no entries: `src/rule_file/baseline_sets_tests.rs::baseline_sets_lists_each_set_in_held_order_with_its_ready_mark` (`empty`)
 
 ## baseline_rules_in
 
@@ -669,7 +672,7 @@
 - Return embedded YAML and case files: `src/rule_file/integration/baseline_rules_tests.rs::a_set_not_ready_loads_its_rules_in_order`
 - Keep passing and failing parameters separate: `src/rule_file/integration/baseline_rules_tests.rs::a_set_not_ready_loads_its_rules_in_order`
 - Propagate the unknown-set problem: `src/rule_file/integration/baseline_rules_tests.rs::an_unknown_set_is_its_problem`
-- Treat a quoted set name as data rather than additional TOML: no test
+- Treat a quoted set name as data rather than additional TOML: `src/rule_file/integration/baseline_rules_tests.rs::quotes_in_a_set_name_do_not_add_entries`
 
 ## check_case_file_name
 
@@ -749,7 +752,7 @@
 - Do not repeat an error for a listed but missing file: `src/rule_file/read_case_tests.rs::a_failing_path_listed_but_not_carried_is_only_the_not_carried_problem`
 - Locate a line past the end of the file: `src/rule_file/read_case_tests.rs::a_failing_line_past_the_end_of_its_file_is_a_problem_at_the_line`
 - Report each duplicate but look up only its first occurrence: `src/rule_file/read_case_tests.rs::every_repeated_file_is_a_problem_at_the_repeat_and_only_the_first_is_looked_up`
-- Reject a finding line on a passing case: no test
+- Reject a finding line on a passing case: `src/rule_file/read_case_tests.rs::a_line_in_a_passing_case_is_an_unknown_key`
 
 ## read_set_cases
 
@@ -824,6 +827,15 @@
 - Load standard@2 fields in order: `src/rule_file/standard_2_tests.rs::standard_2_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@2 id: `src/rule_file/standard_2_tests.rs::every_standard_2_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@2 ast-grep rules: `src/rule_file/standard_2_tests.rs::every_standard_2_ast_grep_rule_and_only_those_carry_yaml`
+
+## Engine::ALL
+
+- List all 30 engines once each in declaration order: `src/types/engine_all_tests.rs::all_contains_each_variant_once_in_declaration_order`
+
+## Engine
+
+- Serialize and read each rule-file name, using `ting` for Tessera: `src/types/engine_tests.rs::each_engine_serializes_to_its_rule_file_name`
+- Read the legacy `tessera` alias as the same engine as `ting`: `src/types/engine_tests.rs::tessera_alias_reads_as_ting`
 
 ## Engine::name
 
@@ -922,6 +934,13 @@
 - Reject `Ting`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`Ting`)
 - Reject `TING`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`TING`)
 
+## Kind
+
+- Serialize quality as `kind = "quality"`: `src/types/kind_tests.rs::quality_serializes_as_quality`
+- Serialize security as `kind = "security"`: `src/types/kind_tests.rs::security_serializes_as_security`
+- Read both `quality` and `security`: `src/types/kind_tests.rs::both_names_read_back`
+- Reject the capitalized spelling `Security`: `src/types/kind_tests.rs::another_name_does_not_read`
+
 ## Kind::from_name
 
 - quality selects Quality: `src/types/kind_from_name_tests.rs::quality`
@@ -932,6 +951,10 @@
 - Reject `QUALITY`: `src/types/kind_from_name_tests.rs::unknown_names_are_none` (`QUALITY`)
 - Reject `sec`: `src/types/kind_from_name_tests.rs::unknown_names_are_none` (`sec`)
 - Reject `style`: `src/types/kind_from_name_tests.rs::unknown_names_are_none` (`style`)
+
+## Severity
+
+- Write and read `error`, `warning` and `watch` in TOML: `src/types/severity_tests.rs::each_variant_round_trips_through_its_rule_file_name`
 
 ## Severity::name
 
@@ -952,6 +975,10 @@
 - Reject `Watch`: `src/types/severity_from_name_tests.rs::unknown_names_are_none` (`Watch`)
 - Reject `watching`: `src/types/severity_from_name_tests.rs::unknown_names_are_none` (`watching`)
 
+## RelPath
+
+- Serialize a path as plain text, such as `path = "src/a.rs"`: `src/types/rel_path_tests.rs::serializes_as_plain_text`
+
 ## RelPath::new
 
 - Convert backslashes to slashes: `src/types/rel_path_new_tests.rs::backslashes_and_leading_dot_slash_are_normalised`
@@ -961,12 +988,21 @@
 - Keep internal dot segments: `src/types/rel_path_new_tests.rs::inner_dot_segments_and_dotfiles_are_kept`
 - Keep a leading dot in a file name: `src/types/rel_path_new_tests.rs::inner_dot_segments_and_dotfiles_are_kept`
 - Normalized paths compare equal: `src/types/rel_path_new_tests.rs::both_spellings_compare_equal`
-- An empty path stays empty: no test
-- A lone `./` becomes empty: no test
+- An empty path stays empty: `src/types/rel_path_new_tests.rs::a_clean_path_is_unchanged` (`empty path`)
+- A lone `./` becomes empty: `src/types/rel_path_new_tests.rs::every_leading_dot_slash_is_removed` (`lone dot slash`)
 
 ## RelPath::as_str
 
 - Return the stored path text: `src/types/rel_path_as_str_tests.rs::returns_the_path_text`
+
+## Finding
+
+- Write TOML fields in order: `rule`, `engine`, `kind`, `severity`, `owner`, `path`, `line`, `col`, `what`, `fix`: `src/types/finding_tests.rs::serializes_every_field_by_name`
+- Omit an absent owner between severity and path: `src/types/finding_tests.rs::owner_is_left_out_when_none`
+- Omit an absent column while retaining the line: `src/types/finding_tests.rs::col_is_left_out_when_none`
+- Write a TOML line only when present and read both forms back unchanged: `src/types/finding_tests.rs::optional_line_round_trips_through_toml`
+- Read missing owner and column as absent: `src/types/finding_tests.rs::reads_back_without_owner_or_col`
+- Preserve the security owner for both `ting` and `tessera`: `src/types/finding_tests.rs::reads_back_a_security_finding_with_its_owner`
 
 ## Finding::new
 
@@ -985,6 +1021,27 @@
 - Keep zero: `src/types/finding_line_tests.rs::line_reads_back_as_stored` (`Some(0)`)
 - Return None for an absent line: `src/types/finding_line_tests.rs::line_reads_back_as_stored` (`None`)
 
+## RuleOutcome
+
+- Write the list under `findings` with a numeric or null `line`: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
+- Write no findings as `{"findings":[]}`: `src/types/rule_outcome_tests.rs::no_findings_serializes_as_an_empty_list`
+- Write `not_available` with rule, engine and reason in `why`: `src/types/rule_outcome_tests.rs::not_available_serializes_with_its_snake_case_tag`
+- Write a numeric exit `code` under `failed`: `src/types/rule_outcome_tests.rs::failed_with_an_exit_code_serializes_the_number`
+- Write `"code":null` under `failed` without an exit code: `src/types/rule_outcome_tests.rs::failed_without_an_exit_code_serializes_code_as_null`
+- Read every variant back unchanged through TOML: `src/types/rule_outcome_tests.rs::every_variant_reads_back_equal_through_toml`
+
+## ONLY_WITH_BASE_WHY
+
+- Report `reports only what a change adds; run with --base`: `src/types/only_with_base_why_tests.rs::the_why_names_what_the_rule_reports_and_the_base_flag`
+
+## NO_FILE_UNDER_PATHS_WHY
+
+- Report `no file of the rule under the paths given`: `src/types/no_file_under_paths_why_tests.rs::the_why_says_no_file_of_the_rule_lies_under_the_paths`
+
+## SETUP_VS_TESTS
+
+- Use `setup-vs-tests` as the count mode value: `src/types/setup_vs_tests_tests.rs::the_count_param_value_turns_on_setup_vs_tests_mode`
+
 ## Date::new
 
 - Accept February 29 in a leap year: `src/scope/date_new_tests.rs::february_29_exists_only_in_a_leap_year`
@@ -1001,7 +1058,7 @@
 - Reject year 10000: `src/scope/date_new_tests.rs::year_out_of_range_is_refused`
 - Accept 9999-12-31: `src/scope/date_new_tests.rs::the_last_day_of_year_9999_exists`
 - Keep the supplied calendar fields: `src/scope/date_new_tests.rs::the_fields_come_out_as_given`
-- Reject day 32 in a 31-day month: no test
+- Reject day 32 in a 31-day month: `src/scope/date_new_tests.rs::a_day_past_the_months_length_is_refused` (`2026-01-32`)
 - Accept 0001-01-01: `src/scope/date_unix_secs_tests.rs::unix_secs` (`first date`)
 
 ## Date::parse
@@ -1020,8 +1077,8 @@
 - Reject a signed year: `src/scope/date_parse_tests.rs::a_sign_in_place_of_a_digit_is_refused`
 - Read a zero-padded year: `src/scope/date_display_tests.rs::a_date_is_written_yyyy_mm_dd_zero_padded_and_parses_back` (`0001-02-03`)
 - Read a leap day: `src/scope/date_display_tests.rs::a_date_is_written_yyyy_mm_dd_zero_padded_and_parses_back` (`2024-02-29`)
-- Reject a short day: no test
-- Reject year 0000: no test
+- Reject a short day: `src/scope/date_parse_tests.rs::a_short_field_is_refused` (`2026-12-1`)
+- Reject year 0000: `src/scope/date_parse_tests.rs::an_impossible_day_is_refused` (`year zero`)
 
 ## Date::from_unix_secs
 
@@ -1074,8 +1131,7 @@
 - Name the invalid path glob: `src/scope/scope_build_tests.rs::bad_glob_in_paths_is_an_error_naming_it`
 - Name the invalid exclusion glob: `src/scope/scope_build_tests.rs::bad_glob_in_exclude_is_an_error_naming_it`
 - Name the invalid kit glob: `src/scope/scope_build_tests.rs::bad_glob_in_kit_paths_is_an_error_naming_it`
-- Report a failure to compile the combined glob set: no test
-- Accept a supplied but empty kit list: no test
+- Accept a supplied but empty kit list: `src/scope/scope_build_tests.rs::no_globs_at_all_build` (`empty kits`)
 
 ## Scope::matches
 
@@ -1091,7 +1147,7 @@
 - Without paths or kits include every file: `src/scope/scope_matches_tests.rs::empty_paths_cover_every_file`
 - Apply exclusions even without paths: `src/scope/scope_matches_tests.rs::exclude_applies_when_paths_are_empty`
 - Ignore a leading `./`: `src/scope/scope_matches_tests.rs::leading_dot_slash_in_the_file_is_ignored`
-- A supplied empty kit list matches nothing: no test
+- A supplied empty kit list matches nothing: `src/scope/scope_matches_tests.rs::kits_alone_are_the_scope_when_paths_are_empty` (`empty kits`)
 
 ## Rule::new
 
@@ -1145,7 +1201,7 @@
 - Keep selectors in order for each glob: `src/scope/rule_ruff_per_file_ignores_tests.rs::ruff_per_file_ignores_returns_globs_with_string_items` (`valid`)
 - Skip non-string selectors: `src/scope/rule_ruff_per_file_ignores_tests.rs::ruff_per_file_ignores_returns_globs_with_string_items` (`mixed`)
 - Skip globs without a list: `src/scope/rule_ruff_per_file_ignores_tests.rs::ruff_per_file_ignores_returns_globs_with_string_items` (`mixed`)
-- Keep a glob with an empty selector list: no test
+- Keep a glob with an empty selector list: `src/scope/rule_ruff_per_file_ignores_tests.rs::ruff_per_file_ignores_returns_globs_with_string_items` (`empty selectors`)
 
 ## Kit::holds
 
@@ -1170,9 +1226,9 @@
 - Reject whitespace in a bare address: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`ana @example.com`)
 - Reject empty text: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`""`)
 - Reject whitespace inside brackets: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`Ana <ana lima@x.com>`)
-- Reject an empty local part: no test
-- Reject an empty domain: no test
-- Ignore text after the closing bracket: no test
+- Reject an empty local part: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`@example.com`)
+- Reject an empty domain: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`ana@`)
+- Ignore text after the closing bracket: `src/rule_file/approver_email_tests.rs::the_approver_email_of_each_approved_text` (`Ana <ana@example.com> extra`)
 
 ## missing_param_names
 
@@ -1201,10 +1257,10 @@
 - Load all 39 house@2 rules in order: `src/rule_file/integration/baseline_rules_tests.rs::house_2_loads_every_rule_in_set_order`
 - Load all 63 standard@2 rules in order: `src/rule_file/integration/baseline_rules_tests.rs::standard_2_loads_every_rule_in_set_order`
 - Report an unknown set with its position and available alternatives: `src/rule_file/integration/baseline_rules_tests.rs::an_unknown_set_is_its_problem`
-- Report malformed set names: no test
-- Report unknown versions: no test
-- Load comments@1 on its own: no test
-- Load standard@1 on its own: no test
+- Report malformed set names: `src/rule_file/read_baseline_tests.rs::malformed_entries_are_problems_and_left_out`
+- Report unknown versions: `src/rule_file/read_baseline_tests.rs::an_unknown_version_is_a_problem_naming_the_ready_versions_and_takes_nothing` (`every version ready`)
+- Load comments@1 on its own: `src/rule_file/integration/baseline_rules_tests.rs::each_first_version_loads_on_its_own` (`comments@1`)
+- Load standard@1 on its own: `src/rule_file/integration/baseline_rules_tests.rs::each_first_version_loads_on_its_own` (`standard@1`)
 
 ## RuleFile::new
 
@@ -1220,8 +1276,8 @@
 ## RuleFile::read
 
 - An unreadable path gives one problem at line and column zero naming the path and the fix: `src/rule_file/rule_file_read_tests.rs::an_unreadable_path_is_one_problem_with_no_position`
-- Invalid UTF-8 gives a read problem: no test
-- Use the current folder for a bare file name: no test
+- Invalid UTF-8 gives a read problem: `tests/read_rule_file.rs::invalid_utf8_is_a_read_problem`
+- Use the current folder for a bare file name: `src/rule_file/rule_file_parse_at_tests.rs::parse_at` (`bare`)
 - Resolve a relative check from the rule file folder: `tests/read_rule_file.rs::folder_is_the_rule_files_folder_and_resolves_the_check_file`
 - Apply paths, exclusions and kit limits from disk: `tests/read_rule_file.rs::read_rule_scopes_by_paths_exclude_and_kit`
 - Without paths include source files: `tests/read_rule_file.rs::rule_without_paths_applies_to_every_file` (`crates/core/src/a.rs`)
@@ -1379,64 +1435,64 @@
 - Preserve check and YAML through an override: `src/rule_file/rule_file_parse_yaml_tests.rs::an_override_changes_neither_check_nor_the_yaml`
 - Do not attach embedded YAML to a local check at the same path: `src/rule_file/rule_file_parse_yaml_tests.rs::the_files_own_ast_grep_rule_has_no_yaml_even_at_a_carried_path`
 - Report missing YAML at the set entry: `src/rule_file/rule_file_parse_yaml_tests.rs::a_set_rule_naming_yaml_the_set_does_not_carry_is_a_problem_at_its_baseline_entry`
-- Accept version 1 in another TOML radix: no test
-- Reject non-table kit entries: no test
-- Reject a non-string kit owner: no test
-- Reject non-array rule sections: no test
-- Reject non-table rule entries: no test
-- Reject non-string rule ids: no test
-- Reject non-string engines: no test
-- Reject non-string checks: no test
-- Reject non-string fixes: no test
-- Reject non-string configurations: no test
-- Reject non-string severities: no test
-- Reject non-string path list items: no test
-- Reject non-array exclusions: no test
-- Reject non-array kit lists: no test
-- Reject non-array outside kit lists: no test
-- Reject undefined outside kits: no test
-- Exclude files in outside kits even when included: no test
-- Combine paths from multiple named kits: no test
-- Reject a check starting with a dash: no test
-- Reject a configuration starting with a dash: no test
-- Reject an allow value starting with a dash: no test
-- Accept internal dashes: no test
-- Require a parameter table: no test
-- Read enforces and leaves as strings: no test
-- Reject non-string enforces: no test
-- Reject non-string leaves: no test
-- Require a boolean only_with_base: no test
-- Reject baseline-only keys on local rules: no test
-- Reject a non-array exception section: no test
-- Reject non-table exception entries: no test
-- Reject non-string exception fields: no test
-- Reject an empty message filter: no test
-- Reject a whitespace-only message filter: no test
-- Reject malformed expiry text: no test
-- Normalize exception paths: no test
-- Require a table for approvals: no test
-- Reject an unknown approvals key: no test
-- Reject a missing approval method: no test
-- Reject a non-string approval method: no test
-- Reject unknown approval methods: no test
-- Accept an email under approvals: no test
-- Reject a non-array baseline: no test
-- Reject non-string set entries: no test
-- Reject a missing set name: no test
-- Reject a missing version suffix: no test
-- Reject a version above the u32 limit: no test
-- Accept leading zeroes in the version: no test
-- Reject an unready set: no test
-- Reject a non-array override section: no test
-- Reject non-table override entries: no test
-- Reject a missing override rule: no test
-- Reject a non-string override rule: no test
-- Reject repeated overrides: no test
-- Reject non-string override severities: no test
-- Reject non-array override exclusions: no test
-- Reject override parameters outside a table: no test
-- Reject dashed allow values in overrides: no test
-- Reject a retired id still defined in another set: no test
+- Accept version 1 in another TOML radix: `src/rule_file/check_version_tests.rs::integer_one_is_no_problem_in_any_radix`
+- Reject non-table kit entries: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`[kits]\ncore = 3`)
+- Reject a non-string kit owner: `src/rule_file/read_kits_tests.rs::a_kit_owner_that_is_not_a_string_is_a_problem_at_the_value`
+- Reject non-array rule sections: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`rule = 3`)
+- Reject non-table rule entries: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`rule = [3]`)
+- Reject non-string rule ids: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`id = 3`)
+- Reject non-string engines: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`engine = 3`)
+- Reject non-string checks: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`check = 3`)
+- Reject non-string fixes: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`fix = 3`)
+- Reject non-string configurations: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`config = 3`)
+- Reject non-string severities: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`severity = 3`)
+- Reject non-string path list items: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`paths = [3]`)
+- Reject non-array exclusions: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`exclude = 3`)
+- Reject non-array kit lists: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`kits = 3`)
+- Reject non-array outside kit lists: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`outside_kits = 3`)
+- Reject undefined outside kits: `src/rule_file/read_rule_tests.rs::an_undefined_outside_kit_leaves_the_rule_out_with_a_problem_at_its_string`
+- Exclude files in outside kits even when included: `src/rule_file/read_rule_tests.rs::outside_kits_with_kits_leaves_out_a_file_in_both`
+- Combine paths from multiple named kits: `src/rule_file/kit_union_tests.rs::named_kits_give_the_union_of_their_paths`
+- Reject a check starting with a dash: `src/rule_file/read_rule_tests.rs::a_check_starting_with_a_dash_is_rejected_at_its_string`
+- Reject a configuration starting with a dash: `src/rule_file/read_rule_tests.rs::a_config_starting_with_a_dash_is_rejected_at_its_string`
+- Reject an allow value starting with a dash: `src/rule_file/read_rule_tests.rs::an_allow_value_starting_with_a_dash_is_rejected_at_its_string`
+- Accept internal dashes: `src/rule_file/read_rule_tests.rs::dashes_inside_check_config_and_allow_values_are_accepted`
+- Require a parameter table: `src/rule_file/read_rule_tests.rs::params_that_is_not_a_table_is_a_problem`
+- Read enforces and leaves as strings: `src/rule_file/read_rule_tests.rs::enforces_leaves_and_only_with_base_are_stored_on_an_own_rule`
+- Reject non-string enforces: `src/rule_file/read_rule_tests.rs::enforces_that_is_not_a_string_is_a_wrong_type_problem`
+- Reject non-string leaves: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`leaves = 3`)
+- Require a boolean only_with_base: `src/rule_file/read_rule_tests.rs::only_with_base_that_is_not_a_boolean_is_a_wrong_type_problem`
+- Reject baseline-only keys on local rules: `src/rule_file/rule_file_parse_tests.rs::a_local_rule_cannot_supply_a_passing_case`, `src/rule_file/read_rule_tests.rs::required_params_in_an_own_rule_is_an_unknown_key`, `src/rule_file/read_rule_tests.rs::failing_in_an_own_rule_is_an_unknown_key`
+- Reject a non-array exception section: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`exception = 3`)
+- Reject non-table exception entries: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`exception = [3]`)
+- Reject non-string exception fields: `src/rule_file/rule_file_parse_tests.rs::non_string_exception_fields_are_reported_at_their_values`
+- Reject an empty message filter: `src/rule_file/read_exceptions_tests.rs::an_empty_what_is_a_problem_at_the_value_and_the_exception_is_left_out`
+- Reject a whitespace-only message filter: `src/rule_file/read_exceptions_tests.rs::a_whitespace_only_what_is_a_problem_and_the_exception_is_left_out`
+- Reject malformed expiry text: `src/rule_file/read_exceptions_tests.rs::a_malformed_expires_is_one_problem_at_the_value_and_left_out`
+- Normalize exception paths: `src/rule_file/read_exceptions_tests.rs::an_exception_is_read_with_its_path_made_relative`
+- Require a table for approvals: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`approvals = 1`)
+- Reject an unknown approvals key: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`who`)
+- Reject a missing approval method: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]`)
+- Reject a non-string approval method: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`[approvals]\nby = 3`)
+- Reject unknown approval methods: `src/rule_file/read_approvals_tests.rs::another_by_word_is_a_problem_at_the_value`
+- Accept an email under approvals: `src/rule_file/rule_file_parse_tests.rs::the_approvals_table_is_read_and_none_without_it` (`author with ana@example.com`)
+- Reject a non-array baseline: `src/rule_file/read_baseline_tests.rs::a_baseline_that_is_not_an_array_is_the_wrong_type`
+- Reject non-string set entries: `src/rule_file/string_list_tests.rs::strings_come_back_with_offsets_and_each_non_string_is_a_problem`
+- Reject a missing set name: `src/rule_file/read_baseline_tests.rs::malformed_entries_are_problems_and_left_out` (`@1`)
+- Reject a missing version suffix: `src/rule_file/read_baseline_tests.rs::malformed_entries_are_problems_and_left_out` (`standard@`)
+- Reject a version above the u32 limit: `src/rule_file/rule_file_parse_tests.rs::baseline_problem_malformed_entry` (`standard@4294967296`)
+- Accept leading zeroes in the version: `src/rule_file/read_baseline_tests.rs::a_version_with_a_leading_zero_is_that_version`
+- Reject an unready set: `src/rule_file/read_baseline_tests.rs::a_set_not_ready_is_a_problem_naming_it_and_keeps_the_others`
+- Reject a non-array override section: `src/rule_file/read_overrides_tests.rs::override_not_an_array_is_a_problem`
+- Reject non-table override entries: `src/rule_file/read_overrides_tests.rs::an_element_that_is_not_a_table_is_a_problem_and_the_rest_are_read`
+- Reject a missing override rule: `src/rule_file/read_overrides_tests.rs::a_missing_rule_is_a_problem_at_the_header`
+- Reject a non-string override rule: `src/rule_file/read_overrides_tests.rs::a_rule_that_is_not_a_string_is_a_problem_at_the_value`
+- Reject repeated overrides: `src/rule_file/read_overrides_tests.rs::a_second_override_for_one_rule_is_a_problem_and_left_out`
+- Reject non-string override severities: `src/rule_file/read_overrides_tests.rs::severity_as_an_integer_is_a_problem`
+- Reject non-array override exclusions: `src/rule_file/read_overrides_tests.rs::exclude_not_an_array_is_a_problem`
+- Reject override parameters outside a table: `src/rule_file/read_overrides_tests.rs::params_not_a_table_is_a_problem`
+- Reject dashed allow values in overrides: `src/rule_file/read_overrides_tests.rs::a_dashed_allow_value_is_a_problem_at_its_string`
+- Reject a retired id still defined in another set: `src/rule_file/rule_file_parse_tests.rs::a_retired_id_cannot_be_defined_by_a_later_set`
 
 ## RuleFile::owner_for
 
@@ -1461,7 +1517,7 @@
 - Return quality rules in file order: `src/rule_file/rule_file_rules_of_kind_tests.rs::quality_rules_in_file_order`
 - Return security rules in file order: `src/rule_file/rule_file_rules_of_kind_tests.rs::security_rules_in_file_order`
 - Return an empty list if none match: `src/rule_file/rule_file_rules_of_kind_tests.rs::no_rule_of_the_kind_is_empty`
-- Skip set-aside rules of the requested kind: no test
+- Skip set-aside rules of the requested kind: `src/rule_file/rule_file_rules_of_kind_tests.rs::set_aside_quality_rules_are_skipped`
 
 ## RuleFile::exception_on
 
@@ -1475,8 +1531,8 @@
 - Match a substring in the finding message: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
 - Reject a different message: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
 - Reject a different path: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
-- Reject a different rule on the same path: no test
-- Return None without exceptions: no test
+- Reject a different rule on the same path: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other rule`)
+- Return None without exceptions: `src/rule_file/rule_file_exception_on_tests.rs::no_exceptions_give_no_match`
 
 ## RuleFile::exceptions_expired
 
@@ -1484,7 +1540,7 @@
 - Omit undated exceptions: `src/rule_file/rule_file_exceptions_expired_tests.rs::the_exceptions_past_their_date_are_listed_in_file_order` (`mixed file`)
 - Omit exceptions expiring today: `src/rule_file/rule_file_exceptions_expired_tests.rs::the_exceptions_past_their_date_are_listed_in_file_order` (`mixed file`)
 - An empty file has no expired exceptions: `src/rule_file/rule_file_exceptions_expired_tests.rs::the_exceptions_past_their_date_are_listed_in_file_order` (`empty file`)
-- Omit exceptions expiring later: no test
+- Omit exceptions expiring later: `src/scope/exception_holds_on_tests.rs::an_exception_holds_through_its_expires_day` (`2026-12-30`)
 
 ## RuleFile::split_exceptions
 
@@ -1611,53 +1667,53 @@
 - Ignore unchanged project priority: `src/loosened/settings_win_loosening_tests.rs::settings_win_changes_are_listed_in_both_directions_after_approvals` (`project unchanged`)
 - Ignore unchanged Tao priority: `src/loosened/settings_win_loosening_tests.rs::settings_win_changes_are_listed_in_both_directions_after_approvals` (`tao unchanged`)
 - Place settings changes last: `src/loosened/settings_win_loosening_tests.rs::settings_win_changes_are_listed_in_both_directions_after_approvals` (`after approvals`)
-- Ignore rules already set aside at the base: no test
-- Report an active rule becoming inapplicable with its reason: no test
-- Rank watch below warning: no test
-- Report each removed path when paths remain: no test
-- Report the first restriction to paths: no test
-- Clearing paths removes the restriction: no test
-- Report each added exclusion: no test
-- Report each removed kit when kits remain: no test
-- Report the first restriction to kits: no test
-- Clearing kits removes the restriction: no test
-- Report each added outside kit: no test
-- Order parameter changes by key: no test
-- Report raised numeric thresholds: no test
-- Ignore equal or lowered numeric thresholds: no test
-- Report each new Clippy allow entry in list order: no test
-- Ignore removed Clippy allow entries: no test
-- Report unranked parameter changes with both values: no test
-- Report parameter removal: no test
-- Report a changed check: no test
-- Report a changed engine: no test
-- Report a changed configuration: no test
-- Report adding a base requirement: no test
-- Ignore removal of a base requirement: no test
-- Ignore security changing to quality: no test
-- Report a later expiry: no test
-- Report a widened message filter: no test
-- Ignore a narrowed message filter: no test
-- Ignore a changed exception reason alone: no test
-- Use the latest covering expiry: no test
-- Ignore set entries without an at sign: no test
-- Do not order nonnumeric versions: no test
-- Ignore reordered kit paths: no test
-- Ignore added or removed kits: no test
-- Report removal of approvals: no test
-- Ignore stronger approvals: no test
-- Ignore newly added approvals: no test
+- Ignore rules already set aside at the base: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`base not applicable`)
+- Report an active rule becoming inapplicable with its reason: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`rule now not applicable`)
+- Rank watch below warning: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`warning lowered to watch`)
+- Report each removed path when paths remain: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`path removed`)
+- Report the first restriction to paths: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`paths limited`)
+- Clearing paths removes the restriction: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`paths cleared`)
+- Report each added exclusion: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`exclude added`)
+- Report each removed kit when kits remain: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`kit removed`)
+- Report the first restriction to kits: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`kits limited`)
+- Clearing kits removes the restriction: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`kits emptied`)
+- Report each added outside kit: `src/loosened/rule_loosenings_tests.rs::each_way_a_rule_loosens_is_found` (`outside kit added`)
+- Order parameter changes by key: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`keys in name order`)
+- Report raised numeric thresholds: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`max_complexity raised`)
+- Ignore equal or lowered numeric thresholds: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`lowered`, `equal as integer and float`)
+- Report each new Clippy allow entry in list order: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`allow added on clippy`)
+- Ignore removed Clippy allow entries: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`allow removed on clippy`)
+- Report unranked parameter changes with both values: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`value changed`)
+- Report parameter removal: `src/loosened/param_loosenings_tests.rs::params_loosened_or_changed_are_found` (`key removed`)
+- Report a changed check: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`check changed`)
+- Report a changed engine: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`engine changed`)
+- Report a changed configuration: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`config changed`)
+- Report adding a base requirement: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`only_with_base added`)
+- Ignore removal of a base requirement: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`only_with_base removed`)
+- Ignore security changing to quality: `src/loosened/field_loosenings_tests.rs::fields_changed_are_found` (`security to quality`)
+- Report a later expiry: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`later`)
+- Report a widened message filter: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`what dropped`)
+- Ignore a narrowed message filter: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`narrowed`)
+- Ignore a changed exception reason alone: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`reason alone`)
+- Use the latest covering expiry: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`past the latest coverer`)
+- Ignore set entries without an at sign: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`missing separator`)
+- Do not order nonnumeric versions: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`nonnumeric version`)
+- Ignore reordered kit paths: `src/loosened/kit_loosenings_tests.rs::kits_whose_paths_differ_are_found` (`reordered only`)
+- Ignore added or removed kits: `src/loosened/kit_loosenings_tests.rs::kits_whose_paths_differ_are_found` (`kit added`, `kit deleted`)
+- Report removal of approvals: `src/loosened/approvals_loosenings_tests.rs::approvals_removed_or_softened_are_found` (`author removed`, `signature removed`)
+- Ignore stronger approvals: `src/loosened/approvals_loosenings_tests.rs::approvals_removed_or_softened_are_found` (`author to signature`)
+- Ignore newly added approvals: `src/loosened/approvals_loosenings_tests.rs::approvals_removed_or_softened_are_found` (`added`)
 
 ## brought_exceptions
 
-- Return multiple results in file order: no test
-- Treat a different rule as uncovered: no test
-- Treat a removed message filter as wider: no test
-- Treat a new message filter as narrower: no test
-- Ignore changes to reason alone: no test
-- An undated covering exception has no expiry limit: no test
-- An undated covered exception gives no extension: no test
-- Compare against the latest covering expiry: no test
+- Return multiple results in file order: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`file order`)
+- Treat a different rule as uncovered: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`different rule`)
+- Treat a removed message filter as wider: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`filter removed`)
+- Treat a new message filter as narrower: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`filter added`)
+- Ignore changes to reason alone: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`reason alone`)
+- An undated covering exception has no expiry limit: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`undated coverer`)
+- An undated covered exception gives no extension: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`undated now`)
+- Compare against the latest covering expiry: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`latest covering expiry`)
 - Return the new exception by reference with its path: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`added`)
 - Return an extended exception with both dates: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`later expiry`)
 - Skip unchanged exceptions: `src/loosened/brought_exceptions_tests.rs::added_or_later_exceptions_are_brought` (`unchanged`)
@@ -1666,14 +1722,14 @@
 
 ## brought_with_approvers
 
-- Return multiple results in file order: no test
-- Treat a different rule as uncovered: no test
-- Treat a removed message filter as wider: no test
-- Treat a new message filter as narrower: no test
-- Ignore changes to reason alone: no test
-- An undated covering exception has no expiry limit: no test
-- An undated covered exception gives no extension: no test
-- Compare against the latest covering expiry: no test
+- Return multiple results in file order: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`file order`)
+- Treat a different rule as uncovered: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`different rule`)
+- Treat a removed message filter as wider: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`filter removed`)
+- Treat a new message filter as narrower: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`filter added`)
+- Ignore changes to reason alone: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`reason alone`)
+- An undated covering exception has no expiry limit: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`undated coverer`)
+- An undated covered exception gives no extension: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`undated now`)
+- Compare against the latest covering expiry: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`latest covering expiry`)
 - Return a new exception with its loosening: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`added`)
 - Return an extension with both dates: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`later expiry`)
 - Return a new email without a loosening: `src/loosened/brought_with_approvers_tests.rs::added_later_or_newly_approved_exceptions_are_brought` (`another email`)
