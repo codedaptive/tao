@@ -195,3 +195,32 @@ fn an_unknown_set_is_its_problem() {
     };
     assert_eq!(baseline_rules("nosuch@1").expect_err("nosuch@1 is no set"), vec![expected]);
 }
+
+#[test]
+fn quotes_in_a_set_name_do_not_add_entries() {
+    let problems = baseline_rules_in("draft@1\", \"draft@1", &[DRAFT]).unwrap_err();
+    assert_eq!(problems.len(), 1);
+    assert_eq!((problems[0].line, problems[0].col), (2, 13));
+    assert_eq!(problems[0].what, "malformed baseline entry \"draft@1\", \"draft@1\"");
+}
+
+#[test]
+fn each_first_version_loads_on_its_own() {
+    let standard = super::super::standard_1_tests::expected_rows().into_iter().map(|row| row.0).collect();
+    let comments = vec![
+        "tm-change-adds-comment-rust",
+        "tm-change-adds-comment-swift",
+        "tm-change-adds-comment-python",
+        "tm-change-adds-comment-javascript",
+        "tm-change-adds-comment-typescript",
+        "tm-change-adds-comment-go",
+        "tm-change-adds-comment-c",
+        "tm-change-adds-comment-cpp",
+        "tm-change-adds-doc-comment-rust",
+        "tm-change-adds-doc-comment-swift",
+    ];
+    for (name, expected) in [("comments@1", comments), ("standard@1", standard)] {
+        let rules = baseline_rules(name).unwrap_or_else(|p| panic!("{name}: {p:?}"));
+        assert_eq!(rules.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(), expected, "{name}");
+    }
+}
