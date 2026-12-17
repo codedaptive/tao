@@ -288,24 +288,28 @@ off = true
 ```
 
 Each entry is a set's name, `@` and a whole-number version. A set is taken once, at one version. `cctao` carries
-three sets, `standard` and `house` at two versions each:
+three sets: `standard` at three versions, `house` at two and `comments` at two:
 
 | Set | Rules | State |
 |---|---|---|
 | `standard@1` | 53, every one `kind = "quality"` and `severity = "warning"` | Ready |
 | `standard@2` | 63: `standard@1`'s 53, unchanged and in their order, then the ten comment rules of `comments@1`; 53 at `warning` and 10 at `error`, all `kind = "quality"` | Ready |
+| `standard@3` | 63: `standard@2`'s 63, unchanged and in their order, except that the eight comment rules never find Jin's level line (`codechi:test`), as `comments@2`'s do | Ready |
 | `house@1` | 36, 30 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
 | `house@2` | 39: `house@1`'s 36, unchanged and in their order, then three that find register citations, each with `only_with_base = true`; 33 at `warning` and 6 at `error`, all `kind = "quality"` | Ready |
 | `comments@1` | 10, the comment rules alone: `tm-change-adds-comment-rust`, `-swift`, `-python`, `-javascript`, `-typescript`, `-go`, `-c` and `-cpp`, and `tm-change-adds-doc-comment-rust` and `-swift`; every one `kind = "quality"`, `severity = "error"` and `only_with_base = true` | Ready |
+| `comments@2` | 10: `comments@1`'s 10, unchanged and in their order, except that the eight comment rules never find Jin's level line (`codechi:test`) | Ready |
 
 A file may take one version of `standard`, one version of `house`, or both, such as
 `baseline = ["house@2", "standard@2"]`. A second entry of the same set is the problem `baseline set "<name>" is taken
 twice`, whose fix is `Take each set once, at one version.` `comments@1` is for a repository that takes no other set: `version = 1` and `baseline = ["comments@1"]` is a
 complete rule file. It goes with `standard@1` or either `house`; with `standard@2`, which already holds its ten rules,
 each of them is the problem `rule "<id>" is in both standard@2 and comments@1`, whose fix is `Take only one of the two
-sets.` The comment rules report only lines a change adds, so they need `cctao check --base`. They never find a
-tool directive, a comment a tool reads, such as Jin's level line on a test file's first line (`# codechi:test
-<level>`, `// codechi:test <level>`). A doc comment on a public item (Rust `pub`; Swift `public` or `open`) is found
+sets.` The same holds for `comments@2`, and for either `comments` with `standard@3`, which also holds the ten rules. The comment rules report only lines a change adds, so they need `cctao check --base`. They never find a
+tool directive, a comment a tool reads. Jin's level line on a test file's first line (`# codechi:test <level>`,
+`// codechi:test <level>`) is one in `standard@3` and `comments@2` only: a released set never changes, so
+`standard@2` and `comments@1` still find it, and a repository takes the line by moving its `baseline` entry to the
+next version. A doc comment on a public item (Rust `pub`; Swift `public` or `open`) is found
 by `tm-change-adds-doc-comment-rust` and `-swift` alone. A repository that publishes libraries documented in doc
 comments keeps them there with an `[[override]]` of each doc rule whose `exclude` names the library roots, such as
 `exclude = ["Packages/FactExtractionKit/**"]`: doc comments on public items are then allowed inside those roots and
@@ -399,8 +403,8 @@ In a repository's rule file each of these is an unknown key, which is a problem.
 | Problem | When |
 |---|---|
 | `malformed baseline entry "<entry>"` | The entry is not a name, `@` and a whole number |
-| `unknown baseline set "<name>"` | `cctao` carries no set of that name. The fix names every ready version of each set: `Use one of: comments@1, house@1, house@2, standard@1, standard@2.` |
-| `unknown version <n> of baseline set "<name>"` | `cctao` carries the set, and not at that version. The fix names its ready versions, such as `Use one of: standard@1, standard@2.` for `standard@3` |
+| `unknown baseline set "<name>"` | `cctao` carries no set of that name. The fix names every ready version of each set: `Use one of: comments@1, comments@2, house@1, house@2, standard@1, standard@2, standard@3.` |
+| `unknown version <n> of baseline set "<name>"` | `cctao` carries the set, and not at that version. The fix names its ready versions, such as `Use one of: standard@1, standard@2, standard@3.` for `standard@4` |
 | `baseline set "<name>" is taken twice` | A second entry for a set an earlier entry took, at any version |
 | `rule "<id>" is in both <set> and <set>` | Two taken sets hold a rule of that id. Reported at the later entry |
 | `baseline set <name>@<version> has a problem at <line>:<col>: <what>` | A fault in the set built into `cctao`, not in your file. The fix asks you to report it |
