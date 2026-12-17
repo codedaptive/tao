@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for layer_hits.rs.
 
 use super::{layer_hits, LayerPackage, LayersSpec};

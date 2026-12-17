@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for changed_files.rs.
 
 use super::changed_files;

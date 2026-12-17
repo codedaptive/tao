@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for pmd_version.rs: the version read from PMD 7.29.0's real `--version` stdout (fixtures/version.txt).
 
 use super::pmd_version;

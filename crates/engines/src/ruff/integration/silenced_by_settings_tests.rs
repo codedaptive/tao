@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::host::Host;
 use crate::ruff::{silenced_by_settings_with, SettingsSilenced, SilencerSource};

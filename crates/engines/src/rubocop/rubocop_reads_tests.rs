@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::rubocop_reads;
 use crate::reads_at::ReadsAt;
 use rules::{Engine, RelPath, Rule};

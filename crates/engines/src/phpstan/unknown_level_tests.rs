@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for unknown_level.rs on PHPStan 2.3.7's real stderr for `--level=11` (fixtures/unknown_level.txt), and on
 //! stderr that names another level or says nothing of levels.
 

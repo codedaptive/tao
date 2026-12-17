@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for left_out.rs: the stock target list of real rubocop (list_stock.txt: Rakefile, a.rb, legacy/d.rb,
 //! lib/b.rb; see fixtures/fixtures.txt) against the files a check run inspected, within a rule's paths and, when the
 //! run was given paths, under them.

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for no_adapter.rs: the no-adapter why uses the engine's name.
 
 use rules::Engine;

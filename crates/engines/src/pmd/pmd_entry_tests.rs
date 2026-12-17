@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for pmd_entry.rs: the command `entry_cmd` builds from `PMD` for a check, and that PMD takes no params.
 //! Nothing runs.
 

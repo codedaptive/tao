@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! The detekt list version matches the release named in the rule list.
 
 use super::DETEKT_LIST_VERSION;

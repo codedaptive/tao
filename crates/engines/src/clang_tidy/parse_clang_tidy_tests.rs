@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_clang_tidy.rs: real clang-tidy 23.1.6 stdout (one_finding.txt, compile_error.txt; made in
 //! /private/tmp/clang-tidy-fixtures.H87jA4 as fixtures/commands.txt says) and hand-written lines in its format, read
 //! into hits. The expected positions are counted by hand from the source line.
