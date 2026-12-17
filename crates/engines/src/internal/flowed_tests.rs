@@ -1,5 +1,4 @@
 // codechi:test rit
-//! ZUT for flowed.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
 
 use crate::check_run::check_run;
 use crate::flowed::flowed;
@@ -13,12 +12,14 @@ use std::path::Path;
 #[test]
 fn flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run() {
     let hit = Hit { path: RelPath::new("a.py"), line: Some(1), col: None, what: "w".into() };
-    // (reads a check run, expected count): the run's output is "abcd" on stdout and "ef" on stderr, 6 characters.
-    for (reads, count) in [(true, Some(6)), (false, None)] {
+    for (reads, fails, count) in [(true, false, Some(6)), (false, false, None), (true, true, Some(6))] {
         let given = hit.clone();
         let flow = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| -> Result<Vec<Hit>, Stop> {
             if reads {
                 check_run(&Cmd::new("ruff"), host, rule)?;
+            }
+            if fails {
+                return Err(Stop::Failed { code: Some(1), stderr: "ef".into() });
             }
             Ok(vec![given.clone()])
         };
@@ -29,7 +30,8 @@ fn flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run() {
         let outer = Cell::new(Some(999));
         let host = Host { run: &unused, on_path: &|_| true, raw_chars: &outer, skipped: &Default::default(), base: None, only: &[] };
         let got = flowed(&Rule::new("r", Engine::Ruff, "E711"), Ok(Path::new("/engines-zut-flowed")), &host, &run, &flow);
-        assert_eq!(got, (Ok(vec![hit.clone()]), count), "reads a check run: {reads}");
+        let expected = if fails { Err(Stop::Failed { code: Some(1), stderr: "ef".into() }) } else { Ok(vec![hit.clone()]) };
+        assert_eq!(got, (expected, count), "reads: {reads}, fails: {fails}");
         assert_eq!(outer.get(), Some(999), "the check's own count is left alone");
     }
 }

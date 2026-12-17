@@ -1,6 +1,4 @@
 // codechi:test rit
-//! ZUT for groups_of.rs: rules written by hand, the folder unresolved so `clippy_conf_free` is never asked; the host
-//! panics on any run. Sharing with the conf asked is the ZIT integration/run_rules_listed_conf_tests.rs.
 
 use crate::groups_of::groups_of;
 use crate::host::Host;
@@ -47,7 +45,9 @@ fn no_run(cmd: &Cmd) -> Result<Output, ProcError> {
 fn groups_of_cases() {
     let all = RuleFile::parse(RULES, Path::new(".")).unwrap().rules;
     let pick = |ids: &[&str]| -> Vec<Rule> { ids.iter().map(|id| all.iter().find(|rule| rule.id == *id).unwrap().clone()).collect() };
-    let cases: [(&str, &[&str], Vec<Vec<usize>>); 3] = [
+    let cases: [(&str, &[&str], Vec<Vec<usize>>); 5] = [
+        ("no rules", &[], vec![]),
+        ("one threshold rule", &["nesting"], vec![vec![0]]),
         ("two ruff rules share", &["e711", "e501"], vec![vec![0, 1]]),
         ("an apart pylint rule is alone between them", &["e711", "dup", "e501"], vec![vec![0, 2], vec![1]]),
         ("a dir threshold, no conf answer: alone", &["nesting", "plain"], vec![vec![0], vec![1]]),
