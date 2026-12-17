@@ -33,7 +33,7 @@ utils:
         inside: { kind: module, regex: '\A#![^\n]*\n#' }
   directive:
     kind: comment
-    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:|codechi:test\b)'
+    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:)'
 rule:
   kind: comment
   not:
@@ -65,7 +65,7 @@ utils:
         inside: { kind: module, regex: '\A#![^\n]*\n#' }
   directive:
     kind: comment
-    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:|codechi:test\b)'
+    regex: '#\s*((?i:noqa)\b|type:|pylint:|pyright:|mypy:|fmt:|isort:|ruff:|pragma:)'
 rule:
   kind: comment
   not:

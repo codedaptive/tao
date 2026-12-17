@@ -46,13 +46,10 @@ utils:
     precedes:
       stopBy: { not: { any: [{ matches: comment }, { kind: attribute_item }] } }
       has: { kind: visibility_modifier, regex: '\Apub\z' }
-  directive:
-    matches: comment
-    regex: '\A(//|/\*)\s*codechi:test\b'
 rule:
   matches: comment
   not:
-    any: [{ matches: licence }, { matches: safety }, { matches: fenced }, { matches: pub-doc }, { matches: directive }]
+    any: [{ matches: licence }, { matches: safety }, { matches: fenced }, { matches: pub-doc }]
 ---
 id: tm-change-adds-comment-rust
 language: rust
@@ -93,10 +90,7 @@ utils:
     precedes:
       stopBy: { not: { any: [{ matches: comment }, { kind: attribute_item }] } }
       has: { kind: visibility_modifier, regex: '\Apub\z' }
-  directive:
-    matches: comment
-    regex: '\A(//|/\*)\s*codechi:test\b'
 rule:
   matches: comment
   not:
-    any: [{ matches: leading }, { matches: safety }, { matches: fenced }, { matches: pub-doc }, { matches: directive }]
+    any: [{ matches: leading }, { matches: safety }, { matches: fenced }, { matches: pub-doc }]

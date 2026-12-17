@@ -20,7 +20,7 @@ utils:
           stopBy: { not: { kind: comment } }
   directive:
     kind: comment
-    regex: '\A((//|/\*+)\s*(eslint-|@ts-(ignore|expect-error|nocheck|check)\b|prettier-ignore\b|istanbul ignore\b|c8 ignore\b|codechi:test\b)|///\s*<reference\b)'
+    regex: '\A((//|/\*+)\s*(eslint-|@ts-(ignore|expect-error|nocheck|check)\b|prettier-ignore\b|istanbul ignore\b|c8 ignore\b)|///\s*<reference\b)'
 rule:
   kind: comment
   not:
@@ -39,7 +39,7 @@ utils:
       follows: { not: { any: [{ kind: comment }, { kind: hash_bang_line }] }, stopBy: end }
   directive:
     kind: comment
-    regex: '\A((//|/\*+)\s*(eslint-|@ts-(ignore|expect-error|nocheck|check)\b|prettier-ignore\b|istanbul ignore\b|c8 ignore\b|codechi:test\b)|///\s*<reference\b)'
+    regex: '\A((//|/\*+)\s*(eslint-|@ts-(ignore|expect-error|nocheck|check)\b|prettier-ignore\b|istanbul ignore\b|c8 ignore\b)|///\s*<reference\b)'
 rule:
   kind: comment
   not:
