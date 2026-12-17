@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Import and restore against test-owned project and home folders.
 
 use super::home::Home;
