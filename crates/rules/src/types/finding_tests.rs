@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for finding.rs: field names and values, with `owner` and `col` omitted when None. JSON always serializes
-//! `line` (see rule_outcome_tests); toml drops a None line because it cannot represent null.
+// codechi:test zut
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 

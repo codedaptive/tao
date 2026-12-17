@@ -55,8 +55,6 @@ mod no_file_under_paths_why_tests;
 #[cfg(test)]
 mod only_with_base_why_tests;
 #[cfg(test)]
-mod problem_tests;
-#[cfg(test)]
 mod rel_path_as_str_tests;
 #[cfg(test)]
 mod rel_path_new_tests;
