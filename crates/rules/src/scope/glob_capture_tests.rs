@@ -18,6 +18,7 @@ fn captures_one_name_in_scope_globs() {
         ("src/<name>.rs", "src/a/b.rs", None),
         ("test_<name>.rs", "test_.rs", None),
         ("src/<name>.rs", "lib/a.rs", None),
+        ("test_<name>.rs", "test_foo_rs", None),
         ("src/*.rs", "src/a.rs", None),
         ("<name>/<name>.rs", "a/b.rs", None),
         ("src/[<name>].rs", "src/?.rs", None),
