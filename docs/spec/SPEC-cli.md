@@ -315,6 +315,7 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - Signatures: a commit signed with a throwaway SSH key and an allowed-signers file the test writes is verified,
     and an unsigned one is `no good signature`.
 - ZIT: drives the zone in process through its seams.
+- The layer check (SPEC-layers): the ZUT `layer_judge` and the RIT `layer_dependencies`.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the
   lane that owns the code writes the tests (rule 11). Real engines,

@@ -1,0 +1,32 @@
+# 0052. Each crate states its kind, and cli checks the layers
+
+- Date: 2026-12-17
+- Decided by:
+  - The rule and the process: Bob, through the house design rule (2026-12-13) and the brief "Test clean-up, every
+    team" (2026-12-17, creator #8343).
+  - The key's name, the kind words and each crate's kind: Orc-Tao in wave 0 (#8420, #8439).
+  - What the check judges, and the answers below: the designer, while Bob was away.
+- Spec change: new SPEC-layers, holding these:
+  - the kind key `[package.metadata.tao] kind`;
+  - the six kinds and what each may depend on;
+  - Tao's crates and their kinds, with today's breaches;
+  - cli's layer check and its allowlist;
+  - tests per kind;
+  - `CONDITIONS.md`.
+  SPEC-cli's tests point at it.
+
+## Why
+- **Kong's finding on rules #8410:** wave 0 added a key that no spec defined. The key is Ting's form under Tao's
+  name, so each repository's own key says whose check reads it.
+- **`interface`, singular:** every other kind word is singular, and Ting uses the same word.
+- **Two judges:**
+  - engines' `layers` check is a product check, a straight order of folders that a rule file sets up. The house table
+    is not a straight order: logic and implementations sit side by side, and neither may depend on the other.
+  - So cli keeps the brief's own check, a test in the program. Making the kind table a cctao check that every team
+    could take would grow the product, so it is listed for Bob.
+- **Any interface for an implementation:** "the interface it implements" (Ting's plan) cannot be seen in a
+  dependency graph. The point of the rule is that implementations do not reach each other, and the table already
+  forbids that.
+- **Normal dependencies only:** contract suites and real-engine tests need real implementations as dev
+  dependencies. Jin's depth warning and the test levels judge tests. cli's build dependency on ccvcslib serves the
+  program.

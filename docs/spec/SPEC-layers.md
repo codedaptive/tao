@@ -1,0 +1,85 @@
+# SPEC layers (2026-12-17)
+
+Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
+every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
+ADR 0052.
+
+Lanes:
+- every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
+- cli: the layer check.
+- orc: the docs.
+
+## The kinds
+Each workspace crate has exactly one kind, stated in its `Cargo.toml`:
+
+```toml
+[package.metadata.tao]
+kind = "logic"
+```
+
+| Kind | What it holds | May depend on |
+|---|---|---|
+| `data` | plain types | nothing |
+| `pure` | functions with nothing behind them, with the plain types they take | `data` |
+| `interface` | traits only | `data` |
+| `logic` | the work; it reaches processes, git and files only through interfaces | `data`, `pure`, `interface` |
+| `implementation` | the real adapters behind the interfaces | `data`, `pure`, `interface` |
+| `program` | the binary; the one place implementations are joined to logic | every kind |
+
+- **Which crates are judged:** the workspace's crates, and ccvcslib, which counts as an `implementation` (it runs
+  git). No other external crate is judged.
+- **Which dependencies:** normal dependencies. Dev and build dependencies are not judged. A test is judged by its
+  level and by Jin's "test too deep" warning, and a build script serves its own crate.
+- **An implementation and its interfaces:** an implementation may depend on any `interface` crate, not only the one
+  it implements. The dependency graph cannot tell implementing a trait from using one, and an implementation that
+  needs another interface takes it as a parameter. It never depends on logic or on another implementation.
+
+## Tao's crates
+| Crate | Kind | Lane |
+|---|---|---|
+| rules | `pure`, with the data types its functions take | rules |
+| procio | `implementation` | procio |
+| engines | `logic` | engines |
+| report | `logic` | report |
+| cli | `program` | cli |
+
+- **Planned:** `ports` (`interface`) and `repo-git` (`implementation`), both in the procio lane (creator #8353). A
+  crate is listed here once it exists.
+- **Breaches today,** held on the layer check's allowlist: engines on procio, engines on ccvcslib, report on
+  ccvcslib.
+- **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
+  does not do. The read moves behind an interface.
+- An `interface` crate depends on `data` alone. So a trait that takes or gives one of rules' types needs those types
+  in a `data` crate first.
+
+## The layer check (cli)
+- **What it reads:** a test in cli runs `cargo metadata --format-version 1 --no-deps --offline` on the workspace and
+  judges each normal dependency against the table above.
+- **Each of these fails it:**
+  - a crate with no kind: `<crate> states no kind in [package.metadata.tao]`;
+  - a kind not in the table: `<crate> states an unknown kind "<word>"`;
+  - a dependency the table refuses and the allowlist does not hold: `<crate> (<kind>) may not depend on <dependency>
+    (<kind>)`;
+  - an allowlist row that is no longer a breach: `allowlist row <crate> -> <dependency> is no longer a breach; remove
+    it`.
+- **The allowlist** is the test's own list of today's breaches. It only shrinks: a row comes off when its breach is
+  gone, and no row is added.
+- **Not engines' `layers` check:** that check (SPEC-scripted-checks, WO-engines-layers) is a product check that a
+  repository's rule file sets up: a straight order of folders, with no kinds and no allowlist. It cannot say that
+  logic and implementations may not depend on each other. This check is Tao's own structure test, so each judge
+  answers its own question.
+- **Tests:** a ZUT, `layer_judge`, given cargo metadata's JSON, with one case per failure above and per row of the
+  table. A RIT, `layer_dependencies`, on the workspace with the allowlist.
+
+## Tests per kind (house rules 5 to 7)
+- A `data` or `pure` crate tests its functions directly.
+- A `logic` crate's unit tests prove one level and use the interfaces' fakes.
+- Each `interface` has one contract suite, run against each implementation and each fake.
+- The program keeps the end-to-end suites (cli's `tests/world`, `tests/validation` and `tests/install`).
+- No test outside the program's end-to-end suites is deeper than 3 links.
+
+## Conditions
+- Each crate keeps a `CONDITIONS.md` in its folder, as a zone doc (creator #8353).
+- It lists each public function with one line per condition the function must meet: each class of input, each
+  boundary, each error. Each line names the test that checks it.
+- A test that checks no condition is deleted. A condition that no test checks gets a test.
