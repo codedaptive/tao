@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rel_path_new.rs: '\\' becomes '/', every leading "./" goes, nothing else changes.
+// codechi:test zut
 
 use super::RelPath;
 

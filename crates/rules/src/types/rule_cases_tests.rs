@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_cases.rs: RuleCases equals another only when its failing files, passing files and expected finding
-//! all match, the files in the same order.
+// codechi:test zut
 
 use super::{CaseFile, ExpectedFinding, RuleCases};
 

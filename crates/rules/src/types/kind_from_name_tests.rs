@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for kind_from_name.rs: "quality", "security", and None for anything else.
+// codechi:test zut
 
 use super::Kind;
 
