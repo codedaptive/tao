@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for severity_from_name.rs: "error", "warning", "watch", and None for anything else.
+// codechi:test zut
 
 use super::Severity;
 

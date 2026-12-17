@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for finding_line.rs: the stored optional line reads back unchanged.
+// codechi:test zut
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 
