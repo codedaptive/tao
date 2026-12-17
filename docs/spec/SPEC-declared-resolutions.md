@@ -38,10 +38,12 @@ Lanes:
     not applicable. The report does not change. The config that is not JSON, or a `resolve` that is not a list: the rule
     is Failed with the reader's why.
 - **The files of an entry:** the rule's files (the files git tracks and the untracked files git does not ignore, in
-  the rule file's folder, that the rule's scope keeps) whose path matches one of the entry's `to` globs with
-  `<name>` standing for one run of characters within a path component. The text at `<name>`'s place is the file's
+  the rule file's folder, that the rule's scope keeps) from whose path one of the entry's `to` globs captures a name
+  (`rules::glob_capture`, SPEC-rules WO-rules-3: `<name>` is one non-empty run within a path component, and when
+  several splits fit it begins as late as the path allows and then takes the most). The captured text is the file's
   declared name; a file whose declared name is not a Python identifier is not one of the entry's files. A file one
-  entry's two globs both match counts once.
+  entry's two globs both match counts once. A glob that holds `<name>` more than once, or only inside `[..]` or after
+  a backslash, captures nothing and gives the entry no files; that is no finding, since Ting still reads the entry.
 - **A finding,** placed at the file, for each of:
   1. **Its one function** (Bob: "file stem = its one function"): a file of an entry whose module-level functions are
      not exactly one function named its declared name. Line: its first module-level function's line, or none when it
