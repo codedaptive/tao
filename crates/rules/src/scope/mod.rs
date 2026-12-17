@@ -1,9 +1,12 @@
-//! Scoping a rule to files, the rule and exception types, and the calendar day.
-
 mod date;
+mod date_day;
 mod date_display;
+mod date_from_unix_secs;
+mod date_month;
 mod date_new;
 mod date_parse;
+mod date_unix_secs;
+mod date_year;
 mod exception;
 mod exception_covers_finding;
 mod exception_holds_on;
@@ -20,13 +23,23 @@ mod scope_build;
 mod scope_matches;
 
 #[cfg(test)]
+mod date_day_tests;
+#[cfg(test)]
 mod date_display_tests;
+#[cfg(test)]
+mod date_from_unix_secs_tests;
+#[cfg(test)]
+mod date_month_tests;
 #[cfg(test)]
 mod date_new_tests;
 #[cfg(test)]
 mod date_parse_tests;
 #[cfg(test)]
 mod date_tests;
+#[cfg(test)]
+mod date_unix_secs_tests;
+#[cfg(test)]
+mod date_year_tests;
 #[cfg(test)]
 mod exception_covers_finding_tests;
 #[cfg(test)]
@@ -48,13 +61,9 @@ mod rule_ruff_ignore_tests;
 #[cfg(test)]
 mod rule_ruff_per_file_ignores_tests;
 #[cfg(test)]
-mod rule_tests;
-#[cfg(test)]
 mod scope_build_tests;
 #[cfg(test)]
 mod scope_matches_tests;
-#[cfg(test)]
-mod scope_tests;
 
 pub use date::Date;
 pub use exception::Exception;
