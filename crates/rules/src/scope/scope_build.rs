@@ -15,15 +15,17 @@ impl Scope {
     }
 }
 
-/// One set of `globs`, where `*` never crosses '/' and `**` does.
+pub(super) fn one_glob(g: &str) -> Result<globset::Glob, String> {
+    GlobBuilder::new(g)
+        .literal_separator(true)
+        .build()
+        .map_err(|e| format!("bad glob \"{g}\": {e}"))
+}
+
 fn glob_set(globs: &[String]) -> Result<GlobSet, String> {
     let mut set = GlobSetBuilder::new();
     for g in globs {
-        let glob = GlobBuilder::new(g)
-            .literal_separator(true)
-            .build()
-            .map_err(|e| format!("bad glob \"{g}\": {e}"))?;
-        set.add(glob);
+        set.add(one_glob(g)?);
     }
     set.build().map_err(|e| format!("bad glob set: {e}"))
 }
