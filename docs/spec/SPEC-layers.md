@@ -2,7 +2,7 @@
 
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
-ADR 0052, and for what a ZUT may use, ADR 0053.
+ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -21,7 +21,7 @@ kind = "logic"
 |---|---|---|
 | `data` | plain types | nothing |
 | `pure` | functions with nothing behind them, with the plain types they take | `data` |
-| `interface` | traits only | `data` |
+| `interface` | traits, and the plain types they take and give; no other code | `data` |
 | `logic` | the work; it reaches processes, git and files only through interfaces | `data`, `pure`, `interface` |
 | `implementation` | the real adapters behind the interfaces | `data`, `pure`, `interface` |
 | `program` | the binary; the one place implementations are joined to logic | every kind |
@@ -33,6 +33,8 @@ kind = "logic"
 - **An implementation and its interfaces:** an implementation may depend on any `interface` crate, not only the one
   it implements. The dependency graph cannot tell implementing a trait from using one, and an implementation that
   needs another interface takes it as a parameter. It never depends on logic or on another implementation.
+- **The environment is data:** logic and pure code read no environment variable. The program reads them and passes
+  what logic needs as plain values.
 
 ## Tao's crates
 | Crate | Kind | Lane |
@@ -43,14 +45,20 @@ kind = "logic"
 | report | `logic` | report |
 | cli | `program` | cli |
 
-- **Planned:** `ports` (`interface`) and `repo-git` (`implementation`), both in the procio lane (creator #8353). A
-  crate is listed here once it exists.
+- **Planned,** all in the procio lane. A crate is listed in the table once it exists.
+  - `ports` (`interface`): the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
+  - `ports-fakes` (`implementation`): an in-memory fake of each trait, and each trait's contract suite as a public
+    generic test function. Its own tests run each suite on the fake. Each real implementation's tests run it on the
+    real thing, as a dev dependency.
+  - `repo-git` (`implementation`): `Repo` over ccvcslib.
+  - `host` (`implementation`): `Files` and `Clock` on the machine's disk and clock.
+  - procio implements `Processes`.
 - **Breaches today,** held on the layer check's allowlist: engines on procio, engines on ccvcslib, report on
   ccvcslib.
 - **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
-  does not do. The read moves behind an interface.
-- An `interface` crate depends on `data` alone. So a trait that takes or gives one of rules' types needs those types
-  in a `data` crate first.
+  does not do. rules parses text, and its callers read the file through `Files`.
+- An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
+  never in another kind.
 
 ## The layer check (cli)
 - **What it reads:** a test in cli runs `cargo metadata --format-version 1 --no-deps --offline` on the workspace and
