@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for loosening.rs: `before` and `after` serialize when present and are left out when absent.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind};
 
