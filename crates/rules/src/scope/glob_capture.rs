@@ -1,4 +1,4 @@
-use super::scope_build::one_glob;
+use super::one_glob;
 
 const NAME: &str = "<name>";
 
