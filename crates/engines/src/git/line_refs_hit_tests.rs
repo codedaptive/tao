@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{line_refs_hit, LineRef};
 use crate::types::Hit;
 use rules::RelPath;

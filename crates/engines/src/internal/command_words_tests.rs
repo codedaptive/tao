@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for command_words.rs: a `command` split by clang's unix rules and by its MSVC rules.
 
 use crate::command_words::command_words;

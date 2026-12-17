@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for cargo_audit_refusal.rs: the kinds and ids kept, `yanked` and other checks refused, texts in full.
 
 use super::cargo_audit_refusal;

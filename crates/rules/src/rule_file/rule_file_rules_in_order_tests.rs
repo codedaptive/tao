@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_file_rules_in_order.rs, on a rule file built here.
 
 use crate::{Engine, Rule, RuleFile};

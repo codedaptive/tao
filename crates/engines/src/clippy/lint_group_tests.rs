@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for lint_group.rs: checks, dashed and underscored, against a given group list.
 
 use super::lint_group;

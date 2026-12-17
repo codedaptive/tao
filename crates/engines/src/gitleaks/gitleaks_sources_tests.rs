@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for gitleaks_sources.rs: paths written by hand; nothing is read from disk.
 
 use super::gitleaks_sources;

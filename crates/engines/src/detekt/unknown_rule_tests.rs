@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_rule.rs: detekt's invalid-property line found when its path is exactly a `<set>><Rule>` pair the
 //! check picks (unknown_rule.txt is detekt 1.23.8's real stdout for a config naming `style>NoSuchRule`;
 //! fixtures/commands.txt), and nothing found for any other path or for other lines.

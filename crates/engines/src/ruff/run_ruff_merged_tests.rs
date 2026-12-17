@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{run_ruff_merged, ProjectSettings, RuffMerge, Silencer, SilencerSource};
 use crate::host::Host;
 use crate::types::{Hit, Stop};

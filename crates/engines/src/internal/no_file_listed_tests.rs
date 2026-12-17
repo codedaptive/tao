@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for no_file_listed: a Ruff rule does not request a script listing.
 
 use crate::no_file_listed::no_file_listed;

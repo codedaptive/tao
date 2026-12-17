@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_selector.rs: ruff's unknown-selector line picked out of its stderr when it names a part of the
 //! rule's check, and left alone when it names another selector.
 

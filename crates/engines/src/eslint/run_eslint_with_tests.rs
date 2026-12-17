@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for run_eslint_with.rs: the flow on a fake host answering with real ESLint 10.15.0 output (fixtures/; see
 //! fixtures/fixtures.txt) and a fake listing: the `--rule` pair the run is given, ahead of the folder or of the paths
 //! given, hits kept or dropped by the listing, the no-file case (by the listing and by the rule's paths), a fatal

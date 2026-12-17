@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for git_stop.rs: each kind of `VcsError`, built by hand, with git on PATH or not, read as its `Stop`. Nothing
 //! runs.
 

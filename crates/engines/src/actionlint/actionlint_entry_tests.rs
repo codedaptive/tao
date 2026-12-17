@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for actionlint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
 //! config, the integrations and the files), the program it needs, the version read from actionlint 1.7.12's whole
 //! `-version` stdout as fixtures/fixtures.txt records it, the refusal and the kind reader wired in, and a param refused

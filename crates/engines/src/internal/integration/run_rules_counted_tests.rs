@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Counted rule runs across adapters, including clippy without a Cargo project, with a fake host and temporary folders.
 
 use crate::host::Host;

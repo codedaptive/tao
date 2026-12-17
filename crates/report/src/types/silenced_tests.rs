@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for silenced.rs: the exact JSON text, with and without the exception's `what`.
 
 use crate::test_json::to_json;

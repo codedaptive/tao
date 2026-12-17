@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT for threshold_run.rs on real temp files: a `File` reach writes the setting and passes it after the engine's
 //! own config when the rule gives none, and after the rule's config when it does; a `Dir` reach writes the setting
 //! in a folder named in the environment; both are removed when the value is dropped.

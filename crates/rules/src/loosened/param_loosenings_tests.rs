@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for param_loosenings.rs, on rules built here: each threshold raised, lowered or equal; a threshold or other key
 //! added, removed or changed; clippy's `allow` widened or narrowed; `allow` on a rule that is not clippy; keys in name
 //! order.

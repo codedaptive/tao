@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for actionlint_config.rs: the rule's config joined to the folder whether or not it exists; else the top's
 //! `.github/actionlint.yaml`, then `.yml`; else None. Nothing on disk is read: `exists` is a list.
 

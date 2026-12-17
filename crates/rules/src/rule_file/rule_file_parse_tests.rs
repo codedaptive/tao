@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_file_parse.rs: one case per check of SPEC-rules WO-rules-2 (the bad-glob cases are in
 //! rule_file_parse_globs_tests.rs) and the `kind` and `owner` checks, on in-memory text, with the expected line
 //! and column written out; then the `baseline` and `[[override]]` keys, on baseline sets written here and passed to

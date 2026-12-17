@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for missing_packages.rs on dart 3.14.1's real output (fixtures/missing_packages.txt and fixtures/machine.txt,
 //! made as fixtures/commands.txt says): an unfetched package URI with no package config is NotAvailable naming it and
 //! `dart pub get`; a package config, a relative URI or no such line is None.

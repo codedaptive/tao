@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_ruff.rs: real ruff 0.17.4 output, captured once, read into hits.
 //!
 //! e711_and_f401.json: `ruff check --no-cache --output-format json --select E711,F401 example.py`, exit 1.

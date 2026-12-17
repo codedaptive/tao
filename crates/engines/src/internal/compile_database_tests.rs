@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for compile_database.rs: only an entry whose last part is exactly one of the two database names is one.
 
 use crate::compile_database::compile_database;

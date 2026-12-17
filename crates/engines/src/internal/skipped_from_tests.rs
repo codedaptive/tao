@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::skipped_from::skipped_from;
 use crate::Skipped;
 use rules::{Engine, RelPath, RuleFile};

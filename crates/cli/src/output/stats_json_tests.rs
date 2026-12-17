@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for stats_json.rs: the exact JSON for two repositories (one folder needing escapes) and for no repository.
 
 use super::stats_json::stats_json;

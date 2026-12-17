@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Validation (creator #265; S-32, S-33, S-37; SPEC-platforms, Tests; SPEC-cli WO-cli-4): the built binary's
 //! `install -y` and `uninstall` in a throwaway home folder (`HOME_VAR`: HOME, USERPROFILE on Windows) that holds a
 //! Claude Code folder, with a PATH of the home's .local/bin and the system folders (/usr/bin and /bin on unix,

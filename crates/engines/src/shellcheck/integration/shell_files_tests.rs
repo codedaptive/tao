@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Shell file discovery against real throwaway git repositories.
 
 use crate::integration::link_folder::link_folder;

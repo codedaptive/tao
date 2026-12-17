@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for expected_finding.rs: an ExpectedFinding equals another only when its rule id, path and line all match.
 
 use super::ExpectedFinding;

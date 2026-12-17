@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-engine-settings, "What the settings silenced is counted", and SPEC-report WO-report-5: settings, replacement, and watch counts.
 
 use crate::{Counts, Report, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource, Silenced};

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::refused::refused;
 use crate::types::Stop;
 use rules::{Engine, Rule, RuleFile};

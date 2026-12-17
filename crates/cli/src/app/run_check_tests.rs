@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for run_check.rs, with closure worlds: no git, no disk, no PATH. Every run is in /repo with the rule file
 //! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
 

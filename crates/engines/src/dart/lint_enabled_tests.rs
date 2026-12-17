@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for lint_enabled.rs: enabled only by an item under `linter: rules:` or `linter: rules: <lint>: true`, block or
 //! flow, and never with any other value for `linter: rules: <lint>` in the chain, or a file YAML cannot read.
 

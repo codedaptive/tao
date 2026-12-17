@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for baseline_rule_result_verdict.rs: a rule's verdict for each pair of case verdicts.
 
 use super::baseline_rule_result::BaselineRuleResult;

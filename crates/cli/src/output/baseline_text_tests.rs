@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for baseline_text.rs: the whole text, every line a literal.
 
 use super::baseline_rule_result::BaselineRuleResult;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The two `--base` modes through the built binary and real ruff. A case that needs ruff records NOT RUN, with
 //! cctao's own reason, when ruff is not on the PATH cctao gets (`absent_engine_reason`).
 

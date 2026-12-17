@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for set_state_line: the value replaced or a line inserted, every other byte kept, and the texts it refuses.
 
 use super::set_state_line;

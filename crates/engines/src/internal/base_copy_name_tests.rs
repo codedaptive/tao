@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for base_copy_name.rs: the name carries the process id and the copy's number.
 
 use crate::base_copy_name::base_copy_name;

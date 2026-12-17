@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Done 1 (SwiftLint) (S-31, SPEC-accept WO-orc-accept-2): the stock linter check with SwiftLint run for real. One
 //! rule, `engine = "swiftlint"`, `check = "force_cast"`: a Swift file holding `as!` is reported with its rule, path,
 //! line and fix, exit 1; a Swift file without it passes, exit 0. The repository holds no `.swiftlint.yml`. Only when

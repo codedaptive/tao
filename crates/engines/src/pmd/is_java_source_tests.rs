@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_java_source.rs: a `.java` file is a source; other extensions, upper case and no extension are not.
 
 use super::is_java_source;

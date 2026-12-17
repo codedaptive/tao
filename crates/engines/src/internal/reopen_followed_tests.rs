@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for reopen_followed.rs: an entry whose attributes carry a reparse point is opened again; a plain file and a
 //! file with other attributes are not.
 

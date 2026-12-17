@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for first_added_lines.rs.
 //!
 //! fixtures/patch_git_2_56_0.txt is the exact output of git 2.56.0 (`git version 2.56.0`, macOS) in a scratch

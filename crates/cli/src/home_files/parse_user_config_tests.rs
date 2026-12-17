@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for parse_user_config: the two keys, `savings_line` None and `state` true when absent, and one-line errors.
 
 use super::{parse_user_config, UserConfig};

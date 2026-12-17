@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for ast_grep_parse_error.rs: the error's form, with the exit code and the quoted stderr.
 
 use procio::Output;

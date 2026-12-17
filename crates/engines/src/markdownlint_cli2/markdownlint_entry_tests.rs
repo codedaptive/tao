@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{markdownlint_version, MARKDOWNLINT};
 use crate::entry::{entry_cmd, param_args, Pick};
 use crate::ParamError;

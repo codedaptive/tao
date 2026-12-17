@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZITs: case repositories do not inherit another repository or any global hook.
 
 use cli::BaselineWorld;

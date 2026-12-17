@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for cargo_audit_cmd.rs: the program, the exact argument list and the working folder. Nothing runs.
 
 use super::cargo_audit_cmd;

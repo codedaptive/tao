@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::char_count::char_count;
 
 #[test]

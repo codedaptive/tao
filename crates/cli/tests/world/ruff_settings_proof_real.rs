@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT: the built cctao checks and imports real ruff settings in a disposable git repository.
 
 use crate::windows_home_env::windows_home_env;

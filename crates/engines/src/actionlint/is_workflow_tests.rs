@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_workflow.rs: a `.yml` or `.yaml` file directly in `.github/workflows` is a workflow; one elsewhere, one
 //! a level deeper, or with another extension is not.
 

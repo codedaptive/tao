@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Source files exclude tracked paths reached through a symlinked folder.
 
 use crate::source_files::source_files;

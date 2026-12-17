@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZIT for temp_dir_drop.rs on real temp folders: dropping the value removes its file and folder; a file already
 //! gone is no panic; a folder holding something else keeps it; a file the value did not create is kept.
 

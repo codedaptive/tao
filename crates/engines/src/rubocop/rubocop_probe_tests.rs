@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for rubocop_probe.rs: the command a probe runs, its stdout on exit 0, and how it stops otherwise, on a fake
 //! host. list_stock.txt is real rubocop output (see fixtures/fixtures.txt).
 

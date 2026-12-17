@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for repository_total.rs: the derives it carries (Clone, PartialEq, Debug) tell each field apart.
 
 use super::RepositoryTotal;

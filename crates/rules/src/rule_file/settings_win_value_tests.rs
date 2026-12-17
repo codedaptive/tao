@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::{Problem, RuleFile, SettingsWin};
 use std::path::Path;
 

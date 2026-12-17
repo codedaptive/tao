@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for printed_start.rs: which stream is quoted and where it is cut.
 
 use crate::printed_start::printed_start;

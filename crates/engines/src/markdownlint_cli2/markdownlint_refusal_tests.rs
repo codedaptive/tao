@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for markdownlint_refusal.rs: a rule name's form (letters, digits, `-`) passes, listed or not; anything else is
 //! refused.
 

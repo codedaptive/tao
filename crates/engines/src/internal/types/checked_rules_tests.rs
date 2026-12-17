@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for checked_rules.rs: plain data; equality covers the runs and the engines.
 
 use super::{CheckedRules, EngineVersion, RuleRun};

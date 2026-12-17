@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZIT for temp_file_drop.rs on real temp files: dropping the value removes its file, and a file already gone is no
 //! panic.
 

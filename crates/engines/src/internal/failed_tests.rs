@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for failed.rs: cctao's own failure text kept whole, with no exit code.
 
 use crate::failed::failed;

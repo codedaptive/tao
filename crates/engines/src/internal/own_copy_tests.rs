@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for own_copy.rs: only an entry whose last part is exactly `Cargo.lock` is copied.
 
 use crate::own_copy::own_copy;

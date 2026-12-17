@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for eslint_refusal.rs: which checks are refused, the rows written out from the contract.
 
 use super::eslint_refusal;

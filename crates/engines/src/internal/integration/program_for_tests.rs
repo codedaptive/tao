@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZIT for program_for.rs: ESLint's executable local `node_modules/.bin/eslint` in a real temporary folder, else
 //! the entry's program.
 

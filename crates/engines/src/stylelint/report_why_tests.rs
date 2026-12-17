@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for report_why.rs: the first file result of real stylelint 18.1.0 stderr (fixtures/*.txt; see
 //! fixtures/fixtures.txt), each capture's folder under `/private/tmp/tm-stylelint-fixtures` passed as `cwd` and
 //! `folder`; no folder is read. The `parseErrors` row is hand-built: no measured run filled `parseErrors`.

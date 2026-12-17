@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_new.rs: the rule file's defaults, and a scope covering every file.
 
 use crate::{Engine, Kind, RelPath, Rule, Severity};

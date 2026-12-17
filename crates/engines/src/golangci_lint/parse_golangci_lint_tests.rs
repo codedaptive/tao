@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_golangci_lint.rs: output read into hits. The fixture rows are real golangci-lint 2.15.0 output
 //! (fixtures/*, described in fixtures/how_made.txt); the text-after-JSON and null-Issues rows are hand-made shapes the
 //! reader must handle. The captures keep their scratch folders' absolute paths, so each row passes that folder as

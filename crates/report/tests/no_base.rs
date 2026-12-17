@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Integration tests of the no-base path of build_report_with_no_files: they read the clock for today's UTC day,
 //! so they are here, not with the unit tests. utc_date_helper_matches_known_dates tests the test-support helper in
 //! tests/common and reads no clock.

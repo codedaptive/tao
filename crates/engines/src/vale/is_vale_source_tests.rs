@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_vale_source.rs: every extension the formats run found Vale reading on its own is a source; plain-text
 //! and outside-program formats, other cases, an unknown extension and none are not (fixtures/fixtures.txt, "Formats").
 

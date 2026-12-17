@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for narrows.rs: rules written by hand, against the registry's entries; each row's expected value is written by
 //! hand: an engine it narrows, a check that runs apart, count mode, an engine that
 //! cannot, gitleaks with no path holding settings of its own (the folder does not exist, so nothing is read).

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for no_script: only scripts in the rule's scope count.
 
 use crate::no_script::no_script;

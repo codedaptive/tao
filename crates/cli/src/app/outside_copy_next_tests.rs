@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for outside_copy_next.rs: the exact `next:` text naming the bin folder.
 
 use std::path::Path;

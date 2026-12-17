@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for uninstall_order.rs: the first list is files in order with the running binary after the others, then
 //! the folders that do not hold the record, deepest first, then the record last; the second is the folders that
 //! hold the record, deepest first.

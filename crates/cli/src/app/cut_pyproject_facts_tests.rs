@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for cut_pyproject_facts: a refusal prevents the read; otherwise its result is carried through.
 
 use super::cut_pyproject_facts::cut_pyproject_facts;

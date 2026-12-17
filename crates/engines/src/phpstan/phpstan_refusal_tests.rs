@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for phpstan_refusal.rs: digits and `max` pass; anything else is refused with the level range named.
 
 use super::phpstan_refusal;

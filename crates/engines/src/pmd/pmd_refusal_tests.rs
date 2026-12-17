@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for pmd_refusal.rs: which checks are refused and the reason given, written out from the contract.
 
 use super::pmd_refusal;

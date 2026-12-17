@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_phpstan.rs on real PHPStan 2.3.7 output (fixtures/fixtures.txt records each capture). The captures
 //! keep their capture folder's absolute paths, so `DIR` is passed as `cwd`, and as `folder` in every row but the
 //! folder-holding-none row; no folder is read.

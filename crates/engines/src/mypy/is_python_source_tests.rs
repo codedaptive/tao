@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_python_source.rs: a `.py` or `.pyi` file is a source; other extensions, upper case and no extension are
 //! not.
 

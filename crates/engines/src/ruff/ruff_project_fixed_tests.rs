@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::ruff_project_fixed;
 use crate::types::RuleRun;
 use rules::{Engine, Finding, Kind, RelPath, RuleOutcome, Severity};

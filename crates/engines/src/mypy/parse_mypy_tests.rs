@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_mypy.rs: real mypy 2.4.1 output (fixtures/, made as fixtures/fixtures.txt records, each run in its
 //! own folder, here `/w`, and each row's Output built with that run's exit code) read into hits, and the blocking
 //! errors that are not an answer.

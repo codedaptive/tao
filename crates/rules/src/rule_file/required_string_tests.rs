@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for required_string.rs.
 
 use super::required_string::required_string;

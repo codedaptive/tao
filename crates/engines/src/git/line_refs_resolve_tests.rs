@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::line_refs_resolve;
 use rules::RelPath;
 

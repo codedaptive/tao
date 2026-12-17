@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for case_rule.rs: the params each case runs with, and the why when the case lacks a required param, written
 //! out by hand.
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for outside.rs: the refusal names the check and says it is outside the rule file's folder.
 
 use crate::outside::outside;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for harness_all.rs: the three harnesses, in order.
 
 use super::Harness;

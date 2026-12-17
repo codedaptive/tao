@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Integration test for read_user_config, on a home folder the test made: the config read, the defaults, one-line
 //! errors, and the file left as it was.
 

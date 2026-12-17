@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for golangci_lint_entry.rs: `GOLANGCI_LINT`'s fields, the command `entry_cmd` builds from it with and without
 //! a config, and the version read from real `golangci-lint --version` output. Nothing runs.
 

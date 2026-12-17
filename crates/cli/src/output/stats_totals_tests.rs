@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for stats_totals.rs: the derives it carries (Clone, PartialEq, Debug) tell each field apart.
 
 use super::{RepositoryTotal, StatsTotals};

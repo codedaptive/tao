@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for detekt_rule_list.rs: the list is exactly the rules detekt 1.23.8's own SARIF report names, in sorted order:
 //! `runs[0].tool.driver.rules[].id` of the real fixture `fixtures/magic_number.sarif`, each with `detekt.` cut.
 

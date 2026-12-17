@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for version_word.rs on fixed `--version` outputs.
 
 use super::version_word;

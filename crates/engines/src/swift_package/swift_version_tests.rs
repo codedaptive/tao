@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for swift_version.rs: the word after `Swift version`, from macOS's and Linux's `swift --version`, for exit 0
 //! only.
 

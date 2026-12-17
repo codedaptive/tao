@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unavailable.rs: the `Stop` of an engine that cannot be run, from a supplied PATH lookup.
 
 use crate::types::Stop;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for covers.rs: an entry covers itself and what lies under it, compared by whole path parts.
 
 use crate::covers::covers;

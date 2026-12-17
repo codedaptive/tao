@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for approvals_loosenings.rs, on rule files built here: `[approvals]` removed or softened, and the changes that
 //! give nothing.
 

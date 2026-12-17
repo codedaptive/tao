@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::completed_findings;
 use crate::types::{CheckedRules, NotAvailableCause, RuleRun};
 use rules::{Engine, Finding, Kind, RelPath, RuleOutcome, Severity};

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_dockerfile.rs: `Dockerfile`, `Containerfile` and `<name>.Dockerfile` are Dockerfiles, in any folder;
 //! another case, a suffix after the name, or a bare `.Dockerfile` is not.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::support::{binary, executable, Fixture, EXE_BYTES};
 use cli::InstallArgs;
 use std::fs;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for report_error_display.rs.
 
 use crate::ReportError;

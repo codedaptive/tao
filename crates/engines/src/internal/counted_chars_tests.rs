@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::counted_chars::counted_chars;
 use crate::ruff::RUFF_PROJECT;
 use procio::{Cmd, Output};

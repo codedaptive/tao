@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for check_failing_line.rs.
 
 use super::check_failing_line::check_failing_line;

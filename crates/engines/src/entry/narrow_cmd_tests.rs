@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::entry_cmd_tests::fake_entry;
 use super::{entry_cmd, narrow_cmd, Entry, Narrow, Params, Pick};
 use rules::RelPath;

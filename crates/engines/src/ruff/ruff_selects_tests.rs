@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for ruff_selects.rs: which codes a `--select` list selects, the cases written out from the contract.
 
 use super::ruff_selects;

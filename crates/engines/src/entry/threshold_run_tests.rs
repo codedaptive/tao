@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for threshold_run.rs, the cases that write nothing: an `Arg` reach gives the rule's config then the
 //! threshold; no config when the rule or the entry gives none; a refused threshold is `param_why`'s text; no
 //! threshold, and an entry without thresholds, give `None`. The `File` and `Dir` reaches are the ZIT's

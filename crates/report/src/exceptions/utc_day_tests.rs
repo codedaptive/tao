@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for utc_day.rs: expected days written out by hand from the calendar.
 
 use super::utc_day;

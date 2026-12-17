@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for swiftlint_entry.rs: the command `entry_cmd` builds from `SWIFTLINT`, the version read from fixed output,
 //! and `run_plain(&SWIFTLINT, ..)` on a fake host: the command the host is given, findings read from captured output,
 //! garbage output, an unknown rule, a rule with an unknown param or a refused threshold refused before anything

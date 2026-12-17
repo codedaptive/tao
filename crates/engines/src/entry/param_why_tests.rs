@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for param_why.rs: the stderr text of a bad and of an unknown param.
 
 use super::param_why;

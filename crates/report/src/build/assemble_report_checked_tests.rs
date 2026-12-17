@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for assemble_report_checked.rs: order, the new-only filter before exceptions, counts, per-rule silenced
 //! counts, the carried date and lists, the engines list left empty, the not-applicable rules with the no-base drop,
 //! and the flagged rules: own ones cover nothing, baseline ones are not applicable, which wins, and their outcomes

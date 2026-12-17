@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for ratio_hit.rs.
 
 use super::{ratio_hit, Counts, TestRatio};

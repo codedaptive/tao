@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::is_rubocop_file;
 use std::path::Path;
 

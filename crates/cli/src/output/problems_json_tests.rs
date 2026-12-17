@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for problems_json.rs: the object holds the rule file and each problem in order.
 
 use super::problems_json;

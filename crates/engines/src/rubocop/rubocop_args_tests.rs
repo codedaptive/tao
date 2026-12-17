@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for rubocop_args.rs: `--no-server` off Windows only. Both platforms' rows run everywhere.
 
 use super::rubocop_args;

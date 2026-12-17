@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{run_change_adds_with, GIT};
 use crate::host::Host;
 use crate::types::{Hit, Stop};

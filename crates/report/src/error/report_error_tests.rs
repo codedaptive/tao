@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for report_error.rs: each variant carries what it was given.
 
 use crate::ReportError;

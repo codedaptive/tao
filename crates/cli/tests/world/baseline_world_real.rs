@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZITs and RITs for `BaselineWorld::real()` and `run_baseline_test`: real case folders, writes, cleanup, and case
 //! execution, plus built-in set lookup with effect seams replaced. No engine is run; case outcomes are supplied by
 //! test runners. All disk work is in throwaway folders under the system temp folder, removed on drop.

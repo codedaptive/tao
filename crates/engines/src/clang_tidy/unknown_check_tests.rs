@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_check.rs: clang-tidy's no-checks line found in its stderr (no_checks.txt is the real stderr of
 //! `--checks=-*,nosuch-check`; fixtures/commands.txt), and nothing found elsewhere.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT for run_stylelint_with.rs: the flow on a fake host answering with real stylelint 18.1.0 output
 //! (stylelint/fixtures/; see stylelint/fixtures/fixtures.txt) and a fake listing: no file, the check off, a config
 //! turning on fix, findings with the exact probe and check-run arguments, an ignored file, an unknown check, and a

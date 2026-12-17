@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for eslint_entry.rs: the fields of `ESLINT` that carry the contract, through the command `entry_cmd` builds
 //! from it (the check is not passed there: `run_eslint_with` adds the `--rule` pair) and its version probe.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT for clippy group discovery on real temporary Cargo trees with a fake host.
 //! The help fixture is stdout from `clippy-driver -W help`, clippy 0.1.95 via rustup in /tmp, exit 0, empty stderr.
 

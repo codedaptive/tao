@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for under_only.rs: file lists and `only` paths written by hand.
 
 use crate::types::Stop;

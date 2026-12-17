@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_sql_source.rs: a file named with one of sqlfluff's stock SQL suffixes, in any case, is a source; any
 //! other name is not.
 

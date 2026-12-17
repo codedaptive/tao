@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for mypy_entry.rs: the fields of `MYPY`, its version probe read on mypy 2.4.1's `--version` output, and its
 //! refusal, unknown-code and reader wired to mypy's. Nothing runs.
 

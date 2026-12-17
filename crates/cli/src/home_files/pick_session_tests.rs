@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for pick_session: which variable names the session, and a name that is not plain.
 
 use super::pick_session;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for include_targets.rs: the top-level `include:` scalar and its items read, block or flow, escapes decoded; an
 //! `include` anywhere else not one; text YAML cannot read an error naming its line.
 

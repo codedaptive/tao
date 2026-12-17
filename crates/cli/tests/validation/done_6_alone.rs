@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Done 6: alone. "All of the above run with no codeteam variable set." Every case in this suite runs `cctao` with
 //! only the variables it sets (`cctao_env.rs` for the acceptance cases, `install_temp_home.rs` its own); this case
 //! goes further and gives `cctao` only PATH and the home folder's variable (HOME; USERPROFILE on Windows, a folder the

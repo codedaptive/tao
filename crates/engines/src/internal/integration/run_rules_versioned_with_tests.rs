@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT for run_rules_versioned_with.rs: the engines' versions probed once each before the rules run, the probes not
 //! counted in any run, and a too-old rule's why naming the version read. The two ruff rules of `RULES` share a run
 //! that ruff fails on the unknown selector, so `too-old` counts that run and `clean` the rerun without it. The host is fake, so

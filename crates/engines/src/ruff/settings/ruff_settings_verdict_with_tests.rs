@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{ruff_settings_verdict_with, SettingsVerdict};
 use crate::host::Host;
 use procio::{Cmd, Output, ProcError};

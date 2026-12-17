@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for parse_install_args.rs: each flag of cctao install, the one value --mode and --location take, the --target
 //! list, and the usage errors.
 

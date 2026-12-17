@@ -1,3 +1,4 @@
+// codechi:test zit
 //! house@2's citation rule reports only what a change adds: a Rust file committed with a comment citing a register
 //! number, then changed to add unrelated code and a second citing comment, is checked against the base by its added lines
 //! (`--added-lines`) with the real ast-grep. The new comment's line alone is reported; the old one, in the same touched file, is not. Without a base

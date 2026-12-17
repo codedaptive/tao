@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for approvals_by.rs: the two ways are told apart.
 
 use crate::ApprovalsBy;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for failed.rs: the exact JSON text, `code` a number or null.
 
 use crate::test_json::to_json;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for flow_check.rs: a `Flow` entry's check is given the rule's check name and its params, and its error comes
 //! back as it is; params that are not a table are `Bad`; an `Args` entry is `Ok` whatever the params.
 

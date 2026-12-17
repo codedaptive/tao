@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for null_device_str.rs: the null device as a `&str` on the platform the test runs on.
 
 use crate::null_device_str::NULL_DEVICE;

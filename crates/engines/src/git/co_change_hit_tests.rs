@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for co_change_hit.rs: the finding when files matching `changed` in the rule's scope changed and none matching
 //! `with` did, and none otherwise. Every expected text is written out from the contract.
 

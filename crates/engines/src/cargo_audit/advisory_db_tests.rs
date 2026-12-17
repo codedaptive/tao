@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for advisory_db.rs: CARGO_HOME first, then the home variable's .cargo, an empty value counting as unset; the
 //! home variable is the one named (HOME on unix, USERPROFILE on Windows), and the other is not read.
 

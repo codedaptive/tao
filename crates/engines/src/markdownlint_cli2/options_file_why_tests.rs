@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for options_file_why.rs with a fake `is_file`: an options file in the rule's folder or on the way down to a
 //! checked file stops the rule, named relative to the folder; one elsewhere does not. A row's expected path is the one
 //! the why must name, None for no why.

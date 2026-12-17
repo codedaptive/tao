@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for base_compared.rs: the base run merged into the head's outcomes, from literal runs.
 
 use super::base_compared::base_compared;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for engine_version.rs: one probe through a fake host, read by the entry's probe reader; nothing runs.
 
 use crate::engine_version::engine_version;

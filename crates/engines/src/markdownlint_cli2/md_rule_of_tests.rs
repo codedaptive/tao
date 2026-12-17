@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for md_rule_of.rs: an id or alias in any case finds its rule; a tag, an unlisted id and a near miss find none.
 
 use super::md_rule_of;

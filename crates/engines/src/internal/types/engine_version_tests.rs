@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for engine_version.rs: plain data; equality covers both fields, and an unknown version is not a read one.
 
 use super::EngineVersion;

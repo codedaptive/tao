@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for json_settings.rs: top-level keys in file order with markdownlint's on/off for each value (JavaScript
 //! truthiness; `default` by truthiness alone; an object by its `enabled`), and the texts it refuses. An `Err` row gives
 //! a piece of the message.

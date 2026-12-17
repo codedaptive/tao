@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_file.rs: `folder` is the folder the file was parsed with, so paths in the file resolve against it.
 
 use crate::RuleFile;

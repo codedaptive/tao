@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for check_globs.rs.
 
 use super::check_globs::check_globs;

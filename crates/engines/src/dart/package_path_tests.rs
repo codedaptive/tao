@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for package_path.rs: a `package:` URI resolved through a package_config.json written out by hand in the shape
 //! `dart pub get` writes (configVersion 2), and the cases that do not resolve. A row's `windows` column gives the
 //! platform as data, so the Windows rows hold on every host.

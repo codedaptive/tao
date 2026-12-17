@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_applies.rs.
 
 use crate::{Engine, RelPath, Rule, Scope};

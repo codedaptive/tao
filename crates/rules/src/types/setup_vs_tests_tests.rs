@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for setup_vs_tests.rs: the `count` param value that turns count mode on.
 
 use super::SETUP_VS_TESTS;

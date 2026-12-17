@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{test_json::to_json, RecordFinding, RuleRecord, RuleState};
 use rules::{Engine, RelPath};
 

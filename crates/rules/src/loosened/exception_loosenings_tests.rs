@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for exception_loosenings.rs, on rule files built here: added, widened by dropping `what`, narrowed, and an
 //! `expires` moved later, undated now, moved earlier or kept against one or two covering base exceptions, and an
 //! undated base exception (no end); each loosening is paired with now's exception.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for state_json.rs: given sizes and lines, the JSON of `cctao state --json`: everything there, nothing there, a
 //! refused state folder, and no home folder. The facts are state_text_tests.rs's.
 

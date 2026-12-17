@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for mypy_cmd.rs: the argument lists built for `MYPY`, with and without a config. Nothing runs.
 
 use super::{mypy_cmd, MYPY};

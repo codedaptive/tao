@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for no_file_match.rs: a rule's paths, excludes and kits, as the rule file compiles them, against a listing
 //! of the folder's files. The rules come from `RuleFile::parse` on in-memory text; nothing is read from disk.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZITs for telemetry written by the binary in throwaway git repositories.
 
 use engines::HOME_VAR;

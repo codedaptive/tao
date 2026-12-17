@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for check_version.rs.
 
 use super::check_version::check_version;

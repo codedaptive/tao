@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for not_on_path_why.rs: the why names the program as given.
 
 use crate::not_on_path_why::not_on_path_why;

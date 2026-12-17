@@ -1,3 +1,4 @@
+// codechi:test zut
 //! `which_in` on files the tests make. The exec-bit tests and rows, and the relative-entry test, run on unix only;
 //! `which_in_pathext_cases` runs on Windows only and needs this process's PATHEXT to list .EXE and .CMD (the Windows
 //! default); the rest run on both.

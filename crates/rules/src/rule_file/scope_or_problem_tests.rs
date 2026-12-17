@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for scope_or_problem.rs. The Err case is a plain Err: no test builds a glob set big enough to hit
 //! globset's size limit.
 

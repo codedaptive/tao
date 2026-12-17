@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for check_case_file_name.rs.
 
 use super::check_case_file_name::check_case_file_name;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for rule_run.rs: plain data; equality covers every field, a run that printed nothing is not one that did not
 //! run, a run flagged for having no files is not a plain clean one, and no files checked is not files not known.
 

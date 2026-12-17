@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for parse_record.rs: the record's lines back to entries; other lines skipped; repeats once. The fixtures are
 //! absolute on each platform: on Windows each is under `C:` with `\` between names.
 

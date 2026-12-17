@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Installed binary, skill and record modes are independent of umask. Child processes isolate the process-wide umask;
 //! their install on a temporary home makes this a zone integration test.
 

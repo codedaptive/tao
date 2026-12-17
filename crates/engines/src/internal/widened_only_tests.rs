@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for widened_only.rs: `only` kept as given, with the old path of each rename into it added once.
 
 use crate::widened_only::widened_only;

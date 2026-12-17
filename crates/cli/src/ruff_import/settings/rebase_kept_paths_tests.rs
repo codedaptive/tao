@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rebase_kept_paths.rs: the kept settings' paths and per-file globs, rebased by literal rows for 0, 1 and 2
 //! folders up.
 

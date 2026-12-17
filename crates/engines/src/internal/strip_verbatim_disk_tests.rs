@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for strip_verbatim_disk.rs: the verbatim `\\?\` prefix dropped from disk roots only.
 
 use crate::strip_verbatim_disk::strip_verbatim_disk;

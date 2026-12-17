@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_file_exception_on.rs: the first covering exception that still holds on the day.
 
 use crate::{Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, Severity};

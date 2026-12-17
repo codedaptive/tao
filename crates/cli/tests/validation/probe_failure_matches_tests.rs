@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for probe_failure_matches.rs: which texts ProbeFailure::matches recognises.
 
 use crate::probe_failure::ProbeFailure;

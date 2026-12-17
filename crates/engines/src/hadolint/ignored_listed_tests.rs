@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for ignored_listed.rs: an `ignored` key (any ASCII case, any YAML style, through an alias or a `!!seq` tag)
 //! holding an item or a scalar stops the rule naming the file and its line; a null or empty `ignored`, `override` and
 //! other keys hide nothing; text cctao cannot read (a duplicate key and a `<<` merge among it) stops the rule naming its

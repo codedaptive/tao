@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::sqlfluff_reads;
 use crate::reads_at::ReadsAt;
 use rules::{Engine, Rule};

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for picked_rules.rs: a rule part picks its rule, a set part every rule of the set (those that need type
 //! resolution included), once each in list order; an unlisted part picks nothing. The empty-blocks rules are written
 //! out from detekt_rules.txt.

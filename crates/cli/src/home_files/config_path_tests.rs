@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for config_path: the config file's place under a home folder.
 
 use super::config_path;

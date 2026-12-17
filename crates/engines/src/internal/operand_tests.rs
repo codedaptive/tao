@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for operand.rs: option-like, plain, folder and absolute paths as engine operands.
 
 use super::operand::operand;

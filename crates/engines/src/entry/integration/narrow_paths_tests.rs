@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZIT for narrow_paths.rs: a folder entry that is a real folder on disk is kept for ruff, whose file type its name
 //! does not match, and ruff is given that folder for a file in it too. The folder is a new temporary one; its
 //! parent is the rule file's folder.

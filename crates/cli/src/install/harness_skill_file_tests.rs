@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for harness_skill_file.rs: the skill file is under the harness folder in the base given.
 
 use std::path::{Path, PathBuf};

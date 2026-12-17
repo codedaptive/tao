@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{command_help, USAGE};
 
 #[test]

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_shellcheck.rs: real shellcheck 0.11.0 output, captured once on throwaway scripts, read into hits.
 //!
 //! sc2086.json: `shellcheck -f json1 --enable=all -- quote.sh`, exit 1.

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for app/find_ruff_settings.rs: the file the import's search finds, read as absolute paths and parsed, from
 //! literal files behind the read probe (the search itself: ruff_settings_search_tests.rs).
 

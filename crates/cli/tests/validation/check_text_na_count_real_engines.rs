@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Not-applicable rules are a count in cctao check's text, and cctao prints less than the engines' raw output, on Bob's
 //! repository shape (Bob #2235; SPEC-report WO-report-4: "on that repository, cctao check prints less than the engines'
 //! raw output"). A throwaway repository takes `standard@1`; its base commit holds only the rule file, and a later

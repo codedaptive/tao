@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for checked_files.rs: the files a run checked, from listings and rules written by hand. The rules come from
 //! `RuleFile::parse` on in-memory text; nothing is read from disk.
 

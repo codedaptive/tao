@@ -1,3 +1,4 @@
+// codechi:test rit
 //! RIT: the built binary checks a git test-ratio rule with and without a base in a throwaway repository.
 
 use std::ffi::OsString;

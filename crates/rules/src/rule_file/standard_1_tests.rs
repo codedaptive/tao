@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for standard_1.rs.
 
 use super::baseline_set_digest::baseline_set_digest;

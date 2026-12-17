@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for run_rubocop_with.rs: each step's stop, the commands run (their arguments and environment) and the check
 //! run's count, with and without paths given, on a fake host and a fake reader answering each row of the table in
 //! rows.rs.

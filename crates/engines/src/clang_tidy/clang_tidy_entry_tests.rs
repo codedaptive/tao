@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for clang_tidy_entry.rs: the fields of `CLANG_TIDY`, its version probe read on clang-tidy 23.1.6's
 //! `--version` output, and its refusal, unknown-check and reader wired to clang-tidy's. Nothing runs.
 

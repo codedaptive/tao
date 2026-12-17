@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Done 9 (swift-package) (SPEC-engines-common Done 9, SPEC-scripted-checks WO-engines-layers): a rule naming the
 //! engine reports a known violation, in packages the test made, with its rule, its place and its fix text, and the
 //! report lists the engine's version; with swift off the PATH, the same rule reports "not available" (exit 3). One

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for first_refused_folder.rs: the folders `.local`, `.local/state`, `.local/state/cctao` under the home folder
 //! are looked at outermost first; the first refused one gives its why and nothing past it is looked at; a folder not
 //! there stops the walk with no refusal; any other error is returned.

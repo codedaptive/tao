@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for expired.rs: the exact JSON text, keys in field order, `what` as its text or null.
 
 use crate::test_json::to_json;

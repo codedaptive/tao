@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for baseline_json.rs: the whole object, written out by hand.
 
 use super::baseline_json;

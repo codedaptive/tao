@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for run_install.rs: the exact lines `failed` writes on `err`, and its exit 1.
 
 use super::run_install::failed;

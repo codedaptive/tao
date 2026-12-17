@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for case_path.rs: a kept name is joined to the folder part by part, a name of only `.` parts is the folder
 //! itself, and a refused name gives case_rel_path's why. Paths compare by their exact text, so a trailing separator
 //! fails a row; each kept row's path is `/case` joined with its parts, so the separator is the platform's (`/case/a.py`

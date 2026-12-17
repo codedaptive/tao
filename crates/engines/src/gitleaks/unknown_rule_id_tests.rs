@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_rule_id.rs: gitleaks' words for an unknown rule id, in stderr as `error_lines` makes it from the
 //! real gitleaks 8.30.1 stderr (fixtures/unknown_rule.txt), picked out when they name a part of the check.
 

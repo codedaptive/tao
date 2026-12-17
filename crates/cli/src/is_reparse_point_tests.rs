@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_reparse_point.rs: the reparse-point bit (0x400) read from a set of Windows file attributes.
 
 use super::is_reparse_point::is_reparse_point;

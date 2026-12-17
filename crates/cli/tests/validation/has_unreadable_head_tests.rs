@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for has_unreadable_head.rs: which heads hold a head line an `unreadable` row's engine can get.
 
 use crate::has_unreadable_head::has_unreadable_head;

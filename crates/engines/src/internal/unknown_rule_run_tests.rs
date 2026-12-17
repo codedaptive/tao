@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_rule_run.rs: a Failed run on Tessera naming the id, with no count and no files.
 
 use crate::types::RuleRun;

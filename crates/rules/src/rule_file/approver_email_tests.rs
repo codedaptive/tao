@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for approver_email.rs: the approver from `Name <email>`, from a bare email, and none from free text
 //! (SPEC-rules WO-rules-10, the approver).
 

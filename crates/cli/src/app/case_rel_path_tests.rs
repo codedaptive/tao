@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for case_rel_path.rs: names that could leave the case folder (absolute, a drive, a `..` part, empty) are
 //! refused, and kept names come back as their non-empty, non-`.` parts joined by `/`.
 

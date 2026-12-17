@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for unknown_rule.rs: swiftlint's unknown-id warning picked out of its stderr when it names the rule's check,
 //! and left alone when it names another id.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for no_php_analysed.rs on PHPStan 2.3.7's real stderr with no file left to analyse (fixtures/no_files.txt), its
 //! stderr for an unknown level, and hand-built lines.
 

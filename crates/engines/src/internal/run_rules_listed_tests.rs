@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for run_rules_listed.rs: rules flagged by a listing of the folder's files made by hand, with a fake host. The host
 //! panics on any run or PATH lookup it must not see, so a flagged rule is shown to run nothing and look nothing up.
 //! The ruff flow reads no file, so the rule file's folder is a path that need not exist; an ast-grep rule refused for its

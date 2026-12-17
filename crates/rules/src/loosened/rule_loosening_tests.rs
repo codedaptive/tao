@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_loosening.rs: the rule's id becomes `about`; kind, before and after are kept.
 
 use super::rule_loosening::rule_loosening;

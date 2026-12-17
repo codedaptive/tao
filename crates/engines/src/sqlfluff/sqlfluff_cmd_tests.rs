@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for sqlfluff_cmd.rs: the argument lists and environment built for `SQLFLUFF`, with and without a config;
 //! USERPROFILE is set beside HOME on Windows only.
 //! Nothing runs.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for approvals.rs: two tables are equal only with the same `by`.
 
 use crate::{Approvals, ApprovalsBy};

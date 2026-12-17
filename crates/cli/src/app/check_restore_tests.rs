@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for check_restore.rs: each refusal of a rename and of a cut, and the restores that go ahead, over facts
 //! written by hand (SPEC-engine-settings, 3).
 

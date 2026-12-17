@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for windows_path.rs: paths with a drive in URL and Windows form made native, `.` and `..` resolved, and the
 //! paths it returns unchanged (no drive, UNC, drive-relative).
 

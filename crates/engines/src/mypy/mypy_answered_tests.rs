@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::mypy_answered;
 
 #[test]

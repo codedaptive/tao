@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for parse_vale.rs: real Vale 3.28.1 output, captured once (fixtures/fixtures.txt says how), read into hits.
 //! The captures keep the capture folder's paths relative, so the tests pass it as `cwd`; `folder` is it or its `sub`.
 //! The W101-only stderr and the non-JSON stdout rows are hand-built in the forms Vale prints.

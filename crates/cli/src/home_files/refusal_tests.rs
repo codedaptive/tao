@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for refusal: the message names the path, and the kind is Other.
 
 use super::refusal;

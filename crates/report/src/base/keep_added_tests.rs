@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for keep_added.rs.
 
 use crate::keep_added;

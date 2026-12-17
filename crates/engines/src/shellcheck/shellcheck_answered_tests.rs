@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::shellcheck_answered;
 
 #[test]

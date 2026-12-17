@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for read_rules.rs.
 
 use super::read_rules::read_rules;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for next_step.rs: the next-step text for every exit code, each expected line a literal.
 
 use super::next_step;

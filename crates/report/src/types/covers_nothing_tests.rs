@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for covers_nothing.rs: the exact JSON text.
 
 use crate::test_json::to_json;

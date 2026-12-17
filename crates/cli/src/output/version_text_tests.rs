@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for version_text.rs: the long name before the version and commit.
 
 use super::version_text;

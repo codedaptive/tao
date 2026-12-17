@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for parse_error.rs: plain data; equality is by its why.
 
 use super::ParseError;

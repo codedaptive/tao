@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Done 4: an absent engine. "A rule whose linter is not installed, and a rule that needs Tessera with no Tessera, each
 //! report 'not available'." Not available is never clean (mission 5): its own exit code, 3 (S-15).
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for stderr_tail.rs.
 
 use super::stderr_tail;

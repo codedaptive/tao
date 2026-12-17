@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Regular file checks against real temporary filesystem entries.
 
 use crate::integration::link_folder::link_folder;

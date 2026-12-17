@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The report's new-only filter, and a flagged rule's place with a base, against repositories made for these tests.
 
 mod common;

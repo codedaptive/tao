@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for run_pmd_with.rs: `run_pmd_with(.., &PMD, ..)` with a fake lister, with and without paths given, and a host
 //! that records the command and the file list it names, answering with PMD 7.29.0's real violation log
 //! (fixtures/violation.sarif). Nothing runs; the only disk touched is the file list, written under the temporary

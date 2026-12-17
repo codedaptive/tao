@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for install_paths_under.rs: every path under one home folder, as the install contract and SPEC-platforms
 //! ("Names and folders") name them on each platform.
 

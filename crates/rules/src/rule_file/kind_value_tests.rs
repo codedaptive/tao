@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for kind_value.rs.
 
 use super::kind_value::kind_value;

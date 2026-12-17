@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 
 #[test]

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZIT for baseline_rules.rs.
 
 use super::super::baseline_rules::{baseline_rules, baseline_rules_in};

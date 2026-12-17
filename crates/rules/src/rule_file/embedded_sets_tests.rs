@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for embedded_sets.rs.
 
 use super::embedded_sets::EMBEDDED_SETS;

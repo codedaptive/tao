@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for bool_value.rs.
 
 use super::bool_value::bool_value;

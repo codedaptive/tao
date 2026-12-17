@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for todo_why.rs: the todo file a real `--show-cops --debug` dump names (show_cops_repo.txt; see
 //! fixtures/fixtures.txt), read through a fake that gives a text written for each case.
 

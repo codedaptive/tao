@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for too_old_why.rs: with a version and without one.
 
 use super::too_old_why;

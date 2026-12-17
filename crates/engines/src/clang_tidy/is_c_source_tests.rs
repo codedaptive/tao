@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_c_source.rs: the C-family extensions are sources; headers and the rest are not.
 
 use super::is_c_source;

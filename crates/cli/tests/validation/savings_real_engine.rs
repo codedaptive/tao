@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Savings from a real ruff run in a throwaway repository and HOME.
 
 use crate::cctao_env::cctao_env;

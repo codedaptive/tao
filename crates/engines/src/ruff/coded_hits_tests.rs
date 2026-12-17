@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::coded_hits;
 use crate::types::{Hit, ParseError};
 use procio::Output;

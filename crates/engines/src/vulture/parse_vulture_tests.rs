@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::parse_vulture;
 use crate::types::Hit;
 use procio::Output;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for clippy_refusal: rustdoc lints cannot be checked by clippy.
 
 use super::clippy_refusal::clippy_refusal;

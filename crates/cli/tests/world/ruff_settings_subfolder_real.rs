@@ -1,3 +1,4 @@
+// codechi:test rit
 //! RIT (cli -> engines -> real ruff): a check (with and without `--base`) or a listing started in a subfolder finds
 //! the project's ruff settings at the repository's top, as one started at the top does, in a throwaway git repository
 //! the test removes. Nothing reaches the network.

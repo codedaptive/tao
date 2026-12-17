@@ -1,3 +1,4 @@
+// codechi:test zut
 use crate::Output;
 
 fn ok() -> Output {

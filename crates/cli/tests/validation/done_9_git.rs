@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Done 9 (git) (SPEC-engines-common Done 9): a rule naming the engine reports a known violation, in a change the test
 //! made, with its rule, its place and its fix text, and the report lists the engine's version; with git off the PATH,
 //! the same rule reports "not available" (exit 3) for that reason. One rule, `engine = "git"`, `check = "test_ratio"`,

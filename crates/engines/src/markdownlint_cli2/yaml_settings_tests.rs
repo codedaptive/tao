@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for yaml_settings.rs: top-level keys in file order with markdownlint's on/off for each value, read as js-yaml
 //! 5.5.0 reads YAML (the falsy and truthy spellings measured on it, `node` over its `load`), and the texts it refuses.
 //! An `Err` row gives a piece of the message.

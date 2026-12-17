@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for the compiled-in list of shellcheck codes (`shellcheck_codes.txt`), the 510 codes ShellCheck 0.11.0's
 //! source emits: how it reads, and which codes it lets through to the check run. The cases give the list to
 //! `run_shellcheck_with` through `listed()` with a fake lister, as run_shellcheck.rs gives it with `shell_files`. No

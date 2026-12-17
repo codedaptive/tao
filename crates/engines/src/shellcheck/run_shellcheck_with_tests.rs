@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellcheck_version};
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;

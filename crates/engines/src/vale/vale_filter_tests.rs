@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for vale_filter.rs: the exact argument, as fixtures/fixtures.txt records the runs it was measured with.
 
 use super::vale_filter;

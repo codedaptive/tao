@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{lacks_why, Entry, Since, Uses};
 use crate::markdownlint_cli2::MARKDOWNLINT;
 use crate::ruff::RUFF;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for read_code_list.rs: a full list, a missing source or version line, comments and blanks ignored, no codes.
 
 use crate::code_list::CodeList;

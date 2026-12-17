@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for cargo_metadata_cmd.rs: the program, the exact argument list and the working folder, with and without a
 //! manifest. Nothing runs.
 

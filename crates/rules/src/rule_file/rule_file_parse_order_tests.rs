@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZUT for rule_file_parse.rs, resolved order: each rule's `position`, and `rules_in_order` over a parsed file.
 
 use super::baseline_set::BaselineSet;

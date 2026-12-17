@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for is_swift_manifest.rs: a file named exactly `Package.swift`, in any folder, is a manifest; any other name is
 //! not.
 

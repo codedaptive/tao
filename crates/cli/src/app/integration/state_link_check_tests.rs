@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Checks and state inspection read a linked home config.
 
 use super::super::run_check_savings_tests::{check, checked, printed_body, run, world};

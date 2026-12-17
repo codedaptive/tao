@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ZUT for count_change.rs.
 
 use super::{count_change, Counts, TestRatio};
