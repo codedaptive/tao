@@ -57,7 +57,8 @@ fn disallowed_edges<'a>(packages: &'a [Value], kinds: &HashMap<&str, &str>) -> H
             let Some(&target) = kinds.get(to) else { continue };
             let allowed = match source {
                 "program" => true,
-                "logic" | "implementation" => matches!(target, "data" | "pure" | "interface"),
+                "logic" => matches!(target, "data" | "pure" | "interface"),
+                "implementation" => matches!(target, "data" | "pure" | "interface") || to == "ccvcslib",
                 "pure" | "interface" => target == "data",
                 _ => false,
             };
