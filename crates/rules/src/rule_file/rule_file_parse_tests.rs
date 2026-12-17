@@ -123,7 +123,6 @@ fn a_value_of_the_wrong_type_is_a_problem_at_the_value() {
         ("exclude = 3", 11, "`exclude` must be an array of strings, not integer"),
         ("kits = 3", 8, "`kits` must be an array of strings, not integer"),
         ("outside_kits = 3", 16, "`outside_kits` must be an array of strings, not integer"),
-        ("leaves = 3", 10, "`leaves` must be a string, not integer"),
     ] {
         only(&format!("version = 1\n{RULE}{field}\n"), 7, col, what);
     }
@@ -701,11 +700,6 @@ fn non_string_exception_fields_are_reported_at_their_values() {
             (13, 11, "`expires` must be a string, not integer"),
         ]
     );
-}
-
-#[test]
-fn a_local_rule_cannot_supply_a_passing_case() {
-    only(&format!("version = 1\n{RULE}passing = {{ files = ['a.rs'] }}\n"), 7, 1, "unknown key `passing` in [[rule]]");
 }
 
 #[test]

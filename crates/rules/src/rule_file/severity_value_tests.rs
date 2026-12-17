@@ -28,26 +28,24 @@ fn a_named_severity_is_read() {
 
 #[test]
 fn an_unknown_severity_is_none_with_a_problem_at_the_value() {
-    let (severity, out) = read("id = \"r\"\nseverity = \"fatal\"\n");
-    assert_eq!(severity, None);
-    assert_eq!(
-        out,
-        vec![Problem {
-            line: 2,
-            col: 12,
-            what: "unknown severity \"fatal\"".to_string(),
-            fix: "Use \"error\", \"warning\" or \"watch\".".to_string(),
-        }]
-    );
-}
-
-#[test]
-fn a_non_string_severity_is_rejected_at_the_value() {
-    let expected = Problem {
-        line: 1,
-        col: 12,
-        what: "`severity` must be a string, not integer".into(),
-        fix: "Write `severity` as a string.".into(),
-    };
-    assert_eq!(read("severity = 7"), (None, vec![expected]));
+    for (label, text, line, what, fix) in [
+        (
+            "unknown name",
+            "id = \"r\"\nseverity = \"fatal\"\n",
+            2,
+            "unknown severity \"fatal\"",
+            "Use \"error\", \"warning\" or \"watch\".",
+        ),
+        (
+            "non-string",
+            "severity = 7",
+            1,
+            "`severity` must be a string, not integer",
+            "Write `severity` as a string.",
+        ),
+    ] {
+        let (severity, out) = read(text);
+        assert_eq!(severity, None, "{label}");
+        assert_eq!(out, vec![Problem { line, col: 12, what: what.into(), fix: fix.into() }], "{label}");
+    }
 }
