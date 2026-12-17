@@ -643,3 +643,596 @@ Each function or method visible outside its own file, with one line per conditio
 - A tracked listing failure gives no listing — UNTESTED (needs failing git tracked listing).
 - An untracked listing failure gives no listing — UNTESTED (needs failing git untracked listing).
 - The repository top anchors checked-out and untracked paths in the requested folder — `no_file_rules_lists_the_rule_folder_without_running_engines`.
+
+## make_base_copy
+
+- A checkout lives under base in a newly owned temporary folder — `base_copy_links_environment_runs_eslint_and_cleans_up`
+- An existing folder fails without arming cleanup — `base_copy_checkout_failure_and_existing_folder`
+- Other creation failures name the folder and OS error — UNTESTED (needs an unwritable temporary directory)
+- Checkout failure leaves the owned folder guarded for cleanup — `base_copy_checkout_failure_and_existing_folder`
+
+## make_junction
+
+- A Windows folder becomes a junction to the target — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
+- Directory creation errors propagate — UNTESTED (needs a Windows filesystem collision)
+- Oversized mount data gives InvalidInput — UNTESTED (needs a Windows folder and long target)
+- Open or mount failure attempts cleanup and preserves the original error — UNTESTED (needs a failed Windows junction operation)
+
+## make_link
+
+- Missing parent folders are created — UNTESTED (needs a nested link destination)
+- A parent creation failure stops linking — UNTESTED (needs a blocked parent path)
+- An empty checkout directory gives way to the link — `base_copy_links_environment_runs_eslint_and_cleans_up`
+- A nonempty directory or existing file blocks replacement — UNTESTED (needs occupied link destinations)
+- Unix creates a symbolic link — `base_copy_links_environment_runs_eslint_and_cleans_up`
+- Windows uses junctions for directories and hard links for files — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
+- Windows target lookup and hard-link errors propagate — UNTESTED (needs missing and cross-volume Windows targets)
+
+## moved_args
+
+- Attached path flags keep their longest matching prefix — `paths_under_the_head_are_moved_and_the_rest_kept`
+- A separate flag consumes its next value even for flags spelled with equals — `paths_under_the_head_are_moved_and_the_rest_kept`
+- A trailing flag remains unchanged — `paths_under_the_head_are_moved_and_the_rest_kept`
+- Absolute operands and the named relative source move under the copy — `paths_under_the_head_are_moved_and_the_rest_kept`
+- External paths, unrelated relative operands and ordinary options stay put — `paths_under_the_head_are_moved_and_the_rest_kept`
+- Slash flags apply only in Windows mode — `paths_under_the_head_are_moved_and_the_rest_kept`
+- Windows output flags move attached paths but do not consume separate values — `paths_under_the_head_are_moved_and_the_rest_kept`
+
+## moved_path
+
+- An empty path has no replacement — `a_path_under_a_head_is_named_under_the_copy`
+- A head root becomes the copy root — `a_path_under_a_head_is_named_under_the_copy`
+- Any listed head contributes its relative suffix — `a_path_under_a_head_is_named_under_the_copy`
+- Relative paths start at the folder and parent steps stop at root — `a_path_under_a_head_is_named_under_the_copy`
+- Outside paths and prefix lookalikes have no replacement — `a_path_under_a_head_is_named_under_the_copy`
+
+## narrow_keep
+
+- SwiftLint and Periphery keep Swift files — `narrow_keep_cases`
+- Golangci-lint keeps Go files — `narrow_keep_cases`
+- RuboCop and ESLint use their own file predicates — `narrow_keep_cases`
+- Cargo Audit keeps only Cargo.lock at any depth — `narrow_keep_cases`
+- Other engines use their ordinary file filter — `narrow_keep_cases`
+
+## narrows
+
+- A capable engine normally narrows — `narrows_cases`
+- Engines without narrowing support never narrow — `narrows_cases`
+- Pylint checks that run apart do not narrow — `narrows_cases`
+- Ast-grep count mode does not narrow — `narrows_cases`
+- Gitleaks keeps the full scope when selected paths hold settings — `gitleaks_subfolder_ignore_does_not_hide_findings`
+
+## no_file_listed
+
+- Ruff does not request a script list — `no_file_listed_cases`
+- No in-scope script supplies a no-files reason — `no_file_rules_listed_cases`
+- A matching script, failed listing or absent folder gives no reason — `no_file_rules_listed_cases`
+- An engine with a source filter reports missing matching sources — `no_file_rules_lists_the_rule_folder_without_running_engines`
+- Cargo Audit reports a missing lock file — `missing_lock_precedes_missing_engine`
+
+## no_file_match
+
+- One matching file suffices — `paths_matching_one_file_match`
+- Untracked files count — `a_rule_matching_only_an_untracked_file_is_not_flagged`
+- Ignored files absent from the listing do not count — `a_rule_matching_only_an_ignored_file_is_flagged`
+- No matching path flags the rule — `paths_matching_no_file_match_nothing`
+- Excluded files do not count — `a_file_its_exclude_removes_is_not_a_match`
+- Outside-kit rules omit the named kits — `a_file_only_in_an_outside_kit_is_not_a_match`
+- Included kits restrict matches — `a_kit_limits_the_files_that_match`
+- An unrestricted rule matches any file — `a_rule_with_no_paths_matches_any_file`
+- No rule matches an empty listing — `no_files_match_nothing`
+
+## no_file_rules
+
+- The rule folder supplies path and engine-specific listings — `no_file_rules_lists_the_rule_folder_without_running_engines`
+- A failed repository listing does not establish missing files — `no_file_rules_outside_a_repository_settles_nothing`
+- An unresolved rule folder supplies no listing — UNTESTED (needs a missing folder)
+
+## no_file_rules_listed
+
+- Refused rules are omitted before listing scripts — `no_file_rules_listed_cases`
+- Missing path matches take precedence over engine-specific reasons — `no_file_rules_listed_cases`
+- Matching paths can still lack a file the engine checks — `no_file_rules_listed_cases`
+- A matching engine file leaves the rule out — `no_file_rules_listed_cases`
+- An unknown listing or failed script lookup proves no absence — `no_file_rules_listed_cases`
+- Base-only rules participate in rule-file order — `no_file_rules_listed_cases`
+
+## no_file_under
+
+- Empty selection never rules out the folder — `no_file_under_cases`
+- A selected file or descendant must also match the rule — `no_file_under_cases`
+- Missing paths and partial component matches do not count — `no_file_under_cases`
+- Ordinary engines require a file their filter keeps — `no_file_under_cases`
+- A known script list limits ShellCheck candidates — `no_file_under_cases`
+- Unknown scripts leave all scoped candidates eligible — `no_file_under_cases`
+- Embedded and filled ast-grep languages filter the candidates — `no_file_under_cases`
+- Missing folders, invalid count parameters and failed substitution leave candidates eligible — `no_file_under_cases`
+- Repository YAML filters files when readable — UNTESTED (needs a repository YAML file and selection)
+- Unreadable YAML leaves candidates eligible — UNTESTED (needs a failed YAML read)
+
+## no_script
+
+- An in-scope script allows the rule — `scripts_in_scope_are_not_stopped`
+- Empty and out-of-scope script lists give NoFiles — `scripts_in_scope_are_not_stopped`
+
+## not_available_cause_of
+
+- Missing required programs and missing helpers have different causes — `each_stop_maps_to_its_cause`
+- Unknown checks and absent Cargo projects retain their own causes — `each_stop_maps_to_its_cause`
+- Unlisted checks and generic unavailability map to Other — `each_stop_maps_to_its_cause`
+- Failure and NoFiles have no availability cause — `each_stop_maps_to_its_cause`
+
+## not_on_path_why
+
+- The reason names the program missing from PATH — `the_why_names_the_missing_program`
+
+## not_unicode_path
+
+- A non-Unicode unit separates the supplied prefix and suffix — `phpstan_config_refuses_a_path_not_utf8`
+
+## open_entry_itself
+
+- A Windows symlink is identified without reading its target — `symlinked_file_to_outside_is_refused`, `folder_link_at_rule_file_is_refused`
+- Ordinary files and directories open directly — `plain_file_in_folder_is_opened`, `file_in_real_subfolder_is_opened`
+- A missing entry gives an open error — `missing_file_reports_read_failure`
+- A non-symlink reparse point is reopened with its first handle held — UNTESTED (needs a Windows reparse point)
+- Metadata and reopen errors propagate — UNTESTED (needs failing Windows file operations)
+
+## operand
+
+- Absolute paths and a single dot pass through — `operand_cases`
+- Other relative paths get a dot-slash prefix even when option-shaped — `operand_cases`
+
+## outside
+
+- The outside-folder refusal identifies the check — `the_refusal_names_the_check`
+
+## own_copy
+
+- A root or nested Cargo.lock needs its own copy — `a_cargo_lock_entry_is_copied`
+- Other names including near matches do not — `a_cargo_lock_entry_is_copied`
+
+## package_cut
+
+- No selection preserves all files — `package_cut_cases`
+- Clippy uses the nearest listed manifest including nested packages — `package_cut_cases`
+- Without a manifest Clippy groups files together — `package_cut_cases`
+- A folder or several selections can cover multiple packages in file order — `package_cut_cases`
+- A Go file selects its direct folder including the root but not subfolders — `package_cut_cases`
+- A Go folder includes descendants and an unmatched path keeps nothing — `package_cut_cases`
+- Ruff widens a source to its folder tree and a root source to everything — `package_cut_cases`
+- A named non-source does not widen Ruff's selection — `package_cut_cases`
+- Other engines keep only selected paths — `package_cut_cases`
+
+## parse_failed
+
+- Engine stderr takes priority and preserves the exit code — `the_engines_stderr_is_the_failure_text_when_it_wrote_any`
+- Empty stderr falls back to the parser error — `with_no_stderr_the_parsers_why_is_the_failure_text`
+- Invalid stderr bytes are replaced — `stderr_that_is_not_utf8_is_read_lossily`
+
+## parts_below
+
+- Descendants yield ordered normal components — `the_plain_names_below_the_folder_or_outside`
+- The folder itself yields no components — `the_plain_names_below_the_folder_or_outside`
+- A different prefix or remaining parent step is outside — `the_plain_names_below_the_folder_or_outside`
+
+## paths_given
+
+- Without a listing all requested paths remain — `paths_given_cases`
+- Listed files and containing folders stay in request order — `paths_given_cases`
+- Missing files and prefix lookalikes drop out — `paths_given_cases`
+- Empty selections or empty known listings give no paths — `paths_given_cases`
+
+## pick_at
+
+- The first exact selector wins including Ruff extend-select — `an_arg_pick_is_the_first_argument_joining_flag_and_check`
+- Other checks and partial selectors do not match — `an_arg_pick_does_not_match_another_check_or_a_prefix_of_it`
+- A helper command has no selector — `a_helper_command_has_no_pick`
+- Clippy selects its warning even after package options — `clippy_picks_its_warn_argument`, `a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union`
+- A file selector points just after its option — `a_file_pick_is_the_argument_after_the_option_whatever_the_check`
+- A missing or trailing file option gives no index — `a_file_pick_without_the_option_is_none`, `a_file_pick_with_nothing_after_the_option_is_none`
+- Engines without a selector never pick — `no_pick_never_has_an_index`
+
+## printed_start
+
+- Nonempty stderr wins — `stderr_is_quoted_when_it_is_not_empty`
+- Otherwise stdout supplies the quote — `stdout_is_quoted_when_stderr_is_empty`
+- Two empty streams give empty text — `both_empty_quote_nothing`
+- At most the first 200 bytes are decoded — `the_quote_is_cut_at_200_bytes`
+- Byte 200 is included and a split character becomes a replacement character — `the_byte_limit_can_split_a_character`
+
+## probed_version
+
+- A PATH program supplies its reported version — `run_rules_versioned_at_reports_engines`
+- A folder-local executable can supply the probe — `availability_in_finds_local_eslint`
+- An engine and canonical executable reuse the first version or absence — UNTESTED (needs repeated probes of a counting executable)
+- Different resolved executables get distinct probes — UNTESTED (needs two installed executables)
+- Failed lookup or canonicalization uses the unresolved path — UNTESTED (needs a missing executable)
+
+## proc_error_copy
+
+- NotFound retains the program — `not_found_keeps_its_program`
+- Spawn retains program, error kind and message — `spawn_keeps_its_program_and_the_io_errors_kind_and_message`
+- OS errors preserve their text — `spawn_from_an_os_error_keeps_its_words`
+- Timeouts retain the program and duration — `timed_out_keeps_its_program_and_after`
+
+## program_for
+
+- An executable local ESLint wins including a Unix symlink — `program_for_prefers_a_local_eslint`
+- A missing folder, missing program or non-executable file uses the bare name — `program_for_prefers_a_local_eslint`
+- Other engines ignore local programs — `program_for_prefers_a_local_eslint`
+
+## ran
+
+- The host receives the given command — `the_host_runs_the_cmd_it_is_given`
+- Any exit status returns the output — `any_exit_code_passes_the_output_through`
+- NotFound names the missing program — `a_program_not_found_is_not_on_path_naming_it`
+- Spawn and timeout errors fail without a code — `a_program_that_could_not_run_failed_with_no_code_naming_it`, `a_program_that_timed_out_failed_with_no_code_naming_it`
+
+## read_code_list
+
+- Trimmed headers and codes retain code order — `a_full_list_gives_its_source_version_and_codes_in_order`
+- The first source and version win even with empty text — `the_first_headers_win_even_when_empty`
+- Blank lines and comments are skipped — `comment_lines_and_blank_lines_are_not_codes`
+- Headers alone give an empty list — `a_list_with_no_codes_is_read_with_none`
+- Missing source is an error — `a_list_with_no_source_line_is_an_error`
+- Missing version is an error — `a_list_with_no_version_line_is_an_error`
+
+## refused
+
+- Engines without config support reject even empty config — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Unsupported checks fail before running — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Absolute or escaping repository YAML paths fail — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Parent steps reaching but not crossing the folder are allowed — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Embedded YAML bypasses the path restriction — `an_ast_grep_rule_carrying_its_yaml_is_not_refused_for_a_check_outside_the_folder`
+- Invalid arguments and missing flow parameters fail — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Resolve conflicts and invalid count settings fail — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Thresholds must suit the selected check — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- Valid checks and parameters pass — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+
+## regular_text
+
+- A readable regular file yields text with invalid bytes replaced — UNTESTED (needs a file with invalid UTF-8)
+- Non-files and failed reads give no text — UNTESTED (needs missing, directory and unreadable paths)
+
+## rel_to_folder
+
+- Absolute descendants lose the folder prefix — `an_absolute_path_inside_the_folder`
+- Relative paths start at cwd and drop dot components — `a_relative_path_with_dot_components`, `a_cwd_above_the_folder_drops_the_folder_part`
+- Outside paths and sibling prefixes give no path — `a_relative_path_outside_the_folder_is_none`, `an_absolute_path_outside_the_folder_is_none`, `a_sibling_folder_sharing_the_name_prefix_is_outside`
+- Parent steps fold before containment and stop at root — `dot_dot_is_folded_before_the_folder_check`
+- The folder itself has an empty relative suffix — `dot_dot_is_folded_before_the_folder_check`
+- Windows accepts plain and verbatim disk spellings together — `a_plain_disk_path_is_placed_under_a_verbatim_folder`
+- Unix treats verbatim prefixes literally — `a_verbatim_folder_is_not_stripped_on_unix`
+
+## remove_base_copy
+
+- Cleanup removes the copy without following its links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`
+- Windows cleanup removes junctions and file links without removing targets — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
+- Link removal failure stops cleanup and reports the folder — UNTESTED (needs a failed unlink and captured stderr)
+- Tree removal failure reports the folder — UNTESTED (needs a failed directory removal and captured stderr)
+
+## reopen_followed
+
+- The reparse bit requires reopening even with other attributes — `reopen_followed_cases`
+- Without that bit the original handle suffices — `reopen_followed_cases`
+
+## replayed_run
+
+- Repeated keys reuse output — `a_key_runs_once_and_its_output_is_replayed`
+- A new key runs again — `another_key_runs_again`
+- The command executed may differ from the cache key — `the_command_run_is_cmd_and_it_is_stored_under_key`
+- Errors are cached too — `a_failed_run_is_replayed_as_the_same_error`
+
+## repo_top
+
+- A nested folder resolves to its repository root — `a_subfolder_keys_its_files_relative_to_itself_and_drops_the_rest`
+- Git lookup errors stop listing — `no_file_rules_outside_a_repository_settles_nothing`
+- Canonicalization failure names the top without an exit code — UNTESTED (needs a root lost after Git lookup)
+
+## rewritten_compile_commands
+
+- Empty arrays and entries without commands are valid — `entry_paths_under_the_head_are_moved_to_the_copy`
+- Relative directories start at the database folder — `entry_paths_under_the_head_are_moved_to_the_copy`
+- File, output and argument paths move from the command directory — `entry_paths_under_the_head_are_moved_to_the_copy`
+- External paths and unrelated fields stay intact — `entry_paths_under_the_head_are_moved_to_the_copy`
+- A command becomes arguments with quoted words preserved — `entry_paths_under_the_head_are_moved_to_the_copy`
+- Explicit arguments override and remove the command — `entry_paths_under_the_head_are_moved_to_the_copy`
+- Invalid JSON and non-array roots fail — `a_malformed_database_is_refused_by_name`
+- Every entry must be an object — `a_malformed_database_is_refused_by_name`
+- Non-string path or command fields fail with field and entry number — `a_malformed_database_is_refused_by_name`
+- Arguments must be an array of strings — `a_malformed_database_is_refused_by_name`
+
+## rewritten_compile_flags
+
+- Each line supplies one argument including separate flag values — `flags_under_the_head_are_moved_line_by_line`
+- Empty input, blank lines, mixed endings and final newline presence survive — `flags_under_the_head_are_moved_line_by_line`
+- External paths remain unchanged — `flags_under_the_head_are_moved_line_by_line`
+- Slash options move only in Windows mode — `flags_under_the_head_are_moved_line_by_line`
+- Invalid UTF-8 fails — `flags_under_the_head_are_moved_line_by_line`
+
+## rule_availability_in
+
+- An engine without an adapter is unavailable — `an_engine_without_an_adapter_cannot_run_its_rule`
+- Installed programs are judged against the rule's version needs — UNTESTED (needs installed engine versions)
+- Missing programs prevent the real version probe — UNTESTED (needs controlled PATH)
+
+## rule_availability_with
+
+- Missing programs return unavailable without probing — `a_missing_program_prevents_the_rule_version_probe`
+- An insufficient version identifies the missing rule capability — `rule_availability_and_check_agree`
+- A sufficient version allows the rule — `rule_availability_and_check_agree`
+
+## rule_folder
+
+- Relative folders resolve canonically against the repository — `a_relative_folder_is_joined_to_the_repo_and_made_canonical`
+- An absolute folder overrides the repository — `an_absolute_folder_ignores_the_repo`
+- A missing folder fails — `a_folder_that_does_not_exist_is_an_error`
+
+## rule_host
+
+- The rule retains lookup, optional base, path selection and skipped-file storage — `rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars`
+- The supplied runner and counter replace the originals — `rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars`
+
+## rule_reads
+
+- Existing explicit configs count unless already checked — `only_existing_configs_outside_the_checked_set_are_listed`
+- Missing or absent configs add nothing — `only_existing_configs_outside_the_checked_set_are_listed`
+- Local reads are relative and outside reads retain the full path — `rule_reads_discovers_engine_configs_without_explicit_config`
+- Engine discovery works without an explicit config — `rule_reads_discovers_engine_configs_without_explicit_config`
+- Explicit and discovered paths are sorted and deduplicated — `explicit_and_discovered_reads_are_sorted_and_unique`
+- ShellCheck ignores implicit rc and sourced files — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`
+
+## rule_run_of
+
+- Hits become scoped findings without a no-files flag — `hits_are_its_findings_inside_its_paths_with_no_flag`
+- NoFiles gives empty findings with the reason — `no_files_is_no_findings_with_its_why_as_the_flag`
+- Unavailability carries a cause — `another_stop_is_its_outcome_with_its_cause_and_no_flag`
+- Missing helpers have a distinct cause — `a_program_the_engine_does_not_need_missing_is_a_helper_not_on_path`
+- Failure retains status and stderr without a cause — `a_failed_stop_keeps_its_code_and_stderr`
+
+## rules_by_id
+
+- Selected rules retain file order and file metadata — `the_named_rules_are_kept_and_unknown_ids_listed`
+- Unknown ids appear once in first-request order — `the_named_rules_are_kept_and_unknown_ids_listed`
+- No ids select no rules — `the_named_rules_are_kept_and_unknown_ids_listed`
+
+## run_group
+
+- One shared run answers each rule within its scope and counts once — `one_run_answers_each_rule_with_its_own_codes_and_paths_and_counts_once`
+- A leading watch rule yields the count to the first non-watch rule — `watch_first_shared_run_counts_on_the_non_watch_rule`
+- An all-watch group carries no count — `all_watch_shared_run_is_not_counted`
+- Missing programs leave all members unavailable and uncounted — `a_run_not_found_makes_every_rule_not_available_uncounted`
+- Unreadable output fails all members — `output_no_reader_can_read_fails_every_rule`
+- Unknown checks settle first and remaining checks retry without them — `an_unknown_check_falls_on_its_rule_and_the_rest_run_again_without_it`
+- Early stops keep their position without joining the pass — `a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first_rule_run`
+- Unavailable engines run nothing — `an_engine_not_available_runs_nothing`
+- Base-only checks stay out when there is no base — `a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run`
+
+## run_in_copy
+
+- An absent rule folder settles without running — UNTESTED (needs a folder absent at the base revision)
+- A failed head-entry rewrite stops every rule — `an_unreadable_compile_database_fails_every_rule`
+- A present folder runs against base content and selected paths — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_run_lists_only_base_files_under_the_path`
+- Missing nested repositories stay unlinked — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`
+
+## run_pass
+
+- Only pending selectors enter the shared command — `pending_rules_share_one_real_run_and_a_helper_runs_once`
+- Helpers run once or reuse earlier answers — `pending_rules_share_one_real_run_and_a_helper_runs_once`
+- Group environment overrides matching variables and distinct environments run separately — `pending_rules_share_one_real_run_and_a_helper_runs_once`
+- Supplied operands replace everything after the pick — `markdownlint_replaces_files_after_the_config`
+- A shared Ruff selection counts both streams even with watch rules — `shared_select_counts_both_streams_even_with_watch`
+- One Clippy key counts non-watch checks together and multiple keys retain separate counts — `shared_clippy_counts_non_watch_checks_only_for_one_key`
+- All-watch groups produce no group charge — `all_watch_shared_run_is_not_counted`
+
+## run_rules_at_base
+
+- No selected rules give no probes and only distinct unknown-id failures — `no_selected_rules_leave_only_distinct_unknown_ids`
+- Selected rules run on the checkout — `base_copy_links_environment_runs_eslint_and_cleans_up`
+- Selection follows renamed files back to their old paths — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`
+- Checkout failure reaches every selected rule — `base_copy_checkout_failure_and_existing_folder`
+- Unknown failures follow known results — UNTESTED (needs a checkout with mixed known and unknown ids)
+
+## run_rules_counted_with
+
+- Results retain rule order and distinguish empty from unrun — `counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run`
+- A missing Cargo project prevents execution — `counted_clippy_without_cargo_project_is_not_available_without_running`
+- Shared checks count once around independent checks — `sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own`
+- An unresolved folder fails available rules — `a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing`
+- Shell scripts are scoped per rule — `shellcheck_checked_files_are_scoped_per_rule`
+- Ruff uses merged settings and adjusts project findings — `ruff_settings_passed_rows`, `project_ignore_counts_only_with_project_rule`
+- A failed script listing leaves the script set unknown — UNTESTED (needs a failed Git script listing)
+- A failed repository canonicalization falls back to the supplied top — UNTESTED (needs an unresolved repository with a usable rule folder)
+
+## run_rules_listed
+
+- Refusal precedes file checks and engine lookup — `a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_up`, `the_central_settle_runs_before_every_flow`
+- Invalid count and escaping YAML fail even without ast-grep — `a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available`, `a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available`
+- A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
+- A matching file allows execution — `a_rule_matching_a_file_runs_with_no_flag`
+- Unknown listings do not flag rules — `no_listing_flags_nothing_and_every_rule_runs`
+- Empty listings flag every eligible rule — `an_empty_listing_flags_every_rule`
+- A selection with no eligible file gets its own reason — `a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing`
+- A flagged middle rule stays out of the shared run without changing order — `a_flagged_rule_between_two_sharing_rules_stays_out_of_their_shared_run`
+- Availability causes attach only to unavailable outcomes — `each_not_available_cause_and_no_cause_on_another_outcome`
+- Single runs collect only their own skipped files — `skipped_files_are_scoped_to_each_single_rule_run`
+- Base reaches single runs and both shared passes — `the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group`, `base_contract_run_rules_listed`
+- The counted member carries the file and read unions while others retain their own — `the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_files`
+- Apart rules receive the folder rather than the narrowed paths — `an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths`
+- Only eligible runs with known files collect reads — `reads_are_collected_only_for_a_run_with_known_files`
+- Folder failure leaves empty checked files and reads — `no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base`
+
+## run_rules_versioned_at
+
+- A real check reports engines and versions with the runs — `run_rules_versioned_at_reports_engines`
+- Rules indifferent to base give identical results with or without one — `no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base`
+- Base-dependent rules receive the supplied revision — `base_reports_only_changed_non_shared_heavy_test_file`
+
+## run_rules_versioned_with
+
+- Version probes count once per engine outside check output — `versions_are_probed_once_uncounted_and_name_the_too_old_check`
+- ShellCheck uses the probed version for unlisted codes — `shellcheck_unlisted_code_uses_one_version_probe`
+- An unresolved folder skips probes and fails runs — `an_unresolved_folder_probes_nothing_and_fails_the_runs`
+- A base-only rule without a base still probes its engine — `a_marked_rule_with_no_base_still_probes_its_engine_and_runs_nothing_else`
+- Local ESLint supplies both the version and check — `local_eslint_runs_rule_and_supplies_version`
+
+## runs_apart
+
+- Pylint duplicate-code and cyclic-import run apart by code or name — `runs_apart_cases`
+- Other checks and engines do not run apart — `runs_apart_cases`
+
+## sets_dir_threshold
+
+- A named directory threshold counts — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
+- Missing thresholds, unrelated parameters and other reaches do not — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
+
+## shared_cmd
+
+- Ruff keeps select or extend-select spelling in command and key — `ruff_runs_with_the_union_in_place_of_its_select`
+- Clippy replaces one warning with the union — `clippy_runs_with_each_warn_of_the_union_where_its_own_was`
+- Narrowed package options precede the warning union — `a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union`
+- File picks blank the key slot but run the original command — `ast_grep_runs_its_own_command_keyed_without_the_copy_path`
+- Distinct temporary paths share a key — `two_ast_grep_copies_share_one_key`
+- A missing file slot leaves both commands intact — `a_missing_file_slot_leaves_the_key_unchanged`
+
+## shared_groups
+
+- No rules yield no groups — `no_rules_make_no_groups`
+- Groups and members retain first-seen order — `groups_follow_their_first_index_and_indices_ascend`
+- The earliest compatible group wins — `a_rule_joins_the_earliest_group_it_shares_with`
+- A rule must share with every member — `a_rule_sharing_with_only_some_members_starts_its_own_group`, `a_rule_sharing_with_every_member_joins`
+- An isolated rule neither joins nor accepts others — `a_rule_alone_is_a_group_no_other_rule_joins`
+
+## shares_with
+
+- Engines and configs must agree — `different_engines_do_not_share`, `different_configs_do_not_share`
+- Ordinary parameters must agree — `different_params_do_not_share`, `clippy_different_allow_does_not_share`, `clippy_same_allow_shares`
+- Directory thresholds must agree for affected checks — `clippy_max_nesting_shares_only_when_both_rules_are_judged_at_one_threshold`
+- Temporary threshold files prevent sharing even at equal values — `swiftlint_same_max_lines_does_not_share`
+- Equal Ruff complexity parameters allow sharing — `ruff_same_max_complexity_shares`
+- The Ruff project rule runs alone — `ruff_project_runs_alone`
+- Clippy warnings shares only with itself — `clippy_warnings_does_not_share_either_way`, `clippy_equal_warnings_checks_share`
+- Ordinary Clippy lints share — `clippy_two_lints_share`
+- Equal Ruff selectors share even for special codes — `ruff_equal_checks_share`, `ruff_equal_ruf100_checks_share`, `ruff_equal_pair_halves_share`
+- Different Ruff selectors cannot include RUF100 — `ruff_check_selecting_ruf100_does_not_share_either_way`, `ruff_all_does_not_share_either_way`
+- Overlapping Ruff prefixes block sharing even inside lists — `ruff_prefix_overlap_does_not_share_either_way`, `ruff_prefix_overlap_inside_a_comma_list_does_not_share`
+- Disjoint Ruff checks normally share — `ruff_disjoint_checks_share`
+- Splitting D203 and D211 blocks sharing — `ruff_d203_and_d211_do_not_share_either_way`
+- Splitting D212 and D213 blocks sharing — `ruff_d212_and_d213_do_not_share_either_way`
+- Comma lists cannot split an incompatible pair — `ruff_split_pair_inside_a_comma_list_does_not_share`
+- Whole pairs or halves of different pairs can coexist — `ruff_check_selecting_a_whole_pair_shares_with_a_disjoint_check`, `ruff_halves_of_different_pairs_share`
+- SwiftLint's superfluous disable check shares only with itself — `swiftlint_superfluous_disable_command_does_not_share_either_way`, `swiftlint_superfluous_disable_command_shares_with_itself`
+- Ordinary SwiftLint checks share — `swiftlint_two_ordinary_rules_share`
+- Ast-grep requires the same YAML check — `ast_grep_same_yaml_without_params_shares`, `ast_grep_different_yamls_do_not_share`
+- Ast-grep parameters prevent sharing — `ast_grep_same_yaml_with_params_does_not_share`
+- Repository and embedded rules cannot share a check — `ast_grep_repository_rule_and_set_rule_with_the_same_check_do_not_share_either_way`
+- Embedded text must agree — `ast_grep_set_rules_with_the_same_check_and_text_share`, `ast_grep_set_rules_with_the_same_check_and_different_texts_do_not_share`
+- Markdownlint scope differences allow sharing — `markdownlint_rules_share_whatever_their_scope`
+- ShellCheck, Git and Tessera never share — `shellcheck_never_shares_even_with_the_same_check_config_and_params`, `git_never_shares_even_with_the_same_check_and_params`, `tessera_never_shares`
+- Engines without a sharing policy run separately — `an_engine_with_no_arm_of_its_own_never_shares`
+
+## skipped_from
+
+- Only skipped paths within both scopes survive in input order — `skipped_paths_keep_input_order_within_rule_and_only`
+
+## source_files
+
+- Tracked regular files survive but paths under symlinked folders do not — `source_files_excludes_files_under_a_symlinked_folder`
+- Untracked sources count while ignored sources do not — `git_ignored_kotlin_is_not_checked`, `violation_is_found`
+- A file outside the engine filter does not count — `no_c_file_precedes_missing_engine`
+- Repository lookup failure stops listing — UNTESTED (needs a non-repository source folder)
+- Tracked and untracked listing failures propagate — UNTESTED (needs Git listing failures)
+
+## stopped
+
+- Generic unavailability and failure retain their kind — `not_available_and_failed_keep_their_kind`
+- A missing Cargo project preserves the reason — `no_cargo_project_is_not_available_with_its_why_as_given`
+- A missing program names the PATH failure — `a_program_the_engine_does_not_need_missing_is_a_helper_not_on_path`
+- NoFiles becomes empty findings — `no_files_is_no_findings`
+- Unknown checks identify the engine and check — `a_swiftlint_rule_swiftlint_does_not_know_is_not_available_naming_engine_and_check`, `an_unknown_check_names_the_engine_by_its_rule_file_name`
+- Unknown checks use only the matching engine version — `an_unknown_check_names_its_engines_version_and_no_other_engines`, `an_engine_listed_with_no_version_is_version_unknown`
+- Unlisted checks prefix the engine version to its message — `a_check_not_listed_names_its_engines_version_before_what_it_said`
+- A missing version never borrows another engine's version — `a_check_not_listed_with_no_version_read_is_version_unknown`, `a_check_not_listed_never_takes_another_engines_version`
+
+## strip_verbatim_disk
+
+- Only verbatim drive roots with an ASCII letter and backslash lose their prefix — `verbatim_disk_prefix_is_stripped_only_from_disk_roots`
+- UNC, partial roots and plain paths remain unchanged — `verbatim_disk_prefix_is_stripped_only_from_disk_roots`
+
+## too_many_lines
+
+- The failure names the path and has no exit code — `names_the_path_without_an_exit_code`
+
+## unavailable
+
+- An unsupported engine stops without lookup — `unavailable_reports_engines_and_programs`
+- The first missing requirement is named in lookup order — `unavailable_reports_engines_and_programs`
+- All requirements present allow the engine — `unavailable_reports_engines_and_programs`
+- Local ESLint satisfies its own requirement without PATH — `availability_in_finds_local_eslint`
+
+## under_only
+
+- Empty selection or empty input returns the original list — `under_only_cases`
+- File and folder matches preserve listing order and path spelling — `under_only_cases`
+- Losing every file from a nonempty list gives NoFiles — `under_only_cases`
+
+## union_args
+
+- Ruff joins checks in one selector — `ruff_joins_the_checks_into_one_select`
+- Repeated selectors occur once — `ruff_drops_a_repeated_check`
+- Clippy gives each check a warning argument — `clippy_gives_one_warn_per_check`
+- SwiftLint flags follow first occurrence order — `swiftlint_gives_one_only_rule_per_distinct_check_in_order`
+- File picks and absent picks produce no flags — `a_file_pick_gives_no_arguments`, `no_pick_gives_no_arguments`
+
+## union_operands
+
+- Markdownlint combines only trailing operands in sorted distinct order — `only_markdownlint_combines_files_after_the_pick`
+- Other engines get no operand replacement — `only_markdownlint_combines_files_after_the_pick`
+
+## unknown_rule_run
+
+- Unknown ids fail on Tessera with no code, count or checked files — `an_unknown_id_is_failed_on_tessera`
+
+## unrun
+
+- Each rule gets the supplied outcome without checked files or counts — `each_rule_carries_its_outcome_and_each_engine_is_listed_once`
+- Each engine appears once without a version — `each_rule_carries_its_outcome_and_each_engine_is_listed_once`
+
+## version_in
+
+- Engines without adapters have no version — `an_engine_without_an_adapter_has_no_version`
+- An available engine supplies its probed version or none on probe failure — UNTESTED (needs an installed program and failed probe)
+- Missing programs have no version — UNTESTED (needs controlled PATH)
+
+## version_with
+
+- Available engines return the probed version even when old — `version_with_rows`
+- Missing and unsupported engines skip probing — `version_with_rows`
+- Failed probes and empty output give no version — `version_with_rows`
+
+## widened_only
+
+- An empty selection stays empty — `only_gains_the_old_path_of_each_rename_into_it`
+- A rename into a selected folder or file adds its old path once — `only_gains_the_old_path_of_each_rename_into_it`
+- Uncovered destinations and non-renames do not widen selection — `only_gains_the_old_path_of_each_rename_into_it`
+- Added paths cannot trigger another widening — `only_gains_the_old_path_of_each_rename_into_it`
+
+## windows_path
+
+- Slash-prefixed drive URLs become native paths including bare URL roots — `windows_path_cases`
+- Drive spelling and spaces survive mixed separator normalization — `windows_path_cases`
+- Empty segments and dots disappear and parents stop at root — `windows_path_cases`
+- Verbatim disk roots retain their prefix and require a backslash — `windows_path_cases`
+- Non-drive, UNC, drive-relative and nonletter roots remain unchanged — `windows_path_cases`
+
+## write_compile_database
+
+- A linked commands database is rewritten for the copy without changing the head — `compile_database_is_rewritten_so_the_base_run_reads_the_base_header`
+- Invalid command data fails the base run — `an_unreadable_compile_database_fails_every_rule`
+- Other database names use the flags rewrite — UNTESTED (needs a base copy with compile_flags.txt)
+- Source read or copy resolution failure returns the OS error — UNTESTED (needs missing or unreadable paths)
+- Missing destination parents are created — `compile_database_is_rewritten_so_the_base_run_reads_the_base_header`
+- Parent creation failure propagates — UNTESTED (needs a blocked destination parent)
+- An existing destination is never overwritten — UNTESTED (needs an occupied destination)
+- A write failure propagates — UNTESTED (needs a failing filesystem write)
