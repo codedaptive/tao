@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Integration tests for append_savings_log on a test home folder: creation, append order, silent failures,
 //! refusal to write through links, and unchanged directory logs or files at the state or cctao paths.
 

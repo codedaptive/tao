@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for loosened_text.rs: the exact lines for literal entries of thirteen loosening kinds, all but a dropped expiry
 //! (see `every_kind`), each ending in who made it or why no commit is named.
 //! RuleNotApplicable also comes from a real rule file and is covered by the RIT `rules_loosened_rule_not_applicable`.

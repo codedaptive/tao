@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for harness_folder.rs: each harness's folder.
 
 use super::Harness;

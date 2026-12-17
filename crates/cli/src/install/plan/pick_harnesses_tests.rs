@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for pick_harnesses.rs: the numbered prompt and each kind of answer, from in-memory input.
 
 use super::pick_harnesses;

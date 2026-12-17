@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for check_args.rs: the default is no flags and no paths.
 
 use super::CheckArgs;

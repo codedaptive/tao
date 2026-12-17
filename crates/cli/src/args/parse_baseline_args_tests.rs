@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for parse_baseline_args.rs: the `test` subcommand, `--set <name@version>` and `--json`; anything else is a
 //! usage error.
 
