@@ -70,7 +70,13 @@ fn a_base_that_names_no_commit_is_failed_with_no_code() {
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "no-such-base: not a revision in this repository".into() }));
 }
 
-// Unix only: Windows has no file mode bits to make a file unreadable with.
+#[test]
+fn change_outside_a_repository_fails_before_revision_lookup() {
+    let folder = crate::entry::TempDir::write("outside-git", "a.rs", "").unwrap();
+    assert_eq!(change_of(&folder.path, "unknown-base", &|_| true),
+        Err(Stop::Failed { code: None, stderr: "not a working copy".into() }));
+}
+
 #[cfg(unix)]
 #[test]
 fn a_path_keep_rejects_is_absent_and_its_contents_are_never_read() {
@@ -89,8 +95,10 @@ fn a_path_keep_rejects_is_absent_and_its_contents_are_never_read() {
     fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
     let rejected = [RelPath::new("skip.rs"), RelPath::new("secret.rs")];
     let got = change_of(root, &base, &|path| !rejected.contains(path));
+    let accepted = change_of(root, &base, &|_| true);
     fs::set_permissions(&secret, readable).unwrap();
     assert_eq!(got, Ok(files(&[("a.rs", &[2..3]), ("new.rs", &[1..2])])));
+    assert!(matches!(accepted, Err(Stop::Failed { code: None, stderr }) if stderr.contains("secret.rs")));
 }
 
 #[test]

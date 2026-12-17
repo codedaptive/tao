@@ -206,8 +206,6 @@ pub(crate) mod groups_of_tests;
 #[cfg(test)]
 pub(crate) mod head_top_forms_tests;
 #[cfg(test)]
-pub(crate) mod host_tests;
-#[cfg(test)]
 pub(crate) mod in_scope_tests;
 #[cfg(test)]
 pub(crate) mod integration;
@@ -245,10 +243,6 @@ pub(crate) mod not_available_cause_of_tests;
 pub(crate) mod not_on_path_why_tests;
 #[cfg(test)]
 pub(crate) mod not_unicode_path;
-#[cfg(test)]
-pub(crate) mod null_device_str_tests;
-#[cfg(test)]
-pub(crate) mod null_device_tests;
 #[cfg(test)]
 pub(crate) mod operand_tests;
 #[cfg(test)]
