@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for date.rs: dates order by year, then month, then day.
+// codechi:test zut
 
 use super::Date;
 
