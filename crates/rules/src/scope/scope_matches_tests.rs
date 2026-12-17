@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for scope_matches.rs.
+// codechi:test zut
 
 use crate::{RelPath, Scope};
 
