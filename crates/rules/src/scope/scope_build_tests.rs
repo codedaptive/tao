@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for scope_build.rs.
+// codechi:test zut
 
 use crate::Scope;
 
