@@ -52,10 +52,16 @@ fn write_files(repo: &Path, files: &[(&str, &str)]) {
     }
 }
 
-fn check_case(initial: &[(&str, &str)], changed: &[(&str, &str)], with_base: bool, expected: &[(&str, u32, &str)]) {
+fn check_case(
+    initial: &[(&str, &str)],
+    changed: &[(&str, &str)],
+    only_with_base: bool,
+    with_base: bool,
+    expected: &[(&str, u32, &str)],
+) {
     let repo = TempFolder::new();
     git_support::git(&repo.0, &["init", "-q"], b"");
-    fs::write(repo.0.join("tao.toml"), RULE_FILE.replace("ONLY", if with_base { "true" } else { "false" })).unwrap();
+    fs::write(repo.0.join("tao.toml"), RULE_FILE.replace("ONLY", &only_with_base.to_string())).unwrap();
     write_files(&repo.0, initial);
     git_support::git(&repo.0, &["add", "-A"], b"");
     git_support::git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
@@ -100,7 +106,7 @@ fn document_line_references() {
         ("past_end", "docs/x.rs:9\n", &[("docs/cite.md", 1, "docs/x.rs:9: past the end of docs/x.rs (3 lines)")]),
     ];
     report_rows(rows, |row| row.0, |row| {
-        check_case(&[("docs/x.rs", "one\ntwo\nthree")], &[("docs/cite.md", row.1)], false, row.2);
+        check_case(&[("docs/x.rs", "one\ntwo\nthree")], &[("docs/cite.md", row.1)], false, false, row.2);
     });
 }
 
@@ -117,7 +123,7 @@ fn binary_files() {
         ),
     ];
     report_rows(rows, |row| row.0, |row| {
-        check_case(initial, row.1, false, row.2);
+        check_case(initial, row.1, false, false, row.2);
     });
 }
 
@@ -128,7 +134,7 @@ fn bare_name_can_mean_multiple_files() {
         ("neither_file_covers", "lib.rs:50\n", &[("docs/cite.md", 1, "lib.rs:50: past the end of every file it can mean (2 files)")]),
     ];
     report_rows(rows, |row| row.0, |row| {
-        check_case(&[("a/lib.rs", "one\n"), ("b/lib.rs", "one\ntwo\nthree\n")], &[("docs/cite.md", row.1)], false, row.2);
+        check_case(&[("a/lib.rs", "one\n"), ("b/lib.rs", "one\ntwo\nthree\n")], &[("docs/cite.md", row.1)], false, false, row.2);
     });
 }
 
@@ -139,17 +145,23 @@ fn dot_path_is_relative_to_the_citing_document() {
         ("only_at_rule_folder", "./top.rs:1\n", &[("docs/cite.md", 1, "./top.rs:1: no file matches ./top.rs")]),
     ];
     report_rows(rows, |row| row.0, |row| {
-        check_case(&[("top.rs", "one\n"), ("docs/local.rs", "one\ntwo\n")], &[("docs/cite.md", row.1)], false, row.2);
+        check_case(&[("top.rs", "one\n"), ("docs/local.rs", "one\ntwo\n")], &[("docs/cite.md", row.1)], false, false, row.2);
     });
 }
 
 #[test]
-fn only_added_lines_are_reported_with_base() {
-    let rows: &[(&str, &str, &[(&str, u32, &str)])] = &[
-        ("unchanged", "docs/x.rs:9\n", &[]),
-        ("added", "docs/x.rs:9\ndocs/x.rs:8\n", &[("docs/cite.md", 2, "docs/x.rs:8: past the end of docs/x.rs (3 lines)")]),
+fn a_base_narrows_only_a_rule_marked_only_with_base() {
+    let initial = &[("docs/x.rs", "one\ntwo\nthree\n"), ("docs/cite.md", "docs/x.rs:9\n")];
+    let changed = "docs/x.rs:9\ndocs/x.rs:8\n";
+    let rows: &[(&str, &str, bool, &[(&str, u32, &str)])] = &[
+        ("unchanged", "docs/x.rs:9\n", true, &[]),
+        ("added", changed, true, &[("docs/cite.md", 2, "docs/x.rs:8: past the end of docs/x.rs (3 lines)")]),
+        ("base alone does not narrow the scan", changed, false, &[
+            ("docs/cite.md", 1, "docs/x.rs:9: past the end of docs/x.rs (3 lines)"),
+            ("docs/cite.md", 2, "docs/x.rs:8: past the end of docs/x.rs (3 lines)"),
+        ]),
     ];
-    report_rows(rows, |row| row.0, |row| {
-        check_case(&[("docs/x.rs", "one\ntwo\nthree\n"), ("docs/cite.md", "docs/x.rs:9\n")], &[("docs/cite.md", row.1)], true, row.2);
+    report_rows(rows, |row| row.0, |&(_, text, only_with_base, expected)| {
+        check_case(initial, &[("docs/cite.md", text)], only_with_base, true, expected);
     });
 }
