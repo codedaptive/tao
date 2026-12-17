@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for file_bytes_pick.rs: steps built in code, the file's bytes at each step and its parent from literal rows.
 
 use super::commit_pick::CommitPick;

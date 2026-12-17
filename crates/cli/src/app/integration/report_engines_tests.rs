@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZIT for report_engines.rs, in cli's integration group, with engines' real entries: report_engines keeps an engine
 //! only when its entry (`engines::entry_of`, which gives every engine one) has a version probe, so these cases hold
 //! only while the entries of ruff, SwiftLint, Clippy and ast-grep have a probe and Tessera's has none. The

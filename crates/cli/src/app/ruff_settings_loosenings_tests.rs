@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for ruff_settings_loosenings.rs: rule files built in code, the repository's files at the base and now as
 //! literal tables keyed by their path relative to the top; no read goes above the top.
 

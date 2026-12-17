@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for stats_totals_of.rs: given log text, the sums per folder, the floor at 0, the period's edge, lines skipped
 //! and counted, blank lines ignored, and the order of the repositories.
 

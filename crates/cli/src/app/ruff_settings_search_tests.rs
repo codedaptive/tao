@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for app/ruff_settings_search.rs: which file the search finds, from literal files keyed by their path relative
 //! to the top behind the read closure; no read goes above the top.
 

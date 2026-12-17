@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT and RIT for availability_at.rs on the real disk, with no PATH lookup: Ting (`Engine::Tessera`) answers from its
 //! entry before any lookup, and a folder that does not exist fails at canonicalize before engines is asked.
 
