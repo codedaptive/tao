@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for no_file_rules: in a throwaway git repository, the rules cctao check settles as no-file, without running an
 //! engine; outside a repository, none.
 
