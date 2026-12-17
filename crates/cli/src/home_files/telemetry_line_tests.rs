@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for telemetry_line: the whole line from given run fields and a given report, keys in the contract's order;
 //! `base_mode` is the report's, null without a base. The text outside the `engines` array is compared exactly; each
 //! entry of the array by its `engine`, `version`, and `tested` fields.
