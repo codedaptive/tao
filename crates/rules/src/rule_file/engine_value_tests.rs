@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for engine_value.rs.
+// codechi:test zut
 
 use super::engine_value::engine_value;
 use crate::{Engine, Problem};

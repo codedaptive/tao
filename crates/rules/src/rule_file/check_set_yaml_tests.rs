@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for check_set_yaml.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::check_set_yaml::check_set_yaml;

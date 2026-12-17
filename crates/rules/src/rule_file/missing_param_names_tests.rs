@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for missing_param_names.rs.
+// codechi:test zut
 
 use super::missing_param_names::missing_param_names;
 use crate::{Engine, Rule};
