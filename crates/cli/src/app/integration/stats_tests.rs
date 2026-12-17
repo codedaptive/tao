@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! A check recorded under a test-owned HOME is visible to stats.
 
 use super::home::Home;

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for run_stats.rs through a fake StatsWorld: both log files read and summed, each kind of period's start, text
 //! and `--json`, no log or no home folder (zero totals, exit 0), and the count of skipped lines on stderr once.
 

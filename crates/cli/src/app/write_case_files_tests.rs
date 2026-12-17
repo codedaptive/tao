@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for write_case_files.rs, with a recording writer: no disk. Each row shows the writes made and the why.
 
 use super::write_case_files::write_case_files;

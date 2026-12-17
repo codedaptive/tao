@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for run_case.rs, with recording closures: no disk, no engine. Every step the case takes on its world is
 //! logged, so each row shows what was written, what ran (with the base it was given) and that the folder was
 //! removed.
