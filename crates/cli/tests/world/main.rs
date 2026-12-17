@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests of cctao's real worlds: `CheckWorld::real()` (git, disk, engines, report), `RulesWorld::real()` (git, disk,
 //! engines), and `BaselineWorld::real()` (git, disk, rules, engines), on folders the tests make under the system temp
 //! folder and remove, or on paths under it that do not exist. This target holds both kinds beside their caller,
