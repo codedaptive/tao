@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_kits.rs.
+// codechi:test zut
 
 use super::read_kits::read_kits;
 use crate::{Kit, Problem, RelPath};
