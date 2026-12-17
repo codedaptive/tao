@@ -34,3 +34,9 @@
   pure code, for real. Nothing sits below either of them, so the test still proves one level (house rule 5), and
   rule 11 already lets a ZUT use pure code for real. Reaching logic or an implementation adds a level, so that test is
   a ZIT.
+- **Pure by the function, not by the crate** (Orc-Tao #8507, cli #8505): 13 cli unit tests call pure functions that
+  live in logic crates (engines' tested_line and newer_warning, report's out_of_play and change_rule_ids). The first
+  wording keyed "pure" to the crate's kind, which made those tests ZITs. Rule 11 ("pure code") and house rule 3
+  ("small pure helpers ... can be called directly, because nothing sits below them") judge the code itself. Moving
+  the functions to a pure crate only to change a test's level would be churn: house rule 1 moves a function when a
+  caller cannot reach it, and cli reaches engines and report.
