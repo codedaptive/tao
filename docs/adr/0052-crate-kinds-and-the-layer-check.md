@@ -40,3 +40,10 @@
   ("small pure helpers ... can be called directly, because nothing sits below them") judge the code itself. Moving
   the functions to a pure crate only to change a test's level would be churn: house rule 1 moves a function when a
   caller cannot reach it, and cli reaches engines and report.
+- **Level by what the test runs** (Orc-Tao #8519, Coord-cli #8517):
+  - Rule 11 defines a ZUT by what it uses for real. So a test whose path does no I/O is a ZUT, and a seam driven by
+    stand-ins is a unit test's stand-in (house rule 5).
+  - SPEC-cli's old ZIT line, "drives the zone in process through its seams", called such tests ZITs. It now says
+    what SPEC-layers says.
+  - A function whose test keeps off the disk only because a parameter is None (cctao check's home) is house rule 8's
+    warning. It goes on the wave's list, and the test is not moved up a level.

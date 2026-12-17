@@ -82,6 +82,12 @@ kind = "logic"
     functions has one.
   - Nothing else. A test that reaches code that is not pure (a process, git, the disk, the clock, or logic that does
     any of these) is a ZIT.
+- **A test's level follows what it runs.** A test whose path does no I/O is a ZUT, even when the function it calls
+  does I/O on another path. The same holds for a test that drives a seam (an interface, or one of cli's worlds) with
+  stand-ins. A test that drives a seam with the real thing is a ZIT.
+- **I/O kept off only by a parameter is a refactor candidate** (house rule 8). An example is cctao check's user
+  config, savings and telemetry, which stay off disk in a test only because home is None. Its test stays a ZUT, and
+  the I/O moves behind a seam in its crate's wave.
 - Each `interface` has one contract suite, run against each implementation and each fake.
 - The program keeps the end-to-end suites (cli's `tests/world`, `tests/validation` and `tests/install`).
 - No test outside the program's end-to-end suites is deeper than 3 links.
