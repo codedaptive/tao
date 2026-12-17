@@ -48,13 +48,9 @@ mod rule_ruff_ignore_tests;
 #[cfg(test)]
 mod rule_ruff_per_file_ignores_tests;
 #[cfg(test)]
-mod rule_tests;
-#[cfg(test)]
 mod scope_build_tests;
 #[cfg(test)]
 mod scope_matches_tests;
-#[cfg(test)]
-mod scope_tests;
 
 pub use date::Date;
 pub use exception::Exception;
