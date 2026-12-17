@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use cli::CheckWorld;
 use report::ApprovalCheck;
 use rules::{Exception, RuleFile};

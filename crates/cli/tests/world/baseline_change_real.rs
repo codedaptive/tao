@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! RIT: `run_baseline_test` runs a change-only git rule's cases against their real bases.
 
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
