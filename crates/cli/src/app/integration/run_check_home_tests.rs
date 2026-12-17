@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
 use super::home::Home;
