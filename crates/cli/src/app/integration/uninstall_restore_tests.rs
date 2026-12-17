@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Uninstall restores imports before removing installed files.
 
 use super::import_restore_tests::{Fixture, PYPROJECT, SETTINGS};

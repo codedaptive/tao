@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use super::super::ruff_not_read_at::ruff_not_read_at;
 use super::super::RuffNotRead;
 use engines::{CheckedRules, RuleRun};
