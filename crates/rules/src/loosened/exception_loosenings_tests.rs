@@ -40,6 +40,12 @@ fn exceptions_no_base_exception_covers_are_found() {
     let sep26 = Date::new(2026, 9, 1);
     let jan27 = Date::new(2027, 1, 1);
     let rows = [
+        (
+            "file order",
+            vec![dated(Some("z"), jan26)],
+            vec![dated(Some("z"), jun26), exception(Some("a"))],
+            vec![later("2026-01-01", "2026-06-01"), added("src/a.py (a)")],
+        ),
         ("added", vec![], vec![exception(None)], vec![added("src/a.py")]),
         ("added with what", vec![], vec![exception(Some("eval"))], vec![added("src/a.py (eval)")]),
         ("what dropped", vec![exception(Some("eval"))], vec![exception(None)], vec![added("src/a.py")]),
@@ -60,7 +66,7 @@ fn exceptions_no_base_exception_covers_are_found() {
     for (case, base, now, expected) in rows {
         let now = file(now);
         let pairs = exception_loosenings(&file(base), &now);
-        assert!(pairs.iter().all(|(exception, _)| std::ptr::eq(*exception, &now.exceptions[0])), "{case}: now's exception");
+        assert!(pairs.iter().enumerate().all(|(i, (exception, _))| std::ptr::eq(*exception, &now.exceptions[i])), "{case}: now's exception");
         let found: Vec<Loosening> = pairs.into_iter().map(|(_, loosening)| loosening).collect();
         assert_eq!(found, expected, "{case}");
     }
