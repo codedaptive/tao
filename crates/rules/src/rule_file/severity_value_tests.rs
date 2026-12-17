@@ -40,3 +40,14 @@ fn an_unknown_severity_is_none_with_a_problem_at_the_value() {
         }]
     );
 }
+
+#[test]
+fn a_non_string_severity_is_rejected_at_the_value() {
+    let expected = Problem {
+        line: 1,
+        col: 12,
+        what: "`severity` must be a string, not integer".into(),
+        fix: "Write `severity` as a string.".into(),
+    };
+    assert_eq!(read("severity = 7"), (None, vec![expected]));
+}

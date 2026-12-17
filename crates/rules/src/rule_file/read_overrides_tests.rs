@@ -220,3 +220,10 @@ fn leaves_is_not_an_override_key() {
     let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params.";
     assert_kept_with("leaves = 3", only_rule("tm-x", 20), problem(3, 1, "unknown key `leaves` in [[override]]", fix));
 }
+
+#[test]
+fn an_invalid_allow_discards_even_unrelated_params() {
+    let what = "params.allow \"-bad\" begins with '-'";
+    let fix = "A check, config or allow value is never an engine option: remove the leading '-'.";
+    assert_kept_with("params = { allow = ['-bad'], n = 3 }", only_rule("tm-x", 20), problem(3, 21, what, fix));
+}
