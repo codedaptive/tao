@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for detekt_entry.rs: `DETEKT`'s fields, the bare command `entry_cmd` builds from it (the flow adds the
 //! arguments), and the version read from detekt 1.23.8's real `--version` text. Nothing runs.
 

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for toml_settings.rs: the global table and numbered overrides, bool and string flags, code arrays and code
 //! strings, file order, exact keys, no `[tool.mypy]`, and text that is not TOML.
 

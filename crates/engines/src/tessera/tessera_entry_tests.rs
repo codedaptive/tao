@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for tessera_entry.rs: `TESSERA` is never available and has no version probe, its command is `ts slop --json` in
 //! the folder, and its reader says it has none. Nothing runs.
 

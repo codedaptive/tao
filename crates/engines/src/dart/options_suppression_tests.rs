@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for options_suppression.rs: a key path holding `exclude` or a value `ignore`, in any file of the chain, is
 //! Failed naming that file, the line and its path, in any YAML style; text cctao cannot read is Failed naming its
 //! line; options without either are None.

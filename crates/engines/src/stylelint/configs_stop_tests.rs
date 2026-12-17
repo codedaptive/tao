@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for configs_stop.rs: a fake probe answering each file with real stylelint 18.1.0 `--print-config` output
 //! (fixtures/print_config_*; see fixtures/fixtures.txt), except `OFF`, written to the shape
 //! fixtures/print_config_rules.json shows for a null rule (`color-named`): the check on for all, for none, off for one,

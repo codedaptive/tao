@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::ruff::settings_not_read;
 use rules::{RelPath, RuleFile};

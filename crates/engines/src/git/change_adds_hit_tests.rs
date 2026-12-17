@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{change_adds_hit, read_change_adds};
 use crate::types::Hit;
 use rules::{RelPath, RuleFile};

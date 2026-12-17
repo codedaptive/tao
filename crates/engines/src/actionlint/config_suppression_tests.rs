@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for config_suppression.rs: a key `ignore` (exact case, any style, through an anchor) is Failed naming the file,
 //! the line and its key path; text `yaml_entries` cannot read (a duplicate key, a second document, a merge key) is
 //! Failed naming its line; a config with neither is None.

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::silenced_cmd;
 use rules::RelPath;
 use std::ffi::OsString;

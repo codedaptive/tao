@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_yamllint.rs on yamllint 1.38.0's real parsable output (fixtures/findings.txt, syntax.txt,
 //! no_such_rule.txt; fixtures/fixtures.txt says how each was made), and on lines and exits it must refuse.
 

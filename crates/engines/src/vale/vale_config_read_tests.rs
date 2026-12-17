@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for vale_config_read.rs: Vale 3.28.1's real `ls-config` output (fixtures/fixtures.txt says how each was
 //! captured) read into a `ValeConfig`; no config is `NotAvailable` naming the config names; a load error and output
 //! that is not the JSON are `Failed` with Vale's text. The stdout-only row is hand-built.

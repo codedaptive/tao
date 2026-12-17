@@ -1,12 +1,4 @@
-// codechi:test rit
-//! ZUT for swiftlint_entry.rs: the command `entry_cmd` builds from `SWIFTLINT`, the version read from fixed output,
-//! and `run_plain(&SWIFTLINT, ..)` on a fake host: the command the host is given, findings read from captured output,
-//! garbage output, an unknown rule, a rule with an unknown param or a refused threshold refused before anything
-//! runs, an absent swiftlint, the characters of the check run counted into the host, and the text each threshold sets.
-//! Nothing runs and nothing is written; a threshold run writes its temporary config, so
-//! it is the ZIT's (integration/swiftlint_threshold_tests.rs). `DIR` is the folder
-//! path the captured fixture's absolute paths start with (see parse_swiftlint_tests.rs); no folder is read, so it
-//! need not exist.
+// codechi:test zut
 
 use super::SWIFTLINT;
 use crate::entry::{entry_cmd, run_plain, Params, Reach};
