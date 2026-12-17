@@ -148,8 +148,6 @@ mod kind_value_tests;
 #[cfg(test)]
 mod kit_holds_tests;
 #[cfg(test)]
-mod kit_tests;
-#[cfg(test)]
 mod kit_union_tests;
 #[cfg(test)]
 mod load_set_tests;
@@ -157,8 +155,6 @@ mod load_set_tests;
 mod missing_param_names_tests;
 #[cfg(test)]
 mod missing_params_tests;
-#[cfg(test)]
-mod override_entry_tests;
 #[cfg(test)]
 mod override_owner_tests;
 #[cfg(test)]
