@@ -237,8 +237,8 @@
 - Accept sqlfluff: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`sqlfluff`)
 - Accept cargo-metadata: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`cargo-metadata`)
 - Accept swift-package: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`swift-package`)
-- Reject an unknown engine and list valid names: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value`
-- Reject a non-string engine: `src/rule_file/engine_value_tests.rs::a_non_string_engine_is_rejected_at_the_value`
+- Reject an unknown engine and list valid names: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value` (`unknown name`)
+- Reject a non-string engine: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value` (`non-string`)
 
 ## kind_value
 
@@ -253,8 +253,8 @@
 - Default to error: `src/rule_file/severity_value_tests.rs::an_absent_severity_is_error`
 - Read warning: `src/rule_file/severity_value_tests.rs::a_named_severity_is_read` (`warning`)
 - Read watch: `src/rule_file/severity_value_tests.rs::a_named_severity_is_read` (`watch`)
-- Locate an unknown severity at its value: `src/rule_file/severity_value_tests.rs::an_unknown_severity_is_none_with_a_problem_at_the_value`
-- Reject a non-string severity: `src/rule_file/severity_value_tests.rs::a_non_string_severity_is_rejected_at_the_value`
+- Locate an unknown severity at its value: `src/rule_file/severity_value_tests.rs::an_unknown_severity_is_none_with_a_problem_at_the_value` (`unknown name`)
+- Reject a non-string severity: `src/rule_file/severity_value_tests.rs::an_unknown_severity_is_none_with_a_problem_at_the_value` (`non-string`)
 
 ## settings_win_value
 
@@ -732,7 +732,7 @@
 - Return passing files without a finding: `src/rule_file/read_case_tests.rs::a_passing_case_gives_the_files_carried_under_passing_and_no_finding`
 - Reject a non-table case: `src/rule_file/read_case_tests.rs::a_case_that_is_not_a_table_is_the_wrong_type`
 - Locate an unknown failing key: `src/rule_file/read_case_tests.rs::an_unknown_key_in_a_failing_case_is_a_problem_at_it`
-- Reject a finding path on a passing case: `src/rule_file/read_case_tests.rs::a_path_in_a_passing_case_is_an_unknown_key`
+- Reject a finding path on a passing case: `src/rule_file/read_case_tests.rs::a_path_in_a_passing_case_is_an_unknown_key` (`path`)
 - Require a file list: `src/rule_file/read_case_tests.rs::a_case_with_files_absent_or_empty_lists_no_files_at_the_case` (`passing = {}`)
 - Reject an empty file list: `src/rule_file/read_case_tests.rs::a_case_with_files_absent_or_empty_lists_no_files_at_the_case` (`passing = { files = [] }`)
 - Report only the type error for scalar files: `src/rule_file/read_case_tests.rs::files_that_is_not_an_array_is_only_the_wrong_type`
@@ -752,7 +752,7 @@
 - Do not repeat an error for a listed but missing file: `src/rule_file/read_case_tests.rs::a_failing_path_listed_but_not_carried_is_only_the_not_carried_problem`
 - Locate a line past the end of the file: `src/rule_file/read_case_tests.rs::a_failing_line_past_the_end_of_its_file_is_a_problem_at_the_line`
 - Report each duplicate but look up only its first occurrence: `src/rule_file/read_case_tests.rs::every_repeated_file_is_a_problem_at_the_repeat_and_only_the_first_is_looked_up`
-- Reject a finding line on a passing case: `src/rule_file/read_case_tests.rs::a_line_in_a_passing_case_is_an_unknown_key`
+- Reject a finding line on a passing case: `src/rule_file/read_case_tests.rs::a_path_in_a_passing_case_is_an_unknown_key` (`line`)
 
 ## read_set_cases
 
@@ -1460,9 +1460,9 @@
 - Require a parameter table: `src/rule_file/read_rule_tests.rs::params_that_is_not_a_table_is_a_problem`
 - Read enforces and leaves as strings: `src/rule_file/read_rule_tests.rs::enforces_leaves_and_only_with_base_are_stored_on_an_own_rule`
 - Reject non-string enforces: `src/rule_file/read_rule_tests.rs::enforces_that_is_not_a_string_is_a_wrong_type_problem`
-- Reject non-string leaves: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`leaves = 3`)
+- Reject non-string leaves: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`leaves`)
 - Require a boolean only_with_base: `src/rule_file/read_rule_tests.rs::only_with_base_that_is_not_a_boolean_is_a_wrong_type_problem`
-- Reject baseline-only keys on local rules: `src/rule_file/rule_file_parse_tests.rs::a_local_rule_cannot_supply_a_passing_case`, `src/rule_file/read_rule_tests.rs::required_params_in_an_own_rule_is_an_unknown_key`, `src/rule_file/read_rule_tests.rs::failing_in_an_own_rule_is_an_unknown_key`
+- Reject baseline-only keys on local rules: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`passing`), `src/rule_file/read_rule_tests.rs::required_params_in_an_own_rule_is_an_unknown_key`, `src/rule_file/read_rule_tests.rs::failing_in_an_own_rule_is_an_unknown_key`
 - Reject a non-array exception section: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`exception = 3`)
 - Reject non-table exception entries: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`exception = [3]`)
 - Reject non-string exception fields: `src/rule_file/rule_file_parse_tests.rs::non_string_exception_fields_are_reported_at_their_values`
