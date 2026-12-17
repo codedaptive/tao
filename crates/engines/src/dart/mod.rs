@@ -28,9 +28,9 @@ mod dart_refusal_tests;
 #[cfg(test)]
 mod dart_answered_tests;
 #[cfg(test)]
-mod include_targets_tests;
+mod dart_reads_tests;
 #[cfg(test)]
-mod integration;
+mod include_targets_tests;
 #[cfg(test)]
 mod is_dart_source_tests;
 #[cfg(test)]
