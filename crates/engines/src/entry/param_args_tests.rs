@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for param_args.rs: listed params to arguments in the list's order; an unlisted key, a param that is not a
 //! list of strings and params that are not a table are `Bad`, with clippy's texts (`an` before an engine name led by a
 //! vowel letter); an empty list refuses any param

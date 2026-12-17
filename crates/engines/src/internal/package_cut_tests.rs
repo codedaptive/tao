@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for package_cut.rs: listings, checked files and paths written by hand; nothing is read from disk.
 
 use crate::package_cut::package_cut;

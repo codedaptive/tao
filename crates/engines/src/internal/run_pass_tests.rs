@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for run_pass.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
 
 use crate::host::Host;

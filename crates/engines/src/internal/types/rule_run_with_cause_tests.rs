@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for setting a rule run's not-available cause.
 
 use super::{NotAvailableCause, RuleRun};

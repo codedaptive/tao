@@ -1,6 +1,4 @@
-// codechi:test rit
-//! ZUT for groups_of.rs: rules written by hand, the folder unresolved so `clippy_conf_free` is never asked; the host
-//! panics on any run. Sharing with the conf asked is the ZIT integration/run_rules_listed_conf_tests.rs.
+// codechi:test zut
 
 use crate::groups_of::groups_of;
 use crate::host::Host;

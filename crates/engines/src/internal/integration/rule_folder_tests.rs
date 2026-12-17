@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for rule_folder.rs: a relative and an absolute folder, both canonical, on a temp tree the test makes and
 //! removes; a folder that does not exist is an error.
 

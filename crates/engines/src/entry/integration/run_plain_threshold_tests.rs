@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for run_plain.rs with a threshold on real temp files: a `File` reach's file is there during the run and
 //! gone after it; a `Dir` reach's folder is in the command's environment during the run and gone after it.
 

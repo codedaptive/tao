@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for host.rs: a Host built from closures calls them, giving their answers back unchanged.
 
 use crate::host::Host;
