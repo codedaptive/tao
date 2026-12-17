@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! A clippy check line, `cargo clippy --all-targets -- -D warnings -A clippy::result_large_err -A
 //! clippy::module_inception`, written as one rule: `check = "warnings"` with `params.allow`, which cctao runs as
 //! `cargo clippy --all-targets` with each allowed lint passed as `--allow=`. Over all targets, so a warning in

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Done 8: named only inside (mission must match 10). "A rule that a command is run only inside one kit reports a use
 //! of it in another kit and passes a use inside." One ast-grep rule matching the command, with `outside_kits` naming the
 //! kit it belongs to (SPEC-rules WO-rules-8, S-25). The same call sits in both kits; only the one outside is reported,
