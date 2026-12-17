@@ -3,7 +3,7 @@
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
-interface crate may hold beside its traits, ADR 0056.
+interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -33,7 +33,9 @@ kind = "logic"
   level and by Jin's "test too deep" warning, and a build script serves its own crate.
 - **An implementation and its interfaces:** an implementation may depend on any `interface` crate, not only the one
   it implements. The dependency graph cannot tell implementing a trait from using one, and an implementation that
-  needs another interface takes it as a parameter. It never depends on logic or on another implementation.
+  needs another interface takes it as a parameter. It never depends on logic or on another workspace implementation.
+  It may depend on the external implementation it adapts: repo-git on ccvcslib. So in the layer check an
+  implementation's dependency on ccvcslib is allowed, while logic's dependency on it is still a breach.
 - **The environment is data:** logic and pure code read no environment variable. The program reads them and passes
   what logic needs as plain values.
 
