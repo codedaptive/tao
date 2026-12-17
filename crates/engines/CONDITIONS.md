@@ -1236,3 +1236,120 @@ Each function or method visible outside its own file, with one line per conditio
 - Parent creation failure propagates — UNTESTED (needs a blocked destination parent)
 - An existing destination is never overwritten — UNTESTED (needs an occupied destination)
 - A write failure propagates — UNTESTED (needs a failing filesystem write)
+
+## RuleRun::new
+
+- A counted run keeps the rule, engine, outcome and count — `new_with_a_count_gives_its_fields`.
+- Zero characters differs from an unknown count — `rule_runs_compare_by_every_field`.
+- A failed run without a count keeps its failure and no count — `new_with_no_count_gives_its_fields`.
+- An empty run starts without a reason, cause, file list, read list or skips — `new_has_no_no_files_flag_even_for_an_empty_run_with_no_count`.
+
+## RuleRun::with_cause
+
+- Each not-available cause stays distinct — `not_available_cause_each_cause_is_kept_on_the_run`.
+- A new cause replaces the old cause without changing other fields — `with_cause_sets_the_cause_and_keeps_every_other_field`.
+
+## RuleRun::with_files
+
+- Checked paths replace the old list in sorted order without duplicates — `with_files_sets_the_files_sorted_and_deduplicated_and_keeps_every_other_field`.
+- A single checked path stays intact — `with_files_sets_the_files_sorted_and_deduplicated_and_keeps_every_other_field`.
+- An empty list means no files checked rather than unknown files — `with_files_sets_the_files_sorted_and_deduplicated_and_keeps_every_other_field`, `rule_runs_compare_by_every_field`.
+
+## RuleRun::with_no_files
+
+- A borrowed reason flags the run without changing its outcome or count — `with_no_files_sets_the_reason_and_keeps_every_other_field`.
+- An owned reason replaces an earlier reason — `with_no_files_takes_an_owned_reason_and_replaces_an_earlier_one`.
+
+## RuleRun::with_reads
+
+- Reads replace the old list in sorted order without duplicates — `with_reads_sorts_and_deduplicates_only_the_reads`.
+- Absolute and relative paths sort together without changing checked files — `with_reads_sorts_and_deduplicates_only_the_reads`.
+- A single read stays intact — `with_reads_sorts_and_deduplicates_only_the_reads`.
+- An empty list records known zero reads — `with_reads_sorts_and_deduplicates_only_the_reads`.
+
+## RuleRun::with_skipped
+
+- Skips replace earlier skips in input order without changing other fields — `with_skipped_keeps_the_given_order_and_all_other_fields`.
+- Repeated skips stay repeated — `with_skipped_keeps_the_given_order_and_all_other_fields`.
+- An empty list clears earlier skips — `with_skipped_keeps_the_given_order_and_all_other_fields`.
+
+## core_value
+
+- Empty text, `~`, `null`, `Null` and `NULL` resolve to null — `plain_core_values`.
+- Lowercase, title case and uppercase true and false resolve to booleans — `plain_core_values`.
+- Other words and mixed-case variants stay strings — `plain_core_values`.
+- Signed decimal integers allow leading zeros — `plain_core_values`.
+- Unsigned `0o` and `0x` numbers resolve in octal and hexadecimal — `plain_core_values`.
+- A sign before a radix prefix or missing or invalid digits leave a string — `plain_core_values`.
+- A decimal point needs digits on at least one side — `plain_core_values`.
+- An exponent accepts a sign but requires digits — `plain_core_values`.
+- Separators, extra decimal points and non-ASCII digits leave strings — `plain_core_values`.
+- Signed zero resolves to zero — `plain_core_values`, `yaml_settings_cases`.
+- Large integers round to double precision — `plain_core_values`.
+- Overflow yields infinity and underflow yields zero — `plain_core_values`.
+- `.inf`, `.Inf` and `.INF` accept either sign — `plain_core_values`.
+- `.nan`, `.NaN` and `.NAN` resolve to NaN only without a sign — `plain_core_values`.
+- Bare `inf` and `nan` remain strings — `plain_core_values`.
+- Quoting or a non-core tag keeps decoded text as a string — `yaml_entries_cases`.
+- `!!str` forces a string even for a boolean spelling — `yaml_entries_cases`.
+- `!!null`, `!!bool`, `!!int` and `!!float` select the type even for quoted text — `yaml_entries_cases`.
+- Text that does not fit its core tag fails with the tag name — `yaml_entries_cases`.
+- Other core tags on scalars fail with the tag name — `yaml_entries_cases`.
+
+## scalar_value
+
+- Untagged plain empty text, `~`, `null`, `Null` and `NULL` give Null — `yaml_entries_cases`.
+- Other untagged plain scalars keep their text as Plain — `yaml_entries_cases`.
+- Tagged scalars including tagged null give Quoted — `yaml_entries_cases`.
+- Single and double quotes, literal blocks and folded blocks give decoded Quoted text — `yaml_entries_cases`.
+
+## Walk::members
+
+- Mapping values extend the path with the decoded scalar key — `yaml_entries_cases`.
+- Sequence items keep the parent path and set the item flag — `yaml_entries_cases`.
+- A collection end closes even an empty collection — `yaml_entries_cases`.
+- Anchored keys can be replayed as values — `yaml_entries_cases`.
+- Plain `<<` fails as a merge key but quoted `<<` is ordinary text — `yaml_entries_cases`.
+- Collection and alias keys fail at the key line — `yaml_entries_cases`.
+- Invalid or unsupported key tags fail at the key line — `yaml_entries_cases`.
+- Repeated core values fail with the second key's decoded text and line — `yaml_entries_cases`.
+- A numeric key and its string spelling are distinct — `yaml_entries_cases`.
+- Separate mappings may reuse a key — `yaml_entries_cases`.
+- Exactly 100000 entries including the root are allowed — `entry_limit_includes_root_and_is_checked_before_collection_end`.
+- The next event after 100001 entries fails even at collection end — `entry_limit_includes_root_and_is_checked_before_collection_end`.
+- Alias expansion beyond the limit fails at the line that exceeds it — `yaml_entries_cases`.
+
+## Walk::next
+
+- A parser event keeps its kind and position — `yaml_entries_cases`, `exhausted_parser_returns_stream_end_with_default_span`.
+- Parser failures carry the marker line and parser message — `yaml_entries_cases`.
+- An exhausted parser gives StreamEnd with the default span — `exhausted_parser_returns_stream_end_with_default_span`.
+
+## Walk::node
+
+- Scalars use their own starting line — `yaml_entries_cases`.
+- An omitted mapping value uses the key line — `yaml_entries_cases`.
+- Invalid or unsupported scalar tags fail at the scalar line — `yaml_entries_cases`.
+- A nested collection uses the key line and precedes its contents — `yaml_entries_cases`.
+- Mappings accept `!!map` and sequences accept `!!seq` — `yaml_entries_cases`.
+- Local collection tags do not change the contents — `yaml_entries_cases`.
+- A mismatched core collection tag fails with its name and line — `yaml_entries_cases`.
+- A non-node event fails without adding an entry — `collection_end_cannot_start_a_node`.
+- A collection at level 64 is allowed — `yaml_entries_cases`.
+- A collection at level 65 fails with its line — `yaml_entries_cases`.
+- Completed anchors retain their value and descendants for aliases — `yaml_entries_cases`.
+
+## Walk::replay
+
+- A scalar or key alias takes the alias path and line — `yaml_entries_cases`.
+- A collection alias takes the new item flag and rebases descendants at the alias line — `yaml_entries_cases`.
+- An alias inside its unfinished anchor fails at the alias line — `yaml_entries_cases`.
+
+## yaml_entries
+
+- Empty or comment-only input gives no entries — `yaml_entries_cases`.
+- A leading byte-order mark is ignored — `yaml_entries_cases`.
+- A scalar root gives no entries — `yaml_entries_cases`.
+- Block and flow collections yield entries in document order without the root — `yaml_entries_cases`.
+- Bad syntax or an invalid node returns the line error instead of partial entries — `yaml_entries_cases`.
+- A second document fails at its start line — `yaml_entries_cases`.

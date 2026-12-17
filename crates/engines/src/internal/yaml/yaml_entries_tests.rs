@@ -1,8 +1,4 @@
 // codechi:test zit
-//! ZUT for yaml_entries.rs: each mapping value and sequence item with its key path, item flag, line and value, block
-//! and flow style alike, escapes decoded, tagged scalars quoted, aliases (of nodes and of keys) replayed; the forms it
-//! does not read, a repeated key, a core tag its text does not fit, a `!!` tag cctao does not read, entries multiplied
-//! by aliases past the bound and nesting past the bound, an error naming the line.
 
 use super::YamlValue::{self, Nested, Null};
 use super::{yaml_entries, YamlEntry};
@@ -21,11 +17,9 @@ fn q(text: &str) -> YamlValue {
 
 #[test]
 fn yaml_entries_cases() {
-    // Each line holds ten aliases of the one above: 11, 111, 1111, 11111 entries, then 111111 on line 5.
     let tens = |alias: &str| [alias; 10].join(", ");
     let bomb = format!("a: &a [{}]\nb: &b [{}]\nc: &c [{}]\nd: &d [{}]\ne: [{}]\n", tens("x"), tens("*a"), tens("*b"),
         tens("*c"), tens("*d"));
-    // The root sequence and the 63 inside it are 64 levels, the most read; one more is past the bound.
     let sixty_four = format!("{}{}\n", "[".repeat(64), "]".repeat(64));
     let sixty_five = format!("{}{}\n", "[".repeat(65), "]".repeat(65));
     let rows: Vec<(&str, &str, Result<Vec<YamlEntry>, (usize, &str)>)> = vec![
@@ -54,6 +48,22 @@ fn yaml_entries_cases() {
         ("nulls", "a: ~\nb: null\nc:\nd: NULL\n",
             Ok(vec![e(&["a"], false, 1, Null), e(&["b"], false, 2, Null), e(&["c"], false, 3, Null), e(&["d"], false, 4, Null)])),
         ("byte-order mark", "\u{feff}include: a.yaml\n", Ok(vec![e(&["include"], false, 1, p("a.yaml"))])),
+        ("scalar root", "hello\n", Ok(vec![])),
+        ("folded scalar", "a: >-\n  x\n  y\n", Ok(vec![e(&["a"], false, 1, q("x y"))])),
+        ("null styles", "[Null, nUll, 'null', !!null null]\n",
+            Ok(vec![e(&[], true, 1, Null), e(&[], true, 1, p("nUll")), e(&[], true, 1, q("null")), e(&[], true, 1, q("null"))])),
+        ("sequence tag", "a: !!seq []\n", Ok(vec![e(&["a"], false, 1, Nested)])),
+        ("wrong sequence tag", "a: !!map []\n", Err((1, "`!!map`"))),
+        ("quoted merge key", "'<<': x\n", Ok(vec![e(&["<<"], false, 1, p("x"))])),
+        ("same key in separate maps", "[{a: x}, {a: y}]\n", Ok(vec![e(&[], true, 1, Nested), e(&["a"], false, 1, p("x")),
+            e(&[], true, 1, Nested), e(&["a"], false, 1, p("y"))])),
+        ("alias key", "a: &key b\n*key : c\n", Err((2, "a key that is not a scalar"))),
+        ("explicit string key", "!!str true: x\n\"true\": y\n", Err((2, "duplicate mapping key `true`"))),
+        ("explicit null key", "!!null 'Null': x\n~: y\n", Err((2, "duplicate mapping key `~`"))),
+        ("explicit integer key", "!!int '0o12': x\n10: y\n", Err((2, "duplicate mapping key `10`"))),
+        ("explicit float key", "!!float '1e+2': x\n100: y\n", Err((2, "duplicate mapping key `100`"))),
+        ("invalid null", "a: !!null true\n", Err((1, "`!!null`"))),
+        ("invalid float", "a: !!float 1e+\n", Err((1, "`!!float`"))),
         ("empty text", "", Ok(vec![])),
         ("only comments", "# a\n\n# b\n", Ok(vec![])),
         ("quote left open", "a: \"x\n", Err((1, "quoted scalar"))),
