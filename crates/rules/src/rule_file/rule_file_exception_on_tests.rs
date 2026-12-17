@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_file_exception_on.rs: the first covering exception that still holds on the day.
+// codechi:test zut
 
 use crate::{Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, Severity};
 use std::path::PathBuf;
@@ -67,4 +66,9 @@ fn the_first_of_two_covering_exceptions_that_hold_wins() {
     let rules = file(vec![dated("startup only", Date::new(2099, 12, 31)), dated("until the rewrite", None)]);
     let hit = rules.exception_on(&finding("no-unwrap", "src/a.rs"), day(2026, 11, 27));
     assert_eq!(hit.map(|e| e.reason.as_str()), Some("startup only"));
+}
+
+#[test]
+fn no_exceptions_give_no_match() {
+    assert_eq!(file(vec![]).exception_on(&finding("no-unwrap", "src/a.rs"), day(2026, 11, 27)), None);
 }
