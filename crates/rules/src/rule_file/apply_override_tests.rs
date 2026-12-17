@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for apply_override.rs.
+// codechi:test zut
 
 use super::apply_override::apply_override;
 use super::override_entry::OverrideEntry;

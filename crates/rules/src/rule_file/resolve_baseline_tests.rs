@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for resolve_baseline.rs, on sets written here.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::override_entry::OverrideEntry;
