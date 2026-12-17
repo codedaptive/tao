@@ -22,7 +22,7 @@ utils:
           stopBy: { not: { matches: comment } }
   directive:
     matches: comment
-    regex: '\A(//|/\*)\s*(swiftlint|swiftformat):'
+    regex: '\A(//|/\*)\s*((swiftlint|swiftformat):|codechi:test\b)'
   doc:
     matches: comment
     regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'
@@ -59,7 +59,7 @@ utils:
       follows: { not: { any: [{ matches: comment }, { kind: shebang_line }] }, stopBy: end }
   directive:
     matches: comment
-    regex: '\A(//|/\*)\s*(swiftlint|swiftformat):'
+    regex: '\A(//|/\*)\s*((swiftlint|swiftformat):|codechi:test\b)'
   doc:
     matches: comment
     regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'

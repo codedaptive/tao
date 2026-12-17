@@ -20,7 +20,7 @@ utils:
           stopBy: { not: { kind: comment } }
   directive:
     kind: comment
-    regex: '\A(//go:|// \+build\b|//nolint\b|//export\b|// Code generated .* DO NOT EDIT\.\s*\z)'
+    regex: '\A(//go:|// \+build\b|//nolint\b|//export\b|//\s*codechi:test\b|// Code generated .* DO NOT EDIT\.\s*\z)'
 rule:
   kind: comment
   not:
@@ -39,7 +39,7 @@ utils:
       follows: { not: { kind: comment }, stopBy: end }
   directive:
     kind: comment
-    regex: '\A(//go:|// \+build\b|//nolint\b|//export\b|// Code generated .* DO NOT EDIT\.\s*\z)'
+    regex: '\A(//go:|// \+build\b|//nolint\b|//export\b|//\s*codechi:test\b|// Code generated .* DO NOT EDIT\.\s*\z)'
 rule:
   kind: comment
   not:
