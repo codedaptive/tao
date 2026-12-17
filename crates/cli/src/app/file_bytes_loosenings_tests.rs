@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for file_bytes_loosenings.rs: rule files built in code, the files' bytes at the base and now from literal
 //! tables; the base read of `../x.yml` is a git error, `/repo/rules/x.yml` lies inside the repository as `rules/x.yml`
 //! and any other absolute path outside it, and an absolute path is never read at the base as it is. On Windows, a

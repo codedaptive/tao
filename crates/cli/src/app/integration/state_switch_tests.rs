@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! State switching through the app, with a test-owned home.
 
 use super::super::run_check_savings_tests::{check, checked, printed_body, world};
