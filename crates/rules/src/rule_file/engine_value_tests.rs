@@ -43,32 +43,30 @@ fn a_known_engine_is_read() {
 
 #[test]
 fn an_unknown_engine_is_none_with_a_problem_at_the_value() {
-    let (engine, out) = read("id = \"r\"\nengine = \"lint\"\n", 0);
-    assert_eq!(engine, None);
     let fix = concat!(
         "Use one of: clippy, swiftlint, ruff, ast-grep, ting, golangci-lint, pylint, clang-tidy, ",
         "shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, ",
         "rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, ",
         "sqlfluff, cargo-metadata, swift-package."
     );
-    assert_eq!(
-        out,
-        vec![Problem {
-            line: 2,
-            col: 10,
-            what: "unknown engine \"lint\"".to_string(),
-            fix: fix.to_string(),
-        }]
-    );
-}
-
-#[test]
-fn a_non_string_engine_is_rejected_at_the_value() {
-    let expected = Problem {
-        line: 1,
-        col: 10,
-        what: "`engine` must be a string, not integer".into(),
-        fix: "Write `engine` as a string.".into(),
-    };
-    assert_eq!(read("engine = 7", 0), (None, vec![expected]));
+    for (label, text, line, what, fix) in [
+        (
+            "unknown name",
+            "id = \"r\"\nengine = \"lint\"\n",
+            2,
+            "unknown engine \"lint\"",
+            fix,
+        ),
+        (
+            "non-string",
+            "engine = 7",
+            1,
+            "`engine` must be a string, not integer",
+            "Write `engine` as a string.",
+        ),
+    ] {
+        let (engine, out) = read(text, 0);
+        assert_eq!(engine, None, "{label}");
+        assert_eq!(out, vec![Problem { line, col: 10, what: what.into(), fix: fix.into() }], "{label}");
+    }
 }
