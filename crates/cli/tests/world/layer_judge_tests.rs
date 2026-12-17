@@ -50,6 +50,23 @@ fn layer_judge_judges_rows() {
             vec![],
             vec!["app (logic) may not depend on ccvcslib (implementation)"],
         ),
+        (
+            "implementation adapts ccvcslib",
+            r#"{"packages":[{"name":"repo-git","metadata":{"tao":{"kind":"implementation"}},
+                "dependencies":[{"name":"ccvcslib","kind":null}]}]}"#,
+            vec![],
+            vec![],
+        ),
+        (
+            "implementation on workspace implementation",
+            r#"{"packages":[
+                {"name":"repo-git","metadata":{"tao":{"kind":"implementation"}},
+                    "dependencies":[{"name":"procio","kind":null}]},
+                {"name":"procio","metadata":{"tao":{"kind":"implementation"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec!["repo-git (implementation) may not depend on procio (implementation)"],
+        ),
     ];
     for (case, json, allowlist, expected) in rows {
         assert_eq!(layer_judge(json, &allowlist), expected, "{case}");
