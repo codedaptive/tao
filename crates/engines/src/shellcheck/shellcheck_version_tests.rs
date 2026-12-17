@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for shellcheck_version.rs.
 //!
 //! version.txt: stdout of `shellcheck --version` (shellcheck 0.11.0), exit 0.

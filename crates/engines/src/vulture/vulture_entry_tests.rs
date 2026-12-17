@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::VULTURE;
 use crate::entry::entry_cmd;
 use crate::null_device::null_device;

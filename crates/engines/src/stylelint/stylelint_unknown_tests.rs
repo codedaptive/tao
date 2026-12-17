@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for stylelint_unknown.rs: stylelint's `Unknown rule` warning picked out of real stderr (fixtures/unknown.txt;
 //! see fixtures/fixtures.txt) when its rule is the check, and None otherwise.
 

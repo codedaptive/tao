@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for not_listed.rs, against cctao's real list (hadolint_codes.txt): a listed code is Ok; DL1000, an unknown
 //! DL code and an SC code are NotListed naming hadolint 2.15.1, the SC code with why no SC code is listed; a list
 //! with no version line is Failed.

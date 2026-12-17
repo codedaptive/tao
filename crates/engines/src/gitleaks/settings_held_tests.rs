@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for settings_held.rs, the cases that read no file: no paths, and a folder that does not exist.
 
 use super::settings_held;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::ruff_targets;
 use procio::Cmd;
 use rules::RelPath;
