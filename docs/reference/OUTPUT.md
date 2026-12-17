@@ -583,8 +583,9 @@ A rule with `only_with_base = true` reports only what a change adds. Without `--
 not applicable (counted on the counts line in text, listed in `not_applicable` in JSON), with the why
 `reports only what a change adds; run with --base`.
 
-Two kinds of rule use the commit `--base` names: a rule with `engine = "git"`, which judges the change since that
-commit (`test_ratio` counts the lines it adds, `co_change` the files it touches), and an ast-grep rule in count mode, which reports the files a change adds lines to
+Two kinds of rule use the commit `--base` names: a git rule that judges the change since that commit
+(`test_ratio` counts the lines it adds, `co_change` the files it touches, `change_adds` the lines each changed file
+adds; `line_refs` needs no base), and an ast-grep rule in count mode, which reports the files a change adds lines to
 ([`ENGINES.md`](ENGINES.md#git), [`ENGINES.md`](ENGINES.md#ast-grep)). The git rule's findings are kept whatever
 their line, as above; the ast-grep rule's findings are on added lines, so the filter keeps them. Without `--base`, with its engine on `PATH`, such a rule is listed as not available, with that same why; with
 `only_with_base = true` and no `--base` it is not applicable, as above.

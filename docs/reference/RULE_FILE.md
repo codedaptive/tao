@@ -194,7 +194,7 @@ is kept.
 
 These are checked when the rule runs, not when the rule file is read. A `check` that cannot be matched (a clippy
 lint group, `custom_rules`, a ruff rule name, an ast-grep file outside the rule file's folder, a ShellCheck `check`
-that is not one code, a git `check` other than `test_ratio` and `co_change`, a `cargo-metadata` or `swift-package`
+that is not one code, a git `check` other than `test_ratio`, `co_change`, `line_refs` and `change_adds`, a `cargo-metadata` or `swift-package`
 `check` other than `layers`, a pylint symbol or old id, a clang-tidy glob or list,
 a golangci-lint check code, a gitleaks `ALL`, a cargo-audit `yanked`, a vulture code it does not have, a Periphery
 hint it does not print, and for each engine from `eslint` to `markdownlint` a `check` that is not shaped as the
@@ -303,7 +303,13 @@ A file may take one version of `standard`, one version of `house`, or both, such
 twice`, whose fix is `Take each set once, at one version.` `comments@1` is for a repository that takes no other set: `version = 1` and `baseline = ["comments@1"]` is a
 complete rule file. It goes with `standard@1` or either `house`; with `standard@2`, which already holds its ten rules,
 each of them is the problem `rule "<id>" is in both standard@2 and comments@1`, whose fix is `Take only one of the two
-sets.` The comment rules report only lines a change adds, so they need `cctao check --base`. Five rules of `house@1`
+sets.` The comment rules report only lines a change adds, so they need `cctao check --base`. They never find a
+tool directive, a comment a tool reads, such as Jin's level line on a test file's first line (`# codechi:test
+<level>`, `// codechi:test <level>`). A doc comment on a public item (Rust `pub`; Swift `public` or `open`) is found
+by `tm-change-adds-doc-comment-rust` and `-swift` alone. A repository that publishes libraries documented in doc
+comments keeps them there with an `[[override]]` of each doc rule whose `exclude` names the library roots, such as
+`exclude = ["Packages/FactExtractionKit/**"]`: doc comments on public items are then allowed inside those roots and
+still found everywhere else, and a plain comment is still found inside them. `off = true` allows them everywhere. Five rules of `house@1`
 require params the file gives, and `house@2` holds the same five; until the file gives them, those five are not
 applicable ([Required params](#required-params)).
 
