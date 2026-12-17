@@ -11,6 +11,8 @@
   - each file an entry declares that does not define exactly one module-level function named as the file declares;
   - each name two files of one entry declare;
   - each entry Ting cannot read.
+- Spec change, 2026-12-17: SPEC-rules WO-rules-3 gains `glob_capture`, and SPEC-declared-resolutions' "The files of
+  an entry" names it and says which split wins.
 
 ## Why
 - Under the brief, Jin refuses rather than run everything when Ting cannot bind a call, and Ting binds a declared
@@ -29,5 +31,14 @@
   that. This is reversible until built.
 - **Rules lane has no part:** Orc-Tao picked rules as the one lane. The reading is an engines adapter mode, and the
   rule lives in the project's rule file, so the lane that builds it is engines.
-- **Not applicable with no declarations:** with none, the rule checks nothing, and "not applicable" says so rather
-  than reading clean.
+- **Covers nothing with no declarations** (engines #8280): with none, a repository's own rule checks nothing,
+  which is what "covers nothing" already says for an own rule (exit 6), rather than reading clean. The first text
+  said "not applicable", which the report gives only to set-aside, baseline-set and no-file-under-paths rules
+  (`out_of_play`). That would have needed a report change while every other lane is stopped.
+- **Which split names a file** (Coord-rules #8344 and #8381, 2026-12-17, the designer while Bob was away): the
+  capture moved into `rules::glob_capture` (Kong's FIX-FORWARD: one glob dialect, the rule file's). When a wildcard
+  shares `<name>`'s path component, `<name>` begins as late as the path allows and then takes the most. That is the
+  split engines' regex already gave, so the move changes no finding. A glob that holds `<name>` twice, or holds it
+  only in a bracket expression or after a backslash, captures nothing. Ting binds `host.X` to any file its glob
+  matches with `<name>` set to `X`, so a glob such as `test_*<name>.py` could name a file Ting binds and Tao judges
+  under another name. No declared glob does that today; it is listed for Bob.

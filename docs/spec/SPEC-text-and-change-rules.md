@@ -88,6 +88,7 @@ fix = "Shared files must not name a private path or team machinery; say it witho
   - `the range runs backwards`;
   - `past the end of <file> (<n> lines)`, when every file it can mean is shorter than its last line; with more than
     one such file, `past the end of every file it can mean (<n> files)`.
+  Kind, severity and fix are the rule's.
 - **What it leaves:** cctao reads no Markdown structure, so a reference inside a changelog section is checked like
   any other. A file that only records history (a `CHANGELOG.md`) is left out with the rule's `exclude`. Under
   `--base` with `only_with_base = true`, only the references a change adds are reported.
@@ -131,7 +132,7 @@ params = { extensions = ["rs", "swift", "py", "md", "toml"] }
   - **Line:** the file's first added line; none when it has no added line (only lines removed, binary, or renamed
     with no edit).
   - **What:** `changed since the base without adding a line matching <pattern>`.
-  - **Fix:** the rule's own.
+  - **Kind, severity and fix:** the rule's.
 - **What it leaves:** it sees that a line of the shape was added, not what the line says: a version line that lowers
   or repeats the version passes, as does a changelog line for another version.
 - **When it does not run:** with no base the rule is NotAvailable with the only-with-base why, never clean, as

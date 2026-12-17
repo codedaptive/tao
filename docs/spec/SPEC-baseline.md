@@ -409,6 +409,33 @@ SPEC-engines-common.md.
   the two ZITs. Whether the set's files copy standard@2's ast-grep rules and cases or read the same ones is the rules
   lead's call, as long as standard@2's released files and digest do not change.
 
+## standard@3 and comments@2: Jin's level line (ADR 0051)
+- **Why new versions:** a test file carries Jin's level line, which Jin reads on its first lines:
+  Python `# codechi:test <level>`; `// codechi:test <level>` in Rust, Swift, Go, C, C++, JavaScript and TypeScript.
+  standard@2's and comments@1's comment rules find that line as an added comment, so a new test file cannot pass both
+  `cctao check --base` and Jin. Both sets are released (standard@2 in v1.0.0, comments@1 in v1.1.0) and frozen (What
+  the baseline is), so the line is allowed in their next versions.
+- **standard@3** is standard@2 with one change: each `tm-change-adds-comment-*` rule also allows, as a tool
+  directive, a comment whose text begins `codechi:test`. Everything else is as standard@2 gives it: the 63 rules in
+  their order, ids, engine, kind, severity, `only_with_base`, paths, `enforces`, `leaves`, `what`, `fix`, the
+  doc-comment rules and their opt-in. **comments@2** is comments@1 with the same change: its ten rules exactly as
+  standard@3 gives them.
+- **With other sets:** as for comments@1, an id two taken sets hold is the Problem, so a rule file takes one of
+  standard@2, standard@3, comments@1 and comments@2.
+- **The released versions stay:** standard@2 and comments@1 do not change, and cctao keeps both. Their frozen-digest
+  tests, due at their release (above), are written now; standard@3's and comments@2's are written when they are
+  released.
+- **Cases:** each `tm-change-adds-comment-*` rule's passing case under standard@3 and comments@2 also adds the level
+  line, in that language's form, as the file's first line. standard@2's and comments@1's cases do not change.
+- **Release:** a feature, so the next 1.x.0 (global rule 17). Frozen once released.
+- **Who takes it:** Tao's own rule file moves from standard@2 to standard@3 once the installed cctao carries it.
+  Other teams' rule files are theirs: each moves one word (standard@2 to standard@3, or comments@1 to comments@2).
+- **WO-rules-codechi-directive (rules):** the set files under `crates/rules/baseline/standard/3/` and
+  `crates/rules/baseline/comments/2/`, their loading by name, the frozen-digest tests for standard@2 and comments@1,
+  and three ZITs: a rule file taking only standard@3 gets its 63 rules with no Problem; one taking only comments@2
+  gets its ten; one taking both gets the Problem for each of the ten ids. Copying or sharing the files is the rules
+  lead's call, as long as released files and digests do not change.
+
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
   `[[override]]`, the `enforces`, `leaves` and `only_with_base` keys, required params, and the Problems for each.

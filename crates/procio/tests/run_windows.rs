@@ -1,3 +1,4 @@
+// codechi:test zit
 #![cfg(windows)]
 // These tests start Windows programs and test-written stubs.
 
