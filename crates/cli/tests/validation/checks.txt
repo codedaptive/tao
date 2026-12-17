@@ -79,6 +79,8 @@
 99|a_change_without_its_added_line_is_reported_with_its_rule_place_fix_and_version|Done 9: git change_adds through a rule file
 99|change_adds_without_base_is_not_available|Done 9: git change_adds through a rule file
 99|a_declared_resolution_that_does_not_hold_is_reported_with_its_rule_place_and_fix|Done 9: ast-grep resolve mode through a rule file
+99|a_ripgrep_match_is_reported_with_its_rule_place_fix_and_version|Done 9: ripgrep through a rule file
+99|ripgrep_off_path_is_not_available|Done 9: ripgrep through a rule file
 100|two_ruff_rules_share_one_engine_run|Done 10: the baseline
 100|the_shipped_baseline_sets_hold|Done 10: the baseline
 105|an_old_citation_in_a_touched_file_is_not_reported|house@2: an old register citation in a touched file is not reported
