@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for opening ast-grep rules without following a symlink (on Windows, a symbolic link or a junction). A folder
 //! link is `link_folder`'s: a symlink on Unix, a junction on Windows.
 
