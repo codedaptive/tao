@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for kit_holds.rs.
+// codechi:test zut
 
 use crate::{Kit, RelPath, Scope};
 

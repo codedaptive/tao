@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for loosened.rs, on rule files built here: tightened and unchanged files, and a new approver, give nothing;
-//! the groups' order, kits and approvals last.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind, loosened};
 use crate::{Approvals, ApprovalsBy, Engine, Exception, Kit, Kind, Rule, RuleFile, Severity};
