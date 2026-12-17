@@ -29,6 +29,8 @@ pub(crate) fn counted_chars(rule: &Rule, cmd: &Cmd, out: &Output, checks: &[&str
         Engine::SwiftLint | Engine::AstGrep | Engine::Tessera | Engine::GolangciLint | Engine::Pylint
         | Engine::ClangTidy | Engine::Git | Engine::Gitleaks | Engine::Pmd | Engine::Rubocop | Engine::Phpstan
         | Engine::Vale | Engine::Sqlfluff | Engine::CargoMetadata | Engine::SwiftPackage => stdout.chars().count(),
+        #[allow(unreachable_patterns)]
+        _ => return 0,
     };
     counted + stderr.chars().count()
 }
