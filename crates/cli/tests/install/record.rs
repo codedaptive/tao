@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 use crate::support::{binary, skill, snapshot, Fixture};
 #[cfg(windows)]
 use crate::support::folder_link;
