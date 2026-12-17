@@ -3,7 +3,8 @@
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
-interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057.
+interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
+which functions CONDITIONS.md lists, ADR 0058.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -114,4 +115,7 @@ kind = "logic"
 - Each crate keeps a `CONDITIONS.md` in its folder, as a zone doc (creator #8353).
 - It lists each public function with one line per condition the function must meet: each class of input, each
   boundary, each error. Each line names the test that checks it.
+- **A public function** here is every function or method visible outside its own file (`pub`, `pub(crate)` or
+  `pub(super)`): under the small-files charter, each file's one public symbol. A private helper inside a file is
+  covered by the conditions of its file's function.
 - A test that checks no condition is deleted. A condition that no test checks gets a test.
