@@ -1,4 +1,4 @@
-use super::{glob_capture, is_python_identifier, NamedMatch, ResolveEntry};
+use super::{declared_name_of, NamedMatch, ResolveEntry};
 use crate::Hit;
 use rules::RelPath;
 use std::collections::HashMap;
@@ -7,8 +7,7 @@ pub(crate) fn declared_name_hits(entry: &ResolveEntry, files: &[RelPath], functi
     let mut declared = Vec::new();
     let mut by_name = HashMap::new();
     for path in files {
-        let capture = entry.to.iter().find_map(|glob| glob_capture(glob, path.as_str()));
-        if let Some(name) = capture.filter(|s| is_python_identifier(s)) {
+        if let Some(name) = declared_name_of(entry, path.as_str()) {
             by_name.entry(name.clone()).or_insert_with(Vec::new).push(path.as_str());
             declared.push((path, name));
         }

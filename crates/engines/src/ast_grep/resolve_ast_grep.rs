@@ -1,4 +1,4 @@
-use super::{declared_name_hits, glob_capture, is_python_identifier, parse_named_matches, read_rule_yaml, resolve_entries, NamedMatch};
+use super::{declared_name_hits, declared_name_of, parse_named_matches, read_rule_yaml, resolve_entries, NamedMatch};
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
@@ -29,10 +29,7 @@ pub(crate) fn resolve_ast_grep(
         .filter(|path| rule.applies(path))
         .collect();
     let declared: Vec<_> = files.iter().filter(|path| {
-        entries.iter().flatten().any(|valid| {
-            valid.to.iter().find_map(|glob| glob_capture(glob, path.as_str()))
-                .is_some_and(|name| is_python_identifier(&name))
-        })
+        entries.iter().flatten().any(|valid| declared_name_of(valid, path.as_str()).is_some())
     }).cloned().collect();
     let functions = scan_declared(entry, rule, folder, host, filled, &declared)?;
     let mut hits = Vec::new();
