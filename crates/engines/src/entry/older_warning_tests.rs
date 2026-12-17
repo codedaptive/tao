@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{older_warning, Entry};
 use crate::ruff::RUFF;
 use rules::Engine;

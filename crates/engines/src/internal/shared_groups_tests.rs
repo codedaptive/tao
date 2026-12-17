@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for shared_groups.rs: group order, joining the earliest group, and a rule that shares with only some members.
 
 use crate::shared_groups::shared_groups;

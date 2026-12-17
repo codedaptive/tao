@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for union_args.rs: ruff's one comma list, one argument per check for the other arg picks, none for the rest.
 
 use crate::ast_grep::AST_GREP;
