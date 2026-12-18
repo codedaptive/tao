@@ -334,7 +334,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A repository lookup failure stops the change — `change_outside_a_repository_fails_before_revision_lookup`.
 - A revision lookup error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
 - An unknown revision fails without an exit code — `a_base_that_names_no_commit_is_failed_with_no_code`.
-- A diff error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
+- A diff error stops the change — `a_diff_error_stops_the_change`.
 - Tracked additions keep separate half-open ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - A listing error stops the change — (no test: refactor candidate, git behind an interface (Vcs): added_lines runs git diff and reads the index first).
 - Paths outside the folder drop out and results sort by relative path — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
@@ -628,7 +628,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## link_head_entries
 
 - An ignored-list error stops linking — `an_ignored_listing_failure_stops_linking`.
-- A nested-repository lookup error stops linking — (no test: refactor candidate, git behind an interface (Vcs)).
+- A nested-repository lookup error stops linking — (no test: refactor candidate, git behind an interface (Vcs): ignored_folders reads the index first).
 - A populated base entry survives unchanged — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - An empty checkout folder can receive a nested repository link — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - An unreadable directory counts as occupied — `an_unreadable_base_directory_is_occupied`.
@@ -678,7 +678,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Unix creates a symbolic link — `base_copy_links_environment_runs_eslint_and_cleans_up`
 - Windows uses junctions for directories and hard links for files — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
 - A Windows target lookup error propagates — `links_create_parents_but_never_replace_occupied_paths` (its cfg(windows) row)
-- A Windows hard-link error propagates — (no test: refactor candidate, the Windows hard-link call behind an interface)
+- A Windows hard-link error propagates — `links_create_parents_but_never_replace_occupied_paths` (its occupied-file row)
 
 ## moved_args
 
