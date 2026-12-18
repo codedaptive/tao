@@ -533,6 +533,8 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Format unnumbered finding without line: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, two findings, one with no line`)
 - Reject different line: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, wrong line`)
 - Reject different path: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, wrong path`)
+- Normalized expected path matches its finding: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, normalized expected path`)
+- Refused expected path never matches and is named as written: `src/app/judge_case_tests.rs::judge_case_rows` (`invalid expected path`)
 - Reject different rule: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, wrong rule`)
 - Reject extra findings: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, two findings, one of them right`)
 - Empty passing case holds: `src/app/judge_case_tests.rs::judge_case_rows` (`passing held`)
