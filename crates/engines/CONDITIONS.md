@@ -237,7 +237,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A second link after opening is refused — `hard_link_made_after_open_is_refused`.
 - A link count change during the read is refused — (no test: refactor candidate, a link count interface with distinct before and after readings).
 - A link count lookup failure stops the read — (no test: refactor candidate, a fallible link count lookup behind an interface).
-- Unreadable or non-UTF-8 contents fail — `non_utf8_yaml_fails_the_read`.
+- Unreadable contents fail — `unreadable_yaml_fails_the_read`.
+- Non-UTF-8 contents fail — `non_utf8_yaml_fails_the_read`.
 
 ## setup_heavier_hits
 
@@ -335,7 +336,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An unknown revision fails without an exit code — `a_base_that_names_no_commit_is_failed_with_no_code`.
 - A diff error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
 - Tracked additions keep separate half-open ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
-- A listing error stops the change — (no test: refactor candidate, git behind an interface (Vcs)).
+- A listing error stops the change — (no test: refactor candidate, git behind an interface (Vcs): added_lines runs git diff and reads the index first).
 - Paths outside the folder drop out and results sort by relative path — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Rejected tracked and untracked paths drop out before reading — `a_path_keep_rejects_is_absent_and_its_contents_are_never_read`.
 - Untracked links and files below links drop out — `an_untracked_symlink_and_what_lies_under_one_are_skipped`.
@@ -566,7 +567,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No pending threshold setter gives no config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - The first pending setter supplies the group config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - An invalid threshold gives no config — `a_bad_pending_threshold_gives_no_group_config`.
-- A config write failure gives no config — (no test: refactor candidate, the temporary folder as a parameter).
+- A config write failure gives no config — (no test: refactor candidate, the temporary folder as a parameter: hits_clippy fails at threshold_run during the probe, before the rule enters the pending group).
 
 ## groups_of
 
@@ -626,7 +627,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## link_head_entries
 
-- An ignored-list error stops linking — (no test: refactor candidate, git behind an interface (Vcs)).
+- An ignored-list error stops linking — `an_ignored_listing_failure_stops_linking`.
 - A nested-repository lookup error stops linking — (no test: refactor candidate, git behind an interface (Vcs)).
 - A populated base entry survives unchanged — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - An empty checkout folder can receive a nested repository link — `base_copy_links_environment_runs_eslint_and_cleans_up`.
@@ -650,8 +651,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## listed_in_folder
 
 - An unknown repository top gives no listing — `no_file_rules_outside_a_repository_settles_nothing`.
-- A tracked listing failure gives no listing — (no test: refactor candidate, git behind an interface (Vcs)).
-- An untracked listing failure gives no listing — (no test: refactor candidate, git behind an interface (Vcs)).
+- A tracked listing failure gives no listing — `listed_in_folder_returns_none_on_a_tracked_listing_failure`.
+- An untracked listing failure gives no listing — (no test: refactor candidate, git behind an interface (Vcs): tracked_entries runs git ls-files --cached --deleted and reads the index first).
 - The repository top anchors checked-out and untracked paths in the requested folder — `no_file_rules_lists_the_rule_folder_without_running_engines`.
 
 ## make_base_copy
@@ -676,7 +677,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A nonempty directory or existing file blocks replacement — `links_create_parents_but_never_replace_occupied_paths`
 - Unix creates a symbolic link — `base_copy_links_environment_runs_eslint_and_cleans_up`
 - Windows uses junctions for directories and hard links for files — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Windows target lookup and hard-link errors propagate — `links_create_parents_but_never_replace_occupied_paths`
+- A Windows target lookup error propagates — `links_create_parents_but_never_replace_occupied_paths` (its cfg(windows) row)
+- A Windows hard-link error propagates — (no test: refactor candidate, the Windows hard-link call behind an interface)
 
 ## moved_args
 
@@ -758,7 +760,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Embedded and filled ast-grep languages filter the candidates — `no_file_under_cases`
 - Missing folders, invalid count parameters and failed substitution leave candidates eligible — `no_file_under_cases`
 - Repository YAML filters files when readable — `repository_yaml_limits_selected_files`
-- Unreadable YAML leaves candidates eligible — `no_file_under_cases` (no test: refactor candidate, the YAML read behind an interface)
+- Unreadable YAML leaves candidates eligible — `unreadable_yaml_keeps_candidates_eligible`
 
 ## no_script
 
@@ -1157,7 +1159,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Untracked sources count while ignored sources do not — `git_ignored_kotlin_is_not_checked`, `violation_is_found`
 - A file outside the engine filter does not count — `no_c_file_precedes_missing_engine`
 - Repository lookup failure stops listing — `source_files_stops_outside_a_repository`
-- Tracked and untracked listing failures propagate — (no test: refactor candidate, git behind an interface (Vcs))
+- A tracked listing failure propagates — `source_files_propagates_a_tracked_listing_failure`
+- An untracked listing failure propagates — (no test: refactor candidate, git behind an interface (Vcs): tracked_entries runs git ls-files --cached --deleted and reads the index first)
 
 ## stopped
 
