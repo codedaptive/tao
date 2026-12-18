@@ -71,6 +71,22 @@ fn a_base_that_names_no_commit_is_failed_with_no_code() {
 }
 
 #[test]
+fn a_diff_error_stops_the_change() {
+    let repo = repo("diff-error");
+    let root = &repo.0;
+    fs::write(root.join("a.rs"), "one\n").unwrap();
+    let base = commit_all(root);
+    fs::write(root.join(".git/index"), "broken").unwrap();
+    assert_eq!(
+        change_of(root, &base, &|_| true),
+        Err(Stop::Failed {
+            code: Some(128),
+            stderr: "fatal: .git/index: index file smaller than expected".into(),
+        })
+    );
+}
+
+#[test]
 fn change_outside_a_repository_fails_before_revision_lookup() {
     let folder = crate::entry::TempDir::write("outside-git", "a.rs", "").unwrap();
     assert_eq!(change_of(&folder.path, "unknown-base", &|_| true),
