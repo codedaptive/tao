@@ -139,7 +139,9 @@ fn resolve_checks_the_config_and_file_list_before_scanning() {
         what: "resolve entry 1: language rust is not python; Ting skips it".into(),
     }]));
     fs::write(repo.0.join(".git/index"), "broken").unwrap();
-    assert!(matches!(resolve(&repo, "**/*.py", &never), Err(Stop::Failed { .. })));
+    assert_eq!(resolve(&repo, "**/*.py", &never), Err(Stop::Failed {
+        code: Some(128), stderr: "fatal: .git/index: index file smaller than expected".into(),
+    }));
 }
 
 #[test]

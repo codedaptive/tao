@@ -27,6 +27,22 @@ fn fixture(name: &str, ignored: &str) -> Fixture {
 }
 
 #[test]
+fn an_ignored_listing_failure_stops_linking() {
+    let root = fixture("broken-index", "ignored.dat\n");
+    let head = root.0.join("head");
+    let copy = root.0.join("copy");
+    fs::create_dir(&copy).unwrap();
+    fs::write(head.join("ignored.dat"), "original").unwrap();
+    fs::write(head.join(".git/index"), "broken").unwrap();
+    let mut links = Vec::new();
+    assert_eq!(link_head_entries(&head, &copy, &mut links), Err(Stop::Failed {
+        code: Some(128), stderr: "fatal: .git/index: index file smaller than expected".into(),
+    }));
+    assert!(links.is_empty());
+    assert!(!copy.join("ignored.dat").exists());
+}
+
+#[test]
 fn an_ignored_lockfile_is_independent_of_the_head() {
     let root = fixture("lock", "Cargo.lock\n");
     let head = root.0.join("head");

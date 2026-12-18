@@ -1,8 +1,7 @@
 // codechi:test zit
-//! Source files exclude tracked paths reached through a symlinked folder.
-
-use crate::source_files::source_files;
 use crate::integration::link_folder::link_folder;
+use crate::source_files::source_files;
+use crate::types::Stop;
 use std::fs;
 use std::path::PathBuf;
 
@@ -48,6 +47,17 @@ fn source_files_excludes_files_under_a_symlinked_folder() {
 fn source_files_stops_outside_a_repository() {
     let folder = TempDir::new("not-git");
     fs::write(folder.0.join("a.py"), "pass").unwrap();
-    assert!(matches!(source_files(&folder.0, |_| panic!("unexpected selection")),
-        Err(crate::types::Stop::Failed { code: None, stderr }) if !stderr.is_empty()));
+    assert_eq!(source_files(&folder.0, |_| panic!("unexpected selection")), Err(Stop::Failed {
+        code: None, stderr: "not a working copy".into(),
+    }));
+}
+
+#[test]
+fn source_files_propagates_a_tracked_listing_failure() {
+    let repo = TempDir::new("broken-index");
+    git_support::git(&repo.0, &["init", "-q"], b"");
+    fs::write(repo.0.join(".git/index"), "broken").unwrap();
+    assert_eq!(source_files(&repo.0, |_| panic!("unexpected selection")), Err(Stop::Failed {
+        code: Some(128), stderr: "fatal: .git/index: index file smaller than expected".into(),
+    }));
 }

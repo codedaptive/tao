@@ -27,6 +27,14 @@ impl Drop for TempDir {
 }
 
 #[test]
+fn listed_in_folder_returns_none_on_a_tracked_listing_failure() {
+    let repo = TempDir::new("broken-index");
+    git_support::git(&repo.0, &["init", "-q"], b"");
+    fs::write(repo.0.join(".git/index"), "broken").unwrap();
+    assert_eq!(crate::listed_in_folder::listed_in_folder(&repo.0), None);
+}
+
+#[test]
 fn files_in_folder_excludes_files_under_a_symlinked_folder() {
     let repo = TempDir::new("repo");
     let outside = TempDir::new("outside");
