@@ -20,10 +20,10 @@ fn conditions_cut_replacement() {
 
 #[test]
 fn failed_moves() {
-    for (label, file, text, occupied) in [
-        ("rename missing", "ruff.toml", SETTINGS, false),
-        ("cut missing", "pyproject.toml", PYPROJECT, false),
-        ("cut occupied", "pyproject.toml", PYPROJECT, true),
+    for (label, file, text, occupied, token) in [
+        ("rename missing", "ruff.toml", SETTINGS, false, "ruff.toml.old"),
+        ("cut missing", "pyproject.toml", PYPROJECT, false, "os error 2"),
+        ("cut occupied", "pyproject.toml", PYPROJECT, true, "pyproject.toml.ruff.old"),
     ] {
         let f = Fixture::new();
         f.write(file, text);
@@ -31,7 +31,7 @@ fn failed_moves() {
         let plan = plan_import(&rules, &RuleFile::new(f.project.clone()), &f.project, &|_| SettingsVerdict::Accepted).unwrap();
         if occupied { fs::write(&plan.old, "keep").unwrap(); } else { fs::remove_file(&plan.settings).unwrap(); }
         let error = move_settings(&plan).unwrap_err();
-        if plan.cut.is_none() { assert!(error.to_string().contains("ruff.toml.old"), "{label}"); }
+        assert!(error.to_string().contains(token), "{label}: {error}");
         assert_eq!(fs::read_to_string(&plan.old).ok().as_deref(), occupied.then_some("keep"), "{label}");
     }
 }
