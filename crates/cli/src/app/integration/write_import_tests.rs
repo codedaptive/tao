@@ -53,7 +53,9 @@ fn failed_import_undoes_only_its_own_writes() {
             tao_ruff: Some((config.clone(), "line-length = 99\n".into())),
         };
         match write_import(&plan, &f.home, 0) {
-            Err(ImportFailure::Problems(problems)) if case == "invalid edit" => assert!(!problems.is_empty()),
+            Err(ImportFailure::Problems(problems)) if case == "invalid edit" => {
+                assert!(problems.iter().any(|p| p.what.contains("version") && p.what.contains("not 2")), "{problems:?}");
+            }
             Err(ImportFailure::Failed(why)) => {
                 let token = match case {
                     "occupied config" => "tao-ruff.toml",
