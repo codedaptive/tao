@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for app/find_ruff_settings.rs: the file the import's search finds, read as absolute paths and parsed, from
-//! literal files behind the read probe (the search itself: ruff_settings_search_tests.rs).
 
 use super::find_ruff_settings::find_ruff_settings;
 use std::collections::HashMap;
@@ -21,6 +19,8 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
     let ruff = "line-length = 88\n";
     let py_ruff = "[project]\nname = \"p\"\n[tool.ruff]\nline-length = 100\n[tool.ruff.lint]\nselect = [\"E\"]\n";
     let rows: Vec<(&str, &str, Vec<(&str, &[u8])>, Want)> = vec![
+        ("empty tree", "/r/a", vec![], Want::None),
+        ("non-table ruff", "/r", vec![("/r/pyproject.toml", b"tool.ruff = false")], Want::None),
         ("ruff.toml in the folder", "/r/a", vec![("/r/a/ruff.toml", ruff.as_bytes())], Want::Found("/r/a/ruff.toml", false, ruff, "line-length = 88", 0)),
         (
             "pyproject.toml with tool.ruff gives its tool.ruff table",

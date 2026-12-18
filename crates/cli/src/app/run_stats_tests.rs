@@ -29,6 +29,19 @@ fn stats(since: Since, json: bool, home: Option<&str>, files: &[(&str, String)])
 }
 
 #[test]
+fn conditions_stats_epoch() {
+    for (case, since) in [
+        ("days before epoch", Since::Days(21_000)), ("days overflow", Since::Days(u64::MAX / 86_400 + 1)),
+        ("hours before epoch", Since::Hours(500_000)), ("hours overflow", Since::Hours(u64::MAX / 3600 + 1)),
+    ] {
+        let (code, out, err) = stats(since, true, Some("/h"), &[]);
+        assert_eq!((code, err.as_str()), (0, ""), "{case}");
+        let json: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(json["since"], "1970-01-01T00:00:00Z", "{case}");
+    }
+}
+
+#[test]
 fn run_stats_prints_the_totals_of_both_logs() {
     let both = [("savings.jsonl.1", OLDER.to_string()), ("savings.jsonl", CURRENT.to_string())];
     let bad = [("savings.jsonl.1", format!("oops\n{OLDER}")), ("savings.jsonl", format!("{{}}\n{CURRENT}"))];

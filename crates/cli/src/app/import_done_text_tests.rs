@@ -25,7 +25,6 @@ fn new_rule(id: &str) -> NewRuffRule {
     NewRuffRule { id, check: String::new(), ignore: Vec::new(), per_file_ignores: BTreeMap::new(), config: None }
 }
 
-/// A gain of `id`: an `ignore` param when `params`, `config = "tao-ruff.toml"` when `config`.
 fn gain(id: &str, params: bool, config: bool) -> RuleGain {
     let ignore = if params { vec!["E501".to_string()] } else { Vec::new() };
     let config = config.then(|| "tao-ruff.toml".to_string());
@@ -43,7 +42,17 @@ fn import_done_text_rows() {
     };
     let gains = vec![gain("a", true, true), gain("b", false, true)];
     let cut = ImportRules { new_rules: Vec::new(), gains, not_carried: Vec::new(), without_config: Vec::new() };
+    let mut per_file = gain("scoped", false, false);
+    per_file.per_file_ignores.insert("test.py".into(), vec!["F401".into()]);
+    let scoped = ImportRules { gains: vec![per_file], ..ImportRules::default() };
     let rows = [
+        (
+            plan("/p/.ruff.toml", "/p/.ruff.toml.old", false, scoped, true),
+            "imported /p/.ruff.toml into /p/tao.toml: added no rules; params added to scoped\n\
+             wrote /p/tao-ruff.toml\n\
+             renamed /p/.ruff.toml to /p/.ruff.toml.old\n\
+             recorded in /h/.local/state/cctao/imports.jsonl; cctao import ruff --restore puts the settings back\n",
+        ),
         (
             plan("/p/ruff.toml", "/p/ruff.toml.old", false, renamed, true),
             "imported /p/ruff.toml into /p/tao.toml: added ruff-f, ruff-e; params added to mine\n\
@@ -61,6 +70,6 @@ fn import_done_text_rows() {
         ),
     ];
     for (plan, want) in rows {
-        assert_eq!(import_done_text(&plan, imports), want);
+        assert_eq!(import_done_text(&plan, imports), want, "{}", plan.settings.display());
     }
 }
