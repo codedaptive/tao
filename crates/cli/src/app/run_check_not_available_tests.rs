@@ -1,6 +1,4 @@
-// codechi:test rit
-//! ZUT for run_check.rs's exit-3 next line, using closure worlds without disk, git or PATH.
-
+// codechi:test zit
 use super::{run_check, CheckWorld};
 use crate::CheckArgs;
 use report::{ApprovalCheck, NotAvailable, Oid, Report};
