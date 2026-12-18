@@ -1,10 +1,4 @@
 // codechi:test zut
-//! ZUT for loosened_text.rs: the exact lines for literal entries of thirteen loosening kinds, all but a dropped expiry
-//! (see `every_kind`), each ending in who made it or why no commit is named.
-//! RuleNotApplicable also comes from a real rule file and is covered by the RIT `rules_loosened_rule_not_applicable`.
-//! SetOlder is covered only by ZUTs (these, and rules' own set_loosenings_tests.rs), because only version 1 of each
-//! set exists.
-
 use super::loosened_text;
 use super::loosening_entry::LooseningEntry;
 use super::who::Who;
@@ -14,7 +8,6 @@ use std::path::Path;
 const ANA: &str = "0123456789abcdef0123456789abcdef01234567";
 const BEN: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
-/// Who an entry names: a commit and its author, or the why when there is none.
 enum Said {
     By(&'static str, &'static str),
     Why(&'static str),
@@ -38,9 +31,6 @@ fn l(kind: K, about: &str, before: Option<&str>, after: Option<&str>, said: Said
     }
 }
 
-/// One entry of each kind but a dropped expiry, with before and after as each kind has them, and who made it, why
-/// not, and an approval where an exception carries one; loosened_json_tests.rs reads it too. A dropped expiry is left
-/// out: only an exception with no expires date can give one.
 pub(super) fn every_kind() -> Vec<LooseningEntry> {
     use Said::{By, Why};
     const NC: &str = "not committed";
@@ -63,6 +53,17 @@ pub(super) fn every_kind() -> Vec<LooseningEntry> {
 
 #[test]
 fn every_kind_one_line_each_in_order() {
+    for (label, commit, expected) in [
+        ("neither", None, "  rule_gone  r1"),
+        ("short", Some("abc"), "  rule_gone  r1  by A (abc)"),
+        ("exact", Some("abcdefghijkl"), "  rule_gone  r1  by A (abcdefghijkl)"),
+    ] {
+        let mut item = l(K::RuleGone, "r1", None, None, Said::By(ANA, "A"), None);
+        item.who = commit.map(|id| Who { commit: id.into(), author: "A".into() });
+        item.why = commit.map(|_| "unused".into());
+        let out = loosened_text(Path::new("t"), "main", &[item]);
+        assert_eq!(out.lines().last(), Some(expected), "{label}");
+    }
     let text = loosened_text(Path::new("/repo/tao.toml"), "main", &every_kind());
     assert_eq!(
         text,

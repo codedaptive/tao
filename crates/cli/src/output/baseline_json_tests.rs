@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for baseline_json.rs: the whole object, written out by hand.
-
 use super::baseline_json;
 use super::baseline_rule_result::BaselineRuleResult;
 use super::case_verdict::CaseVerdict;

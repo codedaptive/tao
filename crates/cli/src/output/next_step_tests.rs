@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for next_step.rs: the next-step text for every exit code, each expected line a literal.
-
 use super::next_step;
 use engines::NotAvailableCause::{self, EngineNotOnPath, HelperNotOnPath, NoCargoProject, Other, UnknownCheck};
 use report::NotAvailable;
@@ -17,7 +15,6 @@ fn file() -> &'static Path {
     Path::new("repo/tao.toml")
 }
 
-/// `next_step` given `entries`, each entry paired with its cause as run_check pairs them.
 fn step(exit: u8, fix: Option<&str>, entries: &[Entry]) -> String {
     let pairs: Vec<_> = entries.iter().map(|(entry, cause)| (entry, *cause)).collect();
     next_step(exit, fix, file(), &pairs, false)
@@ -27,9 +24,6 @@ fn entry(engine: Engine, why: &str, cause: Option<NotAvailableCause>) -> Entry {
     (NotAvailable { rule: "r".to_string(), engine, why: why.to_string() }, cause)
 }
 
-/// An engine whose program is missing: the why engines gives for it (`<program> not found on PATH`) with the cause
-/// `EngineNotOnPath`; the program is `Engine::name` except for Clippy (`cargo-clippy`) and Ting (`ts`; engines
-/// never reports Ting this way, so its why is made up here).
 fn absent(engine: Engine) -> Entry {
     let program = match engine {
         Engine::Clippy => "cargo-clippy",

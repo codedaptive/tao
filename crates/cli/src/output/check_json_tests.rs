@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for check_json.rs: the required top-level keys (the report's fields, `exit`, `next`; `base` only with a base;
-//! a presence check, not the exact key set), and a finding's fields carried through.
-
 use super::check_json::check_json;
 use report::{Counts, Report};
 use rules::{Engine, Finding, Kind, RelPath, Severity};
@@ -25,6 +22,7 @@ fn report(base: Option<report::Oid>) -> Report {
 
 fn assert_required_keys(value: &serde_json::Value) {
     let keys = [
+        "base_mode", "expired", "unverified", "approvals", "settings_silenced", "skipped",
         "findings", "silenced", "exceptions_in_force", "not_available", "failed", "covers_nothing", "not_applicable",
         "date", "silenced_by_rule", "engines", "counts", "exit", "next",
     ];
@@ -37,15 +35,20 @@ fn assert_required_keys(value: &serde_json::Value) {
 fn without_a_base_required_fields_are_present_and_base_is_absent() {
     let value = check_json(&report(None), 1, "fix them");
     assert_required_keys(&value);
+    assert_eq!(value["base_mode"], serde_json::Value::Null);
+    assert!(value.get("record").is_none());
     assert!(value.get("base").is_none());
 }
 
 #[test]
 fn with_a_base_required_fields_include_its_hex_text() {
     let oid = report::Oid::parse("0123456789abcdef0123456789abcdef01234567");
-    let value = check_json(&report(oid), 1, "fix them");
-    assert_required_keys(&value);
-    assert_eq!(value["base"], "0123456789abcdef0123456789abcdef01234567");
+    for (mode, expected) in [(report::BaseMode::Compare, "compare"), (report::BaseMode::AddedLines, "added_lines")] {
+        let value = check_json(&Report { base_mode: Some(mode), ..report(oid.clone()) }, 1, "fix them");
+        assert_required_keys(&value);
+        assert_eq!(value["base"], "0123456789abcdef0123456789abcdef01234567", "{expected}");
+        assert_eq!(value["base_mode"], expected, "{expected}");
+    }
 }
 
 #[test]

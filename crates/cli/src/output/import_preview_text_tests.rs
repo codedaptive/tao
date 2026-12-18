@@ -16,6 +16,11 @@ fn import_preview_text_lists_the_writes_the_rename_or_cut_and_what_is_not_carrie
     ];
     let rows: Vec<(&str, String, &str)> = vec![
         (
+            "no edits",
+            import_preview_text(Path::new("t"), &edit(&[]), None, None, None, &[]),
+            "would add to t:\nnothing was changed (--dry-run)\n",
+        ),
+        (
             "rename, with entries not carried",
             import_preview_text(
                 Path::new("/r/tao.toml"),
