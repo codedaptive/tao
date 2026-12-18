@@ -1523,9 +1523,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Retain unknown commit placeholder: `src/output/version_after_name_tests.rs::the_version_then_the_commit_in_brackets` (`1.2.3, unknown`)
 
 ## version_at
-- Resolved folder with an unavailable engine returns None: `src/app/integration/version_at_tests.rs::version_at_rows` (`Tessera on an existing folder`)
+- An engine with no version probe returns None on a resolved folder: `src/app/integration/version_at_tests.rs::version_at_rows` (`Tessera on an existing folder`)
 - Missing folder returns None: `src/app/integration/version_at_tests.rs::version_at_rows` (`engine on a missing folder`)
-- Resolved folder with a readable engine version returns Some: `tests/world/newer_engine_real.rs::rules_warns_once_for_newer_ruff_named_by_two_rules`
+- A resolved folder with a readable newer engine version gives Some, so `cctao rules` warns once for it: `tests/world/newer_engine_real.rs::rules_warns_once_for_newer_ruff_named_by_two_rules`
 
 ## version_text
 - Prefix version and parenthesized commit with cctao: `src/output/version_text_tests.rs::names_cctao_before_the_version_and_the_commit`
