@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for state_text.rs: given sizes and lines, the text of `cctao state`: everything there, nothing there, a refused
-//! state folder, and no home folder. The facts are shared with state_json_tests.rs.
-
 use super::{Entry, KeptFacts, KeysFacts, LastLine, LogFacts, Seen, StateFacts};
 use super::state_text::state_text;
 use crate::home_files::StateBound;
@@ -15,8 +12,6 @@ fn last(time: &str, folder: &str) -> Option<LastLine> {
     Some(LastLine { time: time.to_string(), folder: folder.to_string() })
 }
 
-/// Every kind of file there: a savings log with an older file, three telemetry files (one a link), three keys files
-/// the install record and an import record of two lines; recording on, no config.
 pub(super) fn everything() -> StateFacts {
     let telemetry = vec![
         entry(
@@ -65,7 +60,6 @@ pub(super) fn everything() -> StateFacts {
     })
 }
 
-/// The state folder as `folder`, everything under it seen as it is; recording off and the config ignored.
 pub(super) fn under_folder(folder: Seen<()>) -> StateFacts {
     home(KeptFacts {
         recording: false,
@@ -79,7 +73,6 @@ pub(super) fn under_folder(folder: Seen<()>) -> StateFacts {
     })
 }
 
-/// What gather_state gives for a file or folder under `folder`, a state folder not there or refused.
 fn below<T>(folder: &Seen<()>) -> Seen<T> {
     match folder {
         Seen::NotRead(why) => Seen::NotRead(why.clone()),
@@ -93,6 +86,18 @@ fn home(kept: KeptFacts) -> StateFacts {
 
 pub(super) fn no_home() -> StateFacts {
     StateFacts { home_var: "USERPROFILE", bound: StateBound::DEFAULT, kept: None }
+}
+
+pub(super) fn sparse() -> StateFacts {
+    let mut facts = everything();
+    let kept = facts.kept.as_mut().unwrap();
+    kept.config.seen = Seen::Read(());
+    kept.sessions.seen = Seen::Read(KeysFacts { files: 0, bytes: 0, oldest: None });
+    kept.savings.seen = Seen::Read(LogFacts {
+        bytes: 0, lines: 0, older: Seen::NotRead("denied".into()), last: None,
+    });
+    kept.telemetry.seen = Seen::Read(vec![entry("gone.jsonl", Seen::Missing)]);
+    facts
 }
 
 const SAVINGS: &str = "  each line: time, folder, verb, output and baseline tokens, session\n";
@@ -117,6 +122,22 @@ fn state_text_given_sizes_and_lines() {
         "  cccc  0 lines, 0 B\n",
         TELEMETRY,
         "session keys: /h/.local/state/cctao/sessions, 3 files, 900 B in all, oldest 2026-10-26\n",
+        KEYS,
+        "install record: /h/.local/state/cctao/installed\n",
+        "import record: /h/.local/state/cctao/imports.jsonl, 2 lines, 600 B, last 2026-11-27T09:00:00Z\n",
+        IMPORTS,
+        BOUND,
+    ];
+    let sparse_lines = [
+        "state folder: /h/.local/state/cctao\n",
+        "recording: on (turn off: cctao state off)\n",
+        "config: /h/.config/cctao/config.toml\n",
+        "savings log: /h/.local/state/cctao/savings.jsonl, 0 lines, 0 B, older (not read: denied)\n",
+        SAVINGS,
+        "telemetry: /h/.local/state/cctao/telemetry, 1 repositories, 0 B in all\n",
+        "  gone  (none)\n",
+        TELEMETRY,
+        "session keys: /h/.local/state/cctao/sessions, 0 files, 0 B in all\n",
         KEYS,
         "install record: /h/.local/state/cctao/installed\n",
         "import record: /h/.local/state/cctao/imports.jsonl, 2 lines, 600 B, last 2026-11-27T09:00:00Z\n",
@@ -156,6 +177,7 @@ fn state_text_given_sizes_and_lines() {
     ];
     let no_home_line = ["state folder: none (no USERPROFILE set): cctao keeps nothing\n"];
     for (name, facts, expected) in [
+        ("sparse", sparse(), sparse_lines.concat()),
         ("everything there", everything(), all_there.concat()),
         ("nothing there", under_folder(Seen::Missing), none_there.concat()),
         ("state folder refused", under_folder(Seen::NotRead(why.to_string())), refused.concat()),
