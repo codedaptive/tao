@@ -1,6 +1,6 @@
 version = 1
 owner = "maintainers"
-baseline = ["standard@2", "house@2"]
+baseline = ["standard@3", "house@2"]
 
 [kits.procio]
 paths = ["crates/procio/**"]
