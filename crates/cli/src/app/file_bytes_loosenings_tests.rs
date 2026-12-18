@@ -1,9 +1,4 @@
 // codechi:test zut
-//! ZUT for file_bytes_loosenings.rs: rule files built in code, the files' bytes at the base and now from literal
-//! tables; the base read of `../x.yml` is a git error, `/repo/rules/x.yml` lies inside the repository as `rules/x.yml`
-//! and any other absolute path outside it, and an absolute path is never read at the base as it is. On Windows, a
-//! drive path (`C:/x`, `C:\x`), one from the drive's root (`\x`) and a drive-relative one (`C:x`) are each rooted, so
-//! each goes through `inside`, which places none of them in the repository.
 
 use super::file_bytes_loosenings::file_bytes_loosenings;
 use ccvcslib::{VcsError, VcsFailure};
@@ -41,6 +36,7 @@ fn lr(kind: K, about: &str, after: &str, read: &str) -> (Loosening, String) {
 }
 
 fn inside(path: &str) -> Result<Option<String>, VcsError> {
+    if path == "/broken" { return Err(VcsError::Failed("no top".into())); }
     Ok((path == "/repo/rules/x.yml").then(|| "rules/x.yml".to_string()))
 }
 
@@ -48,8 +44,6 @@ type Files = &'static [(&'static str, &'static str)];
 
 type Row = (&'static str, Vec<Rule>, Vec<Rule>, Files, Files, Result<Vec<(Loosening, String)>, UsageError>);
 
-/// The row for a check `path` that is rooted on Windows and that `inside` places outside the repository: the usage
-/// error `what`.
 #[cfg(windows)]
 fn outside_on_windows(path: &'static str, what: &str) -> Row {
     (path, vec![ast("shape", path)], vec![ast("shape", path)], &[], &[], Err(UsageError {
@@ -103,6 +97,14 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
              fix: concat!("Keep each file a rule's check or config names inside the repository, ",
                           "or leave --loosened out.").into(),
          })),
+        ("top error", vec![ast("shape", "/broken")], vec![ast("shape", "/broken")], &[], &[], Err(UsageError {
+            what: "rule shape: git could not read /broken at the base: no top".into(),
+            fix: "Keep each file a rule's check or config names inside the repository, or leave --loosened out.".into(),
+        })),
+        ("now embedded", vec![ast("shape", "rules/x.yml")],
+         vec![rule("shape", Engine::AstGrep, "rules/x.yml", None, set_yaml)], x_old, x_new, Ok(vec![])),
+        ("config moved", vec![rule("q", Engine::Ruff, "E1", Some("ruff.toml"), None)],
+         vec![rule("q", Engine::Ruff, "E1", Some("other.toml"), None)], x_old, x_new, Ok(vec![])),
         ("absolute check inside", vec![ast("shape", "/repo/rules/x.yml")], vec![ast("shape", "/repo/rules/x.yml")],
          x_old, x_new, Ok(vec![lr(K::CheckFileChanged, "shape", "/repo/rules/x.yml", "rules/x.yml")])),
         ("absolute check outside", vec![ast("shape", "/elsewhere/x.yml")], vec![ast("shape", "/elsewhere/x.yml")],
