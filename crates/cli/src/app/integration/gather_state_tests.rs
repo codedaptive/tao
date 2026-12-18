@@ -14,7 +14,7 @@ fn conditions_directory_enumeration() {
     let denied = fs::read_dir(&folder).is_err();
     let state = gather_state(Some(&home.0)).kept.unwrap();
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
-    if denied { assert!(matches!(state.sessions.seen, Seen::NotRead(_))); }
+    assert_eq!(matches!(state.sessions.seen, Seen::NotRead(_)), denied, "sessions enumeration");
 }
 
 #[cfg(unix)]
