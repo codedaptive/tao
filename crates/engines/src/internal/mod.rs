@@ -9,6 +9,7 @@ pub(crate) mod base_checked;
 pub(crate) mod base_copy_guard;
 pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
+pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
 pub(crate) mod change_of;
 pub(crate) mod check_host;
@@ -42,6 +43,7 @@ pub(crate) mod host;
 pub(crate) mod in_scope;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
+pub(crate) mod link_beside_top;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
 pub(crate) mod listed_in_folder;
@@ -148,6 +150,8 @@ pub(crate) mod availability_with_tests;
 pub(crate) mod rule_availability_with_tests;
 #[cfg(test)]
 pub(crate) mod base_copy_name_tests;
+#[cfg(test)]
+pub(crate) mod beside_top_tests;
 #[cfg(test)]
 pub(crate) mod check_host_tests;
 #[cfg(test)]
