@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::rules_json;
 use engines::Availability;
 use rules::{Date, Engine};
@@ -9,7 +9,6 @@ fn all_available(_: &rules::Rule) -> Availability {
     Availability::Available
 }
 
-/// The day every listing here is taken on, 2026-11-21; the FULL exceptions expire long after it.
 fn day() -> Date {
     Date::new(2026, 11, 21).unwrap()
 }
@@ -244,7 +243,6 @@ fn not_applicable_lists_the_entries_in_the_given_order_with_their_count() {
         },
     ];
     let value = rules_json(Path::new("t.toml"), &parse("version = 1\n"), &all_available, day(), &entries);
-    // Kills: entries reversed or sorted; engine not its serde name; rules_not_applicable missing or wrong.
     assert_eq!(
         (&value["not_applicable"], &value["rules_not_applicable"]),
         (

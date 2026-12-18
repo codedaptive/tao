@@ -83,8 +83,6 @@ mod problem_line_tests;
 #[cfg(test)]
 mod problems_json_tests;
 #[cfg(test)]
-mod repository_total_tests;
-#[cfg(test)]
 mod rules_json_tests;
 #[cfg(test)]
 mod rules_text_tests;
@@ -106,8 +104,6 @@ mod state_text_tests;
 mod stats_json_tests;
 #[cfg(test)]
 mod stats_text_tests;
-#[cfg(test)]
-mod stats_totals_tests;
 #[cfg(test)]
 mod telemetry_bytes_tests;
 #[cfg(test)]

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::import_preview_text::import_preview_text;
 use crate::ruff_import::pyproject::CutPiece;
 use crate::ruff_import::settings::RuleFileEdit;
@@ -15,6 +15,11 @@ fn import_preview_text_lists_the_writes_the_rename_or_cut_and_what_is_not_carrie
         CutPiece { offset: 120, bytes: "[tool.ruff.lint]\nselect = [\"E\"]\n".to_string(), after: Some("[tool.black]".to_string()) },
     ];
     let rows: Vec<(&str, String, &str)> = vec![
+        (
+            "no edits",
+            import_preview_text(Path::new("t"), &edit(&[]), None, None, None, &[]),
+            "would add to t:\nnothing was changed (--dry-run)\n",
+        ),
         (
             "rename, with entries not carried",
             import_preview_text(

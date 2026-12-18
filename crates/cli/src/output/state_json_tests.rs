@@ -1,7 +1,4 @@
-// codechi:test zit
-//! ZUT for state_json.rs: given sizes and lines, the JSON of `cctao state --json`: everything there, nothing there, a
-//! refused state folder, and no home folder. The facts are state_text_tests.rs's.
-
+// codechi:test zut
 use super::Seen;
 use super::state_json::state_json;
 use super::state_text_tests::{everything, no_home, under_folder};
@@ -44,8 +41,6 @@ fn all_there() -> Value {
     })
 }
 
-/// Every file and folder under a state folder not there (`why` None) or refused: facts null, and `not_read` when
-/// refused.
 fn none_read(why: Option<&str>) -> Value {
     let mut value = json!({
         "state_folder": "/h/.local/state/cctao",
@@ -75,11 +70,22 @@ fn none_read(why: Option<&str>) -> Value {
 #[test]
 fn state_json_given_sizes_and_lines() {
     let why = "/h/.local is a symbolic link";
+    let mut sparse = all_there();
+    sparse["config"]["missing"] = json!(false);
+    sparse["sessions"] = json!({"path":"/h/.local/state/cctao/sessions", "files":0, "bytes":0, "oldest":null});
+    sparse["savings"] = json!({
+        "path":"/h/.local/state/cctao/savings.jsonl", "bytes":0, "lines":0, "last":null, "older_bytes":null
+    });
+    sparse["telemetry"] = json!({
+        "path":"/h/.local/state/cctao/telemetry", "repositories":1, "bytes":0,
+        "files":[{"path":"gone.jsonl", "bytes":null, "lines":null, "last":null, "older_bytes":null}]
+    });
     let no_home_object = json!({
         "state_folder": null, "recording": false, "config": null, "savings": null, "telemetry": null,
         "sessions": null, "installed": null, "imports": null, "bound": bound(),
     });
     for (name, facts, expected) in [
+        ("sparse", super::state_text_tests::sparse(), sparse),
         ("everything there", everything(), all_there()),
         ("nothing there", under_folder(Seen::Missing), none_read(None)),
         ("state folder refused", under_folder(Seen::NotRead(why.to_string())), none_read(Some(why))),
