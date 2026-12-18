@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for savings_from: rounding, totals, run counts, flooring and percentages.
-
 use super::{savings_from, RuleCount, Savings};
 
 fn count(chars: u64, ran: bool) -> RuleCount {
@@ -63,6 +61,10 @@ fn savings_contract_empty_counts_and_empty_output_are_all_zero() {
 
 #[test]
 fn savings_contract_large_percentage_calculation_does_not_overflow() {
+    for (label, extra) in [("exact limit", 1), ("saturates", 2)] {
+        let result = savings_from(&[count(u64::MAX - 1, true), count(extra, true)], 0);
+        assert_eq!(result.baseline_chars, u64::MAX, "{label}");
+    }
     let actual = savings_from(&[count(u64::MAX, true)], 0);
     assert_eq!(actual.baseline_tokens, 4_611_686_018_427_387_904);
     assert_eq!(actual.percent, 100);

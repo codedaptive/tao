@@ -8,7 +8,6 @@ fn all_available(_: &rules::Rule) -> Availability {
     Availability::Available
 }
 
-/// The day every listing here is taken on, 2026-11-21; the FULL exceptions expire long after it.
 fn day() -> Date {
     Date::new(2026, 11, 21).unwrap()
 }
@@ -264,8 +263,6 @@ fn not_applicable_prints_its_count_then_each_entry_in_the_given_order_between_th
             why: "its paths match no file in the rule file's folder".to_string(),
         },
     ];
-    // Kills: entries reversed or sorted by rule; engine by its Debug name (AstGrep); count as rules.len(); header
-    // after the exceptions.
     assert_eq!(
         rules_text(Path::new("t.toml"), &parse(EXPIRING), &all_available, day(), &entries),
         "rule file: t.toml\n\
@@ -284,8 +281,6 @@ fn not_applicable_prints_its_count_then_each_entry_in_the_given_order_between_th
 
 #[test]
 fn the_approvals_line_comes_last_and_names_the_by_word_or_says_not_checked() {
-    // Kills: the line missing, printed before the exceptions, `by` printed by its Debug name (Author), or the
-    // not-checked line printed when [approvals] is there.
     let rows = [
         ("version = 1\n[approvals]\nby = \"author\"\n", "approvals: by author\n"),
         ("version = 1\n[approvals]\nby = \"signature\"\n", "approvals: by signature\n"),
