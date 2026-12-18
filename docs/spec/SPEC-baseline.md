@@ -415,11 +415,18 @@ SPEC-engines-common.md.
   standard@2's and comments@1's comment rules find that line as an added comment, so a new test file cannot pass both
   `cctao check --base` and Jin. Both sets are released (standard@2 in v1.0.0, comments@1 in v1.1.0) and frozen (What
   the baseline is), so the line is allowed in their next versions.
-- **standard@3** is standard@2 with one change: each `tm-change-adds-comment-*` rule also allows, as a tool
-  directive, a comment whose text begins `codechi:test`. Everything else is as standard@2 gives it: the 63 rules in
-  their order, ids, engine, kind, severity, `only_with_base`, paths, `enforces`, `leaves`, `what`, `fix`, the
-  doc-comment rules and their opt-in. **comments@2** is comments@1 with the same change: its ten rules exactly as
-  standard@3 gives them.
+- **standard@3** is standard@2 with two changes:
+  - each `tm-change-adds-comment-*` rule also allows, as a tool directive, a comment whose text begins
+    `codechi:test`;
+  - **the ten comment rules are warnings** (`severity = "warning"`; ADR 0060). They are rules about form, and a rule
+    about form warns and counts; it never refuses (house rule 3, Bob 2026-12-18). Each finding is still reported and
+    counted as a warning, so a team sees every comment a change adds.
+  Everything else is as standard@2 gives it: the 63 rules in their order, ids, engine, kind, `only_with_base`, paths,
+  `enforces`, `leaves`, `what`, `fix`, the doc-comment rules and their opt-in. **comments@2** is comments@1 with the
+  same two changes: its ten rules exactly as standard@3 gives them.
+- **No other rule is about form.** standard@3's other 53 rules are standard@1's and are warnings already. The house
+  sets' errors (stored Bool, own-kit fakes and the rest the skills call blocking) judge a design, not a form, and
+  keep their severity.
 - **With other sets:** as for comments@1, an id two taken sets hold is the Problem, so a rule file takes one of
   standard@2, standard@3, comments@1 and comments@2.
 - **The released versions stay:** standard@2 and comments@1 do not change, and cctao keeps both. Their frozen-digest
