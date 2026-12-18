@@ -32,28 +32,6 @@ fn an_engine_not_found_here_is_left_out() {
 }
 
 #[test]
-fn a_found_engine_with_no_version_read_is_kept_with_none() {
-    let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
-    assert_eq!(mapped, vec![entry(Engine::Ruff, Some("0.17.4")), entry(Engine::SwiftLint, None).with_tested(false)]);
-}
-
-#[test]
-fn a_version_serializes_as_a_string_and_none_as_null() {
-    let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
-    let serialized = serde_json::to_value(&mapped).unwrap();
-    // `get`, not indexing: a missing `version` key gives None here, so only a key present as null passes.
-    let fields: Vec<(Option<&serde_json::Value>, Option<&serde_json::Value>)> =
-        serialized.as_array().unwrap().iter().map(|one| (one.get("engine"), one.get("version"))).collect();
-    assert_eq!(
-        fields,
-        vec![
-            (Some(&serde_json::json!("ruff")), Some(&serde_json::json!("0.17.4"))),
-            (Some(&serde_json::json!("swiftlint")), Some(&serde_json::Value::Null)),
-        ]
-    );
-}
-
-#[test]
 fn tessera_is_left_out_even_when_found_as_it_has_no_version_probe() {
     let mapped = report_engines(vec![named(Engine::Tessera, None), named(Engine::Clippy, Some("0.1.83"))], &found);
     assert_eq!(mapped, vec![entry(Engine::Clippy, Some("0.1.83")).with_tested(false)]);

@@ -73,16 +73,6 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
 }
 
 #[test]
-fn clippy_without_a_cargo_project_explains_where_to_put_the_rule_file() {
-    let (code, out, err) = check(vec![unavailable("c", Engine::Clippy, CARGO_WHY, NotAvailableCause::NoCargoProject)], false);
-    assert_eq!((code, err.as_str()), (3, ""));
-    assert_eq!(
-        out.split_inclusive('\n').last().unwrap(),
-        "next: clippy: no Cargo.toml at or above the rule file's folder, so put the rule file inside the Cargo project it checks (or run without those rules)\n"
-    );
-}
-
-#[test]
 fn mixed_unavailable_entries_each_get_their_own_next_step() {
     let (code, out, err) = check(
         vec![

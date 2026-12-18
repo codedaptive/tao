@@ -1,6 +1,4 @@
-// codechi:test rit
-//! ZUT for ruff_settings_loosenings.rs: rule files built in code, the repository's files at the base and now as
-//! literal tables keyed by their path relative to the top; no read goes above the top.
+// codechi:test zut
 
 use super::ruff_settings_loosenings::ruff_settings_loosenings;
 use ccvcslib::VcsError;
@@ -35,6 +33,9 @@ fn ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule() {
     const PY_B: &str = "[project]\nname = \"b\"\n\n[tool.ruff]\nline-length = 88\n";
     const PY_C: &str = "[project]\nname = \"a\"\n\n[tool.ruff]\nline-length = 100\n";
     let q = || vec![ruff("q")];
+    let both = file(q());
+    let error = ruff_settings_loosenings(&both, &both, ".", &|_| Err(VcsError::NotAWorkingCopy), &|_| None, &[]);
+    assert_eq!(error, Err(VcsError::NotAWorkingCopy), "base read error");
     let listed_q = vec![changed("q", "./ruff.toml", "./ruff.toml")];
     type Row = (&'static str, &'static str, Vec<Rule>, Vec<Rule>, Files, Files, Vec<(Loosening, String)>,
                 Vec<(Loosening, String)>);
