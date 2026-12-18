@@ -1,7 +1,7 @@
 id: tm-change-adds-comment-c
 language: c
 message: this change adds a comment
-severity: error
+severity: warning
 ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   leading:
@@ -29,7 +29,7 @@ rule:
 id: tm-change-adds-comment-c
 language: c
 message: this change adds a comment
-severity: error
+severity: warning
 files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   leading:

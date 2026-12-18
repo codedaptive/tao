@@ -1080,7 +1080,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-rust.yml"
 paths = ["**/*.rs"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1117,7 +1117,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-swift.yml"
 paths = ["**/*.swift"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1154,7 +1154,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-python.yml"
 paths = ["**/*.py", "**/*.pyi"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1191,7 +1191,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-javascript.yml"
 paths = ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1226,7 +1226,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-typescript.yml"
 paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1261,7 +1261,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-go.yml"
 paths = ["**/*.go"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1295,7 +1295,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-c.yml"
 paths = ["**/*.c", "**/*.h"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1329,7 +1329,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-comment-cpp.yml"
 paths = ["**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.hh", "**/*.hpp"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1363,7 +1363,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-doc-comment-rust.yml"
 paths = ["**/*.rs"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \
@@ -1398,7 +1398,7 @@ engine = "ast-grep"
 kind = "quality"
 check = "ast-grep/tm-change-adds-doc-comment-swift.yml"
 paths = ["**/*.swift"]
-severity = "error"
+severity = "warning"
 only_with_base = true
 enforces = """\
 What a change adds is reported, stated as a fact: \

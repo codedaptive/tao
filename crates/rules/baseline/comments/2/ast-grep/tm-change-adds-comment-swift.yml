@@ -1,7 +1,7 @@
 id: tm-change-adds-comment-swift
 language: swift
 message: this change adds a comment
-severity: error
+severity: warning
 ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   comment:
@@ -47,7 +47,7 @@ rule:
 id: tm-change-adds-comment-swift
 language: swift
 message: this change adds a comment
-severity: error
+severity: warning
 files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   comment:

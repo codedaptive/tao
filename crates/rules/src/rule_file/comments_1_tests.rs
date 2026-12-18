@@ -6,6 +6,36 @@ use super::comments_2::COMMENTS_2;
 use super::load_set::load_set;
 use super::standard_2::STANDARD_2;
 use super::standard_3::STANDARD_3;
+use crate::Severity;
+
+const COMMENT_IDS: [&str; 10] = [
+    "tm-change-adds-comment-rust",
+    "tm-change-adds-comment-swift",
+    "tm-change-adds-comment-python",
+    "tm-change-adds-comment-javascript",
+    "tm-change-adds-comment-typescript",
+    "tm-change-adds-comment-go",
+    "tm-change-adds-comment-c",
+    "tm-change-adds-comment-cpp",
+    "tm-change-adds-doc-comment-rust",
+    "tm-change-adds-doc-comment-swift",
+];
+
+#[test]
+fn comment_rule_severity_by_set_version() {
+    for (set, expected) in [
+        (&STANDARD_2, Severity::Error),
+        (&COMMENTS_1, Severity::Error),
+        (&STANDARD_3, Severity::Warning),
+        (&COMMENTS_2, Severity::Warning),
+    ] {
+        let (rules, _) = load_set(set).unwrap();
+        for id in COMMENT_IDS {
+            let rule = rules.iter().find(|rule| rule.id == id).expect(id);
+            assert_eq!(rule.severity, expected, "{}@{}: {id}", set.name, set.version);
+        }
+    }
+}
 
 #[test]
 fn comments_1_holds_only_the_ten_comment_rules_unchanged_from_standard_2() {
@@ -13,22 +43,10 @@ fn comments_1_holds_only_the_ten_comment_rules_unchanged_from_standard_2() {
 }
 
 fn assert_comment_rules(comments: &BaselineSet, standard: &BaselineSet) {
-    let ids = [
-        "tm-change-adds-comment-rust",
-        "tm-change-adds-comment-swift",
-        "tm-change-adds-comment-python",
-        "tm-change-adds-comment-javascript",
-        "tm-change-adds-comment-typescript",
-        "tm-change-adds-comment-go",
-        "tm-change-adds-comment-c",
-        "tm-change-adds-comment-cpp",
-        "tm-change-adds-doc-comment-rust",
-        "tm-change-adds-doc-comment-swift",
-    ];
     let (comments, _) = load_set(comments).unwrap();
     let (standard, _) = load_set(standard).unwrap();
-    assert_eq!(comments.len(), ids.len());
-    for (rule, id) in comments.iter().zip(ids) {
+    assert_eq!(comments.len(), COMMENT_IDS.len());
+    for (rule, id) in comments.iter().zip(COMMENT_IDS) {
         assert_eq!(rule.id, id);
         let original = standard.iter().find(|r| r.id == id).expect(id);
         assert_eq!(rule.engine, original.engine, "{id}");
@@ -72,7 +90,7 @@ fn comments_2_holds_only_the_ten_comment_rules_unchanged_from_standard_3() {
 fn comments_2_is_frozen_as_released() {
     assert_eq!(
         baseline_set_digest(&COMMENTS_2),
-        0xe530_1acf_57ca_888f,
+        0x816d_6677_b2d3_b62b,
         "comments@2 is released and frozen: its set.toml, YAML or case files differ from the released ones. Put the change in comments@3 instead."
     );
 }

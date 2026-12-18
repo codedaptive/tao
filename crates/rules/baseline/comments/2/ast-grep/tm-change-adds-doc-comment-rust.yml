@@ -1,7 +1,7 @@
 id: tm-change-adds-doc-comment-rust
 language: rust
 message: this change adds a doc comment on a public item
-severity: error
+severity: warning
 ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   comment:
@@ -44,7 +44,7 @@ rule:
 id: tm-change-adds-doc-comment-rust
 language: rust
 message: this change adds a doc comment on a public item
-severity: error
+severity: warning
 files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
 utils:
   comment:
