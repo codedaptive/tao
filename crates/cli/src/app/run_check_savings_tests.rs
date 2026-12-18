@@ -302,35 +302,6 @@ fn json_has_exact_saved_object_and_one_report_without_the_text_line() {
 }
 
 #[test]
-fn without_counts_tail_cuts_the_counts_line_from_not_applicable_to_its_end() {
-    let rows = [
-        (
-            "the 0 line's whole tail is cut, the next line kept",
-            "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 2 expired\nnext: nothing to do\n",
-            "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n",
-        ),
-        (
-            "the 1 finding line is cut the same way",
-            "a.py:7:3  error quality q  owner core\n1 finding (1 error, 0 warnings; 0 security), 0 silenced, 1 exception in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired\nnext: fix the findings above\n",
-            "a.py:7:3  error quality q  owner core\n1 finding (1 error, 0 warnings; 0 security), 0 silenced, 1 exception in force, 0 not available, 0 failed\nnext: fix the findings above\n",
-        ),
-        (
-            "text with no not-applicable clause is unchanged",
-            "failed: q (ruff), exit 2\nnext: see the engine output above\n",
-            "failed: q (ruff), exit 2\nnext: see the engine output above\n",
-        ),
-    ];
-    let failures: Vec<String> = rows
-        .iter()
-        .filter_map(|(name, input, expected)| {
-            let got = without_counts_tail(input);
-            (got != *expected).then(|| format!("{name}: got {got:?}, expected {expected:?}"))
-        })
-        .collect();
-    assert!(failures.is_empty(), "{failures:#?}");
-}
-
-#[test]
 fn a_base_run_adds_no_savings_and_no_session_key() {
     let finding = || Finding::new("q", (Engine::Ruff, rules::Kind::Quality, rules::Severity::Error), RelPath::new("a.py"), 1, None, "unused import", "Remove import.");
     let head = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {

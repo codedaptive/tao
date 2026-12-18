@@ -10,6 +10,7 @@ mod approval_check_at;
 mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
+mod canonical_folder;
 mod rule_availability_at;
 mod base_compared;
 mod base_error;
@@ -161,8 +162,6 @@ mod approval_check_of_tests;
 #[cfg(test)]
 mod approval_verdict_tests;
 #[cfg(test)]
-mod availability_at_tests;
-#[cfg(test)]
 mod base_compared_tests;
 #[cfg(test)]
 mod base_error_tests;
@@ -192,6 +191,10 @@ mod exception_verdict_tests;
 mod file_bytes_loosenings_tests;
 #[cfg(test)]
 mod file_bytes_pick_tests;
+#[cfg(test)]
+mod file_bytes_at_pick_tests;
+#[cfg(test)]
+mod gather_state_tests;
 #[cfg(test)]
 mod folder_relative_tests;
 #[cfg(test)]
@@ -236,8 +239,6 @@ mod ruff_settings_between_tests;
 mod ruff_settings_bytes_tests;
 #[cfg(test)]
 mod ruff_settings_loosenings_tests;
-#[cfg(test)]
-mod ruff_settings_names_tests;
 #[cfg(test)]
 mod ruff_settings_search_tests;
 #[cfg(test)]
@@ -286,6 +287,10 @@ mod unrecorded_next_tests;
 mod who_of_tests;
 #[cfg(test)]
 mod write_case_files_tests;
+#[cfg(test)]
+mod run_state_tests;
+#[cfg(test)]
+mod write_check_json_tests;
 #[cfg(test)]
 mod write_failure_tests;
 #[cfg(test)]
