@@ -14,8 +14,16 @@ pub fn parse_ripgrep(out: &Output, check: &str, _: &Path, _: &Path) -> Result<Ve
     for line in stdout.lines().filter(|line| !line.is_empty()) {
         let record: Value = serde_json::from_str(line).map_err(|err| ParseError { why: format!("ripgrep: {err}") })?;
         let unreadable = || ParseError { why: format!("invalid ripgrep record: {}", line.chars().take(100).collect::<String>()) };
-        if record["type"].as_str().ok_or_else(unreadable)? == "match" {
-            hits.push(match_hit(&record["data"], check).ok_or_else(unreadable)?);
+        let data = &record["data"];
+        match record["type"].as_str().ok_or_else(unreadable)? {
+            "match" => hits.push(match_hit(data, check).ok_or_else(unreadable)?),
+            "end" => {
+                let path = RelPath::new(&ripgrep_text(&data["path"]).ok_or_else(unreadable)?);
+                if !data["binary_offset"].is_null() {
+                    hits.retain(|hit| hit.path != path);
+                }
+            }
+            _ => {}
         }
     }
     Ok(hits)
