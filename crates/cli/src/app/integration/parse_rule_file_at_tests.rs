@@ -37,9 +37,7 @@ fn parse_rule_file_at_disk_rows() {
             let original = fs::metadata(&path).unwrap().permissions();
             let guard = RestorePermissions(path.clone(), original);
             fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-            if fs::read(&path).is_ok() {
-                continue;
-            }
+            assert!(fs::read(&path).is_err(), "permission denied: the row needs a user that chmod 0o000 locks out (not root)");
             Some(guard)
         } else {
             None
