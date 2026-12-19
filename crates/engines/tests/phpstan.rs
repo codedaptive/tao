@@ -124,7 +124,11 @@ fn phpstan_rule_reports_levels_suppressions_and_availability() {
                     assert_eq!(rule, "argument-type", "{name}");
                     assert_eq!(*engine, Engine::Phpstan, "{name}");
                     match name {
-                        "unknown-level" => assert!(why.starts_with("phpstan 2.3.7 does not know the check `11`"), "{name}: {why}"),
+                        "unknown-level" => {
+                            assert!(why.starts_with("phpstan "), "{name}: {why}");
+                            assert!(why.contains("does not know the check `11`: Level config file"), "{name}: {why}");
+                            assert!(why.contains("config.level11.neon was not found"), "{name}: {why}");
+                        }
                         "no-config" => assert!(why.contains("phpstan.neon"), "{name}: {why}"),
                         _ => assert_eq!(why, "phpstan not found on PATH", "{name}"),
                     }
