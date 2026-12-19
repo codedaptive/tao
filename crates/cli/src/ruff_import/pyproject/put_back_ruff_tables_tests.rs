@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for put_back_ruff_tables.rs: exact put-back at the offsets, and a changed pyproject.toml's put-back after the
 //! preceding table, before the first table, or at the end, with what it says.
 

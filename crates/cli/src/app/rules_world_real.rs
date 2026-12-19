@@ -7,9 +7,9 @@ use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
 use super::rule_availability_at::rule_availability_at;
+use super::rule_file_on_disk::rule_file_on_disk;
 use super::version_at::version_at;
 use super::RulesWorld;
-use rules::RuleFile;
 use std::path::Path;
 
 impl RulesWorld<'static> {
@@ -17,7 +17,7 @@ impl RulesWorld<'static> {
         RulesWorld {
             toplevel: &git_toplevel,
             exists: &Path::is_file,
-            read: &RuleFile::read,
+            read: &rule_file_on_disk,
             availability: &rule_availability_at,
             installed: &availability_at,
             version: &version_at,

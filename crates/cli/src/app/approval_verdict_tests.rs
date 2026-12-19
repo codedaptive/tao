@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for approval_verdict.rs: each `by`, each signature verdict, emails in either case.
 
 use super::approval_verdict::approval_verdict;

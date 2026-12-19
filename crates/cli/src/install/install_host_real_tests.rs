@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! ZUT for install_host_real.rs: `host_from`, the decision `InstallHost::real` makes from the values it reads (no
 //! environment is read here): each value in its field, and each cause's own `what` and `fix`, naming the platform's
 //! home variable (HOME; USERPROFILE on Windows). An empty home variable is `home_folder`'s None (home_folder_tests).

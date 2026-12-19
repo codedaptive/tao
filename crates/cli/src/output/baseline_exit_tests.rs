@@ -1,6 +1,4 @@
-// codechi:test rit
-//! ZUT for baseline_exit.rs: the exit code for sets of rule verdicts.
-
+// codechi:test zut
 use super::baseline_exit;
 use super::baseline_rule_result::BaselineRuleResult;
 use super::case_verdict::CaseVerdict;

@@ -1,6 +1,3 @@
-//! `BaselineWorld::real`: the world wired to the sets built into cctao, case folders under the system temp folder, the
-//! real disk, the case's git repository made, staged and committed through ccvcslib, and the real engines.
-
 use super::BaselineWorld;
 use ccvcslib::{GitEnvPolicy, GitVcs, Vcs};
 use std::fs;
@@ -17,13 +14,13 @@ static SETS: LazyLock<Vec<(String, bool)>> = LazyLock::new(rules::baseline_sets)
 /// even after the first folder is removed.
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+static GIT: LazyLock<repo_git::GitRepo> = LazyLock::new(repo_git::GitRepo::default);
+
 impl BaselineWorld<'static> {
-    /// The real world: the sets and ready marks of `rules::baseline_sets`, a set's rules from `rules::baseline_rules`,
-    /// each case folder a new git repository under the system temp folder (ccvcslib's `make_repository`), `fs` for
-    /// writing and removing, staging and a change case's base commit through ccvcslib (`stage_all`, `commit_index`),
-    /// and `engines::run_rules_versioned_at`. Tests pass closures.
     pub fn real() -> BaselineWorld<'static> {
         BaselineWorld {
+            repo: &*GIT,
+            files: &host::Disk,
             default_sets: &SETS,
             rules_of: &rules::baseline_rules,
             make_folder: &make_folder,

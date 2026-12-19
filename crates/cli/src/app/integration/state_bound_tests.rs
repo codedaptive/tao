@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Bounded state through checks against a test-owned home.
 
 use super::super::run_check_savings_tests::{check, checked, printed_body, run, world};

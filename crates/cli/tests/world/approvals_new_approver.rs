@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test rit
 //! ZIT: changing only an existing exception's approver on real git histories.
 
 use serde_json::json;

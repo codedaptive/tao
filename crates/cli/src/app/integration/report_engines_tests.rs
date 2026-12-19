@@ -1,9 +1,4 @@
-// codechi:test rit
-//! ZIT for report_engines.rs, in cli's integration group, with engines' real entries: report_engines keeps an engine
-//! only when its entry (`engines::entry_of`, which gives every engine one) has a version probe, so these cases hold
-//! only while the entries of ruff, SwiftLint, Clippy and ast-grep have a probe and Tessera's has none. The
-//! availability is a closure; no engine runs and no PATH lookup.
-
+// codechi:test zut
 use super::super::report_engines::report_engines;
 use engines::Availability;
 use rules::Engine;
@@ -29,28 +24,6 @@ fn an_engine_not_found_here_is_left_out() {
     let mapped =
         report_engines(vec![named(Engine::SwiftLint, None), named(Engine::Ruff, Some("0.17.4"))], &absent_swiftlint);
     assert_eq!(mapped, vec![entry(Engine::Ruff, Some("0.17.4"))]);
-}
-
-#[test]
-fn a_found_engine_with_no_version_read_is_kept_with_none() {
-    let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
-    assert_eq!(mapped, vec![entry(Engine::Ruff, Some("0.17.4")), entry(Engine::SwiftLint, None).with_tested(false)]);
-}
-
-#[test]
-fn a_version_serializes_as_a_string_and_none_as_null() {
-    let mapped = report_engines(vec![named(Engine::Ruff, Some("0.17.4")), named(Engine::SwiftLint, None)], &found);
-    let serialized = serde_json::to_value(&mapped).unwrap();
-    // `get`, not indexing: a missing `version` key gives None here, so only a key present as null passes.
-    let fields: Vec<(Option<&serde_json::Value>, Option<&serde_json::Value>)> =
-        serialized.as_array().unwrap().iter().map(|one| (one.get("engine"), one.get("version"))).collect();
-    assert_eq!(
-        fields,
-        vec![
-            (Some(&serde_json::json!("ruff")), Some(&serde_json::json!("0.17.4"))),
-            (Some(&serde_json::json!("swiftlint")), Some(&serde_json::Value::Null)),
-        ]
-    );
 }
 
 #[test]

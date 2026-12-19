@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! State switching through the app, with a test-owned home.
 
 use super::super::run_check_savings_tests::{check, checked, printed_body, world};
@@ -66,8 +66,14 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
     };
     let off_home = || Some(off.0.clone());
     let on_home = || Some(on.0.clone());
-    let w = CheckWorld { home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits,
-        now: &|| 1_795_680_000, build_report: &report::build_report_with_no_files_checked, ..world() };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
+    let clock = ports_fakes::FakeClock::new(1_795_680_000);
+    let w = CheckWorld {
+        home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits, now: &|| 1_795_680_000,
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+        ..world()
+    };
     let args = CheckArgs { json: true, ..CheckArgs::default() };
     let (off_code, off_out, off_err) = check(&args, &w);
     assert!(!off.0.join(".local/state/cctao").exists());

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! RIT for run_check.rs with engines' real entries: the engines the check seam names that the availability seam finds
 //! here, each with its version probe, reach the printed report whatever their rules' outcomes, as text and as JSON, in
 //! the order given, and leave the savings baseline alone. run_check maps the engines through report_engines, which

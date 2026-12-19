@@ -1,12 +1,13 @@
-// codechi:test rit
+// codechi:test zit
 //! Import and restore against test-owned project and home folders.
 
 use super::home::Home;
 use crate::app::import_world::ImportWorld;
+use crate::app::parse_rule_file_at::parse_rule_file_at;
 use crate::app::run_import::run_import;
 use crate::args::{ImportArgs, ImportMode};
 use engines::ruff::SettingsVerdict;
-use rules::{RuleFile, Severity};
+use rules::Severity;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,7 +42,7 @@ impl Fixture {
 
     pub(super) fn call(&self, mode: ImportMode, rules: Option<&str>) -> (u8, String, String) {
         let toplevel = |_: &Path| Ok(self.project.clone());
-        let world = ImportWorld { toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
+        let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
         let args = ImportArgs { rules: rules.map(PathBuf::from), mode };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run_import(&args, &self.project, &world, &mut out, &mut err);
@@ -259,7 +260,7 @@ fn refusal_for_settings_verdict(mode: ImportMode, verdict: SettingsVerdict, why:
     let before = f.snapshot();
     let toplevel = |_: &Path| Ok(f.project.clone());
     let settings_verdict = |_: &Path| verdict.clone();
-    let world = ImportWorld { toplevel: &toplevel, home: Some(f.home.clone()), now: &|| 1_700_000_000, settings_verdict: &settings_verdict };
+    let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: Some(f.home.clone()), now: &|| 1_700_000_000, settings_verdict: &settings_verdict };
     let args = ImportArgs { rules: None, mode };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_import(&args, &f.project, &world, &mut out, &mut err);
@@ -352,7 +353,7 @@ fn dry_run_without_home() {
     f.write("ruff.toml", SETTINGS);
     let before = f.snapshot();
     let toplevel = |_: &Path| Ok(f.project.clone());
-    let world = ImportWorld { toplevel: &toplevel, home: None, now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
+    let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: None, now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
     let args = ImportArgs { rules: None, mode: ImportMode::DryRun };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_import(&args, &f.project, &world, &mut out, &mut err);
@@ -372,7 +373,7 @@ fn import_existing_rule_receives_settings_config() {
     let (code, _, err) = f.call(ImportMode::Import, None);
     assert_eq!(code, 0, "{err}");
     assert!(f.project.join("tao-ruff.toml").is_file());
-    let file = RuleFile::read(&f.project.join("tao.toml")).unwrap();
+    let file = parse_rule_file_at(&host::Disk, &f.project.join("tao.toml")).unwrap();
     let rule = file.rules.iter().find(|rule| rule.id == "own-rule").unwrap();
     assert_eq!(rule.check, "F");
     assert_eq!(rule.severity, Severity::Error);

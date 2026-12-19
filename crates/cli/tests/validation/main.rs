@@ -124,6 +124,10 @@ mod done_9_git;
 mod done_9_cargo_metadata;
 mod done_9_swift_package;
 mod done_9_git_co_change;
+mod done_9_git_line_refs;
+mod done_9_git_change_adds;
+mod done_9_ast_grep_resolve;
+mod done_9_ripgrep;
 mod done_10_shared_run;
 mod done_10_baseline_test;
 

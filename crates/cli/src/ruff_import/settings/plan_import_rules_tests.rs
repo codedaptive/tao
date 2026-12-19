@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for plan_import_rules.rs: selectors and silencers planned against rule files parsed from text; the baseline
 //! set standard@1 gives, in this order, the ruff rules tm-python-unused-import (F401), tm-python-unused-variable,
 //! tm-python-blanket-noqa (PGH004), tm-python-complexity, tm-python-print, tm-python-bare-except,

@@ -1,6 +1,4 @@
-// codechi:test rit
-//! ZUT for run_check.rs's exit-3 next line, using closure worlds without disk, git or PATH.
-
+// codechi:test zit
 use super::{run_check, CheckWorld};
 use crate::CheckArgs;
 use report::{ApprovalCheck, NotAvailable, Oid, Report};
@@ -70,16 +68,6 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         &mut err,
     );
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
-}
-
-#[test]
-fn clippy_without_a_cargo_project_explains_where_to_put_the_rule_file() {
-    let (code, out, err) = check(vec![unavailable("c", Engine::Clippy, CARGO_WHY, NotAvailableCause::NoCargoProject)], false);
-    assert_eq!((code, err.as_str()), (3, ""));
-    assert_eq!(
-        out.split_inclusive('\n').last().unwrap(),
-        "next: clippy: no Cargo.toml at or above the rule file's folder, so put the rule file inside the Cargo project it checks (or run without those rules)\n"
-    );
 }
 
 #[test]

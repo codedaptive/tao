@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Done 2: new violations only. "With one violation at the base commit and one added after it, only the added one is
 //! reported." Checked by both compare modes: the plain compare (`--base <base>`, the engines run on the base and the
 //! head) and the added lines (`--base <base> --added-lines`). A violation in a new, untracked file is new too, and a

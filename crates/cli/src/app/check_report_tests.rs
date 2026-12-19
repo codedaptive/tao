@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use super::check_report::check_report;
 use super::run_check_savings_tests::world;
 use super::CheckWorld;

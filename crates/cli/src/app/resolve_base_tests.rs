@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use super::resolve_base::resolve_base;
 use super::CheckWorld;
 use crate::UsageError;

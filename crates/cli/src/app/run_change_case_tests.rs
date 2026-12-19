@@ -1,9 +1,4 @@
-// codechi:test rit
-//! ZUT for run_change_case.rs, with recording closures: no disk, no git, no engine. Every step the case takes on its
-//! world is logged, so each row shows the order of the writes, the base commit, the two runs (with the base each was
-//! given) and the folder's removal. Which findings the comparison keeps needs a real git repository, so the rows that
-//! reach `report::keep_caused` are ZITs in tests/world/baseline_world_real.rs; here the base is not a commit id, so a
-//! head run with findings stops before it.
+// codechi:test zit
 
 use super::run_change_case::run_change_case;
 use super::BaselineWorld;
@@ -14,9 +9,8 @@ use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// How the world answers: whether make_folder and commit_all fail, the outcome of the run on the base (`None`: the
-/// runs hold no run of tm-sleep), and the outcome of the run after the change with its not-available cause.
 struct Setup {
+    top_fails: bool,
     make_fails: bool,
     commit_fails: bool,
     before: Option<RuleOutcome>,
@@ -39,13 +33,10 @@ fn absent() -> RuleOutcome {
     }
 }
 
-/// The base run gives `before`, the run after the change `head`.
 fn ok(before: RuleOutcome, head: RuleOutcome) -> Setup {
-    Setup { make_fails: false, commit_fails: false, before: Some(before), head, cause: None }
+    Setup { make_fails: false, commit_fails: false, top_fails: false, before: Some(before), head, cause: None }
 }
 
-/// Runs the failing (`failing`) or passing case of tm-sleep (passing a.py `x = 1`, failing a.py `x = 1` then
-/// `sleep(1)`, expected at a.py:2) in the world `setup` describes; (verdict, the steps taken, what was written on err).
 fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
     let log = RefCell::new(Vec::new());
     let runs = Cell::new(0);
@@ -84,7 +75,15 @@ fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
         };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
+    let repo = ports_fakes::FakeRepo::new();
+    let repo = if setup.top_fails {
+        repo
+    } else {
+        repo.with_copy(PathBuf::from("/case"), ports::Oid("b45e".into()), vec![], vec![], vec![], vec![])
+    };
     let world = BaselineWorld {
+        repo: &repo,
+        files: &ports_fakes::FakeFiles::new(),
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,
@@ -113,7 +112,6 @@ fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
 fn run_change_case_rows() {
     let ran = |steps: &[&str]| steps.iter().map(|step| step.to_string()).collect::<Vec<_>>();
     let broken = |why: &str| CaseVerdict::Broken { why: why.to_string() };
-    // The writes name `/case` joined with `a.py`, in the platform's separator (`/case/a.py` on unix).
     let a = Path::new("/case").join("a.py");
     let base = &format!("write {} \"x = 1\\n\"", a.display());
     let change = &format!("write {} \"x = 1\\nsleep(1)\\n\"", a.display());
@@ -171,6 +169,13 @@ fn run_change_case_rows() {
                 why: "ast-grep not found on PATH".to_string(),
                 cause: Some(NotAvailableCause::EngineNotOnPath),
             },
+            ran(&["make", base, "commit /case", ruled, change, ruled, "remove /case"]),
+        ),
+        (
+            "missing repository top",
+            Setup { top_fails: true, ..ok(found(&[]), found(&[2])) },
+            true,
+            broken("cannot find the case's repository top: not a working copy"),
             ran(&["make", base, "commit /case", ruled, change, ruled, "remove /case"]),
         ),
         (
