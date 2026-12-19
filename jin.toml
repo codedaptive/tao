@@ -16,7 +16,7 @@ paths = ["crates/engines"]
 
 [[zone]]
 name = "procio"
-paths = ["crates/procio", "crates/ports", "crates/ports-fakes", "crates/repo-git", "crates/host"]
+paths = ["crates/procio", "crates/ports", "crates/ports-fakes", "crates/repo-git", "crates/host", "crates/program-path"]
 
 [[zone]]
 name = "report"

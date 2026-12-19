@@ -31,7 +31,8 @@ fix = "Run other programs through procio (procio::run, procio::Cmd); only procio
 - Scope since Tao plan step 2 (develop ec9844e): the rule covers this repository's code, tests included. ccvcslib
   (the workspace pin, v0.6.2 since develop d932f45) is a dependency, not a crate of this workspace, and starts git
   itself; the rule does not read it, and the docs say so (SECURITY.md "Two places start programs"). Test code asks git through ccvcslib or
-  through procio's fixture helpers (G1c), never through `std::process::Command`.
+  builds its own `procio::Cmd` and runs it with `procio::run`, never through `std::process::Command`. procio holds
+  no test-only helpers: its public interface is what the product's code calls.
 
 ## WO-orc-selfcheck-2: the register-citation check (Tao plan step 4.4; SPEC-baseline house@2)
 - `tao.toml` takes house@2 beside standard@1: `baseline = ["standard@1", "house@2"]`. It could take it only once

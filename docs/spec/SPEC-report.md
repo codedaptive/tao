@@ -22,10 +22,16 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
     ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
     (`file_bytes_at_revision`); it reads the head's files from the working tree.
-  - The added-lines filter is report's own, not public (ADR 0062): a path whose change kind is added counts as wholly
-    added, and the mode keeps a finding on an added line, outside the untracked nested repositories, under the rule
-    file's folder (WO-report-3, added lines). `keep_caused` and `build_report_with_no_files_checked` ask git for the
-    added lines through one function in report.
+  - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
+    kind is added counts as wholly added, and so does an untracked file. A finding's path is taken from the rule
+    file's folder to the repository top. The mode keeps, in report order:
+    - every finding of the `git` engine, at any line or none;
+    - every finding under an untracked nested repository, at any line or none, with no added line needed;
+    - any other finding with a line, when that line was added since the base;
+    - any other finding with no line, when its file gained at least one line (a file that only lost lines brings
+      none).
+    It drops every other finding. `keep_caused` and `build_report_with_no_files_checked` ask git for the added lines
+    through one function in report.
 - **The change rules' ids are public** too, so cli's comparison leaves the same rules out of the base run that
   `keep_caused` keeps as they come (SPEC-cli WO-cli-1):
   - `change_rule_ids(rules: &RuleFile) -> Vec<&str>` gives the id of every ast-grep rule of the rule file in count
@@ -123,11 +129,14 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
     with each run of the digits 0-9 read as one `#`;
   - with no line: its rule, its path, and its `what` exactly as written.
   - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
-    file's end, or a file that cannot be read, has empty text. The text is compared as bytes, a line ending `\r\n`
-    read without its `\r`.
+    file's end, or a file that cannot be read, has empty text. The head is read through `ports::Files` without
+    following links (ADR 0064), so a symbolic link is a file that cannot be read, as git, which stores the link and not
+    its target, sees it at the base. The text is compared as bytes, a line ending `\r\n` read without its `\r`.
   - A base finding's path is read as the head names it: when ccvcslib's `changes` from the base lists a path as
-    Renamed from it, and the old path is gone from the working tree, the key takes the new path. A copy (the old path
-    still there) keeps its own path, so a copied file's findings are new, as under added lines.
+    Renamed from it, and the old path is gone from the working tree, the key takes the new path. The old path is gone
+    only when `Files` finds nothing there (NotFound). Anything else there, a link included even when it points
+    nowhere, or a read that fails another way, leaves the path in place (ADR 0064). A copy (the old path still there)
+    keeps its own path, so a copied file's findings are new, as under added lines.
 - **Which are new:** for each key, the head's findings beyond the base's count of that key. A key the base lacks
   makes every head finding with it new. When some of a key's head findings are new and some not, those on lines
   added since the base (ccvcslib's `added_lines`) are taken as new first, then the last ones in the report's order.

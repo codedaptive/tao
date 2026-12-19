@@ -4,7 +4,7 @@ Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, Tao's first priority). The why is in
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
 interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
-which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059.
+which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059; for program-path, ADR 0063.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -44,6 +44,7 @@ kind = "logic"
 | Crate | Kind | Lane |
 |---|---|---|
 | rules | `pure`, with the data types its functions take | rules |
+| program-path | `pure` | procio |
 | ports | `interface` | procio |
 | ports-fakes | `implementation` | procio |
 | procio | `implementation` | procio |
@@ -54,6 +55,12 @@ kind = "logic"
 | cli | `program` | cli |
 
 - **What the procio lane's crates hold:**
+  - `program-path`: the rules for finding the program a command names, as pure functions on plain arguments (ADR
+    0063): the PATH a command runs with, from the parent's PATH and the command's own env and env_remove; the names
+    to try for a program; and the extensions PATHEXT gives. They read no environment variable: the caller passes
+    the env pairs, the removed names and PATH and PATHEXT as `Option<&OsStr>`. It depends on nothing. procio,
+    ports-fakes and cli's tests call it, so the fake finds a program exactly as procio does. PATHEXT's `cfg(windows)`
+    gate stays where procio has it today.
   - `ports`: the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
   - `ports-fakes`: an in-memory fake of each trait, and each trait's contract suite as a public generic test
     function. Its own tests run each suite on the fake. Each real implementation's tests run it on the real thing,
