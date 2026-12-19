@@ -1,13 +1,24 @@
 // codechi:test zit
 mod common;
 
-use common::finding;
 use common::git_repo::{git, write, GitRepo};
 use ports_fakes::FakeClock;
 use report::{
     build_report_compared_checked, ApprovalCheck, ApprovalsReport, BaseMode, ReportError, Unverified,
 };
-use rules::{ApprovalsBy, Date, Exception, RelPath, RuleFile, RuleOutcome};
+use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
+
+fn finding(path: &str, line: u32) -> Finding {
+    Finding::new(
+        "r",
+        (Engine::Clippy, Kind::Quality, Severity::Error),
+        RelPath::new(path),
+        line,
+        None,
+        "violation",
+        "fix",
+    )
+}
 
 #[test]
 fn new_report_compared_errors() {
