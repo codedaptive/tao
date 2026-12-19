@@ -8,9 +8,12 @@ publish.workspace = true
 kind = "logic"
 
 [dependencies]
-ccvcslib.workspace = true
+ports = { path = "../ports" }
 rules = { path = "../rules" }
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
+host = { path = "../host" }
+ports-fakes = { path = "../ports-fakes" }
 procio = { path = "../procio" }
+repo-git = { path = "../repo-git" }

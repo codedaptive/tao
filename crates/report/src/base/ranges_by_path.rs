@@ -1,4 +1,4 @@
-use ccvcslib::AddedLines;
+use ports::AddedLines;
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::PathBuf;
