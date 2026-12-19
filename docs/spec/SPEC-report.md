@@ -22,10 +22,16 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
     ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
     (`file_bytes_at_revision`); it reads the head's files from the working tree.
-  - The added-lines filter is report's own, not public (ADR 0062): a path whose change kind is added counts as wholly
-    added, and the mode keeps a finding on an added line, outside the untracked nested repositories, under the rule
-    file's folder (WO-report-3, added lines). `keep_caused` and `build_report_with_no_files_checked` ask git for the
-    added lines through one function in report.
+  - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
+    kind is added counts as wholly added, and so does an untracked file. A finding's path is taken from the rule
+    file's folder to the repository top. The mode keeps, in report order:
+    - every finding of the `git` engine, at any line or none;
+    - every finding under an untracked nested repository, at any line or none, with no added line needed;
+    - any other finding with a line, when that line was added since the base;
+    - any other finding with no line, when its file gained at least one line (a file that only lost lines brings
+      none).
+    It drops every other finding. `keep_caused` and `build_report_with_no_files_checked` ask git for the added lines
+    through one function in report.
 - **The change rules' ids are public** too, so cli's comparison leaves the same rules out of the base run that
   `keep_caused` keeps as they come (SPEC-cli WO-cli-1):
   - `change_rule_ids(rules: &RuleFile) -> Vec<&str>` gives the id of every ast-grep rule of the rule file in count
