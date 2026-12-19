@@ -1,0 +1,41 @@
+// codechi:test zit
+#![cfg(unix)]
+
+mod common;
+
+use common::finding;
+use common::git_repo::{git, write, GitRepo};
+use rules::RuleFile;
+use std::os::unix::fs::symlink;
+use std::path::Path;
+
+#[test]
+fn keep_caused_does_not_follow_links() {
+    for (name, base, head, expected) in [
+        ("symlinked file reads empty", "link.rs", "link.rs", vec![]),
+        ("dangling link at a rename's old path", "a.rs", "b.rs", vec!["b.rs"]),
+    ] {
+        let repo = GitRepo::new(name, b"base\n");
+        if base == head {
+            write(&repo.dir, "target.rs", b"x\n");
+            symlink("target.rs", repo.dir.join(head)).unwrap();
+        } else {
+            git(&repo.dir, &["mv", base, head]);
+            symlink("no-such-target", repo.dir.join(base)).unwrap();
+        }
+        let adapter = repo_git::GitRepo::default();
+        let top = ports::Repo::top(&adapter, &repo.dir).unwrap();
+        let kept = report::keep_caused(
+            vec![finding(head, 1)],
+            &[finding(base, 1)],
+            &RuleFile::new(top.clone()),
+            &top,
+            &repo.base,
+            Path::new(""),
+            &adapter,
+            &host::Disk,
+        ).unwrap();
+        let paths: Vec<_> = kept.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, expected, "{name}");
+    }
+}
