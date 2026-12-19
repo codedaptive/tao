@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for exception_verdict.rs: steps built in code with rule files holding exceptions, and a closure for the
 //! signature that records which commits it was asked of. Which step is picked is exception_pick_tests.rs's.
 

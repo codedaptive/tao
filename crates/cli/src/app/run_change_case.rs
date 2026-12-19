@@ -43,11 +43,6 @@ pub(crate) fn run_change_case(
     verdict
 }
 
-/// The case's base committed in `folder` and `rule` run there (the base run), then its change written and `rule` run
-/// again with that base; the second run's findings kept by `report::keep_caused` against the base run's (a finding
-/// both runs gave, by rule, path, line text and what, is dropped; a `git` engine finding and an ast-grep count-mode
-/// rule's finding are kept as they come), with the second run's not-available cause; or the why of the first step
-/// that failed.
 fn change_outcome(
     rule: &Rule,
     failing: bool,
@@ -68,9 +63,11 @@ fn change_outcome(
     let run = rule_run(&rf, folder, &base, world)?;
     match run.outcome {
         RuleOutcome::Findings(findings) => {
+            let top = world.repo.top(folder).map_err(|e| format!("cannot find the case's repository top: {e}"))?;
             let oid = report::Oid::parse(&base).ok_or_else(|| format!("the case's base {base:?} is not a commit id"))?;
-            let kept = report::keep_caused(findings, &base_findings, &rf, folder, &oid, Path::new(""))
-                .map_err(|e| format!("cannot compare the case with its base: {e}"))?;
+            let kept = report::keep_caused(
+                findings, &base_findings, &rf, &top, &oid, Path::new(""), world.repo, world.files,
+            ).map_err(|e| format!("cannot compare the case with its base: {e}"))?;
             Ok((RuleOutcome::Findings(kept), run.not_available_cause))
         }
         other => Ok((other, run.not_available_cause)),

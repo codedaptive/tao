@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Done 10's acceptance check, the baseline: the built `cctao` runs `baseline test --json` over the ready sets cctao
 //! tests without `--set` (whichever sets `rules::baseline_sets` marks ready), in a clean environment with HOME
 //! and cwd folders the test made. It never pins the sets' contents: the answer's `exit` is the process's,

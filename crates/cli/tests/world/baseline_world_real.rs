@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZITs and RITs for `BaselineWorld::real()` and `run_baseline_test`: real case folders, writes, cleanup, and case
 //! execution, plus built-in set lookup with effect seams replaced. No engine is run; case outcomes are supplied by
 //! test runners. All disk work is in throwaway folders under the system temp folder, removed on drop.
@@ -137,8 +137,6 @@ fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
         read.borrow_mut().push(set.to_string());
         (real.rules_of)(set)
     };
-    // A change rule's case runs twice, on its base and then after its change: the base run gives no finding, so
-    // every case comes to the engine being unavailable.
     let on_base = Cell::new(false);
     let run_rules = |rf: &rules::RuleFile, _: &std::path::Path, _: &[RelPath], _: Option<&str>| {
         let rule = &rf.rules[0];
@@ -152,6 +150,8 @@ fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
     };
     let world = BaselineWorld {
         rules_of: &rules_of,
+        repo: &ports_fakes::FakeRepo::new(),
+        files: &ports_fakes::FakeFiles::new(),
         make_folder: &|| Ok(PathBuf::from("/nonexistent-cctao-baseline-case")),
         write_file: &|_, _| Ok(()),
         commit_all: &|_| Ok("base".to_string()),

@@ -10,6 +10,7 @@ mod approval_check_at;
 mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
+mod canonical_folder;
 mod rule_availability_at;
 mod base_compared;
 mod base_error;
@@ -70,6 +71,7 @@ mod now_secs;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
+mod parse_rule_file_at;
 mod pick_commit;
 mod plan_import;
 mod read_base_rule_file;
@@ -90,6 +92,7 @@ mod ruff_not_read_at;
 mod ruff_runs_failed;
 mod ruff_settings_found;
 mod rule_counts;
+mod rule_file_on_disk;
 mod rule_file_pick;
 mod ruff_settings_after;
 mod ruff_settings_between;
@@ -161,8 +164,6 @@ mod approval_check_of_tests;
 #[cfg(test)]
 mod approval_verdict_tests;
 #[cfg(test)]
-mod availability_at_tests;
-#[cfg(test)]
 mod base_compared_tests;
 #[cfg(test)]
 mod base_error_tests;
@@ -193,6 +194,10 @@ mod file_bytes_loosenings_tests;
 #[cfg(test)]
 mod file_bytes_pick_tests;
 #[cfg(test)]
+mod file_bytes_at_pick_tests;
+#[cfg(test)]
+mod gather_state_tests;
+#[cfg(test)]
 mod folder_relative_tests;
 #[cfg(test)]
 mod find_ruff_settings_tests;
@@ -212,6 +217,8 @@ mod oid_of_revision_tests;
 mod only_paths_tests;
 #[cfg(test)]
 mod outside_copy_next_tests;
+#[cfg(test)]
+mod parse_rule_file_at_tests;
 #[cfg(test)]
 mod pick_commit_tests;
 #[cfg(test)]
@@ -236,8 +243,6 @@ mod ruff_settings_between_tests;
 mod ruff_settings_bytes_tests;
 #[cfg(test)]
 mod ruff_settings_loosenings_tests;
-#[cfg(test)]
-mod ruff_settings_names_tests;
 #[cfg(test)]
 mod ruff_settings_search_tests;
 #[cfg(test)]
@@ -286,6 +291,10 @@ mod unrecorded_next_tests;
 mod who_of_tests;
 #[cfg(test)]
 mod write_case_files_tests;
+#[cfg(test)]
+mod run_state_tests;
+#[cfg(test)]
+mod write_check_json_tests;
 #[cfg(test)]
 mod write_failure_tests;
 #[cfg(test)]

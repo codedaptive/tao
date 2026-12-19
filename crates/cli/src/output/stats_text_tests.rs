@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for stats_text.rs: the exact text for two repositories and for no repository.
-
+// codechi:test zut
 use super::stats_text::stats_text;
 use super::{RepositoryTotal, StatsTotals};
 

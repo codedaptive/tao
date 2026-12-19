@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZUT for run_case.rs, with recording closures: no disk, no engine. Every step the case takes on its world is
 //! logged, so each row shows what was written, what ran (with the base it was given) and that the folder was
 //! removed.
@@ -76,6 +76,8 @@ fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
         CheckedRules { runs: vec![run], engines: vec![] }
     };
     let world = BaselineWorld {
+        repo: &ports_fakes::FakeRepo::new(),
+        files: &ports_fakes::FakeFiles::new(),
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,

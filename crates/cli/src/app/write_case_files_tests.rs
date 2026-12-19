@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZUT for write_case_files.rs, with a recording writer: no disk. Each row shows the writes made and the why.
 
 use super::write_case_files::write_case_files;
@@ -46,6 +46,8 @@ fn write_case_files_rows() {
             Ok(())
         };
         let world = BaselineWorld {
+            repo: &ports_fakes::FakeRepo::new(),
+            files: &ports_fakes::FakeFiles::new(),
             default_sets: &[],
             rules_of: &|_| unreachable!("rules_of"),
             make_folder: &|| unreachable!("make_folder"),

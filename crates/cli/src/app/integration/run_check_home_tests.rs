@@ -1,9 +1,10 @@
-// codechi:test rit
+// codechi:test zit
 //! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
 use super::home::Home;
 use super::super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
 use super::super::CheckWorld;
+use crate::app::rule_file_on_disk::rule_file_on_disk;
 use crate::CheckArgs;
 use ccvcslib::VcsError;
 use report::Oid;
@@ -315,7 +316,7 @@ fn failed_report_after_counted_runs_has_no_savings_in_either_format() {
         checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let fail = |_: &RuleFile, _: Vec<(String, rules::RuleOutcome)>, _: Option<(&Path, &report::Oid)>, _: Vec<(String, String)>, _: &report::ApprovalCheck| {
-        Err(report::ReportError::Vcs(ccvcslib::VcsError::NotAWorkingCopy))
+        Err(report::ReportError::Vcs(ports::RepoError::NotAWorkingCopy))
     };
     let w = CheckWorld { home: &home_path, env: &session, read: &read, now: &|| 1795680000, run_rules: &runs, build_report: &fail, ..world() };
     for json in [false, true] {
@@ -345,7 +346,7 @@ fn savings_log_names_rule_file_folder_not_cwd() {
     fs::write(&rules_path, "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n").unwrap();
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &RuleFile::read, run_rules: &runs, ..world() };
+    let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &rule_file_on_disk, run_rules: &runs, ..world() };
     let mut args = CheckArgs::default();
     args.rules = Some(rules_path);
     let (mut out, mut err) = (Vec::new(), Vec::new());
@@ -417,7 +418,14 @@ fn watch_finding_reaches_telemetry_but_not_output_or_savings() {
             Some(400),
         )])
     };
-    let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world() };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
+    let clock = ports_fakes::FakeClock::new(1_795_680_000);
+    let w = CheckWorld {
+        read: &read, run_rules: &runs,
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+        ..world()
+    };
     let (code, text, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
@@ -477,10 +485,15 @@ fn shared_watch_runs_are_excluded_from_savings() {
         let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
             checked(vec![run("w", Engine::Ruff, None), run(second, Engine::Ruff, chars)])
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
+        let clock = ports_fakes::FakeClock::new(1_795_680_000);
         let w = CheckWorld {
             home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &read,
             env: &|name| (name == "CODETEAM_SESSION").then(|| "test-session".to_string()),
-            run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world()
+            run_rules: &runs,
+            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+            ..world()
         };
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
