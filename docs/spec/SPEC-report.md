@@ -123,11 +123,14 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
     with each run of the digits 0-9 read as one `#`;
   - with no line: its rule, its path, and its `what` exactly as written.
   - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
-    file's end, or a file that cannot be read, has empty text. The text is compared as bytes, a line ending `\r\n`
-    read without its `\r`.
+    file's end, or a file that cannot be read, has empty text. The head is read through `ports::Files` without
+    following links (ADR 0064), so a symbolic link is a file that cannot be read, as git, which stores the link and not
+    its target, sees it at the base. The text is compared as bytes, a line ending `\r\n` read without its `\r`.
   - A base finding's path is read as the head names it: when ccvcslib's `changes` from the base lists a path as
-    Renamed from it, and the old path is gone from the working tree, the key takes the new path. A copy (the old path
-    still there) keeps its own path, so a copied file's findings are new, as under added lines.
+    Renamed from it, and the old path is gone from the working tree, the key takes the new path. The old path is gone
+    only when `Files` finds nothing there (NotFound). Anything else there, a link included even when it points
+    nowhere, or a read that fails another way, leaves the path in place (ADR 0064). A copy (the old path still there)
+    keeps its own path, so a copied file's findings are new, as under added lines.
 - **Which are new:** for each key, the head's findings beyond the base's count of that key. A key the base lacks
   makes every head finding with it new. When some of a key's head findings are new and some not, those on lines
   added since the base (ccvcslib's `added_lines`) are taken as new first, then the last ones in the report's order.
