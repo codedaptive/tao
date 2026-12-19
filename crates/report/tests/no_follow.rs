@@ -3,11 +3,22 @@
 
 mod common;
 
-use common::finding;
 use common::git_repo::{git, write, GitRepo};
-use rules::RuleFile;
+use rules::{Engine, Finding, Kind, RelPath, RuleFile, Severity};
 use std::os::unix::fs::symlink;
 use std::path::Path;
+
+fn finding(path: &str, line: u32) -> Finding {
+    Finding::new(
+        "r",
+        (Engine::Clippy, Kind::Quality, Severity::Error),
+        RelPath::new(path),
+        line,
+        None,
+        "violation",
+        "fix",
+    )
+}
 
 #[test]
 fn keep_caused_does_not_follow_links() {
