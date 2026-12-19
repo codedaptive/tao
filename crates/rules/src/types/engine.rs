@@ -67,4 +67,6 @@ pub enum Engine {
     CargoMetadata,
     #[serde(rename = "swift-package")]
     SwiftPackage,
+    #[serde(rename = "ripgrep")]
+    Ripgrep,
 }

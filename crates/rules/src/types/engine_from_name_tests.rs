@@ -37,6 +37,7 @@ fn each_rule_file_name_is_read() {
         ("sqlfluff", Engine::Sqlfluff),
         ("cargo-metadata", Engine::CargoMetadata),
         ("swift-package", Engine::SwiftPackage),
+        ("ripgrep", Engine::Ripgrep),
     ] {
         assert_eq!(Engine::from_name(name), Some(engine), "{name:?}, {engine:?}");
     }

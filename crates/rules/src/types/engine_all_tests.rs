@@ -35,12 +35,13 @@ fn position(engine: Engine) -> usize {
         Engine::Sqlfluff => 27,
         Engine::CargoMetadata => 28,
         Engine::SwiftPackage => 29,
+        Engine::Ripgrep => 30,
     }
 }
 
 #[test]
 fn all_contains_each_variant_once_in_declaration_order() {
-    assert_eq!(Engine::ALL.len(), 30);
+    assert_eq!(Engine::ALL.len(), 31);
     for (index, engine) in Engine::ALL.into_iter().enumerate() {
         assert_eq!(position(engine), index, "{engine:?} at {index}");
     }
