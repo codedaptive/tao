@@ -1,0 +1,62 @@
+use ports::{Clock, PathEnv};
+use std::io;
+use std::thread::JoinHandle;
+
+use crate::command_from::command_from;
+use crate::effective_path::effective_path;
+use crate::has_path_separator::has_path_separator;
+use crate::spawn_error::spawn_error;
+use crate::joined_outcome::joined_outcome;
+use crate::spawn_failed::spawn_failed;
+use crate::spawn_reader::spawn_reader;
+use crate::spawn_writer::spawn_writer;
+use crate::stopped::stopped;
+use crate::tree::Tree;
+use crate::wait_bounded::wait_bounded;
+use crate::wait_child::wait_child;
+use crate::which_with::which_with;
+use crate::{Cmd, Output, ProcError};
+
+pub(crate) fn run_with(cmd: &Cmd, env: &PathEnv, clock: &impl Clock) -> Result<Output, ProcError> {
+    let start = clock.now();
+    let search = PathEnv {
+        path: effective_path(cmd, env.path.as_deref()),
+        pathext: env.pathext.clone(),
+    };
+    let found = which_with(&cmd.program, &search);
+    let program = match (has_path_separator(&cmd.program), &found) {
+        (false, Some(path)) => path.as_os_str(),
+        (false, None) => return Err(ProcError::NotFound { program: cmd.program.clone() }),
+        _ => cmd.program.as_os_str(),
+    };
+    let mut child = command_from(cmd, program)
+        .spawn()
+        .map_err(|io| spawn_error(&cmd.program, io, found.is_some()))?;
+    let tree = match cmd.timeout {
+        None => None,
+        Some(_) => Some(Tree::start(&child).map_err(|io| stopped(&mut child, None, cmd, io))?),
+    };
+    let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        return Err(stopped(&mut child, tree.as_ref(), cmd, io::Error::other("a standard stream was not piped")));
+    };
+    let writer = spawn_writer(stdin, cmd.stdin.clone());
+    let out = spawn_reader(stdout);
+    let err = spawn_reader(stderr);
+    let status = match cmd.timeout {
+        None => wait_child(&mut child, cmd, tree.as_ref())?,
+        Some(after) => {
+            let pipes_done = || out.is_finished() && err.is_finished() && writer.is_finished();
+            let left = after.saturating_sub(clock.now().saturating_sub(start));
+            wait_bounded(&mut child, cmd, tree.as_ref(), after, left, pipes_done, clock)?
+        }
+    };
+    let stdout = joined(out).map_err(|io| spawn_failed(cmd, io))?;
+    let stderr = joined(err).map_err(|io| spawn_failed(cmd, io))?;
+    joined(writer).map_err(|io| spawn_failed(cmd, io))?;
+    Ok(Output { code: status.code(), stdout, stderr })
+}
+
+fn joined<T>(handle: JoinHandle<io::Result<T>>) -> io::Result<T> {
+    joined_outcome(handle.join())
+}

@@ -34,3 +34,33 @@ fn names_to_try_cases() {
         assert_eq!(actual, expected, "{case}");
     }
 }
+
+#[cfg(any(unix, windows))]
+#[test]
+fn a_non_utf8_pathext_item_is_skipped() {
+    #[cfg(unix)]
+    let (mixed, invalid) = {
+        use std::os::unix::ffi::OsStrExt;
+        (
+            OsStr::from_bytes(b"\xff.BAT;.EXE").to_owned(),
+            OsStr::from_bytes(b"\xff.BAT").to_owned(),
+        )
+    };
+    #[cfg(windows)]
+    let (mixed, invalid) = {
+        use std::os::windows::ffi::OsStringExt;
+        (
+            OsString::from_wide(&[0xD800, 46, 66, 65, 84, 59, 46, 69, 88, 69]),
+            OsString::from_wide(&[0xD800, 46, 66, 65, 84]),
+        )
+    };
+    let cases: &[(&str, &OsStr, &[&str])] = &[
+        ("valid item after invalid item", &mixed, &["tool.EXE"]),
+        ("only invalid item", &invalid, &["tool.COM", "tool.EXE", "tool.BAT", "tool.CMD"]),
+    ];
+    for (case, pathext, expected) in cases {
+        let actual = names_to_try(OsStr::new("tool"), Some(pathext));
+        let expected: Vec<OsString> = expected.iter().map(|s| OsString::from(*s)).collect();
+        assert_eq!(actual, expected, "{case}");
+    }
+}

@@ -1,23 +1,6 @@
-//! `win32`: the kernel32 calls that put a child and all it starts in a job object, and end that job.
-//!
-//! All the `unsafe` in procio is in this file: these few safe functions are the only way the rest of the crate
-//! reaches the OS by hand. It exports no `pub` item (each exported function is `pub(crate)`), so the charter's
-//! one-public-symbol rule (rule 1) needs no exception. The declarations are written out because procio depends on
-//! nothing (no windows-sys).
-//!
-//! Why each call is sound:
-//! - Handles: every handle an OS call returns becomes an `OwnedHandle` at once, through `HandleOrNull` or
-//!   `HandleOrInvalid`, which reject the call's failure value; so each handle is closed once, on every path, and every
-//!   handle passed in is borrowed from a live `OwnedHandle` or from the caller's live `Child`.
-//! - `THREADENTRY32`: laid out as the Windows header lays it out (seven 32-bit fields, 28 bytes, checked at compile
-//!   time), with `dwSize` set before `Thread32First` so the OS writes no more than that.
-//! - Pointers: `CreateJobObjectW` takes two nulls (default security, no name); every other pointer points at a local
-//!   that outlives the call. The OS keeps none of them after it returns.
-//!
-//! No unit tests: a ZUT uses for real only pure code (rules/global.md rule 11), and these functions drive OS
-//! processes. They are proved, through `run`, by the ZITs in `tests/run_windows.rs` (`timeout_kills_cmd`,
-//! `timeout_kills_a_grandchild_holding_stdout`).
-
+use crate::checked::checked;
+use crate::resume_outcome::resume_outcome;
+use crate::resumed::resumed;
 use std::ffi::c_void;
 use std::io;
 use std::os::windows::io::{AsRawHandle, HandleOrInvalid, HandleOrNull, OwnedHandle, RawHandle};
@@ -75,8 +58,6 @@ pub(crate) fn terminate_job(job: &OwnedHandle) -> io::Result<()> {
     checked(unsafe { TerminateJobObject(job.as_raw_handle(), 1) })
 }
 
-/// Resumes every thread of process `pid`: a child started suspended has one, its main thread. No thread found is an
-/// error, since the child would then never start.
 pub(crate) fn resume_threads_of(pid: u32) -> io::Result<()> {
     // SAFETY: no pointers; the result is checked for INVALID_HANDLE_VALUE by `try_from`.
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
@@ -101,28 +82,13 @@ pub(crate) fn resume_threads_of(pid: u32) -> io::Result<()> {
         // SAFETY: as for Thread32First.
         more = unsafe { Thread32Next(snapshot.as_raw_handle(), &mut entry) } != 0;
     }
-    if found {
-        return Ok(());
-    }
-    Err(io::Error::other("no thread of the child process was found to resume"))
+    resumed(found)
 }
 
-/// Opens thread `tid` and resumes it; the thread's handle closes on return.
 fn resume_thread(tid: u32) -> io::Result<()> {
     // SAFETY: no pointers; the result is checked for null by `try_from`.
     let thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, tid) };
     let thread = OwnedHandle::try_from(thread).map_err(|_| io::Error::last_os_error())?;
     // SAFETY: `thread` is a live owned handle opened with THREAD_SUSPEND_RESUME.
-    match unsafe { ResumeThread(thread.as_raw_handle()) } {
-        u32::MAX => Err(io::Error::last_os_error()),
-        _ => Ok(()),
-    }
-}
-
-/// A BOOL result: zero is the failure whose cause is the thread's last OS error.
-fn checked(result: Bool) -> io::Result<()> {
-    match result {
-        0 => Err(io::Error::last_os_error()),
-        _ => Ok(()),
-    }
+    resume_outcome(unsafe { ResumeThread(thread.as_raw_handle()) })
 }
