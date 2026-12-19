@@ -46,6 +46,7 @@ dependencies = [
  "ports",
  "ports-fakes",
  "procio",
+ "program-path",
  "repo-git",
  "report",
  "rules",
