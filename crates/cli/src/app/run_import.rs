@@ -38,7 +38,7 @@ pub(crate) fn run_import(
     let now = (world.now)();
     match (rules, world.home.as_deref()) {
         (Some(rules), _) if args.mode == ImportMode::DryRun => {
-            import_ruff(&host::Disk, &rules, &top, None, world.settings_verdict, out, err)
+            import_ruff(world.files, &rules, &top, None, world.settings_verdict, out, err)
         }
         (_, None) => {
             let what = format!("{HOME_VAR} is not set: the import record cannot be written");
@@ -46,7 +46,7 @@ pub(crate) fn run_import(
             usage(err, &UsageError { what, fix })
         }
         (Some(rules), Some(home)) => {
-            import_ruff(&host::Disk, &rules, &top, Some((home, now)), world.settings_verdict, out, err)
+            import_ruff(world.files, &rules, &top, Some((home, now)), world.settings_verdict, out, err)
         }
         (None, Some(home)) => match restore_newest(&top, home, now, out) {
             Ok(()) => 0,
