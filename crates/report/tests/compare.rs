@@ -1,24 +1,13 @@
 // codechi:test zit
-#[allow(dead_code)]
 mod common;
 
+use common::finding;
 use common::git_repo::{git, write, GitRepo};
+use ports_fakes::FakeClock;
 use report::{
     build_report_compared_checked, ApprovalCheck, ApprovalsReport, BaseMode, ReportError, Unverified,
 };
-use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
-
-fn finding(line: u32) -> Finding {
-    Finding::new(
-        "r",
-        (Engine::Clippy, Kind::Quality, Severity::Error),
-        RelPath::new("a.rs"),
-        line,
-        None,
-        "violation",
-        "fix",
-    )
-}
+use rules::{ApprovalsBy, Date, Exception, RelPath, RuleFile, RuleOutcome};
 
 #[test]
 fn new_report_compared_errors() {
@@ -30,11 +19,14 @@ fn new_report_compared_errors() {
         let base = if outside { &repo.base } else { &missing };
         let result = build_report_compared_checked(
             &rules,
-            vec![("r".into(), RuleOutcome::Findings(vec![finding(1)]))],
+            vec![("r".into(), RuleOutcome::Findings(vec![finding("a.rs", 1)]))],
             (&repo.dir, base),
-            vec![finding(1)],
+            vec![finding("a.rs", 1)],
             vec![],
             &ApprovalCheck::default(),
+            &repo_git::GitRepo::default(),
+            &host::Disk,
+            &FakeClock::new(0),
         );
         assert!(
             if outside {
@@ -59,19 +51,45 @@ fn new_report_compared_renames() {
             write(&repo.dir, "a.rs", b"base\n");
         }
         assert_eq!(git(&repo.dir, &["diff", "--cached", "--name-status", "-M"]), b"R100\ta.rs\tb.rs\n", "{name}");
-        let mut head = finding(1);
-        head.path = RelPath::new("b.rs");
         let report = build_report_compared_checked(
             &RuleFile::new(repo.dir.clone()),
-            vec![("r".into(), RuleOutcome::Findings(vec![head]))],
+            vec![("r".into(), RuleOutcome::Findings(vec![finding("b.rs", 1)]))],
             (&repo.dir, &repo.base),
-            vec![finding(1)],
+            vec![finding("a.rs", 1)],
             vec![],
             &ApprovalCheck::default(),
+            &repo_git::GitRepo::default(),
+            &host::Disk,
+            &FakeClock::new(0),
         ).unwrap();
         let paths: Vec<_> = report.findings.iter().map(|finding| finding.path.as_str()).collect();
         assert_eq!(paths, expected, "{name}");
     }
+}
+
+#[test]
+fn rename_out_of_rule_folder_does_not_match_an_unrelated_file_inside() {
+    let repo = GitRepo::new("rename_out", b"initial\n");
+    write(&repo.dir, "sub/a.rs", b"base\n");
+    git(&repo.dir, &["add", "sub/a.rs"]);
+    git(&repo.dir, &["commit", "-q", "-m", "subfolder base"]);
+    let output = git(&repo.dir, &["rev-parse", "HEAD"]);
+    let base = report::Oid::parse(std::str::from_utf8(&output).unwrap().trim()).unwrap();
+    git(&repo.dir, &["mv", "sub/a.rs", "b.rs"]);
+    write(&repo.dir, "sub/b.rs", b"base\n");
+    assert_eq!(git(&repo.dir, &["diff", "--cached", "--name-status", "-M"]), b"R100\tsub/a.rs\tb.rs\n");
+    let report = build_report_compared_checked(
+        &RuleFile::new(repo.dir.join("sub")),
+        vec![("r".into(), RuleOutcome::Findings(vec![finding("b.rs", 1)]))],
+        (&repo.dir, &base),
+        vec![finding("a.rs", 1)],
+        vec![],
+        &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
+    ).unwrap();
+    assert_eq!(report.findings, vec![finding("b.rs", 1)]);
 }
 
 #[test]
@@ -86,8 +104,17 @@ fn compared_report_carries_the_given_approval_check() {
         checked: true,
         unverified: vec![(exception, "author mismatch".into())],
     };
-    let report =
-        build_report_compared_checked(&rules, vec![], (&repo.dir, &repo.base), vec![], vec![], &check).unwrap();
+    let report = build_report_compared_checked(
+        &rules,
+        vec![],
+        (&repo.dir, &repo.base),
+        vec![],
+        vec![],
+        &check,
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
+    ).unwrap();
     assert_eq!(report.approvals, ApprovalsReport { by: Some(ApprovalsBy::Author), checked: true });
     assert_eq!(report.unverified, vec![Unverified {
         rule: "r".into(), path: RelPath::new("a.rs"), what: None, expires: "9999-12-31".into(),
@@ -107,13 +134,16 @@ fn compares_base_commit_and_working_tree_lines() {
         let rules = RuleFile::new(repo.dir.clone());
         let report = build_report_compared_checked(
             &rules,
-            vec![("r".into(), RuleOutcome::Findings(vec![finding(3), finding(2)]))],
+            vec![("r".into(), RuleOutcome::Findings(vec![finding("a.rs", 3), finding("a.rs", 2)]))],
             (&repo.dir, &repo.base),
-            vec![finding(2)],
+            vec![finding("a.rs", 2)],
             vec![],
             &ApprovalCheck::default(),
+            &repo_git::GitRepo::default(),
+            &host::Disk,
+            &FakeClock::new(0),
         ).unwrap();
         assert_eq!(report.base_mode, Some(BaseMode::Compare), "{name}");
-        assert_eq!(report.findings, vec![finding(2)], "{name}");
+        assert_eq!(report.findings, vec![finding("a.rs", 2)], "{name}");
     }
 }
