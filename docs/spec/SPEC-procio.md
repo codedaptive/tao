@@ -32,8 +32,11 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   OS never searches PATH for it (Windows would search the working folder and append `.exe`). A bare name is resolved
   to a full path on the `Cmd`'s effective PATH (with PATHEXT's extensions on Windows), and only that path is spawned.
   A name not found is `NotFound` without a spawn on every platform (WO-procio-13, develop f7e397c). On unix argv[0]
-  stays the name as given; elsewhere it is the full path found. A program with a separator is spawned as given.
-  Errors carry `cmd.program`.
+  stays the name as given; elsewhere it is the full path found. A program with a separator is checked and spawned as
+  an absolute path. A relative one (`./x`, `sub/x`) is joined onto the `Cmd`'s cwd, the folder the child starts in;
+  a relative cwd, or none, is first joined onto cctao's own current folder. A joined path with no executable there is
+  `NotFound` without a spawn. On unix argv[0] stays the program as given. Errors carry `cmd.program`. The
+  `Processes` contract suite holds a row for this, so the fake resolves a relative program the same way.
 - `ProcError` (one type): `NotFound { program }` (a name in no absolute entry of the effective PATH, on Windows with
   none of the PATHEXT names either, or a path that does not exist), `Spawn { program, io }`, `TimedOut { program,
   after }` (the child is killed and reaped). `NotFound` is distinct because engines turn it into "not available"
