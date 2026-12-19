@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 0.7.4 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 1.1.2 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 
@@ -73,9 +73,10 @@ Do not promise:
 
 - that Tao fixes anything;
 - that a run with exit code 3 or 5 was a pass;
-- that an engine at any version runs. `cctao` runs an engine at a version in its tested line, such as ruff 0.17. An
-  older version is "not available" (exit 3). A newer one runs untested: `cctao` warns on stderr that its findings
-  may differ, and its engines entry has `"tested": false` (releases before 0.7.4 refuse it as "not available", exit 3);
+- that every version of an engine gives the tested results. `cctao` was tested with each engine at one line, such
+  as ruff 0.17. Another version, newer or older, or one whose version cannot be read, still runs, untested: `cctao`
+  warns on stderr that its findings may differ, and its engines entry has `"tested": false`. A version too old for a
+  flag or feature a rule uses makes that rule "not available" (exit 3);
 - that rules with `engine = "ting"` run. Tessera is now Code Chi Ting (`ccting`); those rules, and rules that still name
   `tessera`, its old name, are reported "not available", and `cctao` does not run Ting yet;
 - an MCP server. The harness wiring is a skill file and nothing else;
@@ -118,13 +119,14 @@ Then verify, on any of the three:
 
 ```
 $ cctao --version
-cctao 0.7.4 (ed15d521a440)
+cctao 1.1.2 (<commit>)
 ```
 
 - None of the three needs root. Never use `sudo`.
 - The curl installer verifies the minisign signature on the release's `checksums.txt`, then the archive's SHA-256
-  sum, and on macOS the binary's signature. It needs `minisign` and says how to get it when it is missing. It puts
-  the binary in `~/.cctao/bin` and links it into `~/.local/bin`.
+  sum, and on macOS the binary's signature. When `minisign` is not installed it fetches a pinned copy, checked
+  against its SHA-256 sum, and stops only when that fails. It puts the binary in `~/.cctao/bin` and links it into
+  `~/.local/bin`.
 - The Windows installer makes the same checks, installs into `%LOCALAPPDATA%\cctao\bin` and adds that folder to the
   user's PATH. Open a new terminal before you run `cctao`.
 - To check a download by hand, the README's [Check a download yourself](README.md#check-a-download-yourself) has
@@ -160,7 +162,7 @@ Tell the user what changed: the binary's place and each skill file written.
 
 This is the README's first run and walk-through: agree a rule, break it on purpose, see it caught, fix it, record
 an approved exception. Offer it when the user wants to see Tao work before using it on their own code. It needs
-git and ruff 0.17 (`ruff --version`); do not install or upgrade ruff without the user's agreement.
+git and ruff, tested at 0.17 (`ruff --version`); do not install or upgrade ruff without the user's agreement.
 
 ```
 git init -q tao-demo
@@ -190,8 +192,8 @@ app.py:2:17  error quality no-none-compare  owner web-team
   Comparison to `None` should be `cond is None`
   fix: Compare with `is None`.
 
-engines: ruff 0.17.4
-1 findings (1 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
+engines: ruff 0.17.8
+1 finding (1 error, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
 next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao-demo/tao.toml
 ```
 
@@ -211,7 +213,7 @@ expires = "2027-06-30"
 ```
 
 `cctao check` then exits 0, and its counts line opens
-`0 findings (0 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force`. In the walk-through the user is
+`0 findings (0 errors, 0 warnings; 0 security), 1 silenced, 1 exception in force`. In the walk-through the user is
 the approver. In a real repository you do not write an exception on your own (see [Safety rules](#safety-rules)).
 
 **In the user's own repository,** a rule file of two lines, `version = 1` and `baseline = ["standard@1"]`, gives
@@ -219,11 +221,13 @@ the approver. In a real repository you do not write an exception on your own (se
 them, and `cctao check --base main` reports only what the branch caused. Write that file only when the user asks
 for it.
 
-**A project with its own ruff config.** `cctao` runs ruff in the rule file's folder, so ruff reads the project's
-config (`line-length`, `exclude`, `per-file-ignores`, and `# noqa` comments), but the rule's `check` takes the
-place of the config's `select` and `ignore`. Name the codes the project turns on in the rule's `check`, leaving out
-the ones it ignores, and tell the user that a `per-file-ignores` entry or a `# noqa` hides a finding the report
-does not count as silenced (the README's "A project that already has a lint config").
+**A project with its own ruff settings.** `cctao` runs every ruff rule with the project's ruff settings file (the
+first `.ruff.toml`, `ruff.toml` or `pyproject.toml` `[tool.ruff]` from the rule file's folder up to the top of the
+repository): the rule's `check` is added to the project's selection, and the project's `ignore`, `per-file-ignores`
+and `exclude` still hold; what a project ignore silenced is counted as silenced. The codes the project selects that
+no rule names are reported as the rule `ruff-project`, at severity `warning`. `cctao import ruff` moves those
+settings into the rule file, and changes the user's files: run it only when the user asks, and offer `--dry-run`
+first (the README's "A project that already has a lint config").
 
 ## When it fails
 
@@ -233,14 +237,14 @@ Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the p
 | You see | What you do |
 |---|---|
 | `cctao: command not found` | `~/.local/bin` is not on PATH. Run `~/.local/bin/cctao` by its path, or ask before you add the folder to a shell startup file |
-| The installer says `minisign is required` | Ask the user before you install `minisign`; then run the installer again |
-| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v0.7.4 sh` |
+| The installer says `minisign is needed to check the release signature; it was not found and could not be fetched` | Its pinned copy of `minisign` could not be fetched. Ask the user before you install `minisign`; then run the installer again |
+| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v1.1.2 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | Run it inside the repository, or name the rule file with `--rules <path>` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | There is no rule file. Offer to write one with the user, or pass `--rules <path>` |
 | Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |
 | Exit 3, `not available: <rule> (<engine>): <engine> not found on PATH` | Tell the user which engine is missing. The code was not fully checked. Do not report it as clean |
-| Exit 3, `<engine> <version> is not a version cctao 0.7.4 was tested with (<tested>)` | Tell the user the version found and the tested one. Do not change the engine without their agreement |
-| On stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ` | The engine ran and the check counts. Tell the user its findings may differ; `engines[].tested` is false. The warning does not change the exit code |
+| Exit 3, `<engine> <version> lacks <flag or feature>, which cctao uses for this rule; install <engine> <oldest version> or later` | Tell the user the version found and the oldest one the rule needs. Do not change the engine without their agreement |
+| On stderr, `cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings may differ` (or `is older than`, or `cannot read <engine>'s version`) | The engine ran and the check counts. Tell the user its findings may differ; `engines[].tested` is false. The warning does not change the exit code |
 | Exit 1 | Fix the findings. Then check `counts.not_available`, `counts.failed` and `counts.covers_nothing` too: exit 1 does not mean every rule ran |
 | Exit 5 | Read `failed[].stderr_tail` in the JSON (the text prints it under the counts line, after `stderr of <rule> (<engine>):`) and report it. The code was not fully checked |
 | Exit 6 | Tell the user which rules are in `covers_nothing`: each is a rule of the repository's own whose `paths` match no file. Fixing its `paths` or removing it changes the rule file: do it only when the user asks |
@@ -253,13 +257,14 @@ engine is not available: read each rule's line, not its last line alone.
 
 ## Why try it
 
-- **It is proven on the real engines.** `cctao baseline test` runs the 128 rules of the three sets built into
-  `cctao`, each on a file that breaks it and a file that does not. On the 0.7.4 release binary it ends
-  `128 rules: 128 hold, 0 broken, 0 not available, 0 not applicable`. The release's acceptance run passed all 80 of
-  its checks, the built binary against each of the 29 engines for real; `make accept` runs them.
-- **A check that did not run is never a pass.** A missing engine, or one at a version `cctao` does not run, is
+- **It is proven on the real engines.** `cctao baseline test` runs the 274 rules of the seven set versions built
+  into `cctao`, each on a file that breaks it and a file that does not, and ends with a counts line,
+  `274 rules: <n> hold, <n> broken, <n> not available, <n> not applicable`; a rule whose engine is missing is not
+  available, never holding. `make accept` runs the acceptance checks, the built binary against each of the 29
+  engines for real.
+- **A check that did not run is never a pass.** A missing engine, or one too old for a flag a rule uses, is
   exit 3, a `check` that cannot be read is exit 5, and a rule that covers no file is exit 6.
-- **The report is short.** Measured once for the README, on the first run's failing check (one ruff 0.17.4 run of
+- **The report is short.** Measured once for the README with ruff 0.17.4, on the first run's failing check (one run of
   `E711` on `app.py`), `cctao`'s whole answer was 123 tokens against 205 for the JSON ruff printed for it, at
   characters / 4; both hold the repository's path, so the numbers move with the folder. `cctao check` keeps that
   estimate for every check, and `cctao stats` adds it up; `CCTAO_TOKENS_SAVED=1` prints it as the first line.

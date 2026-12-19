@@ -28,9 +28,9 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 | `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
 | `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
 | `ruff` | `ruff check` in the rule's settings file's folder when it has one, else the rule file's folder | Python |
-| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
+| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code. In resolve mode, that each Python call Ting's `ccting.json` declares will resolve |
 | `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
-| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
+| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches; for `line_refs`, the files git lists | How much test a change adds for its code (`test_ratio`), whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`), and whether each changed file of a set added a line of a given shape (`change_adds`): these three need `--base`. And whether each `path:N` reference in the rule's files names a line (`line_refs`), with or without `--base` |
 | `pylint` | `pylint` in the rule file's folder, with only the rule's message on | Python |
 | `clang-tidy` | `clang-tidy` on the C-family sources git lists that the rule covers, with only the rule's check on; each source needs a `compile_commands.json` or `compile_flags.txt` | C, C++, Objective-C, Objective-C++ |
 | `golangci-lint` | `golangci-lint run` in the rule file's folder, with only the rule's linters on, and go kept from downloading anything | Go |
@@ -338,8 +338,8 @@ rule's folder, so a change to one of them gives the run a new savings key:
   and the nearest nested `.swiftlint.yml` for each checked file, none above the folder; when `cctao` passes
   `--config` (a rule `config`, or the folder's own file for a rule with params), that file only: SwiftLint 0.65.1
   applies no nested config under `--config`.
-- ShellCheck (run with `--norc`), detekt, Periphery, PMD, clang-tidy, vulture, swift-package and Tessera read the
-  rule's `config` only.
+- ShellCheck (run with `--norc`), detekt, Periphery, PMD, clang-tidy, vulture, swift-package and Ting (which runs
+  nothing today) read the rule's `config` only.
 
 ## Not available, and failed
 
@@ -542,7 +542,7 @@ These three have no no-file step: a rule whose paths cover files runs, whatever 
 **On a narrowed check,** each engine looks only at the files it checks by default under the paths given: ShellCheck
 its shell scripts (chosen by shebang), SwiftLint and Periphery `.swift`, golangci-lint `.go`, RuboCop `.rb`,
 `.rake`, `.gemspec`, `.ru`, `Gemfile` and `Rakefile`, ESLint `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`
-and `.tsx`, cargo-audit `Cargo.lock`; git, gitleaks and Tessera every file. ast-grep looks at the extensions ast-grep
+and `.tsx`, cargo-audit `Cargo.lock`; git, gitleaks and Ting every file. ast-grep looks at the extensions ast-grep
 gives its rule's language, after the rule's params are filled; a rule with several documents takes the extensions of
 every document's language. When `cctao` cannot tell an ast-grep rule's language (the YAML cannot be read, a document
 names no language, or the language is one `cctao` does not know, such as a custom language), every file under the
@@ -584,7 +584,7 @@ A refused rule is not such a rule: it is settled first and is failed, whatever i
 `only_with_base = true`, run without `--base`, is not applicable for want of `--base` whatever it covers,
 as any such rule is. A check whose only rule is one of its own, not at severity `watch`, and covers no file prints
 `covers nothing: <rule> (<engine>)`, then
-`0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified`
+`0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified`
 and `next: fix the paths of each rule that covers nothing above, or remove it from <rule file>`, and exits 6. (The
 example line shows no exceptions in force; a rule file with exceptions shows their count.) That is so whether its
 engine is installed or not. The one difference is the engines line: an engine that is found is still asked its
