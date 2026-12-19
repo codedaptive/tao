@@ -1,6 +1,3 @@
-//! `CheckWorld::real`: the world wired to the real git, disk, engines, ruff settings, report, approval check, home
-//! folder, clock, environment and the default bound.
-
 use super::approval_check_at::approval_check_at;
 use super::availability_at::availability_at;
 use super::commit_reads::CommitReads;
@@ -15,9 +12,36 @@ use super::ruff_not_read_at::ruff_not_read_at;
 use super::{BaseError, CheckWorld};
 use crate::home_folder::home_folder;
 use crate::StateBound;
-use report::{ApprovalCheck, Oid};
-use rules::RuleFile;
+use report::{ApprovalCheck, Oid, Report, ReportError};
+use rules::{Finding, RuleFile, RuleOutcome};
 use std::path::Path;
+
+fn build_report_real(
+    rules: &RuleFile,
+    outcomes: Vec<(String, RuleOutcome)>,
+    base: Option<(&Path, &Oid)>,
+    no_files: Vec<(String, String)>,
+    check: &ApprovalCheck,
+) -> Result<Report, ReportError> {
+    report::build_report_with_no_files_checked(
+        rules, outcomes, base, no_files, check,
+        &repo_git::GitRepo::default(), &host::Disk, &host::SystemClock::new(),
+    )
+}
+
+fn build_report_compared_real(
+    rules: &RuleFile,
+    outcomes: Vec<(String, RuleOutcome)>,
+    base: (&Path, &Oid),
+    base_findings: Vec<Finding>,
+    no_files: Vec<(String, String)>,
+    check: &ApprovalCheck,
+) -> Result<Report, ReportError> {
+    report::build_report_compared_checked(
+        rules, outcomes, base, base_findings, no_files, check,
+        &repo_git::GitRepo::default(), &host::Disk, &host::SystemClock::new(),
+    )
+}
 
 impl CheckWorld<'static> {
     pub fn real() -> CheckWorld<'static> {
@@ -32,8 +56,8 @@ impl CheckWorld<'static> {
             ruff_project_rule: &engines::ruff::ruff_project_rule_read,
             ruff_not_read: &ruff_not_read_at,
             silenced_by_settings: &engines::ruff::silenced_by_settings,
-            build_report: &report::build_report_with_no_files_checked,
-            build_report_compared: &report::build_report_compared_checked,
+            build_report: &build_report_real,
+            build_report_compared: &build_report_compared_real,
             approvals: &approvals,
             home: &home_folder,
             now: &now_secs,

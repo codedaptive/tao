@@ -4,7 +4,6 @@ use procio::Cmd;
 const ALLOWLIST: &[(&str, &str)] = &[
     ("engines", "procio"),
     ("engines", "ccvcslib"),
-    ("report", "ccvcslib"),
 ];
 
 #[test]
