@@ -64,6 +64,12 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   `LooseningKind::SettingsWinChanged` (`settings_win_changed`) is listed when the base's and now's `settings_win`
   differ, either way (SPEC-baseline, What a change loosened).
 - `Rule::applies(&self, file: &RelPath) -> bool`: in `paths`, not in `exclude`, and in a listed kit when `kits` is set.
+- `glob_capture(glob: &str, path: &str) -> Option<String>`: the text a glob's `<name>` placeholder stands for in a
+  path, for engines' resolve mode (SPEC-declared-resolutions). The glob is in the same dialect as `paths`, literal
+  outside glob syntax (WO-rules-2). `<name>` is one non-empty run of characters within one path component. When
+  several splits fit, `<name>` begins as late as the path allows and then takes the most it can: `test_*<name>.py` on
+  `test_a_b.py` gives `b`, and `<name>*` on `abc` gives `abc`. `None` when the glob does not match the path, holds
+  `<name>` more than once, or holds it only inside a bracket expression or after a backslash.
 - `RuleFile::exception_on(&Finding, Date) -> Option<&Exception>`: the first exception in file order with the same
   rule, the same path and `what` contained if given, that holds on that day (through its `expires` day, UTC); the
   caller passes the day, so this crate reads no clock. `exception_for`, which did not judge the date, is gone: no
@@ -197,7 +203,8 @@ by = "author"        # or "signature"
 
 ## Tests (rule 11)
 - ZUT: parse and check on in-memory text, one case per Problem above; applies() over globs, excludes and kits;
-  exception matching with and without `what`. No filesystem beyond what the code under test reads.
+  exception matching with and without `what`; `glob_capture`, one case per sentence of its line in WO-rules-3. No
+  filesystem beyond what the code under test reads.
 - ZUT, watch (WO-rules-9): `severity = "watch"` read in a `[[rule]]` and in an `[[override]]`; another word is a
   Problem; `--loosened` lists error to watch and warning to watch as lowered, and watch to warning as nothing.
 - ZIT: read a rule file from a temp folder and resolve paths against it.

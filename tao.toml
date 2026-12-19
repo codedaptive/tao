@@ -83,7 +83,7 @@ exclude = ["crates/rules/baseline/**"]
 
 [[override]]
 rule = "tm-change-adds-comment-rust"
-exclude = ["crates/rules/baseline/**"]
+exclude = ["crates/rules/baseline/**", "crates/*/tests/**", "crates/**/*_tests.rs"]
 
 [[override]]
 rule = "tm-change-adds-comment-swift"
