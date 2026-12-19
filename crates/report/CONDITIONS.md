@@ -8,24 +8,26 @@ Each public function, one line per condition, with the test that checks it.
 - a non-string count is not count mode: same test, row "numeric"
 - not-applicable rules are listed too, all in rule-file order by position: same test, row "merged order"
 
-## keep_caused(head, base, rules, top, base_commit, folder)
+## keep_caused(head, base, rules, top, base_commit, folder, repo, files)
 - a head finding whose key the base lacks is new; a base finding on a line moved by an insertion is not; LF, CRLF and CRLF-base/LF-head line text compare equal: tests/compare.rs::compares_base_commit_and_working_tree_lines
 - key, count, added-lines-first and change-rule rules (count-mode and git findings kept as they come): base/pick_caused_tests.rs::compares_findings_and_keeps_change_rules
-- a rename whose old path is gone keys the base finding by the new path: tests/compare.rs::new_report_compared_renames, row old_path_gone
+- a rename whose old path is gone (Files::read_no_follow answers NotFound) keys the base finding by the new path: tests/compare.rs::new_report_compared_renames, row old_path_gone
 - a rename or copy whose old path is still there keeps the base finding's own path: same test, row old_path_restored
+- a rename whose old path is a link, dangling included, or any read error but NotFound, is left out and its findings count as new: tests/no_follow.rs::keep_caused_does_not_follow_links, row "dangling link at a rename's old path"
+- a head file is read through Files::read_no_follow at the repository top; a symlinked file, or one that cannot be read, gives empty line text: tests/no_follow.rs::keep_caused_does_not_follow_links, row "symlinked file reads empty"
 - a line past a file's end gives empty text: base/line_text_tests.rs::extracts_line_text
-- a failed ccvcslib question is ReportError::Vcs: tests/compare.rs::new_report_compared_errors, row missing_commit
-- a rename with a path outside folder is left out: no test (FIX-FORWARD)
+- a failed Repo question is ReportError::Vcs: tests/compare.rs::new_report_compared_errors, row missing_commit
+- a rename with a path outside folder is left out: tests/compare.rs::rename_out_of_rule_folder_does_not_match_an_unrelated_file_inside
 
-## build_report_compared_checked(rules, outcomes, base, base_findings, no_files, check)
+## build_report_compared_checked(rules, outcomes, base, base_findings, no_files, check, repo, files, clock)
 - base_mode is Compare and only caused findings are kept: tests/compare.rs::compares_base_commit_and_working_tree_lines
 - approvals and unverified come from check: tests/compare.rs::compared_report_carries_the_given_approval_check
 - a folder outside the repository is ReportError::Folder; a base naming no commit is ReportError::Vcs: tests/compare.rs::new_report_compared_errors
 - exceptions, ordering, counts, expired, record and watch rules: as for build_report_with_no_files_checked (assemble_report_checked_tests.rs)
 
-## build_report_with_no_files_checked(rules, outcomes, base, no_files, check)
-- no base: every finding kept, base_mode None, the folder untouched: tests/no_base.rs::no_base_keeps_every_finding_without_touching_the_folder
-- date is today's UTC day as YYYY-MM-DD: tests/no_base.rs::no_base_report_has_a_parseable_date
+## build_report_with_no_files_checked(rules, outcomes, base, no_files, check, repo, files, clock)
+- no base: every finding kept, base_mode None, neither repo nor files asked: tests/no_base.rs::no_base_keeps_every_finding_without_touching_the_folder
+- date is the UTC day of clock.wall_secs() as YYYY-MM-DD: tests/no_base.rs::no_base_report_has_a_parseable_date
 - approvals and unverified come from check: tests/no_base.rs::no_base_carries_the_given_approval_check
 - a flagged own rule covers nothing; a flagged tm- rule or one with NO_FILE_UNDER_PATHS_WHY is not applicable: tests/no_base.rs::a_flagged_rule_is_listed_by_whose_it_is
 - with a base, a flagged own rule covers nothing and its finding is dropped: tests/new_only.rs::a_flagged_own_rule_with_a_base_covers_nothing_and_its_finding_is_dropped
@@ -34,7 +36,7 @@ Each public function, one line per condition, with the test that checks it.
 - a subfolder repository argument covers the whole working copy: tests/new_only.rs::subfolder_repository_argument_filters_the_whole_working_copy
 - a subfolder rule folder re-roots paths for filtering and keeps them as given: tests/new_only.rs::subfolder_findings_are_rerooted_for_filtering_but_keep_their_paths
 - the base filter runs before exceptions: tests/new_only.rs::base_filter_precedes_exception_matching
-- a folder outside the repository is ReportError::Folder; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors
+- a folder outside the repository, or one Files::resolve_dir refuses, is ReportError::Folder with the FileError's text; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors
 - findings sorted by path, line, col, rule; no line before line 1: build/assemble_report_checked_tests.rs::findings_come_out_sorted_by_path_line_col_rule, ::a_finding_with_no_line_sorts_before_line_one_of_its_path
 - same input gives equal reports: ::the_same_input_gives_equal_reports
 - counts by severity and kind: ::counts_are_by_severity_and_kind
@@ -44,6 +46,14 @@ Each public function, one line per condition, with the test that checks it.
 - not-available and failed sorted with a twenty-line tail: ::not_available_and_failed_are_carried_sorted_with_a_twenty_line_tail
 - record states and added-line-only findings with a base: ::record_carries_outcome_and_out_of_play_states, ::record_with_base_contains_only_added_line_findings
 - watch outcomes reach only the record; their exceptions stay counted: the watch_outcome rows, ::watch_exceptions_stay_counted, ::watch_record_with_base_keeps_only_added_lines
+
+## ReportDay::at(wall_secs)
+- the UTC day holding the second and its YYYY-MM-DD text, at the epoch, a leap day and a year end: build/report_day_at_tests.rs
+
+## ReportError (Display, source)
+- Vcs is "git: " and the RepoError's text (not a working copy, a failure's message, version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
+- Folder names the folder and why: error/report_error_display_tests.rs::folder_names_the_folder_and_why
+- Vcs has the RepoError as source; Folder has none: error/report_error_source_tests.rs
 
 ## out_of_play(rules, no_base, no_files)
 - a set-aside rule is not applicable with its reason ("no reason given" when None) and is not dropped: build/out_of_play_tests.rs::a_set_aside_rule_is_not_applicable_with_its_reason_and_not_dropped, ::a_set_aside_rule_with_no_reason_is_not_applicable_with_no_reason_given
