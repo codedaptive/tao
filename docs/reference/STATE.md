@@ -8,7 +8,7 @@ machine: `cctao` has no network code.
 ## The state folder
 
 cctao keeps its files in `~/.local/state/cctao` (`%USERPROFILE%\.local\state\cctao` on Windows): `savings.jsonl`,
-`telemetry/<root>.jsonl` (one per repository), `sessions/<session>.keys` and `installed`. `cctao state` shows where
+`telemetry/<root>.jsonl` (one per repository), `sessions/<session>.keys`, `installed` and `imports.jsonl`. `cctao state` shows where
 that folder is and what each file holds; `--json` gives the same as one object. After one `cctao check` in a
 repository with one commit, with your home folder in place of `/Users/you`:
 
@@ -25,6 +25,8 @@ telemetry: /Users/you/.local/state/cctao/telemetry, 1 repositories, 532 B in all
 session keys: /Users/you/.local/state/cctao/sessions (none)
   each line: a rule, its engine, and hashes of the files its run read
 install record: /Users/you/.local/state/cctao/installed (none)
+import record: /Users/you/.local/state/cctao/imports.jsonl (none)
+  each line: time, folder, the rule file, the ruff settings file renamed or cut, the cut tables' bytes and offsets, each written file's hash; or the import a restore closed
 bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed
 ```
 
@@ -43,14 +45,15 @@ bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days re
   or remove <the entry refused>", and nothing is written; `cctao check` still reads the file through a link. With
   recording off, `cctao check` reads and writes nothing in the state folder: no savings line, no telemetry line, no
   keys, and `saved` counts 0. Its findings and exit code are the same. The install record is not recording: install
-  and uninstall still write it.
+  and uninstall still write it, and neither is the import record: `cctao import ruff` writes a line for each
+  import and each restore whatever the switch says.
 
 ## Outside the state folder
 
 - **`~/.config/cctao/config.toml`.** `cctao check` reads it for two switches, `savings_line` and `state`. Only
   `cctao state off` and `cctao state on` write it.
 - **What `cctao install` places.** A skill file, `SKILL.md` under `skills/cctao/` in each harness folder you choose
-  (`~/.claude`, `~/.codex` or `~/.cursor`, or the project's with `--location local`), and, without `--no-place`, a
+  (`~/.claude`, `~/.codex` or `~/.grok`, or the project's with `--location local`), and, without `--no-place`, a
   copy of the binary at `~/.local/bin/cctao`. It changes no harness setting. `cctao uninstall` removes what the
   install record names, and nothing else.
 - **Temporary files.** Some engine runs, and a `--base` run that runs rules on the base commit (a copy of it), use
@@ -59,5 +62,6 @@ bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days re
 
 ## Removing them
 
-`cctao uninstall` leaves the savings log, the telemetry files and the session keys. Delete `~/.local/state/cctao`
+`cctao uninstall` restores every open ruff import first, and leaves the savings log, the telemetry files, the
+session keys and the import record. Delete `~/.local/state/cctao`
 to remove them, and `~/.config/cctao` to remove the config.

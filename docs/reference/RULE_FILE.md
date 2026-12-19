@@ -108,6 +108,7 @@ expires = "2027-03-31"
 | `owner` | when any rule has `kind = "security"` | Who owns a finding in a file no kit holds. A blank string counts as none |
 | `[kits.<name>]` | no | A named set of paths |
 | `baseline` | no | The baseline sets the file takes, a list of `"name@version"` strings such as `["standard@1"]` ([Baseline sets](#baseline-sets)) |
+| `settings_win` | no | `"project"` (the default) or `"tao"`: which ruff settings win where the project's own ruff settings and the rule file's ruff rules disagree. With `"project"` the project's `ignore` and `per-file-ignores` hold for the rule file's ruff rules too; with `"tao"` those rules run on a copy of the settings without them, so only each rule's own `ignore` and `per_file_ignores` params apply ([`ENGINES.md`](ENGINES.md#ruff)). Another value is the problem `unknown settings_win "<value>"`, fix `Use "project" or "tao".` |
 | `[[override]]` | no | One change to one rule of a taken set; at most one per rule ([`[[override]]`](#a-change-to-a-sets-rule-override)) |
 | `[[rule]]` | no | One rule; as many as you need |
 | `[[exception]]` | no | One approved exception; as many as you need |
@@ -130,7 +131,7 @@ the owner of the findings in its files.
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | The rule's name in every report. One or more of `a-z`, `0-9` and `-`. No two rules share an id. It may not start with `tm-`, which is kept for the rules of baseline sets |
-| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `ting`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `ting` rule is "not available" today, and `tessera` is still read as its old name ([`ENGINES.md`](ENGINES.md#ting)). A `git` rule needs `--base` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
+| `engine` | yes | `clippy`, `swiftlint`, `ruff`, `ast-grep`, `shellcheck`, `git`, `ting`, `golangci-lint`, `pylint`, `clang-tidy`, `vulture`, `periphery`, `gitleaks`, `cargo-audit`, `eslint`, `mypy`, `pmd`, `detekt`, `rubocop`, `phpstan`, `dart`, `markdownlint`, `yamllint`, `actionlint`, `hadolint`, `vale`, `stylelint`, `sqlfluff`, `cargo-metadata` or `swift-package`, exactly as written here. What each runs: [`ENGINES.md`](ENGINES.md). `markdownlint` runs the program `markdownlint-cli2`. A `ting` rule is "not available" today, and `tessera` is still read as its old name ([`ENGINES.md`](ENGINES.md#ting)). A `git` rule needs `--base`, except one whose check is `line_refs` ([`ENGINES.md`](ENGINES.md#git)). A `cargo-metadata` or `swift-package` rule checks the layer direction of Rust or Swift packages ([`ENGINES.md`](ENGINES.md#cargo-metadata)) |
 | `check` | yes | What the engine is asked. See below |
 | `fix` | yes | The text shown with each finding of this rule |
 | `severity` | no | `error` (the default), `warning` or `watch`. A `watch` rule runs, and nothing it gives is reported: its findings, and its engine being absent or failing, are in no list and no count, and it never sets an exit code ([`OUTPUT.md`](OUTPUT.md#cctao-check-as-text)) |
@@ -156,7 +157,7 @@ Any other key is a problem.
 | `ruff` | A rule code (`E711`), a code prefix (`E7`, `F`), `ALL`, or several of these joined by commas with no spaces (`E711,F401`). Not a rule name |
 | `ast-grep` | The path of an ast-grep rule file (YAML) inside the rule file's folder. Every match of that file is a finding |
 | `shellcheck` | One ShellCheck code, `SC` then digits, such as `SC2086`. Not a list of codes |
-| `git` | `test_ratio` (how many lines of test a change adds for each line of code) or `co_change` (a change that touches one set of files must touch another) |
+| `git` | `test_ratio` (how many lines of test a change adds for each line of code), `co_change` (a change that touches one set of files must touch another), `change_adds` (each changed file of a set must add a line of a given shape) or `line_refs` (each `path:N` reference in the rule's files must name a line) |
 | `pylint` | One pylint message id, a letter `C`, `R`, `W`, `E`, `F` or `I` and four digits, such as `C0121`. Not a symbol such as `singleton-comparison`, and not an old id pylint renamed |
 | `clang-tidy` | One clang-tidy check name, such as `bugprone-branch-clone`. Not a glob, a list or a name starting with `-` |
 | `golangci-lint` | golangci-lint linter names: one (`staticcheck`), or several joined by commas with no spaces (`staticcheck,govet`). Not a linter's own check such as `SA1019`, and not `typecheck` |
@@ -220,18 +221,23 @@ engine. [`ENGINES.md`](ENGINES.md) has each case.
   cannot pass unnoticed. Two names are not placeholders: `count`, whose only value is `"setup-vs-tests"`, and
   `shared_setup`, a list of globs that needs `count`. `count` turns on count mode, which needs `--base`, reports
   only files the change adds lines to and counts each whole file ([`ENGINES.md`](ENGINES.md#ast-grep)); a bad value
-  for either fails the rule.
+  for either fails the rule. A third, `resolve`, the path of Ting's `ccting.json` relative to the rule file's
+  folder, turns on resolve mode, which checks that each Python call the file declares will resolve; it takes no
+  other param, and a value that is not a string fails the rule ([`ENGINES.md`](ENGINES.md#ast-grep)).
 - **swiftlint:** `max_complexity`, a whole number from 1 to 1000, read only with check `cyclomatic_complexity`; and
   `max_lines`, a whole number from 1 to 100000, read only with check `file_length`. At most one threshold per rule;
   any other param fails the rule.
-- **ruff:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`; any other param fails the
-  rule.
+- **ruff:** `max_complexity`, a whole number from 1 to 1000, read only with check `C901`; and `ignore` and
+  `per_file_ignores`, the rule's own silencers, which `cctao import ruff` writes from the project's settings
+  ([`ENGINES.md`](ENGINES.md#ruff)). Any other param fails the rule.
 - **shellcheck:** none; any param fails the rule.
 - **git:** with `test_ratio`, `max_ratio`, a number from 0.1 to 100; `floor`, a whole number from 0 to 100000; and
   `test_paths`, a list of globs with at least one item. All three are required. With `co_change`, `changed` and
-  `with`, each a list of globs with at least one item, relative to the rule file's folder; both are required. A
-  missing one, a value out of range, a glob that does not compile and any other param fail the rule
-  ([`ENGINES.md`](ENGINES.md#git)).
+  `with`, each a list of globs with at least one item, relative to the rule file's folder; both are required. With
+  `change_adds`, `changed`, a list of globs, and `adds`, a list of patterns in Rust's `regex` syntax, each with at
+  least one item; both are required. With `line_refs`, `extensions`, a list of file extensions without the dot with
+  at least one item; it is required. A missing one, a value out of range, a glob or pattern that does not compile
+  and any other param fail the rule ([`ENGINES.md`](ENGINES.md#git)).
 - **cargo-metadata, swift-package:** `layers`, required, the layer folders, lowest first, a list with at least one
   item; and `place`, optional, a table from a folder to one of the `layers` items, which puts that folder and
   everything under it in that layer. Each folder is relative to the rule file's folder and written plainly: no glob

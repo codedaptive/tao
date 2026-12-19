@@ -15,7 +15,8 @@ not, and how to install and run it for a user. [`llms.txt`](../llms.txt) is the 
 
 **You are writing or changing rules.**
 [`reference/RULE_FILE.md`](reference/RULE_FILE.md) is the whole of `tao.toml`: every key, how a rule's scope
-is worked out, kits and owners, exceptions, and every problem `cctao` reports in a rule file.
+is worked out, kits and owners, exceptions, the baseline sets, and every problem `cctao` reports in a rule file. To
+bring a project's ruff settings into it, see `cctao import ruff` in [`reference/COMMANDS.md`](reference/COMMANDS.md).
 
 **You are reading what `cctao` printed, or writing a program that does.**
 [`reference/OUTPUT.md`](reference/OUTPUT.md) gives the text form line by line, the JSON form field by field, the
