@@ -10,7 +10,7 @@ fn conditions_import_read_back() {
     f.write("ruff.toml", SETTINGS);
     let rules = f.project.join("tao.toml");
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let got = import_ruff(&rules, &f.project, Some((&f.home, 0)), &|_| {
+    let got = import_ruff(&host::Disk, &rules, &f.project, Some((&f.home, 0)), &|_| {
         f.write("tao.toml", "version = 2\n");
         SettingsVerdict::Accepted
     }, &mut out, &mut err);
@@ -33,7 +33,7 @@ fn import_channels() {
         if label == "blocked" { fs::write(f.home.join(".local"), "block").unwrap(); }
         let rules = f.project.join("tao.toml");
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        let got = import_ruff(&rules, &f.project, Some((&f.home, 0)), &|_| SettingsVerdict::Accepted, &mut out, &mut err);
+        let got = import_ruff(&host::Disk, &rules, &f.project, Some((&f.home, 0)), &|_| SettingsVerdict::Accepted, &mut out, &mut err);
         assert_eq!(got, code, "{label}");
         for (bytes, token) in [(out, stdout), (err, stderr)] {
             assert_eq!(bytes.is_empty(), token.is_empty(), "{label}");

@@ -1,12 +1,9 @@
-//! `write_import`: an import's writes, in the order SPEC-engine-settings 2 sets, each undone when a later one fails.
-//! No sibling ZUT: it writes the project's files and the record on the disk (rule 11); the ZITs in
-//! integration/import_restore_tests.rs and uninstall_restore_tests.rs cover it.
-
 use super::file_mode::file_mode;
 use super::import_failure::ImportFailure;
 use super::import_plan::ImportPlan;
 use super::import_record_of::import_record_of;
 use super::move_settings::move_settings;
+use super::parse_rule_file_at::parse_rule_file_at;
 use super::write_new::write_new;
 use super::imports_folders::IMPORTS_FOLDERS;
 use super::imports_path::imports_path;
@@ -14,25 +11,21 @@ use crate::home_files::{
     import_record_line, restore_record_line, try_append_under_home, utc_rfc3339, ImportRecord, IMPORTS_FILE,
 };
 use crate::write_through_temp::write_through_temp;
-use rules::RuleFile;
+use ports::Files;
 use std::fs;
 use std::path::Path;
 
-/// Runs `plan` at `now`, the record going under `home`, and returns the record written:
-/// 1. the rule file's edited text through `write_through_temp`, keeping its mode, then read back with
-///    `RuleFile::read`: when it does not read, the original text goes back and the problems are returned;
-/// 2. `tao-ruff.toml` when planned (`write_new`);
-/// 3. the record's line appended to `imports.jsonl` (`try_append_under_home`);
-/// 4. the settings moved (`move_settings`); when that fails, the record gains the restore line that closes it.
-///
-/// A failure at 2 to 4 undoes what was written before it (the rule file's original text put back, `tao-ruff.toml`
-/// removed) and is returned as one line; when an undo fails too, that is added to the line.
-pub(crate) fn write_import(plan: &ImportPlan, home: &Path, now: u64) -> Result<ImportRecord, ImportFailure> {
+pub(crate) fn write_import(
+    files: &dyn Files,
+    plan: &ImportPlan,
+    home: &Path,
+    now: u64,
+) -> Result<ImportRecord, ImportFailure> {
     let failed = |e: std::io::Error| ImportFailure::Failed(e.to_string());
     let mode = file_mode(&plan.rules).map_err(failed)?;
     let put_rules = |text: &str| write_through_temp(&plan.rules, &mut text.as_bytes(), mode);
     put_rules(&plan.edit.text).map_err(failed)?;
-    if let Err(problems) = RuleFile::read(&plan.rules) {
+    if let Err(problems) = parse_rule_file_at(files, &plan.rules) {
         return match put_rules(&plan.original) {
             Ok(()) => Err(ImportFailure::Problems(problems)),
             Err(e) => {

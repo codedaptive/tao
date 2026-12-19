@@ -9,6 +9,7 @@ use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
 use super::ruff_not_read_at::ruff_not_read_at;
+use super::rule_file_on_disk::rule_file_on_disk;
 use super::{BaseError, CheckWorld};
 use crate::home_folder::home_folder;
 use crate::StateBound;
@@ -48,7 +49,7 @@ impl CheckWorld<'static> {
         CheckWorld {
             toplevel: &git_toplevel,
             exists: &Path::is_file,
-            read: &RuleFile::read,
+            read: &rule_file_on_disk,
             rev_parse: &git_rev_parse,
             run_rules: &engines::run_rules_versioned_at,
             run_rules_at_base: &engines::run_rules_at_base,

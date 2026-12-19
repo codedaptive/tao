@@ -3,10 +3,11 @@
 
 use super::home::Home;
 use crate::app::import_world::ImportWorld;
+use crate::app::parse_rule_file_at::parse_rule_file_at;
 use crate::app::run_import::run_import;
 use crate::args::{ImportArgs, ImportMode};
 use engines::ruff::SettingsVerdict;
-use rules::{RuleFile, Severity};
+use rules::Severity;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -372,7 +373,7 @@ fn import_existing_rule_receives_settings_config() {
     let (code, _, err) = f.call(ImportMode::Import, None);
     assert_eq!(code, 0, "{err}");
     assert!(f.project.join("tao-ruff.toml").is_file());
-    let file = RuleFile::read(&f.project.join("tao.toml")).unwrap();
+    let file = parse_rule_file_at(&host::Disk, &f.project.join("tao.toml")).unwrap();
     let rule = file.rules.iter().find(|rule| rule.id == "own-rule").unwrap();
     assert_eq!(rule.check, "F");
     assert_eq!(rule.severity, Severity::Error);
