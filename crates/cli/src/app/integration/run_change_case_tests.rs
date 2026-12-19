@@ -16,6 +16,10 @@ fn conditions_change_failures() {
         let committed = Cell::new(0);
         let checked = Cell::new(0);
         let world = BaselineWorld {
+            repo: &ports_fakes::FakeRepo::new().with_copy(
+                home.0.clone(), ports::Oid("a".repeat(40)), vec![], vec![], vec![], vec![],
+            ),
+            files: &ports_fakes::FakeFiles::new(),
             make_folder: &|| Ok(home.0.clone()),
             write_file: &|_, text| match (case, text) {
                 ("passing write", "pass\n") | ("change write", "import os\n") => Err(io::Error::other("full")),

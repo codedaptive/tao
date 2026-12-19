@@ -16,6 +16,12 @@ report = { path = "../report" }
 libc = "0.2"
 serde_json = "1"
 toml = "1"
+ports = { path = "../ports" }
+repo-git = { path = "../repo-git" }
+host = { path = "../host" }
+
+[dev-dependencies]
+ports-fakes = { path = "../ports-fakes" }
 
 [build-dependencies]
 ccvcslib.workspace = true

@@ -1085,6 +1085,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - No matching rule run is broken: `src/app/integration/run_case_tests.rs::conditions_no_matching_run` (`other`)
 
 ## run_change_case
+- Missing repository top breaks the case before base id parsing: `src/app/run_change_case_tests.rs::run_change_case_rows` (`missing repository top`)
 - failing: the base holds the passing files, run before the failing files are written and again after: `src/app/run_change_case_tests.rs::run_change_case_rows` (`failing: the base holds the passing files, run before the failing files are written and again after`)
 - passing: the base is the empty folder, run before the passing files are written and again after: `src/app/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
 - a run on the base that failed is broken, and the change is not written: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a run on the base that failed is broken, and the change is not written`)

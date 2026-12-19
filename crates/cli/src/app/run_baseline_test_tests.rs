@@ -165,11 +165,12 @@ fn run(
         let outcome = outcome(rule, &written.borrow());
         let absent = matches!(outcome, RuleOutcome::NotAvailable { .. });
         let run = RuleRun::new(rule.id.clone(), rule.engine, outcome, None);
-        // The only not-available outcome these rows give is an absent swiftlint: engines gives it EngineNotOnPath.
         let run = if absent { run.with_cause(NotAvailableCause::EngineNotOnPath) } else { run };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
     let world = BaselineWorld {
+        repo: &ports_fakes::FakeRepo::new(),
+        files: &ports_fakes::FakeFiles::new(),
         default_sets: &default_sets,
         rules_of: &rules_of,
         make_folder: &make_folder,
@@ -509,6 +510,8 @@ fn run_baseline_test_newer_engine_rows() {
             }
         };
         let world = BaselineWorld {
+            repo: &ports_fakes::FakeRepo::new(),
+            files: &ports_fakes::FakeFiles::new(),
             default_sets: &[], rules_of: &rules_of, make_folder: &|| Ok(PathBuf::from("/case")),
             write_file: &write_file, commit_all: &|_| Ok("base".to_owned()), remove_folder: &|_| Ok(()),
             run_rules: &run_rules,

@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn run_check_reports_rules_with_no_files() {
-    // The rule file as cctao prints it: `/repo/tao.toml` on unix.
     let rule_file = Path::new("/repo").join("tao.toml");
     let fix_covers_nothing =
         format!("fix the paths of each rule in covers_nothing, or remove it from {}", rule_file.display());
@@ -28,7 +27,6 @@ fn run_check_reports_rules_with_no_files() {
         (
             "tm-house-shell",
             0,
-            // No printed line is asserted for it; the counts tail pins it: 1 not applicable.
             None,
             json!([]),
             json!([{"rule": "tm-house-shell", "engine": "shellcheck", "why": "no file its engine checks"}]),
@@ -45,7 +43,14 @@ fn run_check_reports_rules_with_no_files() {
             run.no_files = Some("no file its engine checks".into());
             checked(vec![run])
         };
-        let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world() };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
+        let clock = ports_fakes::FakeClock::new(0);
+        let w = CheckWorld {
+            read: &read, run_rules: &runs,
+            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+            ..world()
+        };
 
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (exit, ""), "{id}: {out}");
