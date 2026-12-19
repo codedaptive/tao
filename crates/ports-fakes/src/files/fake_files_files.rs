@@ -14,7 +14,8 @@ impl Files for FakeFiles {
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
-        let path = self.walk(path, false).ok()?;
+        let name = path.file_name()?;
+        let path = self.walk(path.parent()?, true).ok()?.join(name);
         let tree = self.tree.borrow();
         let ScenarioEntry::File(bytes) = tree.get(&path)? else {
             return None;

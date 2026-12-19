@@ -14,6 +14,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - With empty stdin the echo program returns empty stdout — `procio_obeys_processes_contract`.
 - Stdin reaches stdout with stderr separate and a nonzero status intact — `procio_obeys_processes_contract`.
 - A missing bare name returns NotFound naming that program — `procio_obeys_processes_contract`.
+- Removing PATH through `env_remove` gives NotFound — `procio_obeys_processes_contract`.
+- A PATH set through `env` finds the program with no process PATH — `procio_obeys_processes_contract`.
+- A missing full path gives NotFound naming that path — `procio_obeys_processes_contract`.
 
 ## run and Procio::run
 
@@ -24,9 +27,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Without changes the child inherits its environment — `no_environment_changes_by_default`.
 - Additions win over removals — `removed_names_are_none_and_added_names_have_their_value`.
 - The child observes the requested working directory and environment changes — `cwd_env_add_and_env_remove_apply`.
-- The last PATH assignment overrides removal and the inherited search path — `the_path_the_child_would_see`.
-- Removing PATH without replacement disables bare lookup — `the_path_the_child_would_see`.
-- PATH keys ignore case only on Windows — `the_path_the_child_would_see`.
+- The last PATH assignment overrides removal and the inherited search path — `program_path::effective_path_tests::the_path_the_child_would_see`.
+- Removing PATH without replacement disables bare lookup — `program_path::effective_path_tests::the_path_the_child_would_see`.
+- PATH keys ignore case only on Windows — `program_path::effective_path_tests::the_path_the_child_would_see`.
 - Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
 - Missing bare program gives NotFound with its name — `missing_program_on_path_is_not_found`.
@@ -102,12 +105,12 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## which, Procio::which, which_in_dir and Procio::which_in_dir
 
-- Off Windows ignore PATHEXT — `platform_extensions`.
-- Missing Windows PATHEXT uses .COM, .EXE, .BAT, .CMD in order — `platform_extensions`.
-- Windows tries supplied extensions in order — `platform_extensions`, `names_to_try_cases`, `which_in_pathext_cases`.
-- Already listed suffixes match without regard to ASCII case — `names_to_try_cases`, `which_in_dir_cases`.
-- Skip malformed extensions, defaulting if none remain — `names_to_try_cases`.
-- Reject colons in bare Windows names — `names_to_try_cases`.
+- Off Windows ignore PATHEXT — `program_path::pathext_tests::platform_extensions`.
+- Missing Windows PATHEXT uses .COM, .EXE, .BAT, .CMD in order — `program_path::pathext_tests::platform_extensions`.
+- Windows tries supplied extensions in order — `program_path::pathext_tests::platform_extensions`, `program_path::names_to_try_tests::names_to_try_cases`, `which_in_pathext_cases`.
+- Already listed suffixes match without regard to ASCII case — `program_path::names_to_try_tests::names_to_try_cases`, `which_in_dir_cases`.
+- Skip malformed extensions, defaulting if none remain — `program_path::names_to_try_tests::names_to_try_cases`.
+- Reject colons in bare Windows names — `program_path::names_to_try_tests::names_to_try_cases`.
 
 ## has_path_separator
 
@@ -117,31 +120,11 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - An interior slash marks a path — `a_separator_anywhere_makes_a_path`.
 - A backslash separates Windows components — `which_in_dir_cases`.
 
-## names_to_try
-
-- Without extension rules try the name unchanged — `names_to_try_cases`.
-- Without extension rules a colon is literal — `names_to_try_cases`.
-- With extension rules a colon gives no candidates — `names_to_try_cases`.
-- Append valid extensions in listed order — `names_to_try_cases`.
-- A listed suffix matches regardless of ASCII case and keeps its spelling — `names_to_try_cases`.
-- Skip empty items — `names_to_try_cases`.
-- Skip dotless items — `names_to_try_cases`.
-- Skip a lone dot — `names_to_try_cases`.
-- Empty PATHEXT uses .COM, .EXE, .BAT, .CMD in order — `names_to_try_cases`.
-- All-invalid PATHEXT uses the same defaults — `names_to_try_cases`.
-- Skip items that are not UTF-8, defaulting if none remain — `a_non_utf8_pathext_item_is_skipped`.
-
 ## process_path_env
 
 - The process PATH supplies the Unix search folders — `which_finds_sh`.
 - The Windows search environment resolves cmd.exe — `which_finds_cmd`.
 - Windows lookup finds a batch file by its stem — `which_in_dir_cases`.
-
-## pathext
-
-- Off Windows ignore PATHEXT — `platform_extensions`.
-- Missing Windows PATHEXT uses .COM, .EXE, .BAT, .CMD in order — `platform_extensions`.
-- Windows uses supplied extensions in order — `platform_extensions`.
 
 ## is_executable
 
@@ -190,16 +173,6 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - An explicit non-executable Unix file gives None — `a_path_with_a_separator_is_checked_as_given_without_path`.
 - Windows expands bare names using PATHEXT — `which_in_pathext_cases`.
 - Windows never adds suffixes to explicit paths — `which_in_pathext_cases`.
-
-## effective_path
-
-- An untouched PATH keeps the inherited value — `the_path_the_child_would_see`.
-- An absent PATH stays absent when unrelated variables change — `the_path_the_child_would_see`.
-- A PATH assignment replaces the inherited value — `the_path_the_child_would_see`.
-- The last of multiple PATH assignments wins — `the_path_the_child_would_see`.
-- Removal without replacement gives no PATH — `the_path_the_child_would_see`.
-- A replacement wins over removal — `the_path_the_child_would_see`.
-- PATH keys ignore case only on Windows — `the_path_the_child_would_see`.
 
 ## command_from
 
@@ -364,7 +337,5 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - A thread panic becomes an I/O error — `joined_outcome_cases`.
 
 ## Choices
-
-Chose: On Windows a `PathEnv` with no PATHEXT uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)
 
 Chose: procio keeps its own private system clock, since procio may depend on nothing but ports. (test: `system_clock_obeys_contract`)

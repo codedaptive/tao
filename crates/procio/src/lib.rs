@@ -3,15 +3,12 @@ mod checked;
 mod child_child_process;
 mod child_process;
 mod command_from;
-mod effective_path;
 mod first_in_dir;
 mod has_path_separator;
 mod is_executable;
 #[cfg(unix)]
 mod kill_group_cmd;
 mod joined_outcome;
-mod names_to_try;
-mod pathext;
 mod process_path_env;
 mod procio;
 mod procio_processes;
@@ -54,17 +51,11 @@ mod checked_tests;
 #[cfg(test)]
 mod command_from_tests;
 #[cfg(test)]
-mod effective_path_tests;
-#[cfg(test)]
 mod has_path_separator_tests;
 #[cfg(all(test, unix))]
 mod kill_group_cmd_tests;
 #[cfg(test)]
 mod joined_outcome_tests;
-#[cfg(test)]
-mod names_to_try_tests;
-#[cfg(test)]
-mod pathext_tests;
 #[cfg(test)]
 mod resume_outcome_tests;
 #[cfg(test)]

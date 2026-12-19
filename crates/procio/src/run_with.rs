@@ -3,7 +3,6 @@ use std::io;
 use std::thread::JoinHandle;
 
 use crate::command_from::command_from;
-use crate::effective_path::effective_path;
 use crate::has_path_separator::has_path_separator;
 use crate::spawn_error::spawn_error;
 use crate::joined_outcome::joined_outcome;
@@ -20,7 +19,7 @@ use crate::{Cmd, Output, ProcError};
 pub(crate) fn run_with(cmd: &Cmd, env: &PathEnv, clock: &impl Clock) -> Result<Output, ProcError> {
     let start = clock.now();
     let search = PathEnv {
-        path: effective_path(cmd, env.path.as_deref()),
+        path: program_path::effective_path(&cmd.env, &cmd.env_remove, env.path.as_deref()),
         pathext: env.pathext.clone(),
     };
     let found = which_with(&cmd.program, &search);

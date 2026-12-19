@@ -25,10 +25,10 @@ fn populate(folder: &Path, scenario: &ProcessesScenario) {
 #[cfg(windows)]
 fn populate(folder: &Path, scenario: &ProcessesScenario) {
     let script = format!(
-        "@powershell.exe -NoProfile -NonInteractive -Command \"[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())\"\r\n@exit /b {}\r\n",
+        "@\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())\"\r\n@exit /b {}\r\n",
         scenario.exit_code
     );
-    fs::write(folder.join(&scenario.program).with_extension("cmd"), script).unwrap();
+    fs::write(folder.join(format!("{}{}", scenario.program, scenario.extension)), script).unwrap();
 }
 
 #[test]

@@ -31,6 +31,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
         ("notes.txt", 3, Some(b"hel".to_vec())),
         ("notes.txt", 100, Some(b"hello\n".to_vec())),
         ("link", 100, None),
+        ("sub-link/inner.txt", 3, Some(b"inn".to_vec())),
         ("sub", 100, None),
         ("missing.txt", 100, None),
     ] {

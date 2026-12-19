@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::ffi::{OsStr, OsString};
 
-use crate::names_to_try::names_to_try;
+use crate::names_to_try;
 
 #[test]
 fn names_to_try_cases() {

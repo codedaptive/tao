@@ -13,7 +13,7 @@
 
 - A limit of 3 returns `hel`. (test: `files_contract::disk_obeys_contract`)
 - A limit of 100 returns the whole file, `hello\n`. (test: `files_contract::disk_obeys_contract`)
-- A link gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files_contract::disk_obeys_contract`)
 - A folder gives `None`. (test: `files_contract::disk_obeys_contract`)
 - A missing path gives `None`. (test: `files_contract::disk_obeys_contract`)
 
@@ -155,7 +155,7 @@
 ## open_regular
 
 - A regular file opens for a bounded read. (test: `files_contract::disk_obeys_contract`)
-- A link gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files_contract::disk_obeys_contract`)
 - A directory gives `None`. (test: `files_contract::disk_obeys_contract`)
 - A missing file gives `None`. (test: `files_contract::disk_obeys_contract`)
 

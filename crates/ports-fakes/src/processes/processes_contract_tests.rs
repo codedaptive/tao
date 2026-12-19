@@ -7,9 +7,13 @@ use std::path::PathBuf;
 fn fake_processes_obey_contract() {
     processes_contract(|scenario| {
         let folder = PathBuf::from(if cfg!(windows) { r"C:\fake\bin" } else { "/fake/bin" });
+        #[cfg(windows)]
+        let file = format!("{}{}", scenario.program, scenario.extension);
+        #[cfg(not(windows))]
+        let file = &scenario.program;
         let code = Some(scenario.exit_code);
         let processes = FakeProcesses::new()
-            .with_program(folder.join(&scenario.program), move |cmd| {
+            .with_program(folder.join(file), move |cmd| {
                 Ok(Output { code, stdout: cmd.stdin.clone(), stderr: Vec::new() })
             })
             .with_file(folder.join(&scenario.plain_file));

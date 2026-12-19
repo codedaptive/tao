@@ -4,12 +4,17 @@ Each contract suite is a public generic fn run on each implementation; here it r
 
 ## processes_contract
 
+The fake resolves programs with program-path's `effective_path`, `names_to_try` and `pathext`, as procio does.
+
 - `run`: Running `echo-back` by name echoes `hello\n` from stdin to stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: Stderr is empty. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: Exit code 3 is returned as output, not an error. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: A missing program gives `NotFound` naming that program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: With empty stdin the full-path invocation returns empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: Removing PATH through `env_remove` gives `NotFound` naming the program, even with the process PATH set. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: A PATH set through `env` finds the program with no process PATH; it echoes stdin and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: A missing full path gives `NotFound` naming that path. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which`: The executable's parent is the absolute PATH folder. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which`: Its file stem is `echo-back`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which`: A missing program gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -22,6 +27,9 @@ Each contract suite is a public generic fn run on each implementation; here it r
 - `which_in_dir`: An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: A name containing `/` gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which` (Windows): The default PATHEXT finds `echo-back.CMD`, by exactly that file name. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which` (Windows): The name with its extension finds the same path. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`, `which_in_dir`, `run` (Windows): A PATHEXT of `.EXE` alone finds nothing; `run` gives `NotFound`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 
 ## FakeProcesses::new
 
@@ -66,7 +74,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `read_text`: A removed temporary file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A limit of 3 returns `hel`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A limit of 100 returns the whole file, `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
-- `read_head`: A link gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -255,6 +263,21 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## FakeRepo::with_added_lines
 
 - Supplies line ranges for each revision. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_failure
+
+- A failure set for `changes` makes `changes` return that error while `added_lines`, `tracked_entries` and `top` on the same fake answer as before. (test: `repo::fake_repo_with_failure_tests::with_failure`)
+- With two failures set for one call, the later one is returned. (test: `repo::fake_repo_with_failure_tests::with_failure`)
+- A failure set for `top` makes `top` fail while the other methods still find the working copy; with no failure set, every method answers as before. (test: `repo::fake_repo_with_failure_tests::with_failure`)
+
+## FakeRepo::injected
+
+- A call with no failure set returns Ok; a call with one returns its error. (test: `repo::fake_repo_with_failure_tests::with_failure`)
+
+## FakeRepo::top_of
+
+- `top_of` finds the working copy root from a descendant folder. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+- A folder outside every working copy gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
 ## FakeRepo::top
 

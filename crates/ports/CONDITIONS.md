@@ -119,7 +119,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 - A limit of 3 returns `hel`. (test: `files::files_contract_tests::fake_files_contract`)
 - A limit of 100 returns the whole file, `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
-- A link gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 

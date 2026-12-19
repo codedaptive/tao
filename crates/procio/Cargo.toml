@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 ports = { path = "../ports" }
+program-path = { path = "../program-path" }
 
 [dev-dependencies]
 ports-fakes = { path = "../ports-fakes" }
