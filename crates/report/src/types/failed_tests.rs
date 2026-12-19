@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for failed.rs: the exact JSON text, `code` a number or null.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::Failed;
 use rules::Engine;

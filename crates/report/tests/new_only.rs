@@ -1,5 +1,4 @@
-// codechi:test rit
-//! The report's new-only filter, and a flagged rule's place with a base, against repositories made for these tests.
+// codechi:test zit
 
 mod common;
 
@@ -9,7 +8,7 @@ use std::time::SystemTime;
 
 use ccvcslib::{GitVcs, Vcs};
 use common::git_repo::{git, write};
-use report::{build_report_with_no_files, CoversNothing};
+use report::{build_report_with_no_files_checked, ApprovalCheck, CoversNothing, ReportError};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 
 struct Scratch {
@@ -65,6 +64,31 @@ fn outcomes(findings: Vec<Finding>) -> Vec<(String, RuleOutcome)> {
 }
 
 #[test]
+fn new_report_with_base_errors() {
+    for (name, outside) in [("outside_folder", true), ("missing_commit", false)] {
+        let (repo, base) = repo(name, "a.rs");
+        let folder = if outside { std::env::temp_dir() } else { repo.dir.clone() };
+        let missing = report::Oid::parse("ffffffffffffffffffffffffffffffffffffffff").unwrap();
+        let base = if outside { &base } else { &missing };
+        let result = build_report_with_no_files_checked(
+            &rule_file(&folder, vec![]),
+            outcomes(vec![finding("test-rule", "a.rs", 1)]),
+            Some((&repo.dir, base)),
+            vec![],
+            &ApprovalCheck::default(),
+        );
+        assert!(
+            if outside {
+                matches!(result, Err(ReportError::Folder { .. }))
+            } else {
+                matches!(result, Err(ReportError::Vcs(_)))
+            },
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
     let (repo, base) = repo("no_line_staged_added", "a.rs");
     write(&repo.dir, "empty.rs", b"");
@@ -72,7 +96,7 @@ fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
     git(&repo.dir, &["add", "empty.rs", "new.rs"]);
     write(&repo.dir, "a.rs", b"");
 
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rule_file(&repo.dir, vec![]),
         outcomes(vec![
             finding("test-rule", "empty.rs", None),
@@ -81,6 +105,7 @@ fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
         ]),
         Some((&repo.dir, &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -106,11 +131,12 @@ fn new_lines_untracked_files_and_nested_repositories_are_kept() {
         finding("test-rule", "a.rs", 2),
     ];
     let before = SystemTime::now();
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rule_file(&repo.dir, vec![]),
         outcomes(findings),
         Some((&repo.dir, &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     let after = SystemTime::now();
@@ -129,7 +155,7 @@ fn subfolder_repository_argument_filters_the_whole_working_copy() {
     write(&repo.dir, "sub/x.rs", b"base\nadded\n");
     write(&repo.dir, "b.rs", b"new\n");
     write(&repo.dir, "sub/y.rs", b"new\n");
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rule_file(&repo.dir, vec![]),
         outcomes(vec![
             finding("test-rule", "sub/x.rs", 1),
@@ -139,6 +165,7 @@ fn subfolder_repository_argument_filters_the_whole_working_copy() {
         ]),
         Some((&repo.dir.join("sub"), &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -150,11 +177,12 @@ fn base_filter_precedes_exception_matching() {
     let (repo, base) = repo("filter_before_exceptions", "a.rs");
     write(&repo.dir, "a.rs", b"base\nadded\n");
     let rules = rule_file(&repo.dir, vec![exception("old-rule", "a.rs", "old"), exception("new-rule", "a.rs", "new")]);
-    let old_only = build_report_with_no_files(
+    let old_only = build_report_with_no_files_checked(
         &rules,
         outcomes(vec![finding("old-rule", "a.rs", 1)]),
         Some((&repo.dir, &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     assert!(old_only.findings.is_empty());
@@ -162,11 +190,12 @@ fn base_filter_precedes_exception_matching() {
     assert!(old_only.silenced_by_rule.is_empty());
     assert_eq!(old_only.counts.silenced, 0);
 
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rules,
         outcomes(vec![finding("old-rule", "a.rs", 1), finding("new-rule", "a.rs", 2)]),
         Some((&repo.dir, &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     assert!(report.findings.is_empty());
@@ -184,11 +213,12 @@ fn base_filter_precedes_exception_matching() {
 fn subfolder_findings_are_rerooted_for_filtering_but_keep_their_paths() {
     let (repo, base) = repo("subfolder_reroot", "sub/x.rs");
     write(&repo.dir, "sub/x.rs", b"base\nadded\n");
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rule_file(&repo.dir.join("sub"), vec![]),
         outcomes(vec![finding("test-rule", "x.rs", 1), finding("test-rule", "x.rs", 2)]),
         Some((&repo.dir, &base)),
         Vec::new(),
+        &ApprovalCheck::default(),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -203,11 +233,12 @@ fn a_flagged_own_rule_with_a_base_covers_nothing_and_its_finding_is_dropped() {
     write(&repo.dir, "a.rs", b"base\nadded\n");
     let mut rules = rule_file(&repo.dir, vec![]);
     rules.rules = vec![Rule::new("own-x", Engine::Clippy, "lint")];
-    let report = build_report_with_no_files(
+    let report = build_report_with_no_files_checked(
         &rules,
         outcomes(vec![finding("own-x", "a.rs", 2), finding("test-rule", "a.rs", 2)]),
         Some((&repo.dir, &base)),
         vec![("own-x".to_string(), "its paths match no file in the rule file's folder".to_string())],
+        &ApprovalCheck::default(),
     )
     .unwrap();
     assert_eq!(report.covers_nothing, vec![CoversNothing { rule: "own-x".into(), engine: Engine::Clippy }]);

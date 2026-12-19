@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for silenced.rs: the exact JSON text, with and without the exception's `what`.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::Silenced;
 use rules::{Engine, Exception, Finding, Kind, RelPath, Severity};

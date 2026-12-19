@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for not_applicable.rs: the exact JSON text.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::NotApplicable;
 use rules::Engine;

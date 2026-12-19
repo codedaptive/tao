@@ -1,7 +1,5 @@
 mod assemble_report_checked;
-mod build_report_compared;
 mod build_report_compared_checked;
-mod build_report_with_no_files;
 mod build_report_with_no_files_checked;
 mod counts_of;
 mod expired_entry;
@@ -36,9 +34,7 @@ mod stderr_tail_tests;
 #[cfg(test)]
 mod watch_ids_tests;
 
-pub use build_report_compared::build_report_compared;
 pub use build_report_compared_checked::build_report_compared_checked;
-pub use build_report_with_no_files::build_report_with_no_files;
 pub use build_report_with_no_files_checked::build_report_with_no_files_checked;
 pub use out_of_play::out_of_play;
 pub use render_text::render_text;

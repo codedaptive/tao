@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::pick_caused;
 use rules::{Engine, Finding, Kind, RelPath, Severity};
 use std::collections::BTreeMap;

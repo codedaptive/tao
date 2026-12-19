@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! Unit tests for assemble_report_checked.rs: order, the new-only filter before exceptions, counts, per-rule silenced
 //! counts, the carried date and lists, the engines list left empty, the not-applicable rules with the no-base drop,
 //! and the flagged rules: own ones cover nothing, baseline ones are not applicable, which wins, and their outcomes
@@ -868,7 +868,7 @@ fn record_with_base_contains_only_added_line_findings() {
         day(),
         date(),
         &[],
-        |f| crate::keep_added(f, &lines, &[], Path::new("")),
+        |f| crate::base::keep_added(f, &lines, &[], Path::new("")),
     );
     assert_eq!(report.record.len(), 1);
     assert_eq!(report.record[0].findings, vec![crate::RecordFinding {
@@ -999,7 +999,7 @@ fn watch_record_with_base_keeps_only_added_lines() {
         day(),
         date(),
         &[],
-        |f| crate::keep_added(f, &lines, &[], Path::new("")),
+        |f| crate::base::keep_added(f, &lines, &[], Path::new("")),
     );
     let record = report.record.iter().find(|r| r.rule == "watch-rule").unwrap();
     assert_eq!(

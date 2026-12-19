@@ -1,24 +1,10 @@
-//! `keep_caused`: the comparison, the head's findings a change caused, judged against the base's findings.
-//! No sibling unit test: it is git and file-system wiring, covered by the ZIT `tests/compare.rs`.
-
-use super::{change_rule_ids, in_folder, line_text, path_from_top, pick_caused, slash_joined};
+use super::{added_since, change_rule_ids, in_folder, line_text, path_from_top, pick_caused, slash_joined};
 use crate::{Oid, ReportError};
-use ccvcslib::{ChangeKind, ChangedPath, ChangesSince, GitVcs, Revision, Vcs};
+use ccvcslib::{ChangeKind, ChangedPath, GitVcs, Revision, Vcs};
 use rules::{Finding, RuleFile};
 use std::collections::BTreeMap;
-use std::ops::Range;
 use std::path::Path;
 
-/// The findings of `head` the change since `base_commit` caused, in `head`'s order, against `base`, the findings of
-/// the same rules run on the base commit (see `pick_caused` for the key and the count). `top` is the repository top,
-/// where ccvcslib is asked for the paths changed since the base, the lines added since it, and each base file's bytes
-/// at the base; `folder` is the rule file's folder relative to the top ("" and "." both mean the top), and finding
-/// paths are relative to it. A head finding's line text is read from the working tree and a base finding's from its
-/// own path's file at the base commit, each file once; a line past the end, a head file that cannot be read, or a file
-/// absent at the base, gives empty text. A base finding's path renamed since the base, whose old path is gone from the
-/// working tree, is keyed by its new path; one whose old path is still there keeps its own. Changed paths outside
-/// `folder` are left out. The ast-grep count-mode rules of `rules` (see `change_rule_ids`) and the `git` engine's
-/// findings are kept as they come. A failed ccvcslib question is `ReportError::Vcs`.
 pub fn keep_caused(
     head: Vec<Finding>,
     base: &[Finding],
@@ -29,19 +15,11 @@ pub fn keep_caused(
 ) -> Result<Vec<Finding>, ReportError> {
     let vcs = GitVcs::default();
     let revision = Revision(base_commit.as_str().to_string());
-    let changes = vcs
-        .changes(top, &ChangesSince::Revision(revision.clone()))
-        .map_err(ReportError::Vcs)?
-        .map_or_else(Vec::new, |changes| changes.paths);
+    let (lines, changes) = added_since(&vcs, top, &revision)?;
     let renamed = renamed(changes, top, folder);
-    let added: BTreeMap<String, Vec<Range<u32>>> = vcs
-        .added_lines(top, &revision, &[])
-        .map_err(ReportError::Vcs)?
+    let added = lines
         .into_iter()
-        .filter_map(|file| {
-            let path = in_folder(folder, &file.path)?;
-            Some((path, file.lines.into_iter().map(|run| run.start..run.end).collect()))
-        })
+        .filter_map(|(path, ranges)| Some((in_folder(folder, &path)?, ranges)))
         .collect();
     let mut head_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut head_texts = Vec::with_capacity(head.len());

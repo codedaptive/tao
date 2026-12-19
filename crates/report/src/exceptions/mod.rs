@@ -1,6 +1,3 @@
-//! The rule file's exceptions: splitting findings by them, counting the silenced by rule, the unverified ones, and
-//! the UTC day they are judged on.
-
 mod silenced_by_rule;
 mod split_by_exceptions;
 mod today;
@@ -19,10 +16,10 @@ mod utc_date_tests;
 #[cfg(test)]
 mod utc_day_tests;
 
-pub use split_by_exceptions::split_by_exceptions;
 pub use utc_date::utc_date;
 
 pub(crate) use silenced_by_rule::silenced_by_rule;
+pub(crate) use split_by_exceptions::split_by_exceptions;
 pub(crate) use today::today;
 pub(crate) use unverified_of::unverified_of;
 

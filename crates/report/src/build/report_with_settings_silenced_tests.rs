@@ -1,6 +1,4 @@
-// codechi:test rit
-//! SPEC-engine-settings, "What the settings silenced is counted", and SPEC-report WO-report-5: settings, replacement, and watch counts.
-
+// codechi:test zut
 use crate::{Counts, Report, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource, Silenced};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, Severity};
 use std::path::PathBuf;
@@ -33,6 +31,9 @@ fn with_settings_silenced_replaces_contributions_and_keeps_watch_out_of_report_c
     let rows = [
         ("empty", vec![vec![]], vec![], 1, 1, 1, 0),
         ("mixed", vec![entries.clone()], vec![entry("ordinary", 3), entry("watch", 2)], 4, 3, 4, 2),
+        ("cleared", vec![entries.clone(), vec![]], vec![], 1, 1, 1, 0),
+        ("same rule", vec![vec![entry("ordinary", 2), entry("ordinary", 1)]],
+         vec![entry("ordinary", 2), entry("ordinary", 1)], 4, 3, 4, 0),
         ("repeated", vec![entries.clone(), entries.clone()], vec![entry("ordinary", 3), entry("watch", 2)], 4, 3, 4, 2),
         ("replaced", vec![entries, vec![entry("ordinary", 1)]], vec![entry("ordinary", 1)], 2, 2, 2, 0),
     ];
@@ -62,4 +63,13 @@ fn with_settings_silenced_orders_known_then_unknown_rule_counts() {
         RuleCount { rule: "unknown-a".into(), count: 4 }, RuleCount { rule: "unknown-z".into(), count: 2 },
     ]);
     assert_eq!((report.counts.silenced, report.exceptions_in_force), (10, 4));
+    assert!(report.record.is_empty());
+    let mut stale = report;
+    stale.exceptions_in_force = 1;
+    stale.record = vec![RuleRecord {
+        rule: "z".into(), engine: Engine::Ruff, severity: "warning".into(), state: RuleState::Ran,
+        why: None, findings: vec![], silenced: 2,
+    }];
+    let cleared = stale.with_settings_silenced(&rules, vec![]);
+    assert_eq!((cleared.exceptions_in_force, cleared.record[0].silenced), (0, 0), "stale counts");
 }

@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for report_error_source.rs.
-
+// codechi:test zut
 use crate::ReportError;
 use ccvcslib::VcsError;
 use std::error::Error;

@@ -1,6 +1,5 @@
-//! `out_of_play`: the rules the report lists as covering nothing or not applicable, and the ids it drops.
-
-use crate::{set_aside_why, CoversNothing, NotApplicable};
+use crate::record::set_aside_why;
+use crate::{CoversNothing, NotApplicable};
 use rules::{RuleFile, NO_FILE_UNDER_PATHS_WHY, ONLY_WITH_BASE_WHY};
 
 /// The start of every baseline set's rule id; a repository's own ids never start with it (rules' `check_id`).

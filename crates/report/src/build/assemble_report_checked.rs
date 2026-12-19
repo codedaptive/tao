@@ -1,11 +1,8 @@
-//! `assemble_report_checked`: the report from the rules' outcomes, given the new-only filter and cli's approval
-//! check.
-
 use super::{expired_entry, stderr_tail, watch_ids, ListLengths, ReportDay};
-use crate::exceptions::{silenced_by_rule, unverified_of};
+use crate::exceptions::{silenced_by_rule, split_by_exceptions, unverified_of};
 use crate::record::rules_record;
 use crate::{
-    out_of_play, split_by_exceptions, ApprovalCheck, ApprovalsReport, Counts, Expired, Failed, NotAvailable, Oid,
+    out_of_play, ApprovalCheck, ApprovalsReport, Counts, Expired, Failed, NotAvailable, Oid,
     Report, RuleState, Silenced,
 };
 use rules::{Finding, RuleFile, RuleOutcome};

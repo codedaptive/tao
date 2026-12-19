@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::{Counts, Failed, Report, Skipped};
 use rules::{Engine, RelPath};
 

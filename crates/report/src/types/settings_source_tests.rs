@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! JSON names of settings sources.
 
 use crate::test_json::to_json;

@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 //! The exact JSON shape of a settings silencer.
 
 use crate::test_json::to_json;

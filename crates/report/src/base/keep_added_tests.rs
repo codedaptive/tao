@@ -1,7 +1,6 @@
-// codechi:test rit
-//! Unit tests for keep_added.rs.
+// codechi:test zut
 
-use crate::keep_added;
+use crate::base::keep_added;
 use rules::{Engine, Finding, Kind, RelPath, Severity};
 use std::collections::BTreeMap;
 use std::ops::Range;
