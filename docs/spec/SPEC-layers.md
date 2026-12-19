@@ -65,7 +65,8 @@ kind = "logic"
   - `ports-fakes`: an in-memory fake of each trait, and each trait's contract suite as a public generic test
     function. Its own tests run each suite on the fake. Each real implementation's tests run it on the real thing,
     as a dev dependency.
-  - `procio`: `Processes` for real.
+  - `procio`: `Processes` for real. It waits on a timeout through the `Clock` it is given, so the program passes it
+    host's clock.
   - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
     needs.
   - `host`: `Files` and `Clock` on the machine's disk and clock.
@@ -73,6 +74,10 @@ kind = "logic"
   ccvcslib.
 - **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
   does not do. rules parses text, and its callers read the file through `Files`.
+- **Owed: procio's own clock.** procio holds a private copy of host's `SystemClock` (`system_clock*.rs`), and
+  `procio::run` and its `Processes` implementation make one themselves. Both take the `Clock` as a parameter once
+  engines' source no longer calls `procio::run`, in engines' wave 3: engines is logic and cannot depend on host to pass
+  one. Then the copy goes, and tests that call `procio::run` pass host's clock as a dev dependency.
 - An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
   never in another kind.
 
