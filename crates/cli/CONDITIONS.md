@@ -699,7 +699,8 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 ## parse_rule_file_at
 - Parse the text with the path's parent as folder: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`nested`)
 - Bare filename uses current directory: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`bare`)
-- Unreadable file is one problem at 0:0 with the read error: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`missing`)
+- Missing file is one problem at 0:0 with the read error: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`missing`)
+- Text that is not UTF-8 is one problem at 0:0: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`not utf8`)
 - Host's read error text: `src/app/integration/parse_rule_file_at_tests.rs::parse_rule_file_at_disk_rows` (`missing`, `invalid utf8`, `directory`, `permission denied`)
 
 ## pick_commit
@@ -968,8 +969,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Absent runs and watch rules never keyed: `src/app/rule_counts_tests.rs::counts_each_run_in_order_except_a_watch_rules` (`absent and watch`)
 
 ## rule_file_on_disk
-- Read and parse a rule file from disk: `src/app/integration/rule_file_on_disk_tests.rs::rule_file_on_disk_rows` (`reads`)
-- Missing file gives host's text: `src/app/integration/rule_file_on_disk_tests.rs::rule_file_on_disk_rows` (`missing`)
+- Read and parse a rule file from disk: `src/app/integration/rule_file_on_disk_tests.rs::rule_file_on_disk_rows`
 
 ## rule_file_pick
 - no steps: `src/app/rule_file_pick_tests.rs::rule_file_pick_finds_the_newest_plain_commit_whose_change_shows_it` (`no steps`)
