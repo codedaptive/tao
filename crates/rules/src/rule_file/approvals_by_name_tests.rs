@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for approvals_by_name.rs: each way's rule-file word (SPEC-rules WO-rules-10).
+// codechi:test zut
 
 use crate::ApprovalsBy;
 

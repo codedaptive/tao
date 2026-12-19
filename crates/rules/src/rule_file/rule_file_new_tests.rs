@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_file_new.rs: the folder kept, everything else empty.
+// codechi:test zut
 
 use crate::RuleFile;
 use std::path::PathBuf;

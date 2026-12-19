@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for apply_override.rs.
+// codechi:test zut
 
 use super::apply_override::apply_override;
 use super::override_entry::OverrideEntry;
@@ -87,4 +86,17 @@ fn a_bad_glob_is_a_problem_at_the_override_and_no_rule() {
                 character class; missing ']'";
     let expected = Problem { line: 1, col: 8, what: what.to_string(), fix: "Correct the override's globs.".to_string() };
     assert_eq!(out, vec![expected]);
+}
+
+#[test]
+fn changing_only_paths_keeps_the_exclusions() {
+    let mut original = rule();
+    original.exclude = vec!["src/gen/**".to_string()];
+    let o = OverrideEntry { paths: Some(vec!["src/**".to_string()]), ..nothing() };
+    let mut out = Vec::new();
+    let applied = apply_override(TEXT, original, &o, &mut out).unwrap();
+    assert!(out.is_empty());
+    assert_eq!(applied.exclude, ["src/gen/**"]);
+    assert!(applied.applies(&RelPath::new("src/a.py")));
+    assert!(!applied.applies(&RelPath::new("src/gen/a.py")));
 }

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_applies.rs.
+// codechi:test zut
 
 use crate::{Engine, RelPath, Rule, Scope};
 

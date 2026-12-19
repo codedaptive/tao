@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_cases.rs.
+// codechi:test zut
 
 use crate::{CaseFile, Engine, ExpectedFinding, Rule, RuleCases};
 

@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for covers_exception.rs, on exceptions built here: an earlier exception with no `what`, the same `what`, a
-//! different `what`, a different rule and a different path.
+// codechi:test zut
 
 use super::covers_exception::covers_exception;
 use crate::Exception;

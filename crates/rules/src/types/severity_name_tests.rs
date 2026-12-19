@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for severity_name.rs: each severity's rule-file name.
+// codechi:test zut
 
 use super::Severity;
 
