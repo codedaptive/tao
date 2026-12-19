@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for check_param_types.rs.
+// codechi:test zut
 
 use super::check_param_types::check_param_types;
 use super::param_type::ParamType;

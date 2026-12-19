@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for date_display.rs: "YYYY-MM-DD", zero padded, read back by `Date::parse`.
+// codechi:test zut
 
 use super::Date;
 

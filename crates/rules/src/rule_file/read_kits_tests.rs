@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_kits.rs.
+// codechi:test zut
 
 use super::read_kits::read_kits;
 use crate::{Kit, Problem, RelPath};
@@ -89,4 +88,15 @@ fn a_kit_with_problems_stays_defined_with_its_good_globs() {
     let mut found: Vec<(usize, usize)> = out.iter().map(|p| (p.line, p.col)).collect();
     found.sort();
     assert_eq!(found, vec![(2, 18), (3, 1)]);
+}
+
+#[test]
+fn a_non_table_kit_stays_defined_without_paths_or_owner() {
+    let (kits, out) = read("[kits]\ncore = 7");
+    assert_eq!(names(&kits), vec!["core"]);
+    assert!(kits[0].paths.is_empty());
+    assert_eq!(kits[0].owner, None);
+    assert_eq!(out.len(), 1);
+    assert_eq!((out[0].line, out[0].col), (2, 8));
+    assert_eq!(out[0].what, "`core` must be a table with `paths`, not integer");
 }

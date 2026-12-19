@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_exceptions.rs.
+// codechi:test zut
 
 use super::read_exceptions::read_exceptions;
 use crate::{Date, Exception, Problem, RelPath};
@@ -193,5 +192,36 @@ fn under_approvals_an_approved_naming_no_email_is_a_problem_at_its_value() {
         let read = read_exceptions(&text, doc.get_ref(), &ids(), approvals, &mut out);
         assert_eq!(read.len(), usize::from(expected.is_empty()), "{approved:?} approvals={approvals}");
         assert_eq!(out, expected, "{approved:?} approvals={approvals}");
+    }
+}
+
+#[test]
+fn malformed_exception_sections_keep_only_valid_entries() {
+    let rows = [
+        ("non-array", "exception = 7", 1, 13, "`exception` must be [[exception]] tables, not integer", vec![]),
+        (
+            "non-table",
+            "exception = [7, { rule = 'no-bool', path = 'a.rs', reason = 'old', approved = 'ok', expires = '2026-12-31' }]",
+            1,
+            14,
+            "`exception` must be an [[exception]] table, not integer",
+            vec!["no-bool"],
+        ),
+        (
+            "non-string what",
+            "[[exception]]\nwhat = 7\nrule = 'no-bool'\npath = 'a.rs'\nreason = 'old'\napproved = 'ok'\nexpires = '2026-12-31'",
+            2,
+            8,
+            "`what` must be a string, not integer",
+            vec![],
+        ),
+    ];
+    for (name, text, line, col, what, expected) in rows {
+        let doc = DeTable::parse(text).unwrap();
+        let mut out = Vec::new();
+        let kept = read_exceptions(text, doc.get_ref(), &ids(), false, &mut out);
+        assert_eq!(kept.iter().map(|e| e.rule.as_str()).collect::<Vec<_>>(), expected, "{name}");
+        assert_eq!(out.len(), 1, "{name}");
+        assert_eq!((out[0].line, out[0].col, out[0].what.as_str()), (line, col, what), "{name}");
     }
 }

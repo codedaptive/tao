@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for exception_covers_finding.rs: same rule, same path, and `what`, when given, contained in the finding's.
+// codechi:test zut
 
 use crate::{Engine, Exception, Finding, Kind, RelPath, Severity};
 

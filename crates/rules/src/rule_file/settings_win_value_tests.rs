@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use crate::{Problem, RuleFile, SettingsWin};
 use std::path::Path;
 
@@ -21,5 +21,16 @@ fn settings_win_value_is_read_and_checked() {
         let text = format!("version = 1\n{line}");
         let actual = RuleFile::parse(&text, Path::new(".")).map(|file| file.settings_win);
         assert_eq!(actual, expected, "{name}");
+    }
+}
+
+#[test]
+fn malformed_settings_keep_project_priority() {
+    for (name, text) in [("unknown", "settings_win = 'both'"), ("integer", "settings_win = 7")] {
+        let doc = toml::de::DeTable::parse(text).unwrap();
+        let mut out = Vec::new();
+        let priority = super::settings_win_value::settings_win_value(text, doc.get_ref(), &mut out);
+        assert_eq!(priority, SettingsWin::Project, "{name}");
+        assert_eq!(out.len(), 1, "{name}");
     }
 }

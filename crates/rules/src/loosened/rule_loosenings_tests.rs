@@ -1,6 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_loosenings.rs, on rule files built here: a row for each kind, each severity move, a rewritten
-//! pattern, and the scope loosenings before the params and field ones.
+// codechi:test zut
 
 use super::rule_loosenings::rule_loosenings;
 use super::{Loosening, LooseningKind};
@@ -29,7 +27,10 @@ fn found(kind: LooseningKind, before: Option<&str>, after: Option<&str>) -> Loos
 #[test]
 fn each_way_a_rule_loosens_is_found() {
     let not_applicable = Rule { not_applicable: Some("param max not given".to_string()), ..rule() };
+    let base = file(vec![], vec![not_applicable.clone()]);
+    assert_eq!(rule_loosenings(&base, &file(vec![], vec![])), vec![], "base not applicable");
     let rows = [
+        ("paths cleared", Rule { paths: strings(&["src/**"]), ..rule() }, file(vec![rule()], vec![]), vec![]),
         ("rule gone", rule(), file(vec![], vec![]), vec![found(LooseningKind::RuleGone, None, None)]),
         (
             "rule now not applicable",

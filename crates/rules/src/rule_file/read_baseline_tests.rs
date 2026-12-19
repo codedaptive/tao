@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_baseline.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::read_baseline::read_baseline;
