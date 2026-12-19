@@ -37,7 +37,7 @@ src/new.py:2:17  error quality no-none-compare  owner payments
 not available: file-erosion (ting): no adapter for ting in this build
 failed: clippy-warnings (clippy), no exit code
 engines: ruff 0.17.4, clippy 0.1.95
-1 findings (1 error, 0 warning; 0 security), 1 silenced, 1 exceptions in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
+1 finding (1 error, 0 warnings; 0 security), 1 silenced, 1 exception in force, 1 not available, 1 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
 stderr of clippy-warnings (clippy):
   clippy param alow: a clippy rule reads only the `allow`, `max_nesting` param
 next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao.toml
@@ -86,7 +86,9 @@ In order:
    listed today, since `cctao` does not look for it. `<engine> (version unknown)` when a found engine gave no version. A
    version in none of the lines `cctao` was tested with, newer or older, or one it cannot read, is followed by
    ` (untested)`. No line when no engine ran.
-8. **The counts line,** ending with the number of not-applicable rules, then the number of rules that cover
+8. **The counts line.** Findings, errors, warnings and exceptions in force take the singular at exactly one and
+   the plural otherwise, 0 included (`1 finding`, `0 findings`, `1 exception in force`). It ends with the number of
+   not-applicable rules, then the number of rules that cover
    nothing, then the number of expired exceptions, then the number of unverified exceptions, `0` included.
    `exceptions in force` counts the exceptions that have not expired on the report's day, an unverified one
    included. A not-applicable rule gets no line of its own in text: it is counted here,
@@ -413,7 +415,7 @@ is refused, and nothing is written through it.
 The line is one JSON object, with its keys in this order:
 
 ```json
-{"format":1,"time":"2026-11-27T10:15:37Z","version":"0.1.0 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4","tested":true}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
+{"format":1,"time":"2026-11-27T10:15:37Z","version":"1.1.2 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4","tested":true}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
 ```
 
 | Key | Value |
@@ -745,20 +747,22 @@ nothing loosened the list is `loosened (0):` and the `next:` line is `next: noth
 | `set_older` | A baseline set is taken at a lower version now | the set's name | the base's version | now's version |
 | `kit_changed` | A kit's `paths` differ, compared as written and in any order | the kit | the base's patterns, joined by `, ` | now's patterns, joined by `, ` |
 | `approvals_weakened` | The base's `[approvals]` is gone, or its `by` moved from `signature` to `author` | `approvals` | the base's `by` | now's `by`; absent when the table is gone |
+| `settings_win_changed` | The top-level `settings_win` differs, in either direction (absent reads as `project`) | `settings_win` | the base's, `project` or `tao` | now's |
 | `check_file_changed` | An ast-grep rule's own YAML, named by the same `check` at the base and now, differs in its bytes | the rule | | the path |
 | `config_file_changed` | The file a rule's `config` names, the same at the base and now, differs in its bytes | the rule | | the path |
 
 Rules are compared by id, for each rule in force at the base, in the base's rule order, each rule's kinds in the
 table's order from `severity_lowered` to `only_with_base_added` (params key by key in name order); then the
 exceptions, in now's file order; then the baseline sets, in the base's order; then the kits, in the base's order;
-then `approvals_weakened`; then the files, rule by rule in the base's order, `check_file_changed` before
+then `approvals_weakened`; then `settings_win_changed`; then the files, rule by rule in the base's order, `check_file_changed` before
 `config_file_changed`. A rule not applicable at the base, and a rule only now has, give nothing. Patterns and kits
 are compared as written, so a rewritten pattern is a `path_removed` (or an `exclude_added`). An exception at the base
 covers one now when it has the same rule and path and its `what` is the same or absent, so dropping a `what` is an
 `exception_added` and adding one is not. When several cover it, the base's date is the latest of theirs. A dropped
 set's rules are each a `rule_gone` as well. A threshold or an `allow` that is not of the form above is a
 `params_changed`. A file named at the base or now but missing on the other side has changed. A kit only one side
-defines gives nothing. A change that tightens the file gives nothing, and changes to a rule's `fix`, the `owner` of
+defines gives nothing. A change that tightens the file gives nothing, except a `settings_win` change, listed either
+way, and changes to a rule's `fix`, the `owner` of
 the file or a kit, or an exception's `reason` or `approved` alone are not compared.
 
 **Who made it.** The commits looked at are those HEAD reaches and the base does not. A loosening's commit is the last
@@ -819,7 +823,8 @@ exits 2 and names that exception's line at the base. Compare against a base whos
 
 `cctao baseline test [--set <name@version>] [--json]` tests the rules of the baseline sets built into `cctao`, each on
 the cases its set carries for it. With no `--set` it tests every set version that is ready, which is every one it
-carries: `house@1` (36 rules), `house@2` (39), then `standard@1` (53). `--set` tests the one set it names instead,
+carries: `comments@1` (10 rules), `comments@2` (10), `house@1` (36), `house@2` (39), `standard@1` (53),
+`standard@2` (63), then `standard@3` (63), 274 rules in all. `--set` tests the one set it names instead,
 such as `--set standard@1`. It reads no rule file and checks nothing in your repository.
 
 Each rule runs alone, by its engine, on two cases. Its failing case must give exactly the one finding the set expects
@@ -851,7 +856,7 @@ A case comes to one of four results:
 A rule is broken when either case is broken; else not applicable when either case is; else not available when either
 is; else it holds.
 
-As text. A run prints a line for each rule, 89 with no `--set`. The lines below are cut to three rules of
+As text. A run prints a line for each rule, 274 with no `--set`. The lines below are cut to three rules of
 `standard@1` to show three of the results; they are not the record of a run:
 
 ```
@@ -903,10 +908,11 @@ The exit codes of `cctao baseline test`:
 The first that applies wins: 2, 1, 3, 0. Exit 3 is never "holds": a rule that was not run was not tested.
 
 A set `cctao` does not carry is the two usage-error lines on stderr, for example `cctao baseline test --set standrd@1` prints
-`cctao: unknown baseline set "standrd"` and `next: Use one of: house@1, house@2, standard@1.`, and with `--json` also the
-object on stdout, as for `cctao check`
+`cctao: unknown baseline set "standrd"` and
+`next: Use one of: comments@1, comments@2, house@1, house@2, standard@1, standard@2, standard@3.`, and with `--json`
+also the object on stdout, as for `cctao check`
 ([Errors that stop a run, as JSON](#errors-that-stop-a-run-as-json)). Every set `cctao` carries is named. A rule file's
-fix for the same mistake names the ready ones, which today are the same three
+fix for the same mistake names the ready ones, which today are the same seven
 ([`RULE_FILE.md`](RULE_FILE.md#problems-of-baseline-and-override)).
 
 Five of `house@1`'s rules require params, and `house@2` holds the same five. Each of their cases gives them
