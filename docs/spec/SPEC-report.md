@@ -13,7 +13,7 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines, the untracked entries, the
   paths changed since the base or a base file's bytes could not be asked) or `Folder { folder, why }` (the rule file's folder cannot be
   canonicalized or lies outside the repository). There is no Git variant.
-- **The base filters are public** (WO-report-3), so cli's baseline test judges a change case with the filter
+- **The comparison is public** (WO-report-3), so cli's baseline test judges a change case with the filter
   `cctao check --base` uses:
   - `keep_caused(head: Vec<Finding>, base: &[Finding], rules: &RuleFile, top: &Path, base_commit: &Oid, folder:
     &Path) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison, as built): given the
@@ -22,13 +22,10 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
     ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
     (`file_bytes_at_revision`); it reads the head's files from the working tree.
-  - `fold_added_files(&mut added, changes)` inserts each path of `changes` whose kind is added, and which is not
-    already a key, as wholly added (`1..u32::MAX`). `added` is keyed by paths relative to the repository top, and
-    `changes` is the `paths` of ccvcslib's `Vcs::changes` asked at that top from the base, after anything the caller
-    stages, so both answers see the same tree.
-  - `keep_added(findings, &added, &under, folder)` keeps the findings the added-lines mode keeps (WO-report-3, added
-    lines). `under` holds the untracked nested repositories, and `folder` is the rule file's folder relative to the
-    repository top.
+  - The added-lines filter is report's own, not public (ADR 0062): a path whose change kind is added counts as wholly
+    added, and the mode keeps a finding on an added line, outside the untracked nested repositories, under the rule
+    file's folder (WO-report-3, added lines). `keep_caused` and `build_report_with_no_files_checked` ask git for the
+    added lines through one function in report.
 - **The change rules' ids are public** too, so cli's comparison leaves the same rules out of the base run that
   `keep_caused` keeps as they come (SPEC-cli WO-cli-1):
   - `change_rule_ids(rules: &RuleFile) -> Vec<&str>` gives the id of every ast-grep rule of the rule file in count
@@ -51,8 +48,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     &ApprovalCheck)` builds the report with no base, or in the added-lines mode;
   - `build_report_compared_checked(rules, outcomes, base: (&Path, &Oid), base_findings, no_files, check:
     &ApprovalCheck)` builds it in the comparison mode.
-- `build_report_with_no_files` and `build_report_compared` are the same without `check`: they pass
-  `ApprovalCheck::default()`, so `unverified` is empty and `approvals` is `{"by": null, "checked": false}`.
+- A caller with nothing checked passes `&ApprovalCheck::default()`, so `unverified` is empty and `approvals` is
+  `{"by": null, "checked": false}`. There is no builder without `check` (ADR 0062).
 - Two public types back `Report.unverified` and `Report.approvals`:
   - `Unverified { rule, path: rules::RelPath, what: Option<String>, expires, reason, approved, why }`. `expires` is
     `YYYY-MM-DD`, or `""` when the exception has none. It is serialized in that field order, with `what` null when

@@ -419,7 +419,8 @@ SPEC-engines-common.md.
   directive, a comment whose text begins `codechi:test`. Everything else is as standard@2 gives it: the 63 rules in
   their order, ids, engine, kind, severity, `only_with_base`, paths, `enforces`, `leaves`, `what`, `fix`, the
   doc-comment rules and their opt-in. **comments@2** is comments@1 with the same change: its ten rules exactly as
-  standard@3 gives them.
+  standard@3 gives them. Both were published on develop and installed on 2026-12-18 (fast fix 3a46e630), so they are
+  frozen as published.
 - **With other sets:** as for comments@1, an id two taken sets hold is the Problem, so a rule file takes one of
   standard@2, standard@3, comments@1 and comments@2.
 - **The released versions stay:** standard@2 and comments@1 do not change, and cctao keeps both. Their frozen-digest
@@ -435,6 +436,31 @@ SPEC-engines-common.md.
   and three ZITs: a rule file taking only standard@3 gets its 63 rules with no Problem; one taking only comments@2
   gets its ten; one taking both gets the Problem for each of the ten ids. Copying or sharing the files is the rules
   lead's call, as long as released files and digests do not change.
+
+## standard@4 and comments@3: rules about form warn (ADR 0060)
+- **Why new versions:** a rule about form warns and counts; it never refuses (house rule 3, Bob 2026-12-18). The
+  comment rules are about form. standard@3 and comments@2 went out at `error` with the fast fix on 2026-12-18, and
+  teams run them, so they are frozen (What the baseline is) and the change goes in their next versions.
+- **standard@4** is standard@3 with one change: **the ten comment rules** (`tm-change-adds-comment-*` and
+  `tm-change-adds-doc-comment-*`) **are warnings** (`severity = "warning"`). Each finding is still reported and
+  counted, so a team sees every comment a change adds. Everything else is as standard@3 gives it, the `codechi:test`
+  directive included. **comments@3** is comments@2 with the same change: its ten rules exactly as standard@4 gives
+  them.
+- **No other rule is about form.** standard@4's other 53 rules are standard@1's and are warnings already. The house
+  sets' errors (stored Bool, own-kit fakes and the rest the skills call blocking) judge a design, not a form, and keep
+  their severity.
+- **With other sets:** an id two taken sets hold is the Problem, so a rule file takes one of standard@2, standard@3,
+  standard@4, comments@1, comments@2 and comments@3.
+- **The released versions stay:** standard@2, standard@3, comments@1 and comments@2 do not change. standard@3's and
+  comments@2's frozen-digest tests are written now; standard@4's and comments@3's when they are released.
+- **Cases:** as standard@3's and comments@2's; each comment rule's failing case gives a warning, not an error.
+- **Release:** the next 1.x.0 (global rule 17), not a fast fix. Frozen once released.
+- **Who takes it:** Tao's own rule file moves to standard@4 once the installed cctao carries it. Other teams' rule
+  files are theirs: each moves one word.
+- **WO-rules-form-rules-warn (rules):** the set files under `crates/rules/baseline/standard/4/` and
+  `crates/rules/baseline/comments/3/`, their loading by name, the frozen-digest tests for standard@3 and comments@2,
+  and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
+  warnings; only comments@3 gives its ten as warnings; both together give the Problem for each of the ten ids.
 
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,

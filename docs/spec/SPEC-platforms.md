@@ -68,13 +68,16 @@ whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
   - The temporary folder (`TMPDIR` on unix; `TEMP` and `TMP` on Windows) and the machine-wide variables of a Windows
     session (`windir`, `ProgramFiles` and the like) come unchanged from the environment the suite runs in, when it
     has them. The temporary folder is scratch space, not the home folder: the test makes its home folder in it.
-- **cargo-audit's advisory database, in tests.** The database is an engine's data, which a test cannot make and
-  must not fetch. So a test that needs it takes its folder from `TAO_TEST_ADVISORY_DB`, which whoever runs the suite
-  sets. On the Mac it names a fetched copy. Only tests and `make accept`'s cargo-audit check read the variable;
-  cctao never does.
-  - No test finds the database through the home folder.
-  - With the variable unset, a test that needs the database fails, naming the variable; it never passes on a
-    not-available answer. The case that has no database needs none.
+- **cargo-audit's advisory database, in tests.** No test fetches it, and no test reads the real home folder's copy.
+  - **engines' integration tests build the database they need.** Each one writes, in its own throwaway home, a
+    minimal advisory database holding only the advisories its cases assert (the smallvec cases need
+    `crates/smallvec/RUSTSEC-2021-0003.md`), in the form cargo-audit reads, and points cargo-audit at it through
+    that home's `CARGO_HOME`. They run offline and depend on no variable the suite's runner sets.
+  - **Validation reads the real database.** cli's validation case and `make accept`'s cargo-audit check take its
+    folder from `TAO_TEST_ADVISORY_DB`, which whoever runs them sets. On the Mac it names a fetched copy. Only these
+    read the variable; cctao never does.
+  - With the variable unset, a validation case that needs the database fails, naming the variable. It never passes
+    on a not-available answer. The case that has no database needs none.
   - With the variable naming a folder that holds no database, the acceptance check is NOT RUN, with cctao's
     reason: `make accept` exits 3 on it.
 

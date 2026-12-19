@@ -1,6 +1,6 @@
 version = 1
 owner = "maintainers"
-baseline = ["standard@2", "house@2"]
+baseline = ["standard@3", "house@2"]
 
 [kits.procio]
 paths = ["crates/procio/**"]
@@ -83,7 +83,7 @@ exclude = ["crates/rules/baseline/**"]
 
 [[override]]
 rule = "tm-change-adds-comment-rust"
-exclude = ["crates/rules/baseline/**", "crates/*/tests/**", "crates/**/*_tests.rs"]
+exclude = ["crates/rules/baseline/**"]
 
 [[override]]
 rule = "tm-change-adds-comment-swift"

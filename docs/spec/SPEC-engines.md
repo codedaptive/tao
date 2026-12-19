@@ -202,6 +202,15 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   finds the same installed tools, plugins and dependencies on the base as at head: ESLint's `node_modules/.bin`,
   PHPStan's `vendor`, Dart's `.dart_tool`, an ignored build folder, and cargo's `target`. cargo keeps each package's
   build apart by its path, so clippy's base build reuses the head's built dependencies and overwrites nothing.
+  - **What sits beside the top, linked** (house rule 3, ADR 0061). A path dependency outside the repository, such as
+    cargo's `path = "../ccsrvlib"`, names a place relative to the head's top. So the folder `cctao-base-<pid>-<n>`,
+    the copy's parent, gets a link to each entry of the head top's parent folder, under the entry's own name, except
+    the top itself. `../ccsrvlib` then reaches in the copy what it reaches at head. An entry is skipped, with no
+    link made, when its name is `base` (the copy's own name) or when it is missing at head. They are removed as
+    every link is (Removed every time, below). Left: a path two or more levels up (`../../x`), and a dependency on
+    a sibling named `base`; each resolves in the copy to nothing, so the engine's own error is the rule's outcome.
+  - ZIT: a throwaway folder holding a crate and, beside it, a path dependency `../dep`; `--base` runs clippy on the
+    copy with no build error from the dependency.
   - **A compile database is copied, not linked** (ADR 0024). clang-tidy finds a `compile_commands.json` or
     `compile_flags.txt` in a source's folder or one above it. Its paths name the head's sources and headers, usually
     absolutely. Linked, it would compile the base's sources against the head's headers, and a changed header that

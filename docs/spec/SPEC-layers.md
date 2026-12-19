@@ -1,8 +1,10 @@
 # SPEC layers (2026-12-17)
 
 Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13) and Bob's brief "Test clean-up,
-every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, creator #8343). The why is in
-ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054.
+every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, Tao's first priority). The why is in
+ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
+interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
+which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -21,7 +23,7 @@ kind = "logic"
 |---|---|---|
 | `data` | plain types | nothing |
 | `pure` | functions with nothing behind them, with the plain types they take | `data` |
-| `interface` | traits, and the plain types they take and give; no other code | `data` |
+| `interface` | traits, and the plain types they take and give, with those types' derived and standard trait impls (`Display`, `Error` and the like) and their constructors; no other code | `data` |
 | `logic` | the work; it reaches processes, git and files only through interfaces | `data`, `pure`, `interface` |
 | `implementation` | the real adapters behind the interfaces | `data`, `pure`, `interface` |
 | `program` | the binary; the one place implementations are joined to logic | every kind |
@@ -32,7 +34,9 @@ kind = "logic"
   level and by Jin's "test too deep" warning, and a build script serves its own crate.
 - **An implementation and its interfaces:** an implementation may depend on any `interface` crate, not only the one
   it implements. The dependency graph cannot tell implementing a trait from using one, and an implementation that
-  needs another interface takes it as a parameter. It never depends on logic or on another implementation.
+  needs another interface takes it as a parameter. It never depends on logic or on another workspace implementation.
+  It may depend on the external implementation it adapts: repo-git on ccvcslib. So in the layer check an
+  implementation's dependency on ccvcslib is allowed, while logic's dependency on it is still a breach.
 - **The environment is data:** logic and pure code read no environment variable. The program reads them and passes
   what logic needs as plain values.
 
@@ -40,19 +44,24 @@ kind = "logic"
 | Crate | Kind | Lane |
 |---|---|---|
 | rules | `pure`, with the data types its functions take | rules |
+| ports | `interface` | procio |
+| ports-fakes | `implementation` | procio |
 | procio | `implementation` | procio |
+| repo-git | `implementation` | procio |
+| host | `implementation` | procio |
 | engines | `logic` | engines |
 | report | `logic` | report |
 | cli | `program` | cli |
 
-- **Planned,** all in the procio lane. A crate is listed in the table once it exists.
-  - `ports` (`interface`): the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
-  - `ports-fakes` (`implementation`): an in-memory fake of each trait, and each trait's contract suite as a public
-    generic test function. Its own tests run each suite on the fake. Each real implementation's tests run it on the
-    real thing, as a dev dependency.
-  - `repo-git` (`implementation`): `Repo` over ccvcslib.
-  - `host` (`implementation`): `Files` and `Clock` on the machine's disk and clock.
-  - procio implements `Processes`.
+- **What the procio lane's crates hold:**
+  - `ports`: the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
+  - `ports-fakes`: an in-memory fake of each trait, and each trait's contract suite as a public generic test
+    function. Its own tests run each suite on the fake. Each real implementation's tests run it on the real thing,
+    as a dev dependency.
+  - `procio`: `Processes` for real.
+  - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
+    needs.
+  - `host`: `Files` and `Clock` on the machine's disk and clock.
 - **Breaches today,** held on the layer check's allowlist: engines on procio, engines on ccvcslib, report on
   ccvcslib.
 - **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
@@ -103,7 +112,14 @@ kind = "logic"
 - No test outside the program's end-to-end suites is deeper than 3 links.
 
 ## Conditions
-- Each crate keeps a `CONDITIONS.md` in its folder, as a zone doc (creator #8353).
+- Each crate keeps a `CONDITIONS.md` in its folder, as a zone doc, one of the markdown files the repository allows.
 - It lists each public function with one line per condition the function must meet: each class of input, each
   boundary, each error. Each line names the test that checks it.
+- **A public function** here is every function or method visible outside its own file (`pub`, `pub(crate)` or
+  `pub(super)`): under the small-files charter, each file's one public symbol. A private helper inside a file is
+  covered by the conditions of its file's function.
 - A test that checks no condition is deleted. A condition that no test checks gets a test.
+- **A condition no test can reach yet** is one that can only be reached through a seam the code lacks, such as an OS
+  failure with nothing to inject it through. It keeps its line, marked `(no test: refactor candidate, <the seam it
+  needs>)`. It is a refactor candidate (house rule 8), so the seam and its test are owed before the clean-up ends;
+  the mark comes off when they land.
