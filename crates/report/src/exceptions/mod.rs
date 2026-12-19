@@ -1,6 +1,5 @@
 mod silenced_by_rule;
 mod split_by_exceptions;
-mod today;
 mod unverified_of;
 mod utc_date;
 mod utc_day;
@@ -20,7 +19,6 @@ pub use utc_date::utc_date;
 
 pub(crate) use silenced_by_rule::silenced_by_rule;
 pub(crate) use split_by_exceptions::split_by_exceptions;
-pub(crate) use today::today;
 pub(crate) use unverified_of::unverified_of;
 
 use utc_day::utc_day;

@@ -2,6 +2,6 @@ use std::path::PathBuf;
 
 #[derive(Debug)]
 pub enum ReportError {
-    Vcs(ccvcslib::VcsError),
+    Vcs(ports::RepoError),
     Folder { folder: PathBuf, why: String },
 }

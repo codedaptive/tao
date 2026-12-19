@@ -8,6 +8,7 @@ mod out_of_play;
 mod render_text;
 mod report;
 mod report_day;
+mod report_day_at;
 mod report_with_settings_silenced;
 mod report_with_skipped;
 mod stderr_tail;
@@ -23,6 +24,8 @@ mod expired_entry_tests;
 mod out_of_play_tests;
 #[cfg(test)]
 mod render_text_tests;
+#[cfg(test)]
+mod report_day_at_tests;
 #[cfg(test)]
 mod report_tests;
 #[cfg(test)]
