@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use std::ffi::{OsStr, OsString};
 
 use crate::effective_path::effective_path;

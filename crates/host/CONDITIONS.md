@@ -1,0 +1,234 @@
+# host: conditions
+
+## Disk::read_text
+
+- `notes.txt` returns `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- Its link returns the same text. (test: `files_contract::disk_obeys_contract`)
+- Invalid UTF-8 gives `NotText`. (test: `files_contract::disk_obeys_contract`)
+- A folder gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A removed temporary file gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::read_head
+
+- A limit of 3 returns `hel`. (test: `files_contract::disk_obeys_contract`)
+- A limit of 100 returns the whole file, `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- A link gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A folder gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `None`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::read_no_follow
+
+- A direct file returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- A nested file returns the bytes of `inner\n`. (test: `files_contract::disk_obeys_contract`)
+- A final link gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- An intermediate link gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- A folder gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A file outside the supplied root gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- A parent component in `sub/../notes.txt` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::list
+
+- The root lists only immediate entries in name order: `bin.dat`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files_contract::disk_obeys_contract`)
+- Regular files have kind `File` and `sub` has kind `Folder`. (test: `files_contract::disk_obeys_contract`)
+- Both links have kind `Link` rather than the target kind. (test: `files_contract::disk_obeys_contract`)
+- `sub` lists only the file `inner.txt`. (test: `files_contract::disk_obeys_contract`)
+- A file gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- A missing folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A removed temporary folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::resolve_dir
+
+- The root resolves to itself. (test: `files_contract::disk_obeys_contract`)
+- `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files_contract::disk_obeys_contract`)
+- A file gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::make_temp_dir
+
+- Two calls with `contract` create distinct folders. (test: `files_contract::disk_obeys_contract`)
+- Both names start with `cctao-contract-`. (test: `files_contract::disk_obeys_contract`)
+- The first folder lists no entries. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::write_new_file
+
+- Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files_contract::disk_obeys_contract`)
+- The new file reads back as `abc`. (test: `files_contract::disk_obeys_contract`)
+- The folder lists only `probe.txt` with kind `File`. (test: `files_contract::disk_obeys_contract`)
+- Writing `probe.txt` again gives `Exists`. (test: `files_contract::disk_obeys_contract`)
+- The failed write leaves `abc` intact. (test: `files_contract::disk_obeys_contract`)
+- An empty name gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- The name `.` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- The name `..` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- The name `../x` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- The name `a/b` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- An absolute name gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- A missing folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- Using `notes.txt` as the folder gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- Removing the temporary folder containing the file succeeds. (test: `files_contract::disk_obeys_contract`)
+- Reading the file after folder removal gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::remove_temp_dir
+
+- Removing each created folder succeeds. (test: `files_contract::disk_obeys_contract`)
+- Removing the same folder twice gives `NotFound` on the second call. (test: `files_contract::disk_obeys_contract`)
+
+- A link at the root gives `NotAFolder`. (test: `files_contract::removal_leaves_link_targets_intact`)
+- Removing a tree unlinks its file and folder links without touching their targets. (test: `files_contract::removal_leaves_link_targets_intact`)
+
+## Disk::make_temp_file
+
+- Two calls with the same arguments create distinct files. (test: `files_contract::disk_obeys_contract`)
+- The first name starts with `cctao-contract-`. (test: `files_contract::disk_obeys_contract`)
+- The first name ends in `.txt`. (test: `files_contract::disk_obeys_contract`)
+- The first file reads back as `abc`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::remove_temp_file
+
+- Removing each created file succeeds. (test: `files_contract::disk_obeys_contract`)
+- Removing the same file twice gives `NotFound` on the second call. (test: `files_contract::disk_obeys_contract`)
+
+- A folder gives `NotAFile`. (test: `files_contract::removal_leaves_link_targets_intact`)
+
+## SystemClock::default
+
+- The default clock reads a time that never goes backwards. (test: `clock_contract::system_clock_obeys_contract`)
+
+## SystemClock::new
+
+- The clock constructed by `default` advances by at least 20 ms after a 20 ms sleep. (test: `clock_contract::system_clock_obeys_contract`)
+
+## SystemClock::now
+
+- Successive readings never go backwards. (test: `clock_contract::system_clock_obeys_contract`)
+
+## SystemClock::sleep
+
+- Sleeping for 20 ms advances `now` by at least 20 ms. (test: `clock_contract::system_clock_obeys_contract`)
+- Sleeping for zero returns without moving `now` backwards. (test: `clock_contract::system_clock_obeys_contract`)
+
+## SystemClock::wall_secs
+
+- The reading exceeds 1,600,000,000 Unix seconds. (test: `clock_contract::system_clock_obeys_contract`)
+- The reading does not decrease after a 20 ms sleep. (test: `clock_contract::system_clock_obeys_contract`)
+
+## open_in_folder
+
+- Opens a direct file for reading. (test: `files_contract::disk_obeys_contract`)
+- Opens a nested file through its parent folders. (test: `files_contract::disk_obeys_contract`)
+- A final link gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- An intermediate link gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- A missing file gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A path outside the folder gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- A parent component gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- On unix the filesystem root itself gives `NotAFile`. (test: `read_no_follow_unix::the_root_itself_is_not_a_file`)
+- On unix a name with an embedded NUL gives `Other`. (test: `read_no_follow_unix::an_embedded_nul_is_refused_not_truncated`)
+
+## checked_path
+
+- An absolute descendant splits into the filesystem root and ordered names. (test: `checked_path_tests::only_plain_descendants`)
+- A parent component gives `Outside`. (test: `checked_path_tests::only_plain_descendants`)
+- A sibling sharing the folder name prefix gives `Outside`. (test: `checked_path_tests::only_plain_descendants`)
+- An unrelated path gives `Outside`. (test: `checked_path_tests::only_plain_descendants`)
+- A relative folder gives `Outside`. (test: `checked_path_tests::a_relative_folder_is_outside`)
+
+## open_entry_itself
+
+- On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
+- A folder can be opened to reach a nested file. (test: `files_contract::disk_obeys_contract`)
+- A file link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
+- A folder link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
+- A missing entry reports a missing path. (test: `files_contract::disk_obeys_contract`)
+- On Windows a non-link reparse point is reopened for reading while the first handle stays open: the reparse attribute decides it. (test: `reopen_followed_tests::reopen_followed_cases`)
+
+## reopen_followed
+
+- Zero attributes do not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- A reparse point triggers a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- A folder with the reparse attribute triggers a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- The folder attribute alone does not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- The archive attribute alone does not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- All bits set trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- All bits except the reparse bit do not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+
+## open_regular
+
+- A regular file opens for a bounded read. (test: `files_contract::disk_obeys_contract`)
+- A link gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A directory gives `None`. (test: `files_contract::disk_obeys_contract`)
+- A missing file gives `None`. (test: `files_contract::disk_obeys_contract`)
+
+## open_error
+
+- `ELOOP` gives `Link`. (test: `open_error_tests::maps_no_follow_failures`)
+- `ENOTDIR` gives `Link`. (test: `open_error_tests::maps_no_follow_failures`)
+- `ENOENT` gives `NotFound`. (test: `open_error_tests::maps_no_follow_failures`)
+
+## file_error
+
+- `NotFound` stays `NotFound`. (test: `file_error_tests::maps_io_failures`)
+- `AlreadyExists` gives `Exists`. (test: `file_error_tests::maps_io_failures`)
+- `NotADirectory` gives `NotAFolder`. (test: `file_error_tests::maps_io_failures`)
+- `IsADirectory` gives `NotAFile`. (test: `file_error_tests::maps_io_failures`)
+- Permission denial gives `Other` with the original message. (test: `file_error_tests::maps_io_failures`)
+
+## is_plain_name
+
+- Accepts `probe.txt`. (test: `is_plain_name_tests::one_complete_name`)
+- Accepts `.hidden`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects an empty name. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `.`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `..`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `../x`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `a/b`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects a trailing separator. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `/x`. (test: `is_plain_name_tests::one_complete_name`)
+- Rejects `./x`. (test: `is_plain_name_tests::one_complete_name`)
+
+## temp_name
+
+- Without an extension the name ends in the process ID and counter, starting at zero. (test: `temp_name_tests::names_stay_in_the_temp_folder`)
+- With an extension the name ends in the counter and dotted extension. (test: `temp_name_tests::names_stay_in_the_temp_folder`)
+- A separator in the stem gives `Outside`. (test: `temp_name_tests::names_stay_in_the_temp_folder`)
+- A separator in the extension gives `Outside`. (test: `temp_name_tests::names_stay_in_the_temp_folder`)
+
+## create_temp
+
+- Repeated directory requests produce distinct empty-folder names with the requested prefix. (test: `files_contract::disk_obeys_contract`)
+- Repeated file requests produce distinct paths with the requested prefix and extension. (test: `files_contract::disk_obeys_contract`)
+- A taken name is retried under a different name starting with `cctao-probe-` in the temporary folder. (test: `create_temp_tests::create_temp_cases`)
+- Permission denial gives `Other` with the original message after one try. (test: `create_temp_tests::create_temp_cases`)
+
+## TempEntry::create
+
+- A taken name reports a collision so the caller can try another name. (test: `temp_collision::a_taken_temp_name_is_skipped_on_disk`)
+
+## TempFolder::create
+
+- Creates an empty folder at the requested path. (test: `files_contract::disk_obeys_contract`)
+
+## TempFile::create
+
+- Creates a new file containing the supplied bytes. (test: `files_contract::disk_obeys_contract`)
+
+## write_new
+
+- A new file contains the supplied bytes. (test: `files_contract::disk_obeys_contract`)
+- An existing path gives `Exists`. (test: `files_contract::disk_obeys_contract`)
+- A refused overwrite leaves the old bytes intact. (test: `files_contract::disk_obeys_contract`)
+- A failed write means closing the partly written file, trying to remove it and returning the write error. (test: `must_remove_tests::must_remove_cases`)
+
+## must_remove
+
+- A successful write keeps the file. (test: `must_remove_tests::must_remove_cases`)
+- `WriteZero` calls for removal. (test: `must_remove_tests::must_remove_cases`)
+- `Other` calls for removal. (test: `must_remove_tests::must_remove_cases`)
+
+## Choices
+
+Chose: Unix uses libc 0.2.191, the version already locked for engines, for handle-relative no-follow opens.
+
+Chose: SystemClock owns its starting Instant, so now measures time since construction.
+
+Chose: Both temporary makers validate the complete generated name before joining it to the temporary folder. A separator that would introduce a path component gives Outside. (test: `temp_name_tests::names_stay_in_the_temp_folder`)

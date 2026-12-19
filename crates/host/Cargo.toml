@@ -1,0 +1,17 @@
+[package]
+name = "host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[package.metadata.tao]
+kind = "implementation"
+
+[dependencies]
+ports = { path = "../ports" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+[dev-dependencies]
+ports-fakes = { path = "../ports-fakes" }

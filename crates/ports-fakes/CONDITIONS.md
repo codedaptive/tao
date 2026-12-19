@@ -1,0 +1,311 @@
+# ports-fakes: conditions
+
+Each contract suite is a public generic fn run on each implementation; here it runs on the fake, so each condition below is checked on the fake by the named test and on each real implementation by that implementation's own run of the suite.
+
+## processes_contract
+
+- `run`: Running `echo-back` by name echoes `hello\n` from stdin to stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: Stderr is empty. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: Exit code 3 is returned as output, not an error. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: A missing program gives `NotFound` naming that program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: With empty stdin the full-path invocation returns empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: The executable's parent is the absolute PATH folder. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: Its file stem is `echo-back`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: A missing program gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: Absent PATH gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which`: A relative PATH entry gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: The absolute folder yields the same executable path as `which`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: A relative folder gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: A name containing `/` gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+
+## FakeProcesses::new
+
+- Starts the process fixture. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+
+## FakeProcesses::with_program
+
+- Registers the echo program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+
+## FakeProcesses::with_file
+
+- Registers a non-executable file. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+
+## clock_contract
+
+- `now`: Successive readings never go backwards. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
+- `sleep`: Sleeping for 20 ms advances `now` by at least 20 ms. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
+- `sleep`: Sleeping for zero returns without moving `now` backwards. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
+- `wall_secs`: The reading exceeds 1,600,000,000 Unix seconds. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
+- `wall_secs`: The reading does not decrease after a 20 ms sleep. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
+
+## FakeClock::new
+
+- Wall time starts at the supplied `1_700_000_000` Unix seconds. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
+- `now` starts at zero. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
+
+## FakeClock::sleep
+
+- `sleep(2 s)` advances `now` to exactly 2 s. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
+- `wall_secs` advances to `1_700_000_002`. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
+
+## files_contract
+
+Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
+
+- The suite asserts that `root` is absolute. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: `notes.txt` returns `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: Its link returns the same text. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: Invalid UTF-8 gives `NotText`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text`: A removed temporary file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A limit of 3 returns `hel`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A limit of 100 returns the whole file, `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A link gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head`: A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A nested file returns the bytes of `inner\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A final link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: An intermediate link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A file outside the supplied root gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A parent component in `sub/../notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: The root lists only immediate entries in name order: `bin.dat`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: Regular files have kind `File` and `sub` has kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: Both links have kind `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: `sub` lists only the file `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `resolve_dir`: The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
+- `resolve_dir`: `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
+- `resolve_dir`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `resolve_dir`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_dir`: A stem containing a path separator gives `Outside` and adds nothing. (test: `files::fake_files_create_tests::temp_stems_reject_separators`)
+- `make_temp_dir`: Two calls with `contract` create distinct folders. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_dir`: Both names start with `cctao-contract-`. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_dir`: The first folder lists no entries. (test: `files::files_contract_tests::fake_files_contract`)
+- `remove_temp_dir`: Removing each created folder succeeds. (test: `files::files_contract_tests::fake_files_contract`)
+- `remove_temp_dir`: Removing the same folder twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_file`: A stem containing a path separator gives `Outside` and adds nothing. (test: `files::fake_files_create_tests::temp_stems_reject_separators`)
+- `make_temp_file`: Two calls with the same arguments create distinct files. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_file`: The first name starts with `cctao-contract-`. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_file`: The first name ends in `.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `make_temp_file`: The first file reads back as `abc`. (test: `files::files_contract_tests::fake_files_contract`)
+- `remove_temp_file`: Removing each created file succeeds. (test: `files::files_contract_tests::fake_files_contract`)
+- `remove_temp_file`: Removing the same file twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The new file reads back as `abc`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The folder lists only `probe.txt` with kind `File`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: Writing `probe.txt` again gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The failed write leaves `abc` intact. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: An empty name gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The name `.` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The name `..` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The name `../x` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: The name `a/b` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: An absolute name gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: Using `notes.txt` as the folder gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: Removing the temporary folder containing the file succeeds. (test: `files::files_contract_tests::fake_files_contract`)
+- `write_new_file`: Reading the file after folder removal gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::new
+
+- Starts the file fixture. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::with_file
+
+- Supplies text and binary files. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::with_folder
+
+- Adds a subfolder. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::with_link
+
+- Adds links to a file and a folder. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::walk
+
+- An absolute nested file is reachable without following links. (test: `files::files_contract_tests::fake_files_contract`)
+- With following enabled a link reaches its target. (test: `files::files_contract_tests::fake_files_contract`)
+- With following disabled a link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::resolve
+
+- Ordinary components lead to the nested file. (test: `files::files_contract_tests::fake_files_contract`)
+- A relative file link resolves beside the link. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder link resolves to its absolute target. (test: `files::files_contract_tests::fake_files_contract`)
+- A final link without following gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- An intermediate link without following gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- An absent entry gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A parent component steps back one folder. (test: `files::fake_files_resolve_tests::resolve_cases`)
+- A path through a regular file gives `NotAFolder`. (test: `files::fake_files_resolve_tests::resolve_cases`)
+- A link cycle gives `Link` once the 40-link budget runs out. (test: `files::fake_files_resolve_tests::resolve_cases`)
+
+## FakeFiles::insert
+
+- Missing ancestor folders become accessible. (test: `files::files_contract_tests::fake_files_contract`)
+- A file retains its bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder holds its nested entry. (test: `files::files_contract_tests::fake_files_contract`)
+- A link retains its own kind and target. (test: `files::files_contract_tests::fake_files_contract`)
+- A second entry at the same path replaces the first. (test: `files::fake_files_insert_tests::a_second_entry_at_a_path_replaces_the_first`)
+
+## create
+
+- A directory starts empty. (test: `files::files_contract_tests::fake_files_contract`)
+- Repeated directory requests give distinct paths. (test: `files::files_contract_tests::fake_files_contract`)
+- A temporary file retains its supplied bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- Repeated file requests give distinct paths. (test: `files::files_contract_tests::fake_files_contract`)
+- The file name carries the requested stem and extension. (test: `files::files_contract_tests::fake_files_contract`)
+- A name already taken in the temporary folder is skipped for the next. (test: `files::fake_files_create_tests::a_taken_temp_name_is_skipped`)
+
+## files_contract_write
+
+- Checks the returned path of a new file. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks the stored bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks the file appears in the listing. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks duplicate creation gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks a duplicate leaves the original bytes intact. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks an empty name gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks `.` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks `..` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks `../x` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks `a/b` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks an absolute name gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks a missing directory gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks a file as parent gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks removal of the containing directory succeeds. (test: `files::files_contract_tests::fake_files_contract`)
+- Checks the removed file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## repo_contract
+
+Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
+
+- The suite asserts that `place` is absolute. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `top`: The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `top`: The enclosing folder gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `top`: The new copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `resolve_revision`: `base` and `HEAD` resolve to distinct IDs. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `resolve_revision`: An unknown branch gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commits_between`: From base to tip, only the tip is returned. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commits_between`: From tip to itself, the list is empty. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The tip's only parent is the base. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The tip's author is the scenario person. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The tip's committer is the scenario person. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The tip message is `tip\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The base has no parents. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_details`: The base message is `base\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `commit_signature`: The tip is `Unsigned` with neither signer nor key. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision`: At base, `a.txt` contains `one\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision`: At the tip, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision`: At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `changes`: Against the base revision, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `changes`: Against `LastRevision`, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `changes`: Both comparisons include a patch. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `added_lines`: From base, filtering to `a.txt` returns `2..4`, including uncommitted line 3 (`three`) in the working copy. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `added_lines`: From the tip, an empty filter returns only `a.txt` with `3..4`, the working copy’s uncommitted line `three`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `tracked_entries`: The original paths are `.gitignore`, `a.txt`, `b.txt` and `keep.txt`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `tracked_entries`: Each original entry has kind `File`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `tracked_entries`: Each original entry has state `CheckedOut`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `tracked_entries`: The base copy contains only `.gitignore`, `a.txt` and `keep.txt`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `untracked_entries`: The result lists the scenario's untracked paths (`u.txt` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `ignored_folders`: The result lists each ignored file's top folder with a trailing `/`, deduplicated in first-seen order (`build/` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `nested_repository_pins`: Without nested repositories the list is empty. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `make_working_copy_at`: Creating a copy at the base revision succeeds. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `make_working_copy_at`: Reusing its destination gives `Failed`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## RepoScenario::untracked_paths
+
+- The scenario preserves input order: `z.txt`, then `a.txt`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## RepoScenario::ignored_folders
+
+- `out/tmp/x.o`, `build/x.o` and `out/y.o` yield `out/`, then `build/`, without repeating `out/`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::new
+
+- Starts the repository fixture. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_commit
+
+- Supplies the base and tip histories and files. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_name
+
+- Binds `base` to its commit. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_copy
+
+- Sets the working copy's tip and entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_changes
+
+- Supplies paths and a patch for each comparison. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::with_added_lines
+
+- Supplies line ranges for each revision. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::top
+
+- `top` finds the working copy root from a descendant folder. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+
+## FakeRepo::commits_between
+
+- `commits_between` excludes the base and its ancestors and lists the remaining commits oldest first, ending with the merge. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+
+## FakeRepo::with_signature
+
+- The signed side commit reads `Good` with signer `A` and no key. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+- The root stays `Unsigned` with no signer or key. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+
+## FakeRepo::make_working_copy_at
+
+- `make_working_copy_at` sets `HEAD` to the requested commit, with no untracked entries or ignored folders. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+
+## FakeRepo::tracked_entries
+
+- `tracked_entries` lists the new copy's checked-out files in name order. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+
+## FakeRepo::commits_between, FakeRepo::commit_details, FakeRepo::commit_signature, FakeRepo::file_bytes_at_revision, FakeRepo::changes, FakeRepo::added_lines, FakeRepo::make_working_copy_at
+
+- An unknown commit in a working copy gives `Failed` with message `unknown commit` and exit status 128. (test: `repo::fake_repo_repo_tests::repository_errors`)
+- Folders outside every working copy give `NotAWorkingCopy`, even for an unknown commit. (test: `repo::fake_repo_repo_tests::repository_errors`)
+
+## FakeRepo::resolve_revision, FakeRepo::tracked_entries, FakeRepo::untracked_entries, FakeRepo::ignored_folders, FakeRepo::nested_repository_pins
+
+- A sibling folder named `repo2` gives `NotAWorkingCopy`. (test: `repo::fake_repo_repo_tests::repository_errors`)
+
+## FakeRepo::copy
+
+- The original working copy supplies its tracked entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- A checkout supplies its own tracked entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- A sibling outside the working copy gives `NotAWorkingCopy`. (test: `repo::fake_repo_repo_tests::repository_errors`)
+
+## FakeRepo::copy_mut
+
+- The registered copy receives changes for each comparison. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- The registered copy keeps separate added lines for each revision. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
+## FakeRepo::history
+
+- Walking from the tip excludes the already visited base. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- Equal endpoints yield no commits. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- A merge excludes shared ancestry and lists the remaining parent before the merge. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
+- A missing starting commit gives `Failed`. (test: `repo::fake_repo_repo_tests::repository_errors`)
+
+## FakeRepo::commit
+
+- A known ID selects the corresponding commit details. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- Different commits supply different bytes for the same path. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- An unknown ID gives `Failed` with `unknown commit` and status 128. (test: `repo::fake_repo_repo_tests::repository_errors`)

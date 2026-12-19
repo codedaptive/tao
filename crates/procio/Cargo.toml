@@ -5,3 +5,10 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+ports = { path = "../ports" }
+
+[dev-dependencies]
+ports-fakes = { path = "../ports-fakes" }
+
+[package.metadata.tao]
+kind = "implementation"

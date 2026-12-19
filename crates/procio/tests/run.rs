@@ -30,6 +30,13 @@ fn sh(script: &str) -> Cmd {
     Cmd { args: vec!["-c".into(), script.into()], ..Cmd::new("sh") }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_bare_name_keeps_the_callers_name_as_argument_zero() {
+    let out = run(&sh("printf %s \"$0\"")).unwrap();
+    assert_eq!(out.stdout, b"sh");
+}
+
 // Needs the unix program `true`, which Windows lacks; twin: run_windows.rs exit_codes_are_answers.
 #[cfg(unix)]
 #[test]

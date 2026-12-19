@@ -1,0 +1,52 @@
+mod checked_path;
+mod create_temp;
+mod disk;
+mod disk_files;
+mod file_error;
+mod is_plain_name;
+mod must_remove;
+#[cfg(windows)]
+mod open_entry_itself;
+#[cfg(unix)]
+mod open_in_folder;
+#[cfg(windows)]
+#[path = "open_in_folder_windows.rs"]
+mod open_in_folder;
+mod open_regular;
+#[cfg(unix)]
+mod open_error;
+#[cfg(all(unix, test))]
+mod open_error_tests;
+#[cfg(windows)]
+mod opened;
+#[cfg(any(windows, test))]
+mod reopen_followed;
+mod system_clock;
+mod system_clock_clock;
+mod system_clock_default;
+mod system_clock_new;
+mod temp_entry;
+mod temp_file;
+mod temp_file_temp_entry;
+mod temp_folder;
+mod temp_folder_temp_entry;
+mod temp_name;
+mod write_new;
+
+pub use disk::Disk;
+pub use system_clock::SystemClock;
+
+#[cfg(test)]
+mod checked_path_tests;
+#[cfg(test)]
+mod create_temp_tests;
+#[cfg(test)]
+mod file_error_tests;
+#[cfg(test)]
+mod is_plain_name_tests;
+#[cfg(test)]
+mod must_remove_tests;
+#[cfg(test)]
+mod reopen_followed_tests;
+#[cfg(test)]
+mod temp_name_tests;
