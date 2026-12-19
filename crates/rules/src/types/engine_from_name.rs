@@ -3,8 +3,6 @@
 use super::Engine;
 
 impl Engine {
-    /// The engine named `name` in a rule file, or None for any other text (names are exact and lower-case).
-    /// `ting`, the graph engine's name, and `tessera`, its old name, both give `Engine::Tessera`.
     pub fn from_name(name: &str) -> Option<Engine> {
         match name {
             "clippy" => Some(Engine::Clippy),
@@ -38,6 +36,7 @@ impl Engine {
             "sqlfluff" => Some(Engine::Sqlfluff),
             "cargo-metadata" => Some(Engine::CargoMetadata),
             "swift-package" => Some(Engine::SwiftPackage),
+            "ripgrep" => Some(Engine::Ripgrep),
             _ => None,
         }
     }
