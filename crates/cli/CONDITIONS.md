@@ -696,6 +696,12 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 ## outside_copy_next
 - Name bin folder to run external uninstaller from: `src/app/outside_copy_next_tests.rs::it_names_the_bin_folder_to_copy_cctao_exe_out_of`
 
+## parse_rule_file_at
+- Parse the text with the path's parent as folder: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`nested`)
+- Bare filename uses current directory: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`bare`)
+- Unreadable file is one problem at 0:0 with the read error: `src/app/parse_rule_file_at_tests.rs::parse_rule_file_at_rows` (`missing`)
+- Host's read error text: `src/app/integration/parse_rule_file_at_tests.rs::parse_rule_file_at_disk_rows` (`missing`, `invalid utf8`, `directory`, `permission denied`)
+
 ## pick_commit
 - Empty history not committed: `src/app/pick_commit_tests.rs::pick_commit_finds_the_newest_non_merge_step_that_made_it` (`no steps`)
 - No holder not committed: `src/app/pick_commit_tests.rs::pick_commit_finds_the_newest_non_merge_step_that_made_it` (`no step holds it`)
@@ -960,6 +966,10 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Same-batch duplicate suppressed: `src/app/rule_counts_tests.rs::counts_each_run_in_order_except_a_watch_rules` (`duplicate`)
 - Unkeyable run counted without a key: `src/app/rule_counts_tests.rs::counts_each_run_in_order_except_a_watch_rules` (`unkeyable`)
 - Absent runs and watch rules never keyed: `src/app/rule_counts_tests.rs::counts_each_run_in_order_except_a_watch_rules` (`absent and watch`)
+
+## rule_file_on_disk
+- Read and parse a rule file from disk: `src/app/integration/rule_file_on_disk_tests.rs::rule_file_on_disk_rows` (`reads`)
+- Missing file gives host's text: `src/app/integration/rule_file_on_disk_tests.rs::rule_file_on_disk_rows` (`missing`)
 
 ## rule_file_pick
 - no steps: `src/app/rule_file_pick_tests.rs::rule_file_pick_finds_the_newest_plain_commit_whose_change_shows_it` (`no steps`)
