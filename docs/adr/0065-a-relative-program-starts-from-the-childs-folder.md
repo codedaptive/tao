@@ -7,7 +7,8 @@
   an absolute path:
   - a relative one (`./x`, `sub/x`) is joined onto the `Cmd`'s cwd;
   - a relative cwd, or no cwd, is first joined onto cctao's own current folder;
-  - a joined path with no executable there is `NotFound` without a spawn;
+  - a path where nothing exists is `NotFound` without a spawn; a file there that is not executable, or a folder, is
+    spawned and fails as `Spawn` (Coord-procio #9712);
   - on unix argv[0] stays the program as given.
   The `Processes` contract suite holds a row for this, so the fake follows it.
 
@@ -19,6 +20,9 @@
   resolves it after changing to the child's folder, while Windows resolves it from the parent's. Spawning a path
   procio has made absolute starts the same file on every platform, as a bare name already does.
 - The child's folder matches what a shell does after `cd` and what a caller writing `./x` beside `cwd` means.
+- `NotFound` means only that nothing is there. Engines turn `NotFound` into "not available" (SPEC-procio,
+  `ProcError`). An engine that is installed but cannot start is a fault to fix, and it must not read as an engine
+  that is absent.
 - The path is joined, not canonicalized. Canonicalizing would follow links and give Windows `\\?\` paths in errors
   and argv.
 - Refusing relative programs outright was rejected. No caller in tao builds one today, but `run` starts them now,
