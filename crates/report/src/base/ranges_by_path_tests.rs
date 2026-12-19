@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::ranges_by_path;
-use ccvcslib::{AddedLines, LineRange};
+use ports::{AddedLines, LineRange};
 use std::collections::BTreeMap;
 
 #[test]
