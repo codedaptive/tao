@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Validation: tests that run the built `cctao` binary, the command of Code Chi Tao.
 //!
 //! `cli_check` and `cli_cctao` run `cctao` with engines stubbed on PATH, except cli_check's `real_ruff_` cases;
