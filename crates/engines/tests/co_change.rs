@@ -130,6 +130,15 @@ fn a_without_b_is_reported_on_the_first_file() {
     check_co_change(Base::Commit, A_WITHOUT_B, change_a);
 }
 
+#[test]
+fn an_untracked_file_the_rule_keeps_is_judged_at_line_one() {
+    check_co_change(Base::Commit, Expected::Finding {
+        path: "src/new.rs",
+        line: Some(1),
+        what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+    }, |repo| fs::write(repo.join("src/new.rs"), "new\n").unwrap());
+}
+
 #[cfg(unix)]
 #[test]
 fn unreadable_untracked_files_the_rule_does_not_keep_are_skipped() {
