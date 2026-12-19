@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use crate::{Engine, RuleFile, Severity};
 use std::path::Path;
 

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for finding_line.rs: the stored optional line reads back unchanged.
+// codechi:test zut
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 
@@ -24,18 +23,3 @@ fn line_reads_back_as_stored() {
         assert_eq!(literal(line).line(), expected, "line {line:?}");
     }
 }
-
-#[test]
-fn built_with_none_reads_back_as_none() {
-    let finding = Finding::new(
-        "r",
-        (Engine::Ruff, Kind::Quality, Severity::Error),
-        RelPath::new("a.py"),
-        None,
-        None,
-        "w",
-        "f",
-    );
-    assert_eq!(finding.line(), None);
-}
-

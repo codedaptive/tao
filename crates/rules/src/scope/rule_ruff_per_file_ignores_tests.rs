@@ -1,10 +1,11 @@
-// codechi:test zit
+// codechi:test zut
 use crate::{Engine, Rule};
 use std::collections::BTreeMap;
 
 #[test]
 fn ruff_per_file_ignores_returns_globs_with_string_items() {
     let rows = [
+        ("empty selectors", r#"per_file_ignores = { "tests/**" = [] }"#, vec![("tests/**", vec![])]),
         ("absent", "", vec![]),
         ("not a table", "per_file_ignores = 3", vec![]),
         ("valid", "per_file_ignores = { \"tests/**\" = [\"S101\", \"E501\"], \"src/**\" = [\"F\"] }", vec![("tests/**", vec!["S101", "E501"]), ("src/**", vec!["F"])]),
