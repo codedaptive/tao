@@ -22,6 +22,7 @@ host = { path = "../host" }
 
 [dev-dependencies]
 ports-fakes = { path = "../ports-fakes" }
+program-path = { path = "../program-path" }
 
 [build-dependencies]
 ccvcslib.workspace = true
