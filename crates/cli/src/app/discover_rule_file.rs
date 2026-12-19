@@ -4,9 +4,6 @@ use crate::UsageError;
 use ccvcslib::VcsError;
 use std::path::{Path, PathBuf};
 
-/// The `--rules` path joined to `cwd` when given (whether it exists is `RuleFile::read`'s to say), else
-/// `tao.toml` at the top of the git repository holding `cwd`. `toplevel` and `exists` are the git and disk
-/// seams, so the decision itself does no I/O; neither is called when the flag is given.
 pub fn discover_rule_file(
     flag: Option<&Path>,
     cwd: &Path,
