@@ -21,6 +21,7 @@ fn takes_no_config(engine: Engine) -> bool {
             | Engine::Markdownlint
             | Engine::CargoMetadata
             | Engine::SwiftPackage
+            | Engine::Ripgrep
     )
 }
 
