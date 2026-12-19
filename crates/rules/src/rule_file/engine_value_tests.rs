@@ -35,6 +35,7 @@ fn a_known_engine_is_read() {
         ("sqlfluff", Engine::Sqlfluff),
         ("cargo-metadata", Engine::CargoMetadata),
         ("swift-package", Engine::SwiftPackage),
+        ("ripgrep", Engine::Ripgrep),
     ] {
         let (engine, out) = read(&format!("engine = \"{name}\"\n"), 0);
         assert_eq!(engine, Some(expected), "{name:?}, {expected:?}");
@@ -50,7 +51,7 @@ fn an_unknown_engine_is_none_with_a_problem_at_the_value() {
         "Use one of: clippy, swiftlint, ruff, ast-grep, ting, golangci-lint, pylint, clang-tidy, ",
         "shellcheck, git, vulture, periphery, gitleaks, cargo-audit, eslint, mypy, pmd, detekt, ",
         "rubocop, phpstan, dart, markdownlint, yamllint, actionlint, hadolint, vale, stylelint, ",
-        "sqlfluff, cargo-metadata, swift-package."
+        "sqlfluff, cargo-metadata, swift-package, ripgrep."
     );
     assert_eq!(
         out,
