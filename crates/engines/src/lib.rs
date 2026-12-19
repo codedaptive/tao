@@ -20,6 +20,7 @@ pub mod periphery;
 pub mod phpstan;
 pub mod pmd;
 pub mod pylint;
+pub mod ripgrep;
 pub mod rubocop;
 pub mod ruff;
 pub mod sarif;
