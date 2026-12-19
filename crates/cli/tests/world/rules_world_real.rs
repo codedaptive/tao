@@ -76,7 +76,6 @@ fn exists_is_true_for_a_file_only() {
     assert!(!(world.exists)(&dir.0.join("missing.toml")));
 }
 
-/// RIT: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:11).
 #[test]
 fn read_reads_a_rule_file_from_disk() {
     let world = RulesWorld::real();
@@ -88,7 +87,6 @@ fn read_reads_a_rule_file_from_disk() {
     assert_eq!(ids, vec!["lint-all"]);
 }
 
-/// RIT: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:11).
 #[test]
 fn read_of_a_missing_file_is_one_problem_at_line_zero() {
     let world = RulesWorld::real();
