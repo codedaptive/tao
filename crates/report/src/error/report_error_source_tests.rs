@@ -1,12 +1,12 @@
 // codechi:test zut
 use crate::ReportError;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use std::error::Error;
 use std::path::PathBuf;
 
 #[test]
 fn vcs_has_the_vcs_error_as_source() {
-    let err = ReportError::Vcs(VcsError::NotAWorkingCopy);
+    let err = ReportError::Vcs(RepoError::NotAWorkingCopy);
     assert_eq!(err.source().map(ToString::to_string), Some("not a working copy".to_string()));
 }
 

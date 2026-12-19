@@ -1,5 +1,3 @@
-//! `Display` for `ReportError`: one line saying what failed.
-
 use crate::ReportError;
 use std::fmt;
 

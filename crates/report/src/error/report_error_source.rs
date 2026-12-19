@@ -1,5 +1,3 @@
-//! `std::error::Error` for `ReportError`: the ccvcslib error is the source.
-
 use crate::ReportError;
 use std::error::Error;
 

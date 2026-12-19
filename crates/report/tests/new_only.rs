@@ -4,10 +4,10 @@ mod common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
-use ccvcslib::{GitVcs, Vcs};
 use common::git_repo::{git, write};
+use ports::Repo;
+use ports_fakes::FakeClock;
 use report::{build_report_with_no_files_checked, ApprovalCheck, CoversNothing, ReportError};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 
@@ -32,7 +32,7 @@ fn repo(name: &str, initial_file: &str) -> (Scratch, report::Oid) {
     write(&scratch.dir, initial_file, b"base\n");
     git(&scratch.dir, &["add", "-A"]);
     git(&scratch.dir, &["commit", "-q", "-m", "base"]);
-    let rev = GitVcs::default().resolve_revision(&scratch.dir, "HEAD").unwrap().unwrap();
+    let rev = repo_git::GitRepo::default().resolve_revision(&scratch.dir, "HEAD").unwrap().unwrap();
     let base = report::Oid::parse(&rev.0).unwrap();
     (scratch, base)
 }
@@ -76,6 +76,9 @@ fn new_report_with_base_errors() {
             Some((&repo.dir, base)),
             vec![],
             &ApprovalCheck::default(),
+            &repo_git::GitRepo::default(),
+            &host::Disk,
+            &FakeClock::new(0),
         );
         assert!(
             if outside {
@@ -106,6 +109,9 @@ fn no_line_findings_include_staged_added_files_but_not_removed_lines() {
         Some((&repo.dir, &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -120,7 +126,7 @@ fn new_lines_untracked_files_and_nested_repositories_are_kept() {
     fs::create_dir(repo.dir.join("nested")).unwrap();
     git(&repo.dir.join("nested"), &["init", "-q", "-b", "main"]);
     write(&repo.dir, "nested/c.rs", b"1\n2\n3\n4\n5\n6\n7\n");
-    let entries = GitVcs::default().untracked_entries(&repo.dir).unwrap();
+    let entries = repo_git::GitRepo::default().untracked_entries(&repo.dir).unwrap();
     let paths: Vec<_> = entries.iter().map(|path| path.as_os_str().as_encoded_bytes()).collect();
     assert_eq!(paths, vec![b"b.rs".as_slice(), b"nested/".as_slice()]);
 
@@ -130,17 +136,17 @@ fn new_lines_untracked_files_and_nested_repositories_are_kept() {
         finding("test-rule", "b.rs", 1),
         finding("test-rule", "a.rs", 2),
     ];
-    let before = SystemTime::now();
     let report = build_report_with_no_files_checked(
         &rule_file(&repo.dir, vec![]),
         outcomes(findings),
         Some((&repo.dir, &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
-    let after = SystemTime::now();
-    assert!(report.date == common::utc_date(before) || report.date == common::utc_date(after), "{}", report.date);
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
     assert_eq!(locations, vec![("a.rs", Some(2)), ("b.rs", Some(1)), ("nested/c.rs", Some(7))]);
     assert_eq!(report.counts.findings, 3);
@@ -166,6 +172,9 @@ fn subfolder_repository_argument_filters_the_whole_working_copy() {
         Some((&repo.dir.join("sub"), &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -183,6 +192,9 @@ fn base_filter_precedes_exception_matching() {
         Some((&repo.dir, &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     assert!(old_only.findings.is_empty());
@@ -196,6 +208,9 @@ fn base_filter_precedes_exception_matching() {
         Some((&repo.dir, &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     assert!(report.findings.is_empty());
@@ -219,6 +234,9 @@ fn subfolder_findings_are_rerooted_for_filtering_but_keep_their_paths() {
         Some((&repo.dir, &base)),
         Vec::new(),
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     let locations: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
@@ -239,6 +257,9 @@ fn a_flagged_own_rule_with_a_base_covers_nothing_and_its_finding_is_dropped() {
         Some((&repo.dir, &base)),
         vec![("own-x".to_string(), "its paths match no file in the rule file's folder".to_string())],
         &ApprovalCheck::default(),
+        &repo_git::GitRepo::default(),
+        &host::Disk,
+        &FakeClock::new(0),
     )
     .unwrap();
     assert_eq!(report.covers_nothing, vec![CoversNothing { rule: "own-x".into(), engine: Engine::Clippy }]);
