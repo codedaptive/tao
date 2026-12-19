@@ -1,11 +1,7 @@
-//! `import_ruff`: `cctao import ruff` and `--dry-run`, from the rule file to the exit code (SPEC-engine-settings, 2);
-//! both refuse, changing nothing, settings ruff rejects or cannot be run to judge.
-//! No sibling ZUT: it reads and writes the project's files and the record on the disk (rule 11); the ZITs in
-//! integration/import_restore_tests.rs cover it.
-
 use super::import_done_text::import_done_text;
 use super::import_failure::ImportFailure;
 use super::imports_path::imports_path;
+use super::parse_rule_file_at::parse_rule_file_at;
 use super::plan_import::plan_import;
 use super::write_import::write_import;
 use super::write_problems::write_problems;
@@ -13,11 +9,12 @@ use super::write_usage_error::write_usage_error;
 use crate::output::import_preview_text;
 use crate::UsageError;
 use engines::ruff::SettingsVerdict;
-use rules::RuleFile;
+use ports::Files;
 use std::io::Write;
 use std::path::Path;
 
 pub(crate) fn import_ruff(
+    files: &dyn Files,
     rules: &Path,
     top: &Path,
     write: Option<(&Path, u64)>,
@@ -25,7 +22,7 @@ pub(crate) fn import_ruff(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let rule_file = match RuleFile::read(rules) {
+    let rule_file = match parse_rule_file_at(files, rules) {
         Ok(rule_file) => rule_file,
         Err(problems) => return write_problems(rules, &problems, false, out),
     };
@@ -51,7 +48,7 @@ pub(crate) fn import_ruff(
         );
         return 0;
     };
-    match write_import(&plan, home, now) {
+    match write_import(files, &plan, home, now) {
         Ok(_) => {
             let _ = out.write_all(import_done_text(&plan, &imports_path(home)).as_bytes());
             0

@@ -71,6 +71,7 @@ mod now_secs;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
+mod parse_rule_file_at;
 mod pick_commit;
 mod plan_import;
 mod read_base_rule_file;
@@ -91,6 +92,7 @@ mod ruff_not_read_at;
 mod ruff_runs_failed;
 mod ruff_settings_found;
 mod rule_counts;
+mod rule_file_on_disk;
 mod rule_file_pick;
 mod ruff_settings_after;
 mod ruff_settings_between;
@@ -215,6 +217,8 @@ mod oid_of_revision_tests;
 mod only_paths_tests;
 #[cfg(test)]
 mod outside_copy_next_tests;
+#[cfg(test)]
+mod parse_rule_file_at_tests;
 #[cfg(test)]
 mod pick_commit_tests;
 #[cfg(test)]

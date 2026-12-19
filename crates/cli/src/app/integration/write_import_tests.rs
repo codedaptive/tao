@@ -20,7 +20,7 @@ fn conditions_initial_rule_errors() {
             edit: RuleFileEdit { text: "version = 1\n".into(), added: vec![] }, planned: ImportRules::default(),
             settings: f.project.join("ruff.toml"), old: f.project.join("ruff.toml.old"), cut: None, tao_ruff: None,
         };
-        let Err(ImportFailure::Failed(why)) = write_import(&plan, &f.home, 0) else { panic!("{case}") };
+        let Err(ImportFailure::Failed(why)) = write_import(&host::Disk, &plan, &f.home, 0) else { panic!("{case}") };
         assert_eq!(why.contains("tao.toml"), case == "directory", "{case}: {why}");
         assert_eq!(rules.exists(), case == "directory", "{case}");
         assert_eq!(fs::read(&plan.settings).unwrap(), b"keep");
@@ -52,7 +52,7 @@ fn failed_import_undoes_only_its_own_writes() {
             settings: f.project.join("ruff.toml"), old: f.project.join("ruff.toml.old"), cut: None,
             tao_ruff: Some((config.clone(), "line-length = 99\n".into())),
         };
-        match write_import(&plan, &f.home, 0) {
+        match write_import(&host::Disk, &plan, &f.home, 0) {
             Err(ImportFailure::Problems(problems)) if case == "invalid edit" => {
                 assert!(problems.iter().any(|p| p.what.contains("version") && p.what.contains("not 2")), "{problems:?}");
             }

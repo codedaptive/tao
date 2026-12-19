@@ -4,6 +4,7 @@
 use super::home::Home;
 use super::super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
 use super::super::CheckWorld;
+use crate::app::rule_file_on_disk::rule_file_on_disk;
 use crate::CheckArgs;
 use ccvcslib::VcsError;
 use report::Oid;
@@ -345,7 +346,7 @@ fn savings_log_names_rule_file_folder_not_cwd() {
     fs::write(&rules_path, "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n").unwrap();
     let home_path = || Some(home.0.clone());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &RuleFile::read, run_rules: &runs, ..world() };
+    let w = CheckWorld { home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &rule_file_on_disk, run_rules: &runs, ..world() };
     let mut args = CheckArgs::default();
     args.rules = Some(rules_path);
     let (mut out, mut err) = (Vec::new(), Vec::new());
