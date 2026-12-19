@@ -32,8 +32,12 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   OS never searches PATH for it (Windows would search the working folder and append `.exe`). A bare name is resolved
   to a full path on the `Cmd`'s effective PATH (with PATHEXT's extensions on Windows), and only that path is spawned.
   A name not found is `NotFound` without a spawn on every platform (WO-procio-13, develop f7e397c). On unix argv[0]
-  stays the name as given; elsewhere it is the full path found. A program with a separator is spawned as given.
-  Errors carry `cmd.program`.
+  stays the name as given; elsewhere it is the full path found. A program with a separator is checked and spawned as
+  an absolute path. A relative one (`./x`, `sub/x`) is joined onto the `Cmd`'s cwd, the folder the child starts in;
+  a relative cwd, or none, is first joined onto cctao's own current folder. A path where nothing exists is `NotFound`
+  without a spawn. A file there that is not executable, or a folder, is spawned and fails as `Spawn`, so an engine
+  that is present but broken is never reported as "not available". On unix argv[0] stays the program as given. Errors carry `cmd.program`. The
+  `Processes` contract suite holds a row for this, so the fake resolves a relative program the same way.
 - `ProcError` (one type): `NotFound { program }` (a name in no absolute entry of the effective PATH, on Windows with
   none of the PATHEXT names either, or a path that does not exist), `Spawn { program, io }`, `TimedOut { program,
   after }` (the child is killed and reaped). `NotFound` is distinct because engines turn it into "not available"
@@ -74,7 +78,7 @@ procio's git operations (`toplevel`, `rev_parse`, `added_lines`, `tracked_files`
 `git_cmd`, with `GitError` and `Oid`) are deleted by WO-procio-18. git goes through ccvcslib (above).
 
 ## Tests (rule 11)
-- ZUT (coders): Cmd and argument building, and each pure helper (`names_to_try`'s PATHEXT names), on data given. No
-  process in a ZUT.
+- ZUT (coders): Cmd and argument building, on data given. The pure lookup helpers (`names_to_try`, `pathext`,
+  `effective_path`) are program-path's and its ZUTs prove them (SPEC-layers). No process in a ZUT.
 - ZIT (zone test-writer): the runner on `true`, `false`, a missing program (NotFound), stdin echo through `cat`, a
   timeout on `sleep` (asserts TimedOut and that the child is gone, never a duration).

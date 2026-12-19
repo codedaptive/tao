@@ -4,6 +4,119 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 1.1.2 — not yet released
+
+**Two more git checks, a check of Ting's resolve entries, and the comment rules leave Jin's level line alone.** MIT
+licensed.
+
+### Added
+
+- Two checks for the `git` engine. `change_adds`: each changed file matching `changed` must, in the change since
+  `--base`, add a line matching each pattern of `adds` (Rust's `regex` syntax), such as a document and its version line.
+  `line_refs`: each `path:N` or `path:N-M` reference in the rule's files, for the `extensions` it names, must name a
+  file and a line; it needs no base.
+- Resolve mode for `ast-grep`: a rule with `params.resolve` naming Ting's `ccting.json` checks that each Python file
+  a `resolve` entry declares defines exactly one module-level function of its name, and that no two files of an
+  entry give the same name.
+- Baseline sets `standard@3` and `comments@2`: `standard@2` and `comments@1` with the eight comment rules leaving
+  Jin's level line (`# codechi:test <level>`, `// codechi:test <level>`) on a test file's first line alone. With no
+  `--set`, `cctao baseline test` now runs all seven set versions, 274 rules.
+
+### Changed
+
+- `cctao --version` prints 1.1.2.
+- The workspace gains the crates `ports`, `ports-fakes`, `host` and `repo-git`, the interfaces to processes, git,
+  files and the clock and their implementations; `procio` implements the process interface. The binary's behaviour
+  is unchanged by them.
+
+## 1.1.1 — 2026-12-12
+
+**The older-engine warning and the skipped files now reach the report.** MIT licensed.
+
+### Changed
+
+- `cctao check`, `cctao rules` and `cctao baseline test` print a warning for an engine at an older or unreadable
+  version; the engines entry in the report is marked tested only for a listed line.
+- Files an engine skipped (for example scripts ShellCheck cannot parse) reach the report as skipped lines and in the
+  `skipped` list of the JSON output.
+- `cctao rules` shows each rule's own availability.
+- The savings count holds the files each engine run reads, and the not-read line for ruff comes from the completed run.
+- The documents (`ENGINES.md`, `OUTPUT.md`, `COMMANDS.md`, README) describe what 1.1.0 and 1.1.1 do: older engines run
+  with a warning, the flags and features each engine needs, refused configuration, narrowed checks, ShellCheck,
+  shared markdownlint runs and the savings classes.
+
+## 1.1.0 — 2026-12-12
+
+**The comment rules as a set of their own, and engines that run at an older version.** MIT licensed.
+
+### Added
+
+- Baseline set `comments@1`: the ten rules that report a comment a change adds, alone. `standard@2` carries the same
+  ten.
+- ShellCheck leaves out files with a shell extension whose first line names zsh, fish or another interpreter, and skips
+  a script it cannot parse instead of failing the rule.
+
+### Changed
+
+- An engine at an older or unreadable version now runs. A rule is not available only when it needs a flag or feature
+  that version lacks.
+- A rule for one of the eleven engines that take no configuration is refused when it carries any.
+- A narrowed check hands each engine only its own files.
+- Markdownlint rules with the same configuration share one run.
+- The savings count in `cctao stats` is worked out per engine class, counting only the records that answer a rule of the
+  run.
+- An error reading ruff's settings is named.
+
+## 1.0.0 — 2026-12-11
+
+**First stable release.** MIT licensed.
+
+### Added
+
+- `--help` and `-h` on every command print that command's usage.
+- The report has a `skipped` list (empty until engines report what they skipped), and the text report prints it.
+- Release archives carry SLSA build provenance (an `.intoto.jsonl` file beside the archives), in addition to the
+  minisign-signed `checksums.txt`.
+- `install.sh` fetches a pinned minisign 0.12, checked against its sha256, when none is installed.
+
+### Changed
+
+- The line naming ruff settings files that no ruff run reads now takes the files ruff was actually given from the
+  engine itself, and is not printed when the check did not complete.
+- `cctao install` offers Grok Build instead of Cursor; `--target cursor` is a usage error.
+- `--base` with a rule file that is in no git repository exits 2.
+- Tao's own `tao.toml` uses `standard@2`.
+- Documents name Grok Build.
+
+## 0.7.5 — 2026-12-11
+
+**A second baseline set, `standard@2`, which also reports comments a change adds, and a way to bring a project's ruff
+settings into the rule file.** MIT licensed.
+
+### Added
+
+- Baseline set `standard@2`: the 53 rules of `standard@1`, unchanged and in their order, then ten that report a comment
+  a change adds (`tm-change-adds-comment-<language>` for Rust, Swift, Python, JavaScript, TypeScript, Go, C and C++,
+  and `tm-change-adds-doc-comment-rust` and `-swift`), each at severity `error`. They run only with `--base` and look
+  only at what the change adds, so a comment already in a file is never reported. `standard@1` is unchanged.
+- `cctao import ruff [--rules] [--dry-run | --restore]` turns the project's ruff settings into ruff rules with `ignore`
+  and `per_file_ignores` params and keeps the other settings in `tao-ruff.toml`. `--restore` puts everything back
+  exactly, and `cctao uninstall` restores open imports first. It refuses, changing nothing, when another ruff settings
+  file sits where the search would reach.
+- The top-level rule-file key `settings_win` (`project` by default, or `tao`) says which ruff settings win when
+  the project's own and the rule's disagree. A ruff rule may carry `ignore` and `per_file_ignores` params.
+  `cctao rules --loosened` lists a change of `settings_win`, and a changed project ruff settings file, as loosened.
+- `cctao rules` marks a ruff rule that takes the project's ruff settings with "(from the project's ruff settings)".
+
+### Changed
+
+- ruff runs once per settings file, merged with the project's own settings as `settings_win` says; the report counts
+  what those settings silenced. The ruff section of `docs/reference/ENGINES.md` has the arguments of each run.
+- The counts line says "1 finding", "1 error", "1 warning" and "1 exception" at exactly one, and plural otherwise,
+  zero included.
+- The help text names the local findings log: on by default, off with `cctao state off`.
+- `serde_json` is updated, closing RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659; `cargo audit` is clean.
+
 ## 0.7.4 — 2026-12-10
 
 **An engine newer than the versions `cctao` was tested with now runs, with a warning, instead of stopping the check.**
