@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT for versioned rule runs: real engines check files made in a temporary repository.
 
 use procio::{Cmd, Output};

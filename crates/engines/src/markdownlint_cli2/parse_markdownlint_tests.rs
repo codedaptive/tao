@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_markdownlint.rs on real markdownlint-cli2 0.24.2 output (fixtures/fixtures.txt records each capture).
 //! Its file names are relative to the capture folder, passed as `cwd`, and as `folder` except where a row names
 //! another; no folder is read.

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::golangci_lint_reads;
 use crate::reads_at::ReadsAt;
 use rules::{RelPath, RuleFile};

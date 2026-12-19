@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for stylelint_report.rs: the report found on real stderr (fixtures/report_alone.txt, fixtures/clean.txt with
 //! Node's warning lines before it, fixtures/config_error.txt; see fixtures/fixtures.txt), and None where stylelint
 //! printed none. The empty and stdout-only rows are hand-built.

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for clang_tidy_version.rs: the version read from clang-tidy's `--version` output as Homebrew, an LLVM release
 //! build and Ubuntu print it.
 

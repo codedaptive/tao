@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for check_run.rs: the characters a check run printed, counted into the host, and runs that gave no output
 //! leaving the count alone. The host is a fake; nothing runs.
 

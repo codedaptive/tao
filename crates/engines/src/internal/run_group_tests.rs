@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for run_group.rs: ruff rules of one group sharing one fake check run, a rule marked `only_with_base` with no
 //! base kept out of it. The host is fake, so no engine runs,
 //! and the ruff flow reads no file, so the rule file's folder is a path that need not exist.

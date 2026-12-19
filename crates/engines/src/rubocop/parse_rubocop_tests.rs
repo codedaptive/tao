@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for parse_rubocop.rs: real rubocop 1.92.3 reports (see fixtures/fixtures.txt) read into hits. The reports'
 //! paths are relative, so any folder stands for the one rubocop ran in. The rows with a non-0-or-1 exit pair a
 //! captured stdout with hand-built stderr, and the no-report row's stdout is hand-built, to show what the error quotes.

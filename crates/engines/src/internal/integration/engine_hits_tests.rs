@@ -1,6 +1,4 @@
-// codechi:test zut
-//! ZIT for engine_hits.rs: an available engine goes to an adapter that reads the disk, given a folder that does not
-//! exist.
+// codechi:test zit
 
 use crate::engine_hits_tests::hits_of;
 use crate::types::Stop;

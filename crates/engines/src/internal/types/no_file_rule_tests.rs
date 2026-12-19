@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! ZUT for no_file_rule.rs: plain data; equality covers every field.
 
 use super::NoFileRule;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::narrow_paths;
 use rules::{Engine, RelPath};
 use std::path::Path;

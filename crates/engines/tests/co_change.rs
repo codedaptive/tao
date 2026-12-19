@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -119,13 +119,39 @@ fn change_a(repo: &Path) {
     fs::write(repo.join("src/new.rs"), "new\n").unwrap();
 }
 
+const A_WITHOUT_B: Expected = Expected::Finding {
+    path: "src/lib.rs",
+    line: Some(2),
+    what: "2 file(s) matching changed changed since the base (src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)",
+};
+
 #[test]
 fn a_without_b_is_reported_on_the_first_file() {
+    check_co_change(Base::Commit, A_WITHOUT_B, change_a);
+}
+
+#[test]
+fn an_untracked_file_the_rule_keeps_is_judged_at_line_one() {
     check_co_change(Base::Commit, Expected::Finding {
-        path: "src/lib.rs",
-        line: Some(2),
-        what: "2 file(s) matching changed changed since the base (src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)",
-    }, change_a);
+        path: "src/new.rs",
+        line: Some(1),
+        what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+    }, |repo| fs::write(repo.join("src/new.rs"), "new\n").unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_untracked_files_the_rule_does_not_keep_are_skipped() {
+    use std::os::unix::fs::PermissionsExt;
+
+    check_co_change(Base::Commit, A_WITHOUT_B, |repo| {
+        change_a(repo);
+        fs::create_dir(repo.join("other")).unwrap();
+        for path in [repo.join("other/secret.rs"), repo.join("src/notes.md")] {
+            fs::write(&path, "secret\n").unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        }
+    });
 }
 
 #[test]

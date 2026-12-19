@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::path::Path;
 
 use engines::{availability_in, Availability};

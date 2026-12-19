@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource, StrippedCopy};
 use rules::{RelPath, RuleFile, SettingsWin};
 use std::ffi::OsString;
