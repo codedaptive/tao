@@ -76,14 +76,13 @@ fn tracked_clean_script_has_no_hits_and_counts_output() {
     let repo = TempRepo::new("clean", "clean.sh", "#!/bin/sh\nname=\"${1}\"\necho \"${name}\"\n");
     let (result, raw_chars, _) = check(&repo.0);
     assert_eq!(result, Ok(vec![]));
-    assert_installed_version_is_0_11_0();
+    assert_installed_version_is_0_12_0();
     assert_eq!(raw_chars, Some(0));
 }
 
-/// The clean script's count is shellcheck 0.11.0's output; another version fails here first, with a plain message.
-fn assert_installed_version_is_0_11_0() {
+fn assert_installed_version_is_0_12_0() {
     let out = procio::run(&Cmd { args: vec!["--version".into()], ..Cmd::new("shellcheck") }).unwrap();
-    assert_eq!(shellcheck_version(&out).as_deref(), Some("0.11.0"), "the expected counts are shellcheck 0.11.0's");
+    assert_eq!(shellcheck_version(&out).as_deref(), Some("0.12.0"), "the expected counts are shellcheck 0.12.0's");
 }
 
 #[test]
