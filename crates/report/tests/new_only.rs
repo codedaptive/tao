@@ -1,6 +1,5 @@
 // codechi:test zit
 
-#[allow(dead_code)]
 mod common;
 
 use std::fs;
