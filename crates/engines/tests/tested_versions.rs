@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use engines::{availability_in, entry_of, Availability};
 use rules::Engine;
 
-const ENGINES: [Engine; 30] = [
+const ENGINES: [Engine; 31] = [
     Engine::Clippy,
     Engine::SwiftLint,
     Engine::Ruff,
@@ -36,6 +36,7 @@ const ENGINES: [Engine; 30] = [
     Engine::Markdownlint,
     Engine::CargoMetadata,
     Engine::SwiftPackage,
+    Engine::Ripgrep,
 ];
 
 struct TempFolder(PathBuf);

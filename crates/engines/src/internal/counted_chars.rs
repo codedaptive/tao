@@ -28,9 +28,8 @@ pub(crate) fn counted_chars(rule: &Rule, cmd: &Cmd, out: &Output, checks: &[&str
         Engine::Stylelint => return crate::stylelint::stylelint_counted(&stderr, checks),
         Engine::SwiftLint | Engine::AstGrep | Engine::Tessera | Engine::GolangciLint | Engine::Pylint
         | Engine::ClangTidy | Engine::Git | Engine::Gitleaks | Engine::Pmd | Engine::Rubocop | Engine::Phpstan
-        | Engine::Vale | Engine::Sqlfluff | Engine::CargoMetadata | Engine::SwiftPackage => stdout.chars().count(),
-        #[allow(unreachable_patterns)]
-        _ => return 0,
+        | Engine::Vale | Engine::Sqlfluff | Engine::CargoMetadata | Engine::SwiftPackage
+        | Engine::Ripgrep => stdout.chars().count(),
     };
     counted + stderr.chars().count()
 }
