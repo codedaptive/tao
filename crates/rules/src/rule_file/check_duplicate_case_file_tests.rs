@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for check_duplicate_case_file.rs.
+// codechi:test zut
 
 use super::check_duplicate_case_file::check_duplicate_case_file;
 use crate::Problem;

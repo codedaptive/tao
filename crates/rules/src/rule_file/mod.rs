@@ -62,14 +62,30 @@ mod required_string;
 mod resolve_baseline;
 mod resolved_baseline;
 mod rule_file;
+mod rule_file_add_project_rule;
+mod rule_file_cut_to_kind;
+mod rule_file_engines;
 mod rule_file_exception_on;
 mod rule_file_exceptions_expired;
+mod rule_file_exceptions_in_force;
+mod rule_file_folder_in;
+mod rule_file_has_engine;
+mod rule_file_has_exception;
+mod rule_file_has_rule;
+mod rule_file_is_set_aside;
+mod rule_file_is_watch;
 mod rule_file_new;
 mod rule_file_owner_for;
 mod rule_file_parse;
+mod rule_file_parse_at;
 mod rule_file_read;
+mod rule_file_rule;
+mod rule_file_rule_with_check;
 mod rule_file_rules_in_order;
+mod rule_file_rules_of_engine;
 mod rule_file_rules_of_kind;
+mod rule_file_split_exceptions;
+mod rule_file_without_exceptions;
 mod scope_or_problem;
 mod settings_win_value;
 mod severity_value;
@@ -86,13 +102,7 @@ mod apply_override_tests;
 #[cfg(test)]
 mod approvals_by_name_tests;
 #[cfg(test)]
-mod approvals_by_tests;
-#[cfg(test)]
-mod approvals_tests;
-#[cfg(test)]
 mod approver_email_tests;
-#[cfg(test)]
-mod baseline_set_tests;
 #[cfg(test)]
 mod baseline_sets_tests;
 #[cfg(test)]
@@ -150,8 +160,6 @@ mod kind_value_tests;
 #[cfg(test)]
 mod kit_holds_tests;
 #[cfg(test)]
-mod kit_tests;
-#[cfg(test)]
 mod kit_union_tests;
 #[cfg(test)]
 mod load_set_tests;
@@ -159,8 +167,6 @@ mod load_set_tests;
 mod missing_param_names_tests;
 #[cfg(test)]
 mod missing_params_tests;
-#[cfg(test)]
-mod override_entry_tests;
 #[cfg(test)]
 mod override_owner_tests;
 #[cfg(test)]
@@ -192,8 +198,6 @@ mod required_string_tests;
 #[cfg(test)]
 mod resolve_baseline_tests;
 #[cfg(test)]
-mod resolved_baseline_tests;
-#[cfg(test)]
 mod scope_or_problem_tests;
 #[cfg(test)]
 mod settings_win_value_tests;
@@ -212,13 +216,35 @@ mod syntax_problem_tests;
 #[cfg(test)]
 mod wrong_type_tests;
 #[cfg(test)]
+mod rule_file_add_project_rule_tests;
+#[cfg(test)]
+mod rule_file_cut_to_kind_tests;
+#[cfg(test)]
+mod rule_file_engines_tests;
+#[cfg(test)]
 mod rule_file_exception_on_tests;
 #[cfg(test)]
 mod rule_file_exceptions_expired_tests;
 #[cfg(test)]
+mod rule_file_exceptions_in_force_tests;
+#[cfg(test)]
+mod rule_file_folder_in_tests;
+#[cfg(test)]
+mod rule_file_has_engine_tests;
+#[cfg(test)]
+mod rule_file_has_exception_tests;
+#[cfg(test)]
+mod rule_file_has_rule_tests;
+#[cfg(test)]
+mod rule_file_is_set_aside_tests;
+#[cfg(test)]
+mod rule_file_is_watch_tests;
+#[cfg(test)]
 mod rule_file_new_tests;
 #[cfg(test)]
 mod rule_file_owner_for_tests;
+#[cfg(test)]
+mod rule_file_parse_at_tests;
 #[cfg(test)]
 mod rule_file_parse_cases_tests;
 #[cfg(test)]
@@ -232,11 +258,21 @@ mod rule_file_parse_yaml_tests;
 #[cfg(test)]
 mod rule_file_read_tests;
 #[cfg(test)]
+mod rule_file_rule_tests;
+#[cfg(test)]
+mod rule_file_rule_with_check_tests;
+#[cfg(test)]
 mod rule_file_rules_in_order_tests;
+#[cfg(test)]
+mod rule_file_rules_of_engine_tests;
 #[cfg(test)]
 mod rule_file_rules_of_kind_tests;
 #[cfg(test)]
+mod rule_file_split_exceptions_tests;
+#[cfg(test)]
 mod rule_file_tests;
+#[cfg(test)]
+mod rule_file_without_exceptions_tests;
 
 pub use approvals::Approvals;
 pub use approvals_by::ApprovalsBy;

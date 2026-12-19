@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for read_case_params.rs.
+// codechi:test zut
 
 use super::param_type::ParamType;
 use super::read_case_params::read_case_params;

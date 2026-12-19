@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for check_case_file_name.rs.
+// codechi:test zut
 
 use super::check_case_file_name::check_case_file_name;
 use crate::Problem;

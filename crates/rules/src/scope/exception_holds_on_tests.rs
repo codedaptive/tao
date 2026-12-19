@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for exception_holds_on.rs: the exception holds through its `expires` day, not the day after.
+// codechi:test zut
 
 use crate::{Date, Exception};
 

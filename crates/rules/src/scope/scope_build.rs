@@ -1,7 +1,7 @@
 //! `Scope::build`: compile a rule's globs.
 
-use super::Scope;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use super::{one_glob, Scope};
+use globset::{GlobSet, GlobSetBuilder};
 
 impl Scope {
     /// Compiles `paths` (empty: every file), `exclude`, and `kit_paths` (None: no kits set; Some: the union of the
@@ -15,15 +15,10 @@ impl Scope {
     }
 }
 
-/// One set of `globs`, where `*` never crosses '/' and `**` does.
 fn glob_set(globs: &[String]) -> Result<GlobSet, String> {
     let mut set = GlobSetBuilder::new();
     for g in globs {
-        let glob = GlobBuilder::new(g)
-            .literal_separator(true)
-            .build()
-            .map_err(|e| format!("bad glob \"{g}\": {e}"))?;
-        set.add(glob);
+        set.add(one_glob(g)?);
     }
     set.build().map_err(|e| format!("bad glob set: {e}"))
 }

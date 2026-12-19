@@ -1,5 +1,4 @@
-// codechi:test zit
-//! ZUT for rule_file_parse.rs: the ast-grep YAML a taken baseline set carries for its rules.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::rule_file_parse::parse_with_sets;
