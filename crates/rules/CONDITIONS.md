@@ -1585,7 +1585,7 @@
 - Report unknown ids once each in request order: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`unknown once`)
 - Report a set-aside-only id as unknown without changing the set-aside rules: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`aside only`)
 - Return no rules or unknown ids for an empty request: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`empty`)
-- Preserve the folder and exceptions even when their rules are excluded: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`file order`)
+- Preserve the folder, owner and exceptions even when their rules are excluded: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`file order`)
 
 ## RuleFile::folder_in
 

@@ -5,6 +5,7 @@ use crate::{Engine, Exception, Rule};
 #[test]
 fn cut_to_ids() {
     let mut file = RuleFile::new("repo".into());
+    file.owner = Some("repo".into());
     let rule = |id: &str| Rule::new(id, Engine::Ruff, "E1");
     file.rules = vec![rule("z"), rule("b"), rule("a")];
     file.not_applicable_rules = vec![rule("aside"), rule("other")];
@@ -21,6 +22,7 @@ fn cut_to_ids() {
         let aside: Vec<_> = cut.not_applicable_rules.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(aside, ["aside", "other"], "{label}");
         assert_eq!(cut.folder, std::path::Path::new("repo"), "{label}");
+        assert_eq!(cut.owner, Some("repo".to_string()), "{label}");
         assert_eq!(cut.exceptions, [Exception::new("b", "test.py", "legacy", "owner")], "{label}");
     }
 }
