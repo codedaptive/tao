@@ -83,6 +83,12 @@ fn layer_judge_judges_rows() {
             vec!["model (data) may not depend on parse (pure)"],
         ),
         (
+            "data allowed",
+            r#"{"packages":[{"name":"model","metadata":{"tao":{"kind":"data"}},"dependencies":[]}]}"#,
+            vec![],
+            vec![],
+        ),
+        (
             "pure on data allowed",
             r#"{"packages":[
                 {"name":"parse","metadata":{"tao":{"kind":"pure"}},"dependencies":[{"name":"model","kind":null}]},

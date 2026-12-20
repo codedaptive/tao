@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 const CLEAN_BODY: &str = "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n";
 const TEXT: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
-pub(in crate::app) fn output_tokens(chars: usize) -> usize { (chars + 2) / 4 }
+pub(super) fn output_tokens(chars: usize) -> usize { (chars + 2) / 4 }
 
 pub(in crate::app) fn percent(saved: usize, baseline: usize) -> usize {
     (0..=100).rev().find(|p| p * baseline <= saved * 100).unwrap()
@@ -39,7 +39,7 @@ fn is_counts_line(line: &str) -> bool {
         })
 }
 
-pub(in crate::app) fn assert_clean_body(body: &str) {
+pub(super) fn assert_clean_body(body: &str) {
     assert_eq!(without_counts_tail(body), CLEAN_BODY);
     assert_counts_tail(body, 0, 0);
 }
@@ -50,11 +50,11 @@ fn clean_text(out: &str) -> (&str, usize) {
     (line, output_tokens(body.chars().count()))
 }
 
-pub(in crate::app) fn run(id: &str, engine: Engine, chars: Option<usize>) -> RuleRun {
+pub(super) fn run(id: &str, engine: Engine, chars: Option<usize>) -> RuleRun {
     RuleRun::new(id.into(), engine, RuleOutcome::Findings(vec![]), chars)
 }
 
-pub(in crate::app) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
+pub(super) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
     CheckedRules { runs, engines: vec![] }
 }
 
@@ -96,13 +96,13 @@ pub(in crate::app) fn world() -> CheckWorld<'static> {
     }
 }
 
-pub(in crate::app) fn check(args: &CheckArgs, world: &CheckWorld) -> (u8, String, String) {
+pub(super) fn check(args: &CheckArgs, world: &CheckWorld) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_check(args, Path::new("/repo"), world, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
-pub(in crate::app) fn printed_body(stdout: &str) -> (String, serde_json::Value) {
+pub(super) fn printed_body(stdout: &str) -> (String, serde_json::Value) {
     let line = stdout.strip_suffix('\n').unwrap();
     assert!(!line.contains('\n'), "stdout must end with exactly one newline");
     let mut value: serde_json::Value = serde_json::from_str(stdout).unwrap();
