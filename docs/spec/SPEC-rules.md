@@ -74,7 +74,38 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   rule, the same path and `what` contained if given, that holds on that day (through its `expires` day, UTC); the
   caller passes the day, so this crate reads no clock. `exception_for`, which did not judge the date, is gone: no
   caller was left.
-- `RuleFile::exceptions_in_force()`: every exception, for the report's count (mission 4).
+- `RuleFile::exceptions_in_force(day: Date) -> usize`: how many exceptions hold on that day, for the report's count
+  (mission 4).
+
+## RuleFile and Date: the rest of the public surface (xxqpztol#1)
+A RuleFile holds its rules, its set-aside rules (`not_applicable_rules`, the rules that do not apply here) and its
+exceptions. Each item below is pure: it reads no disk and no clock.
+- `RuleFile::parse_at(path: &Path, text: &str) -> Result<RuleFile, Vec<Problem>>`: parses `text` as the rule file at
+  `path`; the rule file's folder is `path`'s parent, or `.` when it has none.
+- `RuleFile::folder_in(&self, base: &Path) -> PathBuf`: the rule file's folder joined onto `base`.
+- `RuleFile::rule(&self, id: &str) -> Option<&Rule>`: the rule with that id; set-aside rules are not searched.
+- `RuleFile::has_rule(&self, id: &str) -> bool`: true when a rule or a set-aside rule has that id.
+- `RuleFile::is_watch(&self, id: &str) -> bool`: true when `rule(id)` exists and its severity is `watch`.
+- `RuleFile::is_set_aside(&self, rule: &Rule) -> bool`: true when `rule` is one of this file's set-aside rules (the
+  same item, not an equal one).
+- `RuleFile::rule_with_check(&self, engine: Engine, check: &str) -> Option<&Rule>`: the first rule, in file order,
+  with that engine and that exact `check`.
+- `RuleFile::engines(&self) -> Vec<Engine>`: the engines the rules name, each once, in the order first named.
+- `RuleFile::has_engine(&self, engine: Engine) -> bool`: true when a rule names that engine.
+- `RuleFile::rules_of_engine(&self, engine: Engine) -> Vec<&Rule>`: the rules naming that engine, in file order.
+- `RuleFile::all_rules_of_engine(&self, engine: Engine) -> Vec<&Rule>`: the same, then the set-aside rules naming it.
+- `RuleFile::cut_to_kind(&self, kind: Kind) -> RuleFile`: a copy keeping only the rules and set-aside rules of that
+  kind; exceptions are kept.
+- `RuleFile::cut_to_ids(&self, ids: &[String]) -> (RuleFile, Vec<String>)`: a copy keeping only the rules whose id is
+  in `ids` (set-aside rules and exceptions are kept), and the ids that name no rule, each once, in the order given.
+- `RuleFile::has_exception(&self, exception: &Exception) -> bool`: true when an equal exception is in the file.
+- `RuleFile::split_exceptions(&self, day: Date) -> (Vec<&Exception>, Vec<(&Exception, Date)>)`: the exceptions that
+  hold on `day`, and the ones that have expired by then, each with its `expires` day; file order in both.
+- `RuleFile::without_exceptions(&self, drop) -> RuleFile`: a copy without the exceptions equal to any in `drop`.
+- `Date::from_unix_secs(secs: u64) -> Date`: the UTC day holding that second; seconds past the end of 9999-12-31 give
+  9999-12-31.
+- `Date::unix_secs(self) -> Option<u64>`: the first second of that UTC day; `None` before 1970.
+- `Date::year(self) -> u16`, `Date::month(self) -> u8`, `Date::day(self) -> u8`: the parts of the date.
 
 ## WO-rules-5: an empty `what` is a Problem
 - An exception whose `what` is present but empty, or only whitespace, is reported by WO-rules-2 as a Problem
