@@ -13,6 +13,12 @@ fn sarif_answered_records() {
         ("missing id", missing, &["ALL"], 0),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["ALL"], 0),
+        (
+            "counted then unreadable",
+            r#"{"runs":[{"results":[{"ruleId":"a"},{"ruleId":1},{"ruleId":"a"}]}]}"#,
+            &["a"],
+            14,
+        ),
     ] {
         assert_eq!(sarif_answered(stdout, checks), expected, "{label}");
     }

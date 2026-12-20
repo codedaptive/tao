@@ -90,10 +90,10 @@ fn a_comment_on_a_file_outside_the_folder_is_not_a_hit() {
 }
 
 #[test]
-fn a_parse_code_as_the_check_is_read_like_any_other() {
+fn an_unparsed_script_does_not_fail_the_read_and_the_other_files_hits_return() {
     assert_eq!(
-        read(&unparsed(), "SC1073"),
-        Ok(vec![hit("broken.sh", 3, 8, "Couldn't parse this double quoted string. Fix to allow more checks.")])
+        read(&unparsed(), "SC2086"),
+        Ok(vec![hit("quote.sh", 3, 6, "Double quote to prevent globbing and word splitting.")])
     );
 }
 

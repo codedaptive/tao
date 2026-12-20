@@ -59,15 +59,12 @@ fn engine_case(case: Case) {
         .chain(paths[1..].iter().map(|path| RelPath::new(path)))
         .collect();
     let available = availability_in(case.engine, &repo.0);
+    assert_eq!(available, Availability::Available, "{} is not available on this machine", case.name);
     let mut runs = run_rules_versioned_at(&file, &repo.0, &only, None).runs;
     assert_eq!(runs.len(), 1);
     let outcome = runs.remove(0).outcome;
     for (path, original) in paths.iter().zip(before) {
         assert_eq!(fs::read(repo.0.join(path)).unwrap(), original, "file changed: {path}");
-    }
-    if available != Availability::Available {
-        assert!(matches!(outcome, RuleOutcome::NotAvailable { .. }), "expected NotAvailable: {outcome:?}");
-        return;
     }
     let RuleOutcome::Findings(hits) = outcome else { panic!("expected findings: {outcome:?}") };
     for path in &paths {

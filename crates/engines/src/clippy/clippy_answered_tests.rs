@@ -3,21 +3,25 @@ use super::clippy_answered;
 
 #[test]
 fn clippy_answered_counts_records() {
-    let pair = concat!(
-        "{\"reason\":\"compiler-message\",\"message\":{\"code\":{\"code\":\"a_b\"}}}\n",
-        "{\"reason\":\"compiler-message\",\"message\":{\"code\":{\"code\":\"x\"}}}\r\n",
-        "{\"reason\":\"build-finished\",\"success\":true}\n",
-    );
-    let warning = r#"{"reason":"compiler-message","message":{"code":{"code":"é"},"level":"warning"}}"#;
+    let a = r#"{"reason":"compiler-message","message":{"message":"","spans":[],"code":{"code":"a_b"}}}"#;
+    let x = r#"{"reason":"compiler-message","message":{"message":"","spans":[],"code":{"code":"x"}}}"#;
+    let unicode = r#"{"reason":"compiler-message","message":{"message":"","spans":[],"code":{"code":"é"}}}"#;
+    let finished = r#"{"reason":"build-finished","success":true}"#;
+    let pair = format!("{a}\n{x}\r\n{finished}\n");
+    let invalid = r#"{"reason":"compiler-message","message":{"message":"","code":{"code":"a_b"}}}"#;
+    let rejected = r#"{"reason":"compiler-message","message":{"message":"unknown lint `a_b`","spans":[],"code":{"code":"E0602"}}}"#;
     for (label, stdout, checks, expected) in [
-        ("none", pair, &["other"][..], 0),
-        ("whole line", pair, &["a-b"], 64),
-        ("two checks", pair, &["x", "a-b"], 127),
-        ("unreadable", "not JSON", &["x"], 0),
-        ("unicode", warning, &["warnings", "é"], 79),
-        ("unknown", r#"{"reason":"compiler-message","message":{"code":{"code":"E0602"},"message":"`x`"}}"#, &["x"], 81),
-        ("finished", r#"{"reason":"build-finished","success":true}"#, &["warnings"], 0),
+        ("none", pair.clone(), &["other"][..], 0),
+        ("whole line", pair.clone(), &["a-b"], 88),
+        ("two checks", pair, &["x", "a-b"], 175),
+        ("unreadable", format!("bad\n{finished}"), &["x"], 0),
+        ("counted then unreadable rejects the output", format!("{a}\n{invalid}\n{a}\n{finished}"), &["a-b"], 0),
+        ("unicode", format!("{finished}\n{unicode}"), &["é"], 85),
+        ("finished", finished.to_string(), &["warnings"], 0),
+        ("no build-finished", a.to_string(), &["a-b"], 0),
+        ("build failed", format!("{a}\n{{\"reason\":\"build-finished\",\"success\":false}}"), &["a-b"], 0),
+        ("not taken", format!("{a}\n{rejected}\n{finished}"), &["a-b"], 0),
     ] {
-        assert_eq!(clippy_answered(stdout, checks), expected, "{label}");
+        assert_eq!(clippy_answered(&stdout, checks), expected, "{label}");
     }
 }

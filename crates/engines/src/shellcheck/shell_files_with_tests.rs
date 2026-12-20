@@ -102,7 +102,11 @@ fn only_the_shell_extensions_are_kept_and_their_heads_are_read() {
 #[test]
 fn a_shell_extension_accepts_a_shell_shebang_or_no_shebang() {
     let long = format!("{:<257}\necho long\n", "#!/bin/bash");
+    let zsh_256 = format!("{:<256}\n", "#!/bin/zsh");
+    let zsh_257 = format!("{:<257}\n", "#!/bin/zsh");
     for (name, head, expected) in [
+        ("g.sh", zsh_256.as_str(), paths(&[])),
+        ("h.sh", zsh_257.as_str(), paths(&["h.sh"])),
         ("f.sh", long.as_str(), paths(&["f.sh"])),
         ("a.sh", "#!/bin/zsh\n", paths(&[])),
         ("b.bash", "#!/usr/bin/env fish\n", paths(&[])),

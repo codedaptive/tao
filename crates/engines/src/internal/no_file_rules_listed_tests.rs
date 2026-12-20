@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for no_file_rules_listed: refused rules left out; paths-match-no-file and no-script rules settled in cctao check's
-//! order over given listings; `only_with_base` plays no part.
 
 use crate::no_file_rules_listed::no_file_rules_listed;
 use crate::types::Stop;
@@ -38,6 +36,7 @@ fn no_file_rules_listed_cases() {
         Case { name: "base kind 1", rules: vec![base_ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![("base-ruff", Engine::Ruff, NO_MATCH)] },
         Case { name: "base kind 2", rules: vec![base_shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec![])), expected: vec![("base-shell", Engine::ShellCheck, NO_SCRIPT)] },
         Case { name: "no files listing", rules: vec![ruff], files: None, folder: true, scripts: None, expected: vec![] },
+        Case { name: "exclude all without listing", rules: vec![("r", "clippy", "clippy::bool_comparison", "exclude = [\"**\"]")], files: None, folder: true, scripts: None, expected: vec![("r", Engine::Clippy, NO_MATCH)] },
         Case { name: "scripts listing failed", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Err(())), expected: vec![] },
         Case { name: "no folder", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: false, scripts: None, expected: vec![] },
         Case { name: "matching file", rules: vec![ruff], files: Some(vec!["src/a.py"]), folder: true, scripts: None, expected: vec![] },

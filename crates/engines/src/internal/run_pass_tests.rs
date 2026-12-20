@@ -127,9 +127,10 @@ fn shared_select_counts_both_streams_even_with_watch() {
 #[test]
 fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     let run = |cmd: &Cmd| {
-        let stdout: String = ["a", "bb", "other", "watch"].iter().map(|code| {
-            format!("{{\"reason\":\"compiler-message\",\"message\":{{\"code\":{{\"code\":\"{code}\"}}}}}}\n")
+        let mut stdout: String = ["a", "bb", "other", "watch"].iter().map(|code| {
+            format!("{{\"reason\":\"compiler-message\",\"message\":{{\"message\":\"x\",\"level\":\"warning\",\"code\":{{\"code\":\"{code}\"}},\"spans\":[{{\"file_name\":\"a.rs\",\"line_start\":1,\"column_start\":1,\"is_primary\":true}}]}}}}\n")
         }).collect();
+        stdout.push_str("{\"reason\":\"build-finished\",\"success\":true}\n");
         let stderr = if cmd.env.is_empty() { b"!".to_vec() } else { b"!!".to_vec() };
         Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr })
     };
@@ -146,8 +147,8 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     let mut watch = Rule::new("watch", Engine::Clippy, "watch");
     watch.severity = Severity::Watch;
     for (id, pending, expected) in [
-        ("shared", &[0, 1, 2][..], &[126, 126, 126][..]),
-        ("own", &[0, 1], &[63, 65]),
+        ("shared", &[0, 1, 2][..], &[352, 352, 352][..]),
+        ("own", &[0, 1], &[176, 178]),
     ] {
         let second = Rule::new(id, Engine::Clippy, "bb");
         let rules = [&first, &second, &watch];

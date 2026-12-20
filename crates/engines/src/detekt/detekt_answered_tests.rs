@@ -9,6 +9,13 @@ fn detekt_answered_records() {
         ("set", log, &["complexity"][..], 82),
         ("one name", log, &["LargeClass"], 41),
         ("both", log, &["LongMethod", "LargeClass"], 82),
+        (
+            "counted then unreadable",
+            r#"{"runs":[{"results":[{"ruleId":"detekt.complexity.LongMethod"},
+                {"ruleId":1},{"ruleId":"detekt.complexity.LargeClass"}]}]}"#,
+            &["complexity"],
+            41,
+        ),
     ] {
         assert_eq!(detekt_answered(stdout, checks), expected, "{label}");
     }

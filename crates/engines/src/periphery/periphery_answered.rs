@@ -1,3 +1,4 @@
+use crate::answered_chars::answered_chars;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
@@ -10,14 +11,12 @@ pub(crate) fn periphery_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(output) = serde_json::from_str::<Vec<&RawValue>>(stdout) else {
         return 0;
     };
-    let mut count = 0;
-    for raw in output {
-        let Ok(item) = serde_json::from_str::<Scanned>(raw.get()) else {
-            return 0;
-        };
-        if checks.contains(&"all") || item.hints.iter().any(|hint| checks.contains(&hint.as_str())) {
-            count += raw.get().chars().count();
-        }
-    }
-    count
+    answered_chars(output.into_iter().map(|raw| {
+        (
+            raw.get(),
+            serde_json::from_str::<Scanned>(raw.get()).ok().map(|item| {
+                checks.contains(&"all") || item.hints.iter().any(|hint| checks.contains(&hint.as_str()))
+            }),
+        )
+    }))
 }

@@ -14,6 +14,7 @@ fn stylelint_counted_records() {
         ("no report", "bad", &["a"], 3),
         ("outside", " \t[] \r\n", &["a"], 5),
         ("unreadable", "[bad", &["a"], 0),
+        ("counted then unreadable", "note\n[{\"warnings\":[{\"rule\":\"a\"},{\"rule\":5},{\"rule\":\"a\"}]}]", &["a"], 17),
     ] {
         assert_eq!(stylelint_counted(stderr, checks), expected, "{label}");
     }

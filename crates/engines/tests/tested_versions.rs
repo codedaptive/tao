@@ -61,11 +61,17 @@ impl Drop for TempFolder {
 }
 
 #[test]
-fn installed_engines_are_available_or_absent() {
+fn every_engine_with_tested_lines_is_available() {
     let folder = TempFolder::new();
     let folder_path = folder.0.canonicalize().unwrap();
     let mut failures = Vec::new();
-    for engine in ENGINES {
+    for engine in ENGINES
+        .into_iter()
+        // SwiftLint publishes no Windows build.
+        .filter(|engine| !cfg!(windows) || *engine != Engine::SwiftLint)
+        // Periphery publishes no Linux or Windows build.
+        .filter(|engine| cfg!(target_os = "macos") || *engine != Engine::Periphery)
+    {
         let entry = entry_of(engine);
         match availability_in(engine, &folder_path) {
             Availability::NotAvailable { why } if engine == Engine::Tessera => {
@@ -74,7 +80,6 @@ fn installed_engines_are_available_or_absent() {
                 }
             }
             Availability::Available if engine != Engine::Tessera => {}
-            Availability::NotAvailable { why } if why.ends_with(" not found on PATH") => {}
             result => failures.push(format!("{}: {result:?}", entry.name)),
         }
     }

@@ -1,8 +1,11 @@
+mod check_exit;
 mod check_kind;
+mod dart_diagnostics;
 mod dart_entry;
 mod dart_reads;
 mod dart_refusal;
 mod dart_answered;
+mod diagnostic;
 mod fields_of;
 #[cfg(test)]
 mod fields_of_tests;
@@ -19,8 +22,15 @@ mod probe_dir;
 mod probe_dir_drop;
 mod probe_files;
 mod pubspec_root;
+mod read_diagnostic;
 mod run_dart;
 
+#[cfg(test)]
+mod check_exit_tests;
+#[cfg(test)]
+mod dart_diagnostics_tests;
+#[cfg(test)]
+mod read_diagnostic_tests;
 #[cfg(test)]
 mod dart_entry_tests;
 #[cfg(test)]
@@ -48,10 +58,13 @@ mod parse_dart_tests;
 #[cfg(test)]
 mod probe_files_tests;
 
+pub(crate) use check_exit::check_exit;
 pub(crate) use check_kind::CheckKind;
+pub(crate) use dart_diagnostics::dart_diagnostics;
 pub use dart_entry::DART;
 pub(crate) use dart_reads::dart_reads;
 pub(crate) use dart_refusal::dart_refusal;
+pub(crate) use diagnostic::Diagnostic;
 pub(crate) use fields_of::fields_of;
 pub(crate) use dart_answered::dart_answered;
 pub(crate) use include_targets::include_targets;
@@ -66,4 +79,5 @@ pub(crate) use parse_dart::parse_dart;
 pub(crate) use probe_dir::ProbeDir;
 pub(crate) use probe_files::probe_files;
 pub(crate) use pubspec_root::pubspec_root;
+pub(crate) use read_diagnostic::read_diagnostic;
 pub(crate) use run_dart::run_dart;

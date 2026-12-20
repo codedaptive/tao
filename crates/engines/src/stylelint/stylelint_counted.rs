@@ -26,7 +26,7 @@ pub(crate) fn stylelint_counted(stderr: &str, checks: &[&str]) -> usize {
     let mut count = outside;
     for raw in files.into_iter().flat_map(|file| file.warnings) {
         let Ok(record) = serde_json::from_str::<Record>(raw.get()) else {
-            return outside;
+            return count;
         };
         if record.id.is_some_and(|id| checks.contains(&id.as_str())) {
             count += raw.get().chars().count();

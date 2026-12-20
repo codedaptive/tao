@@ -9,8 +9,9 @@ fn ruff_project_rule_read_reports_a_missing_rule_folder() {
     let root = TempDir::write("ruff-missing-folder", "tao.toml", "version = 1\n").unwrap();
     let file = RuleFile::parse("version = 1\n", Path::new("missing")).unwrap();
     let error = ruff_project_rule_read(&file, &root.path).unwrap_err();
-    let prefix = format!("cannot resolve the rule file's folder {}: ", root.path.join("missing").display());
-    assert!(error.starts_with(&prefix), "{error}");
+    let path = root.path.join("missing");
+    let reason = std::fs::canonicalize(&path).unwrap_err();
+    assert_eq!(error, format!("cannot resolve the rule file's folder {}: {reason}", path.display()));
 }
 
 #[test]

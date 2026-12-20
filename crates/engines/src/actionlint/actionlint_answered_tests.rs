@@ -10,6 +10,12 @@ fn actionlint_answered_counts_records() {
         ("two checks", pair, &["foo", "bar"], 29),
         ("unreadable", "not JSON", &["foo"], 0),
         ("unicode", r#"{"errors":[{"kind":"é"}]}"#, &["é"], 12),
+        (
+            "counted then unreadable",
+            r#"{"errors":[{"kind":"foo"},{"kind":1},{"kind":"foo"}]}"#,
+            &["foo"],
+            14,
+        ),
     ] {
         assert_eq!(actionlint_answered(stdout, checks), expected, "{label}");
     }

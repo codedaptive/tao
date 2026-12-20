@@ -11,6 +11,12 @@ fn ruff_answered_counts_records() {
         ("unreadable", "not JSON", &["F"], 0),
         ("unicode", r#"[{"code":"é"}]"#, &["ALL"], 12),
         ("no code", r#"[{"code":null}]"#, &["ALL"], 0),
+        (
+            "counted then unreadable",
+            r#"[{"code":"F401"},{"code":1},{"code":"F401"}]"#,
+            &["F401"],
+            15,
+        ),
     ] {
         assert_eq!(ruff_answered(stdout, checks), expected, "{label}");
     }

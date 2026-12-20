@@ -11,6 +11,7 @@ fn yamllint_answered_records() {
         ("both", pair, &["a", "b"], 44),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["a"], 0),
+        ("counted then unreadable", "a:1:2: [error] x (a)\nbad\na:1:2: [error] x (a)\n", &["a"], 21),
     ] {
         assert_eq!(yamllint_answered(stdout, checks), expected, "{label}");
     }

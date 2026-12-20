@@ -4,6 +4,7 @@
 mod base_copy_guard_tests;
 mod change_of_tests;
 mod checked_files_shellcheck_tests;
+mod clippy_exclude_all_tests;
 mod engine_hits_tests;
 mod engine_reads_tests;
 mod eslint_local_bin_tests;

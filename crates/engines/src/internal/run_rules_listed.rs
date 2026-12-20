@@ -1,4 +1,5 @@
 use crate::checked_files::checked_files;
+use crate::excludes_every_path::excludes_every_path;
 use crate::groups_of::groups_of;
 use crate::host::Host;
 use crate::narrows::narrows;
@@ -33,6 +34,7 @@ pub(crate) fn run_rules_listed(
             continue;
         }
         let no_files = match files {
+            _ if excludes_every_path(rule) => Some(NO_FILE_MATCH_WHY),
             Some(files) if no_file_match(rule, files) => Some(NO_FILE_MATCH_WHY),
             Some(files) if no_file_under(rule, files, scripts, only, folder.ok()) => Some(NO_FILE_UNDER_PATHS_WHY),
             _ => None,

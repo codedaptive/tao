@@ -28,6 +28,14 @@ fn golangci_lint_reads_cases() {
             &["/repo/pkg/.golangci.json"],
         ),
         (
+            "", "", &["/repo/.golangci.yml", "/repo/pkg/.golangci.toml"],
+            &["/repo/pkg/.golangci.toml"],
+        ),
+        (
+            "", "", &["/home/.golangci.json", "/repo/.golangci.yaml"],
+            &["/repo/.golangci.yaml"],
+        ),
+        (
             "config = \"own.yml\"", "", &["/repo/pkg/.golangci.yml"],
             &[],
         ),
