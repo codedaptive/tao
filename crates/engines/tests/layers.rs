@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/git_only_path.rs"]
 mod git_only_path;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const CORE: &str = "[package]\nname = \"core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nweb = { path = \"../../apps/web\" }\n";
@@ -143,7 +145,7 @@ fn check_case(name: &str, case: Case) {
     if narrows_path {
         narrow_path(&repo.0);
     }
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0) } else { vec![] };
     let left = ["Cargo.lock", "target", "libs/Core/.build", "apps/App/.build"]

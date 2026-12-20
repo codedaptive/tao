@@ -3,10 +3,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{RelPath, RuleFile, RuleOutcome};
+use rules::{RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct Repo(PathBuf);
 
@@ -38,7 +40,7 @@ impl Drop for Repo {
 }
 
 fn findings(repo: &Path) -> Vec<(RelPath, Option<u32>, String)> {
-    let file = RuleFile::read(&repo.join("policy/tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.join("policy/tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, repo, &[], None).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     assert_eq!(runs[0].raw_chars, None);

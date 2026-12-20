@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -37,7 +40,7 @@ fn run(repo: &Path, engine: &str, check: &str, params: Option<&str>) -> RuleOutc
     }
     let path = repo.join("tao.toml");
     fs::write(&path, text).unwrap();
-    let file = RuleFile::read(&path).unwrap();
+    let file = read_rule_file::read_rule_file(&path).unwrap();
     let mut runs = run_rules_versioned_at(&file, repo, &[], None).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let result = runs.remove(0);

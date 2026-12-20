@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
 mod env_guard;
@@ -16,6 +16,8 @@ mod git_support;
 mod git_only_path;
 #[path = "support/old_sarif_program.rs"]
 mod old_sarif_program;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 use env_guard::EnvGuard;
 
@@ -142,7 +144,7 @@ fn check_case(name: &str, case: Case) {
     repo.write("tao.toml", &format!(
         "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"{}\"\npaths = [\"**\"]\nfix = \"{FIX}\"\n", case.check
     ));
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     let run = &runs[0];
@@ -231,7 +233,7 @@ fn old_hadolint_runs() {
         old_sarif_program::old_sarif_program(&repo.0.join("bin"), "hadolint", "Haskell Dockerfile Linter 2.14.0", false);
         repo.write("Dockerfile", "FROM ubuntu\n");
         repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"DL3006\"\npaths = [\"**\"]\nfix = \"Tag the image.\"\n");
-        let rules = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+        let rules = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
         let checked = run_rules_versioned_at(&rules, &repo.0, &[], None);
         assert_eq!(checked.engines.len(), 1, "{:?}", checked.engines);
         assert_eq!(checked.engines[0].engine, Engine::Hadolint);

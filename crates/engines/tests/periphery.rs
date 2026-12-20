@@ -5,12 +5,14 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -127,7 +129,7 @@ fn check_case(name: &str, case: Case) {
     if matches!(case, Case::NoEngine) {
         std::env::set_var("PATH", path_without::path_without(saved_path.0.as_ref().unwrap(), "periphery"));
     }
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
     if matches!(case, Case::NestedRemote | Case::LocalOutsideRepo | Case::LocalCycle) { assert_no_build(&outer.0); }
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");

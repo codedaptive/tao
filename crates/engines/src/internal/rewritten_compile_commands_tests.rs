@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for rewritten_compile_commands.rs: entries' paths under the head moved to the copy; malformed input refused.
 
 use crate::rewritten_compile_commands::rewritten_compile_commands;
 use serde_json::{Value, json};
@@ -12,6 +11,9 @@ fn rewritten(input: &[u8]) -> Result<Vec<u8>, String> {
 #[test]
 fn entry_paths_under_the_head_are_moved_to_the_copy() {
     let cases = [
+        (json!([]), json!([])),
+        (json!([{}, {"file":"a.c"}]), json!([{}, {"file":"/c/copy/a.c"}])),
+        (json!([{"arguments":["cc"], "command":"ignored"}]), json!([{"arguments":["cc"]}])),
         (
             json!([{"directory": "/h/top/build", "file": "../src/a.c", "output": "/h/top/build/a.o", "arguments":
                 ["clang", "-I../inc", "-isystem/h/top/sys", "-c", "../src/a.c", "-o", "/h/top/build/a.o"]}]),
@@ -43,7 +45,11 @@ fn entry_paths_under_the_head_are_moved_to_the_copy() {
 
 #[test]
 fn a_malformed_database_is_refused_by_name() {
-    let cases: [(&[u8], &str); 5] = [
+    let cases: [(&[u8], &str); 9] = [
+        (br#"[{}, {"file":false}]"#, "entry 1: file is not a string"),
+        (br#"[{"output":null}]"#, "entry 0: output is not a string"),
+        (br#"[{"command":42,"arguments":[]}]"#, "entry 0: command is not a string"),
+        (br#"[{"arguments":"cc"}]"#, "entry 0: arguments is not a list of strings"),
         (b"not json", "expected ident at line 1 column 2"),
         (b"{}", "not a JSON array"),
         (b"[1]", "entry 0 is not an object"),

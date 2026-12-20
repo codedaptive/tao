@@ -12,6 +12,17 @@ use std::cell::Cell;
 use std::path::Path;
 
 #[test]
+fn a_missing_program_prevents_the_rule_version_probe() {
+    let rule = rules::Rule::new("r", rules::Engine::Ruff, "E711");
+    let host = Host {
+        run: &|_| panic!("unexpected run"), on_path: &|_| false, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), base: None, only: &[],
+    };
+    let got = rule_availability_with(&rule, Path::new("."), &host, |_, _, _| panic!("unexpected probe"));
+    assert_eq!(got, Availability::NotAvailable { why: "ruff not found on PATH".into() });
+}
+
+#[test]
 fn rule_availability_and_check_agree() {
     let folder = Path::new("/no/such/engines-zut-folder");
     for (engine, check, config, banner, why) in [

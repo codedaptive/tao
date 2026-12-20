@@ -46,3 +46,14 @@ fn base_copy_guard_removes_the_copy_and_never_follows_a_link() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[test]
+fn a_missing_copy_leaves_the_registered_link_alone() {
+    let target = crate::entry::TempDir::write("missing-copy", "marker", "intact").unwrap();
+    let root = TempDir(std::env::temp_dir().join(format!("engines-missing-copy-{}", std::process::id())));
+    fs::create_dir(&root.0).unwrap();
+    let link = root.0.join("link");
+    link_folder(&target.path.canonicalize().unwrap(), &link);
+    drop(BaseCopyGuard { copy: Some(root.0.join("missing")), links: vec![link.clone()] });
+    assert_eq!(fs::read(link.join("marker")).unwrap(), b"intact");
+}

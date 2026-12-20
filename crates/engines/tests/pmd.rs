@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/git_only_path.rs"]
 mod git_only_path;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const CHECK: &str = "category/java/bestpractices.xml/UnusedPrivateField";
@@ -115,7 +117,7 @@ fn run_case(case: Case) {
     }
     let repo = Repo::new(case.name, case.check, case.source, case.ignored, case.tracked);
     let _path = PathGuard::set(&repo, case.absent);
-    let file = RuleFile::read(&repo.0.join("kit/tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("kit/tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     let no_files = no_file_rules(&file, &repo.0);
     assert_eq!(runs.len(), 1, "{}: {runs:?}", case.name);

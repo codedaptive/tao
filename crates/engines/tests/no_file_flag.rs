@@ -3,10 +3,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -72,7 +74,7 @@ paths = ["inner"]
 fix = "Use is None."
 "#).unwrap();
 
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     assert_eq!(runs.len(), 4);
     assert_eq!(runs[0].rule, "untracked");

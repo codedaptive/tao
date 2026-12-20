@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, Kind, RelPath, RuleFile, RuleOutcome, Severity};
+use rules::{Engine, Kind, RelPath, RuleOutcome, Severity};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -68,7 +70,7 @@ fn check_case(
     git_support::git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
     let commit = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap();
     write_files(&repo.0, changed);
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let mut runs = run_rules_versioned_at(&file, &repo.0, &[], with_base.then_some(commit.trim())).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);

@@ -26,6 +26,9 @@ fn no_file_under_cases() {
         embedded_text: Some("id: no-unwrap\nlanguage: \"{{lang}}\"\nrule:\n  pattern: $X.unwrap()\n"),
         ..rust.clone()
     };
+    let unfilled = template.clone();
+    let mut bad_count = rust.clone();
+    bad_count.params.insert("count".into(), "invalid".into());
     template.params.insert("lang".into(), "rust".into());
     let own = Rule::new("own", Engine::AstGrep, "rules/own.yml");
     let files = paths(&["src/a.py", "src/notes.txt", "srcx/b.py", "lib/c.py", "ci.yml"]);
@@ -52,6 +55,8 @@ fn no_file_under_cases() {
         ("src contains Rust", &rust, &code, None, &["src"], false),
         ("filled language keeps Rust", &template, &code, None, &["src"], false),
         ("filled language skips Markdown", &template, &code, None, &["README.md"], true),
+        ("missing template value", &unfilled, &code, None, &["README.md"], false),
+        ("invalid count", &bad_count, &code, None, &["README.md"], false),
         ("no folder for repository YAML", &own, &code, None, &["README.md"], false),
     ];
     for &(label, rule, files, scripts, only, expected) in cases {

@@ -4,6 +4,8 @@ use serde_json::json;
 
 #[test]
 fn resolve_is_the_only_param() {
+    let bad_keys = std::collections::BTreeMap::from([((1, 2), "value")]);
+    assert_eq!(split_resolve_param(&bad_keys, "x"), Ok(None));
     for (params, want) in [
         (json!([]), Ok(None)),
         (json!({"x":2}), Ok(None)),

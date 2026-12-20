@@ -1,7 +1,3 @@
-//! YAML read through a parser (`saphyr-parser`) into entries a config reader can match: each mapping value and
-//! sequence item with its key path, line and value (`yaml_entries`, `YamlEntry`, `YamlValue`), and the walk over the
-//! parser's events behind it (`Walk`, one file per method, `scalar_value` and `core_value`). `core_value`, a plain or
-//! tagged scalar's core-schema value, is shared with the crate.
 
 mod core_value;
 mod scalar_value;
@@ -14,6 +10,14 @@ mod yaml_entries;
 mod yaml_entry;
 mod yaml_value;
 
+#[cfg(test)]
+mod core_value_tests;
+#[cfg(test)]
+mod walk_members_tests;
+#[cfg(test)]
+mod walk_next_tests;
+#[cfg(test)]
+mod walk_node_tests;
 #[cfg(test)]
 mod yaml_entries_tests;
 

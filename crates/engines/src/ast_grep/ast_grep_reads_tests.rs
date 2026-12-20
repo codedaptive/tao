@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 fn ast_grep_reads_cases() {
     let resolve = r#"params = { resolve = "ccting.json" }"#;
     let rows: &[(&str, &[&str], &[&str])] = &[
+        ("", &["/repo/pkg/sgconfig.yaml", "/repo/sgconfig.yml"], &["/repo/pkg/sgconfig.yaml"]),
         (resolve, &["/repo/pkg/ccting.json"], &["/repo/pkg/ccting.json"]),
         (resolve, &["/repo/ccting.json"], &[]),
         (resolve, &["/sgconfig.yaml", "/repo/pkg/ccting.json"], &["/sgconfig.yaml", "/repo/pkg/ccting.json"]),

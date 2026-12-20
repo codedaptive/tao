@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -74,7 +76,7 @@ fix = "Balance the change."
 [rule.params]
 {params}
 "#)).unwrap();
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let restore = setup(&repo.0);
     let base = match base {
         Base::Commit => Some(commit.as_str()),

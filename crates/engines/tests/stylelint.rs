@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -12,6 +12,8 @@ mod git_support;
 mod global_node_modules;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -100,7 +102,7 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
                 "version = 1\n[[rule]]\nid = \"stylelint-test\"\nengine = \"stylelint\"\ncheck = \"{check}\"\nfix = \"Use a valid value.\"\n{}",
                 if name == "param" { "params = { option = 1 }\n" } else { "" }
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "absent-no-files" {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "stylelint"));

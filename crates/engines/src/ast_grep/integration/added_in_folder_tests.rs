@@ -65,3 +65,18 @@ fn a_subfolder_keys_its_files_relative_to_itself_and_drops_the_rest() {
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(rel(&[("new.rs", 1), ("src/a.rs", 3)])));
 }
+
+#[test]
+fn added_lines_respect_the_filter_and_require_a_valid_base() {
+    let root = repo_with_base("filter", &[("kept.rs", "one\n")]);
+    write(&root, "kept.rs", "one\ntwo\n");
+    write(&root, "skip.rs", "new\n");
+    let keep = |path: &RelPath| path.as_str() != "skip.rs";
+    let filtered = added_in_folder(&root, "HEAD", &keep);
+    let failed = added_in_folder(&root, "no-such-base", &keep);
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(filtered, Ok(rel(&[("kept.rs", 2)])));
+    assert_eq!(failed, Err(crate::types::Stop::Failed {
+        code: None, stderr: "no-such-base: not a revision in this repository".into(),
+    }));
+}

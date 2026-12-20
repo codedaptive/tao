@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -80,7 +82,7 @@ fn check_co_change(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"]);
     let commit = String::from_utf8(git(&repo.0, &["rev-parse", "HEAD"])).unwrap().trim().to_owned();
     change(&repo.0);
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let base = match base {
         Base::Commit => Some(commit.as_str()),
         Base::Absent => None,
@@ -174,6 +176,17 @@ fn a_deleted_file_counts_with_no_line() {
         line: None,
         what: "1 file(s) matching changed changed since the base (src/lib.rs), and no file matching with did (docs/INTERFACE.md)",
     }, |repo| fs::remove_file(repo.join("src/lib.rs")).unwrap());
+}
+
+#[test]
+fn untracked_empty_and_binary_files_count_with_no_line() {
+    for bytes in [b"".as_slice(), b"a\0b"] {
+        check_co_change(Base::Commit, Expected::Finding {
+            path: "src/new.rs",
+            line: None,
+            what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+        }, |repo| fs::write(repo.join("src/new.rs"), bytes).unwrap());
+    }
 }
 
 #[test]

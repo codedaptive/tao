@@ -1,13 +1,13 @@
 // codechi:test zut
-//! ZUT for rewritten_compile_flags.rs: each line a flag, paths from the file's folder moved (slash flags only when
-//! `windows`), line endings kept.
 
 use crate::rewritten_compile_flags::rewritten_compile_flags;
 use std::path::{Path, PathBuf};
 
 #[test]
 fn flags_under_the_head_are_moved_line_by_line() {
-    let cases: [(bool, &[u8], Result<&str, &str>); 7] = [
+    let cases: [(bool, &[u8], Result<&str, &str>); 9] = [
+        (false, b"", Ok("")),
+        (false, b"\n-I../inc\r\n\n-xc", Ok("\n-I/c/copy/inc\r\n\n-xc")),
         (false, b"-I../inc\n-std=c11\n", Ok("-I/c/copy/inc\n-std=c11\n")),
         (false, b"-I\ninc", Ok("-I\n/c/copy/src/inc")),
         (false, b"-I../inc\r\n-std=c11\r\n", Ok("-I/c/copy/inc\r\n-std=c11\r\n")),

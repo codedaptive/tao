@@ -201,3 +201,31 @@ fn unreadable_ancestor_is_failed_naming_it() {
         ))
     );
 }
+
+#[test]
+fn a_rule_needs_real_directories_and_a_regular_leaf() {
+    let tree = Tree::new("directory-cases");
+    fs::create_dir(tree.folder.join("sub")).unwrap();
+    fs::write(tree.folder.join("file"), "").unwrap();
+    for (check, expected) in [
+        (".", "ast-grep rule . is not a regular file"),
+        ("sub", "ast-grep rule sub is not a regular file"),
+        ("missing/a.yml", "cannot read ast-grep rule missing/a.yml: "),
+        ("file/a.yml", "ast-grep rule file/a.yml changed while it was opened"),
+    ] {
+        let error = open_in_folder(&tree.folder, &tree.folder.join(check), check).unwrap_err();
+        assert!(error.starts_with(expected), "{check}: {error}");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn an_exclusively_held_ancestor_is_named_on_windows() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let tree = Tree::new("exclusive-ancestor");
+    let _held = fs::OpenOptions::new().read(true).share_mode(0).custom_flags(0x0200_0000)
+        .open(&tree.root).unwrap();
+    let err = open_in_folder(&tree.folder, &tree.folder.join("names.yml"), "names.yml").unwrap_err();
+    let prefix = format!("cannot read ast-grep rule names.yml: cannot open folder {}: ", tree.root.display());
+    assert!(err.starts_with(&prefix), "{err}");
+}

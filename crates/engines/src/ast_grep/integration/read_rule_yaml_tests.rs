@@ -60,3 +60,11 @@ fn missing_file_reports_read_failure() {
     let err = read_rule_yaml(&tree.folder, "missing.yml").unwrap_err();
     assert!(err.starts_with("cannot read ast-grep rule missing.yml"), "{err}");
 }
+
+#[test]
+fn a_resolved_directory_cannot_open_as_a_rule() {
+    let tree = Tree::new("directory");
+    fs::create_dir(tree.folder.join("directory.yml")).unwrap();
+    assert_eq!(read_rule_yaml(&tree.folder, "directory.yml"),
+        Err("ast-grep rule directory.yml is not a regular file".into()));
+}

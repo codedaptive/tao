@@ -21,6 +21,7 @@ mod rule_yaml_text;
 mod setup_heavier_hits;
 mod split_count_params;
 mod declared_name_hits;
+mod declared_name_of;
 mod glob_capture;
 mod is_python_identifier;
 mod named_match;
@@ -41,6 +42,10 @@ mod ast_grep_parse_error_tests;
 #[cfg(test)]
 mod count_file_tests;
 #[cfg(test)]
+mod hits_ast_grep_tests;
+#[cfg(test)]
+mod open_in_folder_tests;
+#[cfg(test)]
 mod fill_params_tests;
 #[cfg(test)]
 mod integration;
@@ -54,6 +59,8 @@ mod setup_heavier_hits_tests;
 mod split_count_params_tests;
 #[cfg(test)]
 mod declared_name_hits_tests;
+#[cfg(test)]
+mod declared_name_of_tests;
 #[cfg(test)]
 mod glob_capture_tests;
 #[cfg(test)]
@@ -89,6 +96,7 @@ pub(crate) use rule_yaml_text::rule_yaml_text;
 pub(crate) use setup_heavier_hits::setup_heavier_hits;
 pub(crate) use split_count_params::split_count_params;
 pub(crate) use declared_name_hits::declared_name_hits;
+pub(crate) use declared_name_of::declared_name_of;
 pub(crate) use glob_capture::glob_capture;
 pub(crate) use is_python_identifier::is_python_identifier;
 pub(crate) use named_match::NamedMatch;

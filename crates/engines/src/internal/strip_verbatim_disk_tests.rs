@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for strip_verbatim_disk.rs: the verbatim `\\?\` prefix dropped from disk roots only.
 
 use crate::strip_verbatim_disk::strip_verbatim_disk;
 use std::path::Path;
@@ -11,6 +10,8 @@ fn verbatim_disk_prefix_is_stripped_only_from_disk_roots() {
         (r"\\?\c:\w\x", r"c:\w\x"),
         (r"\\?\UNC\srv\share", r"\\?\UNC\srv\share"),
         (r"\\?\C:", r"\\?\C:"),
+        (r"\\?\1:\x", r"\\?\1:\x"),
+        (r"\\?\C:/x", r"\\?\C:/x"),
         (r"C:\work", r"C:\work"),
         ("/work/project", "/work/project"),
     ] {

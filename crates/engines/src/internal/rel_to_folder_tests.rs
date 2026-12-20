@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for rel_to_folder.rs: absolute and relative engine paths made relative to the rule file's folder, with `.`
-//! dropped, `..` folded before the folder check, and verbatim folders handled by platform.
 
 use crate::rel_to_folder::rel_to_folder;
 use rules::RelPath;
@@ -41,7 +39,9 @@ fn a_sibling_folder_sharing_the_name_prefix_is_outside() {
 
 #[test]
 fn dot_dot_is_folded_before_the_folder_check() {
-    let rows: [(&str, &str, &str, &str, Option<&str>); 5] = [
+    let rows: [(&str, &str, &str, &str, Option<&str>); 7] = [
+        ("past root", "/w", "/w", "../../w/a.rs", Some("a.rs")),
+        ("folder itself", "/w", "/w", ".", Some("")),
         ("relative_dot_dot_leaves_the_folder", "/w/crate", "/w/crate/sub", "sub/../../x/lib.rs", None),
         ("leading_dot_dot_from_the_folder", "/w/repo", "/w/repo", "../x.rs", None),
         ("absolute_dot_dot_leaves_the_folder", "/w/repo", "/w/repo", "/w/repo/sub/../../other/x.h", None),

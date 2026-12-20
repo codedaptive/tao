@@ -60,6 +60,8 @@ fn a_list_with_a_non_string_item_is_bad() {
 
 #[test]
 fn params_that_are_not_an_object_are_bad() {
+    let bad_keys = std::collections::BTreeMap::from([((1, 2), "value")]);
+    assert!(matches!(fill_params("", &bad_keys), Err(ParamError::Bad { name, .. }) if name == "params"));
     let got = fill_params("{{names}}", &json!(["a"]));
     assert!(matches!(got, Err(ParamError::Bad { name, .. }) if name == "params"));
 }

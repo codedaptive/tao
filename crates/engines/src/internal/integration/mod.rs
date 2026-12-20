@@ -5,12 +5,22 @@ mod base_copy_guard_tests;
 mod change_of_tests;
 mod checked_files_shellcheck_tests;
 mod engine_hits_tests;
+mod engine_reads_tests;
 mod eslint_local_bin_tests;
 mod files_in_folder_tests;
 mod group_threshold_tests;
 mod is_regular_file_tests;
 pub(crate) mod link_folder;
+mod link_head_entries_tests;
+#[cfg(windows)]
+mod make_junction_tests;
+mod make_link_tests;
+mod no_file_under_tests;
+#[cfg(windows)]
+mod open_entry_itself_tests;
 mod program_for_tests;
+mod regular_text_tests;
+mod write_compile_database_tests;
 mod rule_folder_tests;
 mod ruff_unknown_selector_tests;
 mod run_rules_counted_tests;

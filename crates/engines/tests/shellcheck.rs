@@ -4,12 +4,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::{availability_in, entry_of, run_rules_versioned_at, Availability};
-use rules::{Engine, RuleFile, RuleOutcome};
+use rules::{Engine, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -60,7 +62,7 @@ severity = "warning"
 fix = "Quote the variable."
 "#).unwrap();
     git(&repo.0, &["add", "quote.sh", "tao.toml"]);
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].rule, "quote");

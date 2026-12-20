@@ -16,6 +16,9 @@ const ESLINT_BIN: &str = if cfg!(windows) { "eslint.cmd" } else { "eslint" };
 #[cfg(unix)]
 #[path = "../../../tests/support/git.rs"]
 mod git_support;
+#[cfg(unix)]
+#[path = "../../../tests/support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -70,7 +73,7 @@ fn local_eslint_runs_rule_and_supplies_version() {
     use crate::host::Host;
     use crate::run_rules_versioned_with::run_rules_versioned_with;
     use procio::Cmd;
-    use rules::{RelPath, RuleFile, RuleOutcome};
+    use rules::{RelPath, RuleOutcome};
     use std::cell::{Cell, RefCell};
     use std::ffi::OsString;
     use std::os::unix::fs::symlink;
@@ -99,7 +102,7 @@ engine = "eslint"
 check = "no-var"
 fix = "Use the recommended form."
 "#).unwrap();
-    let file = RuleFile::read(&root.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&root.join("tao.toml")).unwrap();
     let programs = RefCell::new(Vec::<OsString>::new());
     let run = |cmd: &Cmd| {
         programs.borrow_mut().push(cmd.program.clone());

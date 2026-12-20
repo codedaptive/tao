@@ -6,10 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static PATH_LOCK: Mutex<()> = Mutex::new(());
 const PUBSPEC: &str = "name: probe\nenvironment:\n  sdk: ^3.0.0\n";
@@ -152,7 +154,7 @@ fn check_case(case: Case) {
     fs::write(repo.join("tao.toml"), format!(
         "version = 1\n[[rule]]\nid = \"dart-rule\"\nengine = \"dart\"\ncheck = \"{check}\"\nfix = \"{FIX}\"\n"
     )).unwrap();
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     let _absent_path = if matches!(case, Case::NoFilesAbsent | Case::Absent) {
         let guard = PathGuard(std::env::var_os("PATH"));
         // Hides the entries where procio would find dart; procio never resolves a program against a relative entry.

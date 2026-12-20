@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -12,6 +12,8 @@ mod git_support;
 mod link_program;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -45,7 +47,7 @@ const GIT_ABSENT_REPO: &str = "ENGINES_VULTURE_GIT_ABSENT_REPO";
 
 /// The git-absent row's check, run in the child: with PATH holding only vulture, the rule is not available for git.
 fn assert_git_absent(repo: &Path) {
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, repo, &[], None).runs;
     let name = "git-absent";
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
@@ -114,7 +116,7 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");
                 return;
             }
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = absent.then(|| {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vulture"));

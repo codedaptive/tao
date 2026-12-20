@@ -3,10 +3,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 const YAML: &str = r#"id: root
 language: Rust
@@ -63,7 +65,7 @@ impl Repo {
     }
 
     fn run(&self, base: Option<&str>) -> Vec<RuleOutcome> {
-        let file = RuleFile::read(&self.0.join("tao.toml")).unwrap();
+        let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
         run_rules_versioned_at(&file, &self.0, &[], base).runs.into_iter().map(|run| run.outcome).collect()
     }
 }

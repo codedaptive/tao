@@ -1,9 +1,4 @@
-//! `run_rules_at_base`: the rules a list of ids names run on a working copy of a base commit. It runs git and engines
-//! and writes the real filesystem, so it has no unit-test sibling: its proof is the zone integration tests in
-//! tests/base_run.rs.
-
 use crate::base_checked::base_checked;
-use crate::rules_by_id::rules_by_id;
 use crate::types::CheckedRules;
 use crate::unknown_rule_run::unknown_rule_run;
 use rules::{RelPath, RuleFile};
@@ -39,7 +34,7 @@ use std::path::Path;
 /// folder already at its path is left alone and every rule is `Failed`. A folder that cannot be removed is the line
 /// `cctao: cannot remove the base copy <folder>: <error>` on stderr; the outcome is unchanged.
 pub fn run_rules_at_base(file: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]) -> CheckedRules {
-    let (picked, unknown) = rules_by_id(file, ids);
+    let (picked, unknown) = file.cut_to_ids(ids);
     let mut checked = base_checked(&picked, repo, only, base);
     checked.runs.extend(unknown.iter().map(|id| unknown_rule_run(id)));
     checked

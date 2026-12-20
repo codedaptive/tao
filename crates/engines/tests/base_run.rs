@@ -8,6 +8,8 @@ use rules::{RelPath, RuleFile, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -215,7 +217,7 @@ mod compile_db_tests {
 
         fn run(&self) -> engines::CheckedRules {
             let repo = fs::canonicalize(&self.root).unwrap();
-            let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
             run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()])
         }
     }
@@ -297,4 +299,64 @@ fn windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed() {
     assert!(!copy.exists());
     assert_eq!(fs::read_to_string(fixture.repo.join("cache/marker")).unwrap(), "cache whole\n");
     assert_eq!(fs::read_to_string(fixture.repo.join("ignored.dat")).unwrap(), "file whole\n");
+}
+
+#[test]
+fn base_lookup_failures_stop_every_selected_rule() {
+    let fixture = Fixture::new();
+    let repo = fixture.repo.canonicalize().unwrap();
+    let outside = fixture.root.canonicalize().unwrap();
+    let missing = repo.join("missing-rules");
+    let absent = outside.join("missing-repo");
+    let ids = [String::from("first"), String::from("second")];
+    for (folder, checkout, token) in [
+        (&missing, &repo, "missing-rules"),
+        (&repo, &absent, "missing-repo"),
+        (&outside, &repo, "not in the repository"),
+        (&outside, &outside, "not a working copy"),
+        (&repo, &repo, "unknown-base"),
+    ] {
+        let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "first"
+engine = "eslint"
+check = "no-var"
+fix = "Use let."
+[[rule]]
+id = "second"
+engine = "eslint"
+check = "eqeqeq"
+fix = "Use strict equality."
+"#, folder).unwrap();
+        let checked = run_rules_at_base(&file, checkout, &[], "unknown-base", &ids);
+        assert_eq!(checked.runs.len(), 2, "{token}");
+        for (run, id) in checked.runs.iter().zip(&ids) {
+            assert!(matches!(&run.outcome, RuleOutcome::Failed { rule, code: None, stderr, .. }
+                if rule == id && stderr.contains(token)), "{token}: {:?}", run.outcome);
+        }
+    }
+}
+
+#[test]
+fn absent_base_folder_settles_known_rules_before_unknown_failures() {
+    let fixture = Fixture::new();
+    let folder = fixture.repo.join("new-kit");
+    fs::create_dir(&folder).unwrap();
+    let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "known"
+engine = "eslint"
+check = "no-var"
+fix = "Use let."
+"#, &folder).unwrap();
+    let result = run_rules_at_base(&file, &fixture.repo, &[], &fixture.base, &["unknown".into(), "known".into()]);
+    let [known, unknown] = result.runs.as_slice() else { panic!("{:?}", result.runs) };
+    assert_eq!(known.rule, "known");
+    assert_eq!(known.outcome, RuleOutcome::Findings(vec![]));
+    assert_eq!(known.raw_chars, None);
+    assert_eq!(known.files, Some(vec![]));
+    assert_eq!(result.engines.len(), 1);
+    assert_eq!(result.engines[0].version, None);
+    assert_eq!(unknown.rule, "unknown");
+    assert!(matches!(&unknown.outcome, RuleOutcome::Failed { code: None, stderr, .. } if stderr.contains("unknown")));
 }

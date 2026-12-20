@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for windows_path.rs: paths with a drive in URL and Windows form made native, `.` and `..` resolved, and the
-//! paths it returns unchanged (no drive, UNC, drive-relative).
 
 use crate::windows_path::windows_path;
 
@@ -20,6 +18,8 @@ fn windows_path_cases() {
         ("no drive", r"/x\lib/a.yaml", r"/x\lib/a.yaml"),
         ("verbatim UNC", r"\\?\UNC\srv\share\a\..\b", r"\\?\UNC\srv\share\a\..\b"),
         ("UNC", r"\\srv\share", r"\\srv\share"),
+        ("bare drive", "C:", "C:"),
+        ("verbatim forward slash", r"\\?\C:/a", r"\\?\C:/a"),
         ("drive relative", "/C:x", "/C:x"),
         ("nonletter drive", "/1:/x", "/1:/x"),
     ];

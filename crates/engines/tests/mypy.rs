@@ -5,7 +5,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause, RuleRun};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 mod support {
     pub mod git;
@@ -52,7 +55,7 @@ impl Repo {
     }
 
     fn run(&self) -> Vec<RuleRun> {
-        let file = RuleFile::read(&self.0.join("tao.toml")).unwrap();
+        let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
         run_rules_versioned_at(&file, &self.0, &[], None).runs
     }
 }
@@ -180,7 +183,7 @@ fn no_python_file_case() {
     rule_text.push_str("paths = [\"**\"]\n");
     fs::write(&rule_path, rule_text).unwrap();
     let _path = PathGuard::git_only(&repo);
-    let file = RuleFile::read(&rule_path).unwrap();
+    let file = read_rule_file::read_rule_file(&rule_path).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     let no_files = no_file_rules(&file, &repo.0);
     assert_eq!(runs.len(), 1, "{runs:?}");

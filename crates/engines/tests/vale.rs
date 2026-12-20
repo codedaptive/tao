@@ -4,12 +4,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -93,7 +95,7 @@ fn vale_rule_reports_findings_config_and_availability() {
                 "version = 1\n[[rule]]\nid = \"prose-spelling\"\nengine = \"vale\"\ncheck = \"{check}\"\npaths = [\"**\"]\nfix = \"Correct the prose.\"\n{}",
                 if name == "rule-config" { "config = \"docs.ini\"\n" } else { "" }
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "no-prose-file-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vale"));

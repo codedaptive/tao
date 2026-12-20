@@ -6,6 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use engines::{availability_in, run_rules_versioned_at, Availability};
 use rules::{Engine, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
+
 /// Each of `run_rules_versioned_at`'s `runs` with no base, read as (rule, outcome).
 fn outcomes_of(file: &RuleFile, repo: &Path, only: &[RelPath]) -> Vec<(String, RuleOutcome)> {
     run_rules_versioned_at(file, repo, only, None).runs.into_iter().map(|run| (run.rule, run.outcome)).collect()
@@ -124,7 +127,7 @@ fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
     fs::write(folder.0.join("example.js"), "console.log(foo);\nconsole.log(baz);\n").unwrap();
     fs::write(folder.0.join("names.yml"), "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n").unwrap();
     fs::write(folder.0.join("tao.toml"), rules_text()).unwrap();
-    let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     let filtered = outcomes_of(&file, &folder.0, &[RelPath::new("example.py")]);
     let cache_exists = folder.0.join(".ruff_cache").exists();
@@ -179,7 +182,7 @@ fn clippy_workspace_member_finding_is_relative_to_rule_folder() {
     fs::write(member.join("Cargo.toml"), "[package]\nname = \"member_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
     fs::write(member.join("src/lib.rs"), "pub fn compare(value: bool) -> bool {\n    value == true\n}\n").unwrap();
     fs::write(member.join("tao.toml"), "version = 1\n[[rule]]\nid = \"member-bool\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"Simplify.\"\n").unwrap();
-    let file = RuleFile::read(&member.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&member.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     drop(folder);
     assert_eq!(outcomes.len(), 1);
@@ -226,7 +229,7 @@ check = "warnings"
 severity = "error"
 fix = "Fix warning."
 "#).unwrap();
-    let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     assert_eq!(outcomes.len(), 2);
     assert_eq!(outcomes[0].0, "allowed");

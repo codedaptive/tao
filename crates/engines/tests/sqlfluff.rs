@@ -5,7 +5,10 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 mod support {
     pub mod git;
@@ -142,7 +145,7 @@ fn check_case(case: Case) {
         support::git::git(&repo.0, &["add", "README.txt"], b"");
     }
     let _path = if case.absent { PathGuard::git_only(&repo) } else { PathGuard::with_sqlfluff() };
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
     assert_eq!(runs.len(), 1, "{}: {runs:?}", case.name);
     let run = &runs[0];

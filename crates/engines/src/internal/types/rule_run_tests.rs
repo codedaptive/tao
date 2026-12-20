@@ -21,11 +21,3 @@ fn rule_runs_compare_by_every_field() {
     assert_ne!(run(None), RuleRun::new("none-compare".to_string(), Engine::Ruff, failed, None));
     assert_ne!(run(None).with_files(Vec::new()), run(None));
 }
-
-#[test]
-fn a_run_flagged_for_no_files_is_not_a_plain_clean_run_and_compares_by_its_reason() {
-    let flagged = |why: &str| run(None).with_no_files(why);
-    assert_ne!(flagged("no file its engine checks"), run(None));
-    assert_eq!(flagged("no file its engine checks"), flagged("no file its engine checks"));
-    assert_ne!(flagged("no file its engine checks"), flagged("its paths match no file in the rule file's folder"));
-}

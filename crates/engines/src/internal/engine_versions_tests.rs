@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for engine_versions.rs: each distinct engine once, in first-appearance order, probed through a fake host only
-//! when it is available and the folder resolved; nothing runs.
 
 use crate::engine_version::engine_version;
 use crate::engine_versions::engine_versions;
@@ -68,6 +66,7 @@ fn each_engine_once_in_first_appearance_order_with_one_probe_each() {
     let seen = RefCell::new(Vec::new());
     let run = probes(&seen);
     let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    assert!(engine_versions(&RuleFile::new(Path::new(FOLDER).to_path_buf()), Some(Path::new(FOLDER)), &host, engine_version).is_empty());
     assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, Some("0.17.4")),
         version(Engine::SwiftLint, Some("0.59.1")),

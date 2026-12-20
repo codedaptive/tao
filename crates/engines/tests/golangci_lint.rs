@@ -3,12 +3,14 @@ use std::fs;
 use std::path::PathBuf;
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
 mod env_guard;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 use env_guard::EnvGuard;
 
@@ -76,7 +78,7 @@ kind = "quality"
 severity = "warning"
 fix = "Use a replacement for the deprecated function."
 "#)).unwrap();
-        let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+        let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
         // Unix only: Windows has no shell PWD to name the link, and a symlink there needs privilege.
         #[cfg(unix)]
         let link = (case == "finding").then(|| {

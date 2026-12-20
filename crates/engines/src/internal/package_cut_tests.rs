@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for package_cut.rs: listings, checked files and paths written by hand; nothing is read from disk.
 
 use crate::package_cut::package_cut;
 use rules::{Engine, RelPath};
@@ -10,7 +9,6 @@ fn paths(list: &[&str]) -> Vec<RelPath> {
 
 #[test]
 fn package_cut_cases() {
-    // A Cargo workspace: a virtual root, members one and two, and nested inside one a package of its own.
     let cargo_listing = paths(&[
         "Cargo.toml",
         "one/Cargo.toml",
@@ -23,16 +21,14 @@ fn package_cut_cases() {
         "build.rs",
     ]);
     let rust = paths(&["build.rs", "one/inner/src/lib.rs", "one/src/lib.rs", "one/src/other.rs", "two/src/lib.rs"]);
-    // A crate whose Cargo.toml lies above the rule file's folder, so none is listed.
     let no_manifest = paths(&["src/lib.rs", "src/other.rs"]);
     let go_listing = paths(&["go.mod", "top.go", "one/main.go", "one/other.go", "one/deep/deep.go", "two/main.go"]);
     let go = paths(&["go.mod", "one/deep/deep.go", "one/main.go", "one/other.go", "top.go", "two/main.go"]);
-    // A Python folder: its listing holds a file ruff does not check; the checked files are the ruff files.
     let py_listing =
         paths(&["a.py", "notes.txt", "other/e.py", "pyproject.toml", "sub/c.py", "sub/deep/d.pyi", "sub/notes.txt"]);
     let python = paths(&["a.py", "other/e.py", "pyproject.toml", "sub/c.py", "sub/deep/d.pyi"]);
-    // (case, engine, listing, checked files, only, expected)
-    let rows: [(&str, Engine, &[RelPath], &[RelPath], &[&str], &[&str]); 16] = [
+    let rows: [(&str, Engine, &[RelPath], &[RelPath], &[&str], &[&str]); 17] = [
+        ("other engines do not widen", Engine::Mypy, &py_listing, &python, &["sub/c.py"], &["sub/c.py"]),
         ("clippy: no only keeps every file", Engine::Clippy, &cargo_listing, &rust, &[], &[
             "build.rs",
             "one/inner/src/lib.rs",

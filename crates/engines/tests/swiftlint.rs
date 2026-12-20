@@ -5,7 +5,10 @@ use std::{ffi::OsStr, fs};
 use std::path::Path;
 
 use engines::{availability_in, entry_cmd, run_rules_versioned_at, swiftlint::{parse_swiftlint, SWIFTLINT}, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 #[test]
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
@@ -55,7 +58,7 @@ fn swiftlint_unknown_rule_is_not_available_naming_the_identifier() {
     assert_eq!(availability_in(Engine::SwiftLint, &folder), Availability::Available);
     fs::write(folder.join("Example.swift"), "let value = 1\n").unwrap();
     fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = \"unknown-swift-rule\"\nengine = \"swiftlint\"\ncheck = \"no_such_rule\"\nfix = \"Name a known rule.\"\n").unwrap();
-    let file = RuleFile::read(&folder.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
     // The version is machine-specific, so read the engine for this expected value only.
     let version_output = procio::run(&procio::Cmd {
         args: vec!["version".into()], cwd: Some(folder.clone()), ..procio::Cmd::new("swiftlint")

@@ -9,6 +9,7 @@ pub(crate) mod base_checked;
 pub(crate) mod base_copy_guard;
 pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
+pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
 pub(crate) mod change_of;
 pub(crate) mod check_host;
@@ -40,8 +41,11 @@ pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
 pub(crate) mod host;
 pub(crate) mod in_scope;
+pub(crate) mod is_binary_span;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
+pub(crate) mod line_count_of;
+pub(crate) mod link_beside_top;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_plan;
 pub(crate) mod listed_in_folder;
@@ -106,7 +110,6 @@ pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
 pub(crate) mod rule_reads;
 pub(crate) mod rule_run_of;
-pub(crate) mod rules_by_id;
 pub(crate) mod run_group;
 pub(crate) mod run_in_copy;
 pub(crate) mod run_pass;
@@ -124,6 +127,7 @@ pub(crate) mod skipped_from;
 pub(crate) mod source_files;
 pub(crate) mod stopped;
 pub(crate) mod strip_verbatim_disk;
+pub(crate) mod too_many_lines;
 pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
@@ -147,7 +151,13 @@ pub(crate) mod availability_with_tests;
 #[cfg(test)]
 pub(crate) mod rule_availability_with_tests;
 #[cfg(test)]
+pub(crate) mod base_checked_tests;
+#[cfg(test)]
 pub(crate) mod base_copy_name_tests;
+#[cfg(test)]
+pub(crate) mod base_only_tests;
+#[cfg(test)]
+pub(crate) mod beside_top_tests;
 #[cfg(test)]
 pub(crate) mod check_host_tests;
 #[cfg(test)]
@@ -173,6 +183,8 @@ pub(crate) mod engine_keep_tests;
 #[cfg(test)]
 pub(crate) mod engine_listed_tests;
 #[cfg(test)]
+pub(crate) mod engine_reads_tests;
+#[cfg(test)]
 pub(crate) mod engine_version_tests;
 #[cfg(test)]
 pub(crate) mod engine_versions_tests;
@@ -191,17 +203,23 @@ pub(crate) mod folder_files_tests;
 #[cfg(test)]
 pub(crate) mod git_stop_tests;
 #[cfg(test)]
+pub(crate) mod group_threshold_tests;
+#[cfg(test)]
 pub(crate) mod groups_of_tests;
 #[cfg(test)]
 pub(crate) mod head_top_forms_tests;
-#[cfg(test)]
-pub(crate) mod host_tests;
 #[cfg(test)]
 pub(crate) mod in_scope_tests;
 #[cfg(test)]
 pub(crate) mod integration;
 #[cfg(test)]
+pub(crate) mod is_binary_span_tests;
+#[cfg(test)]
+pub(crate) mod is_regular_file_tests;
+#[cfg(test)]
 pub(crate) mod kept_by_tests;
+#[cfg(test)]
+pub(crate) mod line_count_of_tests;
 #[cfg(test)]
 pub(crate) mod link_plan_tests;
 #[cfg(test)]
@@ -228,10 +246,6 @@ pub(crate) mod not_available_cause_of_tests;
 pub(crate) mod not_on_path_why_tests;
 #[cfg(test)]
 pub(crate) mod not_unicode_path;
-#[cfg(test)]
-pub(crate) mod null_device_str_tests;
-#[cfg(test)]
-pub(crate) mod null_device_tests;
 #[cfg(test)]
 pub(crate) mod operand_tests;
 #[cfg(test)]
@@ -269,17 +283,19 @@ pub(crate) mod rewritten_compile_commands_tests;
 #[cfg(test)]
 pub(crate) mod rewritten_compile_flags_tests;
 #[cfg(test)]
+pub(crate) mod rule_availability_in_tests;
+#[cfg(test)]
 pub(crate) mod rule_host_tests;
 #[cfg(test)]
 pub(crate) mod rule_reads_tests;
 #[cfg(test)]
 pub(crate) mod rule_run_of_tests;
 #[cfg(test)]
-pub(crate) mod rules_by_id_tests;
-#[cfg(test)]
 pub(crate) mod run_group_tests;
 #[cfg(test)]
 pub(crate) mod run_pass_tests;
+#[cfg(test)]
+pub(crate) mod run_rules_at_base_tests;
 #[cfg(test)]
 pub(crate) mod run_rules_listed_tests;
 #[cfg(test)]
@@ -301,6 +317,8 @@ pub(crate) mod stopped_tests;
 #[cfg(test)]
 pub(crate) mod strip_verbatim_disk_tests;
 #[cfg(test)]
+pub(crate) mod too_many_lines_tests;
+#[cfg(test)]
 pub(crate) mod unavailable_tests;
 #[cfg(test)]
 pub(crate) mod under_only_tests;
@@ -312,6 +330,8 @@ pub(crate) mod union_operands_tests;
 pub(crate) mod unknown_rule_run_tests;
 #[cfg(test)]
 pub(crate) mod unrun_tests;
+#[cfg(test)]
+pub(crate) mod version_in_tests;
 #[cfg(test)]
 pub(crate) mod version_with_tests;
 #[cfg(test)]
