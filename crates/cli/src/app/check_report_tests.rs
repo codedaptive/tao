@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::check_report::check_report;
-use super::run_check_savings_tests::world;
+use super::integration::run_check_savings_tests::world;
 use super::CheckWorld;
 use engines::{CheckedRules, RuleRun};
 use report::{ApprovalCheck, Oid, Report, ReportError};

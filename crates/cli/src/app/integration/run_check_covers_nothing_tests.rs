@@ -1,7 +1,7 @@
 // codechi:test zit
 //! No-file engine runs reach the printed check report.
 
-use super::super::run_check_savings_tests::{assert_counts_tail, check, checked, world};
+use super::run_check_savings_tests::{assert_counts_tail, check, checked, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
 use engines::RuleRun;

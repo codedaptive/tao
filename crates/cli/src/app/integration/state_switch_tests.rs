@@ -1,7 +1,7 @@
 // codechi:test zit
 //! State switching through the app, with a test-owned home.
 
-use super::super::run_check_savings_tests::{check, checked, printed_body, world};
+use super::run_check_savings_tests::{check, checked, printed_body, world};
 use super::super::CheckWorld;
 use crate::app::run_state::run_state;
 use crate::args::StateArgs;

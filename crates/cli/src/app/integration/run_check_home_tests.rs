@@ -2,7 +2,7 @@
 //! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
 use super::home::Home;
-use super::super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
+use super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::app::rule_file_on_disk::rule_file_on_disk;
 use crate::CheckArgs;
