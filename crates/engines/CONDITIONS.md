@@ -630,6 +630,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A top without a parent or file name needs no links — `a_top_without_a_parent_needs_no_links`.
 - A copy without a parent needs no links — (no test: refactor candidate, the copy is always made with a parent by make_base_copy).
 - An unlistable parent stops linking before any link is made — `an_unlistable_parent_stops_linking`.
+- An entry that errors partway through the parent listing fails the run — (no test: refactor candidate, fs::read_dir entry errors need a filesystem fake; the seam is fs::read_dir).
 - Siblings are linked except the top, `base` and missing targets — `siblings_beside_the_top_are_linked_but_not_the_top_base_or_missing`.
 - Clippy can reach a path dependency beside the top — `clippy_base_run_reaches_a_path_dependency_beside_the_top`.
 - A blocked sibling stops linking and keeps prior links for cleanup — `a_blocked_sibling_keeps_prior_links`.

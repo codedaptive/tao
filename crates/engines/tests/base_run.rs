@@ -186,6 +186,8 @@ fn renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path() {
 mod compile_db_tests {
     use super::*;
     use std::os::unix::fs::symlink;
+    use engines::{availability_in, Availability};
+    use rules::Engine;
 
     struct CRepo {
         root: PathBuf,
@@ -242,22 +244,18 @@ mod compile_db_tests {
         fs::write(repo.root.join("build/compile_commands.json"), &database).unwrap();
         symlink("build/compile_commands.json", repo.root.join("compile_commands.json")).unwrap();
 
+        assert_eq!(availability_in(Engine::ClangTidy, &repo.root), Availability::Available, "ClangTidy");
         let result = repo.run();
         assert_eq!(fs::read(repo.root.join("build/compile_commands.json")).unwrap(), database);
         assert!(fs::symlink_metadata(repo.root.join("compile_commands.json")).unwrap().file_type().is_symlink());
         assert_eq!(fs::read_link(repo.root.join("compile_commands.json")).unwrap(), Path::new("build/compile_commands.json"));
         assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
         let outcome = &result.runs[0].outcome;
-        if procio::which("clang-tidy").is_none() {
-            assert!(matches!(outcome, RuleOutcome::NotAvailable { .. }), "{outcome:?}");
-        } else {
-            assert!(matches!(outcome, RuleOutcome::Findings(_)), "{outcome:?}");
-            let RuleOutcome::Findings(findings) = outcome else { unreachable!() };
-            assert_eq!(findings.len(), 1, "{outcome:?}");
-            assert_eq!(findings[0].path, RelPath::new("src/a.c"));
-            assert_eq!(findings[0].line(), Some(2));
-            assert_eq!(findings[0].what, "statement should be inside braces");
-        }
+        let RuleOutcome::Findings(findings) = outcome else { panic!("{outcome:?}") };
+        assert_eq!(findings.len(), 1, "{outcome:?}");
+        assert_eq!(findings[0].path, RelPath::new("src/a.c"));
+        assert_eq!(findings[0].line(), Some(2));
+        assert_eq!(findings[0].what, "statement should be inside braces");
     }
 
     #[test]
