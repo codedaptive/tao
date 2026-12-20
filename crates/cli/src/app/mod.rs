@@ -260,21 +260,11 @@ mod run_baseline_test_tests;
 #[cfg(test)]
 mod run_case_tests;
 #[cfg(test)]
-mod run_change_case_tests;
-#[cfg(test)]
-mod run_check_savings_tests;
-#[cfg(test)]
-mod run_check_not_available_tests;
-#[cfg(test)]
 mod run_check_tests;
 #[cfg(test)]
 mod run_install_tests;
 #[cfg(test)]
-mod run_loosened_tests;
-#[cfg(test)]
 mod run_rules_tests;
-#[cfg(test)]
-mod run_stats_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]

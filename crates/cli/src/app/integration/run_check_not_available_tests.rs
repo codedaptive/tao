@@ -1,5 +1,5 @@
 // codechi:test zit
-use super::{run_check, CheckWorld};
+use crate::app::{run_check, CheckWorld};
 use crate::CheckArgs;
 use report::{ApprovalCheck, NotAvailable, Oid, Report};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
@@ -18,7 +18,6 @@ const CARGO_WHY: &str = "no Cargo.toml at or above the rule file's folder";
 
 type Outcomes = Vec<(String, RuleOutcome)>;
 
-/// A not-available report entry and the cause its rule's run carries.
 fn unavailable(rule: &str, engine: Engine, why: &str, cause: NotAvailableCause) -> (NotAvailable, NotAvailableCause) {
     (NotAvailable { rule: rule.to_string(), engine, why: why.to_string() }, cause)
 }
@@ -49,7 +48,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         run_rules_at_base: &|_, _, _, _, _| unreachable!("run_rules_at_base"),
         availability: &|_, _| engines::Availability::Available,
         ruff_project_rule: &|_, _| Ok(None),
-        ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
+        ruff_not_read: &|_, _, _| crate::app::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         build_report: &build_report,
         build_report_compared: &|_, _, _, _, _, _| unreachable!("build_report_compared"),

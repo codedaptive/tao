@@ -1,8 +1,5 @@
 // codechi:test zit
-//! ZUT for run_check.rs, with closure worlds: no git, no disk, no PATH. Every run is in /repo with the rule file
-//! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
-
-use super::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
+use super::integration::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
 use super::{run_check, BaseError, CheckWorld, RuffNotRead};
 use crate::{CheckArgs, UsageError};
 use engines::ruff::{SettingsSilenced, SilencerSource};

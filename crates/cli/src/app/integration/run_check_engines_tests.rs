@@ -7,7 +7,7 @@
 //! run_check.
 
 use super::engine_fields::engine_fields;
-use super::super::run_check_savings_tests::{assert_clean_body, check, printed_body, run, world};
+use super::run_check_savings_tests::{assert_clean_body, check, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
 use engines::{Availability, CheckedRules, EngineVersion, RuleRun};

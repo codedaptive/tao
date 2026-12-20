@@ -2,7 +2,7 @@
 //! A check recorded under a test-owned HOME is visible to stats.
 
 use super::home::Home;
-use super::super::run_check_savings_tests::{check, checked, run, world};
+use super::run_check_savings_tests::{check, checked, run, world};
 use super::super::{check_world::CheckWorld, run_stats::run_stats, stats_world::StatsWorld};
 use crate::args::{Since, StatsArgs};
 use crate::CheckArgs;

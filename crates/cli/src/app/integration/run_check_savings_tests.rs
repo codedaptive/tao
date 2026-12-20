@@ -1,8 +1,6 @@
 // codechi:test zit
-//! Savings through the check seam, without disk or real engines. `world()` sets CODETEAM_SESSION, so its line is on
-//! and its session is `test-session`.
 
-use super::{run_check, CheckWorld};
+use crate::app::{run_check, CheckWorld};
 use crate::CheckArgs;
 use engines::{CheckedRules, RuleRun};
 use ccvcslib::VcsError;
@@ -11,21 +9,16 @@ use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-/// A clean report cut by `without_counts_tail`: every noun agrees with its count, 0 plural (SPEC-report, the counts line).
 const CLEAN_BODY: &str = "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed\nnext: nothing to do\n";
 const TEXT: &str = "version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n";
 
-pub(super) fn output_tokens(chars: usize) -> usize { (chars + 2) / 4 }
+pub(in crate::app) fn output_tokens(chars: usize) -> usize { (chars + 2) / 4 }
 
-pub(super) fn percent(saved: usize, baseline: usize) -> usize {
+pub(in crate::app) fn percent(saved: usize, baseline: usize) -> usize {
     (0..=100).rev().find(|p| p * baseline <= saved * 100).unwrap()
 }
 
-/// `out` with its counts line (the line starting "<n> findings (", or "1 finding (") cut from ", 0 not applicable" to that line's end,
-/// its newline kept: a whole-text compare after it pins every character but the counts that follow the failed count,
-/// which `assert_counts_tail` checks, so a count report adds at the end changes no whole-text pin. Every other line,
-/// and a counts line with no ", 0 not applicable", is left as it is.
-pub(super) fn without_counts_tail(out: &str) -> String {
+pub(in crate::app) fn without_counts_tail(out: &str) -> String {
     out.split_inclusive('\n')
         .map(|line| match line.find(", 0 not applicable").filter(|_| is_counts_line(line)) {
             Some(at) => format!("{}{}", &line[..at], if line.ends_with('\n') { "\n" } else { "" }),
@@ -34,15 +27,11 @@ pub(super) fn without_counts_tail(out: &str) -> String {
         .collect()
 }
 
-/// Asserts `out`'s counts line carries, right after its failed count, `not_applicable` not applicable and then
-/// `covers_nothing` covers nothing.
-pub(super) fn assert_counts_tail(out: &str, not_applicable: usize, covers_nothing: usize) {
+pub(in crate::app) fn assert_counts_tail(out: &str, not_applicable: usize, covers_nothing: usize) {
     let tail = format!(" failed, {not_applicable} not applicable, {covers_nothing} covers nothing");
     assert!(out.lines().any(|line| is_counts_line(line) && line.contains(&tail)), "{tail:?} in {out}");
 }
 
-/// Whether `line` is report's counts line, its noun agreeing with its count: "1 finding (", or a number other than 1
-/// then " findings (".
 fn is_counts_line(line: &str) -> bool {
     line.starts_with("1 finding (")
         || line.split_once(" findings (").is_some_and(|(n, _)| {
@@ -50,26 +39,22 @@ fn is_counts_line(line: &str) -> bool {
         })
 }
 
-/// Asserts `body` is a clean report, whole: the counts line, all zero and every noun agreeing with its count, then
-/// `next: nothing to do`, each ending in a newline; its not-applicable and covers-nothing counts are both 0.
-pub(super) fn assert_clean_body(body: &str) {
+pub(in crate::app) fn assert_clean_body(body: &str) {
     assert_eq!(without_counts_tail(body), CLEAN_BODY);
     assert_counts_tail(body, 0, 0);
 }
 
-/// The savings line of a clean text check, and the output tokens of the body printed after it.
 fn clean_text(out: &str) -> (&str, usize) {
     let (line, body) = out.split_once('\n').unwrap();
     assert_clean_body(body);
     (line, output_tokens(body.chars().count()))
 }
 
-pub(super) fn run(id: &str, engine: Engine, chars: Option<usize>) -> RuleRun {
+pub(in crate::app) fn run(id: &str, engine: Engine, chars: Option<usize>) -> RuleRun {
     RuleRun::new(id.into(), engine, RuleOutcome::Findings(vec![]), chars)
 }
 
-/// `runs` as the check seam returns them, naming no engine, so the report carries no engines.
-pub(super) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
+pub(in crate::app) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
     CheckedRules { runs, engines: vec![] }
 }
 
@@ -85,7 +70,6 @@ fn clean(
     Ok(Report::default())
 }
 
-/// A clean report by the comparison, as `build_report_compared_checked` marks it.
 fn compared(
     _: &RuleFile,
     _: Vec<(String, RuleOutcome)>,
@@ -97,14 +81,14 @@ fn compared(
     Ok(Report { base_mode: Some(BaseMode::Compare), ..Report::default() })
 }
 
-pub(super) fn world() -> CheckWorld<'static> {
+pub(in crate::app) fn world() -> CheckWorld<'static> {
     CheckWorld {
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
         ruff_project_rule: &|_, _| Ok(None),
-        ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
+        ruff_not_read: &|_, _, _| crate::app::RuffNotRead::default(),
         silenced_by_settings: &|_, _, _, _, _| Ok(vec![]),
         approvals: &|_, _, _, _| unreachable!("approvals"),
         home: &|| None, now: &|| 0, env: &|name| (name == "CODETEAM_SESSION").then(|| "test-session".to_string()),
@@ -112,14 +96,13 @@ pub(super) fn world() -> CheckWorld<'static> {
     }
 }
 
-pub(super) fn check(args: &CheckArgs, world: &CheckWorld) -> (u8, String, String) {
+pub(in crate::app) fn check(args: &CheckArgs, world: &CheckWorld) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_check(args, Path::new("/repo"), world, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
-/// The printed JSON line without its `"saved"` member, and that member parsed.
-pub(super) fn printed_body(stdout: &str) -> (String, serde_json::Value) {
+pub(in crate::app) fn printed_body(stdout: &str) -> (String, serde_json::Value) {
     let line = stdout.strip_suffix('\n').unwrap();
     assert!(!line.contains('\n'), "stdout must end with exactly one newline");
     let mut value: serde_json::Value = serde_json::from_str(stdout).unwrap();
@@ -143,7 +126,6 @@ fn text_line_rounds_half_up_and_precedes_the_unchanged_body() {
     assert_eq!((code, err.as_str()), (0, ""));
     let (line, body) = out.split_once('\n').unwrap();
     assert_clean_body(body);
-    // Baseline 2,161,007 chars: (2,161,007 + 2) / 4 = 540,252 tok; the body's tokens come from its printed length.
     let tokens = output_tokens(body.chars().count());
     let saved = 540_252 - tokens;
     assert_eq!(line, format!("[cctao] tokens saved ≈ {},{:03} (99%) — this output ≈ {tokens} tok vs the raw output of 1 engine run(s) ≈ 540,252 tok (estimate)", saved / 1000, saved % 1000));
@@ -254,7 +236,6 @@ fn text_counts_unicode_report_characters_not_bytes() {
     let (line, body) = out.split_once('\n').unwrap();
     let chars = body.chars().count();
     assert!(line.contains(&format!("this output ≈ {} tok", output_tokens(chars))), "{line}");
-    // é is 2 UTF-8 bytes, ≈ 日 本 3 each: 7 bytes more than their 4 characters.
     assert_eq!(body.len() - chars, 7);
     assert_eq!(output_tokens(192), 48);
 }
@@ -322,7 +303,6 @@ fn a_base_run_adds_no_savings_and_no_session_key() {
     let (code, out, err) = check(&CheckArgs { base: Some("main".into()), json: true, ..CheckArgs::default() }, &w);
     assert_eq!((code, err.as_str(), base_runs.get()), (0, "", 1));
     let (_, saved) = printed_body(&out);
-    // Only the head's run reaches session_counts: `counted` is what it counted, and its keys are those runs' keys.
     assert_eq!(saved["counted"], json!([{"rule": "q", "engine": "ruff", "chars": 400}]));
     assert_eq!((&saved["engine_runs"], &saved["baseline_chars"], &saved["baseline_tokens"]), (&json!(1), &json!(400), &json!(100)));
 }

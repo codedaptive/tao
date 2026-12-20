@@ -1,16 +1,13 @@
 // codechi:test zit
-//! ZUT for run_stats.rs through a fake StatsWorld: both log files read and summed, each kind of period's start, text
-//! and `--json`, no log or no home folder (zero totals, exit 0), and the count of skipped lines on stderr once.
 
-use super::run_stats::run_stats;
-use super::StatsWorld;
+use crate::app::run_stats::run_stats;
+use crate::app::StatsWorld;
 use crate::args::{Since, StatsArgs};
 use std::path::{Path, PathBuf};
 
 const METHOD: &str = "These figures are estimates: characters / 4 of the engines' raw output less cctao's answer, an \
                       upper bound against reading that output whole.\n";
 
-/// Each line: time, folder, output tokens, baseline tokens. Now is 2026-12-01T00:00:00Z.
 const OLDER: &str = "{\"time\":\"2026-11-24T00:00:00Z\",\"folder\":\"/a\",\"output_tokens\":0,\"baseline_tokens\":400}\n";
 const CURRENT: &str = "{\"time\":\"2026-11-30T12:00:00Z\",\"folder\":\"/a\",\"output_tokens\":100,\"baseline_tokens\":1100}\n\
                        {\"time\":\"2026-11-30T23:00:00Z\",\"folder\":\"/b\",\"output_tokens\":0,\"baseline_tokens\":50}\n\
