@@ -62,7 +62,8 @@ mod required_string;
 mod resolve_baseline;
 mod resolved_baseline;
 mod rule_file;
-mod rule_file_add_project_rule;
+mod rule_file_all_rules_of_engine;
+mod rule_file_cut_to_ids;
 mod rule_file_cut_to_kind;
 mod rule_file_engines;
 mod rule_file_exception_on;
@@ -216,7 +217,9 @@ mod syntax_problem_tests;
 #[cfg(test)]
 mod wrong_type_tests;
 #[cfg(test)]
-mod rule_file_add_project_rule_tests;
+mod rule_file_all_rules_of_engine_tests;
+#[cfg(test)]
+mod rule_file_cut_to_ids_tests;
 #[cfg(test)]
 mod rule_file_cut_to_kind_tests;
 #[cfg(test)]

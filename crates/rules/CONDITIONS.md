@@ -1573,10 +1573,19 @@
 - Reject a difference in reason alone: `src/rule_file/rule_file_has_exception_tests.rs::has_exception` (`different reason`)
 - Return false without exceptions: `src/rule_file/rule_file_has_exception_tests.rs::has_exception` (`empty`)
 
-## RuleFile::add_project_rule
+## RuleFile::all_rules_of_engine
 
-- Append a supplied rule last without renumbering: `src/rule_file/rule_file_add_project_rule_tests.rs::add_project_rule` (`append`)
-- Leave rules unchanged for None: `src/rule_file/rule_file_add_project_rule_tests.rs::add_project_rule` (`none`)
+- Return matching rules first, then matching set-aside rules, each in file order: `src/rule_file/rule_file_all_rules_of_engine_tests.rs::all_rules_of_engine` (`both in order`)
+- Return matches for an engine found only among set-aside rules: `src/rule_file/rule_file_all_rules_of_engine_tests.rs::all_rules_of_engine` (`aside only`)
+- Return no rules for an absent engine: `src/rule_file/rule_file_all_rules_of_engine_tests.rs::all_rules_of_engine` (`absent`)
+
+## RuleFile::cut_to_ids
+
+- Keep requested rules in file order rather than request order: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`file order`)
+- Report unknown ids once each in request order: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`unknown once`)
+- Report a set-aside-only id as unknown without changing the set-aside rules: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`aside only`)
+- Return no rules or unknown ids for an empty request: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`empty`)
+- Preserve the folder and exceptions even when their rules are excluded: `src/rule_file/rule_file_cut_to_ids_tests.rs::cut_to_ids` (`file order`)
 
 ## RuleFile::folder_in
 
