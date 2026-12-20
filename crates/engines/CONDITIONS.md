@@ -625,6 +625,16 @@ Each function or method visible outside its own file, with one line per conditio
 - CRLF counts once — `counts_newlines_and_an_unterminated_last_line`.
 - Only a nonempty unterminated tail adds one line — `counts_newlines_and_an_unterminated_last_line`.
 
+## link_beside_top
+
+- A top without a parent or file name needs no links — `a_top_without_a_parent_needs_no_links`.
+- A copy without a parent needs no links — (no test: refactor candidate, the copy is always made with a parent by make_base_copy).
+- An unlistable parent stops linking before any link is made — `an_unlistable_parent_stops_linking`.
+- Siblings are linked except the top, `base` and missing targets — `siblings_beside_the_top_are_linked_but_not_the_top_base_or_missing`.
+- Clippy can reach a path dependency beside the top — `clippy_base_run_reaches_a_path_dependency_beside_the_top`.
+- A blocked sibling stops linking and keeps prior links for cleanup — `a_blocked_sibling_keeps_prior_links`.
+- An unlistable parent fails every base rule without an exit code and the copy is cleaned up — `an_unlistable_sibling_parent_fails_every_base_rule_and_cleans_up`.
+
 ## link_head_entries
 
 - An ignored-list error stops linking — `an_ignored_listing_failure_stops_linking`.
@@ -1019,6 +1029,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An absent rule folder settles without running — `absent_base_folder_settles_known_rules_before_unknown_failures`
 - A failed head-entry rewrite stops every rule — `an_unreadable_compile_database_fails_every_rule`
+- A sibling that cannot be listed or linked stops every rule — `an_unlistable_sibling_parent_fails_every_base_rule_and_cleans_up`
 - A present folder runs against base content and selected paths — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_run_lists_only_base_files_under_the_path`
 - Missing nested repositories stay unlinked — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`
 

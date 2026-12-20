@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::open_entry_itself::open_entry_itself;
 use crate::opened::Opened;

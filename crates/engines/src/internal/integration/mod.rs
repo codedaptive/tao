@@ -10,6 +10,7 @@ mod eslint_local_bin_tests;
 mod files_in_folder_tests;
 mod group_threshold_tests;
 mod is_regular_file_tests;
+mod link_beside_top_tests;
 pub(crate) mod link_folder;
 mod link_head_entries_tests;
 #[cfg(windows)]

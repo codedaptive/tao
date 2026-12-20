@@ -24,7 +24,9 @@ pub(crate) fn run_in_copy(
     if let Err(stop) = link_head_entries(top, copy, links) {
         return unrun(picked, &|rule| stopped(rule, stop.clone(), &[]));
     }
-    link_beside_top(top, copy, links);
+    if let Err(stop) = link_beside_top(top, copy, links) {
+        return unrun(picked, &|rule| stopped(rule, stop.clone(), &[]));
+    }
     let mut at_base = picked.clone();
     at_base.folder = folder;
     run_rules_versioned_at(&at_base, copy, only, Some(revision))

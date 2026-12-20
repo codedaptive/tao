@@ -81,16 +81,12 @@ fn clippy_base_run_reaches_a_path_dependency_beside_the_top() {
     fs::write(repo.join("src/lib.rs"), "pub fn compare(v: bool) -> bool { dep::value() && v }\n").unwrap();
     commit(&repo, "head");
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-    let available = availability_in(Engine::Clippy, &repo);
+    assert_eq!(availability_in(Engine::Clippy, &repo), Availability::Available, "Clippy");
     let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()]);
     no_owned_copies();
     assert!(dep.join("Cargo.toml").is_file());
     assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
     let outcome = &result.runs[0].outcome;
-    if available != Availability::Available {
-        assert!(matches!(outcome, RuleOutcome::NotAvailable { .. }), "{outcome:?}");
-        return;
-    }
     let RuleOutcome::Findings(findings) = outcome else { panic!("{outcome:?}") };
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].path, RelPath::new("src/lib.rs"));
@@ -103,7 +99,11 @@ fn siblings_beside_the_top_are_linked_but_not_the_top_base_or_missing() {
 
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let fixture = Fixture::new("siblings");
-    let repo = fixture.root.join("repo");
+    let outer = fixture.root.join("outer");
+    fs::create_dir(&outer).unwrap();
+    fs::create_dir(fixture.root.join("deep")).unwrap();
+    fs::write(fixture.root.join("deep/marker"), "deep whole\n").unwrap();
+    let repo = outer.join("repo");
     fs::create_dir(&repo).unwrap();
     init(&repo);
     fs::write(repo.join(".gitignore"), "node_modules/\n").unwrap();
@@ -112,12 +112,12 @@ fn siblings_beside_the_top_are_linked_but_not_the_top_base_or_missing() {
     let base = head(&repo);
     fs::write(repo.join("a.js"), "let a = 2;\n").unwrap();
     commit(&repo, "head");
-    fs::create_dir(fixture.root.join("dep")).unwrap();
-    fs::write(fixture.root.join("dep/marker"), "dep whole\n").unwrap();
-    fs::write(fixture.root.join("note.txt"), "note whole\n").unwrap();
-    fs::create_dir(fixture.root.join("base")).unwrap();
-    fs::write(fixture.root.join("base/marker"), "base whole\n").unwrap();
-    symlink(fixture.root.join("nowhere"), fixture.root.join("gone")).unwrap();
+    fs::create_dir(outer.join("dep")).unwrap();
+    fs::write(outer.join("dep/marker"), "dep whole\n").unwrap();
+    fs::write(outer.join("note.txt"), "note whole\n").unwrap();
+    fs::create_dir(outer.join("base")).unwrap();
+    fs::write(outer.join("base/marker"), "base whole\n").unwrap();
+    symlink(outer.join("nowhere"), outer.join("gone")).unwrap();
     fs::create_dir_all(repo.join("node_modules/.bin")).unwrap();
     let program = repo.join("node_modules/.bin/eslint");
     let script = format!(r#"#!/bin/sh
@@ -128,6 +128,8 @@ if [ "$1" = "--version" ]; then echo v10.15.0; exit 0; fi
     if [ -L "../$p" ]; then echo link; else echo not-link; fi
     if [ -e "../$p" ]; then echo exists; else echo missing; fi
   done
+  if [ -L '../../deep' ]; then echo link; else echo not-link; fi
+  if [ -e '../../deep' ]; then echo exists; else echo missing; fi
   (cd ../dep && pwd -P)
   cat ../note.txt
   (cd ../base && pwd -P)
@@ -139,21 +141,22 @@ printf '[]\n'
     let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"lint\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n", &repo).unwrap();
     let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()]);
     no_owned_copies();
-    assert_eq!(fs::read_to_string(fixture.root.join("dep/marker")).unwrap(), "dep whole\n");
-    assert_eq!(fs::read_to_string(fixture.root.join("note.txt")).unwrap(), "note whole\n");
-    assert_eq!(fs::read_to_string(fixture.root.join("base/marker")).unwrap(), "base whole\n");
-    assert!(fs::symlink_metadata(fixture.root.join("gone")).unwrap().file_type().is_symlink());
+    assert_eq!(fs::read_to_string(fixture.root.join("deep/marker")).unwrap(), "deep whole\n");
+    assert_eq!(fs::read_to_string(outer.join("dep/marker")).unwrap(), "dep whole\n");
+    assert_eq!(fs::read_to_string(outer.join("note.txt")).unwrap(), "note whole\n");
+    assert_eq!(fs::read_to_string(outer.join("base/marker")).unwrap(), "base whole\n");
+    assert!(fs::symlink_metadata(outer.join("gone")).unwrap().file_type().is_symlink());
     assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
     assert!(matches!(&result.runs[0].outcome, RuleOutcome::Findings(_)), "{:?}", result.runs[0].outcome);
     let observed = fs::read_to_string(&fixture.log).unwrap();
     let lines: Vec<_> = observed.lines().collect();
-    assert!(lines.len() >= 11, "{observed}");
+    assert!(lines.len() >= 13, "{observed}");
     let copy = Path::new(lines[0]);
     assert_eq!(copy.file_name().unwrap(), "base");
     assert!(!copy.parent().unwrap().exists());
-    assert_eq!(&lines[1..11], &["link", "exists", "link", "exists", "not-link", "exists", "not-link", "missing", "not-link", "missing"], "{observed}");
-    assert_eq!(lines.len(), 14, "{observed}");
-    assert_eq!(Path::new(lines[11]), fs::canonicalize(fixture.root.join("dep")).unwrap());
-    assert_eq!(lines[12], "note whole");
-    assert_eq!(Path::new(lines[13]), copy);
+    assert_eq!(&lines[1..13], &["link", "exists", "link", "exists", "not-link", "exists", "not-link", "missing", "not-link", "missing", "not-link", "missing"], "{observed}");
+    assert_eq!(lines.len(), 16, "{observed}");
+    assert_eq!(Path::new(lines[13]), fs::canonicalize(outer.join("dep")).unwrap());
+    assert_eq!(lines[14], "note whole");
+    assert_eq!(Path::new(lines[15]), copy);
 }
