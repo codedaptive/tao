@@ -2,7 +2,7 @@ levels = ["zut", "zit", "rit"]
 caller_env = ["TAO_TEST_ADVISORY_DB", "RUSTUP_HOME", "CARGO_HOME"]
 
 [limits]
-test = "15m"
+test = "5m"
 
 [[runner]]
 name = "rs"

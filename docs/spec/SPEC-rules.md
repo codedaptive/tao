@@ -80,6 +80,16 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
 ## RuleFile and Date: the rest of the public surface (xxqpztol#1)
 A RuleFile holds its rules, its set-aside rules (`not_applicable_rules`, the rules that do not apply here) and its
 exceptions. Each item below is pure: it reads no disk and no clock.
+- `RuleFile::new(folder: PathBuf) -> RuleFile`: an empty rule file whose paths are relative to `folder`: no kits,
+  owner, rules, set-aside rules, exceptions, approvals, baseline sets or retired ids, and `settings_win` Project.
+- `RuleFile::parse(text: &str, folder: &Path) -> Result<RuleFile, Vec<Problem>>`: parses `text` as the rule file in
+  `folder`, taking its `baseline` sets from those built into `cctao`. A TOML syntax error is one Problem at its
+  place; otherwise every check runs and the Problems come sorted by line and column. `rules` holds the taken sets'
+  applicable rules with their `[[override]]`s applied, then the file's own. A set rule turned off is left out, and
+  one missing a required param is set aside instead.
+- `RuleFile::rules_in_order(&self) -> Vec<&Rule>`: the rules and the set-aside rules together, by `position`: the
+  taken sets' rules in `baseline` order, each set-aside rule in its place, then the file's own. Rules sharing a
+  position keep the rules first.
 - `RuleFile::parse_at(path: &Path, text: &str) -> Result<RuleFile, Vec<Problem>>`: parses `text` as the rule file at
   `path`; the rule file's folder is `path`'s parent, or `.` when it has none.
 - `RuleFile::folder_in(&self, base: &Path) -> PathBuf`: the rule file's folder joined onto `base`.
@@ -101,7 +111,13 @@ exceptions. Each item below is pure: it reads no disk and no clock.
 - `RuleFile::has_exception(&self, exception: &Exception) -> bool`: true when an equal exception is in the file.
 - `RuleFile::split_exceptions(&self, day: Date) -> (Vec<&Exception>, Vec<(&Exception, Date)>)`: the exceptions that
   hold on `day`, and the ones that have expired by then, each with its `expires` day; file order in both.
+- `RuleFile::exceptions_expired(&self, day: Date) -> Vec<&Exception>`: the exceptions that do not hold on `day`, in
+  file order; an exception with no `expires` is never listed.
 - `RuleFile::without_exceptions(&self, drop) -> RuleFile`: a copy without the exceptions equal to any in `drop`.
+- `Date::new(year: u16, month: u8, day: u8) -> Option<Date>`: `Some` only for a real Gregorian day, years 1 to
+  9999.
+- `Date::parse(text: &str) -> Option<Date>`: `Some` only when `text` is exactly `YYYY-MM-DD` in ASCII digits and
+  names a real day.
 - `Date::from_unix_secs(secs: u64) -> Date`: the UTC day holding that second; seconds past the end of 9999-12-31 give
   9999-12-31.
 - `Date::unix_secs(self) -> Option<u64>`: the first second of that UTC day; `None` before 1970.
