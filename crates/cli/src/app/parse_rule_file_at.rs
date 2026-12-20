@@ -11,9 +11,5 @@ pub(crate) fn parse_rule_file_at(files: &dyn Files, path: &Path) -> Result<RuleF
             fix: "Pass the path of a readable tao.toml.".to_string(),
         }]
     })?;
-    let folder = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
-    RuleFile::parse(&text, folder)
+    RuleFile::parse_at(path, &text)
 }
