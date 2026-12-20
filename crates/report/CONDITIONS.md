@@ -17,6 +17,7 @@ Each public function, one line per condition, with the test that checks it.
 - a head file is read through Files::read_no_follow at the repository top; a symlinked file, or one that cannot be read, gives empty line text: tests/no_follow.rs::keep_caused_does_not_follow_links, row "symlinked file reads empty"
 - a line past a file's end gives empty text: base/line_text_tests.rs::extracts_line_text
 - a failed Repo question is ReportError::Vcs: tests/compare.rs::new_report_compared_errors, row missing_commit
+- a failed changes question with a base is ReportError::Vcs with the RepoError, reached through added_since: base/added_since_tests.rs::added_since, row "changes fails alone"
 - a rename with a path outside folder is left out: tests/compare.rs::rename_out_of_rule_folder_does_not_match_an_unrelated_file_inside
 
 ## build_report_compared_checked(rules, outcomes, base, base_findings, no_files, check, repo, files, clock)
@@ -37,6 +38,7 @@ Each public function, one line per condition, with the test that checks it.
 - a subfolder rule folder re-roots paths for filtering and keeps them as given: tests/new_only.rs::subfolder_findings_are_rerooted_for_filtering_but_keep_their_paths
 - the base filter runs before exceptions: tests/new_only.rs::base_filter_precedes_exception_matching
 - a folder outside the repository, or one Files::resolve_dir refuses, is ReportError::Folder with the FileError's text; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors
+- with a base, a failed added_lines or changes question is ReportError::Vcs with the RepoError, reached through added_since: base/added_since_tests.rs::added_since, rows "added_lines fails" and "changes fails alone"
 - findings sorted by path, line, col, rule; no line before line 1: build/assemble_report_checked_tests.rs::findings_come_out_sorted_by_path_line_col_rule, ::a_finding_with_no_line_sorts_before_line_one_of_its_path
 - same input gives equal reports: ::the_same_input_gives_equal_reports
 - counts by severity and kind: ::counts_are_by_severity_and_kind

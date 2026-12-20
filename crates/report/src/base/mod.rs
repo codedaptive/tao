@@ -14,6 +14,8 @@ mod slash_joined;
 mod top_and_folder;
 
 #[cfg(test)]
+mod added_since_tests;
+#[cfg(test)]
 mod change_rule_ids_tests;
 #[cfg(test)]
 mod fold_added_files_tests;
