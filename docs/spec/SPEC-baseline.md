@@ -38,6 +38,9 @@ SPEC-engines-common.md.
   no Swift has no Swift rules to fail.
 - A repository's **own** rule whose paths match no file, by the same count, **covers nothing** (note 16, 1.11): listed in
   `covers_nothing`, and the run's exit is 6 when nothing ranks above it.
+- **A rule whose `exclude` covers every path** (`**`, or `**/*`) matches no file whatever the folder holds: it gets
+  the no-file outcome above (not applicable, or covers nothing for a repository's own rule) without any listing,
+  and never reaches its engine.
 - **No file the engine checks counts the same:** where cctao itself hands the
   engine its files (ShellCheck first), a rule whose paths match files but none the engine checks (no shell script
   among them) ran nothing. A repository's own such rule covers nothing, as above; a baseline rule is not applicable,

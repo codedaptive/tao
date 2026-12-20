@@ -122,6 +122,10 @@ exceptions. Each item below is pure: it reads no disk and no clock.
   9999-12-31.
 - `Date::unix_secs(self) -> Option<u64>`: the first second of that UTC day; `None` before 1970.
 - `Date::year(self) -> u16`, `Date::month(self) -> u8`, `Date::day(self) -> u8`: the parts of the date.
+- `Scope::excludes_every_path(&self) -> bool`: true when one of the scope's excludes is made only of `**` parts,
+  optionally ending `/*`, so the rule matches no file whatever the folder holds (SPEC-baseline, Which rules apply).
+  For a rule read from the rule file the excludes include its outside kits' paths, so an outside kit at `**` gives
+  true too. A scope built by `Rule::new` gives false.
 
 ## WO-rules-5: an empty `what` is a Problem
 - An exception whose `what` is present but empty, or only whitespace, is reported by WO-rules-2 as a Problem
