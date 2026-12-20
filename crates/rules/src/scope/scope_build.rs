@@ -1,15 +1,14 @@
-//! `Scope::build`: compile a rule's globs.
-
 use super::{one_glob, Scope};
 use globset::{GlobSet, GlobSetBuilder};
 
 impl Scope {
-    /// Compiles `paths` (empty: every file), `exclude`, and `kit_paths` (None: no kits set; Some: the union of the
-    /// listed kits' paths). Err describes the bad glob.
     pub fn build(paths: &[String], exclude: &[String], kit_paths: Option<&[String]>) -> Result<Scope, String> {
         Ok(Scope {
             include: if paths.is_empty() { None } else { Some(glob_set(paths)?) },
             exclude: glob_set(exclude)?,
+            excludes_all: exclude.iter().any(|glob| {
+                glob.strip_suffix("/*").unwrap_or(glob).split('/').all(|part| part == "**")
+            }),
             kits: kit_paths.map(glob_set).transpose()?,
         })
     }

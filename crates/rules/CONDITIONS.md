@@ -1149,6 +1149,23 @@
 - Ignore a leading `./`: `src/scope/scope_matches_tests.rs::leading_dot_slash_in_the_file_is_ignored`
 - A supplied empty kit list matches nothing: `src/scope/scope_matches_tests.rs::kits_alone_are_the_scope_when_paths_are_empty` (`empty kits`)
 
+## Scope::excludes_every_path
+
+- `**` excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["**"]`)
+- `**/**` excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["**/**"]`)
+- `**/*` excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["**/*"]`)
+- `**` among other globs excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["src/**", "**", "*.rs"]`)
+- `**/**` among other globs excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["src/**", "**/**", "*.rs"]`)
+- `**/*` among other globs excludes every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["src/**", "**/*", "*.rs"]`)
+- `*` does not exclude every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["*"]`)
+- `**/*.rs` does not exclude every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["**/*.rs"]`)
+- `src/**` does not exclude every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`["src/**"]`)
+- An empty glob does not exclude every path: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`[""]`)
+- Empty paths and no exclusions exclude nothing: `src/scope/scope_excludes_every_path_tests.rs::excludes_every_path_cases` (`[]`)
+- An outside kit at `**` excludes every path: `src/scope/scope_excludes_every_path_tests.rs::an_outside_kit_path_counts_as_an_exclude` (`**`)
+- An outside kit at `src/**` does not exclude every path: `src/scope/scope_excludes_every_path_tests.rs::an_outside_kit_path_counts_as_an_exclude` (`src/**`)
+- The scope from `Rule::new` excludes nothing: `src/scope/scope_excludes_every_path_tests.rs::rule_new_scope_excludes_nothing`
+
 ## Rule::new
 
 - Keep the id, engine and check: `src/scope/rule_new_tests.rs::the_given_fields_come_out_as_given`

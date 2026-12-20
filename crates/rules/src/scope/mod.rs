@@ -22,6 +22,7 @@ mod rule_ruff_ignore;
 mod rule_ruff_per_file_ignores;
 mod scope;
 mod scope_build;
+mod scope_excludes_every_path;
 mod scope_matches;
 
 #[cfg(test)]
@@ -64,6 +65,8 @@ mod rule_ruff_ignore_tests;
 mod rule_ruff_per_file_ignores_tests;
 #[cfg(test)]
 mod scope_build_tests;
+#[cfg(test)]
+mod scope_excludes_every_path_tests;
 #[cfg(test)]
 mod scope_matches_tests;
 
