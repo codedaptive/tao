@@ -31,6 +31,7 @@ mod check_set_yaml;
 mod check_version;
 mod comments_1;
 mod comments_2;
+mod comments_3;
 mod date_value;
 mod embedded_sets;
 mod engine_value;
@@ -93,6 +94,7 @@ mod severity_value;
 mod standard_1;
 mod standard_2;
 mod standard_3;
+mod standard_4;
 mod string_list;
 mod string_value;
 mod syntax_problem;
@@ -144,6 +146,8 @@ mod check_set_yaml_tests;
 mod check_version_tests;
 #[cfg(test)]
 mod comments_1_tests;
+#[cfg(test)]
+mod comments_2_tests;
 #[cfg(test)]
 mod date_value_tests;
 #[cfg(test)]
@@ -208,6 +212,8 @@ mod severity_value_tests;
 mod standard_1_tests;
 #[cfg(test)]
 mod standard_2_tests;
+#[cfg(test)]
+mod standard_3_tests;
 #[cfg(test)]
 mod string_list_tests;
 #[cfg(test)]

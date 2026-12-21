@@ -10,7 +10,7 @@ fn rules() -> Vec<Rule> {
     load_set(&STANDARD_2).unwrap_or_else(|p| panic!("standard@2 has problems: {p:?}")).0
 }
 
-fn expected_rows() -> Vec<Row<'static>> {
+pub(super) fn expected_rows() -> Vec<Row<'static>> {
     let comment = |id, check, path| {
         (id, "ast-grep", check, Kind::Quality, Severity::Error, toml::Table::new(), true, path, 3)
     };
@@ -35,7 +35,7 @@ fn standard_2_rules_come_back_in_set_order_as_written() {
     assert_eq!(rule_rows(&rules()), expected_rows());
 }
 
-fn rule_rows(rules: &[Rule]) -> Vec<Row<'_>> {
+pub(super) fn rule_rows(rules: &[Rule]) -> Vec<Row<'_>> {
     rules
         .iter()
         .map(|rule| {
@@ -60,7 +60,7 @@ fn every_standard_2_rule_carries_both_cases_for_itself() {
     assert_both_cases(&rules());
 }
 
-fn assert_both_cases(rules: &[Rule]) {
+pub(super) fn assert_both_cases(rules: &[Rule]) {
     let found: Vec<_> = rules
         .iter()
         .map(|rule| {
@@ -77,7 +77,7 @@ fn every_standard_2_ast_grep_rule_and_only_those_carry_yaml() {
     assert_ast_grep_yaml(&rules());
 }
 
-fn assert_ast_grep_yaml(rules: &[Rule]) {
+pub(super) fn assert_ast_grep_yaml(rules: &[Rule]) {
     let found: Vec<_> = rules.iter().map(|rule| (rule.id.as_str(), rule.embedded_yaml().is_some())).collect();
     let expected: Vec<_> = rules.iter().map(|rule| (rule.id.as_str(), rule.engine == Engine::AstGrep)).collect();
     assert_eq!(found, expected);

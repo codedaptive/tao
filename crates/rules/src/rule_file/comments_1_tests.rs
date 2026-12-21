@@ -12,7 +12,7 @@ fn comments_1_holds_only_the_ten_comment_rules_unchanged_from_standard_2() {
     assert_comment_rules(&COMMENTS_1, &STANDARD_2);
 }
 
-fn assert_comment_rules(comments: &BaselineSet, standard: &BaselineSet) {
+pub(super) fn assert_comment_rules(comments: &BaselineSet, standard: &BaselineSet) {
     let ids = [
         "tm-change-adds-comment-rust",
         "tm-change-adds-comment-swift",

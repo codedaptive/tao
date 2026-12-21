@@ -518,6 +518,7 @@
 - Report a failed glob build at the override and omit the rule: `src/rule_file/apply_override_tests.rs::a_bad_glob_is_a_problem_at_the_override_and_no_rule`
 - Keep exclusions when only paths change: `src/rule_file/apply_override_tests.rs::changing_only_paths_keeps_the_exclusions`
 - Keep paths when only exclusions change: `src/rule_file/rule_file_parse_globs_tests.rs::literal_metacharacter_matches_only_literal_paths` (`override exclude`)
+- Rebuild the scope with no kit limit and no outside kits: no test, none reachable. Overrides apply only to set rules, and set rules are read with no kits (`load_set.rs:33`), so a set rule never holds a kit or outside-kit path to keep.
 
 ## read_baseline
 
@@ -656,7 +657,7 @@
 
 ## EMBEDDED_SETS
 
-- List `comments@1`, `house@1`, `house@2`, `standard@1`, `standard@2` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
+- List `comments@1`, `comments@2`, `comments@3`, `house@1`, `house@2`, `standard@1`, `standard@2`, `standard@3`, `standard@4` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
 
 ## baseline_sets_in
 
@@ -827,6 +828,11 @@
 - Load standard@2 fields in order: `src/rule_file/standard_2_tests.rs::standard_2_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@2 id: `src/rule_file/standard_2_tests.rs::every_standard_2_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@2 ast-grep rules: `src/rule_file/standard_2_tests.rs::every_standard_2_ast_grep_rule_and_only_those_carry_yaml`
+- Load standard@4 fields in order, the ten comment rules at warning: `src/rule_file/standard_3_tests.rs::standard_4_rules_come_back_in_set_order_as_written`
+- Keep both cases tied to each standard@4 id: `src/rule_file/standard_3_tests.rs::every_standard_4_rule_carries_both_cases_for_itself`
+- Attach YAML to exactly the standard@4 ast-grep rules: `src/rule_file/standard_3_tests.rs::every_standard_4_ast_grep_rule_and_only_those_carry_yaml`
+- Give each standard@4 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_3_tests.rs::standard_4_ast_grep_yaml_gives_the_comment_rules_as_warnings`
+- Preserve all ten comments@3 rules from standard@4: `src/rule_file/comments_2_tests.rs::comments_3_holds_only_the_ten_comment_rules_unchanged_from_standard_4`
 
 ## Engine::ALL
 
@@ -1429,6 +1435,9 @@
 - Combine comments@1 with house@1: `src/rule_file/integration/comments_1_rule_file_tests.rs::comments_1_goes_with_standard_1_and_each_house_version` (`house@1`)
 - Combine comments@1 with house@2: `src/rule_file/integration/comments_1_rule_file_tests.rs::comments_1_goes_with_standard_1_and_each_house_version` (`house@2`)
 - Report each duplicated rule shared by standard@2 and comments@1: `src/rule_file/integration/comments_1_rule_file_tests.rs::standard_2_with_comments_1_is_a_problem_for_each_comment_rule`
+- Load standard@4's 63 rules with no Problem, the ten comment rules at warning and the rest at standard@3's severities: `src/rule_file/integration/standard_4_rule_file_tests.rs::standard_4_reads_with_comment_warnings_and_other_severities_unchanged`
+- Load comments@3's ten rules in order, all at warning: `src/rule_file/integration/standard_4_rule_file_tests.rs::comments_3_reads_with_the_ten_comment_warnings_in_order`
+- Report each duplicated rule shared by standard@4 and comments@3: `src/rule_file/integration/standard_4_rule_file_tests.rs::standard_4_with_comments_3_is_a_problem_for_each_comment_rule`
 - Keep complete baseline cases: `src/rule_file/rule_file_parse_cases_tests.rs::a_set_rule_gives_its_whole_cases`
 - Give local rules no embedded cases: `src/rule_file/rule_file_parse_cases_tests.rs::the_files_own_rule_has_no_cases`
 - Preserve cases through overrides: `src/rule_file/rule_file_parse_cases_tests.rs::an_override_keeps_the_cases`
