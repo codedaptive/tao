@@ -38,7 +38,10 @@ USERPROFILE on Windows.
     after it count 0, since a record no rule can read answers none, and what follows it cannot be told apart.
     Records are read by the engine's own parser, so output that parser rejects as a whole (an unparsable document,
     an exit code or build status it does not accept) answers no rule and counts 0. A shared run has one output and
-    one acceptance: when any of its checks is rejected, the run's answered part counts 0.
+    one acceptance: when any of its checks is rejected, the run's answered part counts 0. Where the parser rejects
+    the whole output for an unreadable record (mypy's or clippy's stream with a line that is not JSON), the whole
+    output rule wins: every record counts 0, including those before it. The stop at the first unreadable record
+    applies only where the parser reads the records before it.
     Undercounting B lowers the savings; it never inflates them.
   - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
   - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose

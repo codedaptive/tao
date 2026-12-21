@@ -11,7 +11,9 @@
 
 ## What a user sees
 A rule whose excludes take in every path is reported as not applicable, or as covering nothing, before any engine
-runs. Before this change it ran whenever cctao could not list the rule file's folder, and could report clean.
+runs. Before engines 24b7e9cf, every such rule ran whenever cctao could not list the rule file's folder, and could
+report clean. From 24b7e9cf until 52c70c29 only a rule with an outside kit at `**` still did, since engines'
+own check read only the rule's `exclude`; from 52c70c29 engines calls `Scope::excludes_every_path`.
 
 ## Why
 - Such a rule matches no file whatever the folder holds, so no listing is needed to know it. The answer is then the
