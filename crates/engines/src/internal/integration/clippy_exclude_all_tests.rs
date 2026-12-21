@@ -99,6 +99,9 @@ fn clippy_exclude_all_with_an_unlistable_folder() {
                 for (id, lint) in rules {
                     if excluded.contains(&id) {
                         assert!(clippy.iter().all(|cmd| cmd.args.iter().all(|arg| !arg.to_string_lossy().contains(lint))), "{case}: {id} reached clippy: {clippy:?}");
+                    } else {
+                        let expected = format!("--warn={lint}");
+                        assert!(clippy.iter().any(|cmd| cmd.args.iter().any(|arg| arg.to_string_lossy() == expected)), "{case}: {id} missing {expected}: {clippy:?}");
                     }
                 }
             }

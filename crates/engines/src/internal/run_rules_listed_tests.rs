@@ -315,6 +315,17 @@ fn skipped_files_are_scoped_to_each_single_rule_run() {
 }
 
 #[test]
+fn outside_kit_excluding_every_path_never_runs_clippy() {
+    let text = "version = 1\n[kits.all]\npaths = [\"**\"]\n[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"f\"\noutside_kits = [\"all\"]\n";
+    let file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], None, None, &hits_without_settings, &|_, _, _, _| Vec::new());
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].no_files.as_deref(), Some("its paths match no file in the rule file's folder"));
+    assert_eq!(got[0].outcome, RuleOutcome::Findings(vec![]));
+}
+
+#[test]
 fn base_contract_run_rules_listed() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ruff\"\ncheck = \"E711\"\nfix = \"f\"\nonly_with_base = true\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();

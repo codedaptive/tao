@@ -30,7 +30,6 @@ pub(crate) mod engine_listed;
 pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
 pub(crate) mod entry_of;
-pub(crate) mod excludes_every_path;
 pub(crate) mod failed;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
@@ -194,8 +193,6 @@ pub(crate) mod engine_version_tests;
 pub(crate) mod engine_versions_tests;
 #[cfg(test)]
 pub(crate) mod entry_of_tests;
-#[cfg(test)]
-pub(crate) mod excludes_every_path_tests;
 #[cfg(test)]
 pub(crate) mod failed_tests;
 #[cfg(test)]

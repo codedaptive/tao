@@ -754,6 +754,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## no_file_rules_listed
 
 - Refused rules are omitted before listing scripts — `no_file_rules_listed_cases`
+- A rule whose outside kit sits at `**` gets the no-match reason without a listing — `outside_kit_excluding_every_path_needs_no_listing`
 - Missing path matches take precedence over engine-specific reasons — `no_file_rules_listed_cases`
 - Matching paths can still lack a file the engine checks — `no_file_rules_listed_cases`
 - A matching engine file leaves the rule out — `no_file_rules_listed_cases`
@@ -1072,6 +1073,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Scoped and unscoped Markdownlint rules share inputs but keep separate scopes — `run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules`
 - Refusal precedes file checks and engine lookup — `a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_up`, `the_central_settle_runs_before_every_flow`
 - Invalid count and escaping YAML fail even without ast-grep — `a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available`, `a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available`
+- A rule whose outside kit sits at `**` gets the no-match reason without running Clippy — `outside_kit_excluding_every_path_never_runs_clippy`
 - A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
 - A matching file allows execution — `a_rule_matching_a_file_runs_with_no_flag`
 - Unknown listings do not flag rules — `no_listing_flags_nothing_and_every_rule_runs`

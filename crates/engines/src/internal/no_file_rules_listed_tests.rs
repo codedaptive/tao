@@ -8,6 +8,23 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 #[test]
+fn outside_kit_excluding_every_path_needs_no_listing() {
+    let text = "version = 1\n[kits.all]\npaths = [\"**\"]\n[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"f\"\noutside_kits = [\"all\"]\n";
+    let file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let called = Cell::new(false);
+    let scripts = |_: &Path| {
+        called.set(true);
+        Ok(Vec::new())
+    };
+    let got = no_file_rules_listed(&file, Some(Path::new("/repo")), None, &scripts);
+    assert_eq!(got, vec![NoFileRule {
+        rule: "r".into(), engine: Engine::Clippy,
+        why: "its paths match no file in the rule file's folder".into(),
+    }]);
+    assert!(!called.get());
+}
+
+#[test]
 fn no_file_rules_listed_cases() {
     const NO_MATCH: &str = "its paths match no file in the rule file's folder";
     const NO_SCRIPT: &str = "no file its engine checks";
