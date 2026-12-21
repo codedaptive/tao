@@ -36,6 +36,9 @@ USERPROFILE on Windows.
     prints it on stderr (stylelint) has its stderr report counted by record the same way, and only its stderr text
     outside the report counted whole. Counting stops at the first record cctao cannot read: it and every record
     after it count 0, since a record no rule can read answers none, and what follows it cannot be told apart.
+    Records are read by the engine's own parser, so output that parser rejects as a whole (an unparsable document,
+    an exit code or build status it does not accept) answers no rule and counts 0. A shared run has one output and
+    one acceptance: when any of its checks is rejected, the run's answered part counts 0.
     Undercounting B lowers the savings; it never inflates them.
   - The engines lead lists in ENGINES.md, per engine, which of the two its runs are.
   - A shared run is still one counted run (SPEC-engines-common, WO-engines-shared-runs). So an engine whose

@@ -462,7 +462,7 @@ SPEC-engines-common.md.
 - **Who takes it:** standard@4 and comments@3 are for other people's code (upstream PR clones, vendored or
   third-party code), where a new comment only warns; codegraph's upstream-prs clones are the first. In-house rule
   files, Tao's own included, stay on a set with the comment rules at error (standard@3 or comments@2), since in our
-  own code a change that adds a comment is an error (Bob, 2026-12-20, global rule 15).
+  own code a change that adds a comment is an error.
 - **WO-rules-form-rules-warn (rules):** the set files under `crates/rules/baseline/standard/4/` and
   `crates/rules/baseline/comments/3/`, their loading by name, the frozen-digest tests for standard@3 and comments@2,
   and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
