@@ -38,7 +38,8 @@ SPEC-engines-common.md.
   no Swift has no Swift rules to fail.
 - A repository's **own** rule whose paths match no file, by the same count, **covers nothing** (note 16, 1.11): listed in
   `covers_nothing`, and the run's exit is 6 when nothing ranks above it.
-- **A rule whose `exclude` covers every path** (`**`, or `**/*`) matches no file whatever the folder holds: it gets
+- **A rule whose `exclude` covers every path** (`**`, or `**/*`), or one of whose `outside_kits` has such a path
+  (SPEC-rules, `Scope::excludes_every_path`), matches no file whatever the folder holds: it gets
   the no-file outcome above (not applicable, or covers nothing for a repository's own rule) without any listing,
   and never reaches its engine.
 - **No file the engine checks counts the same:** where cctao itself hands the
@@ -458,8 +459,10 @@ SPEC-engines-common.md.
   comments@2's frozen-digest tests are written now; standard@4's and comments@3's when they are released.
 - **Cases:** as standard@3's and comments@2's; each comment rule's failing case gives a warning, not an error.
 - **Release:** the next 1.x.0 (global rule 17), not a fast fix. Frozen once released.
-- **Who takes it:** Tao's own rule file moves to standard@4 once the installed cctao carries it. Other teams' rule
-  files are theirs: each moves one word.
+- **Who takes it:** standard@4 and comments@3 are for other people's code (upstream PR clones, vendored or
+  third-party code), where a new comment only warns; codegraph's upstream-prs clones are the first. In-house rule
+  files, Tao's own included, stay on a set with the comment rules at error (standard@3 or comments@2), since in our
+  own code a change that adds a comment is an error (Bob, 2026-12-20, global rule 15).
 - **WO-rules-form-rules-warn (rules):** the set files under `crates/rules/baseline/standard/4/` and
   `crates/rules/baseline/comments/3/`, their loading by name, the frozen-digest tests for standard@3 and comments@2,
   and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
