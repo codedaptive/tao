@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for pick_at.rs: the index of the check's argument for each kind of pick, and None for a helper command.
 
 use crate::ast_grep::AST_GREP;

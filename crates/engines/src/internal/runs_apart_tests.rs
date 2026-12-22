@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for runs_apart.rs: rules written by hand, parsed from in-memory text.
 
 use crate::runs_apart::runs_apart;

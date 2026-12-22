@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests for cut_ruff_tables.rs: literal cuts (kept text and pieces), refusals, and the round trip rule: a cut then an
 //! exact put-back gives the input byte for byte.
 

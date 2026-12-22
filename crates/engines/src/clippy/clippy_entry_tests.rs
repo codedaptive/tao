@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for clippy_entry.rs: what `CLIPPY` needs, the command `entry_cmd` builds from it with and without allows, the
 //! `allow` param as `param_args` reads it, the `max_nesting` threshold as `threshold_of` reads it, and the version read
 //! from fixed output. Nothing runs.

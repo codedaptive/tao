@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_cargo_manifest.rs: a file named exactly `Cargo.toml`, in any folder, is a manifest; any other name
 //! is not.
 

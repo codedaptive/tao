@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for hit.rs: plain data; equality covers every field, the column included.
 
 use super::Hit;

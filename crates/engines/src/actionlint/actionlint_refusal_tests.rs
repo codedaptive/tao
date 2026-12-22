@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for actionlint_refusal.rs: lowercase words joined by single `-` pass; anything else is refused.
 
 use super::actionlint_refusal;

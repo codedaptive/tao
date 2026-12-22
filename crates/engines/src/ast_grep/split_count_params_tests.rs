@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for split_count_params.rs: each refusal's text in the order the checks run, count mode with and without
 //! shared_setup, and the params left for the fill.
 

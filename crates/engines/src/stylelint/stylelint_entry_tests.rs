@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for stylelint_entry.rs: the fields of `STYLELINT` that carry the contract, through the command `entry_cmd`
 //! builds from it (the check is not passed: `run_stylelint_with` appends the suppressions file and the files), its
 //! version probe on stylelint 18.1.0's `--version` stdout (fixtures/fixtures.txt), the refusal and unknown reader wired

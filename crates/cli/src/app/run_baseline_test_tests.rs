@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_baseline_test.rs, with closure worlds: no disk, no engine. The test sets list their rules out of sort
 //! order (tm-zeta before tm-alpha) and the table's default sets name standard@1 before house@1, so a sort would show
 //! in the output. Each row measures the whole printed `out` and `err` as literal strings, the sets read, and counts

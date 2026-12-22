@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for severity_name.rs: each severity's rule-file name.
 
 use super::Severity;

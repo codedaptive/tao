@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for swiftlint_refusal.rs: `custom_rules` is refused with its reason; any other check is not.
 
 use super::swiftlint_refusal::swiftlint_refusal;

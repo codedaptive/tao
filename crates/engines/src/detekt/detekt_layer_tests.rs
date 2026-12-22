@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for detekt_layer.rs: the exact layer for one rule, and rules sitting under their own sets for a mixed check.
 
 use super::detekt_layer;

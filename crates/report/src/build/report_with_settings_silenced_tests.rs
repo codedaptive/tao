@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Settings, replacement, and watch counts.
 
 use crate::{Counts, Report, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource, Silenced};

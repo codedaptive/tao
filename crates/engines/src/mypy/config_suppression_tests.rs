@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for config_suppression.rs: each silencing setting with its why, a global disable_error_code that does not
 //! silence, flags that are false or do not touch the check, the first in file order, and TOML that does not parse.
 

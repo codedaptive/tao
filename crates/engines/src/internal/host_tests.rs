@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for host.rs: a Host built from closures calls them, giving their answers back unchanged.
 
 use crate::host::Host;

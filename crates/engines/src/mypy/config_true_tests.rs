@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for config_true.rs: each true word in mixed case, the false words, other words and empty text.
 
 use super::config_true;

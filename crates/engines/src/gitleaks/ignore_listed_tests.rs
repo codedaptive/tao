@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for ignore_listed.rs: a `.gitleaksignore` lists something when a line is neither blank nor a comment.
 
 use super::ignore_listed;

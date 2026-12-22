@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for exception.rs.
 
 use crate::{Exception, RelPath};

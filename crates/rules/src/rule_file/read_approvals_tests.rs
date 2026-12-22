@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for read_approvals.rs: `[approvals]` read with each `by`, and refused with another word or key.
 
 use super::read_approvals::read_approvals;

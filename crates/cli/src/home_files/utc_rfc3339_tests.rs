@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for utc_rfc3339: Unix seconds to UTC RFC 3339 text, each expected date worked out by hand.
 
 use super::utc_rfc3339;

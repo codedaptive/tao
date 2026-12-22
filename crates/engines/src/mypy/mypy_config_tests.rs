@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for mypy_config.rs: mypy's order within a directory, a pyproject.toml without `tool.mypy` and a setup.cfg
 //! without `[mypy]` skipped, the walk up to and including the top and no further, a folder outside the top alone.
 

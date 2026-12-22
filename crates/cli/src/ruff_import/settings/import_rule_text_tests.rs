@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests for import_rule_text.rs: rule-file texts edited for given import plans, compared whole as literals.
 
 use std::collections::BTreeMap;

@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::git_reads;
 use crate::reads_at::ReadsAt;
 use rules::RuleFile;

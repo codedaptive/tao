@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for telemetry_bytes.rs: files read, with and without an older file, and files not read.
 
 use super::{Entry, LogFacts, Seen};

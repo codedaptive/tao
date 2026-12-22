@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for stopped.rs: a check the engine said it does not know becomes `NotAvailable`
 //! with a why naming the engine, its version from the versions given (`(version unknown)` without one) and the check;
 //! a check not in cctao's list of its engine's codes becomes `NotAvailable` with the engine and its version before

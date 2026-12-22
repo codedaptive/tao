@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::ruff::{project_settings_of, StrippedCopy};
 use std::io;

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::test_json::to_json;
 use crate::{BaseMode, Counts, CoversNothing, EngineVersion, Expired, NotApplicable, Report, RuleCount};
 use crate::Oid;

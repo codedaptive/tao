@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for allowlist_key.rs: the path of the first allowlist key in each form and case gitleaks reads, an ancestor key
 //! that is not a gitleaks table name hidden, and None where a config only mentions the word.
 

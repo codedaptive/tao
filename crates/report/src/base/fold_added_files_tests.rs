@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for fold_added_files.rs.
 
 use crate::fold_added_files;

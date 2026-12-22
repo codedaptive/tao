@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for is_shell_shebang.rs on literal heads: each shell form kept, other shells and non-shebangs left out, and
 //! the 256-byte bound on the first line.
 

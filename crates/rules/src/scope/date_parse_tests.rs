@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for date_parse.rs: exactly "YYYY-MM-DD" naming a real day, and nothing else.
 
 use super::Date;

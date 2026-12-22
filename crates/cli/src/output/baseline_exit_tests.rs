@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for baseline_exit.rs: the exit code for sets of rule verdicts.
 
 use super::baseline_exit;

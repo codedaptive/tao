@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for setup_heavier_hits.rs, on ast-grep 0.51.1's real matches (fixtures/count_rust.jsonl; its files are
 //! described in count_file_tests.rs). By hand: src/a.rs has 10 lines of setup and 7 of tests, src/c.rs 1 and 1,
 //! src/d.rs 1 and 3, and src/b.rs has no test.

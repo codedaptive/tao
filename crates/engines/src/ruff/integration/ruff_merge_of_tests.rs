@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::entry::TempDir;
 use crate::ruff::ruff_merge_of;
 use rules::{RuleFile, SettingsWin};

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for integration_args.rs: `shellcheck` and `pyflakes` each turn on their own integration and need its program;
 //! every other check turns both off.
 

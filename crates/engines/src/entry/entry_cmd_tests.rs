@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick};
 use procio::Output;
 use rules::Engine;

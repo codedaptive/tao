@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for home_folder.rs: `home_from`, the home folder from a given value of the platform's variable (set, unset,
 //! empty, relative).
 

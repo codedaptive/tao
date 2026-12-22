@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rule_file_parse.rs: the failing and passing cases a taken baseline set carries for its rules.
 
 use super::baseline_set::BaselineSet;

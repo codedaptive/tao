@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for split_by_exceptions.rs.
 
 use crate::split_by_exceptions;

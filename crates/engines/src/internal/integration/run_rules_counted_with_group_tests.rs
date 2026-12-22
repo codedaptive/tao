@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration test for run_rules_counted_with's grouping: rules that share a run make one host run and one count,
 //! through the real folder resolution (the rule file's folder is "/", which canonicalizes).
 

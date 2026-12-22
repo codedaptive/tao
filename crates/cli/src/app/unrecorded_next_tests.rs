@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for unrecorded_next.rs: safe removal instructions for added files and folders.
 
 use std::path::PathBuf;

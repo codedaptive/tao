@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for typed_why.rs: a check that picks any rule needing type resolution, by its name or through its set, gets a
 //! why naming every such rule in list order; a check that picks none gets None. The style rules are written out from
 //! detekt_typed_rules.txt.

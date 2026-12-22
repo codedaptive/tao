@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::read_shellcheck;
 use crate::types::Hit;
 use procio::Output;

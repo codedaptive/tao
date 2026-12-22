@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for count_change.rs.
 
 use super::{count_change, Counts, TestRatio};

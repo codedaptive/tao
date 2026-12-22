@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for moved_path.rs: a path under a head form, taken lexically from its folder, named under the copy's top.
 
 use crate::moved_path::moved_path;

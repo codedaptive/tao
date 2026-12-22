@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_git_with.rs with a fake reader of the change and a fake host: the hit over the ratio, none under it or
 //! under the floor, a test-only change, no base, each param the flow cannot read, a reader's stop, and the rule's scope
 //! given to the reader. No git runs; every expected text is written out from the contract.

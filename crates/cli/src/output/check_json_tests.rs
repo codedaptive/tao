@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for check_json.rs: the required top-level keys (the report's fields, `exit`, `next`; `base` only with a base;
 //! a presence check, not the exact key set), and a finding's fields carried through.
 

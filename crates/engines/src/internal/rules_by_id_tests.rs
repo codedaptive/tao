@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for rules_by_id.rs: the named rules kept in rule-file order, the other fields kept, unknown ids listed once.
 
 use crate::rules_by_id::rules_by_id;

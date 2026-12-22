@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_kotlin_source.rs: a `.kt` or `.kts` file is a source; other extensions, upper case and no extension
 //! are not.
 

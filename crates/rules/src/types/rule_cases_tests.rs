@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rule_cases.rs: RuleCases equals another only when its failing files, passing files and expected finding
 //! all match, the files in the same order.
 

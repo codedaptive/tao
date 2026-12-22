@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for run_uninstall.rs: the exact lines `failed` writes on `err`, and its exit 1.
 
 use super::run_uninstall::failed;

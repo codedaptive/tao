@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for golangci_lint_refusal.rs: which checks are refused and the reason given.
 
 use super::golangci_lint_refusal;

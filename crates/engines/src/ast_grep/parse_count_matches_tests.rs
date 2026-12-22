@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for parse_count_matches.rs, given ast-grep 0.51.1's real output captured once (fixtures/count_rust.jsonl:
 //! `ast-grep scan --rule <yaml> --json=stream src` over four Rust files, exit 0; the YAML is count_file_tests.rs's),
 //! the empty output of a clean run, and the stderr of a rule YAML ast-grep cannot parse (fixtures/).

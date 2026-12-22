@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for parse_failed.rs: the exit code kept, and the engine's stderr preferred over the parser's why.
 
 use crate::parse_failed::parse_failed;

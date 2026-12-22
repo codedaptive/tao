@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_vulture_file.rs: vulture's default file set is the `.py` files only.
 
 use super::is_vulture_file;

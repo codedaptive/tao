@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for Engine::ALL: declaration order, completeness and name round trips.
 
 use super::Engine;

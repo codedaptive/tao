@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for detekt_refusal.rs: well-formed names pass, whether or not cctao's list holds them; the first part that
 //! is malformed is named.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_co_change_with.rs with a fake reader of the change and a fake host: a finding and a clean change,
 //! no base, each param the flow cannot read, a reader's stop, and what the reader is told to keep. No git runs; every
 //! expected text is written out from the contract.

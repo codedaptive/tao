@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for parse_actionlint.rs on real actionlint 1.7.12 output (fixtures/fixtures.txt records each capture). The
 //! captures' paths are relative to the run's folder, so `DIR` stands for it as `cwd`, and as `folder` in every row but
 //! the folder-holding-none row; no folder is read.

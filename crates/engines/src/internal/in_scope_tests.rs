@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::in_scope::in_scope;
 use rules::{RelPath, RuleFile};
 use std::path::Path;

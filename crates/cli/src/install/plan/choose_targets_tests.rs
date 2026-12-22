@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for choose_targets.rs: --target, -y, the picker and the no-terminal case, with their notes. The notes name the
 //! home folder's variable: HOME, and USERPROFILE on Windows.
 

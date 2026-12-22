@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for null_device.rs: the null device literal on the platform the test runs on.
 
 use crate::null_device::null_device;

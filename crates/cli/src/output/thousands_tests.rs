@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for thousands.rs: digits grouped in threes, at and around each boundary, up to u64::MAX.
 
 use super::thousands::thousands;

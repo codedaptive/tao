@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for skill_text.rs: front matter, commands, exit codes and the tokens-saved section by its tokens; no codeteam
 //! name, no ask and no puffery.
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for rfc3339_secs.rs: stamps in utc_rfc3339's form to Unix seconds, each expected value worked out by hand, and
 //! the forms and dates it refuses.
 

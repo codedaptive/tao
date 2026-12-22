@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_dart_source.rs: a `.dart` file is a source; other extensions, upper case and no extension are not.
 
 use super::is_dart_source;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for check_failing_path.rs.
 
 use super::check_failing_path::check_failing_path;

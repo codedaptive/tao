@@ -1,6 +1,4 @@
-//! Unit tests for git_entry.rs: the fields of `GIT`, its params' check for each of its two checks, its version read
-//! from `git --version` output, its refusal, and its reader that never reads. Nothing runs.
-
+// codechi:test rit
 use super::GIT;
 use crate::entry::{Params, Pick};
 use procio::Output;
@@ -34,6 +32,9 @@ fn the_params_are_checked_by_git_params_for_the_rules_check() {
     let co = json!({"changed": ["src/*.rs"], "with": ["docs/A.md"]});
     assert_eq!(check("test_ratio", &params(ratio.clone())), Ok(()));
     assert_eq!(check("co_change", &params(co.clone())), Ok(()));
+    assert_eq!(check("change_adds", &params(json!({"changed": ["docs/**"], "adds": ["^version: "]}))), Ok(()));
+    assert_eq!(check("line_refs", &params(json!({"extensions": ["rs"]}))), Ok(()));
+    assert!(check("line_refs", &params(json!({"extensions": [".rs"]}))).is_err());
     assert!(check("co_change", &params(ratio)).is_err());
     assert!(check("test_ratio", &params(co)).is_err());
 }
@@ -47,9 +48,11 @@ fn the_version_is_the_word_after_git_version() {
 }
 
 #[test]
-fn test_ratio_and_co_change_are_not_refused_and_git_never_says_a_check_is_unknown() {
+fn implemented_checks_are_not_refused_and_git_never_says_a_check_is_unknown() {
     assert_eq!((GIT.refuse)("test_ratio"), None);
     assert_eq!((GIT.refuse)("co_change"), None);
+    assert_eq!((GIT.refuse)("change_adds"), None);
+    assert_eq!((GIT.refuse)("line_refs"), None);
     assert!((GIT.refuse)("other").is_some());
     assert_eq!((GIT.unknown)(&out(1, b"test_ratio unknown"), "test_ratio"), None);
 }

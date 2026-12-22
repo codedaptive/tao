@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{periphery_refusal, PERIPHERY};
 use crate::entry::Pick;
 use rules::Engine;

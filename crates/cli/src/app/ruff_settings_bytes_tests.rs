@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Tests for ruff_settings_bytes.rs: candidate files' bytes given as literals, the counted bytes written out by hand.
 
 use super::ruff_settings_bytes::ruff_settings_bytes;

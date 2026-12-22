@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for unrecognized_cop.rs: the unknown-cop line of real rubocop stderr (check_unknown_stderr.txt, from
 //! `--only=Style/NoSuchCop`; see fixtures/fixtures.txt), found when it names a part of the check and only then. The
 //! `trimmed` row's stderr is hand-built, to show the line is trimmed.

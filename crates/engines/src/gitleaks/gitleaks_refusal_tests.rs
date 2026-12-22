@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for gitleaks_refusal.rs: which checks are refused and the reason given, written out from the contract.
 
 use super::gitleaks_refusal;

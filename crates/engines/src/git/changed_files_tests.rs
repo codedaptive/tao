@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for changed_files.rs.
 
 use super::changed_files;

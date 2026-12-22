@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for hadolint_config.rs: the rule's config joined to the folder whatever exists; else `.hadolint.yaml` before
 //! `.hadolint.yml`, in the folder only; else None.
 

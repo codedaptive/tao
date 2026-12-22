@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for approval_check_at.rs, with git as closures: the base's rule file missing, not UTF-8, not TOML or a git
 //! error; a rule file name starting with '-'; and a base `[approvals]` governing a change that brings one exception
 //! made by an author who is not its approver. Rule files are literal TOML in /repo, the base `--base v1`.

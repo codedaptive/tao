@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for home_var.rs: the platform's home variable.
 
 use super::HOME_VAR;

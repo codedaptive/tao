@@ -1,3 +1,4 @@
+// codechi:test zut
 //! A base copy guard cleans up without following its links, including on unwind.
 
 use crate::base_copy_guard::BaseCopyGuard;

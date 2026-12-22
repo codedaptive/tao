@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::phpstan_reads;
 use crate::reads_at::ReadsAt;
 use rules::{Engine, Rule};

@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::RUFF;
 use crate::entry::{entry_cmd, narrow_cmd};
 use procio::Output;

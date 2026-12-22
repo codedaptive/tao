@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for severity.rs: each variant serializes to its rule-file name and reads back from it.
 
 use super::Severity;

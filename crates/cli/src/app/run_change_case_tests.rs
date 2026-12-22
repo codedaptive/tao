@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_change_case.rs, with recording closures: no disk, no git, no engine. Every step the case takes on its
 //! world is logged, so each row shows the order of the writes, the base commit, the two runs (with the base each was
 //! given) and the folder's removal. Which findings the comparison keeps needs a real git repository, so the rows that

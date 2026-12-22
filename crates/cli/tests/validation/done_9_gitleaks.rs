@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Acceptance (gitleaks): a rule naming the engine reports a known violation, in a file the
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One security rule, `engine = "gitleaks"`,

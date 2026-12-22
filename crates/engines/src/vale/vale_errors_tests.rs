@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for vale_errors.rs: the error objects in Vale 3.28.1's real stderr (fixtures/fixtures.txt says how each was
 //! captured), one or none, past its W101 warning lines; human error text holds none. The "two objects" row is
 //! hand-built, not a capture.

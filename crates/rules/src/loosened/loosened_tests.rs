@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for loosened.rs, on rule files built here: tightened and unchanged files, and a new approver, give nothing;
 //! the groups' order, kits and approvals last.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for rule_run_new.rs: `new` gives exactly the fields it was given, no `no_files` flag and no files.
 
 use super::RuleRun;

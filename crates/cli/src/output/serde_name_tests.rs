@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for serde_name.rs: a JSON string gives its text; anything else, or an error, gives "".
 
 use super::serde_name::serde_name;

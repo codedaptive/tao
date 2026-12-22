@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for hits_ast_grep.rs. These are integration, not unit: each test makes a real canonical temp folder that
 //! `hits_ast_grep` reads the rule YAML from through the real `read_rule_yaml`, fills it from the rule's params into a
 //! real temporary copy that exists while the host runs and is gone after, on every path; the scan narrowed to the paths

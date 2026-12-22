@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Zone integration tests for cargo_root.rs: the nearest folder holding a Cargo.toml, on a temp tree the test makes and removes.
 
 use crate::clippy::cargo_root;

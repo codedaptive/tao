@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ZUT for probe_failure_display.rs: each ProbeFailure variant's text.
 
 use crate::probe_failure::ProbeFailure;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration test: cctao runs for real with stub engines (sh scripts on unix, `.cmd` files elsewhere) in a
 //! throwaway git folder under the system temp folder, removed on drop.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for eslint_unknown.rs: ESLint's not-defined line picked out of real stderr (fixtures/unknown_core.txt,
 //! fixtures/unknown_plugin.txt; see fixtures/fixtures.txt) when it names the check, and None otherwise. The raw
 //! `Could not find plugin` row is hand-built in the form the contract gives.

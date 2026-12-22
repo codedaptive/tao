@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Zone integration tests for rule_yaml_text: an opened rule YAML checked by its own link count on real files.
 
 use super::super::rule_yaml_text::rule_yaml_text;

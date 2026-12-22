@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for look_again.rs: a folder refused now gets the walk's why; the same folder is kept; another folder, or
 //! none where a folder was, is changed; a folder made since an absent look is kept with its identity.
 

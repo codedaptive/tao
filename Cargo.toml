@@ -1,10 +1,10 @@
-# Code Chi Tao workspace: one crate per part of the program, one binary crate (cli) on top.
+# Code Chi Tao workspace: one crate per lane, one binary crate (cli) on top (mission, Layout).
 [workspace]
 members = ["crates/*"]
 resolver = "2"
 
 [workspace.package]
-version = "1.1.1"
+version = "1.1.2"
 edition = "2021"
 publish = false
 

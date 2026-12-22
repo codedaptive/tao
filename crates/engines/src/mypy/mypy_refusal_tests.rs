@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for mypy_refusal.rs: which checks are refused and the reason given, the cases written out from the contract.
 
 use super::mypy_refusal;

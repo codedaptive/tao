@@ -1,6 +1,4 @@
-//! Unit tests for git_params.rs: each check's good params pass; an unknown key per check, the other check's params, a
-//! missing, empty, non-string or uncompilable glob list are `Bad` with the contract's texts; any other check is `Ok`.
-
+// codechi:test zit
 use super::git_params;
 use crate::ParamError;
 use serde_json::{json, Map, Value};
@@ -18,11 +16,12 @@ fn bad(name: &str, why: &str) -> Result<(), ParamError> {
 fn each_check_reads_only_its_own_params() {
     let ratio_only = "a git test_ratio rule reads only the `max_ratio`, `floor`, `test_paths` param";
     let co_only = "a git co_change rule reads only the `changed`, `with` param";
+    let ca_only = "a git change_adds rule reads only the `changed`, `adds` param";
     let needs = "a git rule needs it";
     let globs = "must be a list of glob strings";
     let ratio = json!({"max_ratio": 1.5, "floor": 40, "test_paths": ["tests/**"]});
     let co = json!({"changed": ["src/*.rs"], "with": ["docs/A.md"]});
-    let rows: [(&str, Value, Result<(), ParamError>); 13] = [
+    let rows: [(&str, Value, Result<(), ParamError>); 21] = [
         ("test_ratio", ratio.clone(), Ok(())),
         ("co_change", co.clone(), Ok(())),
         ("test_ratio", json!({"max_ratio": 1.5, "floor": 40, "test_paths": ["t/**"], "foo": 1}), bad("foo", ratio_only)),
@@ -34,6 +33,14 @@ fn each_check_reads_only_its_own_params() {
         ("co_change", json!({"changed": ["a/**"]}), bad("with", needs)),
         ("co_change", json!({"changed": [], "with": ["d.md"]}), bad("changed", globs)),
         ("co_change", json!({"changed": ["a/**"], "with": [7]}), bad("with", globs)),
+        ("change_adds", json!({"changed": ["docs/**"], "adds": ["^version: "]}), Ok(())),
+        ("change_adds", json!({"changed": ["docs/**"], "adds": ["^version: "], "foo": 1}), bad("foo", ca_only)),
+        ("change_adds", co, bad("with", ca_only)),
+        ("change_adds", json!({"changed": ["docs/**"]}), bad("adds", needs)),
+        ("line_refs", json!({"extensions": ["rs"]}), Ok(())),
+        ("line_refs", json!({"foo": 1}), bad("foo", "a git line_refs rule reads only the `extensions` param")),
+        ("line_refs", json!({}), bad("extensions", needs)),
+        ("line_refs", json!({"extensions": [""]}), bad("extensions", "an extension is empty")),
         ("other", json!({"anything": 1}), Ok(())),
         ("other", json!({}), Ok(())),
     ];

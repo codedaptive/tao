@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for scope_build.rs.
 
 use crate::Scope;

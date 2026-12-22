@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for syntax_problem.rs.
 
 use super::syntax_problem::syntax_problem;

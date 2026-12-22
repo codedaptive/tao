@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for read_version.rs's clang-tidy arm.
 
 use crate::read_version::read_version;

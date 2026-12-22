@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for unknown_linters.rs: golangci-lint's unknown-linters line picked out of its stderr when it names a part of
 //! the rule's check, and left alone otherwise. unknown_linters.stderr and unknown_two_linters.stderr are real
 //! golangci-lint output (described in fixtures/how_made.txt).

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_golangci_lint.rs: `run_golangci_lint(&GOLANGCI_LINT, ..)` on a fake host: the environment the command
 //! reaches the host with, and the outcome read from captured golangci-lint output (fixtures/*, described in
 //! fixtures/how_made.txt). Nothing runs and nothing is written. `DIR` is the scratch folder the captured fixture's

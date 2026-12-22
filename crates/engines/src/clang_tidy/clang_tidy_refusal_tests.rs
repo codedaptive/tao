@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for clang_tidy_refusal.rs: which checks are refused, the cases and the refusal text written out in full.
 
 use super::clang_tidy_refusal;

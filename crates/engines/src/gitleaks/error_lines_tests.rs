@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for error_lines.rs: gitleaks 8.30.1's real stderr for an unknown rule id (fixtures/unknown_rule.txt) and
 //! literal log lines cut to their error lines.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rule_file_parse.rs: literal and invalid globs in each rule-file scope.
 
 use super::baseline_set::BaselineSet;

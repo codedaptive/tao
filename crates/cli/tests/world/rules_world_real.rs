@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests of crates/cli/src/app/rules_world_real.rs: the `exists`, `read` and `toplevel` seams of `RulesWorld::real()`
 //! are wired to their real functions. The file mixes kinds, each case marked: cross-crate integration tests
 //! (cli→ccvcslib/rules, kept beside their caller) and a zone integration test. `exists` and `read` are real disk

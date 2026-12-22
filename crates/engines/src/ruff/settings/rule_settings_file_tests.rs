@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::rule_settings_file;
 use rules::RuleFile;
 use std::path::{Path, PathBuf};

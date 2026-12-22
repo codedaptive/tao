@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::dump_package_cmd;
 use procio::Cmd;
 use std::path::{Path, PathBuf};

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for cop_excludes.rs: Exclude lists read from real `--show-cops` dumps (see fixtures/fixtures.txt), whose
 //! absolute /private/tmp paths are kept as rubocop printed them.
 

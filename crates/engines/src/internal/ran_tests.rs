@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for ran.rs: each way the host's run can end, read as output or a `Stop`. The host is a fake; nothing runs.
 
 use crate::host::Host;

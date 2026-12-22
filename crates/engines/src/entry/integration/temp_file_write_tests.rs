@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Integration tests for temp_file_write.rs (and the plain struct in temp_file.rs) on real temp files: the file's place, name and
 //! contents.
 

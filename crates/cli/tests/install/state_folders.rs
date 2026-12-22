@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::support::{binary, snapshot, Fixture, RemovalHook};
 use cli::{run_install, run_uninstall, InstallArgs};
 use std::fs;

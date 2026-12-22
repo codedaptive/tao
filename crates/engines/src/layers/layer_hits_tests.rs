@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for layer_hits.rs.
 
 use super::{layer_hits, LayerPackage, LayersSpec};

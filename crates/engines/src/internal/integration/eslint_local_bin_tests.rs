@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for local ESLint lookup: program_for through availability (`availability_in`, which probes the local
 //! stand-in's version, and `availability_from` with PATH given), version probe and run.
 

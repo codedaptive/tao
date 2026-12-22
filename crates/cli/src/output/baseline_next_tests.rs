@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for baseline_next.rs: the next-step text for each exit code, each expected line a literal.
 
 use super::baseline_next;

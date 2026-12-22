@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for kit_loosenings.rs, on rule files built here: a kit narrowed or widened, reordered, unchanged, added or
 //! deleted.
 

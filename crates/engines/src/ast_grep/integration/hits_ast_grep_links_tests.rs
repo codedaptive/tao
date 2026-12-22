@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Integration tests for ast-grep rule YAML hard links on real temporary trees, with a fake host.
 
 use super::super::{hits_ast_grep, AST_GREP};

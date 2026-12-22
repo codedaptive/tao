@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for parse_sqlfluff.rs: real sqlfluff 4.5.0 reports (fixtures/, made as fixtures/fixtures.txt records, each run
 //! in its own folder, here `/w`, and each row's Output built with that run's exit code) read into hits, and the
 //! outputs that are not an answer.

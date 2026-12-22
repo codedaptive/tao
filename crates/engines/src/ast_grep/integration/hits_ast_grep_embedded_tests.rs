@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for hits_ast_grep.rs with a rule whose baseline set carries its YAML (`Rule::embedded_yaml`). Integration, not
 //! unit: each test makes a real canonical temp folder to run in, and `hits_ast_grep` writes the filled YAML to a real
 //! temporary file that exists while the host runs and is gone after. The embedded text is used in place of any file

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_ruff_file.rs: ruff's default file set by extension and by exact file name.
 
 use super::is_ruff_file;

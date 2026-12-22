@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Acceptance check, the shared run: two ruff rules that do not overlap, with no config and no params, are
 //! checked by one ruff run. It pins exit 1, one engine run on the printed line, one `engines` entry carrying ruff's
 //! own version word, the saved output counted once (on the first rule, 0 on the second), and each rule's own finding

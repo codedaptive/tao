@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for applying_configs.rs with a fake `is_file`: per file the nearest folder holding a config, the first name in
 //! markdownlint-cli2's order there, each config once, in the order the files reach them.
 

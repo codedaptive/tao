@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for yamllint_config.rs: the rule's config wins unchecked; else yamllint 1.38.0's three names in its order, the
 //! nearest folder first, never above the repository top, through a fake `exists` that reads no disk.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for kit_union.rs.
 
 use super::kit_union::kit_union;

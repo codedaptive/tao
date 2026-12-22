@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for write_lines_txt.rs: rows written, a stale file removed, no file left alone; each in a throwaway folder.
 
 use std::fs;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration test for group_threshold.rs on a real temporary folder: the pending clippy `max_nesting` member's
 //! folder, named in `CLIPPY_CONF_DIR`, holds its threshold while the value lives and is gone once it is dropped.
 

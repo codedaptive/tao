@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for md_rule.rs: plain data; equality covers both fields, the order of names included.
 
 use super::MdRule;

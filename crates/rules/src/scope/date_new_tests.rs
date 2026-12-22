@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for date_new.rs: only real Gregorian days are built.
 
 use super::Date;

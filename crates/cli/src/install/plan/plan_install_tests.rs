@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for plan_install.rs: placement, skill paths and the PATH note, from a made-up host. The fixtures are absolute
 //! on each platform: on Windows each is under `C:` with `\` between names.
 

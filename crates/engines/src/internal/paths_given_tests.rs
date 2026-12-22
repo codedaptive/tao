@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for paths_given.rs: `only` entries against a listing written by hand.
 
 use crate::paths_given::paths_given;

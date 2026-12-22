@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for detekt_output.rs: the report moved to stdout, the console text and stderr joined on stderr, the exit code
 //! kept.
 

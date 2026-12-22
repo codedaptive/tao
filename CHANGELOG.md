@@ -4,6 +4,19 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
+## 1.1.2 — 2026-12-22
+
+**`cctao --version` names the installed build.** MIT licensed.
+
+### Changed
+
+- `cctao --version` prints the workspace version (`cctao 1.1.2 (<commit>)`), so a check of an installed tree finds the
+  version it expects.
+- New embedded rule sets `standard@3` and `comments@2` accept the test-level line (`// codechi:test <level>` or
+  `# codechi:test <level>`) on line 1 in the eight rules that refuse a change adding a comment. `standard@2` and
+  `comments@1` are unchanged; a repository takes the new sets by moving one line of its rule file.
+- The `git` engine gains the checks `change_adds` and `line_refs`, and the `ast-grep` engine gains a resolve mode.
+
 ## 1.1.1 — 2026-12-12
 
 **The older-engine warning and the skipped files now reach the report.** MIT licensed.

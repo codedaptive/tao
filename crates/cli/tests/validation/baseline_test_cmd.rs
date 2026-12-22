@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `cctao baseline test` on the built `cctao`, in a clean environment with HOME and cwd folders the test made (no
 //! repository is needed). The ready sets' contents change as rules adds to them, so their runs are held only to
 //! facts that hold for any contents: the JSON form's one line, its `exit` and its rule count, and the text form's

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Integration tests for swiftlint_entry.rs's thresholds, through `run_plain(&SWIFTLINT, ..)` on a fake host over a temp folder the
 //! test makes and removes: the threshold's temporary `.yml` is the last `--config`, holds the check's two levels
 //! during the run and is gone after it; it follows the rule's config; and with no rule config the folder's own

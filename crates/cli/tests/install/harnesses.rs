@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::support::{binary, detected, interactive_install, skill, Fixture};
 use cli::{Harness, InstallArgs, SKILL_TEXT};
 use std::fs;

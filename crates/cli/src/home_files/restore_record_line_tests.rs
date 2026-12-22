@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Tests for restore_record_line: the exact line, JSON escaping included.
 
 use super::restore_record_line;

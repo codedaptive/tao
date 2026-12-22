@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for rewritten_compile_commands.rs: entries' paths under the head moved to the copy; malformed input refused.
 
 use crate::rewritten_compile_commands::rewritten_compile_commands;

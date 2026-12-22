@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for whole_in.rs: a whole number from `min` to `max` comes back; anything else, a missing key included, is
 //! `Bad` named after the param with the range in its why.
 

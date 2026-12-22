@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Acceptance: an absent engine. "A rule whose linter is not installed, and a rule that needs Tessera with no Tessera, each
 //! report 'not available'." Not available is never clean: its own exit code, 3.
 

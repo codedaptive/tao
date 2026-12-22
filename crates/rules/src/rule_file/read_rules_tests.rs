@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for read_rules.rs.
 
 use super::read_rules::read_rules;

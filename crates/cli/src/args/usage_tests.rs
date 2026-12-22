@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for usage.rs: command, rule-file, no-short-name, no-link, state and exit-code help as whole lines; the
 //! loosened exits and the savings paragraph by their tokens; no codeteam name, no ask and no puffery.
 

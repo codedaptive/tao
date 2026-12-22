@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::cargo_metadata_reads;
 use crate::reads_at::ReadsAt;
 use rules::{RelPath, RuleFile};

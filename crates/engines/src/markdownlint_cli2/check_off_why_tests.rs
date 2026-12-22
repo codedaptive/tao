@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for check_off_why.rs, for MD013 (`line-length`, tag `line_length`): the first `default` sets the baseline, then
 //! the last key naming the rule by name, alias or tag, in any case, decides. A row's expected key is the one the why
 //! must name (with the config and the rule), None when the rule stays on.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for baseline_set_digest.rs.
 
 use super::baseline_set::BaselineSet;

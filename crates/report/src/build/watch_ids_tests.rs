@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for watch_ids.rs.
 
 use super::watch_ids;

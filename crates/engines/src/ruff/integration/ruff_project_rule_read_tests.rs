@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::entry::TempDir;
 use crate::ruff::ruff_project_rule_read;
 use rules::RuleFile;

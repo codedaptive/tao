@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for availability.rs: plain data; equality tells the two cases and different reasons apart.
 
 use super::Availability;

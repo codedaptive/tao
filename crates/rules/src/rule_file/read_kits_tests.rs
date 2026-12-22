@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for read_kits.rs.
 
 use super::read_kits::read_kits;

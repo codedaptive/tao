@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Ensures folders under a test-owned home, refusing files.
 
 use super::super::ensure_folder;

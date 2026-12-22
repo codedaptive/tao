@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for stylelint_refusal.rs: which checks are refused, the rows written out from the contract.
 
 use super::stylelint_refusal;

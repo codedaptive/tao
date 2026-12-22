@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{clang_tidy_cmd, parse_clang_tidy};
 use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;

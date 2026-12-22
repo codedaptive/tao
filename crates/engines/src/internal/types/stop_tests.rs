@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for stop.rs: plain data; equality covers the variant and every field, `NotOnPath`,
 //! `UnknownCheck`, `NotListed`, `NoFiles` and `NoCargoProject` included.
 

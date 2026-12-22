@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Acceptance: a stock linter through a rule file. "A Rust file that breaks a clippy lint is reported with its rule, its
 //! place and its fix text; a clean file passes."
 

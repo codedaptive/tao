@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for base_usage_error.rs: the what and fix given come back inside `BaseError::Usage` as written.
 
 use super::base_error::BaseError;

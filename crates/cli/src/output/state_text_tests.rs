@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for state_text.rs: given sizes and lines, the text of `cctao state`: everything there, nothing there, a refused
 //! state folder, and no home folder. The facts are shared with state_json_tests.rs.
 

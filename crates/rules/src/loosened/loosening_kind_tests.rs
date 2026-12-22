@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for loosening_kind.rs: each variant serializes to its report name.
 
 use super::LooseningKind;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for cargo_audit_entry.rs: the fields of `CARGO_AUDIT`, its version probe read on cargo-audit 0.23.0's
 //! `--version` output, and its refusal and reader wired to cargo-audit's. Nothing runs.
 

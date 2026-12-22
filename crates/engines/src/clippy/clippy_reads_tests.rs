@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::clippy_reads;
 use crate::reads_at::ReadsAt;
 use rules::{RelPath, RuleFile};

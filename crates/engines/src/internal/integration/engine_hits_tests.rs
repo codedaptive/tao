@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Zone integration tests for engine_hits.rs: an available engine goes to an adapter that reads the disk, given a
 //! folder that does not exist.
 

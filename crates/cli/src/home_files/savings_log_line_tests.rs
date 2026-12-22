@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for savings_log_line: exact key order and values, JSON escaping and a null session (the UTC dates:
 //! utc_rfc3339_tests).
 

@@ -1,8 +1,3 @@
-//! The ast-grep adapter: the ast-grep entry (its `ast-grep scan` command), the flow that takes a rule YAML (the set's
-//! embedded text, or a file inside the rule file's folder) and fills its params, and the reader of its JSON lines; and
-//! its count mode (`count = "setup-vs-tests"`), which counts each test file's setup lines against its test lines and
-//! reports the files a change against the base adds lines to whose setup is heavier.
-
 mod added_in_folder;
 mod ast_grep_entry;
 mod ast_grep_keeps;
@@ -25,6 +20,15 @@ mod rule_yaml_path;
 mod rule_yaml_text;
 mod setup_heavier_hits;
 mod split_count_params;
+mod declared_name_hits;
+mod glob_capture;
+mod is_python_identifier;
+mod named_match;
+mod parse_named_matches;
+mod resolve_ast_grep;
+mod resolve_entries;
+mod resolve_entry;
+mod split_resolve_param;
 
 #[cfg(test)]
 mod ast_grep_entry_tests;
@@ -48,6 +52,18 @@ mod parse_count_matches_tests;
 mod setup_heavier_hits_tests;
 #[cfg(test)]
 mod split_count_params_tests;
+#[cfg(test)]
+mod declared_name_hits_tests;
+#[cfg(test)]
+mod glob_capture_tests;
+#[cfg(test)]
+mod is_python_identifier_tests;
+#[cfg(test)]
+mod parse_named_matches_tests;
+#[cfg(test)]
+mod resolve_entries_tests;
+#[cfg(test)]
+mod split_resolve_param_tests;
 
 pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
@@ -72,3 +88,12 @@ pub(crate) use rule_yaml_path::rule_yaml_path;
 pub(crate) use rule_yaml_text::rule_yaml_text;
 pub(crate) use setup_heavier_hits::setup_heavier_hits;
 pub(crate) use split_count_params::split_count_params;
+pub(crate) use declared_name_hits::declared_name_hits;
+pub(crate) use glob_capture::glob_capture;
+pub(crate) use is_python_identifier::is_python_identifier;
+pub(crate) use named_match::NamedMatch;
+pub(crate) use parse_named_matches::parse_named_matches;
+pub(crate) use resolve_ast_grep::resolve_ast_grep;
+pub(crate) use resolve_entries::resolve_entries;
+pub(crate) use resolve_entry::ResolveEntry;
+pub(crate) use split_resolve_param::split_resolve_param;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for flowed.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
 
 use crate::check_run::check_run;

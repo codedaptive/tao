@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for set_loosenings.rs, on rule files built here: a set dropped and a set taken at an older version.
 
 use super::set_loosenings::set_loosenings;

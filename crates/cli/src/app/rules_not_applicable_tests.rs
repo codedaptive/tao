@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for app/rules_not_applicable.rs: which rules `cctao rules` lists as not applicable, with which why, in what
 //! order, from rule files built in code and no-file flags as literals.
 

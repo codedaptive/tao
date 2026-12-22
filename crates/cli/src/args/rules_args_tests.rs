@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rules_args.rs: the default is no rule file, text output, no base and no --loosened.
 
 use super::RulesArgs;

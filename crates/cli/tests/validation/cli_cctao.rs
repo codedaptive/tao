@@ -1,4 +1,5 @@
-//! Validation: cctao's pieces work together on a throwaway repository, from discovery via git and
+// codechi:test rit
+//! Validation (S-28): cctao's pieces work together on a throwaway repository, from discovery via git and
 //! RuleFile::read to the rules listing and exit codes; and the listing's engine availability, with stub engines on a
 //! PATH set for the child only. Every program starts through procio::run with a cleared environment.
 
@@ -288,7 +289,7 @@ fn version_prints_cctao_workspace_version_and_commit() {
     assert_eq!(output.code, Some(0));
     let stdout = String::from_utf8(output.stdout).unwrap();
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(stdout, format!("cctao 1.1.1 ({commit})\n"));
+    assert_eq!(stdout, format!("cctao {} ({commit})\n", env!("CARGO_PKG_VERSION")));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

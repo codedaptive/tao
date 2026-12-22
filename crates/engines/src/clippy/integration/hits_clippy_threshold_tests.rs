@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Integration tests for hits_clippy.rs with a `max_nesting` threshold: the real `cargo_root` reads a canonical temp folder holding
 //! an empty `Cargo.toml`, and the real `threshold_run` writes its `clippy.toml` into a real temporary folder. The fake
 //! host answers clippy-driver help with the captured `lint_groups_help.txt`, locate-project with the temp folder's

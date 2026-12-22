@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for judge_case.rs: each outcome of a failing and of a passing case, the whys written out by hand. Every row is
 //! given the cause `EngineNotOnPath`; only the not-available verdict carries it.
 //! A finding with no line (`line()` None) prints its path alone and matches an expected line of 0.

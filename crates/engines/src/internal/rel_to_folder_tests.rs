@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for rel_to_folder.rs: absolute and relative engine paths made relative to the rule file's folder, with `.`
 //! dropped, `..` folded before the folder check, and verbatim folders handled by platform.
 

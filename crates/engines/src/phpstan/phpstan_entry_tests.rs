@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for phpstan_entry.rs: what the entry's fields drive. The command `entry_cmd` builds for a level (the flow then
 //! adds the wrapper config and the files), the programs it needs, the version read from PHPStan 2.3.7's whole
 //! `--version` stdout as fixtures/fixtures.txt records it, the refusal wired in, and a param refused by `param_args`

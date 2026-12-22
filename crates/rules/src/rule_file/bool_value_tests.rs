@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for bool_value.rs.
 
 use super::bool_value::bool_value;

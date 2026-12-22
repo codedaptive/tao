@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for known_lint.rs.
 
 use super::known_lint;

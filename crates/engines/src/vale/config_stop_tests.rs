@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for config_stop.rs: a config file outside the repository (a `..` climbing out included), then a style no
 //! BasedOnStyles names, are `NotAvailable`; a named style in a config inside the repository is None. On Windows a
 //! plain `C:\...` config is inside a verbatim `\\?\C:\...` top.

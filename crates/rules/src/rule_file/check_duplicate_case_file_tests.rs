@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for check_duplicate_case_file.rs.
 
 use super::check_duplicate_case_file::check_duplicate_case_file;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for no_file_under_paths_why.rs: the why text a rule reports when none of its files lies under the paths given.
 
 use super::NO_FILE_UNDER_PATHS_WHY;

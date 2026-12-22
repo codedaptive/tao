@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for config_why.rs: the parse why, the allowlist why with its key path, and the extend paths in each spelling.
 
 use super::config_why;

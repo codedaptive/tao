@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for harness_name.rs: each harness's `--target` name.
 
 use super::Harness;

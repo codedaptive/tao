@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration test for clippy_conf_free.rs: the real `cargo_root` and the conf-file look-up read a canonical temp
 //! workspace the test makes (a root `Cargo.toml` and a `member/` crate) and removes before asserting. The fake host
 //! answers `cargo metadata` with hand-built JSON naming the temp member, and panics on any other command.

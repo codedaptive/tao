@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for engine.rs: each variant uses its rule-file name for serde.
 
 use super::Engine;

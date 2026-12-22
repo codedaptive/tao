@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for locate_workspace_cmd.rs: the command, its arguments and where it runs.
 
 use super::locate_workspace_cmd;

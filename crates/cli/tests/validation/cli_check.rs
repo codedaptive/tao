@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Validation: check runs in isolated repositories, with stub engines except in the real_ruff_ cases.
 
 use crate::temp_home::TempHome;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for problem_line.rs: the `file:line:col  what  fix` format.
 
 use super::problem_line;

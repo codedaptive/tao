@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for count_file.rs, on ast-grep 0.51.1's real matches (fixtures/count_rust.jsonl and, saved the same way with
 //! the same two rules, fixtures/count_edges_rust.jsonl: last.rs, whitespace.rs, only.rs; empty.rs gives no match, so
 //! it is absent from the fixture) and on hand-made ones.

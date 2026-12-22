@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for out_of_play.rs: set-aside rules with their reason or "no reason given", base-only rules with and
 //! without a base, flagged baseline and own rules including no file under the paths given, unflagged and unknown ids,
 //! the first flag for an id, and the walk's rule-file order with the set-aside rules left out of the third list.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Integration tests for temp_dir_write.rs (and the plain struct in temp_dir.rs) on real temp folders: the folder's place and
 //! name, the one file in it and its contents, two folders for two writes, a file that cannot be created, and a name
 //! that is not a plain file name refused before anything is made.

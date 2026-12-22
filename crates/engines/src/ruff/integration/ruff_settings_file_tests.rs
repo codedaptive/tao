@@ -1,3 +1,4 @@
+// codechi:test zit
 //! integration test for ruff_settings_file.rs: on the disk, a `pyproject.toml` without a `[tool.ruff]` table in the folder is not
 //! ruff's settings, so the `ruff.toml` at the top is. The tree is a new temporary folder the test removes.
 

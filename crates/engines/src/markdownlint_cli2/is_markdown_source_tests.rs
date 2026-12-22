@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_markdown_source.rs: `.md` and `.markdown` files are sources; any other extension, or none, is not.
 
 use super::is_markdown_source;

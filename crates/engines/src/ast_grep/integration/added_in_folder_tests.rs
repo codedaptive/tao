@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for added_in_folder.rs: a throwaway git repository with a base commit and a change in the working tree.
 //! Symlinks, the paths `keep` rejects and a base git cannot read are change_of's, tested in
 //! src/internal/integration/change_of_tests.rs.

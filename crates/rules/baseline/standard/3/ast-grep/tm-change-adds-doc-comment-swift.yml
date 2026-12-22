@@ -1,0 +1,76 @@
+id: tm-change-adds-doc-comment-swift
+language: swift
+message: this change adds a doc comment on a public item
+severity: error
+ignores: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  comment:
+    any: [{ kind: comment }, { kind: multiline_comment }]
+  leading:
+    matches: comment
+    inside: { kind: source_file }
+    not:
+      follows: { not: { any: [{ matches: comment }, { kind: shebang_line }] }, stopBy: end }
+  licence:
+    matches: leading
+    any:
+      - regex: '(?i)copyright|licence|license|spdx-license-identifier'
+      - follows: { matches: comment, regex: '(?i)copyright|licence|license|spdx-license-identifier', stopBy: end }
+      - precedes:
+          matches: comment
+          regex: '(?i)copyright|licence|license|spdx-license-identifier'
+          stopBy: { not: { matches: comment } }
+  doc:
+    matches: comment
+    regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'
+  fenced:
+    matches: doc
+    any:
+      - regex: '```'
+      - follows: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+      - precedes: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+  pub-doc:
+    matches: doc
+    precedes:
+      stopBy: { not: { matches: comment } }
+      has:
+        kind: modifiers
+        has: { kind: visibility_modifier, regex: '\A(public|open)\z' }
+rule:
+  matches: pub-doc
+  not:
+    any: [{ matches: licence }, { matches: fenced }]
+---
+id: tm-change-adds-doc-comment-swift
+language: swift
+message: this change adds a doc comment on a public item
+severity: error
+files: ["**/vendor/**", "**/vendored/**", "**/third_party/**", "**/third-party/**"]
+utils:
+  comment:
+    any: [{ kind: comment }, { kind: multiline_comment }]
+  leading:
+    matches: comment
+    inside: { kind: source_file }
+    not:
+      follows: { not: { any: [{ matches: comment }, { kind: shebang_line }] }, stopBy: end }
+  doc:
+    matches: comment
+    regex: '\A(///([^/]|\z)|/\*\*([^*/]|\z))'
+  fenced:
+    matches: doc
+    any:
+      - regex: '```'
+      - follows: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+      - precedes: { matches: doc, regex: '```', stopBy: { not: { matches: doc } } }
+  pub-doc:
+    matches: doc
+    precedes:
+      stopBy: { not: { matches: comment } }
+      has:
+        kind: modifiers
+        has: { kind: visibility_modifier, regex: '\A(public|open)\z' }
+rule:
+  matches: pub-doc
+  not:
+    any: [{ matches: leading }, { matches: fenced }]

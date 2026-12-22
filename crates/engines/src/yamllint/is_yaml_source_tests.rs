@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for is_yaml_source.rs: `.yaml`, `.yml` and a file named `.yamllint` are sources; any other name is not.
 
 use super::is_yaml_source;

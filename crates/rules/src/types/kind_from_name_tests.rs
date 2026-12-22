@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for kind_from_name.rs: "quality", "security", and None for anything else.
 
 use super::Kind;

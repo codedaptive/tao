@@ -1,4 +1,5 @@
 #![cfg(unix)]
+// codechi:test rit
 
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use procio::{Cmd, Output};

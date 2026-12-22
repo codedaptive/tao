@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Zone integration tests for rule_yaml_path: canonical containment across real files and symlinks, and a check under a folder that does
 //! not exist cannot be read.
 

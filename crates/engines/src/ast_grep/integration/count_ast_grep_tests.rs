@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for count_ast_grep.rs, through `hits_ast_grep` with a rule in count mode. Integration, not unit: each test makes
 //! a real canonical temp folder to run in, and the filled YAML is written to a real temporary file that exists while
 //! the host runs and is gone after. The host is a fake; no engine runs, and no test here reaches git: every run either

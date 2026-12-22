@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for dart_entry.rs: the entry's names, its check run's command (no pick, no config) with and without paths given
 //! (`narrow_cmd`) and its version read from dart 3.14.1's real `--version` line (fixtures/commands.txt).
 

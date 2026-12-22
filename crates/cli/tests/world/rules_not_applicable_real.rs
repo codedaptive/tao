@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The built binary lists set-aside and no-file baseline rules in a throwaway git repository.
 
 use serde_json::{json, Value};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for vale_unknown.rs: the unknown-rule error object picked out of Vale 3.28.1's real stderr
 //! (fixtures/unknown.txt; see fixtures/fixtures.txt) when it names the check, and None otherwise.
 

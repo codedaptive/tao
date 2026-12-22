@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for hadolint_vars.rs: which names are kept as `HADOLINT_*` variables. Given names; no environment is read.
 
 use super::hadolint_vars;

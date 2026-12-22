@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for exit_code.rs: every row of the exit-code table alone, and the precedence between them; exit 6 for a
 //! rule that covers nothing, below 1, 5, 3 and 4.
 

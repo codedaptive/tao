@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for read_exceptions.rs.
 
 use super::read_exceptions::read_exceptions;

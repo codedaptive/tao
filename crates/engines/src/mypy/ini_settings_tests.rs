@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for ini_settings.rs: each kept key, global and per-module sections, the truth words, comments and continuation
 //! lines, the first separator, `[DEFAULT]` kept as per-module, a dashed key and other sections dropped, file order.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for rule_run_of.rs: each kind of flow result made by hand, read into one rule's run. Nothing runs.
 
 use crate::rule_run_of::rule_run_of;

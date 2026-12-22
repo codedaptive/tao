@@ -2,6 +2,7 @@
 
 mod added_in_folder_tests;
 mod count_ast_grep_tests;
+mod declared_resolutions_tests;
 mod hits_ast_grep_embedded_tests;
 mod hits_ast_grep_links_tests;
 mod hits_ast_grep_tests;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for parse_stats_args.rs: the default period, each period form (0d and 0h included), `--json`, both orders,
 //! and the usage errors for a bad period, a missing period and an unknown argument.
 

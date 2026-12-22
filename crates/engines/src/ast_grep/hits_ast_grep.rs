@@ -1,7 +1,5 @@
-//! `hits_ast_grep`: one ast-grep rule, its params filled, run over its rule file's folder and read into hits, or in
-//! count mode counted into hits.
-
 use super::{ast_grep_keeps, count_ast_grep, fill_params, read_rule_yaml, split_count_params};
+use super::{resolve_ast_grep, split_resolve_param};
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
@@ -19,6 +17,10 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         Some(yaml) => Cow::Borrowed(yaml),
         None => Cow::Owned(read_rule_yaml(folder, check).map_err(failed)?),
     };
+    if let Some(config) = split_resolve_param(&rule.params, check).map_err(failed)? {
+        let filled = fill_params(&text, &serde_json::Map::new()).map_err(|err| failed(param_why(err, check)))?;
+        return resolve_ast_grep(entry, rule, folder, host, &filled, &config);
+    }
     let (mode, rest) = split_count_params(&rule.params, check).map_err(failed)?;
     let filled = fill_params(&text, &rest).map_err(|err| failed(param_why(err, check)))?;
     if let Some(mode) = mode {
@@ -38,7 +40,6 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 
-/// The stderr text for a param that could not fill the rule YAML `check`.
 fn param_why(err: ParamError, check: &str) -> String {
     match err {
         ParamError::Unknown { name } => format!("unknown param {{{{{name}}}}} in {check}"),

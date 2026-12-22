@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for wrong_type.rs.
 
 use super::wrong_type::wrong_type;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for setting a rule run's not-available cause.
 
 use super::{NotAvailableCause, RuleRun};

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for only_with_base_why.rs: the why text a base-only rule reports when the check has no base.
 
 use super::ONLY_WITH_BASE_WHY;

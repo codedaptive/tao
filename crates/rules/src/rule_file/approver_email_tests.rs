@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for approver_email.rs: the approver from `Name <email>`, from a bare email, and none from free text.
 
 use super::approver_email::approver_email;

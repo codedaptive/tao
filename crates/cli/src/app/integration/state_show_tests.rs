@@ -1,3 +1,4 @@
+// codechi:test zit
 //! State inspection through the app, with test-owned homes.
 
 use crate::app::run_state::run_state;

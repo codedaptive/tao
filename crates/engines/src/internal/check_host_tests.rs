@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for check_host.rs: the production host carries the base it is given and counts into the cell it is given.
 //! Nothing is run or looked up.
 

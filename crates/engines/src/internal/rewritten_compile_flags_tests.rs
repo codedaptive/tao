@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for rewritten_compile_flags.rs: each line a flag, paths from the file's folder moved (slash flags only
 //! when `windows`), line endings kept.
 

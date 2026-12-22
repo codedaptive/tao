@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_markdownlint_with.rs with a fake listing, filesystem and host: each stop before the run, with and
 //! without the paths a check is given (`only`), with nothing run, nothing counted and nothing written. The steps that
 //! write cctao's options module and run markdownlint-cli2 touch the real temporary folder, so the zone integration

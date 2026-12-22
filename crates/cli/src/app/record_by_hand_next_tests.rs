@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for record_by_hand_next.rs: exact guidance naming the record and the recorded folders still there.
 
 use std::path::Path;

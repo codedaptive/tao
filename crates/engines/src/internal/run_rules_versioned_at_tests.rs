@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests for run_rules_versioned_at.rs, a compatibility check only: on a rule that runs nothing and reads no base (a
 //! `Engine::Tessera` rule, never available) in a folder that does not exist, no base and a base give the same check. The base
 //! reaches a rule's run at the `only_with_base` gate (before the folder is read, proved without git by engine_hits_with_tests.rs) or in the git

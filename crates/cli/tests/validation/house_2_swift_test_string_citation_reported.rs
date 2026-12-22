@@ -1,3 +1,4 @@
+// codechi:test zit
 //! house@2's Swift citation rule reads a test's strings: a Swift file committed with an @Test func holding no
 //! citation, then changed to add a citing string inside that test and another in a plain function, is checked against
 //! the base by its added lines (`--added-lines`) with the real ast-grep. The string in the test alone is reported; the one outside test code is left. Only

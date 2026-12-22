@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for engine_name.rs: each engine's rule-file name.
 
 use super::Engine;

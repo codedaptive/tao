@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for base_rule_file_from_bytes.rs: the bytes git gave for the base's rule file, as literals, read as a rule file,
 //! refused as not UTF-8, or their problems labelled `<path> (at <rev>)`.
 

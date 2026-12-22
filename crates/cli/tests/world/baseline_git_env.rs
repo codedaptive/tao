@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests: case repositories do not inherit another repository or any global hook.
 
 use cli::BaselineWorld;

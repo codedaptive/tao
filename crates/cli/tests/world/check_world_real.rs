@@ -1,3 +1,4 @@
+// codechi:test rit
 use cli::CheckWorld;
 use report::ApprovalCheck;
 use rules::{Exception, RuleFile};

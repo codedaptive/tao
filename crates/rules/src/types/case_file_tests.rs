@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for case_file.rs: a CaseFile equals another only when both its path and its text match.
 
 use super::CaseFile;

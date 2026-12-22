@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for lint_groups_cmd.rs: the program, its arguments and where it runs.
 
 use super::lint_groups_cmd;

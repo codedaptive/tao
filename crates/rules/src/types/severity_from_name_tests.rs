@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for severity_from_name.rs: "error", "warning", "watch", and None for anything else.
 
 use super::Severity;

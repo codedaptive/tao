@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration test for an unknown ruff selector: real ruff runs on files the test made.
 
 use procio::Cmd;

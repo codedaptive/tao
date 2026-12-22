@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "ccvcslib",
  "engines",
@@ -51,11 +51,12 @@ dependencies = [
 
 [[package]]
 name = "engines"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "ccvcslib",
  "libc",
  "procio",
+ "regex",
  "regex-syntax",
  "rules",
  "saphyr-parser",
@@ -134,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "procio"
-version = "1.1.1"
+version = "1.1.2"
 
 [[package]]
 name = "quote"
@@ -143,6 +144,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "regex"
+version = "1.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
 ]
 
 [[package]]
@@ -164,7 +177,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "report"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "ccvcslib",
  "procio",
@@ -174,7 +187,7 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "globset",
  "serde",

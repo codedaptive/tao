@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit test for yaml_entries.rs: each mapping value and sequence item with its key path, item flag, line and value, block
 //! and flow style alike, escapes decoded, tagged scalars quoted, aliases (of nodes and of keys) replayed; the forms it
 //! does not read, a repeated key, a core tag its text does not fit, a `!!` tag cctao does not read, entries multiplied

@@ -1,3 +1,4 @@
+// codechi:test rit
 #[allow(dead_code)]
 mod common;
 

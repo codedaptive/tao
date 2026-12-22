@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests for cut_piece_to_json.rs: the record's form of a piece.
 
 use super::cut_piece::CutPiece;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for loosened_json.rs: the object for literal entries of thirteen loosening kinds, all but a dropped expiry (see
 //! `every_kind`), absent before and after left out, `who` an object or null, `why` and `approval` only where an entry
 //! has them. RuleNotApplicable also comes from a real rule file and is covered by the cross-crate integration test

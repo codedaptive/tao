@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests for ruff_runs_failed.rs: which runs fail with the why and which pass through unchanged, in order.
 
 use super::ruff_runs_failed::ruff_runs_failed;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Acceptance: an exception. "An approved exception in the rule file silences its finding and is counted in the report."
 //! Every report counts the exceptions in force, with or without a finding to silence.
 

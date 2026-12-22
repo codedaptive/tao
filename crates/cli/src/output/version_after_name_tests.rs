@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for version_after_name.rs: the version, then the commit in brackets.
 
 use super::version_after_name;

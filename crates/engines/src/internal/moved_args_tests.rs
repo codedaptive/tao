@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for moved_args.rs: path-valued flags (MSVC slash flags only when `windows`), absolute paths and the
 //! source moved under the copy; the rest kept.
 

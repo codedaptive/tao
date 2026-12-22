@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unix integration test: the real CLI joins engines' version probe/ruff adapter and report serialization. run_check reports a
 //! newer ruff as untested, and run_rules reaches version_at -> engines::version_in; both warn once per engine.
 //! The external ruff is a child-PATH stub; git, rule files, source files and the cctao binary are real.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for run_plain.rs with a fake entry and a fake host: each step's stop, the arguments reaching the command,
 //! the check run counted, an unknown check, words about another check left to the reader, output the reader cannot
 //! read, a threshold passed as an argument after the rule's config, a threshold out of range, the check run narrowed to

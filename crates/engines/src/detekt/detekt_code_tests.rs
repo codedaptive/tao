@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for detekt_code.rs: on Windows a 1 with detekt's closing `Analysis failed` line and a report is 2; every other
 //! code, and every code off Windows, as given. Both platforms' rows run everywhere.
 

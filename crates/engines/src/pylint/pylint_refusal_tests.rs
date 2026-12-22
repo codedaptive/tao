@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for pylint_refusal.rs: which checks are refused and the reason given, the cases written out from the contract
 //! and pylint 4.1.4's old names.
 

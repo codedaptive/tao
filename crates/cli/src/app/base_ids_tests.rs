@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for base_ids.rs: which head runs the comparison runs again on the base, from literal runs.
 
 use super::base_ids::base_ids;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for date.rs: dates order by year, then month, then day.
 
 use super::Date;

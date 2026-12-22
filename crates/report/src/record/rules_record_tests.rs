@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::rules_record;
 use crate::{CoversNothing, NotApplicable, RecordFinding, RuleRecord, RuleState, Silenced};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, Severity};

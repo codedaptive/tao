@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for utc_date.rs: expected days written out by hand from the calendar.
 
 use crate::utc_date;

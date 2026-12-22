@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for report_warning.rs: a `warnings` entry and an `invalidOptionWarnings` entry, copied from stylelint
 //! 18.1.0's report (fixtures/findings.txt, fixtures/invalid_option.txt), read with what each carries.
 

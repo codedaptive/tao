@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for vale_refusal.rs: `Style.Rule` with plain parts passes; anything else is refused with the form named.
 
 use super::vale_refusal;

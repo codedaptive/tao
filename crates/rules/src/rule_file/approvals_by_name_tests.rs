@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for approvals_by_name.rs: each way's rule-file word.
 
 use crate::ApprovalsBy;

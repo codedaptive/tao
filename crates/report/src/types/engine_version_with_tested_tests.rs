@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for engine_version_with_tested.rs: `tested` is set as given; the engine and the version are kept.
 
 use super::EngineVersion;

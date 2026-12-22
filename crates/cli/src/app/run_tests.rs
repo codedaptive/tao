@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::run;
 use crate::USAGE;
 use std::io::{self, Write};
@@ -45,7 +46,7 @@ fn version_prints_cctao_the_workspace_version_and_the_commit() {
     let (code, out, err) = run_with(&["--version"]);
     assert_eq!(code, 0);
     let commit = env!("CCTAO_COMMIT");
-    assert_eq!(out, format!("cctao 0.1.0 ({commit})\n"));
+    assert_eq!(out, format!("cctao {} ({commit})\n", env!("CARGO_PKG_VERSION")));
     if env!("CCTAO_CHECKOUT") == "yes" {
         assert_eq!(commit.len(), 12, "{commit}");
         assert!(commit.chars().all(|ch| matches!(ch, '0'..='9' | 'a'..='f')), "{commit}");

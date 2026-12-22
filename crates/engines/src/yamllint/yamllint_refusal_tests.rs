@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for yamllint_refusal.rs: one rule id of `[a-z][a-z0-9-]*` passes, a name yamllint lacks included; anything else
 //! is refused with an example id named. A backslash or quote never reaches the config key: the gate refuses it.
 

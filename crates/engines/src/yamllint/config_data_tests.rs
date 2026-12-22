@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for config_data.rs: the `-d` text for no base and for base paths whose characters YAML's double-quoted scalar
 //! must escape (the escapes for quote, backslash, tab and DEL measured on yamllint 1.38.0, fixtures/fixtures.txt; the
 //! others are YAML's own, not measured), and the refusal of a path that is not UTF-8.

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for dart_refusal.rs: one lower-case code is run; any other shape is refused with a why naming the check.
 
 use super::dart_refusal;

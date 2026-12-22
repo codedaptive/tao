@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for check_version.rs.
 
 use super::check_version::check_version;

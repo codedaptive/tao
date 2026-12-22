@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for phpstan_config.rs: the wrapper text for a plain path, written out by hand, and the paths it refuses.
 
 use super::phpstan_config;

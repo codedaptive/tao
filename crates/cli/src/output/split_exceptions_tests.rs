@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for split_exceptions.rs: which exceptions are in force and which expired on a pinned day, in file order, the
 //! expired ones with their own `expires` date.
 

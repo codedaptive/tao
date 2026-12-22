@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Validation: the built binary's
 //! `install -y` and `uninstall` in a throwaway home folder (`HOME_VAR`: HOME, USERPROFILE on Windows) that holds a
 //! Claude Code folder, with a PATH of the home's .local/bin and the system folders (/usr/bin and /bin on unix,

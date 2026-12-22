@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for refused_folder_why.rs: the folder, what was found, and the fixed tail.
 
 use std::path::Path;

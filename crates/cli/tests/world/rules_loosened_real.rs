@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone integration test: `cctao rules --loosened` compares working files with real git commits in disposable repositories.
 //! RuleNotApplicable is covered with a real rule file; SetOlder is covered only by ZUTs (the cli formatter ZUTs, and
 //! rules' own set_loosenings_tests.rs), because only version 1 of each set exists.

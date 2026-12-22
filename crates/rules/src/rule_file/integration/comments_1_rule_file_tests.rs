@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::{Engine, RuleFile, Severity};
 use std::path::Path;
 
@@ -64,4 +65,51 @@ fn standard_2_with_comments_1_is_a_problem_for_each_comment_rule() {
             (2, 27, "rule \"tm-change-adds-doc-comment-swift\" is in both standard@2 and comments@1", "Take only one of the two sets."),
         ]
     );
+}
+
+const IDS: [&str; 10] = [
+    "tm-change-adds-comment-rust",
+    "tm-change-adds-comment-swift",
+    "tm-change-adds-comment-python",
+    "tm-change-adds-comment-javascript",
+    "tm-change-adds-comment-typescript",
+    "tm-change-adds-comment-go",
+    "tm-change-adds-comment-c",
+    "tm-change-adds-comment-cpp",
+    "tm-change-adds-doc-comment-rust",
+    "tm-change-adds-doc-comment-swift",
+];
+
+#[test]
+fn comments_2_reads_clean_with_the_ten_comment_rules_in_order() {
+    let file = RuleFile::parse("version = 1\nbaseline = [\"comments@2\"]\n", Path::new(".")).unwrap();
+    assert_eq!(file.rules_in_order().iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(), IDS);
+}
+
+#[test]
+fn comments_2_goes_with_standard_1_and_each_house_version() {
+    for other in ["standard@1", "house@1", "house@2"] {
+        let text = format!("version = 1\nbaseline = [\"comments@2\", \"{other}\"]\n");
+        RuleFile::parse(&text, Path::new(".")).unwrap_or_else(|p| panic!("comments@2 with {other}: {p:?}"));
+    }
+}
+
+#[test]
+fn standard_3_with_comments_2_is_a_problem_for_each_comment_rule() {
+    let text = "version = 1\nbaseline = [\"standard@3\", \"comments@2\"]\n";
+    let problems = RuleFile::parse(text, Path::new(".")).unwrap_err();
+    assert_eq!(problems.len(), IDS.len());
+    for (p, id) in problems.iter().zip(IDS) {
+        let what = format!("rule \"{id}\" is in both standard@3 and comments@2");
+        assert_eq!(
+            (p.line, p.col, p.what.as_str(), p.fix.as_str()),
+            (2, 27, what.as_str(), "Take only one of the two sets.")
+        );
+    }
+}
+
+#[test]
+fn standard_3_reads_clean_with_63_rules() {
+    let file = RuleFile::parse("version = 1\nbaseline = [\"standard@3\"]\n", Path::new(".")).unwrap();
+    assert_eq!(file.rules_in_order().len(), 63);
 }

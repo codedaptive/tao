@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for exception_holds_on.rs: the exception holds through its `expires` day, not the day after.
 
 use crate::{Date, Exception};

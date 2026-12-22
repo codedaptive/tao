@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rule_loosenings.rs, on rule files built here: a row for each kind, each severity move, a rewritten
 //! pattern, and the scope loosenings before the params and field ones.
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for detekt_args.rs: the files, config layers and report path as detekt's arguments (verbatim ones in plain disk
 //! form), and the paths and the length it refuses.
 

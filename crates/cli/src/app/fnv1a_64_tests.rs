@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::fnv1a_64::fnv1a_64;
 
 #[test]

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit test for probe_files.rs: the probe package's files for one check, as fixtures/commands.txt records them.
 
 use super::probe_files;

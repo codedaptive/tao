@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit test for entry_of.rs: every engine is in the table once and has its own entry and rule-file name.
 
 use crate::entry_of::entry_of;

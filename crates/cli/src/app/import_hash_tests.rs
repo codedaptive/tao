@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Tests for import_hash.rs: the prefix and the 16 hex digits, on FNV-1a 64's published vectors.
 
 use super::import_hash::import_hash;

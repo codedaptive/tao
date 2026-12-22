@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::ruff_table_or_unreadable::ruff_table_or_unreadable;
 
 #[test]

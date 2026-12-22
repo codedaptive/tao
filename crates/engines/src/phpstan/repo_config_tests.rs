@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for repo_config.rs: the rule's config wins unchecked; else the six names PHPStan 2.3.7 discovers, in its order
 //! (each adjacent pair of that order is a row), through a fake `exists` that reads no disk; a verbatim folder in plain
 //! disk form.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for kept_by.rs: one row per branch, each predicate asked about file names written by hand.
 
 use crate::kept_by::kept_by;

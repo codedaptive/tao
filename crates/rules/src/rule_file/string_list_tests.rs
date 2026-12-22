@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for string_list.rs.
 
 use super::string_list::string_list;

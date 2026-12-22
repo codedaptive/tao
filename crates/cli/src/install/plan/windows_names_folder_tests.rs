@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Unit tests for windows_names_folder.rs: a PATH entry against the bin folder, as Windows compares folder names.
 
 use std::ffi::OsStr;

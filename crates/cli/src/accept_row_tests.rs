@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Unit tests for accept_row.rs: the `engine|lines|version|line` row for each kind of version cctao reports.
 
 use super::accept_row::accept_row;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `write_head_into`'s 00-lines.txt and the head lines it agrees with: one
 //! `engine|lines|version|line` row per engine, each row's version and line matching its head line; an unreadable row's
 //! head line holds its probe failure text, or a version word holding `|`, `\n` or `\r` (`has_unreadable_head`).

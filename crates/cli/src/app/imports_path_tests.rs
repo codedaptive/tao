@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Tests for imports_path.rs: the record's path under a home folder.
 
 use super::imports_path::imports_path;

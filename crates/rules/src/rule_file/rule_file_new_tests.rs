@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Unit tests for rule_file_new.rs: the folder kept, everything else empty.
 
 use crate::RuleFile;

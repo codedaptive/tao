@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::detekt_raw_chars;
 
 #[test]
