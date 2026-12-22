@@ -718,3 +718,24 @@ fn a_retired_id_cannot_be_defined_by_a_later_set() {
     assert_eq!((found[0].line, found[0].col), (2, 13));
     assert_eq!(found[0].what, "retired id \"tm-s1\" in old@1 is a rule in standard@1");
 }
+
+#[test]
+fn rule_without_paths_applies_to_every_file() {
+    let text = "version = 1\n[[rule]]\nid = \"lint-all\"\nengine = \"clippy\"\ncheck = \"clippy::all\"\nfix = \"f\"\n";
+    let file = RuleFile::parse(text, Path::new(".")).expect("rule without paths is valid");
+    let rule = &file.rules[0];
+    assert_eq!(rule.id, "lint-all");
+    assert_eq!(rule.engine, Engine::Clippy);
+    for path in ["crates/core/src/a.rs", "README.md", "Sources/App/Main.swift", "x/generated/y.rs"] {
+        assert!(rule.applies(&RelPath::new(path)), "{path}");
+    }
+}
+
+#[test]
+fn baseline_sets_keep_own_rule_and_exception() {
+    let text = "version = 1\nbaseline = [\"standard@1\"]\n\n[[rule]]\nid = \"own-rule\"\nengine = \"clippy\"\ncheck = \"clippy::all\"\nfix = \"Fix it.\"\n\n[[exception]]\nrule = \"own-rule\"\npath = \"a.rs\"\nreason = \"legacy\"\napproved = \"reviewer\"\nexpires = \"2099-12-31\"\n";
+    let file = RuleFile::parse(text, Path::new(".")).expect("standard@1 and an own rule should parse");
+    let ids = ids(&file.rules);
+    assert_eq!((ids.len(), ids.first(), ids.last()), (54, Some(&"tm-rust-dead-code"), Some(&"own-rule")));
+    assert_eq!(file.exceptions.iter().map(|exception| exception.rule.as_str()).collect::<Vec<_>>(), vec!["own-rule"]);
+}

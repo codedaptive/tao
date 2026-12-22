@@ -1300,23 +1300,13 @@
 - Start with no exceptions: `src/rule_file/rule_file_new_tests.rs::the_folder_is_kept_and_the_rest_is_empty`
 - Start without baseline sets or retired ids: `src/rule_file/rule_file_new_tests.rs::the_folder_is_kept_and_the_rest_is_empty`
 
-## RuleFile::read
+## RuleFile::folder_of
 
-- An unreadable path gives one problem at line and column zero naming the path and the fix: `src/rule_file/rule_file_read_tests.rs::an_unreadable_path_is_one_problem_with_no_position`
-- Invalid UTF-8 gives a read problem: `tests/read_rule_file.rs::invalid_utf8_is_a_read_problem`
-- Use the current folder for a bare file name: `src/rule_file/rule_file_parse_at_tests.rs::parse_at` (`bare`)
-- Resolve a relative check from the rule file folder: `tests/read_rule_file.rs::folder_is_the_rule_files_folder_and_resolves_the_check_file`
-- Apply paths, exclusions and kit limits from disk: `tests/read_rule_file.rs::read_rule_scopes_by_paths_exclude_and_kit`
-- Without paths include source files: `tests/read_rule_file.rs::rule_without_paths_applies_to_every_file` (`crates/core/src/a.rs`)
-- Without paths include root files: `tests/read_rule_file.rs::rule_without_paths_applies_to_every_file` (`README.md`)
-- Without paths include nested files: `tests/read_rule_file.rs::rule_without_paths_applies_to_every_file` (`Sources/App/Main.swift`)
-- Without paths include generated files: `tests/read_rule_file.rs::rule_without_paths_applies_to_every_file` (`x/generated/y.rs`)
-- Read the exception fields and match its message: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
-- Report all errors with line numbers: `tests/read_rule_file.rs::broken_file_reports_every_problem_with_its_line`
-- Keep local rules and exceptions after baseline rules: `tests/read_rule_file.rs::baseline_sets_keep_own_rule_and_exception`
-- Locate an unknown set and suggest valid sets: `tests/read_rule_file.rs::baseline_sets_unknown_set_reports_entry_location_and_fix`
-- Locate an unknown override and suggest a fix: `tests/read_rule_file.rs::baseline_sets_unknown_override_reports_rule_location_and_fix`
-- Locate a reserved local id and suggest a fix: `tests/read_rule_file.rs::baseline_sets_reserved_own_id_reports_id_location_and_fix`
+- Use the parent folder of a nested file: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`nested`)
+- Use `.` for a bare file name: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`bare`)
+- Keep `/` for a file at the root: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`at root`)
+- Use `.` for the root itself: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`root itself`)
+- Use `.` for an empty path: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`empty`)
 
 ## RuleFile::parse_at
 
@@ -1327,6 +1317,8 @@
 ## RuleFile::parse
 
 - Keep the supplied folder for resolving rule checks: `src/rule_file/rule_file_tests.rs::folder_is_kept_and_resolves_a_rules_check_file`
+- Without paths a rule applies to every file: `src/rule_file/rule_file_parse_tests.rs::rule_without_paths_applies_to_every_file`
+- Keep local rules and exceptions after baseline rules: `src/rule_file/rule_file_parse_tests.rs::baseline_sets_keep_own_rule_and_exception`
 - Locate an unknown top-level key: `src/rule_file/rule_file_parse_tests.rs::check_1_unknown_key_at_top_level_in_a_kit_in_a_rule_and_in_an_exception`
 - Locate an unknown kit key: `src/rule_file/rule_file_parse_tests.rs::check_1_unknown_key_at_top_level_in_a_kit_in_a_rule_and_in_an_exception`
 - Locate an unknown rule key: `src/rule_file/rule_file_parse_tests.rs::check_1_unknown_key_at_top_level_in_a_kit_in_a_rule_and_in_an_exception`
@@ -1403,10 +1395,10 @@
 - Read signature approvals: `src/rule_file/rule_file_parse_tests.rs::the_approvals_table_is_read_and_none_without_it` (`signature`)
 - Without an approvals table keep None: `src/rule_file/rule_file_parse_tests.rs::the_approvals_table_is_read_and_none_without_it` (`version only`)
 - With author approvals reject free text without an email: `src/rule_file/rule_file_parse_tests.rs::the_approvals_table_is_read_and_none_without_it`
-- Report a missing expiry at the exception header: `tests/read_rule_file.rs::exception_without_expiry_is_one_problem_at_the_header`
-- Accept a real expiry date: `tests/read_rule_file.rs::exception_with_valid_expiry_is_read`
-- Locate an impossible expiry at its value: `tests/read_rule_file.rs::impossible_expiry_is_one_problem_at_the_value`
-- Reject an integer expiry: `tests/read_rule_file.rs::integer_expiry_is_one_problem_at_the_value`
+- Report a missing expiry at the exception header: `src/rule_file/read_exceptions_tests.rs::an_exception_missing_expires_is_one_problem_at_its_header_and_left_out`
+- Accept a real expiry date: `src/rule_file/read_exceptions_tests.rs::an_exception_is_read_with_its_path_made_relative`
+- Locate an impossible expiry at its value: `src/rule_file/read_exceptions_tests.rs::an_impossible_expires_date_is_one_problem_at_the_value_and_left_out`
+- Reject an integer expiry: `src/rule_file/read_exceptions_tests.rs::an_expires_that_is_not_a_string_is_one_problem_at_the_value_and_left_out`
 - Default settings priority to project: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`absent`)
 - Accept project priority: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`project`)
 - Accept Tao priority: `src/rule_file/settings_win_value_tests.rs::settings_win_value_is_read_and_checked` (`tao`)
@@ -1558,9 +1550,9 @@
 - Skip expired matches: `src/rule_file/rule_file_exception_on_tests.rs::an_expired_exception_is_passed_over_for_a_later_one_that_holds` (`later one holds`)
 - Return None when no path matches: `src/rule_file/rule_file_exception_on_tests.rs::an_expired_exception_is_passed_over_for_a_later_one_that_holds` (`none covers`)
 - Take the first matching exception in force: `src/rule_file/rule_file_exception_on_tests.rs::the_first_of_two_covering_exceptions_that_hold_wins`
-- Match a substring in the finding message: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
-- Reject a different message: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
-- Reject a different path: `tests/read_rule_file.rs::exception_on_matches_rule_path_and_what`
+- Match a substring in the finding message: `src/rule_file/rule_file_exception_on_tests.rs::an_exception_with_what_covers_only_findings_whose_what_contains_it` (`what contained`)
+- Reject a different message: `src/rule_file/rule_file_exception_on_tests.rs::an_exception_with_what_covers_only_findings_whose_what_contains_it` (`what not contained`)
+- Reject a different path: `src/rule_file/rule_file_exception_on_tests.rs::an_expired_exception_is_passed_over_for_a_later_one_that_holds` (`none covers`)
 - Reject a different rule on the same path: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other rule`)
 - Return None without exceptions: `src/rule_file/rule_file_exception_on_tests.rs::no_exceptions_give_no_match`
 

@@ -72,6 +72,7 @@ mod rule_file_exception_on;
 mod rule_file_exceptions_expired;
 mod rule_file_exceptions_in_force;
 mod rule_file_folder_in;
+mod rule_file_folder_of;
 mod rule_file_has_engine;
 mod rule_file_has_exception;
 mod rule_file_has_rule;
@@ -81,7 +82,6 @@ mod rule_file_new;
 mod rule_file_owner_for;
 mod rule_file_parse;
 mod rule_file_parse_at;
-mod rule_file_read;
 mod rule_file_rule;
 mod rule_file_rule_with_check;
 mod rule_file_rules_in_order;
@@ -242,6 +242,8 @@ mod rule_file_exceptions_in_force_tests;
 #[cfg(test)]
 mod rule_file_folder_in_tests;
 #[cfg(test)]
+mod rule_file_folder_of_tests;
+#[cfg(test)]
 mod rule_file_has_engine_tests;
 #[cfg(test)]
 mod rule_file_has_exception_tests;
@@ -267,8 +269,6 @@ mod rule_file_parse_order_tests;
 mod rule_file_parse_tests;
 #[cfg(test)]
 mod rule_file_parse_yaml_tests;
-#[cfg(test)]
-mod rule_file_read_tests;
 #[cfg(test)]
 mod rule_file_rule_tests;
 #[cfg(test)]
