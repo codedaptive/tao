@@ -5,8 +5,7 @@ use std::path::PathBuf;
 
 use engines::HOME_VAR;
 
-/// The home folder from the environment; `home_from` decides.
-pub(crate) fn home_folder() -> Option<PathBuf> {
+pub fn home_folder() -> Option<PathBuf> {
     home_from(std::env::var_os(HOME_VAR))
 }
 

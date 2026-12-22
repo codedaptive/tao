@@ -53,19 +53,23 @@ fix = "Use is for None."
 
     pub(crate) fn run(&self, program: &str, args: &[&str]) -> Output {
         let path = std::env::join_paths([self.0.join("stubs"), PathBuf::from("/usr/bin"), PathBuf::from("/bin")]).unwrap();
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.0.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env: vec![
-                ("PATH".into(), path),
-                ("HOME".into(), self.0.join("home").into_os_string()),
-                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-                ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-                ("GIT_CEILING_DIRECTORIES".into(), self.0.parent().unwrap().into()),
-            ],
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.0.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env: vec![
+                    ("PATH".into(), path),
+                    ("HOME".into(), self.0.join("home").into_os_string()),
+                    ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+                    ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
+                    ("GIT_CEILING_DIRECTORIES".into(), self.0.parent().unwrap().into()),
+                ],
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 }
 

@@ -8,15 +8,20 @@ use super::run_state::run_state;
 use super::run_stats::run_stats;
 use super::run_uninstall::run_uninstall;
 use super::write_usage_error::write_usage_error;
-use super::{BaselineWorld, CheckWorld, RulesWorld, StatsWorld};
+use super::{BaselineWorld, CheckWorld, ProcessValues, RulesWorld, StatsWorld};
 use crate::args::command_help;
-use crate::home_folder::home_folder;
 use crate::install::pick_harnesses;
 use crate::{parse_args, version_text, Command, InstallHost, USAGE};
 use std::io::Write;
 use std::path::Path;
 
-pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn run(
+    args: &[String],
+    cwd: &Path,
+    process: ProcessValues<'_>,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     let command = match parse_args(args) {
         Ok(command) => command,
         Err(e) => {
@@ -40,7 +45,7 @@ pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
         Command::Rules(rules_args) => run_rules(&rules_args, cwd, &RulesWorld::real(), out, err),
         Command::Check(check_args) => run_check(&check_args, cwd, &CheckWorld::real(), out, err),
         Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(), out, err),
-        Command::Install(install_args) => match real_host(cwd, err) {
+        Command::Install(install_args) => match real_host(process, cwd, err) {
             Ok(host) => run_install(
                 &install_args,
                 &host,
@@ -50,18 +55,22 @@ pub fn run(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
             ),
             Err(code) => code,
         },
-        Command::Uninstall => match real_host(cwd, err) {
+        Command::Uninstall => match real_host(process, cwd, err) {
             Ok(host) => run_uninstall(&host, out, err),
             Err(code) => code,
         },
-        Command::State(state_args) => run_state(&state_args, home_folder().as_deref(), out, err),
-        Command::Stats(stats_args) => run_stats(&stats_args, &StatsWorld::real(), out, err),
-        Command::Import(import_args) => run_import(&import_args, cwd, &ImportWorld::real(), out, err),
+        Command::State(state_args) => run_state(&state_args, process.home.as_deref(), &host::Disk, out, err),
+        Command::Stats(stats_args) => {
+            run_stats(&stats_args, &StatsWorld::real(process.home, process.clock), out, err)
+        }
+        Command::Import(import_args) => {
+            run_import(&import_args, cwd, &ImportWorld::real(process.home, process.clock), out, err)
+        }
     }
 }
 
-fn real_host(cwd: &Path, err: &mut dyn Write) -> Result<InstallHost, u8> {
-    InstallHost::real(cwd).map_err(|e| {
+fn real_host(process: ProcessValues<'_>, cwd: &Path, err: &mut dyn Write) -> Result<InstallHost, u8> {
+    InstallHost::real(process.home, process.path_var, process.exe, cwd, process.interactive).map_err(|e| {
         write_usage_error(err, &e);
         2
     })

@@ -67,13 +67,17 @@ fix = "Remove the redundant protocol."
         if child {
             env.push(("CCTAO_RULE_AVAILABILITY_CHILD".into(), "1".into()));
         }
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.0.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.0.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 }
 

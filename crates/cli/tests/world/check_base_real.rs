@@ -47,7 +47,7 @@ fn clean_command(program: impl Into<OsString>, repo: &Path, home: &Path, temp: &
 fn git(repo: &Path, home: &Path, temp: &Path, args: &[&str]) -> String {
     let mut cmd = clean_command("git", repo, home, temp);
     cmd.args = args.iter().map(OsString::from).collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
@@ -88,7 +88,7 @@ test_paths = ["tests/**"]
 
     let mut cmd = clean_command(env!("CARGO_BIN_EXE_cctao"), &repo, &home, &temp.0);
     cmd.args = if with_base { vec!["check".into(), "--base".into(), base.into(), "--added-lines".into()] } else { vec!["check".into()] };
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
     if with_base {

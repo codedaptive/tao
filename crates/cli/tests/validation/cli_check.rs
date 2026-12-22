@@ -106,8 +106,6 @@ impl Drop for Repo {
     }
 }
 
-/// Runs `program` with only the variables set here; the home folder's variable (`HOME_VAR`) and CODETEAM_SESSION are
-/// set when `home` is given.
 fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&Path>, git_setup: bool) -> Output {
     let mut env: Vec<(OsString, OsString)> = vec![
         ("PATH".into(), path.into()),
@@ -127,13 +125,17 @@ fn run(program: &OsStr, args: &[&str], dir: &Path, path: &OsStr, home: Option<&P
             ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
         ]);
     }
-    procio::run(&Cmd {
-        args: args.iter().map(OsString::from).collect(),
-        cwd: Some(dir.to_path_buf()),
-        env,
-        env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-        ..Cmd::new(program)
-    }).unwrap()
+    procio::run(
+        &Cmd {
+            args: args.iter().map(OsString::from).collect(),
+            cwd: Some(dir.to_path_buf()),
+            env,
+            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+            ..Cmd::new(program)
+        },
+        &host::SystemClock::new(),
+    )
+    .unwrap()
 }
 
 fn text(output: &Output, code: i32) -> String {
@@ -183,24 +185,27 @@ fn savings_repo() -> (Repo, PathBuf) {
     (repo, home)
 }
 
-/// One check of the savings repository in `session`; a check repeated in one session and HOME counts its run 0.
 fn savings_check(repo: &Repo, home: &Path, session: &str, args: &[&str]) -> Output {
     let mut check_args = vec!["check"];
     check_args.extend_from_slice(args);
-    procio::run(&Cmd {
-        args: check_args.iter().map(OsString::from).collect(),
-        cwd: Some(repo.dir.clone()),
-        env: vec![
-            ("PATH".into(), repo.dir.join("stubs").into_os_string()),
-            (engines::HOME_VAR.into(), home.as_os_str().into()),
-            ("CODETEAM_SESSION".into(), session.into()),
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_CEILING_DIRECTORIES".into(), repo.dir.parent().unwrap().as_os_str().into()),
-        ],
-        env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-        ..Cmd::new(env!("CARGO_BIN_EXE_cctao"))
-    }).unwrap()
+    procio::run(
+        &Cmd {
+            args: check_args.iter().map(OsString::from).collect(),
+            cwd: Some(repo.dir.clone()),
+            env: vec![
+                ("PATH".into(), repo.dir.join("stubs").into_os_string()),
+                (engines::HOME_VAR.into(), home.as_os_str().into()),
+                ("CODETEAM_SESSION".into(), session.into()),
+                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+                ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
+                ("GIT_CEILING_DIRECTORIES".into(), repo.dir.parent().unwrap().as_os_str().into()),
+            ],
+            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+            ..Cmd::new(env!("CARGO_BIN_EXE_cctao"))
+        },
+        &host::SystemClock::new(),
+    )
+    .unwrap()
 }
 
 #[test]

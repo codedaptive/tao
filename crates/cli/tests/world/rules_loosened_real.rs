@@ -55,9 +55,6 @@ impl Repo {
         result
     }
 
-    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
-    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
-    /// cctao reads the real home.
     fn output(&self, program: impl Into<OsString>, args: Vec<OsString>) -> procio::Output {
         let mut env = vec![
             ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
@@ -73,7 +70,7 @@ impl Repo {
             env,
             ..procio::Cmd::new(program)
         };
-        procio::run(&cmd).unwrap()
+        procio::run(&cmd, &host::SystemClock::new()).unwrap()
     }
 
     fn git(&self, args: &[&str]) -> String {

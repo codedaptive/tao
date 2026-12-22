@@ -6,6 +6,7 @@
 //! removal order is the pure `uninstall_order`, which has its own unit tests. Putting the imports back first
 //! (`restore_open_imports`) is covered by the ZIT integration/uninstall_restore_tests.rs.
 
+use ports::Clock;
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
@@ -17,45 +18,17 @@ use crate::install::{
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
 use super::leftover_folders_next::leftover_folders_next;
-use super::now_secs::now_secs;
 use super::outside_copy_next::outside_copy_next;
 use super::record_by_hand_next::record_by_hand_next;
 use super::restore_open_imports::restore_open_imports;
 
-/// Removes what the record at `.local/state/cctao/installed` names (`apply_uninstall`: files by path, folders install
-/// made once they are empty), one line on `out` per removal, in `uninstall_order`'s two stages. The first removes the
-/// files, the folders that do not hold the record and then the record itself; the second removes the folders that
-/// hold the record. No record: nothing is removed, a line on `out` says so, and it returns 0.
-/// The `next:` line on a failure depends on what is gone by then:
-/// - a file before the running binary (`host.exe`): run uninstall again (`AGAIN`);
-/// - the running binary itself (`remove_running_binary`, which on Windows moves it into the temporary folder when it
-///   cannot be deleted): `outside_copy_next` on Windows, else `AGAIN`;
-/// - after the binary, before the record is gone: `record_by_hand_next`, naming the record and every recorded folder
-///   still there (`left_folders`), first stage then second;
-/// - after the record is gone: `leftover_folders_next`, naming every second-stage folder still there, else the state
-///   folder.
-/// When the record does not name the running binary, any first-stage failure is `AGAIN`.
-/// Once the state folders pass `check_state_folders` (below) and before the record is read, every import of
-/// `cctao import ruff` still open in `imports.jsonl` is put back, newest first (`restore_open_imports`, at
-/// `now_secs`), a repository no longer there named on `out` and skipped; a refused restore, or an import record that
-/// cannot be read, fails the run with `AGAIN`, naming the repository or the record, and nothing is removed.
-/// Before the record is read, `check_state_folders` looks at `.local`, `.local/state` and `.local/state/cctao` under
-/// the home folder, outermost first, up to the first not there: a symbolic link (on Windows, any reparse point) or
-/// anything else that is not a folder fails the run with `AGAIN`, record or not, and nothing is read or removed.
-/// The record is read through `read_record_text`, so a symbolic link (on Windows, any reparse point) or anything else
-/// that is not a plain file at its path is refused, nothing is removed and nothing it points at is read.
-/// `recheck_state_folders` looks at the state folders again after the read, where a refusal is `AGAIN` with nothing
-/// removed, and before the record and the folders that hold it are removed, where a refusal has the `next:` line a
-/// failure removing the record has and leaves the record and those folders. Returns 0 when done; 1 when a state
-/// folder or the record is refused or cannot be read, an import is not put back, or a removal fails, with the
-/// `failed` text on `err`. Write errors on `out` and `err` are ignored.
 pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let paths = InstallPaths::under(&host.home);
     let mut looked = match check_state_folders(&host.home, &paths.state_dir) {
         Ok(looked) => looked,
         Err(e) => return failed(&e.to_string(), AGAIN, err),
     };
-    if let Err(e) = restore_open_imports(&host.home, now_secs(), out) {
+    if let Err(e) = restore_open_imports(&host.home, host::SystemClock::new().wall_secs(), out) {
         return failed(&e, AGAIN, err);
     }
     let text = match read_record_text(&paths.record) {
@@ -70,7 +43,6 @@ pub fn run_uninstall(host: &InstallHost, out: &mut dyn Write, err: &mut dyn Writ
         return failed(&e.to_string(), AGAIN, err);
     }
     let (first, second) = uninstall_order(&parse_record(&text), &paths.record, &host.exe);
-    // `uninstall_order` puts the record last of the first stage.
     let (files, record) = first.split_at(first.len() - 1);
     let running = files.iter().position(|entry| *entry == RecordEntry::File(host.exe.clone()));
     if let Err(e) = apply_uninstall(&files[..running.unwrap_or(files.len())], out) {

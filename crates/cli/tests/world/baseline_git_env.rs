@@ -52,7 +52,7 @@ fn clean_command(program: impl Into<OsString>, root: &Path) -> procio::Cmd {
 fn git(root: &Path, args: &[&str]) -> String {
     let mut cmd = clean_command("git", root);
     cmd.args = args.iter().map(OsString::from).collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
     String::from_utf8(output.stdout).unwrap()
 }
@@ -62,7 +62,7 @@ fn child(root: &Path, name: &str, extra: Vec<(OsString, OsString)>) {
     cmd.args = vec!["--exact".into(), format!("baseline_git_env::{name}").into(), "--nocapture".into()];
     cmd.env.push((CHILD.into(), "1".into()));
     cmd.env.extend(extra);
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.code, Some(0), "child failed:\nstdout: {stdout}\nstderr: {stderr}");
@@ -121,17 +121,15 @@ fn global_hooks_never_run_in_case_repositories() {
         fs::create_dir(&hooks).unwrap();
         let hook = hooks.join(name);
         fs::write(&hook, format!("#!/bin/sh\necho {name} >> \"$HOME/marker\"\nexit 1\n")).unwrap();
-        // Unix only: the hook needs its execute bit; Windows has none to set.
         #[cfg(unix)]
         fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
         let config = root.0.join("gitconfig");
-        // Forward slashes: a backslash is an escape in git config.
         fs::write(&config, format!("[core]\n\thooksPath = {}\n", hooks.display().to_string().replace('\\', "/"))).unwrap();
         let mut cmd = clean_command(std::env::current_exe().unwrap(), &root.0);
         cmd.args = vec!["--exact".into(), "baseline_git_env::global_hooks_never_run_in_case_repositories".into(), "--nocapture".into()];
         cmd.env.push((CHILD.into(), "1".into()));
         cmd.env.push(("GIT_CONFIG_GLOBAL".into(), config.into_os_string()));
-        let output = procio::run(&cmd).unwrap();
+        let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         let marker = root.0.join("marker");

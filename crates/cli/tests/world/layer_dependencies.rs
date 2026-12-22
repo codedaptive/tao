@@ -26,7 +26,7 @@ fn layer_dependencies() {
     .into_iter()
     .map(Into::into)
     .collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "cargo metadata: {}", String::from_utf8_lossy(&output.stderr));
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(crate::layer_judge::layer_judge(&stdout, ALLOWLIST), Vec::<String>::new());

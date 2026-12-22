@@ -75,7 +75,11 @@ impl TempFolder {
     }
 
     fn init_git(&self) {
-        let output = procio::run(&clean_cmd("git".as_ref(), &["init", "-q"], &self.0, &self.0, None)).unwrap();
+        let output = procio::run(
+            &clean_cmd("git".as_ref(), &["init", "-q"], &self.0, &self.0, None),
+            &host::SystemClock::new(),
+        )
+        .unwrap();
         assert!(output.code == Some(0), "git init: {}", String::from_utf8_lossy(&output.stderr));
     }
 
@@ -84,7 +88,11 @@ impl TempFolder {
     }
 
     fn cctao(&self, cwd: &Path, args: &[&str]) -> Output {
-        procio::run(&clean_cmd(env!("CARGO_BIN_EXE_cctao").as_ref(), args, cwd, &self.0, None)).unwrap()
+        procio::run(
+            &clean_cmd(env!("CARGO_BIN_EXE_cctao").as_ref(), args, cwd, &self.0, None),
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 }
 
@@ -123,7 +131,6 @@ fn availability_listing(json: bool) -> Output {
     tmp.write_rules(AVAILABILITY_RULES);
     let stub_dir = tmp.0.join("stubs");
     fs::create_dir(&stub_dir).unwrap();
-    // An executable sh script on unix; on Windows a .cmd, which procio's which finds through PATHEXT.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -139,7 +146,7 @@ fn availability_listing(json: bool) -> Output {
         &["rules", "--rules", "tao.toml"]
     };
     let cmd = clean_cmd(env!("CARGO_BIN_EXE_cctao").as_ref(), args, &tmp.0, &tmp.0, Some(stub_dir.as_os_str()));
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "{}", String::from_utf8_lossy(&output.stderr));
     output
 }

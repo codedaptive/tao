@@ -1,13 +1,18 @@
 // codechi:test zut
-use super::run;
+use super::{run, ProcessValues};
 use crate::USAGE;
+use ports_fakes::FakeClock;
 use std::io::{self, Write};
 use std::path::Path;
+
+fn process(clock: &FakeClock) -> ProcessValues<'_> {
+    ProcessValues { home: None, path_var: None, exe: Err(io::Error::other("no exe")), interactive: false, clock }
+}
 
 fn run_with(args: &[&str]) -> (u8, String, String) {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = run(&args, Path::new("/nowhere"), &mut out, &mut err);
+    let code = run(&args, Path::new("/nowhere"), process(&FakeClock::new(0)), &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
@@ -95,5 +100,16 @@ impl Write for Closed {
 #[test]
 fn a_closed_output_does_not_change_the_exit_code() {
     let args = vec!["--version".to_string()];
-    assert_eq!(run(&args, Path::new("/nowhere"), &mut Closed, &mut Closed), 0);
+    assert_eq!(run(&args, Path::new("/nowhere"), process(&FakeClock::new(0)), &mut Closed, &mut Closed), 0);
+}
+
+#[test]
+fn a_command_needing_the_home_folder_exits_2_when_none_is_passed() {
+    let rows: &[&[&str]] = &[&["install"], &["uninstall"], &["state", "off"]];
+    for args in rows {
+        let (code, out, err) = run_with(args);
+        assert_eq!(code, 2, "{args:?}");
+        assert_eq!(out, "", "{args:?}");
+        assert_eq!(err, format!("cctao: {} is not set\nnext: Set {} to your home folder, then run the command again.\n", engines::HOME_VAR, engines::HOME_VAR), "{args:?}");
+    }
 }

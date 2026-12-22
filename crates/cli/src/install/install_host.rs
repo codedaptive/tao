@@ -7,7 +7,6 @@ use std::path::PathBuf;
 /// `None` when it is unset, else its value as given, an empty one included), `exe` (the running binary, named by the
 /// placed binary's path when it is that file), `cwd` (the project for `--location local`), the package-manager
 /// `prefixes`, and whether a person is at a terminal to answer the harness picker.
-/// `InstallHost::real` (install_host_real.rs) reads the real values; tests build their own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstallHost {
     pub home: PathBuf,

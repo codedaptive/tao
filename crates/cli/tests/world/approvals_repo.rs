@@ -50,9 +50,6 @@ impl Repo {
         result
     }
 
-    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
-    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
-    /// cctao reads the real home.
     fn output(&self, program: impl Into<OsString>, args: &[&str]) -> procio::Output {
         let mut cmd = procio::Cmd::new(program);
         cmd.cwd = Some(self.repo.clone());
@@ -65,7 +62,8 @@ impl Repo {
         ];
         cmd.env.extend(windows_home_env(&self.home));
         cmd.args = args.iter().map(OsString::from).collect();
-        procio::run(&cmd).unwrap_or_else(|e| panic!("{} {args:?}: {e}", cmd.program.to_string_lossy()))
+        procio::run(&cmd, &host::SystemClock::new())
+            .unwrap_or_else(|e| panic!("{} {args:?}: {e}", cmd.program.to_string_lossy()))
     }
 
     pub(super) fn command(&self, program: &str, args: &[&str]) -> String {

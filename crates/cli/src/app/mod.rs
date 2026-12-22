@@ -31,6 +31,7 @@ mod commit_step;
 mod check_report;
 mod check_world;
 mod check_world_real;
+mod env_text;
 mod cut_pyproject_facts;
 mod discover_rule_file;
 mod exception_pick;
@@ -38,6 +39,7 @@ mod exception_verdict;
 mod file_bytes_at_pick;
 mod file_bytes_loosenings;
 mod file_bytes_pick;
+mod file_error_why;
 mod file_mode;
 mod find_ruff_settings;
 mod first_parent_root;
@@ -67,7 +69,6 @@ mod look;
 mod loosened_entries;
 mod move_settings;
 mod not_read_line;
-mod now_secs;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
@@ -75,6 +76,7 @@ mod parse_rule_file_at;
 mod pick_commit;
 mod plan_import;
 mod ports_of;
+mod process_values;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
@@ -197,6 +199,8 @@ mod file_bytes_loosenings_tests;
 #[cfg(test)]
 mod file_bytes_pick_tests;
 #[cfg(test)]
+mod file_error_why_tests;
+#[cfg(test)]
 mod file_bytes_at_pick_tests;
 #[cfg(test)]
 mod gather_state_tests;
@@ -213,7 +217,7 @@ mod leftover_folders_next_tests;
 #[cfg(test)]
 mod not_read_line_tests;
 #[cfg(test)]
-mod now_secs_tests;
+mod env_text_tests;
 #[cfg(test)]
 mod oid_of_revision_tests;
 #[cfg(test)]
@@ -307,6 +311,7 @@ pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
+pub use process_values::ProcessValues;
 pub use ruff_not_read::RuffNotRead;
 pub use rules_world::RulesWorld;
 pub(crate) use stats_world::StatsWorld;

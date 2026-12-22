@@ -14,10 +14,14 @@ use std::thread;
 fn temp_mode_is_private_until_the_full_executable_is_installed() {
     let f = Fixture::new();
     fs::remove_file(&f.host.exe).unwrap();
-    let fifo_result = procio::run(&procio::Cmd {
-        args: vec![f.host.exe.as_os_str().into()],
-        ..procio::Cmd::new("mkfifo")
-    }).unwrap();
+    let fifo_result = procio::run(
+        &procio::Cmd {
+            args: vec![f.host.exe.as_os_str().into()],
+            ..procio::Cmd::new("mkfifo")
+        },
+        &host::SystemClock::new(),
+    )
+    .unwrap();
     assert_eq!(fifo_result.code, Some(0), "mkfifo failed: {}", String::from_utf8_lossy(&fifo_result.stderr));
     let bin = f.host.home.join(".local/bin");
     fs::create_dir_all(&bin).unwrap();
@@ -30,16 +34,12 @@ fn temp_mode_is_private_until_the_full_executable_is_installed() {
     let writer_bin = bin.clone();
     let writer = thread::spawn(move || {
         let mut source = OpenOptions::new().write(true).open(fifo).unwrap();
-        // If install returned before the writer opened, hold this end until the cleanup reader opens.
         if writer_connection.compare_exchange(0, 1, Ordering::SeqCst, Ordering::SeqCst).is_err() {
             while writer_connection.load(Ordering::SeqCst) != 3 {
                 thread::yield_now();
             }
             return None;
         }
-        // A write larger than the FIFO buffer returns only after install has read from the FIFO in io::copy, which
-        // runs after the temp is created and set to 0o600, and before EOF can allow its rename. If no entry is
-        // present, dropping the writer lets install finish and the test fail.
         let _ = source.write_all(&first);
         let temp = fs::read_dir(&writer_bin).unwrap().next()?.unwrap().path();
         let mode = fs::symlink_metadata(&temp).unwrap().permissions().mode() & 0o7777;
