@@ -69,13 +69,24 @@ fix = "Shared files must not name a private path or team machinery; say it witho
   - the character before `<path>` is not one of the path's characters; `+` is a path character everywhere.
   So a host and port (`localhost:8080`) or a version (`v1.2:3`) is not a reference, since neither ends in an
   extension the rule names.
-- **Who reads** (ADR 0049): engines runs no git of its own; every git question goes through ccvcslib
-  (SPEC-engines). ccvcslib's `tracked_entries` and `untracked_entries` (the untracked files git does not ignore)
-  list the files; they are the files a reference can name. cctao reads each of the rule's files from the working
-  tree and finds each reference and its line with its fixed pattern, matched as `change_adds` matches (Rust's regex
-  crate). A file with a NUL byte in its first 8000 bytes is binary, as git counts it: it is not searched for
-  references, though a reference can still name it. A named file's line count is its number of lines, a last line
-  with no line ending counting as one. cctao reads no file's structure: no Markdown, no code.
+- **Who reads** (ADR 0070, Bob 2026-12-21): git lists, ripgrep reads, cctao judges.
+  - **git lists:** engines runs no git of its own; every git question goes through ccvcslib (SPEC-engines).
+    ccvcslib's `tracked_entries` and `untracked_entries` (the untracked files git does not ignore) list the files;
+    they are the files a reference can name.
+  - **ripgrep reads:** the rule's files are searched for the reference pattern by `rg`, run as the ripgrep engine
+    runs it (WO-engines-ripgrep: `--json --no-config`, the files given, split when too many, a file rg reads as
+    binary skipped). Each `match` record gives the citing file and its line, and each of its
+    submatches one reference, so two references on one line are two. Each named file's
+    line count (its number of lines, a last line with no line ending counting as one, 0 for an empty file) is also
+    rg's answer, not a read of cctao's; the flags are the engines lead's, recorded in the code and ENGINES.md.
+  - **cctao judges:** from the listed files, the matches and the line counts, cctao resolves each reference as
+    below. It reads no file's text and no file's structure: no Markdown, no code.
+  - **Example:** `docs/guide.md` line 12 reads `see crates/rules/src/scope/scope.rs:4-12 for the fields`, and the
+    rule's `extensions` holds `rs`. rg's match gives the reference `crates/rules/src/scope/scope.rs:4-12` at
+    `docs/guide.md:12`. The path holds a `/`, so it is read from the rule file's folder, where git lists it; rg
+    counts 9 lines in it, so the finding is `crates/rules/src/scope/scope.rs:4-12: past the end of
+    crates/rules/src/scope/scope.rs (9 lines)` at `docs/guide.md:12`. `scope.rs:4-9`, or a file of 12 lines or more,
+    gives none.
 - **What a reference names:**
   - a path starting `./` or `../`: that path relative to the citing file's folder, only;
   - another path holding a `/`: that path relative to the rule file's folder; else relative to the citing file's
@@ -95,7 +106,9 @@ fix = "Shared files must not name a private path or team machinery; say it witho
 - **When it does not run:** the check itself needs no base: without `--base` it reads the working tree, as every
   rule does. A rule with `only_with_base = true` follows that key, as any rule does (SPEC-baseline,
   `only_with_base`): without `--base` it does not run and gives the only-with-base why. git absent is NotAvailable,
-  as for every git check.
+  as for every git check; where a ripgrep rule would be not available (no `rg`, or a
+  version SPEC-engines-common's Tested versions only refuses), line_refs is NotAvailable with that why. The rule's
+  `engine` stays `git`, so existing rule files do not change.
 - **Runs and counts:** it runs alone, and no check run is counted, as for git's other checks (SPEC-savings, under K).
 - An example (moot's check e):
 

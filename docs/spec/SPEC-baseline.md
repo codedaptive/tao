@@ -483,12 +483,14 @@ SPEC-engines-common.md.
   rule (SPEC-report WO-report-3). A warning never refuses.
 - **What it finds:** a string literal node (raw strings, and template or interpolated strings, included) whose text
   holds any of:
-  - `/Users/` or `/home/` followed by a name: one or more characters, none of them a slash, a quote or white space
-    (`/Users/bob/devlop/tao`, `/home/ci`);
+  - `/Users/` or `/home/` followed by a name: one or more characters, none of them a slash, a quote, white space,
+    `{`, `$`, `\`, `(` or `%` (`/Users/bob/devlop/tao`, `/home/ci`). So an interpolated name (Rust `format!`'s
+    `{}`, a Python f-string's `{x}` or `%s`, Swift's `\(x)`, JavaScript's `${x}`) is not a name: that path is built
+    at run time;
   - `~/devlop/`;
   - `codeteam-jj`, which `team-codeteam-jj` holds too.
-  Only string literals are read. A comment, a doc comment, an identifier, a config file (TOML, YAML, JSON) or a shell
-  script is never found by this set.
+  Only string literals are read. A comment, a doc comment, a Python docstring (an expression statement holding only a
+  string), an identifier, a config file (TOML, YAML, JSON) or a shell script is never found by this set.
 - **Tests are left out by each rule's `exclude`,** in the set:
   - every language: `**/tests/**`, `**/test/**`, `**/fixtures/**`, `**/testdata/**`;
   - Rust `**/*_tests.rs`; Python `**/test_*.py`, `**/*_test.py`, `**/conftest.py`; Swift `**/*Tests/**`; Go
@@ -503,9 +505,12 @@ SPEC-engines-common.md.
   path (`C:\Users\<name>`); `$HOME` or `%USERPROFILE%` spelled in a string; test code outside the excluded paths, such
   as a Rust `#[cfg(test)]` module inside a code file; a string ast-grep does not read as a literal (a Rust `concat!`
   of pieces, a C string split across lines by the preprocessor).
-- **Cases:** each rule's failing case holds one string per pattern above, each at its expected line; its passing case
-  holds the same text in a comment, a string with none of the patterns, and a string with a pattern in a file under
-  an excluded test path.
+- **Cases:** a failing case gives exactly one finding (SPEC-baseline, Cases), so each rule's failing case holds one
+  string with one pattern, the four patterns spread over the eight rules: Rust and JavaScript a `/Users/<name>` path,
+  Swift and TypeScript a `/home/<name>` path, Python and Go `~/devlop/`, C and C++ `codeteam-jj`. Each rule's
+  passing case holds all four patterns in a comment, a string with none of them, a string with an interpolated name
+  (as above), and, in a file under an excluded test path, a string with a pattern; Python's also a docstring holding
+  one.
 - **Release:** a feature, so the next 1.x.0 (global rule 17). Frozen once released, with its frozen-digest test then.
 - **Who takes it:** our own rule files, Tao's included, take paths@1 beside the set they hold, once the installed
   cctao carries it. Tao's `tao.toml` also leaves out the sets' cases (`crates/rules/baseline/**`) for each paths@1
