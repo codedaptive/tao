@@ -1003,6 +1003,11 @@
 - An empty path stays empty: `src/types/rel_path_new_tests.rs::a_clean_path_is_unchanged` (`empty path`)
 - A lone `./` becomes empty: `src/types/rel_path_new_tests.rs::every_leading_dot_slash_is_removed` (`lone dot slash`)
 
+## RelPath::from_path
+
+- Give the path's text as `RelPath::new` would, keeping a plain path and turning a '\'-separated path '/'-separated on every OS: `src/types/rel_path_from_path_tests.rs::from_path_normalises_path_text`
+- On unix, put U+FFFD in place of a byte that is not UTF-8, equal to `RelPath::new` of the path's lossy text: `src/types/rel_path_from_path_tests.rs::from_path_replaces_invalid_utf8`
+
 ## RelPath::as_str
 
 - Return the stored path text: `src/types/rel_path_as_str_tests.rs::returns_the_path_text`

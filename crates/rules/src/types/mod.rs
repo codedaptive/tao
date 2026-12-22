@@ -19,6 +19,7 @@ mod only_with_base_why;
 mod problem;
 mod rel_path;
 mod rel_path_as_str;
+mod rel_path_from_path;
 mod rel_path_new;
 mod rule_cases;
 mod rule_outcome;
@@ -52,6 +53,8 @@ mod no_file_under_paths_why_tests;
 mod only_with_base_why_tests;
 #[cfg(test)]
 mod rel_path_as_str_tests;
+#[cfg(test)]
+mod rel_path_from_path_tests;
 #[cfg(test)]
 mod rel_path_new_tests;
 #[cfg(test)]
