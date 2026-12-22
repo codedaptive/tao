@@ -1,12 +1,11 @@
 // codechi:test zit
 use crate::support::{binary, snapshot, Fixture, RemovalHook};
-use cli::{run_install, run_uninstall, InstallArgs};
+use cli::{joined_parts, run_install, run_uninstall, InstallArgs};
 use std::fs;
 
 fn refused_folder(command: &str, folder: &str, record_below: Option<&str>, link: bool) {
     let f = Fixture::new();
-    // Joined part by part: Windows keeps a `/` inside a joined string, and cctao names the folder with `\` there.
-    let blocked = folder.split('/').fold(f.host.home.clone(), |path, part| path.join(part));
+    let blocked = joined_parts(&f.host.home, folder);
     fs::create_dir_all(blocked.parent().unwrap()).unwrap();
     let target = f.root.join("target");
     fs::create_dir(&target).unwrap();

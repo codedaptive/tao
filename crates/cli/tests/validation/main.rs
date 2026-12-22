@@ -29,6 +29,8 @@
 
 mod baseline_test_cmd;
 mod baseline_test_real_ruff;
+#[cfg(unix)]
+mod baseline_probes_each_engine_once;
 mod check_base_compare;
 mod check_text_na_count_real_engines;
 mod cli_cctao;
@@ -88,6 +90,9 @@ mod write_lines_txt;
 // The Windows session variables, shared with the world target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;
+#[cfg(unix)]
+#[path = "../support/newer_ruff_repo.rs"]
+mod newer_ruff_repo;
 
 mod done_1_clippy;
 mod done_1_swiftlint;

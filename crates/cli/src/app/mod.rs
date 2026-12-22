@@ -74,6 +74,7 @@ mod outside_copy_next;
 mod parse_rule_file_at;
 mod pick_commit;
 mod plan_import;
+mod ports_of;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
@@ -224,9 +225,9 @@ mod parse_rule_file_at_tests;
 #[cfg(test)]
 mod pick_commit_tests;
 #[cfg(test)]
-mod read_base_rule_file_tests;
+mod ports_of_tests;
 #[cfg(test)]
-mod real_ports_tests;
+mod read_base_rule_file_tests;
 #[cfg(test)]
 mod record_by_hand_next_tests;
 #[cfg(test)]

@@ -1,13 +1,11 @@
 // codechi:test rit
 use procio::Cmd;
 
-const ALLOWLIST: &[(&str, &str)] = &[
-    ("engines", "procio"),
-];
+const ALLOWLIST: &[(&str, &str)] = &[];
 
 #[test]
 fn layer_allowlist_only_shrinks() {
-    let today = [("engines", "procio")];
+    let today: [(&str, &str); 0] = [];
     for row in ALLOWLIST {
         assert!(today.contains(row), "allowlist row added: {} -> {}", row.0, row.1);
     }
