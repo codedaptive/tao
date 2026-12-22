@@ -41,7 +41,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
             assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
         if name == "threshold" {
-            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--config=/work/project/cap-ruff/ruff.toml", "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
+            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", &format!("--config={}", PathBuf::from(DIR).join("ruff.toml").display()), "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
     }
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);

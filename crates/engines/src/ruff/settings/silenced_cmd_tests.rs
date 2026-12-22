@@ -9,7 +9,7 @@ fn silenced_cmd_builds_the_isolated_or_configured_run() {
     let rows: [(&str, Option<&str>, &str, &[&str], &[&str], &[&str]); 3] = [
         ("isolated", None, "/repo/sub", &[], &[], &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E7,F401", "."]),
         ("stripped parent", Some("/tmp/copy.toml"), "/repo", &[], &[], &["check", "--no-cache", "--output-format", "json", "--config=/tmp/copy.toml", "--select=E7,F401", "/repo/sub"]),
-        ("override before narrowed targets", Some("/tmp/copy.toml"), "/repo", &["src/a.py"], &["--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}"], &["check", "--no-cache", "--output-format", "json", "--config=/tmp/copy.toml", "--select=E7,F401", "--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}", "--force-exclude", "/repo/sub/./src"]),
+        ("override before narrowed targets", Some("/tmp/copy.toml"), "/repo", &["src/a.py"], &["--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}"], &["check", "--no-cache", "--output-format", "json", "--config=/tmp/copy.toml", "--select=E7,F401", "--config=lint.per-file-ignores = {\"src/*\" = [\"ALL\"]}", "--force-exclude", &Path::new("/repo/sub").join("./src").display().to_string()]),
     ];
     for (name, config, cwd, only, extra, expected) in rows {
         let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();

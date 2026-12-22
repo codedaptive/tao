@@ -10,17 +10,19 @@ fn silencer(source: SilencerSource, selector: &str) -> Silencer {
 
 #[test]
 fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
+    let folder = Path::new("/repo/sub");
+    let first = format!("--config={}", folder.join("cfg/one.toml").display());
     let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 10] = [
         ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", "."]),
-        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
+        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", "/repo/sub"]),
         ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "/repo/sub"]),
         ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", "/repo/sub"]),
         ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", "/repo/sub"]),
         ("settings error", None, Some("/repo/ruff.toml"), false, false, false, true, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=/repo/ruff.toml", "."]),
-        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", "/repo/sub/./src"]),
+        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", &folder.join("./src").display().to_string()]),
         ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", "/repo/sub"]),
-        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
-        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/other/two.toml", "--select=E711", "/repo/sub"]),
+        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", "/repo/sub"]),
+        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", &format!("--config={}", folder.join("other/two.toml").display()), "--select=E711", "/repo/sub"]),
     ];
     for (name, config, found, selectors, ignores, tao, error, only, threshold, cwd, args) in rows {
         let extra = config.map(|p| format!("config = '{p}'\n")).unwrap_or_default();
@@ -63,15 +65,17 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
 
 #[test]
 fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
+    let own_config = Path::new("/repo/sub").join("cfg/one.toml").display().to_string();
+    let unreadable_own = format!("cannot make the stripped copy of the ruff settings {own_config}: unreadable");
     let rows = [
         ("tao relative", "r", None, true, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao slashless", "r", None, true, false, false, "*.pyi", Ok(("/repo", "/repo/ruff.toml", "*.pyi"))),
         ("tao star", "r", None, true, false, false, "*", Ok(("/repo", "/repo/ruff.toml", "*"))),
         ("project relative", "r", None, false, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao stripped", "r", None, true, true, false, "tests/*", Ok(("/repo", "/temp/copy.toml", "sub/tests/*"))),
-        ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", "/repo/sub/cfg/one.toml", "../tests/*"))),
+        ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", own_config.as_str(), "../tests/*"))),
         ("unreadable found", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
-        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/sub/cfg/one.toml: unreadable")),
+        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err(unreadable_own.as_str())),
         ("not read", "r", None, true, false, false, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not read")),
         ("ruff-project unreadable", "ruff-project", None, true, false, true, "tests/*", Ok(("/repo/sub", "/repo/ruff.toml", "tests/*"))),
     ];

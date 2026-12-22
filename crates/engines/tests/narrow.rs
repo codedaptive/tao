@@ -125,7 +125,19 @@ fn ruff_named_file_checks_siblings_in_its_folder() {
     assert_narrow(&file, &repo.0, &["sub/a.py"], &["sub/a.py", "sub/b.py"], "sub/a.py", "outside.py", None);
 }
 case!(pylint_narrow, Pylint, "pylint", "C0121", "py", "value = None\nif value == None:\n    pass\n", Some((".pylintrc", "[MAIN]\nignore=excluded.py\n")), true);
-case!(swiftlint_cannot_runs_over_the_folder, SwiftLint, "swiftlint", "force_cast", "swift", "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n", Some((".swiftlint.yml", "excluded:\n  - excluded.swift\n")), true);
+#[test]
+fn swiftlint_cannot_runs_over_the_folder() {
+    let source = "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n";
+    if !cfg!(windows) {
+        return engine_case(Case { engine: Engine::SwiftLint, name: "swiftlint", check: "force_cast", ext: "swift", source, config: Some((".swiftlint.yml", "excluded:\n  - excluded.swift\n")), excluded: true });
+    }
+    let repo = Repo::new("swiftlint");
+    assert!(matches!(availability_in(Engine::SwiftLint, &repo.0), Availability::NotAvailable { .. }));
+    repo.write("inside.swift", source);
+    let file = repo.rule("swiftlint", "force_cast", "paths = [\"*.swift\"]\n");
+    let outcome = run(&file, &repo.0, &[]).outcome;
+    assert!(matches!(outcome, RuleOutcome::NotAvailable { engine: Engine::SwiftLint, .. }), "{outcome:?}");
+}
 case!(ast_grep_narrow, AstGrep, "ast-grep", "names.yml", "js", "console.log(foo);\n", Some(("names.yml", "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n")), false);
 case!(eslint_narrow, Eslint, "eslint", "no-var", "js", "var x = 1;\nconsole.log(x);\n", Some(("eslint.config.mjs", "export default [];\n")), false);
 case!(rubocop_narrow, Rubocop, "rubocop", "Lint/UselessAssignment", "rb", "def sample\n  first = 1\n  nil\nend\n", None, false);

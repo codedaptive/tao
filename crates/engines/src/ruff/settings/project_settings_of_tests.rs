@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn project_settings_of_reads_chain() {
+    let unreadable = format!("cannot read the ruff settings {}: file missing", Path::new("/p").join("missing.toml").display());
     let rows: &[(&str, &str, &[(&str, &str)], Result<ProjectSettings, &str>)] = &[
         ("plain", "/p/ruff.toml",
             &[("/p/ruff.toml", "[lint]\nselect = ['E', 'F']\nignore = ['E741']")],
@@ -55,7 +56,7 @@ fn project_settings_of_reads_chain() {
             Err("the ruff settings /p/ruff.toml extend themselves")),
         ("unreadable extend", "/p/ruff.toml",
             &[("/p/ruff.toml", "extend = 'missing.toml'")],
-            Err("cannot read the ruff settings /p/missing.toml: file missing")),
+            Err(&unreadable)),
         ("bad extend", "/p/ruff.toml",
             &[("/p/ruff.toml", "extend = 3")],
             Err("the ruff settings /p/ruff.toml have an extend that is not a path")),

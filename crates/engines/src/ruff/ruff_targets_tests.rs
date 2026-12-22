@@ -10,7 +10,7 @@ fn ruff_targets_narrows_and_rebases_operands() {
     let rows: [(&str, &str, &[&str], &[&str]); 3] = [
         ("same folder", "/repo/sub", &[], &["check", "."]),
         ("parent folder", "/repo", &[], &["check", "/repo/sub"]),
-        ("narrowed parent", "/repo", &["src/a.py", "tests/test_a.py"], &["check", "--force-exclude", "/repo/sub/./src", "/repo/sub/./tests"]),
+        ("narrowed parent", "/repo", &["src/a.py", "tests/test_a.py"], &["check", "--force-exclude", &Path::new("/repo/sub").join("./src").display().to_string(), &Path::new("/repo/sub").join("./tests").display().to_string()]),
     ];
     for (name, cwd, only, expected) in rows {
         let mut cmd = Cmd::new("ruff");

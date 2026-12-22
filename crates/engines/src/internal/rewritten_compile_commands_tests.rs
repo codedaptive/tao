@@ -1,5 +1,6 @@
 // codechi:test zut
 
+use super::moved_path_tests::copy;
 use crate::rewritten_compile_commands::rewritten_compile_commands;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -12,25 +13,25 @@ fn rewritten(input: &[u8]) -> Result<Vec<u8>, String> {
 fn entry_paths_under_the_head_are_moved_to_the_copy() {
     let cases = [
         (json!([]), json!([])),
-        (json!([{}, {"file":"a.c"}]), json!([{}, {"file":"/c/copy/a.c"}])),
+        (json!([{}, {"file":"a.c"}]), json!([{}, {"file":copy("a.c")}])),
         (json!([{"arguments":["cc"], "command":"ignored"}]), json!([{"arguments":["cc"]}])),
         (
             json!([{"directory": "/h/top/build", "file": "../src/a.c", "output": "/h/top/build/a.o", "arguments":
                 ["clang", "-I../inc", "-isystem/h/top/sys", "-c", "../src/a.c", "-o", "/h/top/build/a.o"]}]),
-            json!([{"directory": "/c/copy/build", "file": "/c/copy/src/a.c", "output": "/c/copy/build/a.o",
+            json!([{"directory": copy("build"), "file": copy("src/a.c"), "output": copy("build/a.o"),
                 "arguments":
-                ["clang", "-I/c/copy/inc", "-isystem/c/copy/sys", "-c", "/c/copy/src/a.c", "-o", "/c/copy/build/a.o"]}]),
+                ["clang", format!("-I{}", copy("inc")), format!("-isystem{}", copy("sys")), "-c", copy("src/a.c"), "-o", copy("build/a.o")]}]),
         ),
         (
             json!([{"directory": "build", "file": "a.c", "command": "clang -I\"../my inc\" -c a.c", "extra": 7}]),
-            json!([{"directory": "/c/copy/build", "file": "/c/copy/build/a.c", "extra": 7, "arguments":
-                ["clang", "-I/c/copy/my inc", "-c", "/c/copy/build/a.c"]}]),
+            json!([{"directory": copy("build"), "file": copy("build/a.c"), "extra": 7, "arguments":
+                ["clang", format!("-I{}", copy("my inc")), "-c", copy("build/a.c")]}]),
         ),
         (
             json!([{"directory": "/h/top", "file": "a.c", "arguments": ["cc", "-I/h/top/inc", "-c", "a.c"],
                 "command": "cc -I/h/top/inc -c a.c"}]),
-            json!([{"directory": "/c/copy", "file": "/c/copy/a.c", "arguments":
-                ["cc", "-I/c/copy/inc", "-c", "/c/copy/a.c"]}]),
+            json!([{"directory": "/c/copy", "file": copy("a.c"), "arguments":
+                ["cc", format!("-I{}", copy("inc")), "-c", copy("a.c")]}]),
         ),
         (
             json!([{"directory": "/elsewhere", "file": "a.c", "arguments": ["cc", "-I/usr/include", "-c", "a.c"]}]),

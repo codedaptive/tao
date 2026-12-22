@@ -15,6 +15,9 @@ fn the_version_word_of_each_engines_output() {
         ("clippy 0.1.95 (abc1234 2025-11-30)\n", "0.1.95"),
         ("0.59.1\n", "0.59.1"),
         ("ast-grep 0.39.6\n", "0.39.6"),
+        ("1.7.12\ninstalled by downloading from release page\nbuilt with go1.24.1 compiler for darwin/arm64\n", "1.7.12"),
+        ("v1.7.12\ninstalled by building from source\nbuilt with go1.27.4 compiler for windows/amd64\n", "1.7.12"),
+        ("golangci-lint has version v2.1.6 built with go1.24.2\n", "2.1.6"),
     ];
     for (stdout, version) in cases {
         assert_eq!(version_word(&out(0, stdout)), Some(version.to_string()), "{stdout:?}");
