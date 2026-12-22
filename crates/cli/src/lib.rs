@@ -55,6 +55,7 @@ pub use args::{
 };
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
+pub use joined_parts::joined_parts;
 pub use output::{
     check_json, exit_code, failed_tails, loosened_json, loosened_text, next_step, problem_line, problems_json,
     rules_json, rules_text, saved_json, savings_from, tokens_saved_line, version_text, LooseningEntry, RuleCount,

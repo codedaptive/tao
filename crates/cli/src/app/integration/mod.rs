@@ -17,6 +17,7 @@ mod import_ruff_tests;
 mod look_tests;
 mod move_settings_tests;
 mod plan_import_tests;
+mod real_ports_tests;
 mod parse_rule_file_at_tests;
 mod approval_check_of_tests;
 mod loosened_entries_tests;
