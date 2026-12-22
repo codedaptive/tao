@@ -82,6 +82,10 @@ impl Files for FakeFiles {
         }
     }
 
+    fn read_single_link(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.read_single_link_in(folder, path)
+    }
+
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
         let dir = self.resolve_dir(dir)?;
         let mut entries = Vec::new();

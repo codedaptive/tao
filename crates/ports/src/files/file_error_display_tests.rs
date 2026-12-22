@@ -10,6 +10,9 @@ fn file_error_display() {
         (NotAFolder, "not a folder"),
         (Link, "a link, not followed"),
         (Outside, "outside the folder"),
+        (Changed, "changed while it was opened"),
+        (HardLinked, "more than one hard link"),
+        (FolderUnreadable("/locked".into()), "cannot open folder /locked"),
         (Exists, "already exists"),
         (Other("disk error".into()), "disk error"),
     ] {

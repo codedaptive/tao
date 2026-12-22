@@ -5,11 +5,32 @@ use ports_fakes::{files_contract, ScenarioEntry};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-struct Fixture(PathBuf);
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+
+struct Fixture {
+    root: PathBuf,
+    #[cfg(unix)]
+    locked: Vec<PathBuf>,
+}
+
+impl Fixture {
+    fn new(prefix: &str) -> Self {
+        Self {
+            root: Disk.make_temp_dir(prefix).unwrap(),
+            #[cfg(unix)]
+            locked: Vec::new(),
+        }
+    }
+}
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        #[cfg(unix)]
+        for path in &self.locked {
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o755));
+        }
+        let _ = fs::remove_dir_all(&self.root);
     }
 }
 
@@ -26,9 +47,9 @@ fn link(target: &Path, path: &Path) {
 
 #[test]
 fn disk_obeys_contract() {
-    let fixture = Fixture(Disk.make_temp_dir("host-files").unwrap());
+    let fixture = &mut Fixture::new("host-files");
     files_contract(|scenario| {
-        let root = fixture.0.canonicalize().unwrap();
+        let root = fixture.root.canonicalize().unwrap();
         for (name, entry) in &scenario.entries {
             let path = root.join(name);
             match entry {
@@ -37,15 +58,34 @@ fn disk_obeys_contract() {
                 ScenarioEntry::Link(target) => link(&root.join(target), &path),
             }
         }
+        for (name, existing) in &scenario.hard_links {
+            fs::hard_link(root.join(existing), root.join(name)).unwrap();
+        }
+        #[cfg(unix)]
+        {
+            use std::ffi::CString;
+            use std::os::unix::ffi::OsStrExt;
+
+            for name in &scenario.fifos {
+                let path = CString::new(root.join(name).as_os_str().as_bytes()).unwrap();
+                // SAFETY: path owns a NUL-terminated string for the duration of mkfifo.
+                assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+            }
+            fixture.locked = scenario.unreadable_folders.iter().map(|name| root.join(name)).collect();
+            fixture.locked.sort();
+            for path in fixture.locked.iter().rev() {
+                fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+            }
+        }
         (Disk, root)
     });
 }
 
 #[test]
 fn removal_leaves_link_targets_intact() {
-    let fixture = Fixture(Disk.make_temp_dir("host-links").unwrap());
-    let target = fixture.0.join("target");
-    let tree = fixture.0.join("tree");
+    let fixture = Fixture::new("host-links");
+    let target = fixture.root.join("target");
+    let tree = fixture.root.join("tree");
     fs::create_dir(&target).unwrap();
     fs::create_dir(&tree).unwrap();
     let file = target.join("sentinel");

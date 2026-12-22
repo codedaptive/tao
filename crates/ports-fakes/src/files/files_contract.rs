@@ -12,7 +12,14 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
             ("sub/inner.txt".into(), ScenarioEntry::File(b"inner\n".to_vec())),
             ("link".into(), ScenarioEntry::Link("notes.txt".into())),
             ("sub-link".into(), ScenarioEntry::Link("sub".into())),
+            ("hard".into(), ScenarioEntry::Folder),
+            ("hard/one.txt".into(), ScenarioEntry::File(b"one\n".to_vec())),
+            ("hard/locked".into(), ScenarioEntry::Folder),
+            ("hard/locked/in.txt".into(), ScenarioEntry::File(b"in\n".to_vec())),
         ],
+        hard_links: vec![("hard/two.txt".into(), "hard/one.txt".into())],
+        unreadable_folders: vec!["hard/locked".into()],
+        fifos: vec!["hard/pipe".into()],
     });
     assert!(
         root.is_absolute(),
@@ -62,6 +69,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
         files.list(&root),
         Ok(vec![
             entry("bin.dat", FileKind::File),
+            entry("hard", FileKind::Folder),
             entry("link", FileKind::Link),
             entry("notes.txt", FileKind::File),
             entry("sub", FileKind::Folder),
@@ -93,6 +101,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
     let dir = created(files.make_temp_dir("contract"), "make_temp_dir for write_new_file");
     files_contract_write(&files, &root, &dir);
     super::files_contract_read::files_contract_read(&files, &root);
+    super::files_contract_single_link::files_contract_single_link(&files, &root);
     super::files_contract_make::files_contract_make(&files, &root);
     super::files_contract_links::files_contract_links(&files, &root);
     super::files_contract_trailing::files_contract_trailing(&files, &root);

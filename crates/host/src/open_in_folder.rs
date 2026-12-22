@@ -9,15 +9,23 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 pub(crate) fn open_in_folder(folder: &Path, path: &Path) -> Result<File, FileError> {
-    let (root, names) = checked_path(folder, path)?;
-    let mut handle = File::open(root).map_err(file_error)?;
+    let (mut current, names) = checked_path(folder, path)?;
+    let mut handle = File::open(&current).map_err(|err| folder_error(&current, file_error(err)))?;
     let Some((last, dirs)) = names.split_last() else {
         return Err(FileError::NotAFile);
     };
     for name in dirs {
-        handle = open_at(&handle, name, libc::O_DIRECTORY)?;
+        current.push(name);
+        handle = open_at(&handle, name, libc::O_DIRECTORY).map_err(|err| folder_error(&current, err))?;
     }
     open_at(&handle, last, libc::O_NONBLOCK)
+}
+
+fn folder_error(path: &Path, error: FileError) -> FileError {
+    match error {
+        FileError::Other(_) => FileError::FolderUnreadable(path.to_path_buf()),
+        error => error,
+    }
 }
 
 fn open_at(parent: &File, name: &OsStr, mode: libc::c_int) -> Result<File, FileError> {

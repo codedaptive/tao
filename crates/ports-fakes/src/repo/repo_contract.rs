@@ -32,6 +32,7 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
     let copy = place.join("copy");
     assert_eq!(r.top(&repo), Ok(repo.clone()), "top of repo");
     assert_eq!(r.top(&place), Err(RepoError::NotAWorkingCopy), "outside repo");
+    assert_eq!(r.top(&place.join("missing")), Err(RepoError::NotAWorkingCopy), "missing folder");
     let resolve = |name| match r.resolve_revision(&repo, name) {
         Ok(Some(id)) => id,
         other => panic!("resolve {name}: {other:?}"),

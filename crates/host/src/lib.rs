@@ -7,6 +7,11 @@ mod file_error;
 mod file_info_of;
 mod file_kind_of;
 mod is_plain_name;
+#[cfg(unix)]
+mod link_count;
+#[cfg(windows)]
+#[path = "link_count_windows.rs"]
+mod link_count;
 mod link_to;
 mod make_folders;
 #[cfg(windows)]
@@ -19,6 +24,7 @@ mod open_in_folder;
 #[cfg(windows)]
 #[path = "open_in_folder_windows.rs"]
 mod open_in_folder;
+mod open_no_follow;
 mod open_regular;
 #[cfg(unix)]
 mod open_error;
@@ -31,6 +37,7 @@ mod refuse_marked_new;
 mod remove_entry_itself;
 #[cfg(any(windows, test))]
 mod reopen_followed;
+mod single_link_bytes;
 mod system_clock;
 mod system_clock_clock;
 mod system_clock_default;
@@ -59,6 +66,8 @@ mod is_plain_name_tests;
 mod must_remove_tests;
 #[cfg(test)]
 mod reopen_followed_tests;
+#[cfg(test)]
+mod single_link_bytes_tests;
 #[cfg(test)]
 mod temp_name_tests;
 #[cfg(test)]
