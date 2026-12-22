@@ -29,6 +29,8 @@ mod open_no_follow;
 mod open_regular;
 #[cfg(unix)]
 mod open_error;
+#[cfg(all(windows, test))]
+mod open_entry_itself_tests;
 #[cfg(all(unix, test))]
 mod open_error_tests;
 #[cfg(all(unix, test))]

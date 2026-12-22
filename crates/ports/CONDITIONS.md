@@ -117,6 +117,10 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - Creating a copy at the base revision succeeds. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - Reusing its destination gives `Failed`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
+## Files
+
+- On unix, a path under a folder that cannot be read gives `Other` whether the path exists or not. This takes precedence over the missing-path cases below for `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+
 ## Files::read_text
 
 - `notes.txt` returns `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -135,6 +139,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, a path under a folder that cannot be read gives `None`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 
 ## Files::read_no_follow
 
@@ -149,7 +154,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A file outside the supplied root gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
 - A parent component in `sub/../notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
-- A folder on the walk that cannot be opened gives `FolderUnreadable` naming it.
+- A folder on the walk that cannot be opened gives `FolderUnreadable` naming it. On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 
 ## Files::read_single_link
 
@@ -174,11 +179,13 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder that exists but cannot be read gives `Other`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, listing a folder under one that cannot be read gives `Other`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 
 ## Files::resolve_dir
 
 - `sub/` and `sub/.` resolve to `sub` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, a folder that cannot be read still resolves, but a path under it gives `Other` whether it exists or not. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 - `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -191,6 +198,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::write_new_file
 
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 - A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files::files_contract_tests::fake_files_contract`)
 - Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -211,6 +219,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::remove_temp_dir
 
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is removed. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing each created folder succeeds. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing the same folder twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)

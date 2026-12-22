@@ -125,7 +125,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `list`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
-- `list`: After `resolve_dir` succeeds, the resolved folder or any ancestor set with `with_unreadable_folder` gives `Other("permission denied")`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: An unreadable folder gives `Other("permission denied")` even though `resolve_dir` succeeds on the folder itself. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -233,6 +233,17 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `remove_entry`: Nonempty `sub/` gives `Other` and retains `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `remove_entry`: A missing entry gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
+### Locked folder on unix
+
+`files_contract_locked` checks both `FakeFiles` and `Disk` under `hard/locked`. (tests: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+
+- `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`: A path under `hard/locked` gives `Other` whether it exists or not.
+- `list`: `hard/locked/deep` gives `Other`.
+- `resolve_dir`: `hard/locked` itself resolves, but a path under it gives `Other`.
+- `write_new_file`, `remove_temp_dir`: `hard/locked` or a path under it gives `Other`. Nothing is written or removed.
+- `read_head`: `hard/locked/in.txt` gives `None`.
+- `read_no_follow`: `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked`.
+
 ## FakeFiles::new
 
 - Starts the file fixture. (test: `files::files_contract_tests::fake_files_contract`)
@@ -252,11 +263,12 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## FakeFiles::with_hard_link
 
 - Adds a second name for the same node from `FilesScenario::hard_links`. (test: `files::files_contract_tests::fake_files_contract`)
-- A name removed, or written again with `write_new_file`, leaves its node; the names that still share a node count as `HardLinked` only while two or more remain. (test: `files::files_contract_tests::fake_files_contract`)
+- Removing a name leaves the other names `HardLinked` only while two or more share the node. (test: `files::files_contract_tests::fake_files_contract`)
+- Writing an entry again at the same path breaks its tie to the old hard-link node. (test: `files::fake_files_insert_tests::replacing_a_hard_link_retires_its_identity`)
 
 ## FakeFiles::with_unreadable_folder
 
-- Marks a folder from `FilesScenario::unreadable_folders` as unreadable. (test: `files::files_contract_tests::fake_files_contract`)
+- Marks a folder from `FilesScenario::unreadable_folders` as unreadable. See [Locked folder on unix](#locked-folder-on-unix) under `files_contract` for paths under that folder. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## FakeFiles::with_fifo
 
@@ -276,7 +288,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - An absolute nested file is reachable without following links. (test: `files::files_contract_tests::fake_files_contract`)
 - With following enabled a link reaches its target. (test: `files::files_contract_tests::fake_files_contract`)
 - With following disabled a link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
-- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound` unless an unreadable ancestor gives `Other` first. See [Locked folder on unix](#locked-folder-on-unix). (test: `files::files_contract_tests::fake_files_contract`)
 
 ## FakeFiles::resolve
 
@@ -293,6 +305,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## FakeFiles::insert
 
 - Missing ancestor folders become accessible. (test: `files::files_contract_tests::fake_files_contract`)
+- Replacing an entry at the same path leaves the new entry independent of the old hard-link node. (test: `files::fake_files_insert_tests::replacing_a_hard_link_retires_its_identity`)
 - A file retains its bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder holds its nested entry. (test: `files::files_contract_tests::fake_files_contract`)
 - A link retains its own kind and target. (test: `files::files_contract_tests::fake_files_contract`)

@@ -16,6 +16,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
             ("hard/one.txt".into(), ScenarioEntry::File(b"one\n".to_vec())),
             ("hard/locked".into(), ScenarioEntry::Folder),
             ("hard/locked/in.txt".into(), ScenarioEntry::File(b"in\n".to_vec())),
+            ("hard/locked/deep".into(), ScenarioEntry::Folder),
         ],
         hard_links: vec![("hard/two.txt".into(), "hard/one.txt".into())],
         unreadable_folders: vec!["hard/locked".into()],
@@ -83,6 +84,8 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
     assert_eq!(files.list(&root.join("missing")), Err(NotFound), "list missing");
     #[cfg(unix)]
     assert!(matches!(files.list(&root.join("hard/locked")), Err(Other(_))), "list hard/locked unreadable");
+    #[cfg(unix)]
+    super::files_contract_locked::files_contract_locked(&files, &root);
     assert_eq!(files.resolve_dir(&root), Ok(root.clone()), "resolve_dir root");
     let resolved = files.resolve_dir(&root.join("sub-link"));
     assert_eq!(resolved, files.resolve_dir(&sub), "resolve_dir sub-link matches sub");

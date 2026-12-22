@@ -1,4 +1,5 @@
 use super::fake_files_create::create;
+use super::fake_files_root::ROOT;
 use super::{FakeFiles, ScenarioEntry};
 use ports::{DirEntry, FileError, FileInfo, Files};
 use std::path::{Component, Path, PathBuf};
@@ -55,7 +56,7 @@ impl Files for FakeFiles {
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
-        if program_path::folder_marked(path) {
+        if program_path::folder_marked(path) || self.unreadable_above(path).is_some() {
             return None;
         }
         let name = path.file_name()?;
@@ -71,6 +72,9 @@ impl Files for FakeFiles {
         let relative = path.strip_prefix(folder).map_err(|_| FileError::Outside)?;
         if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
             return Err(FileError::Outside);
+        }
+        if let Some(dir) = self.unreadable_above(path) {
+            return Err(FileError::FolderUnreadable(dir));
         }
         let marked = program_path::folder_marked(path);
         if marked {
@@ -116,12 +120,18 @@ impl Files for FakeFiles {
         let (Some(Component::Normal(file)), None) = (parts.next(), parts.next()) else {
             return Err(FileError::Outside);
         };
-        let path = self.resolve_dir(dir)?.join(file);
-        self.insert_new(path, ScenarioEntry::File(bytes.to_vec()))?;
+        let resolved = self.resolve_dir(dir)?;
+        if self.unreadable.contains(&resolved) {
+            return Err(FileError::Other("permission denied".into()));
+        }
+        self.insert_new(resolved.join(file), ScenarioEntry::File(bytes.to_vec()))?;
         Ok(dir.join(name))
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {
+        if self.unreadable_above(dir).is_some() || self.unreadable.contains(&Path::new(ROOT).join(dir)) {
+            return Err(FileError::Other("permission denied".into()));
+        }
         let mut tree = self.tree.borrow_mut();
         match tree.get(dir) {
             Some(ScenarioEntry::Folder) => tree.retain(|path, _| !path.starts_with(dir)),
@@ -133,6 +143,9 @@ impl Files for FakeFiles {
     }
 
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
+        if self.unreadable_above(file).is_some() {
+            return Err(FileError::Other("permission denied".into()));
+        }
         let mut tree = self.tree.borrow_mut();
         match tree.get(file) {
             Some(ScenarioEntry::File(_)) if program_path::folder_marked(file) => return Err(FileError::NotAFolder),

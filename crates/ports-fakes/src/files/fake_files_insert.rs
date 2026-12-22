@@ -9,6 +9,7 @@ impl FakeFiles {
         for parent in path.ancestors().skip(1) {
             tree.entry(parent.to_owned()).or_insert(ScenarioEntry::Folder);
         }
+        self.nodes.get_mut().remove(&path);
         tree.insert(path, entry);
         self
     }

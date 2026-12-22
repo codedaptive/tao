@@ -8,7 +8,8 @@ impl FakeFiles {
         let bytes = self.bytes_at(&existing).unwrap_or_else(|e| panic!("hard link to {existing:?}: {e}"));
         let nodes = self.nodes.get_mut();
         let node = nodes.entry(existing).or_insert_with_key(|name| name.clone()).clone();
-        nodes.insert(Path::new(ROOT).join(&path), node);
-        self.insert(path.as_ref(), ScenarioEntry::File(bytes))
+        let mut files = self.insert(path.as_ref(), ScenarioEntry::File(bytes));
+        files.nodes.get_mut().insert(Path::new(ROOT).join(path), node);
+        files
     }
 }

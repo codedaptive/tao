@@ -24,6 +24,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files_contract::disk_obeys_contract`)
 - A folder gives `None`. (test: `files_contract::disk_obeys_contract`)
 - A missing path gives `None`. (test: `files_contract::disk_obeys_contract`)
+- On unix, a path under a folder that cannot be read gives `None`. (test: `files_contract::disk_obeys_contract`)
 
 ## Disk::read_no_follow
 
@@ -39,7 +40,12 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - A file outside the supplied root gives `Outside`. (test: `files_contract::disk_obeys_contract`)
 - A parent component in `sub/../notes.txt` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
-- `FolderUnreadable` names the root or a middle folder the walk cannot open. The last part keeps its own answer.
+- `FolderUnreadable` names the root or a middle folder the walk cannot open. On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked`. (test: `files_contract::disk_obeys_contract`)
+- On unix, replacing an ancestor or the supplied folder itself with a link gives `Link`. (test: `read_no_follow_unix::read_no_follow_refuses_what_the_walk_must_not_follow`)
+- On unix, a FIFO with or without a writer gives `NotAFile` without blocking. (test: `read_no_follow_unix::read_no_follow_refuses_what_the_walk_must_not_follow`)
+- On unix, a file the caller cannot read gives `Other`. (test: `read_no_follow_unix::read_no_follow_refuses_what_the_walk_must_not_follow`)
+- On unix, a missing middle folder gives `NotFound`. (test: `read_no_follow_unix::read_no_follow_refuses_what_the_walk_must_not_follow`)
+- On Windows, an ancestor held exclusively gives `FolderUnreadable` naming that ancestor. (test: `read_no_follow_windows::an_exclusively_held_ancestor_is_folder_unreadable`)
 
 ## Disk::read_single_link
 
@@ -47,7 +53,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 - With one link at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
 - A count above 1 gives `HardLinked` for both `hard/one.txt` and `hard/two.txt`. (test: `files_contract::disk_obeys_contract`)
-- A count of 0 gives `Changed`. The test removes the file after open, before the read; no row covers removal during the read. (test: `single_link_bytes_tests::removed_after_open`)
+- A count of 0 gives `Changed` if the file is removed or renamed over after open. A file that gains a hard link after open gives `HardLinked`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
 - `link`, `sub-link/inner.txt` and `notes.txt/inner.txt` give `Link`. (test: `files_contract::disk_obeys_contract`)
 - On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked` whether the walk starts at `root` or `root/hard/locked`. No row covers this on Windows. (test: `files_contract::disk_obeys_contract`)
 - On unix, the FIFO `hard/pipe` gives `NotAFile` without blocking. (test: `files_contract::disk_obeys_contract`)
@@ -64,12 +70,13 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - A missing folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - A removed temporary folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
-- A folder whose permissions refuse reading gives `Other` with the OS message (`resolve_dir` succeeds; `read_dir` fails). (test: `files_contract::disk_obeys_contract`)
+- A folder whose permissions refuse reading gives `Other` with the OS message (`resolve_dir` succeeds; `read_dir` fails). On unix, listing a folder under it also gives `Other`. (test: `files_contract::disk_obeys_contract`)
 
 ## Disk::resolve_dir
 
 - `sub/` and `sub/.` resolve to `sub` under the canonical root. (test: `files_contract::disk_obeys_contract`)
 - The root resolves to itself. (test: `files_contract::disk_obeys_contract`)
+- On unix, a folder that cannot be read still resolves, but a path under it gives `Other`. (test: `files_contract::disk_obeys_contract`)
 - `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files_contract::disk_obeys_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
@@ -82,6 +89,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 ## Disk::write_new_file
 
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files_contract::disk_obeys_contract`)
 - A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files_contract::disk_obeys_contract`)
 - Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files_contract::disk_obeys_contract`)
@@ -102,6 +110,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 ## Disk::remove_temp_dir
 
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is removed. (test: `files_contract::disk_obeys_contract`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - Removing each created folder succeeds. (test: `files_contract::disk_obeys_contract`)
 - A folder holding files and subfolders is removed whole, and so is a folder in which a `write_new_file` has failed with `Exists`. (test: `temp_cleanup::remove_temp_dir_cleans_populated_folders_and_failed_writes`)
@@ -277,6 +286,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 ## open_entry_itself
 
 - On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
+- On Windows a WOF-compressed file is read through a second handle while its reparse handle stays open. The file cannot be deleted until both handles close. (test: `open_entry_itself_tests::a_wof_compressed_file_is_reopened_with_the_reparse_handle_held`)
 - A folder can be opened to reach a nested file. (test: `files_contract::disk_obeys_contract`)
 - A file link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
 - A folder link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
@@ -308,6 +318,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 ## file_error
 
+- On unix, `EACCES` from `open`, `stat` or `canonicalize` under a folder that cannot be read maps to `Other`. (test: `files_contract::disk_obeys_contract`)
 - `NotFound` stays `NotFound`. (test: `file_error_tests::maps_io_failures`)
 - `AlreadyExists` gives `Exists`. (test: `file_error_tests::maps_io_failures`)
 - `NotADirectory` gives `NotAFolder`. (test: `file_error_tests::maps_io_failures`)
