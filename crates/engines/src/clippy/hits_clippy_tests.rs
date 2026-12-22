@@ -8,6 +8,8 @@ use super::{hits_clippy, CLIPPY};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use crate::EnginePorts;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use procio::{Cmd, Output, ProcError};
 use rules::RuleFile;
 use std::cell::{Cell, RefCell};
@@ -86,6 +88,21 @@ fn rules_for(check: &str, params: &str) -> String {
 fn stopped(rules: &str) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
     let help = output(0, include_bytes!("fixtures/lint_groups_help.txt"), b"");
     hits_with(crate::fake_ports::fake_ports(), rules, Path::new("/engines-zut-no-such-folder/a"), help, output(0, b"", b""), output(0, b"", b""))
+}
+
+#[test]
+fn a_config_write_failure_is_failed_with_the_reason_and_nothing_runs() {
+    let ports = EnginePorts {
+        files: Box::leak(Box::new(FakeFiles::new().with_failing_call(
+            FilesOp::MakeTempDir, 1, FileError::Other("disk full".into()),
+        ))),
+        ..crate::fake_ports::fake_ports()
+    };
+    let rules = rules_for("clippy::excessive_nesting", "{ max_nesting = 3 }");
+    let help = output(0, include_bytes!("fixtures/lint_groups_help.txt"), b"");
+    let (got, seen) = hits_with(ports, &rules, Path::new("/engines-zut-no-such-folder/a"), help, output(0, b"", b""), output(0, b"", b""));
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "cannot write the clippy threshold config: disk full".to_string() }));
+    assert!(seen.is_empty());
 }
 
 #[test]

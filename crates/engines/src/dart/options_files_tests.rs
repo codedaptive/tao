@@ -2,18 +2,23 @@
 use super::options_files;
 use crate::fake_top::FAKE_TOP;
 use crate::types::Stop;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use std::path::Path;
 
 enum Lib {
     Folder,
     Unreadable,
+    ResolveFailure(u64),
+    OutsideFolder,
 }
 
 enum Expected {
     Chains(Vec<Vec<(&'static str, &'static str)>>),
     Failed(&'static str),
+    FailedOutsideFolder,
     NotAvailable(&'static [&'static str]),
+    NotAvailableFolder,
 }
 
 #[test]
@@ -44,6 +49,9 @@ fn options_files_cases() {
             Expected::NotAvailable(&["missing.yaml", "no such file or folder"])),
         ("unreadable folder", Unreadable, vec![], vec![],
             Expected::NotAvailable(&["analysis_options.yaml while looking for analysis options files", "permission denied"])),
+        ("resolve top folder fails", Lib::ResolveFailure(1), vec![], vec![], Expected::NotAvailableFolder),
+        ("resolve nested folder fails", Lib::ResolveFailure(2), vec![("repo/lib/sub/file", "")], vec![], Expected::NotAvailableFolder),
+        ("folder include outside top", Lib::OutsideFolder, vec![("repo/lib/analysis_options.yaml", "include: ../../shared\n")], vec![], Expected::FailedOutsideFolder),
     ];
     let mut failed = Vec::new();
     for (name, lib, entries, links, expected) in cases {
@@ -54,6 +62,9 @@ fn options_files_cases() {
             let mut files = match lib {
                 Lib::Folder => files.with_folder(top.join("lib")),
                 Lib::Unreadable => files.with_unreadable_folder(top.join("lib")),
+                Lib::ResolveFailure(n) => files.with_folder(top.join("lib"))
+                    .with_failing_call(FilesOp::ResolveDir, n, FileError::Other("resolve failed".into())),
+                Lib::OutsideFolder => files.with_folder(top.join("lib")).with_folder(base.join("shared")),
             };
             for (path, text) in entries { files = files.with_file(base.join(path), text); }
             for (path, target) in links { files = files.with_link(base.join(path), target); }
@@ -67,6 +78,21 @@ fn options_files_cases() {
                 Expected::Failed(path) => match actual {
                     Err(Stop::Failed { stderr, .. }) => assert!(stderr.contains(path), "{stderr}"),
                     other => panic!("expected Failed naming {path}: {other:?}"),
+                },
+                Expected::FailedOutsideFolder => match actual {
+                    Err(Stop::Failed { stderr, .. }) => {
+                        assert!(stderr.contains("shared"), "{stderr}");
+                        assert!(stderr.contains("outside the repository top"), "{stderr}");
+                    }
+                    other => panic!("expected Failed for outside folder: {other:?}"),
+                },
+                Expected::NotAvailableFolder => match actual {
+                    Err(Stop::NotAvailable { why }) => {
+                        assert!(why.contains("cannot list the folder"), "{why}");
+                        assert!(why.contains(top.join("lib").to_str().unwrap()), "{why}");
+                        assert!(why.contains("resolve failed"), "{why}");
+                    }
+                    other => panic!("expected NotAvailable for folder: {other:?}"),
                 },
                 Expected::NotAvailable(parts) => match actual {
                     Err(Stop::NotAvailable { why }) => {
