@@ -6,7 +6,7 @@ use std::path::Path;
 
 #[test]
 fn ruff_project_rule_uses_only_the_discovered_project_selectors() {
-    let root = TempDir::write("ruff-project-rule", "ruff.toml", "[lint]\nselect = ['F']\n").unwrap();
+    let root = TempDir::write(&host::Disk, "ruff-project-rule", "ruff.toml", "[lint]\nselect = ['F']\n").unwrap();
     let own = root.path.join("own.toml");
     std::fs::write(&own, "[lint]\nselect = ['E']\n").unwrap();
     let file = RuleFile::parse(

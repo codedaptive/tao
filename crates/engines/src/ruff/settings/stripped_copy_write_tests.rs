@@ -1,0 +1,65 @@
+// codechi:test zut
+use super::{project_settings_of, StrippedCopy};
+use crate::fake_top::FAKE_TOP;
+use ports::{FileError, Files};
+use ports_fakes::FakeFiles;
+use std::path::Path;
+
+#[test]
+fn stripped_copy_write() {
+    let root = Path::new(FAKE_TOP);
+    let folder = root.parent().unwrap().join("fake-temp/cctao-ruff-settings-0");
+    let rows = [
+        (
+            "chain and silencers",
+            "ruff.toml",
+            "extend = 'base.toml'\nline-length = 100\nignore = ['E']\nextend-ignore = ['F']\nper-file-ignores = { 'a.py' = ['E'] }\nextend-per-file-ignores = { 'b.py' = ['F'] }\n[lint]\nselect = ['E']\nignore = ['E']\nextend-ignore = ['F']\nper-file-ignores = { 'a.py' = ['E'] }\nextend-per-file-ignores = { 'b.py' = ['F'] }",
+            "line-length = 88\n[lint]\nignore = ['F401']\nselect = ['F']",
+            "line-length = 100\n[lint]\nselect = ['E']",
+            "line-length = 88\n[lint]\nselect = ['F']",
+        ),
+        (
+            "pyproject",
+            "pyproject.toml",
+            "[project]\nname = 'example'\n[tool.ruff]\nextend = 'base.toml'\nline-length = 90\n[tool.ruff.lint]\nignore = ['E']\nselect = ['F']",
+            "target-version = 'py311'",
+            "line-length = 90\n[lint]\nselect = ['F']",
+            "target-version = 'py311'",
+        ),
+    ];
+    for (name, first_name, first, base, expected_first, expected_base) in rows {
+        let first_path = root.join(first_name);
+        let files = FakeFiles::new().with_file(&first_path, first).with_file(root.join("base.toml"), base);
+        let settings = project_settings_of(&first_path, &|path| files.read_text(path)).unwrap();
+        let copy = StrippedCopy::write(&settings, &files).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(copy.path, folder.join("0-ruff.toml"), "{name}");
+        assert_eq!(files.list(&folder).unwrap().len(), 2, "{name}");
+        let mut first: toml::Table = toml::from_str(&files.read_text(&copy.path).unwrap()).unwrap();
+        assert_eq!(first.remove("extend"), Some(folder.join("1-ruff.toml").to_string_lossy().to_string().into()), "{name}");
+        assert_eq!(first, toml::from_str::<toml::Table>(expected_first).unwrap(), "{name}");
+        let base: toml::Table = toml::from_str(&files.read_text(&folder.join("1-ruff.toml")).unwrap()).unwrap();
+        assert_eq!(base, toml::from_str::<toml::Table>(expected_base).unwrap(), "{name}");
+    }
+    for (name, replacement, expected) in [
+        ("missing extended file", None, "cannot read the ruff settings"),
+        ("invalid extended file", Some("[lint"), "ruff settings"),
+    ] {
+        let first_path = root.join("ruff.toml");
+        let base_path = root.join("base.toml");
+        let original = FakeFiles::new().with_file(&first_path, "extend = 'base.toml'").with_file(&base_path, "");
+        let settings = project_settings_of(&first_path, &|path| original.read_text(path)).unwrap();
+        let mut files = FakeFiles::new().with_file(&first_path, "extend = 'base.toml'");
+        if let Some(text) = replacement {
+            files = files.with_file(&base_path, text);
+        }
+        let error = StrippedCopy::write(&settings, &files).err().unwrap();
+        let prefix = format!("{expected} {}: ", base_path.display());
+        assert!(error.starts_with(&prefix), "{name}: {error}");
+        if replacement.is_none() {
+            assert_eq!(error, format!("{prefix}no such file or folder"), "{name}");
+        } else {
+            assert!(error.contains("TOML parse error"), "{name}: {error}");
+        }
+        assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "{name}");
+    }
+}

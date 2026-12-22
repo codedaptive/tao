@@ -13,7 +13,7 @@ const OUTPUT: &str = r#"[{"fileName":"a.md","lineNumber":1,"ruleNames":["MD013"]
 
 #[test]
 fn run_rules_listed_markdownlint_shares_one_counted_run() {
-    let folder = TempDir::write("markdownlint-group", "a.md", "").unwrap();
+    let folder = TempDir::write(&host::Disk, "markdownlint-group", "a.md", "").unwrap();
     let file = RuleFile::parse(r#"version = 1
 [[rule]]
 id = "long"
@@ -48,7 +48,7 @@ fix = "newline"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), Ok(None), &hits, &|_, _, _| Vec::new());
     assert_eq!(commands.borrow().len(), 1);
     assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(243), None, None]);
     for (run, (id, line, what, fix)) in got.iter().zip([
@@ -67,7 +67,7 @@ fix = "newline"
 #[test]
 fn run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules() {
     const SCOPED_OUTPUT: &str = r#"[{"fileName":"a.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"docs/b.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"a.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"docs/b.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"a.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"},{"fileName":"docs/b.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"}]"#;
-    let folder = TempDir::write("markdownlint-scoped-group", "a.md", "").unwrap();
+    let folder = TempDir::write(&host::Disk, "markdownlint-scoped-group", "a.md", "").unwrap();
     let file = RuleFile::parse(r#"version = 1
 [[rule]]
 id = "end"
@@ -103,7 +103,7 @@ fix = "remove"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), Ok(None), &hits, &|_, _, _| Vec::new());
     let commands = commands.borrow();
     assert_eq!(commands.len(), 1);
     let args = commands[0].args.iter().map(|arg| arg.to_string_lossy()).filter(|arg| arg.starts_with(':')).collect::<Vec<_>>();

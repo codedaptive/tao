@@ -56,7 +56,15 @@ mod package_path_tests;
 #[cfg(test)]
 mod parse_dart_tests;
 #[cfg(test)]
+mod options_files_tests;
+#[cfg(test)]
+mod probe_dir_drop_tests;
+#[cfg(test)]
+mod probe_dir_tests;
+#[cfg(test)]
 mod probe_files_tests;
+#[cfg(test)]
+mod pubspec_root_tests;
 
 pub(crate) use check_exit::check_exit;
 pub(crate) use check_kind::CheckKind;

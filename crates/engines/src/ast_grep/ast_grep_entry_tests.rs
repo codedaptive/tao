@@ -25,8 +25,6 @@ fn the_command_scans_with_the_rule_file_in_stream_json_from_the_folder() {
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/repo")));
 }
 
-/// The scan with and without paths given: the paths follow `--json=stream` (`/w/repo` does not exist, so no entry is a
-/// folder on disk; ast-grep's entry keeps any file).
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
     let rows: [(&str, &[&str], &[&str]); 2] = [
@@ -35,7 +33,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, only, want) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&AST_GREP, entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], None, Path::new("/w/repo"), crate::fake_ports::fake_ports()), Path::new("/w/repo"), &only);
+        let cmd = narrow_cmd(&AST_GREP, entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], None, Path::new("/w/repo"), crate::fake_ports::fake_ports()), Path::new("/w/repo"), &only, crate::fake_ports::fake_ports().files);
         assert_eq!(cmd.args, want, "{name}");
     }
 }

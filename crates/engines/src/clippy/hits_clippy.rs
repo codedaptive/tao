@@ -15,7 +15,8 @@ use std::path::Path;
 pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let mut args = param_args(entry, &rule.params)
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
-    let threshold = threshold_run(entry, rule, folder).map_err(|stderr| Stop::Failed { code: None, stderr })?;
+    let threshold = threshold_run(entry, rule, folder, host.ports.files)
+        .map_err(|stderr| Stop::Failed { code: None, stderr })?;
     let root = cargo_root(folder)
         .ok_or_else(|| Stop::NoCargoProject { why: "no Cargo.toml at or above the rule file's folder".to_string() })?;
     let help = ran(&lint_groups_cmd(&root), host)?;

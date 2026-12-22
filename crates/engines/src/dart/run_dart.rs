@@ -9,16 +9,17 @@ use crate::parse_failed::parse_failed;
 use crate::ran::ran;
 use crate::repo_top::repo_top;
 use crate::types::{Hit, Stop};
+use ports::FileKind;
 use rules::Rule;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let top = repo_top(folder, host.ports)?;
-    let root = pubspec_root(folder, &top).ok_or_else(|| Stop::NotAvailable {
+    let root = pubspec_root(folder, &top, host.ports.files).ok_or_else(|| Stop::NotAvailable {
         why: "no pubspec.yaml at or above the rule file's folder: dart analyze checks a Dart package, and cctao runs it only in one".into(),
     })?;
-    let chains = options_files(folder, &top, &root)?;
+    let chains = options_files(folder, &top, &root, host.ports.files)?;
     if let Some(stop) = chains.iter().find_map(|chain| options_suppression(chain)) {
         return Err(stop);
     }
@@ -27,16 +28,19 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
             return Err(stop);
         }
     }
-    let cmd = narrow_cmd(entry, entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder, host.ports), folder, host.only);
+    let cmd = narrow_cmd(entry, entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder, host.ports), folder, host.only, host.ports.files);
     let out = check_run(&cmd, host, rule)?;
-    if let Some(stop) = missing_packages(&out, root.join(".dart_tool").join("package_config.json").is_file()) {
+    if let Some(stop) = missing_packages(
+        &out,
+        host.ports.files.read_info(&root.join(".dart_tool/package_config.json")).is_ok_and(|i| i.kind == FileKind::File),
+    ) {
         return Err(stop);
     }
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 
 fn probed(entry: &Entry, check: &str, host: &Host) -> Result<CheckKind, Stop> {
-    let probe = ProbeDir::new(&probe_files(check)).map_err(|err| Stop::Failed {
+    let probe = ProbeDir::new(&probe_files(check), host.ports.files).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot make a folder for dart's probe: {err}"),
     })?;

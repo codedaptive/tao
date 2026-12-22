@@ -6,8 +6,8 @@ use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
+use ports::FileError;
 use rules::{RelPath, Rule};
-use std::io::ErrorKind;
 use std::path::Path;
 
 pub(crate) fn resolve_ast_grep(
@@ -18,14 +18,14 @@ pub(crate) fn resolve_ast_grep(
     filled: &str,
     config: &str,
 ) -> Result<Vec<Hit>, Stop> {
-    let text = match folder.join(config).symlink_metadata() {
-        Err(err) if err.kind() == ErrorKind::NotFound => None,
-        _ => Some(read_rule_yaml(folder, config)
+    let text = match host.ports.files.read_link_info(&folder.join(config)) {
+        Err(FileError::NotFound) => None,
+        _ => Some(read_rule_yaml(host.ports.files, folder, config)
             .map_err(|err| failed(format!("cannot read resolve config {config}: {err}")))?),
     };
     let entries = resolve_entries(config, text.as_deref())?;
     let files: Vec<_> = source_files(folder, |_| true, host.ports)?.into_iter()
-        .map(|path| RelPath::new(&path.to_string_lossy()))
+        .map(|path| RelPath::from_path(&path))
         .filter(|path| rule.applies(path))
         .collect();
     let declared: Vec<_> = files.iter().filter(|path| {
@@ -53,9 +53,9 @@ fn scan_declared(
     if declared.is_empty() {
         return Ok(Vec::new());
     }
-    let temp = TempFile::write("ast-grep", "yml", filled)
+    let temp = TempFile::write(host.ports.files, "ast-grep", "yml", filled)
         .map_err(|err| failed(format!("cannot write the filled ast-grep rule {}: {err}", rule.check)))?;
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, declared);
+    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, declared, host.ports.files);
     let out = check_run(&cmd, host, rule)?;
     drop(temp);
     parse_named_matches(&out, folder, folder).map_err(|err| parse_failed(&out, err))

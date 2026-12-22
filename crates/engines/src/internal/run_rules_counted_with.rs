@@ -26,9 +26,9 @@ pub(crate) fn run_rules_counted_with(
     });
     let files = folder.as_deref().ok().map_or(Ok(None), |dir| files_in_folder(dir, host.ports));
     let scripts = folder.as_deref().ok().filter(|_| file.rules.iter().any(|rule| rule.engine == Engine::ShellCheck))
-        .and_then(|dir| crate::script_paths::script_paths(dir, host.ports));
+        .map(|dir| crate::script_paths::script_paths(dir, host.ports)).transpose();
     let top = host.ports.files.resolve_dir(repo).unwrap_or_else(|_| repo.to_path_buf());
-    let merge = ruff_merge_of(file, folder.as_deref().ok(), &top);
+    let merge = ruff_merge_of(file, folder.as_deref().ok(), &top, host.ports.files);
     let floors = versions.to_vec();
     let hits = move |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| match rule.engine {
         Engine::Ruff => run_ruff_merged(rule, flow_ready(rule, folder, host, &floors, &|dir| shell_files(dir, host.ports))?, host, &merge),
@@ -36,11 +36,13 @@ pub(crate) fn run_rules_counted_with(
     };
     let reads = move |rule: &Rule, folder: &Path, files: &[RelPath]| {
         rule_reads(rule, &ReadsAt {
-            folder, top: &top, files, read: &|path| regular_text(path, host.ports.files), env: &|name| std::env::var(name).ok(),
+            folder, top: &top, files, read: &|path| regular_text(path, host.ports.files),
+            fs: host.ports.files, env: &|name| std::env::var(name).ok(),
         })
     };
     let runs = run_rules_listed(
-        file, folder.as_deref(), only, host, versions, files.as_ref().map(|files| files.as_deref()), scripts.as_deref(), &hits, &reads,
+        file, folder.as_deref(), only, host, versions, files.as_ref().map(|files| files.as_deref()),
+        scripts.as_ref().map(|s| s.as_deref()), &hits, &reads,
     );
     runs.into_iter().map(ruff_project_fixed).collect()
 }

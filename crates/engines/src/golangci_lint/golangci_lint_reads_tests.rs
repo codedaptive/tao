@@ -48,6 +48,7 @@ fn golangci_lint_reads_cases() {
             top: Path::new("/repo"),
             files: &[RelPath::new("src/a.go")],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| (key == crate::HOME_VAR && present.contains(&"/home/.golangci.json")).then(|| "/home".into()),
         };
         assert_eq!(golangci_lint_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

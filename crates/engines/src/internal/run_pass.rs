@@ -19,7 +19,7 @@ pub(crate) fn run_pass(
     folder: Result<&Path, &Stop>,
     host: &Host,
     helpers: &Seen,
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
     env: &[(OsString, OsString)],
     operands: Option<&[OsString]>,
 ) -> Vec<Flowed> {

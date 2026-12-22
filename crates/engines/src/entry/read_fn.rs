@@ -1,7 +1,5 @@
-//! `ReadFn`: the shape of an engine's reader.
-
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// A reader: `(out, check, cwd, folder)` to the hits. `out` is the check run's output, `check` the rule's check,

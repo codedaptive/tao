@@ -23,6 +23,7 @@ fn rubocop_reads_lists_applicable_configs() {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.rb"), RelPath::new("sub/b.rb")],
             read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
                 "XDG_CONFIG_HOME" => Some("/x".into()),

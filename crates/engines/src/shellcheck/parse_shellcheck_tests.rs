@@ -1,19 +1,7 @@
 // codechi:test zut
-//! ZUT for parse_shellcheck.rs: real shellcheck 0.11.0 output, captured once on throwaway scripts, read into hits.
-//!
-//! sc2086.json: `shellcheck -f json1 --enable=all -- quote.sh`, exit 1.
-//! clean.json: the same command on a clean script, exit 0.
-//! several.json: `shellcheck -f json1 --enable=all -- several.sh`, exit 1.
-//! unparsed_script.json: `shellcheck -f json1 --enable=all -- broken.sh quote.sh`, exit 1; broken.sh does not parse.
-//! missing_file.stderr: stderr of a run on a file that does not exist; its stdout was `{"comments":[]}`, exit 2.
-//! bad_option.stderr: stderr of a run with an unknown option; its stdout was empty, exit 3.
-//! rcfile_missing.stderr: stderr of a run with `--rcfile=nope.rc`, a file that does not exist; its stdout was
-//! identical to sc2086.json, exit 1.
-//! The scripts' paths are printed relative to where shellcheck ran, so `DIR` stands for that folder.
-
 use super::parse_shellcheck;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use std::path::Path;
 

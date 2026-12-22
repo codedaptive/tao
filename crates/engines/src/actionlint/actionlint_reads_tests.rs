@@ -20,6 +20,7 @@ fn actionlint_reads_lists_applicable_configs() {
             folder: Path::new("/r/app"), top: Path::new("/r"),
             files: &[],
             read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|_| None,
         };
         assert_eq!(actionlint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

@@ -27,7 +27,7 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
             (config, None)
         }
         None => {
-            let temp = TempFile::write("hadolint-config", "yaml", "{}\n").map_err(|err| failed(format!("cannot write the empty hadolint config: {err}")))?;
+            let temp = TempFile::write(host.ports.files, "hadolint-config", "yaml", "{}\n").map_err(|err| failed(format!("cannot write the empty hadolint config: {err}")))?;
             (temp.path.clone(), Some(temp))
         }
     };

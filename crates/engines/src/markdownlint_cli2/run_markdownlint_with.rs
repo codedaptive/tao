@@ -33,7 +33,7 @@ pub(crate) fn run_markdownlint_with(
         return Err(stop);
     }
     let (name, text) = cctao_options();
-    let temp = TempDir::write("markdownlint", name, text).map_err(|err| Stop::Failed {
+    let temp = TempDir::write(host.ports.files, "markdownlint", name, text).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write cctao's markdownlint-cli2 options module: {err}"),
     })?;

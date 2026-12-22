@@ -10,7 +10,7 @@ use std::path::Path;
 
 pub(crate) fn run_plain(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let mut args = param_args(entry, &rule.params).map_err(|err| failed(param_why(entry.name, err)))?;
-    let threshold = threshold_run(entry, rule, folder).map_err(failed)?;
+    let threshold = threshold_run(entry, rule, folder, host.ports.files).map_err(failed)?;
     let pick = match entry.pick {
         Pick::Arg(_) | Pick::None => OsStr::new(&rule.check),
         Pick::File(_) => return Err(failed(format!("{} has no standard run for a check file", entry.name))),
@@ -22,7 +22,7 @@ pub(crate) fn run_plain(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) 
         }
         None => rule.config.as_deref(),
     };
-    let mut cmd = narrow_cmd(entry, entry_cmd(entry, pick, &args, rule_config, folder, host.ports), folder, host.only);
+    let mut cmd = narrow_cmd(entry, entry_cmd(entry, pick, &args, rule_config, folder, host.ports), folder, host.only, host.ports.files);
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
     let ran = check_run(&cmd, host, rule);
     drop(threshold);

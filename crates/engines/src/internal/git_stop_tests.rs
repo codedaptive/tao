@@ -11,7 +11,7 @@ use std::path::Path;
 #[test]
 fn git_stop_reads_each_error_as_its_stop() {
     let env = PathEnv { path: Some(FAKE_TOP.into()), pathext: None };
-    let present = FakeProcesses::new().with_program(Path::new(FAKE_TOP).join("git"), |_| unreachable!());
+    let present = FakeProcesses::new().with_program(Path::new(FAKE_TOP).join(if cfg!(windows) { "git.exe" } else { "git" }), |_| unreachable!());
     let absent = FakeProcesses::new();
     let failed = |code, text: &str| Stop::Failed { code, stderr: text.into() };
     for (error, processes, expected) in [

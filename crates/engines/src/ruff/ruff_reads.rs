@@ -1,12 +1,12 @@
 use super::settings::{project_settings_of, ruff_settings_file_in, rule_settings_file};
 use crate::reads_at::ReadsAt;
+use ports::FileError;
 use rules::Rule;
 use std::cell::RefCell;
-use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn ruff_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let read = |path: &Path| (at.read)(path).ok_or_else(|| Error::from(ErrorKind::NotFound));
+    let read = |path: &Path| (at.read)(path).ok_or(FileError::NotFound);
     let found = ruff_settings_file_in(at.folder, at.top, &read);
     let Some(path) = rule_settings_file(rule, at.folder, found.as_deref()) else {
         return Vec::new();

@@ -10,9 +10,10 @@ use std::path::{Path, PathBuf};
 #[test]
 fn program_for_cases() {
     let top = Path::new(FAKE_TOP);
-    let local = top.join("node_modules/.bin/eslint");
+    let bin = top.join("node_modules").join(".bin");
+    let local = bin.join(if cfg!(windows) { "eslint.CMD" } else { "eslint" });
     for (processes, expected) in [
-        (FakeProcesses::new().with_file(&local), PathBuf::from("eslint")),
+        (FakeProcesses::new().with_file(bin.join("eslint")), PathBuf::from("eslint")),
         (FakeProcesses::new().with_program(&local, |_| unreachable!()), local),
     ] {
         let ports = EnginePorts { processes: &processes, ..fake_ports() };

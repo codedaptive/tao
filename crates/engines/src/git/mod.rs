@@ -60,6 +60,8 @@ mod line_refs_hit_tests;
 #[cfg(test)]
 mod line_refs_in_tests;
 #[cfg(test)]
+mod line_refs_listed_tests;
+#[cfg(test)]
 mod line_refs_of_tests;
 #[cfg(test)]
 mod line_refs_pattern_tests;

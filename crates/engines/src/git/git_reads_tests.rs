@@ -28,6 +28,7 @@ fn git_reads_cases() {
             top: Path::new("/repo"),
             files: &[],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),
                 _ if key == variable => Some("/other".into()),

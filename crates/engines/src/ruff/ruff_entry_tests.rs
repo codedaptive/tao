@@ -41,8 +41,6 @@ fn option_like_check_and_config_are_single_value_arguments() {
     assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=--fix", "--config=--isolated", "."]));
 }
 
-/// The check run with and without paths given: `.` is replaced by `--force-exclude` and the folders that hold the
-/// ruff files of `only` (`/w/py` does not exist, so no entry is a folder on disk).
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
     let fixed = ["check", "--no-cache", "--output-format", "json", "--select=E711"];
@@ -54,7 +52,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, config, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&RUFF, entry_cmd(&RUFF, OsStr::new("E711"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only);
+        let cmd = narrow_cmd(&RUFF, entry_cmd(&RUFF, OsStr::new("E711"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
         assert_eq!(cmd.args, os(&[&fixed[..], tail].concat()), "{name}");
     }
 }

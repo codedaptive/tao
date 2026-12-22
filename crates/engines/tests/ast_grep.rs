@@ -18,7 +18,7 @@ fn ast_grep_runs_a_list_parameterized_rule_and_removes_the_temp_file() {
     fs::write(folder.join("example.js"), "console.log(foo);\nconsole.log(baz);\n").unwrap();
     let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
     let rule = fill_params(yaml, &serde_json::json!({"names": ["foo", "bar"]})).unwrap();
-    let temp = TempFile::write("ast-grep", "yml", &rule).unwrap();
+    let temp = TempFile::write(&host::Disk, "ast-grep", "yml", &rule).unwrap();
     let rule_path = temp.path.clone();
     let result = procio::run(&entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_ast_grep(&out, &folder, &folder));

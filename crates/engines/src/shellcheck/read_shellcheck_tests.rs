@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::read_shellcheck;
 use crate::types::Hit;
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use std::path::Path;
 

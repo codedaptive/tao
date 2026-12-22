@@ -28,7 +28,7 @@ pub(crate) fn run_pmd_with(
         return Err(Stop::Failed { code: None, stderr });
     }
     let lines: String = kept.iter().map(|file| format!("{file}\n")).collect();
-    let list = TempFile::write("pmd-files", "txt", &lines)
+    let list = TempFile::write(host.ports.files, "pmd-files", "txt", &lines)
         .map_err(|err| Stop::Failed { code: None, stderr: format!("cannot write PMD's file list: {err}") })?;
     let run = |cmd: &Cmd| {
         let mut cmd = cmd.clone();

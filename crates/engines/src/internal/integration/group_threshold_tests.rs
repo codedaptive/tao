@@ -1,6 +1,4 @@
 // codechi:test zit
-//! ZIT for group_threshold.rs on a real temporary folder: the pending clippy `max_nesting` member's folder, named in
-//! `CLIPPY_CONF_DIR`, holds its threshold while the value lives and is gone once it is dropped.
 
 use crate::group_threshold::group_threshold;
 use crate::types::Stop;
@@ -28,7 +26,6 @@ fn the_first_pending_threshold_setter_gives_the_pass_its_folder() {
     let rules: Vec<&Rule> = rules.iter().collect();
     let stop = Stop::Failed { code: None, stderr: "unresolved".into() };
     let folder = Ok(Path::new("/no/such/folder"));
-    // (case, rules, pending, folder, a folder is given)
     let rows: [(&str, &[&Rule], &[usize], Result<&Path, &Stop>, bool); 4] = [
         ("setter beside a no-param rule", &rules, &[0, 1], folder, true),
         ("no member sets it", &rules[1..], &[0], folder, false),
@@ -36,7 +33,7 @@ fn the_first_pending_threshold_setter_gives_the_pass_its_folder() {
         ("folder unresolved", &rules, &[0, 1], Err(&stop), false),
     ];
     for (case, members, pending, folder, given) in rows {
-        let conf = group_threshold(members, pending, folder);
+        let conf = group_threshold(members, pending, folder, &host::Disk);
         assert_eq!(conf.is_some(), given, "{case}");
         let Some(conf) = conf else { continue };
         assert_eq!(conf.env.len(), 1, "{case}: {:?}", conf.env);

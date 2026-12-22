@@ -21,7 +21,7 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     let config = repo_config(rule.config.as_deref(), folder, &|path| path.is_file())
         .ok_or_else(|| Stop::NotAvailable { why: NO_CONFIG_WHY.to_string() })?;
     let text = phpstan_config(&config).map_err(|stderr| Stop::Failed { code: None, stderr })?;
-    let temp = TempDir::write("phpstan", "cctao.neon", &text).map_err(|err| Stop::Failed {
+    let temp = TempDir::write(host.ports.files, "phpstan", "cctao.neon", &text).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write the phpstan wrapper config: {err}"),
     })?;
@@ -36,7 +36,6 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
             .map(PathBuf::into_os_string),
     );
     let ran = check_run(&cmd, host, rule);
-    let _ = std::fs::remove_dir_all(temp.path.join("cache"));
     drop(temp);
     let out = ran?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {

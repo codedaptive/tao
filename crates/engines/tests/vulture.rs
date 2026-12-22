@@ -44,7 +44,6 @@ impl Drop for PathGuard {
 
 const TEST_NAME: &str = "vulture_rule_reports_findings_clean_config_warnings_and_absence";
 
-/// Set on the child process that runs the git-absent row: the repository it checks.
 const GIT_ABSENT_REPO: &str = "ENGINES_VULTURE_GIT_ABSENT_REPO";
 
 fn assert_git_absent(repo: &Path) {
@@ -52,8 +51,12 @@ fn assert_git_absent(repo: &Path) {
     let runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     let name = "git-absent";
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
-    assert!(matches!(&runs[0].outcome, RuleOutcome::NotAvailable { why, .. } if why.contains("git")),
-        "{name}: expected git not available, got {:?}", runs[0].outcome);
+    assert_eq!(runs[0].outcome, RuleOutcome::Failed {
+        rule: "dead-function".into(),
+        engine: Engine::Vulture,
+        code: None,
+        stderr: "version control unavailable".into(),
+    }, "{name}");
 }
 
 #[test]

@@ -1,10 +1,7 @@
 // codechi:test zut
-//! ZUT for shellcheck_entry.rs: the fields of `SHELLCHECK`, its version probe read on real `shellcheck --version`
-//! output (fixtures/version.txt, 0.11.0), its refusal of a malformed code and its unknown-check reader. Nothing runs.
-
 use super::SHELLCHECK;
 use crate::entry::{Params, Pick};
-use procio::Output;
+use ports::Output;
 use rules::Engine;
 
 fn out(code: i32, stdout: &[u8], stderr: &[u8]) -> Output {

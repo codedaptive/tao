@@ -15,8 +15,6 @@ mod link_beside_top_tests;
 pub(crate) mod link_folder;
 mod link_head_entries_tests;
 mod no_file_under_tests;
-#[cfg(windows)]
-mod open_entry_itself_tests;
 mod program_for_tests;
 mod regular_text_tests;
 mod write_compile_database_tests;

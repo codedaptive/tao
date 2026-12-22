@@ -21,7 +21,7 @@ pub(crate) fn run_group(
     only: &[RelPath],
     host: &Host,
     versions: &[EngineVersion],
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
 ) -> Vec<RuleRun> {
     let helpers: Seen = RefCell::new(Vec::new());
     let run_of = |at: usize, got: Result<Vec<Hit>, Stop>, raw_chars: Option<usize>| {
@@ -40,7 +40,7 @@ pub(crate) fn run_group(
         }
     }
     while !pending.is_empty() {
-        let conf = group_threshold(rules, &pending, folder);
+        let conf = group_threshold(rules, &pending, folder, host.ports.files);
         let env = conf.as_ref().map_or(&[][..], |conf| conf.env.as_slice());
         let operands = union_operands(entry_of(rules[pending[0]].engine), &runs);
         let ran = run_pass(rules, &pending, folder, host, &helpers, hits, env, operands.as_deref());
@@ -65,7 +65,7 @@ fn probed(
     folder: Result<&Path, &Stop>,
     host: &Host,
     helpers: &Seen,
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
 ) -> (Result<Vec<Hit>, Stop>, Option<(Cmd, usize)>) {
     let entry = entry_of(rule.engine);
     let reached = Cell::new(None);

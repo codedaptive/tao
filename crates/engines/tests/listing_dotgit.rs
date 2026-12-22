@@ -42,6 +42,16 @@ impl Drop for PathGuard {
 
 const TEST_NAME: &str = "listing_dotgit_reports_failed_listing_and_git_absence";
 const CHILD_REPO: &str = "ENGINES_LISTING_DOTGIT_CHILD_REPO";
+const CHILD_IN_REPOSITORY: &str = "ENGINES_LISTING_DOTGIT_CHILD_IN_REPOSITORY";
+
+fn assert_ruff_finding(name: &str, outcome: &RuleOutcome) {
+    let RuleOutcome::Findings(findings) = outcome else {
+        panic!("{name}: expected findings, got {outcome:?}");
+    };
+    assert_eq!(findings.len(), 1, "{name}: {findings:?}");
+    assert_eq!(findings[0].rule, "ruff-e711", "{name}");
+    assert_eq!(findings[0].path, RelPath::new("example.py"), "{name}");
+}
 
 #[test]
 fn listing_dotgit_reports_failed_listing_and_git_absence() {
@@ -49,9 +59,13 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
         let file = read_rule_file::read_rule_file(&Path::new(&repo).join("tao.toml")).unwrap();
         let runs = run_rules_versioned_at(&file, Path::new(&repo), &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].outcome, RuleOutcome::NotAvailable {
-            rule: "ruff-e711".into(), engine: Engine::Ruff, why: "git not found on PATH".into(),
-        });
+        if std::env::var(CHILD_IN_REPOSITORY).unwrap().parse::<bool>().unwrap() {
+            assert_eq!(runs[0].outcome, RuleOutcome::Failed {
+                rule: "ruff-e711".into(), engine: Engine::Ruff, code: None, stderr: "version control unavailable".into(),
+            });
+        } else {
+            assert_ruff_finding("git missing, no repository", &runs[0].outcome);
+        }
         return;
     }
 
@@ -87,7 +101,11 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
                 link_program::link_program(&ruff, &child_bin);
                 let out = procio::run(&procio::Cmd {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
-                    env: vec![("PATH".into(), child_bin.into()), (CHILD_REPO.into(), folder.0.clone().into())],
+                    env: vec![
+                        ("PATH".into(), child_bin.into()),
+                        (CHILD_REPO.into(), folder.0.clone().into()),
+                        (CHILD_IN_REPOSITORY.into(), in_repository.to_string().into()),
+                    ],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
                 }).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
@@ -104,12 +122,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
                 }, "{name}");
                 return;
             }
-            let RuleOutcome::Findings(findings) = &runs[0].outcome else {
-                panic!("{name}: expected findings, got {:?}", runs[0].outcome);
-            };
-            assert_eq!(findings.len(), 1, "{name}: {findings:?}");
-            assert_eq!(findings[0].rule, "ruff-e711", "{name}");
-            assert_eq!(findings[0].path, RelPath::new("example.py"), "{name}");
+            assert_ruff_finding(name, &runs[0].outcome);
         });
         if result.is_err() { failed.push(name); }
     }

@@ -36,7 +36,7 @@ fn narrow_cmd_cases() {
     for (label, entry, only, expected) in cases {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let cmd = entry_cmd(&entry, OsStr::new("E711"), &[], None, Path::new(FOLDER), crate::fake_ports::fake_ports());
-        let got = narrow_cmd(&entry, cmd, Path::new(FOLDER), &only);
+        let got = narrow_cmd(&entry, cmd, Path::new(FOLDER), &only, crate::fake_ports::fake_ports().files);
         assert_eq!(got.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{label}");
     }
 }

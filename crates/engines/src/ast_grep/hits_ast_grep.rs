@@ -7,6 +7,7 @@ use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
 use crate::ParamError;
+use ports::FileKind;
 use rules::Rule;
 use std::borrow::Cow;
 use std::path::Path;
@@ -15,7 +16,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     let check = &rule.check;
     let text = match rule.embedded_yaml() {
         Some(yaml) => Cow::Borrowed(yaml),
-        None => Cow::Owned(read_rule_yaml(folder, check).map_err(failed)?),
+        None => Cow::Owned(read_rule_yaml(host.ports.files, folder, check).map_err(failed)?),
     };
     if let Some(config) = split_resolve_param(&rule.params, check).map_err(failed)? {
         let filled = fill_params(&text, &serde_json::Map::new()).map_err(|err| failed(param_why(err, check)))?;
@@ -26,15 +27,18 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     if let Some(mode) = mode {
         return count_ast_grep(entry, rule, folder, host, &filled, &mode);
     }
-    let temp = TempFile::write("ast-grep", "yml", &filled)
+    let temp = TempFile::write(host.ports.files, "ast-grep", "yml", &filled)
         .map_err(|err| failed(format!("cannot write the filled ast-grep rule {check}: {err}")))?;
     let only: Vec<_> = host
         .only
         .iter()
-        .filter(|entry| folder.join(entry.as_str()).is_dir() || ast_grep_keeps(&filled, Path::new(entry.as_str())))
+        .filter(|entry| {
+            host.ports.files.read_info(&folder.join(entry.as_str())).is_ok_and(|info| info.kind == FileKind::Folder)
+                || ast_grep_keeps(&filled, Path::new(entry.as_str()))
+        })
         .cloned()
         .collect();
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, &only);
+    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, &only, host.ports.files);
     let out = check_run(&cmd, host, rule)?;
     drop(temp);
     (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))

@@ -11,7 +11,7 @@ fn check_host_uses_supplied_processes_and_environment() {
     let bin = Path::new(if cfg!(windows) { r"C:\tools" } else { "/tools" });
     let env = PathEnv { path: Some(bin.into()), pathext: None };
     let processes = FakeProcesses::new()
-        .with_file(bin.join("plain.exe"))
+        .with_file(bin.join("plain"))
         .with_program(bin.join("probe.exe"), |cmd| {
             assert_eq!(cmd.stdin, b"payload");
             Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
@@ -24,7 +24,7 @@ fn check_host_uses_supplied_processes_and_environment() {
             assert_eq!(host.raw_chars.replace(Some(7)), None);
             assert!(host.skipped.take().is_empty());
             assert!((host.on_path)("probe.exe"));
-            assert!(!(host.on_path)("plain.exe"));
+            assert!(!(host.on_path)("plain"));
             assert!(!(host.on_path)("absent.exe"));
             let mut cmd = Cmd::new("probe.exe");
             cmd.stdin = b"payload".to_vec();

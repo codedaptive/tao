@@ -7,7 +7,7 @@ use std::path::Path;
 #[path = "../../../tests/support/git.rs"]
 mod git_support;
 
-struct Repo(TempDir);
+struct Repo(TempDir<'static>);
 
 impl Drop for Repo {
     fn drop(&mut self) {
@@ -47,7 +47,7 @@ fn settings_not_read_lists_nested_settings_not_used_by_any_rule() {
             vec![RelPath::new("sub/ruff.toml"), RelPath::new("sub2/pyproject.toml")],
         ),
     ] {
-        let repo = Repo(TempDir::write("settings-not-read", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
+        let repo = Repo(TempDir::write(&host::Disk, "settings-not-read", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
         let root = &repo.0.path;
         git_support::git(root, &["init", "-q"], b"");
         for folder in ["sub", "sub2", "sub3", "cfg"] { std::fs::create_dir(root.join(folder)).unwrap(); }
@@ -91,7 +91,7 @@ fn settings_not_read_ignores_nonfiles_and_names_links_to_files() {
         ("valid symlink", vec![RelPath::new("sub/ruff.toml")]),
     ] {
         let row = std::panic::catch_unwind(|| {
-            let repo = Repo(TempDir::write("settings-not-read-link", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
+            let repo = Repo(TempDir::write(&host::Disk, "settings-not-read-link", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
             let root = &repo.0.path;
             git_support::git(root, &["init", "-q"], b"");
             for folder in ["sub", "sub2", "cfg"] { std::fs::create_dir(root.join(folder)).unwrap(); }
@@ -117,7 +117,7 @@ fn settings_not_read_reports_git_listing_failure() {
     let mut failed = Vec::new();
     for (name, broken_index) in [("not a git repository", false), ("broken index", true)] {
         let row = std::panic::catch_unwind(|| {
-            let repo = Repo(TempDir::write("settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
+            let repo = Repo(TempDir::write(&host::Disk, "settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
             let root = std::fs::canonicalize(&repo.0.path).unwrap();
             if broken_index {
                 git_support::git(&root, &["init", "-q"], b"");

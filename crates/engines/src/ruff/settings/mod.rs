@@ -76,6 +76,10 @@ mod silencer_args_tests;
 #[cfg(test)]
 mod silencer_source_name_tests;
 #[cfg(test)]
+mod stripped_copy_drop_tests;
+#[cfg(test)]
+mod stripped_copy_write_tests;
+#[cfg(test)]
 mod stripped_text_tests;
 #[cfg(test)]
 mod tao_silencers_tests;

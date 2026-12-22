@@ -1,9 +1,7 @@
-//! `parse_ruff`: ruff's JSON output, read into the hits of one rule.
-
 use super::{coded_hits, ruff_selects};
 use crate::printed_start::printed_start;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// The hits of rule `check` in `out`, in output order: the diagnostics `coded_hits` reads whose code `check` selects

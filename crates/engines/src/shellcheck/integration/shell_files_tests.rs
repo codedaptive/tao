@@ -52,6 +52,42 @@ fn tracked_and_untracked_scripts_are_listed_but_ignored_and_plain_files_are_not(
 }
 
 #[test]
+fn extensionless_shebang_without_newline_is_listed_at_256_bytes_but_not_257() {
+    let root = repo("shebang-limit");
+    for (name, width) in [("at-limit", 256), ("over-limit", 257)] {
+        fs::write(root.join(name), format!("{:<width$}", "#!/bin/sh")).unwrap();
+    }
+    assert_files(&root, &["at-limit"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn an_empty_shell_extension_file_is_listed() {
+    let root = repo("empty");
+    fs::write(root.join("empty.sh"), "").unwrap();
+    assert_files(&root, &["empty.sh"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_shell_extension_file_is_listed_only_for_root() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = repo("unreadable");
+    let path = root.join("secret.sh");
+    fs::write(&path, "#!/bin/sh\n").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+    // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
+    if unsafe { libc::geteuid() } == 0 {
+        assert_files(&root, &["secret.sh"]);
+    } else {
+        assert_files(&root, &[]);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn a_shell_extension_file_naming_another_shell_is_not_listed() {
     let root = repo("other-shell-shebang");
     fs::write(root.join("z.sh"), "#!/bin/zsh\necho z\n").unwrap();

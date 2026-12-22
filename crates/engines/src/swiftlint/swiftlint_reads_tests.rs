@@ -42,6 +42,7 @@ fn swiftlint_reads_cases() {
             top: Path::new("/repo"),
             files: &[RelPath::new("src/sub/a.swift")],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|_| None,
         };
         assert_eq!(swiftlint_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

@@ -1,6 +1,4 @@
-//! `shellcheck_cmd`: the shellcheck run for one rule, as a command.
-
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 

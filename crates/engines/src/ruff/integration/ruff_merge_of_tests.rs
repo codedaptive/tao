@@ -11,13 +11,13 @@ fn ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed() {
         ("project without silencer", "project", "[lint]\nselect = ['F']\n", 0),
         ("missing extend", "project", "extend = 'missing.toml'", 0),
     ] {
-        let root = TempDir::write("ruff-merge", "ruff.toml", text).unwrap();
+        let root = TempDir::write(&host::Disk, "ruff-merge", "ruff.toml", text).unwrap();
         let folder = std::fs::canonicalize(&root.path).unwrap();
         let file = RuleFile::parse(&format!(
             "version = 1\nsettings_win = '{preference}'\n\
              [[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n"
         ), Path::new(".")).unwrap();
-        let merge = ruff_merge_of(&file, Some(&folder), &folder);
+        let merge = ruff_merge_of(&file, Some(&folder), &folder, crate::disk_ports::disk_ports().files);
         let settings_path = folder.join("ruff.toml");
         let win = if preference == "tao" { SettingsWin::Tao } else { SettingsWin::Project };
         assert_eq!(merge.settings_win, win, "{name}");
@@ -27,8 +27,7 @@ fn ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed() {
         assert_eq!(merge.settings[0].0, settings_path, "{name}");
         if name == "missing extend" {
             let missing = folder.join("missing.toml");
-            let reason = std::fs::read_to_string(&missing).unwrap_err();
-            let why = format!("cannot read the ruff settings {}: {reason}", missing.display());
+            let why = format!("cannot read the ruff settings {}: no such file or folder", missing.display());
             assert_eq!(merge.settings[0].1, Err(why), "{name}");
         } else {
             assert_eq!(merge.settings[0].1.as_ref().unwrap().selectors, vec!["F"], "{name}");

@@ -15,8 +15,8 @@ pub(crate) fn silenced_by_settings_with(
 ) -> Result<Vec<SettingsSilenced>, String> {
     let folder = rule_folder(file, repo, host.ports.files)
         .map_err(|err| format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()))?;
-    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
-    let merge = ruff_merge_of(file, Some(&folder), &top);
+    let top = host.ports.files.resolve_dir(repo).unwrap_or_else(|_| repo.to_path_buf());
+    let merge = ruff_merge_of(file, Some(&folder), &top, host.ports.files);
     let mut groups: Vec<(Option<PathBuf>, Vec<(&Rule, &[Finding])>)> = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         let Some(findings) = completed_findings(checked, &rule.id) else { continue };

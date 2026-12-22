@@ -1,5 +1,6 @@
 // codechi:test zut
 use crate::no_file_under::no_file_under;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule, RuleFile};
 use std::path::Path;
 
@@ -59,7 +60,18 @@ fn no_file_under_cases() {
         ("invalid count", &bad_count, &code, None, &["README.md"], false),
         ("no folder for repository YAML", &own, &code, None, &["README.md"], false),
     ];
-    for &(label, rule, files, scripts, only, expected) in cases {
-        assert_eq!(no_file_under(rule, files, scripts, &paths(only), None), expected, "{label}");
+    let repository = Rule::new("own", Engine::AstGrep, "own.yml");
+    let disk = FakeFiles::new().with_file("w/own.yml", "id: own\nlanguage: rust\nrule:\n  pattern: $X.unwrap()\n");
+    let linked = FakeFiles::new().with_file("w/own.yml", "id: own\nlanguage: rust\nrule:\n  pattern: $X.unwrap()\n")
+        .with_hard_link("w/other.yml", "w/own.yml");
+    let added = [
+        ("repository YAML skips Markdown", &repository, code.as_slice(), None, &["README.md"][..], Some(Path::new("/w")), &disk, true),
+        ("repository YAML keeps Rust", &repository, code.as_slice(), None, &["src"][..], Some(Path::new("/w")), &disk, false),
+        ("hard-linked YAML keeps candidates", &repository, code.as_slice(), None, &["README.md"][..], Some(Path::new("/w")), &linked, false),
+    ];
+    let existing = cases.iter().map(|&(label, rule, files, scripts, only, expected)|
+        (label, rule, files, scripts, only, None, &disk, expected));
+    for (label, rule, files, scripts, only, folder, fake, expected) in existing.chain(added) {
+        assert_eq!(no_file_under(rule, files, scripts, &paths(only), folder, fake), expected, "{label}");
     }
 }

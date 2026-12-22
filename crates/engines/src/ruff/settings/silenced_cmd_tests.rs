@@ -14,7 +14,7 @@ fn silenced_cmd_builds_the_isolated_or_configured_run() {
     for (name, config, cwd, only, extra, expected) in rows {
         let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
         let extra: Vec<_> = extra.iter().map(OsString::from).collect();
-        let cmd = silenced_cmd(&["E7", "F401"], Path::new("/repo/sub"), &only, config.map(Path::new), Path::new(cwd), &extra);
+        let cmd = silenced_cmd(&["E7", "F401"], Path::new("/repo/sub"), &only, config.map(Path::new), Path::new(cwd), &extra, &ports_fakes::FakeFiles::new());
         assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
         assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
         assert_eq!(cmd.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");

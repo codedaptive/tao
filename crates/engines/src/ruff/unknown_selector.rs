@@ -1,6 +1,4 @@
-//! `unknown_selector`: ruff's words saying a selector of the rule's check names no rule it knows.
-
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr that contains "Unknown rule selector `<part>`" or "Unknown rule selector:
 /// `<part>`", where `<part>` is one of `check`'s comma-separated parts exactly as ruff splits them (untrimmed, as

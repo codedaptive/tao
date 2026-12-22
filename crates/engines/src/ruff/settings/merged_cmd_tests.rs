@@ -1,5 +1,7 @@
 // codechi:test zut
-use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource, StrippedCopy};
+use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource};
+use crate::ruff::StrippedCopy;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile, SettingsWin};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -30,11 +32,12 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
         let selected = config.map(|p| Path::new("/repo/sub").join(p)).or_else(|| found.map(PathBuf::from));
         let settings = selected.as_ref().map(|p| (p.clone(), if error { Err("unreadable".into()) } else { Ok(ProjectSettings { path: p.clone(), chain: vec![p.clone()], selectors: if selectors { vec!["F".into()] } else { vec![] }, silencers: if ignores { vec![silencer(SilencerSource::Project, "F401")] } else { vec![] } }) })).into_iter().collect();
-        let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] };
+        let files = FakeFiles::new();
+        let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: &files }))] } else { vec![] };
         let merge = RuffMerge { settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
         let only: Vec<RelPath> = only.iter().map(|p| RelPath::new(p)).collect();
         let threshold: Vec<OsString> = threshold.iter().map(OsString::from).collect();
-        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold).unwrap();
+        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold, &ports_fakes::FakeFiles::new()).unwrap();
         assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
         assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
         assert_eq!(cmd.args, args.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
@@ -51,13 +54,13 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         stripped: vec![(path, Err("disk full".into()))],
     };
     assert_eq!(
-        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new()).err().as_deref(),
         Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"),
         "stripped copy error"
     );
     merge.stripped.clear();
     assert_eq!(
-        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new()).err().as_deref(),
         Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not made"),
         "missing stripped copy"
     );
@@ -87,14 +90,15 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
             let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
             let path = own.map(|p| Path::new("/repo/sub").join(p)).unwrap_or_else(|| PathBuf::from("/repo/ruff.toml"));
             let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: if project_silencer { vec![silencer(SilencerSource::Project, "E501")] } else { vec![] } };
+            let files = FakeFiles::new();
             let merge = RuffMerge {
                 settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project },
                 tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
                 tao_checks: vec![], found: Some("/repo/ruff.toml".into()),
                 settings: if name == "not read" { vec![] } else { vec![(path.clone(), if unreadable { Err("unreadable".into()) } else { Ok(settings) })] },
-                stripped: if project_silencer { vec![(path, Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] },
+                stripped: if project_silencer { vec![(path, Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: &files }))] } else { vec![] },
             };
-            let result = merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]);
+            let result = merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new());
             match expected {
                 Err(error) => assert_eq!(result.err().as_deref(), Some(error), "{name}"),
                 Ok((cwd, config, rewritten)) => {

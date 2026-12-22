@@ -13,7 +13,7 @@ pub(crate) fn flowed(
     folder: Result<&Path, &Stop>,
     host: &Host,
     run: &dyn Fn(&Cmd) -> Result<Output, ProcError>,
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
 ) -> Flowed {
     let raw_chars = Cell::new(None);
     let got = hits(rule, folder, &rule_host(host, run, &raw_chars));

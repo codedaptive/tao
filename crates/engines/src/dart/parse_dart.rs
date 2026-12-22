@@ -1,7 +1,7 @@
 use super::dart_diagnostics;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 pub(crate) fn parse_dart(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Result<Vec<Hit>, ParseError> {

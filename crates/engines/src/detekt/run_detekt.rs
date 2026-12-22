@@ -30,8 +30,8 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         Some(config) => Some(folder.join(config)),
         None => Some(folder.join("detekt.yml")).filter(|path| path.is_file()),
     };
-    let layer = TempFile::write("detekt", "yml", &detekt_layer(&rule.check)).map_err(|err| failed(format!("cannot write detekt's config layer: {err}")))?;
-    let report = TempFile::write("detekt-report", "sarif", "").map_err(|err| failed(format!("cannot make detekt's report file: {err}")))?;
+    let layer = TempFile::write(host.ports.files, "detekt", "yml", &detekt_layer(&rule.check)).map_err(|err| failed(format!("cannot write detekt's config layer: {err}")))?;
+    let report = TempFile::write(host.ports.files, "detekt-report", "sarif", "").map_err(|err| failed(format!("cannot make detekt's report file: {err}")))?;
     let args = detekt_args(&kept, config.as_deref(), &layer.path, &report.path).map_err(failed)?;
     let console = Cell::new(None);
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {

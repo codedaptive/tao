@@ -30,7 +30,7 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     }
     let style = rule.check.split_once('.').map_or(rule.check.as_str(), |(style, _)| style);
     let text = vale_wrapper(&config, style).map_err(|stderr| Stop::Failed { code: None, stderr })?;
-    let temp = TempDir::write("vale", ".vale.ini", &text).map_err(|err| Stop::Failed {
+    let temp = TempDir::write(host.ports.files, "vale", ".vale.ini", &text).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write the vale wrapper config: {err}"),
     })?;

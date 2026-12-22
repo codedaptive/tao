@@ -64,7 +64,7 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
 }
 
-fn no_settings() -> RuffMerge {
+fn no_settings() -> RuffMerge<'static> {
     RuffMerge {
         settings_win: SettingsWin::Project,
         found: None,

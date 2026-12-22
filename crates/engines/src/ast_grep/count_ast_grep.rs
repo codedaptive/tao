@@ -19,7 +19,7 @@ pub(crate) fn count_ast_grep(
         return Err(Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() });
     };
     let check = &rule.check;
-    let temp = TempFile::write("ast-grep", "yml", filled).map_err(|err| Stop::Failed {
+    let temp = TempFile::write(host.ports.files, "ast-grep", "yml", filled).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write the filled ast-grep rule {check}: {err}"),
     })?;

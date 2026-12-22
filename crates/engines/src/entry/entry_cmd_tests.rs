@@ -81,7 +81,7 @@ fn a_none_pick_passes_no_check() {
 #[test]
 fn entry_cmd_local_eslint() {
     let folder = std::path::Path::new(crate::fake_top::FAKE_TOP);
-    let local = folder.join("node_modules/.bin/eslint");
+    let local = folder.join("node_modules").join(".bin").join(if cfg!(windows) { "eslint.CMD" } else { "eslint" });
     let processes = ports_fakes::FakeProcesses::new().with_program(&local, |_| unreachable!());
     let ports = crate::EnginePorts { processes: &processes, ..crate::fake_ports::fake_ports() };
     let cmd = entry_cmd(&crate::eslint::ESLINT, "".as_ref(), &[], None, folder, ports);

@@ -19,6 +19,7 @@ fn cargo_inputs_cases() {
                 "/repo/.cargo/config.toml" | "/home/.cargo/config" => Some(String::new()),
                 _ => None,
             },
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| (key == crate::HOME_VAR).then(|| "/home".into()),
         };
         let want = ["/repo/.cargo/config.toml", "/home/.cargo/config", "/repo/pkg/Cargo.toml"]

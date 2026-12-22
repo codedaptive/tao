@@ -1,10 +1,18 @@
 use crate::ruff::{ruff_targets, RUFF};
-use procio::Cmd;
+use ports::Cmd;
 use rules::RelPath;
 use std::ffi::OsString;
 use std::path::Path;
 
-pub(crate) fn silenced_cmd(checks: &[&str], folder: &Path, only: &[RelPath], config: Option<&Path>, cwd: &Path, extra: &[OsString]) -> Cmd {
+pub(crate) fn silenced_cmd(
+    checks: &[&str],
+    folder: &Path,
+    only: &[RelPath],
+    config: Option<&Path>,
+    cwd: &Path,
+    extra: &[OsString],
+    files: &dyn ports::Files,
+) -> Cmd {
     let mut args: Vec<OsString> = RUFF.args.iter().map(OsString::from).collect();
     args.push(match config {
         Some(config) => {
@@ -18,5 +26,5 @@ pub(crate) fn silenced_cmd(checks: &[&str], folder: &Path, only: &[RelPath], con
     args.extend_from_slice(extra);
     args.extend(RUFF.after.iter().map(OsString::from));
     let cmd = Cmd { args, cwd: Some(folder.to_path_buf()), ..Cmd::new(RUFF.program) };
-    ruff_targets(cmd, folder, only, cwd)
+    ruff_targets(cmd, folder, only, cwd, files)
 }

@@ -1,6 +1,6 @@
 use crate::printed_start::printed_start;
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 
 pub(crate) fn check_exit(out: &Output) -> Result<(), ParseError> {
     let exit = match out.code {

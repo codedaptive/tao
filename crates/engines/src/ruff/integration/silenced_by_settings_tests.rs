@@ -17,7 +17,7 @@ fn silenced_by_settings_counts_only_hits_attributed_to_applicable_settings() {
         ("no silencers", "project", "[lint]\nselect = ['E7']\n", "E7", "", false, vec![]),
     ];
     for (name, preference, settings, check, params, per_file, entries) in rows {
-        let root = TempDir::write("silenced-settings", "ruff.toml", settings).unwrap();
+        let root = TempDir::write(&host::Disk, "silenced-settings", "ruff.toml", settings).unwrap();
         let repo = std::fs::canonicalize(&root.path).unwrap();
         let rule_file = Path::new("tao.toml");
         let text = format!("version = 1\nsettings_win = '{preference}'\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = '{check}'\nfix = 'f'\n{params}");
@@ -60,7 +60,7 @@ fn silenced_by_settings_reports_failed_or_unreadable_runs() {
         ("spawn error", true, "ruff: could not run: permission denied"),
         ("not json", false, "ruff printed no JSON findings: not JSON"),
     ] {
-        let root = TempDir::write("silenced-settings-error", "ruff.toml", "[lint]\nignore = ['E741']\n").unwrap();
+        let root = TempDir::write(&host::Disk, "silenced-settings-error", "ruff.toml", "[lint]\nignore = ['E741']\n").unwrap();
         let repo = std::fs::canonicalize(&root.path).unwrap();
         let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E7'\nfix = 'f'\n", Path::new(".")).unwrap();
         let checked = CheckedRules { runs: vec![RuleRun::new("r".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), Some(0))], engines: vec![] };

@@ -24,7 +24,10 @@ fn yamllint_reads_lists_the_base_config() {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Yamllint, "truthy") };
         let read = |path: &Path| files.iter().any(|at| Path::new(at) == path).then(String::new);
         let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
-        let at = ReadsAt { files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read, env: &var };
+        let at = ReadsAt {
+            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read,
+            fs: &ports_fakes::FakeFiles::new(), env: &var,
+        };
         let want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();
         assert_eq!(yamllint_reads(&rule, &at), want, "{label}");
     }

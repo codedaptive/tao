@@ -1,6 +1,6 @@
 use super::{Diagnostic, check_exit, read_diagnostic};
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 
 pub(crate) fn dart_diagnostics<'a>(out: &Output, stdout: &'a str) -> Result<Vec<(&'a str, Diagnostic)>, ParseError> {
     check_exit(out)?;

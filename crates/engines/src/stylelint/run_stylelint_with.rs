@@ -37,7 +37,7 @@ pub(crate) fn run_stylelint_with(
     if let Some(stop) = configs_stop(&files, &rule.check, &probe) {
         return Err(stop);
     }
-    let suppressions = TempFile::write("stylelint-suppressions", "json", "{}").map_err(|err| Stop::Failed {
+    let suppressions = TempFile::write(host.ports.files, "stylelint-suppressions", "json", "{}").map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write stylelint's empty suppressions file: {err}"),
     })?;

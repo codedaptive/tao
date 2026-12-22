@@ -9,6 +9,7 @@ kind = "logic"
 
 [dependencies]
 ports = { path = "../ports" }
+program-path = { path = "../program-path" }
 procio = { path = "../procio" }
 rules = { path = "../rules" }
 serde = { version = "1", features = ["derive"] }
@@ -18,7 +19,7 @@ regex = "=1.13.1"
 saphyr-parser = { version = "0.4", default-features = false }
 toml = "1"
 
-[target.'cfg(unix)'.dependencies]
+[target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
 
 [dev-dependencies]

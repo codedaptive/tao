@@ -4,7 +4,7 @@ use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use crate::Skipped;
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use rules::{Engine, RelPath, Rule, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;

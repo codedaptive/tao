@@ -68,21 +68,11 @@ pub(crate) mod not_available_cause_of;
 pub(crate) mod not_on_path_why;
 pub(crate) mod null_device;
 pub(crate) mod null_device_str;
-// Windows only: unix has no reparse point to open as itself (FILE_FLAG_OPEN_REPARSE_POINT); its form is O_NOFOLLOW
-// in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
-#[cfg(windows)]
-pub(crate) mod open_entry_itself;
-// Windows only: what open_entry_itself returns, a reparse point opened as itself, which unix lacks; its form is
-// O_NOFOLLOW in ast_grep/open_in_folder.rs and shellcheck/read_head.rs.
-#[cfg(windows)]
-pub(crate) mod opened;
 pub(crate) mod operand;
 pub(crate) mod outside;
-pub(crate) mod outside_repository;
 pub(crate) mod own_copy;
 pub(crate) mod package_cut;
 pub(crate) mod parse_failed;
-pub(crate) mod parts_below;
 pub(crate) mod paths_given;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
@@ -98,10 +88,6 @@ pub(crate) mod regular_text;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
 pub(crate) mod remove_base_copy;
-// Windows only: unix has no reparse point, and this reads FILE_ATTRIBUTE_REPARSE_POINT for open_entry_itself;
-// built under test too so its pure unit test runs on every host.
-#[cfg(any(windows, test))]
-pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
 pub(crate) mod repo_top_or_none;
@@ -131,8 +117,8 @@ pub(crate) mod shared_groups;
 pub(crate) mod shares_with;
 pub(crate) mod skipped_from;
 pub(crate) mod source_files;
+pub(crate) mod stop_unless_outside_repository;
 pub(crate) mod stopped;
-pub(crate) mod strip_verbatim_disk;
 pub(crate) mod text_line_count;
 pub(crate) mod too_many_lines;
 pub(crate) mod types;
@@ -270,8 +256,6 @@ pub(crate) mod not_unicode_path;
 #[cfg(test)]
 pub(crate) mod operand_tests;
 #[cfg(test)]
-pub(crate) mod outside_repository_tests;
-#[cfg(test)]
 pub(crate) mod outside_tests;
 #[cfg(test)]
 pub(crate) mod own_copy_tests;
@@ -279,8 +263,6 @@ pub(crate) mod own_copy_tests;
 pub(crate) mod package_cut_tests;
 #[cfg(test)]
 pub(crate) mod parse_failed_tests;
-#[cfg(test)]
-pub(crate) mod parts_below_tests;
 #[cfg(test)]
 pub(crate) mod paths_given_tests;
 #[cfg(test)]
@@ -297,8 +279,6 @@ pub(crate) mod read_code_list_tests;
 pub(crate) mod refused_tests;
 #[cfg(test)]
 pub(crate) mod rel_to_folder_tests;
-#[cfg(test)]
-pub(crate) mod reopen_followed_tests;
 #[cfg(test)]
 pub(crate) mod replayed_run_tests;
 #[cfg(test)]
@@ -336,9 +316,9 @@ pub(crate) mod shares_with_tests;
 #[cfg(test)]
 pub(crate) mod skipped_from_tests;
 #[cfg(test)]
-pub(crate) mod stopped_tests;
+pub(crate) mod stop_unless_outside_repository_tests;
 #[cfg(test)]
-pub(crate) mod strip_verbatim_disk_tests;
+pub(crate) mod stopped_tests;
 #[cfg(test)]
 pub(crate) mod too_many_lines_tests;
 #[cfg(test)]

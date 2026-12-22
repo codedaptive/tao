@@ -1,6 +1,5 @@
 mod is_shell_shebang;
 mod parse_shellcheck;
-mod read_head;
 mod read_shellcheck;
 mod run_shellcheck;
 mod run_shellcheck_with;
@@ -46,7 +45,6 @@ mod shellcheck_version_tests;
 
 pub(crate) use is_shell_shebang::is_shell_shebang;
 pub use parse_shellcheck::parse_shellcheck;
-pub(crate) use read_head::read_head;
 pub(crate) use read_shellcheck::read_shellcheck;
 pub(crate) use run_shellcheck::run_shellcheck;
 pub(crate) use run_shellcheck_with::run_shellcheck_with;

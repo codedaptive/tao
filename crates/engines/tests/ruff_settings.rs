@@ -195,7 +195,7 @@ fn settings_discovery_and_deeper_file_not_read() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let project = Project::new();
     let file = project.rules("project");
-    assert_eq!(ruff_settings_file(&project.0, &project.0), Some(project.0.join("ruff.toml")));
+    assert_eq!(ruff_settings_file(&project.0, &project.0, disk_ports::disk_ports().files), Some(project.0.join("ruff.toml")));
     assert_eq!(settings_not_read(&file, &project.0, disk_ports::disk_ports()).unwrap(), vec![RelPath::new("sub/ruff.toml")]);
 }
 
@@ -210,7 +210,7 @@ fn ruff_settings_file_prefers_an_unreadable_nearer_file() {
     let nearer = folder.join("ruff.toml");
     fs::set_permissions(&nearer, fs::Permissions::from_mode(0o000)).unwrap();
     assert!(fs::read(&nearer).is_err(), "permissions did not hold; running as root cannot prove this test");
-    assert_eq!(ruff_settings_file(&folder, &project.0), Some(nearer));
+    assert_eq!(ruff_settings_file(&folder, &project.0, disk_ports::disk_ports().files), Some(nearer));
 }
 
 #[cfg(unix)]
@@ -361,7 +361,7 @@ fn rule_file_below_top_searches_up_to_repo_top() {
         (top.join("pkg"), top.clone(), Some(settings.clone()), Some("a.py"), false),
         (top.join("pkg"), top.join("pkg"), None, None, true),
     ] {
-        assert_eq!(ruff_settings_file(&folder, &repo), found, "folder {folder:?}, repo {repo:?}");
+        assert_eq!(ruff_settings_file(&folder, &repo, disk_ports::disk_ports().files), found, "folder {folder:?}, repo {repo:?}");
         let mut file = RuleFile::parse(text, &folder).unwrap();
         if let Some(rule) = ruff_project_rule(&file, &repo, disk_ports::disk_ports()) { file.rules.push(rule); }
         let checked = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports());

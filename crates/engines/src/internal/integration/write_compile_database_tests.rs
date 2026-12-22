@@ -5,7 +5,7 @@ use std::fs;
 
 #[test]
 fn flags_are_rebased_and_io_errors_leave_existing_files_intact() {
-    let temp = TempDir::write("database", "compile_flags.txt", "-Iinc\n").unwrap();
+    let temp = TempDir::write(&host::Disk, "database", "compile_flags.txt", "-Iinc\n").unwrap();
     let top = temp.path.canonicalize().unwrap();
     let source = top.join("compile_flags.txt");
     let copy = top.join("copy");
@@ -13,7 +13,7 @@ fn flags_are_rebased_and_io_errors_leave_existing_files_intact() {
     let place = copy.join("compile_flags.txt");
     let files = crate::disk_ports::disk_ports().files;
     write_compile_database(&source, &place, &top, &copy, files).unwrap();
-    let expected = format!("-I{}\n", crate::strip_verbatim_disk::strip_verbatim_disk(&copy).join("inc").display());
+    let expected = format!("-I{}\n", program_path::strip_verbatim_disk(&copy).join("inc").display());
     assert_eq!(fs::read_to_string(&place).unwrap(), expected);
     fs::write(&source, "-Dchanged\n").unwrap();
     let missing = top.join("missing");

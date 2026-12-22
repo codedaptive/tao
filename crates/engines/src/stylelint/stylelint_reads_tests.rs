@@ -41,6 +41,7 @@ fn stylelint_reads_lists_applicable_configs() {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.css"), RelPath::new("sub/b.css")],
             read: &|path| present.iter().find(|(file, _)| Path::new(file) == path).map(|(_, text)| text.to_string()),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
                 "XDG_CONFIG_HOME" => Some("/x".into()),

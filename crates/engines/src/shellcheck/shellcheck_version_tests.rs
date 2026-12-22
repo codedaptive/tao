@@ -1,10 +1,6 @@
 // codechi:test zut
-//! ZUT for shellcheck_version.rs.
-//!
-//! version.txt: stdout of `shellcheck --version` (shellcheck 0.11.0), exit 0.
-
 use super::shellcheck_version;
-use procio::Output;
+use ports::Output;
 
 fn out(code: i32, stdout: &[u8]) -> Output {
     Output { code: Some(code), stdout: stdout.to_vec(), stderr: Vec::new() }

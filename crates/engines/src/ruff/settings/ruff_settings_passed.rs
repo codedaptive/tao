@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 pub fn ruff_settings_passed(file: &RuleFile, repo: &Path, checked: &CheckedRules, ports: EnginePorts<'_>) -> Result<Vec<PathBuf>, String> {
     let folder = rule_folder(file, repo, ports.files)
         .map_err(|err| format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()))?;
-    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
-    let found = ruff_settings_file(&folder, &top);
+    let top = ports.files.resolve_dir(repo).unwrap_or_else(|_| repo.to_path_buf());
+    let found = ruff_settings_file(&folder, &top, ports.files);
     let mut passed = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         if completed_findings(checked, &rule.id).is_none() {

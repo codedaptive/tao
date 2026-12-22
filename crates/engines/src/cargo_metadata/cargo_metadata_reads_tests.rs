@@ -26,6 +26,7 @@ fn cargo_metadata_reads_cases() {
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(|| {
                 if path == Path::new("/repo/Cargo.toml") { "[workspace]".into() } else { String::new() }
             }),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),
                 _ if key == variable => Some("/other".into()),

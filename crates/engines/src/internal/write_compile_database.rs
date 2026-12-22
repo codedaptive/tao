@@ -1,8 +1,8 @@
 use crate::head_top_forms::head_top_forms;
 use crate::rewritten_compile_commands::rewritten_compile_commands;
 use crate::rewritten_compile_flags::rewritten_compile_flags;
-use crate::strip_verbatim_disk::strip_verbatim_disk;
 use ports::{FileError, Files};
+use program_path::strip_verbatim_disk;
 use std::path::Path;
 
 pub(crate) fn write_compile_database(

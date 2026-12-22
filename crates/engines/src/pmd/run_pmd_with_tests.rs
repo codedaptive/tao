@@ -43,15 +43,16 @@ fn run_pmd_with_hands_pmd_the_files_the_rule_applies_to() {
         let text = "version = 1\n[[rule]]\nid = \"f\"\nengine = \"pmd\"\ncheck = \"category/java/bestpractices.xml/UnusedPrivateField\"\nfix = \"f\"\npaths = [\"**/Foo.java\"]\n";
         let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
         let seen = RefCell::new(None);
+        let ports = crate::fake_ports::fake_ports();
         let run = |cmd: &Cmd| {
             let (fixed, last) = cmd.args.split_at(cmd.args.len() - 1);
             assert_eq!(fixed, FIXED.map(OsString::from), "{name}");
             let path = PathBuf::from(last[0].to_str().unwrap().strip_prefix("--file-list=").unwrap());
-            *seen.borrow_mut() = Some((std::fs::read_to_string(&path).unwrap(), path, cmd.env_remove.clone()));
+            *seen.borrow_mut() = Some((ports.files.read_text(&path).unwrap(), path, cmd.env_remove.clone()));
             Ok(Output { code: Some(4), stdout: include_bytes!("fixtures/violation.sarif").to_vec(), stderr: Vec::new() })
         };
         let on_path = |_: &str| -> bool { panic!("run_pmd_with looks nothing up on PATH") };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
         let lister = |folder: &Path| {
             assert_eq!(folder, Path::new(DIR), "{name}");
             listed.clone().map(|files| files.into_iter().map(PathBuf::from).collect())
@@ -61,7 +62,7 @@ fn run_pmd_with_hands_pmd_the_files_the_rule_applies_to() {
             (Some((lines, path, removed)), Some(list)) => {
                 assert_eq!(lines, list, "{name}");
                 assert_eq!(removed, [OsString::from("CLASSPATH")], "{name}");
-                assert!(!path.exists(), "{name}: the file list outlived the run");
+                assert_eq!(ports.files.read_text(&path), Err(::ports::FileError::NotFound), "{name}: the file list outlived the run");
             }
             (None, None) => {}
             (ran, _) => panic!("{name}: ran {ran:?}"),

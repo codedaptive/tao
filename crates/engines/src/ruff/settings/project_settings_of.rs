@@ -1,5 +1,6 @@
 use super::{ProjectSettings, Silencer, SilencerSource};
 use crate::ruff::ruff_table;
+use ports::FileError;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
@@ -8,7 +9,7 @@ const SILENCING: [(&str, bool); 4] =
 
 pub(crate) fn project_settings_of(
     path: &Path,
-    read: &dyn Fn(&Path) -> std::io::Result<String>,
+    read: &dyn Fn(&Path) -> Result<String, FileError>,
 ) -> Result<ProjectSettings, String> {
     let chain = chain_of(path, read)?;
     let mut selectors = Vec::new();
@@ -27,7 +28,7 @@ pub(crate) fn project_settings_of(
     })
 }
 
-fn chain_of(path: &Path, read: &dyn Fn(&Path) -> std::io::Result<String>) -> Result<Vec<(PathBuf, Table)>, String> {
+fn chain_of(path: &Path, read: &dyn Fn(&Path) -> Result<String, FileError>) -> Result<Vec<(PathBuf, Table)>, String> {
     let mut chain: Vec<(PathBuf, Table)> = Vec::new();
     let mut next = Some(path.to_path_buf());
     while let Some(file) = next {

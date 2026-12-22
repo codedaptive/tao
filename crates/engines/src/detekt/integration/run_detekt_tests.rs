@@ -11,7 +11,7 @@ use std::path::Path;
 #[path = "../../../tests/support/git.rs"]
 mod git_support;
 
-struct TempRepo(TempDir);
+struct TempRepo(TempDir<'static>);
 
 impl Drop for TempRepo {
     fn drop(&mut self) {
@@ -21,10 +21,10 @@ impl Drop for TempRepo {
 
 #[test]
 fn run_detekt_counts_the_matching_report_and_stderr_without_console() {
-    let repo = TempRepo(TempDir::write("detekt-repo", "Demo.kt", "fun demo() = 42\n").unwrap());
+    let repo = TempRepo(TempDir::write(&host::Disk, "detekt-repo", "Demo.kt", "fun demo() = 42\n").unwrap());
     let folder = repo.0.path.canonicalize().unwrap();
     git_support::git(&folder, &["init", "-q"], b"");
-    let program = TempDir::write("detekt-program", "detekt", r##"#!/bin/sh
+    let program = TempDir::write(&host::Disk, "detekt-program", "detekt", r##"#!/bin/sh
 printf 'console\n'
 printf 'warn\n' >&2
 for arg in "$@"; do

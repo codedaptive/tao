@@ -4,7 +4,7 @@ use crate::regular_text::regular_text;
 
 #[test]
 fn regular_text_reads_lossily_or_returns_none() {
-    let temp = TempDir::write("regular", "bytes", "").unwrap();
+    let temp = TempDir::write(&host::Disk, "regular", "bytes", "").unwrap();
     let file = temp.path.join("bytes");
     std::fs::write(&file, b"a\xffb").unwrap();
     for (path, text) in [(&file, Some("a\u{fffd}b")), (&temp.path, None), (&temp.path.join("missing"), None)] {

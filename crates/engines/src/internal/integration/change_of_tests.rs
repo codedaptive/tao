@@ -88,7 +88,7 @@ fn a_diff_error_stops_the_change() {
 
 #[test]
 fn change_outside_a_repository_fails_before_revision_lookup() {
-    let folder = crate::entry::TempDir::write("outside-git", "a.rs", "").unwrap();
+    let folder = crate::entry::TempDir::write(&host::Disk, "outside-git", "a.rs", "").unwrap();
     assert_eq!(change_of(&folder.path, "unknown-base", &|_| true, crate::disk_ports::disk_ports()),
         Err(Stop::Failed { code: None, stderr: "not a working copy".into() }));
 }

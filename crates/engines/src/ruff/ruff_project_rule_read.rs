@@ -8,11 +8,11 @@ pub fn ruff_project_rule_read(file: &RuleFile, repo: &Path, ports: EnginePorts<'
     let folder = rule_folder(file, repo, ports.files).map_err(|err| {
         format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display())
     })?;
-    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
-    let Some(found) = ruff_settings_file(&folder, &top) else {
+    let top = ports.files.resolve_dir(repo).unwrap_or_else(|_| repo.to_path_buf());
+    let Some(found) = ruff_settings_file(&folder, &top, ports.files) else {
         return Ok(None);
     };
-    let settings = project_settings_of(&found, &|path| std::fs::read_to_string(path))?;
+    let settings = project_settings_of(&found, &|path| ports.files.read_text(path))?;
     if settings.selectors.is_empty() {
         return Ok(None);
     }

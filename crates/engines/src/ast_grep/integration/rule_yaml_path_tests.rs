@@ -33,50 +33,58 @@ impl Drop for Tree {
 #[test]
 fn file_inside_folder_resolves_to_canonical_path() {
     let tree = Tree::new("inside");
-    assert_eq!(rule_yaml_path(&tree.folder, "names.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "names.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
 }
 
 #[test]
 fn subdirectory_parent_component_can_resolve_inside_folder() {
     let tree = Tree::new("sub-parent");
     fs::create_dir(tree.folder.join("sub")).unwrap();
-    assert_eq!(rule_yaml_path(&tree.folder, "sub/../names.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "sub/../names.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
 }
 
 #[test]
 fn parent_file_outside_folder_is_refused() {
     let tree = Tree::new("parent-outside");
-    assert_eq!(rule_yaml_path(&tree.folder, "../outside.yml"), Err("ast-grep rule ../outside.yml is outside the rule file's folder".to_string()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "../outside.yml"), Err("ast-grep rule ../outside.yml is outside the rule file's folder".to_string()));
 }
 
-// Unix only: it makes the link with std::os::unix::fs::symlink, and a Windows symlink needs a privilege.
 #[cfg(unix)]
 #[test]
 fn symlink_to_file_outside_folder_is_refused() {
     let tree = Tree::new("symlink-outside");
     std::os::unix::fs::symlink(tree.root.join("outside.yml"), tree.folder.join("link.yml")).unwrap();
-    assert_eq!(rule_yaml_path(&tree.folder, "link.yml"), Err("ast-grep rule link.yml is outside the rule file's folder".to_string()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Err("ast-grep rule link.yml is outside the rule file's folder".to_string()));
 }
 
-// Unix only: it makes the link with std::os::unix::fs::symlink, and a Windows symlink needs a privilege.
+#[cfg(unix)]
+#[test]
+fn symlinked_subfolder_to_outside_is_refused() {
+    let tree = Tree::new("symlinked-subfolder-outside");
+    fs::create_dir(tree.root.join("elsewhere")).unwrap();
+    fs::write(tree.root.join("elsewhere/names.yml"), "id: names\n").unwrap();
+    std::os::unix::fs::symlink(tree.root.join("elsewhere"), tree.folder.join("sub")).unwrap();
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "sub/names.yml"), Err("ast-grep rule sub/names.yml is outside the rule file's folder".to_string()));
+}
+
 #[cfg(unix)]
 #[test]
 fn symlink_to_file_inside_folder_resolves_to_canonical_path() {
     let tree = Tree::new("symlink-inside");
     std::os::unix::fs::symlink(tree.folder.join("names.yml"), tree.folder.join("link.yml")).unwrap();
-    assert_eq!(rule_yaml_path(&tree.folder, "link.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
 }
 
 #[test]
 fn missing_file_reports_read_failure() {
     let tree = Tree::new("missing");
-    let err = rule_yaml_path(&tree.folder, "missing.yml").unwrap_err();
+    let err = rule_yaml_path(&host::Disk, &tree.folder, "missing.yml").unwrap_err();
     assert!(err.starts_with("cannot read ast-grep rule missing.yml: "), "{err}");
 }
 
 #[test]
 fn a_check_under_a_missing_folder_cannot_be_read() {
-    let got = rule_yaml_path(Path::new("/nonexistent-engines-rule-folder"), "names.yml");
+    let got = rule_yaml_path(&host::Disk, Path::new("/nonexistent-engines-rule-folder"), "names.yml");
     let stderr = got.expect_err("a missing folder has no rule YAML");
     assert!(stderr.starts_with("cannot read ast-grep rule names.yml: "), "{stderr}");
 }

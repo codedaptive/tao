@@ -19,6 +19,7 @@ fn ruff_reads_only_the_pinned_settings_chain() {
         let at = ReadsAt {
             folder: Path::new("/r/p"), top: Path::new("/r"), files: &[RelPath::new("sub/a.py")],
             read: &|path| files.iter().find(|(name, _)| path == Path::new(name)).map(|(_, text)| text.to_string()),
+            fs: &ports_fakes::FakeFiles::new(),
             env: &|_| None,
         };
         assert_eq!(ruff_reads(&rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{files:?}");
