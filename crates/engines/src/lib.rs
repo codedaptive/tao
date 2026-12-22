@@ -52,6 +52,6 @@ pub use home_var::HOME_VAR;
 pub use no_file_rules::no_file_rules;
 pub use run_rules_at_base::run_rules_at_base;
 pub use run_rules_versioned_at::run_rules_versioned_at;
-pub use types::{Availability, CheckedRules, EnginePorts, EngineVersion, Hit, NoFileRule, NotAvailableCause, ParamError, ParseError, RuleRun, Skipped};
+pub use types::{Availability, CheckedRules, EnginePorts, EngineVersion, Hit, NoFileRule, NotAvailableCause, ParamError, ParseError, ProbeMemo, RuleRun, Skipped};
 pub use version_in::version_in;
 pub(crate) use internal::*;

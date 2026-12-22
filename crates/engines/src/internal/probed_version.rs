@@ -2,18 +2,16 @@ use crate::engine_version::engine_version;
 use crate::entry::Entry;
 use crate::host::Host;
 use crate::program_for::program_for;
-use rules::Engine;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
-
-type Probed = HashMap<(Engine, PathBuf), Option<String>>;
 
 pub(crate) fn probed_version(entry: &Entry, folder: &Path, host: &Host) -> Option<String> {
-    static PROBED: OnceLock<Mutex<Probed>> = OnceLock::new();
     let key = (entry.engine, resolved(entry, folder, host.ports));
-    let mut probed = PROBED.get_or_init(Mutex::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    probed.entry(key).or_insert_with(|| engine_version(entry, folder, host)).clone()
+    let probed = || host.ports.memo.probed.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(version) = probed().get(&key) {
+        return version.clone();
+    }
+    let version = engine_version(entry, folder, host);
+    probed().entry(key).or_insert(version).clone()
 }
 
 fn resolved(entry: &Entry, folder: &Path, ports: crate::EnginePorts<'_>) -> PathBuf {

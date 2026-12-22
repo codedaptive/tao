@@ -3,7 +3,7 @@ use super::{project_settings_of, StrippedCopy};
 use crate::fake_top::FAKE_TOP;
 use ports::{FileError, Files};
 use ports_fakes::FakeFiles;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn stripped_copy_write() {
@@ -35,7 +35,7 @@ fn stripped_copy_write() {
         assert_eq!(copy.path, folder.join("0-ruff.toml"), "{name}");
         assert_eq!(files.list(&folder).unwrap().len(), 2, "{name}");
         let mut first: toml::Table = toml::from_str(&files.read_text(&copy.path).unwrap()).unwrap();
-        assert_eq!(first.remove("extend"), Some(folder.join("1-ruff.toml").to_string_lossy().to_string().into()), "{name}");
+        assert_eq!(first.remove("extend").and_then(|value| value.as_str().map(PathBuf::from)), Some(folder.join("1-ruff.toml")), "{name}");
         assert_eq!(first, toml::from_str::<toml::Table>(expected_first).unwrap(), "{name}");
         let base: toml::Table = toml::from_str(&files.read_text(&folder.join("1-ruff.toml")).unwrap()).unwrap();
         assert_eq!(base, toml::from_str::<toml::Table>(expected_base).unwrap(), "{name}");

@@ -3,7 +3,7 @@
 
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
-use engines::{rule_availability_in, version_in, Availability};
+use engines::{rule_availability_in, version_in, Availability, EnginePorts, ProbeMemo};
 use env_guard::EnvGuard;
 use fake_program::fake_program;
 use rules::{Engine, Rule};
@@ -56,6 +56,7 @@ fn probes_cache_versions_and_failures_by_canonical_executable() {
     counting_program(root, "ruff", "ruff 0.17.4", 0);
     counting_program(&other, "ruff", "ruff 0.17.5", 0);
     counting_program(root, "mypy", "mypy 1.9.0", 1);
+    let memo = ProbeMemo::default();
     for (path, engine, version, calls) in [
         (root, Engine::Ruff, Some("0.17.4"), 1),
         (&alias, Engine::Ruff, Some("0.17.4"), 1),
@@ -64,7 +65,11 @@ fn probes_cache_versions_and_failures_by_canonical_executable() {
         (&alias, Engine::Mypy, None, 3),
     ] {
         let _path = EnvGuard::set("PATH", path);
-        assert_eq!(version_in(engine, root, disk_ports::disk_ports()).as_deref(), version, "{engine:?} {path:?}");
+        assert_eq!(
+            version_in(engine, root, EnginePorts { memo: &memo, ..disk_ports::disk_ports() }).as_deref(),
+            version,
+            "{engine:?} {path:?}"
+        );
         assert_eq!(fs::read_to_string(root.join("calls")).unwrap().lines().count(), calls);
     }
 }
