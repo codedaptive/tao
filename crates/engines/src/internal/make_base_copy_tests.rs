@@ -18,7 +18,8 @@ fn make_base_copy_arms_cleanup_before_checkout() {
     ] {
         let files = FakeFiles::new();
         let ports = EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
-        let mut guard = BaseCopyGuard::new(&files);
+        let mut sink = std::io::sink();
+        let mut guard = BaseCopyGuard::new(&files, &mut sink);
         let result = make_base_copy(Path::new(FAKE_TOP), &Oid("abc".into()), &mut guard, ports);
         assert_eq!(guard.copy.as_deref(), Some(owned), "{case}");
         if succeeds {

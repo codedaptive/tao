@@ -19,7 +19,8 @@ pub(crate) fn options_files(
         .transpose()?
         .into_iter()
         .collect();
-    nested(folder, &mut HashSet::new(), &mut governing, files)?;
+    let mut visited = HashSet::from([files.resolve_dir(folder).map_err(|err| unlisted(folder, err))?]);
+    nested(folder, &mut visited, &mut governing, files)?;
     governing
         .iter()
         .map(|file| {
@@ -46,14 +47,15 @@ fn present(path: &Path, files: &dyn Files) -> Result<Option<FileKind>, Stop> {
     }
 }
 
-fn nested(dir: &Path, visited: &mut HashSet<PathBuf>, found: &mut Vec<PathBuf>, files: &dyn Files) -> Result<(), Stop> {
-    let unlisted = |err: FileError| Stop::NotAvailable {
+fn unlisted(dir: &Path, err: FileError) -> Stop {
+    Stop::NotAvailable {
         why: format!("cannot list the folder {} for its analysis options files: {err}", dir.display()),
-    };
-    if visited.is_empty() {
-        visited.insert(files.resolve_dir(dir).map_err(unlisted)?);
     }
-    for entry in files.list(dir).map_err(unlisted)? {
+}
+
+fn nested(dir: &Path, visited: &mut HashSet<PathBuf>, found: &mut Vec<PathBuf>, files: &dyn Files) -> Result<(), Stop> {
+    let cannot_list = |err| unlisted(dir, err);
+    for entry in files.list(dir).map_err(cannot_list)? {
         if entry.name.as_encoded_bytes().starts_with(b".") {
             continue;
         }
@@ -61,7 +63,7 @@ fn nested(dir: &Path, visited: &mut HashSet<PathBuf>, found: &mut Vec<PathBuf>, 
         if present(&path, files)? != Some(FileKind::Folder) {
             continue;
         }
-        if visited.insert(files.resolve_dir(&path).map_err(unlisted)?) {
+        if visited.insert(files.resolve_dir(&path).map_err(cannot_list)?) {
             found.extend(options_in(&path, files)?);
             nested(&path, visited, found, files)?;
         }
@@ -81,7 +83,10 @@ fn followed(
     let unread = |err: FileError| Stop::NotAvailable {
         why: format!("cannot read the analysis options file {}: {err}", file.display()),
     };
-    let canonical = files.resolve_file(file).map_err(unread)?;
+    let canonical = match files.resolve_file(file) {
+        Err(FileError::NotAFile) => files.resolve_dir(file).map_err(|_| unread(FileError::NotAFile))?,
+        result => result.map_err(unread)?,
+    };
     if !declared && !canonical.starts_with(top) {
         let read_as = if canonical == file { String::new() } else { format!(" (read as {})", canonical.display()) };
         return Err(Stop::Failed {

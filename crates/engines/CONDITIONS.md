@@ -118,6 +118,11 @@ Each function or method visible outside its own file, with one line per conditio
 - An unreadable rule stops before launch — `a_rule_yaml_that_cannot_be_read_is_failed_and_nothing_runs`.
 - Parent and symlink escapes fail — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder`.
 - A second hard link anywhere prevents launch — `hard_link_to_outside_yaml_is_refused_without_running`, `hard_link_with_both_names_inside_is_refused_without_running`.
+- A second hard link or a FIFO makes the rule YAML read fail before launch — `repository_yaml_open_errors`.
+- A folder on the walk that cannot be opened is named in the failure before launch — `repository_yaml_open_errors`.
+- A link leading out or an absolute check fails before launch — `repository_yaml_open_errors`.
+- A middle part that is a file counts as changed and fails before launch — `repository_yaml_open_errors`.
+- The folder itself, non-UTF-8 text or a missing file gives Failed before launch — `repository_yaml_open_errors`.
 - A single-link rule runs once — `plain_yaml_inside_folder_still_runs`.
 - Invalid resolve or count params fail before filling — `embedded_mode_errors_precede_io`.
 - Resolve supplies no template params — `embedded_mode_errors_precede_io`.
@@ -173,6 +178,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## read_rule_yaml
 
 - An inside file returns its text — `file_inside_folder_is_read`.
+- A file in a real subfolder is read — `file_in_subfolder_is_read_through_disk`.
+- Windows: a compressed rule YAML (a reparse point that is not a link) is read as the file it is — `compressed_file_is_read_through_disk`.
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
 - A hard link outside the folder is refused — `hard_link_to_file_outside_folder_is_refused`.
@@ -215,6 +222,15 @@ Each function or method visible outside its own file, with one line per conditio
 - An outside symlink fails — `symlink_to_file_outside_folder_is_refused`.
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
 - A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
+- A symlinked subfolder leading outside is outside the folder — `symlinked_subfolder_to_outside_is_refused`.
+
+## rule_yaml_why
+
+- Outside means outside the rule file's folder — `rule_yaml_why_cases`.
+- A link, a change while open or a part that is not a folder gives `changed while it was opened` — `rule_yaml_why_cases`.
+- More than one hard link is refused — `rule_yaml_why_cases`.
+- A file that is not a regular file is named — `rule_yaml_why_cases`.
+- Any other read failure gives `cannot read` with the port's reason — `rule_yaml_why_cases`.
 
 ## setup_heavier_hits
 
@@ -293,17 +309,14 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## BaseCopyGuard::new
 
-- The guard starts with no owned folder and no links — `cleanup_stops_at_the_first_failed_link`.
+- The guard starts with no owned folder and no links and writes to the sink it is given — `cleanup_stops_at_the_first_failed_link`, `guard_writes_a_failed_cleanup_as_one_line`.
 
 ## BaseCopyGuard::drop
 
 - An unarmed guard leaves the folder alone — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Return and unwind remove the owned copy without following links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Inaccessible copy metadata skips cleanup — `a_missing_copy_leaves_the_registered_link_alone`.
-
-## base_copy_name
-
-- The name includes the process id and decimal counter starting at zero — `the_name_is_cctao_base_pid_n`.
+- A failed cleanup writes one line to the guard's sink (stderr in a run), and the guard ignores a failed write — `guard_writes_a_failed_cleanup_as_one_line`.
 
 ## base_only
 
@@ -362,6 +375,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty listings stay empty — `checked_out_cases`.
 - Checked-out paths keep listing order regardless of kind — `checked_out_cases`.
 - Missing and left-out paths drop out — `checked_out_cases`.
+
+## clippy_conf_free
+
+- Files detects `clippy.toml` in a package folder or an ancestor — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 
 ## command_words
 
@@ -467,6 +484,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Yamllint reads its config — `each_reader_returns_its_own_inputs`.
 - Engines without a reader add no paths — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`.
 
+## EnginePorts
+
+- `memo` holds one command's probe results; two port bundles with separate memos each probe their own version — `independent_ports_probe_their_own_versions`.
+- Environment reads come from `EnginePorts.vars` — `run_cargo_audit_uses_the_supplied_home_and_database`, `run_hadolint_uses_the_supplied_variables_and_config`.
+
 ## engine_version
 
 - An entry without a probe runs nothing — `an_entry_with_no_probe_gives_none_and_runs_nothing`.
@@ -488,6 +510,17 @@ Each function or method visible outside its own file, with one line per conditio
 ## entry_of
 
 - Each engine maps to its own entry and serialized name — `entry_of_maps_every_engine_to_its_named_entry`.
+
+## EnvVars::get
+
+- The first value whose name matches is returned — `get_finds_the_first_value_by_name`.
+- A missing name gives None — `get_finds_the_first_value_by_name`.
+- Name matching ignores ASCII case on Windows only — `get_finds_the_first_value_by_name`.
+
+## EnvVars::iter
+
+- Every pair is given in stored order — `iter_gives_every_pair_in_order`.
+- An empty snapshot gives nothing — `iter_gives_every_pair_in_order`.
 
 ## failed
 
@@ -552,7 +585,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No pending threshold setter gives no config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - The first pending setter supplies the group config — `the_first_pending_threshold_setter_gives_the_pass_its_folder`.
 - An invalid threshold gives no config — `a_bad_pending_threshold_gives_no_group_config`.
-- A config write failure gives no config — (no test: refactor candidate, the temporary folder as a parameter: hits_clippy fails at threshold_run during the probe, before the rule enters the pending group).
+- On a config write failure, `hits_clippy` returns `Failed` with the reason before any command runs — `a_config_write_failure_is_failed_with_the_reason_and_nothing_runs`.
 
 ## groups_of
 
@@ -564,12 +597,25 @@ Each function or method visible outside its own file, with one line per conditio
 - A config-free repository permits threshold sharing — `a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_conf`.
 - Failed metadata separates the threshold rule — `a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_conf`.
 
+## has_lock
+
+- Files checks `Cargo.lock` without following links — `has_lock_cases`.
+
 ## head_top_forms
 
 - The original path comes first without duplicates — `a_top_is_named_by_each_form_a_tool_may_write`.
 - A verbatim Windows disk path also has a plain form — `a_top_is_named_by_each_form_a_tool_may_write`.
 - Only macOS adds an alias below /private — `a_top_is_named_by_each_form_a_tool_may_write`.
 - /private itself has no alias — `a_top_is_named_by_each_form_a_tool_may_write`.
+
+## hits_clippy
+
+- The workspace root is canonicalized with `resolve_dir` — `clippy_workspace_member_finding_is_relative_to_rule_folder`.
+
+## holds_go
+
+- The walk uses `Files::list` — `holds_go_cases`.
+- The walk never follows a link into a folder — `holds_go_cases`.
 
 ## in_scope
 
@@ -603,6 +649,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Pylint keeps Python and stubs but not notebooks — `kept_by_cases`.
 - Vulture keeps Python but not stubs — `kept_by_cases`.
 - Remaining engines keep every path — `kept_by_cases`.
+
+## known_advisory
+
+- Files lists the `crates` and `rust` collections — `known_advisory_cases`.
 
 ## line_count_of
 
@@ -653,17 +703,25 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## listed_in_folder
 
-- Only NotAWorkingCopy from top gives no listing — `listed_in_folder_states`.
+- A failed repository top lookup gives no listing when Files finds no `.git` entry here or above — `listed_in_folder_states`, `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
+- With a `.git` entry here or above, the top failure propagates even for NotAWorkingCopy — `listed_in_folder_states`, `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
 - A tracked listing failure propagates — `listed_in_folder_states`.
 - An untracked listing failure propagates — `listed_in_folder_states`.
 - The repository top anchors checked-out and untracked paths in the requested folder — `no_file_rules_lists_the_rule_folder_without_running_engines`.
 
 ## make_base_copy
 
-- A checkout lives under base in a newly owned temporary folder — `base_copy_links_environment_runs_eslint_and_cleans_up`
-- An existing folder fails without arming cleanup — `base_copy_checkout_failure_and_existing_folder`
-- Other creation failures name the folder and Files error — `base_copy_checkout_failure_and_existing_folder`
-- Checkout failure leaves the owned folder guarded for cleanup — `base_copy_checkout_failure_and_existing_folder`
+- A checkout lives under `base` in a new temp folder that Files makes as `cctao-base-<pid>-<n>` — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_copy_checkout_failure_and_existing_folder`.
+- Cleanup is armed before checkout — `make_base_copy_arms_cleanup_before_checkout`.
+- An existing folder with the next name is skipped and left whole; the copy takes the following number — `base_copy_checkout_failure_and_existing_folder`.
+- A temp-folder failure reads `cannot make the base copy: <Files error>` — `base_copy_checkout_failure_and_existing_folder`.
+- A checkout failure names the owned folder and leaves it guarded for cleanup — `make_base_copy_arms_cleanup_before_checkout`, `base_copy_checkout_failure_and_existing_folder`.
+
+## manifest_walk
+
+- Each local package is read once, breadth-first — `manifest_walk_tests::periphery_tidy_self_dependency`, `manifest_walk_tests::periphery_tidy_top_local_remote`, `local_deps_cycle_builds_cleanly`.
+- A remote dependency is NotAvailable — `manifest_walk_tests::periphery_tidy_top_local_remote`, `local_deps_nested_remote_is_not_available`.
+- A local path that resolves outside the top is NotAvailable — `local_deps_outside_repo_is_not_available`.
 
 ## moved_args
 
@@ -690,6 +748,11 @@ Each function or method visible outside its own file, with one line per conditio
 - RuboCop and ESLint use their own file predicates — `narrow_keep_cases`
 - Cargo Audit keeps only Cargo.lock at any depth — `narrow_keep_cases`
 - Other engines use their ordinary file filter — `narrow_keep_cases`
+
+## narrow_paths
+
+- Files identifies a folder entry by kind `Folder` — `narrow_paths_cases`.
+- A failed read is not a folder — `narrow_paths_cases`.
 
 ## narrows
 
@@ -745,7 +808,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown scripts leave all scoped candidates eligible — `no_file_under_cases`
 - Embedded and filled ast-grep languages filter the candidates — `no_file_under_cases`
 - Missing folders, invalid count parameters and failed substitution leave candidates eligible — `no_file_under_cases`
-- Repository YAML filters files when readable — `repository_yaml_limits_selected_files`
+- Repository YAML read through Files filters the candidates — `no_file_under_cases`, `repository_yaml_limits_selected_files`
+- A hard-linked repository YAML leaves candidates eligible — `no_file_under_cases`
 - Unreadable YAML leaves candidates eligible — `unreadable_yaml_keeps_candidates_eligible`
 
 ## no_script
@@ -773,6 +837,25 @@ Each function or method visible outside its own file, with one line per conditio
 - Absolute paths and a single dot pass through — `operand_cases`
 - Other relative paths get a dot-slash prefix even when option-shaped — `operand_cases`
 
+## options_files
+
+- The nearest `analysis_options.yaml` at or above the rule's folder governs it — `options_files_cases` (nearest governing file).
+- Each governing file gets its own chain, the nearest first, then nested files in path order — `options_files_cases` (nested path order and hidden folder).
+- The walk skips folders whose names start with a dot — `options_files_cases` (nested path order and hidden folder).
+- The walk visits each resolved folder once, even through a link — `options_files_cases` (linked folder walked once).
+- Each chain lists includes depth first and the governing file last — `options_files_cases` (relative include first).
+- An include cycle adds each file only once per chain — `options_files_cases` (include cycle).
+- A relative include outside the repository top gives `Failed` naming the file — `options_files_cases` (outside top).
+- An include that resolves to a folder outside the repository top gives `Failed` naming the folder — `options_files_cases` (folder include outside top).
+- On Unix, a linked folder whose options file resolves outside the repository top gives `Failed` with the resolved path in `(read as …)` — `dart_symlinked_folder_outside`.
+- A declared `package:` include may resolve outside the repository top — `options_files_cases` (declared package outside top).
+- A missing package config gives `NotAvailable` with the `dart pub get` remedy — `options_files_cases` (missing package config).
+- An include that cannot be resolved gives `NotAvailable` naming the include and the reason — `options_files_cases` (unreadable include).
+- A permission error looking up `analysis_options.yaml` gives `NotAvailable` before the walk starts — `options_files_cases` (unreadable folder).
+- If `resolve_dir` fails on the rule's folder after the ancestor lookup, `NotAvailable` reports `cannot list the folder` with the path and reason — `options_files_cases` (resolve top folder fails).
+- If `resolve_dir` fails on a nested folder, `NotAvailable` reports `cannot list the folder` with the parent path and reason — `options_files_cases` (resolve nested folder fails).
+- On Unix, a folder that resolves but cannot be listed gives `NotAvailable` with `cannot list the folder` and its path — `dart_unlistable_folder`.
+
 ## outside
 
 - The outside-folder refusal identifies the check — `the_refusal_names_the_check`
@@ -781,6 +864,10 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A root or nested Cargo.lock needs its own copy — `a_cargo_lock_entry_is_copied`
 - Other names including near matches do not — `a_cargo_lock_entry_is_copied`
+
+## package_cmd
+
+- Manifests are canonicalized with `resolve_file` — `package_cmd_cases`.
 
 ## package_cut
 
@@ -794,17 +881,17 @@ Each function or method visible outside its own file, with one line per conditio
 - A named non-source does not widen Ruff's selection — `package_cut_cases`
 - Other engines keep only selected paths — `package_cut_cases`
 
+## package_root
+
+- The nearest folder at or below the top holding a regular `Package.swift` wins — `package_root_tests::nearest`, `package_root_tests::at_top`.
+- The search never goes above the top — `package_root_tests::above_top`, `package_root_tests::absent`.
+- A `Package.swift` folder does not count — `package_root_tests::skips_folder`.
+
 ## parse_failed
 
 - Engine stderr takes priority and preserves the exit code — `the_engines_stderr_is_the_failure_text_when_it_wrote_any`
 - Empty stderr falls back to the parser error — `with_no_stderr_the_parsers_why_is_the_failure_text`
 - Invalid stderr bytes are replaced — `stderr_that_is_not_utf8_is_read_lossily`
-
-## parts_below
-
-- Descendants yield ordered normal components — `the_plain_names_below_the_folder_or_outside`
-- The folder itself yields no components — `the_plain_names_below_the_folder_or_outside`
-- A different prefix or remaining parent step is outside — `the_plain_names_below_the_folder_or_outside`
 
 ## paths_given
 
@@ -835,7 +922,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A PATH program supplies its reported version — `run_rules_versioned_at_reports_engines`
 - A folder-local executable can supply the probe — `availability_in_finds_local_eslint`
-- An engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable`
+- Within one command's memo, an engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable`
+- Two port bundles with separate memos each probe their own version, even when the first probe gave none — `independent_ports_probe_their_own_versions`
 - Different resolved executables get distinct probes — `probes_cache_versions_and_failures_by_canonical_executable`
 - Failed lookup or canonicalization uses the unresolved path — `unresolved_cargo_does_not_mask_a_later_resolved_probe`
 
@@ -868,6 +956,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Headers alone give an empty list — `a_list_with_no_codes_is_read_with_none`
 - Missing source is an error — `a_list_with_no_source_line_is_an_error`
 - Missing version is an error — `a_list_with_no_version_line_is_an_error`
+
+## ReadsAt
+
+- Config reads go through `fs` (the Files port), not a separate `read` field — `each_reader_returns_its_own_inputs`, `rule_reads_discovers_engine_configs_without_explicit_config`.
 
 ## refused
 
@@ -904,11 +996,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Link removal failure leaves subsequent links and the owned tree untouched — `cleanup_stops_at_the_first_failed_link`
 - Link removal failure reports the folder — `failure_names_the_copy_folder`
 - Tree removal failure reports the folder — `failure_names_the_copy_folder`
-
-## reopen_followed
-
-- The reparse bit requires reopening even with other attributes — `reopen_followed_cases`
-- Without that bit the original handle suffices — `reopen_followed_cases`
 
 ## replayed_run
 
@@ -979,6 +1066,27 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing helpers have a distinct cause — `a_program_the_engine_does_not_need_missing_is_a_helper_not_on_path`
 - Failure retains status and stderr without a cause — `a_failed_stop_keeps_its_code_and_stderr`
 
+## run_actionlint
+
+- Actionlint config reads go through Files — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+
+## run_cargo_audit
+
+- The advisory database comes from `CARGO_HOME`, else the home variable, both read from `ports.vars` — `run_cargo_audit_uses_the_supplied_home_and_database`, `advisory_db_cases`.
+- With neither set, the result is NotAvailable — `run_cargo_audit_uses_the_supplied_home_and_database`.
+- A database with no `crates` folder is NotAvailable and names the database — `run_cargo_audit_uses_the_supplied_home_and_database`.
+- Otherwise the check runs with `--db <db>` — `run_cargo_audit_uses_the_supplied_home_and_database`.
+
+## run_cargo_metadata
+
+- Manifests are canonicalized with `resolve_file` — `cargo_lower_depends_on_higher`.
+- Dependency folders are canonicalized with `resolve_dir` — `cargo_lower_depends_on_higher`.
+
+## run_detekt
+
+- Detekt config lookup goes through Files — `repo_config_cannot_switch_off_or_exclude_picked_rule`, `invalid_other_rule_in_repo_config_fails`.
+- Detekt report reads go through Files — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
+
 ## run_group
 
 - One shared run answers each rule within its scope and counts once — `one_run_answers_each_rule_with_its_own_codes_and_paths_and_counts_once`
@@ -991,6 +1099,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Unavailable engines run nothing — `an_engine_not_available_runs_nothing`
 - Base-only checks stay out when there is no base — `a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run`
 
+## run_hadolint
+
+- The engine's environment drops every `HADOLINT_*` name in `ports.vars` and keeps the others — `run_hadolint_uses_the_supplied_variables_and_config`.
+- A discovered or explicit config that lists the check under `ignored` gives Failed without running the engine — `run_hadolint_uses_the_supplied_variables_and_config`.
+
 ## run_in_copy
 
 - An absent rule folder settles without running — `absent_base_folder_settles_known_rules_before_unknown_failures`
@@ -998,6 +1111,15 @@ Each function or method visible outside its own file, with one line per conditio
 - A sibling that cannot be listed or linked stops every rule — `an_unlistable_sibling_parent_fails_every_base_rule_and_cleans_up`
 - A present folder runs against base content and selected paths — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_run_lists_only_base_files_under_the_path`
 - Missing nested repositories stay unlinked — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`
+
+## run_markdownlint
+
+- Markdownlint config reads go through Files — `markdownlint_rule_reports_findings_configs_and_availability`.
+- The read-error suffix is `FileError`'s text — `markdownlint_cli2::config_stop_tests::config_stop_cases`.
+
+## run_mypy
+
+- Mypy config reads go through Files — `config_ignore_errors_fails_the_rule`.
 
 ## run_pass
 
@@ -1008,6 +1130,14 @@ Each function or method visible outside its own file, with one line per conditio
 - A shared Ruff selection counts both streams even with watch rules — `shared_select_counts_both_streams_even_with_watch`
 - One Clippy key counts non-watch checks together and multiple keys retain separate counts — `shared_clippy_counts_non_watch_checks_only_for_one_key`
 - All-watch groups produce no group charge — `all_watch_shared_run_is_not_counted`
+
+## run_phpstan
+
+- PHPStan config lookup goes through Files — `phpstan_rule_reports_levels_suppressions_and_availability`.
+
+## run_rubocop
+
+- RuboCop config reads go through Files — `rubocop_rule_reports_findings_clean_todo_and_absence`.
 
 ## run_rules_at_base
 
@@ -1066,15 +1196,38 @@ Each function or method visible outside its own file, with one line per conditio
 - A base-only rule without a base still probes its engine — `a_marked_rule_with_no_base_still_probes_its_engine_and_runs_nothing_else`
 - Local ESLint supplies both the version and check — `local_eslint_runs_rule_and_supplies_version`
 
+## run_swift_package
+
+- Manifests are canonicalized with `resolve_file` — `swift_lower_depends_on_higher`.
+- Dependency folders are canonicalized with `resolve_dir` — `swift_lower_depends_on_higher`.
+
+## run_vale
+
+- Config files are canonicalized with `resolve_file` — `vale_rule_reports_findings_config_and_availability`.
+
+## run_yamllint
+
+- Yamllint config lookup goes through Files — `yamllint_rule_reports_findings_failures_and_availability`.
+
 ## runs_apart
 
 - Pylint duplicate-code and cyclic-import run apart by code or name — `runs_apart_cases`
 - Other checks and engines do not run apart — `runs_apart_cases`
 
+## ScratchDir
+
+- `new` makes a temp folder `cctao-periphery-…` through Files — `creates_periphery_folder`.
+- Drop removes the folder and everything in it through Files — `removes_scratch_folder_and_contents`.
+- Drop is quiet when the folder is already gone — `tolerates_already_removed_folder`.
+
 ## sets_dir_threshold
 
 - A named directory threshold counts — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
 - Missing thresholds, unrelated parameters and other reaches do not — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
+
+## settings_held
+
+- Files detects a path that holds `.gitleaks.toml` or `.gitleaksignore` — `settings_held_cases`.
 
 ## shared_cmd
 

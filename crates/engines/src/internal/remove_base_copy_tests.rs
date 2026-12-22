@@ -3,7 +3,7 @@ use crate::base_copy_guard::BaseCopyGuard;
 use crate::fake_top::FAKE_TOP;
 use crate::remove_base_copy::remove_base_copy;
 use ports::{FileError, Files};
-use ports_fakes::FakeFiles;
+use ports_fakes::{FakeFiles, FilesOp};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -30,12 +30,30 @@ fn failure_names_the_copy_folder() {
 }
 
 #[test]
+fn guard_writes_a_failed_cleanup_as_one_line() {
+    let copy = PathBuf::from(format!("{FAKE_TOP}/copy"));
+    let files = FakeFiles::new().with_folder(&copy)
+        .with_failing_call(FilesOp::RemoveTempDir, 1, FileError::Other("busy".into()));
+    let mut sink: Vec<u8> = Vec::new();
+    let mut guard = BaseCopyGuard::new(&files, &mut sink);
+    guard.copy = Some(copy);
+    drop(guard);
+    let expected = if cfg!(windows) {
+        &b"cctao: cannot remove the base copy C:/work/copy: busy\n"[..]
+    } else {
+        &b"cctao: cannot remove the base copy /work/copy: busy\n"[..]
+    };
+    assert_eq!(sink, expected);
+}
+
+#[test]
 fn cleanup_stops_at_the_first_failed_link() {
     let root = Path::new(FAKE_TOP);
     let copy = root.join("copy");
     let files = FakeFiles::new().with_file(root.join("marker"), "outside")
         .with_link(copy.join("first"), "../marker").with_link(copy.join("last"), "../marker");
-    let mut guard = BaseCopyGuard::new(&files);
+    let mut sink = std::io::sink();
+    let mut guard = BaseCopyGuard::new(&files, &mut sink);
     assert!(guard.copy.is_none() && guard.links.is_empty());
     guard.copy = Some(copy.clone());
     guard.links.extend([copy.join("first"), copy.join("missing"), copy.join("last")]);

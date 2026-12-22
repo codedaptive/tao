@@ -13,6 +13,7 @@ use crate::types::{CheckedRules, Stop};
 use crate::unrun::unrun;
 use ports::Oid;
 use rules::{RelPath, RuleFile};
+use std::io;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ports: EnginePorts<'_>) -> CheckedRules {
@@ -23,7 +24,8 @@ pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], bas
         Ok(place) => place,
         Err(stop) => return unrun(picked, &|rule| stopped(rule, listing_failed(rule, &stop), &[])),
     };
-    let mut guard = BaseCopyGuard::new(ports.files);
+    let mut stderr = io::stderr();
+    let mut guard = BaseCopyGuard::new(ports.files, &mut stderr);
     match make_base_copy(&top, &revision, &mut guard, ports) {
         Ok(copy) => run_in_copy(picked, &copy, &rel, &only, &revision.0, &top, &mut guard.links, ports),
         Err(stop) => unrun(picked, &|rule| stopped(rule, stop.clone(), &[])),

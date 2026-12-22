@@ -6,6 +6,8 @@ use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 use engines::run_rules_versioned_at;
 use rules::{Engine, RelPath, RuleOutcome};
@@ -36,6 +38,16 @@ impl Drop for TempFolder {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
+#[cfg(unix)]
+struct PermissionsGuard(PathBuf);
+
+#[cfg(unix)]
+impl Drop for PermissionsGuard {
+    fn drop(&mut self) {
+        fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
 struct PathGuard(Option<OsString>);
 
 impl Drop for PathGuard {
@@ -53,9 +65,10 @@ enum Case {
     UnresolvedInclude, UnfetchedPackage, NoFilesAbsent, Absent,
     ErrorsIgnore, Exclude, OptionsAboveRepo, GitignoredNestedOptions, IncludeOutsideRepo,
     EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors, PackageConfigUnchanged,
-    // Unix only: a symlink needs privilege on Windows (see `dart_symlinked_folder_outside`).
     #[cfg(unix)]
     SymlinkedFolderOutside,
+    #[cfg(unix)]
+    UnlistableFolder,
 }
 
 fn snapshot(folder: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
@@ -110,6 +123,15 @@ fn check_case(case: Case) {
         };
         fs::write(repo.join("lib/a.dart"), source).unwrap();
     }
+    #[cfg(unix)]
+    let _permissions = if matches!(case, Case::UnlistableFolder) {
+        let locked = repo.join("lib/locked");
+        fs::create_dir(&locked).unwrap();
+        let guard = PermissionsGuard(locked);
+        fs::set_permissions(&guard.0, fs::Permissions::from_mode(0o100)).unwrap();
+        assert!(fs::read_dir(&guard.0).is_err(), "folder remains listable: {}", guard.0.display());
+        Some(guard)
+    } else { None };
     if matches!(case, Case::GitignoredNestedOptions) {
         fs::write(repo.join(".gitignore"), "gen/\n").unwrap();
         fs::create_dir(repo.join("gen")).unwrap();
@@ -251,6 +273,11 @@ fn check_case(case: Case) {
                 Case::NoPubspec => assert!(why.contains("pubspec.yaml"), "{case:?}: {why}"),
                 Case::UnresolvedInclude | Case::UnfetchedPackage => assert!(why.contains("dart pub get"), "{case:?}: {why}"),
                 Case::Absent => assert_eq!(why, "dart not found on PATH"),
+                #[cfg(unix)]
+                Case::UnlistableFolder => {
+                    assert!(why.contains("cannot list the folder"), "{case:?}: {why}");
+                    assert!(why.contains(repo.join("lib/locked").to_str().unwrap()), "{case:?}: {why}");
+                }
                 _ => unreachable!(),
             }
         }
@@ -316,9 +343,14 @@ fn dart_suppressions() {
     ]);
 }
 
-// A symlink needs privilege on Windows, so this case runs on unix only.
 #[cfg(unix)]
 #[test]
 fn dart_symlinked_folder_outside() {
     run_cases(&[Case::SymlinkedFolderOutside]);
+}
+
+#[cfg(unix)]
+#[test]
+fn dart_unlistable_folder() {
+    run_cases(&[Case::UnlistableFolder]);
 }

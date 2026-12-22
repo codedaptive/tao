@@ -27,7 +27,8 @@ fn base_copy_guard_removes_the_copy_and_never_follows_a_link() {
             let outside = fs::canonicalize(outside).unwrap();
             fs::write(outside.join("marker"), b"outside intact\n").unwrap();
             let result = catch_unwind(AssertUnwindSafe(|| {
-                let mut guard = BaseCopyGuard::new(crate::disk_ports::disk_ports().files);
+                let mut sink = std::io::sink();
+                let mut guard = BaseCopyGuard::new(crate::disk_ports::disk_ports().files, &mut sink);
                 if armed {
                     let link = copy.join("linked");
                     link_folder(&outside, &link);
@@ -53,6 +54,6 @@ fn a_missing_copy_leaves_the_registered_link_alone() {
     fs::create_dir(&root.0).unwrap();
     let link = root.0.join("link");
     link_folder(&target.path.canonicalize().unwrap(), &link);
-    drop(BaseCopyGuard { copy: Some(root.0.join("missing")), links: vec![link.clone()], files: crate::disk_ports::disk_ports().files });
+    drop(BaseCopyGuard { copy: Some(root.0.join("missing")), links: vec![link.clone()], files: crate::disk_ports::disk_ports().files, sink: &mut std::io::sink() });
     assert_eq!(fs::read(link.join("marker")).unwrap(), b"intact");
 }
