@@ -1,4 +1,4 @@
-use ports::{FileError::*, FileInfo, FileKind, Files};
+use ports::{FileError::*, FileKind, Files};
 use std::path::Path;
 
 pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
@@ -12,9 +12,9 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         assert_eq!(files.read_bytes(&root.join(name)), expected, "read_bytes {name}");
     }
 
-    let file = FileInfo { kind: FileKind::File, len: 6 };
-    let folder = FileInfo { kind: FileKind::Folder, len: 0 };
-    let link = FileInfo { kind: FileKind::Link, len: 0 };
+    let file = (FileKind::File, 6);
+    let folder = (FileKind::Folder, 0);
+    let link = (FileKind::Link, 0);
     for (name, expected) in [
         ("notes.txt", Ok(file)),
         ("link", Ok(file)),
@@ -22,7 +22,7 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         ("sub-link", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {
-        assert_eq!(files.read_info(&root.join(name)), expected, "read_info {name}");
+        assert_eq!(files.read_info(&root.join(name)).map(|info| (info.kind, info.len)), expected, "read_info {name}");
     }
     for (name, expected) in [
         ("notes.txt", Ok(file)),
@@ -32,7 +32,7 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         ("sub", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {
-        assert_eq!(files.read_link_info(&root.join(name)), expected, "read_link_info {name}");
+        assert_eq!(files.read_link_info(&root.join(name)).map(|info| (info.kind, info.len)), expected, "read_link_info {name}");
     }
     for (name, expected) in [
         ("notes.txt", Ok(root.join("notes.txt"))),

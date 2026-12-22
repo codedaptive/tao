@@ -1,1 +1,1 @@
-pub struct Procio;
+pub struct Procio<C>(pub C);

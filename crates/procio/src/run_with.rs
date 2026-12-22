@@ -40,17 +40,17 @@ pub(crate) fn run_with(cmd: &Cmd, env: &PathEnv, clock: &impl Clock) -> Result<O
     let mut child = command_from(cmd, program.as_os_str()).spawn().map_err(|io| spawn_failed(cmd, io))?;
     let tree = match cmd.timeout {
         None => None,
-        Some(_) => Some(Tree::start(&child).map_err(|io| stopped(&mut child, None, cmd, io))?),
+        Some(_) => Some(Tree::start(&child).map_err(|io| stopped(&mut child, None, cmd, io, clock))?),
     };
     let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take())
     else {
-        return Err(stopped(&mut child, tree.as_ref(), cmd, io::Error::other("a standard stream was not piped")));
+        return Err(stopped(&mut child, tree.as_ref(), cmd, io::Error::other("a standard stream was not piped"), clock));
     };
     let writer = spawn_writer(stdin, cmd.stdin.clone());
     let out = spawn_reader(stdout);
     let err = spawn_reader(stderr);
     let status = match cmd.timeout {
-        None => wait_child(&mut child, cmd, tree.as_ref())?,
+        None => wait_child(&mut child, cmd, tree.as_ref(), clock)?,
         Some(after) => {
             let pipes_done = || out.is_finished() && err.is_finished() && writer.is_finished();
             let left = after.saturating_sub(clock.now().saturating_sub(start));

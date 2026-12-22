@@ -8,6 +8,10 @@ use ports::{AddedLines, Changes, ChangesSince, CommitDetails, CommitSignature, N
 use std::path::{Path, PathBuf};
 
 impl Repo for GitRepo {
+    fn init(&self, folder: &Path) -> Result<(), RepoError> {
+        self.0.make_repository(folder).map_err(repo_error)
+    }
+
     fn top(&self, dir: &Path) -> Result<PathBuf, RepoError> {
         self.0.working_copy_root(dir).map_err(repo_error)
     }

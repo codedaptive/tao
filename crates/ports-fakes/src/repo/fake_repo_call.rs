@@ -13,4 +13,5 @@ pub enum RepoCall {
     IgnoredFolders,
     NestedRepositoryPins,
     MakeWorkingCopyAt,
+    Init,
 }

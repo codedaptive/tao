@@ -2,6 +2,7 @@
 use crate::wait_child::wait_child;
 use crate::stop_tests::Script;
 use crate::{Cmd, ProcError};
+use ports_fakes::FakeClock;
 use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
@@ -17,7 +18,7 @@ fn wait_child_cases() {
         ("failed", None, &["wait", "kill", "wait"][..]),
     ] {
         let mut child = Script { status, error: Some(ErrorKind::InvalidData), ..Script::default() };
-        let correct = match wait_child(&mut child, &Cmd::new("tool"), None) {
+        let correct = match wait_child(&mut child, &Cmd::new("tool"), None, &FakeClock::new(0)) {
             Ok(exit) => status.is_some() && exit.success(),
             Err(ProcError::Spawn { program, io }) => {
                 status.is_none() && program == "tool" && io.kind() == ErrorKind::InvalidData

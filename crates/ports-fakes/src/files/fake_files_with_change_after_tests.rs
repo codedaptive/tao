@@ -1,0 +1,48 @@
+// codechi:test zut
+use super::{FakeFiles, FilesOp, ScenarioEntry};
+use ports::{FileError, Files};
+use std::path::PathBuf;
+
+#[test]
+fn change_after_replaces_removes_or_inserts_entries() {
+    #[cfg(windows)]
+    let root = PathBuf::from(r"C:\fake\root");
+    #[cfg(not(windows))]
+    let root = PathBuf::from("/fake/root");
+    for name in ["replace file", "remove subtree", "insert with parents"] {
+        let file = root.join("file");
+        let subtree = root.join("subtree");
+        let child = subtree.join("child");
+        let added = root.join("new/parent/entry");
+        let (path, entry) = match name {
+            "replace file" => (file.clone(), Some(ScenarioEntry::File(b"replacement".to_vec()))),
+            "remove subtree" => (subtree.clone(), None),
+            "insert with parents" => (added.clone(), Some(ScenarioEntry::File(b"new".to_vec()))),
+            _ => unreachable!(),
+        };
+        let files = FakeFiles::new().with_file(&file, b"old")
+            .with_file(&child, b"child")
+            .with_change_after(FilesOp::ReadInfo, 1, &path, entry);
+        let before = files.read_info(&file).unwrap();
+        match name {
+            "replace file" => {
+                let after = files.read_info(&file).unwrap();
+                assert_eq!(before.len, 3, "{name}");
+                assert_eq!(after.len, 11, "{name}");
+                assert!(before.identity.is_some(), "{name}");
+                assert!(after.identity.is_some(), "{name}");
+                assert_ne!(before.identity, after.identity, "{name}");
+                assert_eq!(files.read_bytes(&file), Ok(b"replacement".to_vec()), "{name}");
+            }
+            "remove subtree" => {
+                assert_eq!(files.read_info(&subtree), Err(FileError::NotFound), "{name}");
+                assert_eq!(files.read_info(&child), Err(FileError::NotFound), "{name}");
+            }
+            "insert with parents" => {
+                assert_eq!(files.read_bytes(&added), Ok(b"new".to_vec()), "{name}");
+                assert!(files.list(&root.join("new/parent")).is_ok(), "{name}");
+            }
+            _ => unreachable!(),
+        }
+    }
+}

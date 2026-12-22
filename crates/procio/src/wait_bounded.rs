@@ -30,6 +30,6 @@ pub(crate) fn wait_bounded(
         Ok(None) => ProcError::TimedOut { program: cmd.program.clone(), after },
         Err(io) => spawn_failed(cmd, io),
     };
-    stop(child, tree);
+    stop(child, tree, clock);
     Err(error)
 }

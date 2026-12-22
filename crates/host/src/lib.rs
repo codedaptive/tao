@@ -1,3 +1,4 @@
+mod append_file;
 mod checked_path;
 mod copy_new;
 mod create_temp;
@@ -16,12 +17,16 @@ mod link_count;
 #[path = "link_count_windows.rs"]
 mod link_count;
 mod link_to;
+mod list_entries;
+mod make_dir_itself;
 mod make_folders;
 #[cfg(windows)]
 mod make_junction;
 mod must_remove;
 #[cfg(windows)]
 mod open_entry_itself;
+#[cfg(windows)]
+mod open_entry_with;
 #[cfg(unix)]
 mod open_in_folder;
 #[cfg(windows)]
@@ -34,16 +39,27 @@ mod open_error;
 #[cfg(all(windows, test))]
 mod open_entry_itself_tests;
 #[cfg(all(windows, test))]
+mod open_entry_with_tests;
+#[cfg(all(windows, test))]
 mod wof_probe;
+#[cfg(all(windows, test))]
+mod wof_seen;
 #[cfg(all(unix, test))]
 mod open_error_tests;
 #[cfg(all(unix, test))]
 mod open_in_folder_tests;
 #[cfg(windows)]
 mod opened;
+mod opened_append_refusal;
+#[cfg(test)]
+mod opened_append_refusal_tests;
+mod read_if_single_link;
 mod read_no_follow_in;
 mod refuse_marked_new;
 mod remove_entry_itself;
+mod remove_temp_dir_itself;
+mod remove_temp_file_itself;
+mod rename_file;
 #[cfg(any(windows, test))]
 mod reopen_followed;
 mod require_folder_if_marked;
@@ -59,7 +75,9 @@ mod temp_folder;
 mod temp_folder_temp_entry;
 mod temp_name;
 mod unmarked;
+mod wall_secs_at;
 mod write_new;
+mod write_new_in;
 
 pub use disk::Disk;
 pub use system_clock::SystemClock;
@@ -83,6 +101,10 @@ mod reopen_followed_tests;
 #[cfg(test)]
 mod single_link_bytes_tests;
 #[cfg(test)]
+mod read_if_single_link_tests;
+#[cfg(test)]
 mod temp_name_tests;
 #[cfg(test)]
 mod unmarked_tests;
+#[cfg(test)]
+mod wall_secs_at_tests;

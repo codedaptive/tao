@@ -14,6 +14,7 @@ impl FakeFiles {
             return Err(FileError::Other("folder not empty".into()));
         }
         tree.remove(&key);
+        self.forget_entry(&key);
         self.nodes.borrow_mut().remove(&key);
         Ok(())
     }

@@ -7,6 +7,19 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 impl Repo for FakeRepo {
+    fn init(&self, folder: &Path) -> Result<(), RepoError> {
+        self.injected(RepoCall::Init)?;
+        let mut unborn = self.unborn.borrow_mut();
+        if self.copies.borrow().contains_key(folder) || unborn.contains(folder) {
+            return Ok(());
+        }
+        if !self.folders.contains(folder) || self.files.contains(folder) {
+            return Err(RepoError::NotAWorkingCopy);
+        }
+        unborn.insert(folder.to_owned());
+        Ok(())
+    }
+
     fn top(&self, dir: &Path) -> Result<PathBuf, RepoError> {
         self.injected(RepoCall::Top)?;
         self.top_of(dir)

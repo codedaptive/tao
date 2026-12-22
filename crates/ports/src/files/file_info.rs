@@ -4,4 +4,5 @@ use super::FileKind;
 pub struct FileInfo {
     pub kind: FileKind,
     pub len: u64,
+    pub identity: Option<(u64, u64)>,
 }

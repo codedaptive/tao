@@ -14,6 +14,8 @@ mod fake_repo_with_changes;
 mod fake_repo_with_commit;
 mod fake_repo_with_copy;
 mod fake_repo_with_failure;
+mod fake_repo_with_file;
+mod fake_repo_with_folder;
 mod fake_repo_with_name;
 mod fake_repo_with_signature;
 mod fake_repo_working_copy;

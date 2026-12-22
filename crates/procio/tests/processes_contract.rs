@@ -58,6 +58,6 @@ fn procio_obeys_processes_contract() {
         }
         fs::write(folder.join(&scenario.plain_file), b"").unwrap();
         populate(&folder, scenario);
-        (Procio, folder)
+        (Procio(host::SystemClock::default()), folder)
     });
 }

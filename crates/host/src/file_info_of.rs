@@ -5,5 +5,12 @@ use std::fs::Metadata;
 pub(crate) fn file_info_of(meta: &Metadata) -> FileInfo {
     let kind = file_kind_of(meta.file_type());
     let len = if kind == FileKind::File { meta.len() } else { 0 };
-    FileInfo { kind, len }
+    #[cfg(unix)]
+    let identity = {
+        use std::os::unix::fs::MetadataExt;
+        Some((meta.dev(), meta.ino()))
+    };
+    #[cfg(not(unix))]
+    let identity = None;
+    FileInfo { kind, len, identity }
 }

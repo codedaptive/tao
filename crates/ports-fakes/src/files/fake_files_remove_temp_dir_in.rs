@@ -13,6 +13,7 @@ impl FakeFiles {
             Some(_) => return Err(FileError::NotAFolder),
             None => return Err(FileError::NotFound),
         }
+        self.forget_entry(dir);
         self.nodes.borrow_mut().retain(|path, _| !path.starts_with(dir));
         Ok(())
     }

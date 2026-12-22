@@ -1,6 +1,7 @@
+use crate::wall_secs_at::wall_secs_at;
 use crate::SystemClock;
 use ports::Clock;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime};
 
 impl Clock for SystemClock {
     fn now(&self) -> Duration {
@@ -12,6 +13,6 @@ impl Clock for SystemClock {
     }
 
     fn wall_secs(&self) -> u64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
+        wall_secs_at(SystemTime::now())
     }
 }

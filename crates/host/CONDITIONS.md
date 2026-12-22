@@ -54,6 +54,8 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 - With one link at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
 - A count above 1 gives `HardLinked` for both `hard/one.txt` and `hard/two.txt`. (test: `files_contract::disk_obeys_contract`)
 - A count of 0 gives `Changed` if the file is removed or renamed over after open. A file that gains a hard link after open gives `HardLinked`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
+- A failure to read the link count (unix `nlink` from the handle's metadata; Windows `GetFileInformationByHandleEx`) gives `Other`. (no test: refactor candidate, a count source passed to single_link_bytes)
+- The count is checked again after the read: a file removed, renamed over or hard linked during the read gives `Changed` or `HardLinked`, and its bytes are not returned. (no test: refactor candidate, a read hook between the two checks in single_link_bytes)
 - `link`, `sub-link/inner.txt` and `notes.txt/inner.txt` give `Link`. (test: `files_contract::disk_obeys_contract`)
 - On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked` whether the walk starts at `root` or `root/hard/locked`. No row covers this on Windows. (test: `files_contract::disk_obeys_contract`)
 - On unix, the FIFO `hard/pipe` gives `NotAFile` without blocking. (test: `files_contract::disk_obeys_contract`)
@@ -261,6 +263,7 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 - The reading exceeds 1,600,000,000 Unix seconds. (test: `clock_contract::system_clock_obeys_contract`)
 - The reading does not decrease after a 20 ms sleep. (test: `clock_contract::system_clock_obeys_contract`)
+- A system time before the Unix epoch reads as 0. (no test: refactor candidate, a wall-time source behind wall_secs)
 
 ## open_in_folder
 
@@ -287,6 +290,8 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 - On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
 - On Windows a WOF-compressed file is read through a second handle while its reparse handle stays open. The file cannot be deleted until both handles close. (test: `open_entry_itself_tests::a_wof_compressed_file_is_reopened_with_the_reparse_handle_held`)
+- On Windows a failure to read the first handle's metadata gives that error. (no test: refactor candidate, a metadata source passed to open_entry_itself)
+- On Windows a failure to reopen a non-link reparse point for reading gives that error. (no test: refactor candidate, an opener passed in for the second open)
 - A folder can be opened to reach a nested file. (test: `files_contract::disk_obeys_contract`)
 - A file link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
 - A folder link is recognized without following it. (test: `files_contract::disk_obeys_contract`)

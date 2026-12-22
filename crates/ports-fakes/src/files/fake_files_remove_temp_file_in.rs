@@ -14,6 +14,7 @@ impl FakeFiles {
             Some(_) => return Err(FileError::NotAFile),
             None => return Err(FileError::NotFound),
         };
+        self.forget_entry(file);
         self.nodes.borrow_mut().remove(file);
         Ok(())
     }

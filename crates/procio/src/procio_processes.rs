@@ -1,15 +1,14 @@
 use crate::run_with::run_with;
-use crate::system_clock::SystemClock;
 use crate::which_with::which_with;
 use crate::which_in_dir_with::which_in_dir_with;
 use crate::Procio;
-use ports::{Cmd, Output, PathEnv, ProcError, Processes};
+use ports::{Clock, Cmd, Output, PathEnv, ProcError, Processes};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-impl Processes for Procio {
+impl<C: Clock> Processes for Procio<C> {
     fn run(&self, cmd: &Cmd, env: &PathEnv) -> Result<Output, ProcError> {
-        run_with(cmd, env, &SystemClock::default())
+        run_with(cmd, env, &self.0)
     }
 
     fn which(&self, program: &OsStr, env: &PathEnv) -> Option<PathBuf> {

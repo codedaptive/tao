@@ -1,4 +1,4 @@
-use ports::{DirEntry, FileError::*, FileInfo, FileKind, Files};
+use ports::{DirEntry, FileError::*, FileKind, Files};
 use std::path::{Path, PathBuf};
 
 pub(super) fn files_contract_links(files: &impl Files, root: &Path) {
@@ -21,14 +21,14 @@ pub(super) fn files_contract_links(files: &impl Files, root: &Path) {
     let folder = dir.join("folder-link");
     let inner = DirEntry { name: "inner.txt".into(), kind: FileKind::File };
     assert_eq!(files.read_bytes(&file), Ok(b"hello\n".to_vec()), "read file link");
-    let plain = FileInfo { kind: FileKind::File, len: 6 };
-    let link = FileInfo { kind: FileKind::Link, len: 0 };
+    let plain = (FileKind::File, 6);
+    let link = (FileKind::Link, 0);
     for (path, entry, target) in [
         (&file, if cfg!(windows) { plain } else { link }, plain),
-        (&folder, link, FileInfo { kind: FileKind::Folder, len: 0 }),
+        (&folder, link, (FileKind::Folder, 0)),
     ] {
-        assert_eq!(files.read_link_info(path), Ok(entry), "read_link_info {path:?}");
-        assert_eq!(files.read_info(path), Ok(target), "read_info {path:?}");
+        assert_eq!(files.read_link_info(path).map(|info| (info.kind, info.len)), Ok(entry), "read_link_info {path:?}");
+        assert_eq!(files.read_info(path).map(|info| (info.kind, info.len)), Ok(target), "read_info {path:?}");
     }
     assert_eq!(files.list(&folder), Ok(vec![inner.clone()]), "list through folder link");
 

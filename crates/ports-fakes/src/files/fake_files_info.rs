@@ -15,6 +15,10 @@ impl FakeFiles {
             ScenarioEntry::Folder => (FileKind::Folder, 0),
             ScenarioEntry::Link(_) => (FileKind::Link, 0),
         };
-        Ok(FileInfo { kind, len: u64::try_from(len).unwrap_or(u64::MAX) })
+        Ok(FileInfo {
+            kind,
+            len: u64::try_from(len).unwrap_or(u64::MAX),
+            identity: Some((0, self.identity_of(&path))),
+        })
     }
 }

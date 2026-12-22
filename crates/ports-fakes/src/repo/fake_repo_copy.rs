@@ -6,6 +6,7 @@ use std::path::Path;
 impl FakeRepo {
     pub(super) fn copy(&self, dir: &Path) -> Result<Ref<'_, WorkingCopy>, RepoError> {
         let top = self.top_of(dir)?;
-        Ok(Ref::map(self.copies.borrow(), |copies| &copies[&top]))
+        Ref::filter_map(self.copies.borrow(), |copies| copies.get(&top))
+            .map_err(|_| RepoError::Failed { message: "unborn repository".into(), exit_status: Some(128) })
     }
 }

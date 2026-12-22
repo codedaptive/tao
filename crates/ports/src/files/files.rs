@@ -22,4 +22,6 @@ pub trait Files {
     fn make_link(&self, target: &Path, link: &Path) -> Result<(), FileError>;
     fn copy_file(&self, from: &Path, to: &Path) -> Result<(), FileError>;
     fn remove_entry(&self, path: &Path) -> Result<(), FileError>;
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FileError>;
+    fn append(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError>;
 }

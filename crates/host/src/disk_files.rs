@@ -1,12 +1,10 @@
 use crate::create_temp::create_temp;
 use crate::file_error::file_error;
 use crate::file_info_of::file_info_of;
-use crate::is_plain_name::is_plain_name;
 use crate::open_regular::open_regular;
 use crate::temp_file::TempFile;
 use crate::temp_folder::TempFolder;
 use crate::unmarked::unmarked;
-use crate::write_new::write_new;
 use crate::Disk;
 use ports::{DirEntry, FileError, FileInfo, FileKind, Files};
 use std::fs;
@@ -56,14 +54,7 @@ impl Files for Disk {
     }
 
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
-        let mut entries = Vec::new();
-        for entry in fs::read_dir(self.resolve_dir(dir)?).map_err(file_error)? {
-            let entry = entry.map_err(file_error)?;
-            let kind = crate::file_kind_of::file_kind_of(entry.file_type().map_err(file_error)?);
-            entries.push(DirEntry { name: entry.file_name(), kind });
-        }
-        entries.sort_unstable_by(|a, b| a.name.cmp(&b.name));
-        Ok(entries)
+        crate::list_entries::list_entries(self.resolve_dir(dir)?)
     }
 
     fn resolve_dir(&self, dir: &Path) -> Result<PathBuf, FileError> {
@@ -83,15 +74,7 @@ impl Files for Disk {
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
-        if program_path::dot_marked(dir) {
-            return crate::refuse_marked_new::refuse_marked_new(dir);
-        }
-        let itself = unmarked(dir);
-        match fs::create_dir(&itself).map_err(file_error) {
-            Err(FileError::Exists) if program_path::folder_marked(dir) && !itself.is_dir() => Err(FileError::NotAFolder),
-            Err(FileError::NotFound) if itself.parent().is_some_and(Path::is_file) => Err(FileError::NotAFolder),
-            result => result,
-        }
+        crate::make_dir_itself::make_dir_itself(dir)
     }
 
     fn make_dir_all(&self, dir: &Path) -> Result<(), FileError> {
@@ -104,6 +87,14 @@ impl Files for Disk {
 
     fn copy_file(&self, from: &Path, to: &Path) -> Result<(), FileError> {
         crate::copy_new::copy_new(from, to)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FileError> {
+        crate::rename_file::rename_file(from, to)
+    }
+
+    fn append(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        crate::append_file::append_file(path, bytes)
     }
 
     fn remove_entry(&self, path: &Path) -> Result<(), FileError> {
@@ -119,34 +110,14 @@ impl Files for Disk {
     }
 
     fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, FileError> {
-        if !is_plain_name(name) {
-            return Err(FileError::Outside);
-        }
-        let itself = unmarked(dir);
-        if !itself.metadata().map_err(file_error)?.is_dir() {
-            return Err(FileError::NotAFolder);
-        }
-        let path = itself.join(name);
-        write_new(&path, bytes).map_err(file_error)?;
-        Ok(path)
+        crate::write_new_in::write_new_in(dir, name, bytes)
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {
-        let itself = unmarked(dir);
-        if !itself.symlink_metadata().map_err(file_error)?.is_dir() {
-            return Err(FileError::NotAFolder);
-        }
-        fs::remove_dir_all(itself).map_err(file_error)
+        crate::remove_temp_dir_itself::remove_temp_dir_itself(dir)
     }
 
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
-        let itself = unmarked(file);
-        if !itself.symlink_metadata().map_err(file_error)?.is_file() {
-            return Err(FileError::NotAFile);
-        }
-        if program_path::folder_marked(file) {
-            return Err(FileError::NotAFolder);
-        }
-        fs::remove_file(itself).map_err(file_error)
+        crate::remove_temp_file_itself::remove_temp_file_itself(file)
     }
 }

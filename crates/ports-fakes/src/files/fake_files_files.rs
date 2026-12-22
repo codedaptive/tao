@@ -1,137 +1,110 @@
 use super::fake_files_create::create;
-use super::{FakeFiles, ScenarioEntry};
+use super::{FakeFiles, FilesOp, ScenarioEntry};
 use ports::{DirEntry, FileError, FileInfo, Files};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 impl Files for FakeFiles {
     fn read_text(&self, path: &Path) -> Result<String, FileError> {
-        String::from_utf8(self.read_bytes(path)?).map_err(|_| FileError::NotText)
+        self.run(FilesOp::ReadText, || {
+            String::from_utf8(self.read_bytes(path)?).map_err(|_| FileError::NotText)
+        })
     }
 
     fn read_bytes(&self, path: &Path) -> Result<Vec<u8>, FileError> {
-        self.bytes_at(&self.walk(path, true)?)
+        self.run(FilesOp::ReadBytes, || self.bytes_at(&self.walk(path, true)?))
     }
 
     fn read_info(&self, path: &Path) -> Result<FileInfo, FileError> {
-        self.info(path, true)
+        self.run(FilesOp::ReadInfo, || self.info(path, true))
     }
 
     fn read_link_info(&self, path: &Path) -> Result<FileInfo, FileError> {
-        self.info(path, false)
+        self.run(FilesOp::ReadLinkInfo, || self.info(path, false))
     }
 
     fn resolve_file(&self, path: &Path) -> Result<PathBuf, FileError> {
-        self.file_path(path)
+        self.run(FilesOp::ResolveFile, || self.file_path(path))
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
-        if program_path::folder_marked(dir) {
-            match self.walk(dir, true) {
-                Ok(_) => return Err(FileError::Exists),
-                Err(FileError::NotFound) if !program_path::dot_marked(dir) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        self.make(dir, ScenarioEntry::Folder)
+        self.run(FilesOp::MakeDir, || self.make_dir_in(dir))
     }
 
     fn make_dir_all(&self, dir: &Path) -> Result<(), FileError> {
-        if program_path::dot_marked(dir) {
-            return self.resolve_dir(dir).map(|_| ());
-        }
-        self.make_parents(dir)
+        self.run(FilesOp::MakeDirAll, || {
+            if program_path::dot_marked(dir) {
+                return self.resolve_dir(dir).map(|_| ());
+            }
+            self.make_parents(dir)
+        })
     }
 
     fn make_link(&self, target: &Path, link: &Path) -> Result<(), FileError> {
-        self.link(target, link)
+        self.run(FilesOp::MakeLink, || self.link(target, link))
     }
 
     fn copy_file(&self, from: &Path, to: &Path) -> Result<(), FileError> {
-        self.copy(from, to)
+        self.run(FilesOp::CopyFile, || self.copy(from, to))
     }
 
     fn remove_entry(&self, path: &Path) -> Result<(), FileError> {
-        self.remove_one(path)
+        self.run(FilesOp::RemoveEntry, || self.remove_one(path))
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
-        if program_path::folder_marked(path) || self.unreadable_above(path).is_some() {
-            return None;
-        }
-        let name = path.file_name()?;
-        let path = self.walk(path.parent()?, true).ok()?.join(name);
-        let tree = self.tree.borrow();
-        let ScenarioEntry::File(bytes) = tree.get(&path)? else {
-            return None;
-        };
-        Some(bytes[..bytes.len().min(usize::try_from(max).unwrap_or(usize::MAX))].to_vec())
+        self.run(FilesOp::ReadHead, || Ok(self.read_head_in(path, max))).ok().flatten()
     }
 
     fn read_no_follow(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
-        let relative = path.strip_prefix(folder).map_err(|_| FileError::Outside)?;
-        if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
-            return Err(FileError::Outside);
-        }
-        if let Some(dir) = self.unreadable_above(path) {
-            return Err(FileError::FolderUnreadable(dir));
-        }
-        let marked = program_path::folder_marked(path);
-        if marked {
-            self.walk(path, true)?;
-        }
-        let path = match self.walk(path, false) {
-            Err(FileError::NotAFolder) if !marked => return Err(FileError::Link),
-            result => result?,
-        };
-        match self.tree.borrow().get(&path) {
-            Some(ScenarioEntry::File(bytes)) => Ok(bytes.clone()),
-            _ => Err(FileError::NotAFile),
-        }
+        self.run(FilesOp::ReadNoFollow, || self.read_no_follow_in(folder, path))
     }
 
     fn read_single_link(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
-        self.read_single_link_in(folder, path)
+        self.run(FilesOp::ReadSingleLink, || self.read_single_link_in(folder, path))
     }
 
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
-        self.list_in(dir)
+        self.run(FilesOp::List, || self.list_in(dir))
     }
 
     fn resolve_dir(&self, dir: &Path) -> Result<PathBuf, FileError> {
-        let path = self.walk(dir, true)?;
-        match self.tree.borrow().get(&path) {
-            Some(ScenarioEntry::Folder) => Ok(path),
-            Some(_) => Err(FileError::NotAFolder),
-            None => Err(FileError::NotFound),
-        }
+        self.run(FilesOp::ResolveDir, || {
+            let path = self.walk(dir, true)?;
+            match self.tree.borrow().get(&path) {
+                Some(ScenarioEntry::Folder) => Ok(path),
+                Some(_) => Err(FileError::NotAFolder),
+                None => Err(FileError::NotFound),
+            }
+        })
     }
 
     fn make_temp_dir(&self, stem: &str) -> Result<PathBuf, FileError> {
-        create(self, stem, "", ScenarioEntry::Folder)
+        self.run(FilesOp::MakeTempDir, || create(self, stem, "", ScenarioEntry::Folder))
     }
 
     fn make_temp_file(&self, stem: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf, FileError> {
-        create(self, stem, &format!(".{ext}"), ScenarioEntry::File(bytes.to_vec()))
+        self.run(FilesOp::MakeTempFile, || {
+            create(self, stem, &format!(".{ext}"), ScenarioEntry::File(bytes.to_vec()))
+        })
     }
 
     fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, FileError> {
-        let mut parts = Path::new(name).components();
-        let (Some(Component::Normal(file)), None) = (parts.next(), parts.next()) else {
-            return Err(FileError::Outside);
-        };
-        let resolved = self.resolve_dir(dir)?;
-        if self.folder_unreadable(&resolved) {
-            return Err(Self::permission_denied());
-        }
-        self.insert_new(resolved.join(file), ScenarioEntry::File(bytes.to_vec()))?;
-        Ok(dir.join(name))
+        self.run(FilesOp::WriteNewFile, || self.write_new_in(dir, name, bytes))
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {
-        self.remove_temp_dir_in(dir)
+        self.run(FilesOp::RemoveTempDir, || self.remove_temp_dir_in(dir))
     }
 
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
-        self.remove_temp_file_in(file)
+        self.run(FilesOp::RemoveTempFile, || self.remove_temp_file_in(file))
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FileError> {
+        self.run(FilesOp::Rename, || self.rename_in(from, to))
+    }
+
+    fn append(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        self.run(FilesOp::Append, || self.append_in(path, bytes))
     }
 }

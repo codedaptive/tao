@@ -12,6 +12,7 @@ ports = { path = "../ports" }
 ccvcslib.workspace = true
 
 [dev-dependencies]
+host = { path = "../host" }
 ports-fakes = { path = "../ports-fakes" }
 procio = { path = "../procio" }
 program-path = { path = "../program-path" }

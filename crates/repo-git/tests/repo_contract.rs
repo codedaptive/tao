@@ -56,7 +56,8 @@ fn populate(root: &Path, scenario: &RepoScenario) {
             .chain(args.iter().copied())
             .map(Into::into)
             .collect();
-        let output = procio::run(&command).unwrap_or_else(|e| panic!("git {args:?}: {e}"));
+        let output = procio::run(&command, &host::SystemClock::default())
+            .unwrap_or_else(|e| panic!("git {args:?}: {e}"));
         assert!(output.code == Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
     };
     git(&["init"]);
@@ -68,6 +69,9 @@ fn populate(root: &Path, scenario: &RepoScenario) {
     write_files(&repo, &scenario.tip_files);
     git(&["add", "-A"]);
     git(&["commit", "-m", &scenario.tip_message]);
+    fs::create_dir(root.join("plain")).unwrap();
+    fs::write(root.join("afile"), b"").unwrap();
+    fs::create_dir(repo.join("sub")).unwrap();
     write_files(&repo, &scenario.work_files);
     write_files(&repo, &scenario.untracked);
     write_files(&repo, &scenario.ignored);

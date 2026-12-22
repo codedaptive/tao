@@ -41,6 +41,7 @@ fn with_failure() {
         (RepoCall::IgnoredFolders, &|r| r.ignored_folders(top).map(|_| ())),
         (RepoCall::NestedRepositoryPins, &|r| r.nested_repository_pins(top).map(|_| ())),
         (RepoCall::MakeWorkingCopyAt, &|r| r.make_working_copy_at(top, &base, Path::new("copy"))),
+        (RepoCall::Init, &|r| r.init(top)),
     ];
 
     let clean = setup();

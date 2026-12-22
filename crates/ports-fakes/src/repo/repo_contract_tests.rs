@@ -45,6 +45,9 @@ fn fake_repo_contract() {
             state: WorkTreeState::CheckedOut,
         }).collect();
         let fake = FakeRepo::new()
+            .with_folder(place.join("plain"))
+            .with_file(place.join("afile"))
+            .with_folder(repo.join("sub"))
             .with_commit(base.clone(), details("a", vec![], s.base_message.clone()), s.base_files.clone())
             .with_commit(tip.clone(), details("b", vec![base.clone()], s.tip_message.clone()), s.tip_files.clone())
             .with_name("base", base.clone())

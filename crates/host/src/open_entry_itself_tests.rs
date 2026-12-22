@@ -3,6 +3,7 @@ use crate::device_io_control::DeviceIoControl;
 use crate::open_entry_itself::open_entry_itself;
 use crate::opened::Opened;
 use crate::wof_probe::wof_probe;
+use crate::wof_seen::WofSeen;
 use crate::Disk;
 use ports::Files;
 use std::fs;
@@ -37,7 +38,7 @@ fn skip(reason: &str) {
 }
 
 #[test]
-fn a_wof_compressed_file_is_reopened_with_the_reparse_handle_held() {
+fn a_wof_backed_file_is_opened_as_windows_reports_it() {
     let fixture = Fixture(Disk.make_temp_dir("host-wof").unwrap());
     let path = fixture.0.join("data.bin");
     let contents = "abcd".repeat(16384);
@@ -66,26 +67,34 @@ fn a_wof_compressed_file_is_reopened_with_the_reparse_handle_held() {
     };
     let staging_error = (result == 0).then(std::io::Error::last_os_error);
     drop(file);
-    let seen = match (staging_error, wof_probe(&path)) {
-        (Some(error), Err(seen) | Ok(Ok(seen) | Err(seen))) => {
+    let assert_contents = |read: &mut fs::File| {
+        let mut text = String::new();
+        read.read_to_string(&mut text).unwrap();
+        assert_eq!(text, contents);
+    };
+    match (staging_error, wof_probe(&path)) {
+        (
+            Some(error),
+            Err(seen) | Ok(WofSeen::Unproven(seen) | WofSeen::Tagged(seen) | WofSeen::Untagged(seen)),
+        ) => {
             skip(&format!("staging failed: {error}; {seen}"));
-            return;
         }
         (None, Err(seen)) => panic!("WOF probe could not open the staged file: {seen}"),
-        (None, Ok(Err(seen))) => {
-            skip(&seen);
-            return;
+        (None, Ok(WofSeen::Unproven(seen))) => skip(&seen),
+        (None, Ok(WofSeen::Tagged(seen))) => {
+            let Opened::Entry { mut read, held: Some(held) } = open_entry_itself(&path).unwrap() else {
+                panic!("expected both handles for a WOF file: {seen}");
+            };
+            assert_contents(&mut read);
+            drop(read);
+            assert!(fs::remove_file(&path).is_err());
+            drop(held);
         }
-        (None, Ok(Ok(seen))) => seen,
-    };
-
-    let Opened::Entry { mut read, held: Some(held) } = open_entry_itself(&path).unwrap() else {
-        panic!("expected both handles for a WOF file: {seen}");
-    };
-    let mut text = String::new();
-    read.read_to_string(&mut text).unwrap();
-    assert_eq!(text, contents);
-    drop(read);
-    assert!(fs::remove_file(&path).is_err());
-    drop(held);
+        (None, Ok(WofSeen::Untagged(seen))) => {
+            let Opened::Entry { mut read, held: None } = open_entry_itself(&path).unwrap() else {
+                panic!("expected one handle for a WOF file Windows shows untagged: {seen}");
+            };
+            assert_contents(&mut read);
+        }
+    }
 }

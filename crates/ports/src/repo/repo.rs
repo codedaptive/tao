@@ -4,6 +4,7 @@ use super::{
 use std::path::{Path, PathBuf};
 
 pub trait Repo {
+    fn init(&self, folder: &Path) -> Result<(), RepoError>;
     fn top(&self, dir: &Path) -> Result<PathBuf, RepoError>;
     fn resolve_revision(&self, dir: &Path, name: &str) -> Result<Option<Oid>, RepoError>;
     fn commits_between(&self, dir: &Path, base: &Oid, tip: &Oid) -> Result<Vec<Oid>, RepoError>;

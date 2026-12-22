@@ -23,9 +23,6 @@ mod spawn_reader;
 mod spawn_writer;
 mod stop;
 mod stopped;
-mod system_clock;
-mod system_clock_clock;
-mod system_clock_default;
 mod tree;
 mod tree_kill;
 mod tree_start;
@@ -69,8 +66,6 @@ mod spawn_writer_tests;
 mod stop_tests;
 #[cfg(test)]
 mod stopped_tests;
-#[cfg(test)]
-mod system_clock_tests;
 #[cfg(test)]
 mod wait_bounded_tests;
 #[cfg(test)]

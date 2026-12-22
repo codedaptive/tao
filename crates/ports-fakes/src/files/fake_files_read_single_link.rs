@@ -6,7 +6,7 @@ impl FakeFiles {
     pub(super) fn read_single_link_in(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
         let bytes = self.read_no_follow(folder, path)?;
         let path = self.walk(path, false)?;
-        if self.fifos.contains(&path) {
+        if self.fifos.borrow().contains(&path) {
             return Err(FileError::NotAFile);
         }
         let tree = self.tree.borrow();

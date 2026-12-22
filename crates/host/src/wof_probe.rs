@@ -1,5 +1,6 @@
 use crate::device_io_control::DeviceIoControl;
 use crate::open_entry_itself::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT, SHARE_READ_WRITE};
+use crate::wof_seen::WofSeen;
 use std::ffi::c_void;
 use std::fs::File;
 use std::io;
@@ -10,6 +11,7 @@ use std::path::Path;
 use std::ptr;
 
 const INVALID_FILE_ATTRIBUTES: u32 = 0xffff_ffff;
+const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 const FILE_ATTRIBUTE_TAG_INFO: i32 = 9;
 const IO_REPARSE_TAG_WOF: u32 = 0x8000_0017;
 const FSCTL_GET_EXTERNAL_BACKING: u32 = 0x0009_0310;
@@ -81,7 +83,7 @@ fn external_backing(file: &File) -> io::Result<[u32; 5]> {
     Ok(output)
 }
 
-pub(crate) fn wof_probe(path: &Path) -> Result<Result<String, String>, String> {
+pub(crate) fn wof_probe(path: &Path) -> Result<WofSeen, String> {
     let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
     // SAFETY: wide remains live and ends with a UTF-16 NUL.
     let path_attributes = match unsafe { GetFileAttributesW(wide.as_ptr()) } {
@@ -115,7 +117,8 @@ pub(crate) fn wof_probe(path: &Path) -> Result<Result<String, String>, String> {
         (format!("{:#010x}", tag.attributes), format!("{:#010x}", tag.reparse_tag))
     };
     let filesystem = filesystem(&file);
-    let get_external_backing = match external_backing(&file) {
+    let backing = external_backing(&file);
+    let get_external_backing = match &backing {
         Ok(data) => format!("ok {data:?}"),
         Err(error) => format!("err {error}"),
     };
@@ -124,9 +127,11 @@ pub(crate) fn wof_probe(path: &Path) -> Result<Result<String, String>, String> {
          handle_attributes={handle_attributes} tag_attributes={tag_attributes} \
          reparse_tag={reparse_tag} filesystem={filesystem}"
     );
-    if tag_result != 0 && tag.reparse_tag == IO_REPARSE_TAG_WOF {
-        Ok(Ok(line))
-    } else {
-        Ok(Err(line))
-    }
+    Ok(match (tag_result != 0, tag.reparse_tag) {
+        (true, IO_REPARSE_TAG_WOF) => WofSeen::Tagged(line),
+        (true, 0) if backing.is_ok() && tag.attributes & FILE_ATTRIBUTE_REPARSE_POINT == 0 => {
+            WofSeen::Untagged(line)
+        }
+        _ => WofSeen::Unproven(line),
+    })
 }

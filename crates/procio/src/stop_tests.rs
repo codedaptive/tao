@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::child_process::ChildProcess;
 use crate::stop::stop;
+use ports_fakes::FakeClock;
 use std::io::{self, ErrorKind};
 use std::process::ExitStatus;
 
@@ -40,7 +41,7 @@ fn stop_cases() {
     let mut failed = Vec::new();
     for (name, kill_error) in [("kill succeeds", false), ("kill fails", true)] {
         let mut child = Script { kill_error, ..Script::default() };
-        stop(&mut child, None);
+        stop(&mut child, None, &FakeClock::new(0));
         if child.calls != ["kill", "wait"] {
             failed.push(name);
         }

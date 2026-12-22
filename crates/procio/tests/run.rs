@@ -1,30 +1,24 @@
 // codechi:test zit
-//! procio's integration tests for the runner: `run` and `which` on real programs, with a throwaway dir
-//! where a test needs files. Most run unix programs Windows lacks (`sh`, `true`, `cat`, `ps`, ...) and are
-//! gated to unix, each naming its Windows twin in `tests/run_windows.rs` or `tests/which_windows.rs`; the
-//! not-found and which-miss tests run everywhere.
 
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
-// Only the unix-gated tests use these.
 #[cfg(unix)]
 use std::process::{Command, Stdio};
 #[cfg(unix)]
 use std::time::{Duration, Instant};
 
+use host::SystemClock;
 use procio::{run, which, Cmd, ProcError};
 
 const MISSING: &str = "procio-no-such-program-zit";
 
-/// A fresh, empty dir under the temp dir, unique to this process and test; the test removes it at its end.
 fn scratch(test: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("procio-zit-{}-{test}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     dir
 }
 
-// Windows has no POSIX `sh`; the Windows twins use `cmd /d /c`. Only the unix-gated tests call it.
 #[cfg(unix)]
 fn sh(script: &str) -> Cmd {
     Cmd { args: vec!["-c".into(), script.into()], ..Cmd::new("sh") }
@@ -33,39 +27,34 @@ fn sh(script: &str) -> Cmd {
 #[cfg(unix)]
 #[test]
 fn a_bare_name_keeps_the_callers_name_as_argument_zero() {
-    let out = run(&sh("printf %s \"$0\"")).unwrap();
+    let out = run(&sh("printf %s \"$0\""), &SystemClock::default()).unwrap();
     assert_eq!(out.stdout, b"sh");
 }
 
-// Needs the unix program `true`, which Windows lacks; twin: run_windows.rs exit_codes_are_answers.
 #[cfg(unix)]
 #[test]
 fn true_exits_zero_with_empty_output() {
-    let out = run(&Cmd::new("true")).unwrap();
+    let out = run(&Cmd::new("true"), &SystemClock::default()).unwrap();
     assert_eq!(out.code, Some(0));
     assert_eq!(out.stdout, b"");
     assert_eq!(out.stderr, b"");
 }
 
-// Needs the unix program `false`, which Windows lacks; twin: run_windows.rs exit_codes_are_answers.
 #[cfg(unix)]
 #[test]
 fn false_is_an_answer_not_an_error() {
-    let out = run(&Cmd::new("false")).unwrap();
+    let out = run(&Cmd::new("false"), &SystemClock::default()).unwrap();
     assert_eq!(out.code, Some(1));
 }
 
 #[test]
 fn missing_program_on_path_is_not_found() {
-    match run(&Cmd::new(MISSING)) {
+    match run(&Cmd::new(MISSING), &SystemClock::default()) {
         Err(ProcError::NotFound { program }) => assert_eq!(program, OsString::from(MISSING)),
         other => panic!("expected NotFound, got {other:?}"),
     }
 }
 
-/// An empty PATH entry must not run a same-named executable in the child's cwd.
-// Needs an exec bit in the file mode and a `#!` script, which Windows lacks; twin: run_windows.rs
-// bare_name_never_runs_a_stub_from_cwd.
 #[cfg(unix)]
 #[test]
 fn empty_path_entry_does_not_run_cwd_executable() {
@@ -77,11 +66,17 @@ fn empty_path_entry_does_not_run_cwd_executable() {
     let marker = dir.join("marker");
     fs::write(&executable, "#!/bin/sh\nprintf ran > \"$PROCIO_ZIT_MARKER\"\n").unwrap();
     fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
-    let result = run(&Cmd {
-        cwd: Some(dir.clone()),
-        env: vec![("PATH".into(), ":/usr/bin:/bin".into()), ("PROCIO_ZIT_MARKER".into(), marker.clone().into())],
-        ..Cmd::new(&name)
-    });
+    let result = run(
+        &Cmd {
+            cwd: Some(dir.clone()),
+            env: vec![
+                ("PATH".into(), ":/usr/bin:/bin".into()),
+                ("PROCIO_ZIT_MARKER".into(), marker.clone().into()),
+            ],
+            ..Cmd::new(&name)
+        },
+        &SystemClock::default(),
+    );
     let marker_exists = marker.exists();
     fs::remove_dir_all(&dir).unwrap();
     assert!(
@@ -95,7 +90,7 @@ fn empty_path_entry_does_not_run_cwd_executable() {
 fn missing_absolute_path_is_not_found() {
     let dir = scratch("missing_absolute_path");
     let path = dir.join("absent-program");
-    let result = run(&Cmd::new(path.clone()));
+    let result = run(&Cmd::new(path.clone()), &SystemClock::default());
     fs::remove_dir_all(&dir).unwrap();
     match result {
         Err(ProcError::NotFound { program }) => assert_eq!(program, path.into_os_string()),
@@ -103,45 +98,44 @@ fn missing_absolute_path_is_not_found() {
     }
 }
 
-// Needs the unix program `true`, which Windows lacks; twin: run_windows.rs missing_cwd_with_existing_program_is_spawn.
 #[cfg(unix)]
 #[test]
 fn missing_cwd_with_existing_program_is_spawn() {
-    // Never created: the program exists, so the failure is the spawn, not NotFound.
     let cwd = std::env::temp_dir().join(format!("procio-zit-{}-missing-cwd", std::process::id()));
-    match run(&Cmd { cwd: Some(cwd), ..Cmd::new("true") }) {
+    match run(&Cmd { cwd: Some(cwd), ..Cmd::new("true") }, &SystemClock::default()) {
         Err(ProcError::Spawn { program, .. }) => assert_eq!(program, OsString::from("true")),
         other => panic!("expected Spawn, got {other:?}"),
     }
 }
 
-// Needs the unix program `cat`, which Windows lacks; twin: run_windows.rs stdin_is_read_by_findstr.
 #[cfg(unix)]
 #[test]
 fn stdin_is_echoed_through_cat() {
-    let out = run(&Cmd { stdin: b"hello\nprocio\n".to_vec(), ..Cmd::new("cat") }).unwrap();
+    let out = run(
+        &Cmd {
+            stdin: b"hello\nprocio\n".to_vec(),
+            ..Cmd::new("cat")
+        },
+        &SystemClock::default(),
+    )
+    .unwrap();
     assert_eq!(out.code, Some(0));
     assert_eq!(out.stdout, b"hello\nprocio\n");
 }
 
-// Needs `sh`, `head` and `/dev/zero`, which Windows lacks; twin: run_windows.rs
-// large_output_on_both_pipes_does_not_deadlock.
 #[cfg(unix)]
 #[test]
 fn large_output_on_both_pipes_does_not_deadlock() {
-    // 1 MiB on each pipe is far past a pipe buffer: reading one pipe after the other would block the child.
-    // The timeout only turns a deadlock into TimedOut instead of a hang; no duration is asserted.
     let cmd = Cmd {
         timeout: Some(Duration::from_secs(120)),
         ..sh("head -c 1048576 /dev/zero; head -c 1048576 /dev/zero >&2")
     };
-    let out = run(&cmd).unwrap();
+    let out = run(&cmd, &SystemClock::default()).unwrap();
     assert_eq!(out.code, Some(0));
     assert_eq!(out.stdout.len(), 1_048_576);
     assert_eq!(out.stderr.len(), 1_048_576);
 }
 
-// Needs `sh` and kill(1)'s `-0` on a pid, which Windows lacks; twin: run_windows.rs timeout_kills_cmd.
 #[cfg(unix)]
 #[test]
 fn timeout_kills_and_reaps_the_child() {
@@ -149,7 +143,7 @@ fn timeout_kills_and_reaps_the_child() {
     let pid_file = dir.join("pid");
     let script = format!("echo $$ > '{}'; exec sleep 30", pid_file.display());
     let cmd = Cmd { timeout: Some(Duration::from_secs(5)), ..sh(&script) };
-    let result = run(&cmd);
+    let result = run(&cmd, &SystemClock::default());
     let pid = fs::read_to_string(&pid_file).unwrap().trim().to_string();
     fs::remove_dir_all(&dir).unwrap();
     match result {
@@ -159,15 +153,10 @@ fn timeout_kills_and_reaps_the_child() {
         }
         other => panic!("expected TimedOut, got {other:?}"),
     }
-    // A zombie still answers kill -0, so a failure here proves the child was killed and reaped. Its "No such
-    // process" on stderr is that expected answer, so stderr is discarded.
     let alive = Command::new("kill").args(["-0", &pid]).stderr(Stdio::null()).status().unwrap();
     assert!(!alive.success(), "child {pid} still exists after TimedOut");
 }
 
-/// True when `pid` no longer runs: `ps` finds no such process, or finds a zombie. A grandchild killed with the
-/// child's group is reparented to init and stays a zombie until init reaps it, so a zombie counts as gone.
-// Needs `ps`, which Windows lacks (the Windows twin uses tasklist). Only the unix-gated tests call it.
 #[cfg(unix)]
 fn is_gone(pid: &str) -> bool {
     let out = Command::new("ps").args(["-o", "stat=", "-p", pid]).output().unwrap();
@@ -175,21 +164,15 @@ fn is_gone(pid: &str) -> bool {
     !out.status.success() || stat.trim().is_empty() || stat.trim_start().starts_with('Z')
 }
 
-// Needs `sh`, `$!` and `ps`, which Windows lacks; twin: run_windows.rs timeout_kills_a_grandchild_holding_stdout.
 #[cfg(unix)]
 #[test]
 fn timeout_kills_a_grandchild_holding_stdout() {
     let dir = scratch("timeout_kills_a_grandchild");
     let pid_file = dir.join("pid");
-    // The child exits at once; only the backgrounded sleep, which inherits stdout, keeps the pipe open. sleep 300 runs
-    // far past the wait (the 3 s timeout, then 30 s of polling and one last ps run), so only the group kill can make
-    // it go in time.
     let script = format!("sleep 300 & echo $! > '{}'; exit 0", pid_file.display());
     let cmd = Cmd { timeout: Some(Duration::from_secs(3)), ..sh(&script) };
-    let result = run(&cmd);
+    let result = run(&cmd, &SystemClock::default());
     let pid = fs::read_to_string(&pid_file).unwrap().trim().to_string();
-    // Waits for an event, not a duration: polls every 100 ms for the grandchild to go, and gives up once 30 s have
-    // passed since the wait began. The bound is elapsed time, not a poll count, because each poll runs ps.
     let give_up = Instant::now() + Duration::from_secs(30);
     let gone = loop {
         if is_gone(&pid) {
@@ -214,7 +197,6 @@ fn timeout_kills_a_grandchild_holding_stdout() {
     assert!(gone, "grandchild {pid} still running after TimedOut");
 }
 
-// Needs `sh` and `pwd`, which Windows lacks; twin: run_windows.rs cwd_env_add_and_env_remove_apply.
 #[cfg(unix)]
 #[test]
 fn cwd_env_add_and_env_remove_apply() {
@@ -225,7 +207,7 @@ fn cwd_env_add_and_env_remove_apply() {
         env_remove: vec!["HOME".into()],
         ..sh(r#"pwd -P; echo "$PROCIO_TEST_A"; echo "${HOME-unset}""#)
     };
-    let result = run(&cmd);
+    let result = run(&cmd, &SystemClock::default());
     let real = fs::canonicalize(&dir).unwrap();
     fs::remove_dir_all(&dir).unwrap();
     let out = result.unwrap();
@@ -234,7 +216,6 @@ fn cwd_env_add_and_env_remove_apply() {
     assert_eq!(String::from_utf8(out.stdout).unwrap(), expected);
 }
 
-// Needs `sh` on PATH, which Windows lacks; twin: which_windows.rs which_finds_cmd.
 #[cfg(unix)]
 #[test]
 fn which_finds_sh() {

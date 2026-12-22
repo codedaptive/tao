@@ -2,7 +2,7 @@
 #![cfg(windows)]
 
 use host::Disk;
-use ports::{DirEntry, FileError, FileInfo, FileKind, Files};
+use ports::{DirEntry, FileError, FileKind, Files};
 use std::path::PathBuf;
 
 struct Fixture(PathBuf);
@@ -24,7 +24,7 @@ fn hard_link_and_junction_leave_their_targets_intact() {
     let junction = root.join("junction");
 
     Disk.make_link(&file, &hard).unwrap();
-    assert_eq!(Disk.read_link_info(&hard), Ok(FileInfo { kind: FileKind::File, len: 4 }));
+    assert_eq!(Disk.read_link_info(&hard).map(|i| (i.kind, i.len)), Ok((FileKind::File, 4)));
     assert_eq!(Disk.read_bytes(&hard).unwrap(), b"keep");
 
     Disk.make_link(&folder, &junction).unwrap();

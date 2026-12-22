@@ -12,6 +12,13 @@ impl FakeFiles {
             fifos: Default::default(),
             temp: temp.clone(),
             counter: Default::default(),
+            identities: Default::default(),
+            next_identity: Default::default(),
+            calls: Default::default(),
+            depth: Default::default(),
+            failing: Default::default(),
+            short_writes: Default::default(),
+            changes: Default::default(),
         }
         .with_folder(temp)
     }
