@@ -4,6 +4,10 @@
 - Provides a Lifecycle git adapter for the repository selected by the caller. (`git_repo_contract`)
 - Replace refs and grafts are ignored by git reads (ccvcslib 0.7.0 on); not covered by any test.
 
+## GitRepo::init
+- It runs ccvcslib v1.1.0's Vcs::make_repository, which spawns `git -c <no hooks> init -q` with the folder as its working directory and no time limit. (test: `git_repo_contract`)
+- Errors go through repo_error: a missing folder or a file becomes NotAWorkingCopy, decided by ccvcslib before git starts; other git failures become Failed; a missing git program becomes Unavailable. (test: `git_repo_contract`)
+
 ## GitRepo::top
 - Returns git's working-copy root unchanged for the source and the copy. (`git_repo_contract`)
 - Outside a repository returns NotAWorkingCopy. (`git_repo_contract`)

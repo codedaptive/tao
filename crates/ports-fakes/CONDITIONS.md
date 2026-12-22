@@ -84,6 +84,7 @@ The fake resolves programs with program-path's `effective_path`, `names_to_try` 
 
 Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
 
+- Contract rows: files_contract_rename_append.rs, unix-only files_contract_identity.rs, on both makers. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - The suite asserts that `root` is absolute. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: `notes.txt` returns `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: Its link returns the same text. (test: `files::files_contract_tests::fake_files_contract`)
@@ -244,6 +245,26 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `read_head`: `hard/locked/in.txt` gives `None`.
 - `read_no_follow`: `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked`.
 
+## FilesOp
+
+- FilesOp names every Files operation. (test: `files::fake_files_with_failing_call_tests::failing_call_counts_outermost_calls_and_leaves_no_effect`)
+
+## FakeFiles::with_failing_call
+
+- with_failing_call(op, n, error): the nth outermost call of op returns error and does nothing else; internal calls not counted. ZUT names the engines File reach (MakeTempFile, n=1) and Dir reach (MakeTempDir, then WriteNewFile). (test: `files::fake_files_with_failing_call_tests::failing_call_counts_outermost_calls_and_leaves_no_effect`)
+
+## FakeFiles::with_short_write
+
+- with_short_write(op, n, k): WriteNewFile, MakeTempFile, CopyFile only (other ops panic at build; append not covered); nth call returns Other and leaves no entry; k only in the error text. (test: `files::fake_files_with_short_write_tests::short_write_on_write_new_file_make_temp_file_copy_file_not_append`, `files::fake_files_with_short_write_tests::short_write_rejects_append`)
+
+## FakeFiles::with_change_after
+
+- with_change_after(op, n, path, Option<ScenarioEntry>): after the nth call returns, path is inserted/replaced (missing parents made) or removed with everything under it; the changed entry gets a new identity. (test: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`)
+
+## FakeFiles::identity
+
+- Fake identity Some((0, n)) on every platform; hard links share it; rename and append keep it; remove/replace drops it with any FIFO marker. (test: `files::files_contract_tests::fake_files_contract`, `files::fake_files_forget_entry_tests::a_file_replacing_a_fifo_can_be_appended_and_renamed`)
+
 ## FakeFiles::new
 
 - Starts the file fixture. (test: `files::files_contract_tests::fake_files_contract`)
@@ -302,6 +323,33 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - A path through a regular file gives `NotAFolder`. (test: `files::fake_files_resolve_tests::resolve_cases`)
 - A link cycle gives `Link` once the 40-link budget runs out. (test: `files::fake_files_resolve_tests::resolve_cases`)
 
+## FakeFiles::rename
+
+- Source missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Source is a folder: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Source marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Destination is a folder: NotAFile (a link to a folder too). (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a folder: Exists. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Existing file: replaced, Ok. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::append
+
+- Path missing (append): created. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a folder: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a link, dangling included: Link. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a FIFO: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a folder: Exists. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Existing file: bytes added, Ok. (test: `files::files_contract_tests::fake_files_contract`)
+- Swapped after the look: Link / Changed (unix) / NotAFile. (Disk: `opened_append_refusal_tests::opened_append_refusal_cases`)
+
 ## FakeFiles::insert
 
 - Missing ancestor folders become accessible. (test: `files::files_contract_tests::fake_files_contract`)
@@ -342,6 +390,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
 
+- init(repo) Ok, top and HEAD unchanged; init(missing) NotAWorkingCopy, top(missing) NotAWorkingCopy, missing absent after; init(afile) NotAWorkingCopy; top(plain) NotAWorkingCopy before, after init(plain) top(plain) is plain; top(repo/sub) is repo before, after init(repo/sub) top is repo/sub. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`)
 - The suite asserts that `place` is absolute. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The enclosing folder gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -396,6 +445,10 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 - Binds `base` to its commit. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
+## FakeRepo::with_folder and FakeRepo::with_file
+
+- with_folder(path) and with_file(path) record which folders and files exist. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
 ## FakeRepo::with_copy
 
 - Sets the working copy's tip and entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -410,6 +463,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FakeRepo::with_failure
 
+- with_failure(RepoCall::Init, error) makes init alone answer error; row in fake_repo_with_failure_tests. (test: `repo::fake_repo_with_failure_tests::with_failure`)
 - Each `RepoCall` fails only its own method; every other method on the same fake answers. (test: `repo::fake_repo_with_failure_tests::with_failure`)
 - Setting `RepoError::Stopped` for `changes` returns that error with its message `stopped` intact. (test: `repo::fake_repo_with_failure_tests::with_failure`)
 - With two failures set for one call, the later one is returned. (test: `repo::fake_repo_with_failure_tests::with_failure`)
@@ -424,8 +478,14 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `top_of` finds the working copy root from a descendant folder. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
 - A folder outside every working copy gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
+## FakeRepo::init
+
+- init answers Ok(()) for a working-copy top already set with with_copy, or one it made earlier. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- For a path recorded with with_folder (and not with_file), init makes an unborn repository there and answers Ok(()). Any other path answers NotAWorkingCopy. (test: `repo::repo_contract_tests::fake_repo_contract`)
+
 ## FakeRepo::top
 
+- top returns the nearest working copy or unborn repository at or above the folder. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top` finds the working copy root from a descendant folder. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
 
 ## FakeRepo::commits_between
@@ -456,6 +516,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FakeRepo::copy
 
+- On an unborn repository, calls that need a working copy answer Failed { "unborn repository", exit 128 }.
 - The original working copy supplies its tracked entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - A checkout supplies its own tracked entries. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - A sibling outside the working copy gives `NotAWorkingCopy`. (test: `repo::fake_repo_repo_tests::repository_errors`)

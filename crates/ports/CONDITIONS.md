@@ -46,6 +46,14 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - The repository maker returns an absolute `place`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - The file maker returns an absolute `root`. (test: `files::files_contract_tests::fake_files_contract`)
 
+## Repo::init(folder)
+
+- It makes a git repository at folder and answers Ok(()). (test: `repo::repo_contract_tests::fake_repo_contract`)
+- On a folder that is already a repository's top it answers Ok(()) and leaves the top and HEAD unchanged. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- On a missing folder, or a path that is a file, it answers Err(RepoError::NotAWorkingCopy) and makes nothing. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- On a subfolder of another repository it makes a nested repository: top(sub) is sub afterwards. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- It promises nothing about HEAD in a fresh repository.
+
 ## Repo::top
 
 - The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -324,6 +332,35 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - A missing source gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing destination parent gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
+## Files::rename
+
+- rename(from, to) moves the entry at from to to, replacing an existing non-folder destination, as std::fs::rename does. (test: `files::files_contract_tests::fake_files_contract`)
+- Source missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Source is a folder: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Source marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Destination is a folder: NotAFile (a link to a folder too). (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a folder: Exists. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Existing file: replaced, Ok. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::append
+
+- append(path, bytes) adds bytes at the end in one write_all, creating the file only when nothing is there; it never follows a link at path. (test: `files::files_contract_tests::fake_files_contract`)
+- Path missing (append): created. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a folder: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a link, dangling included: Link. (test: `files::files_contract_tests::fake_files_contract`)
+- Path is a FIFO: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, names a folder: Exists. (test: `files::files_contract_tests::fake_files_contract`)
+- Marked, missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
+- Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
+- Existing file: bytes added, Ok. (test: `files::files_contract_tests::fake_files_contract`)
+- Swapped after the look: Link / Changed (unix) / NotAFile. (Disk: `opened_append_refusal_tests::opened_append_refusal_cases`)
+
 ## Files::remove_entry
 
 - `notes.txt/` and `notes.txt/.` give `NotAFolder` and leave the file intact. (test: `files::files_contract_tests::fake_files_contract`)
@@ -339,8 +376,9 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## FileInfo
 
+- FileInfo.identity is Some((dev, ino)) where the platform gives one, else None. (test: `files::files_contract_tests::fake_files_contract`)
 - `len` is the byte length of a `File` and 0 for a `Folder` or a `Link`. (test: `files::files_contract_tests::fake_files_contract`)
-- `FileInfo { kind: FileKind, len: u64 }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)> }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Clock::now
 

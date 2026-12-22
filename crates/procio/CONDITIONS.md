@@ -1,13 +1,13 @@
 # procio
 
-Each pair of entry points shares the conditions under its joint heading. The free functions read the process search environment; the methods take `PathEnv`.
+Each pair of entry points shares the conditions under its joint heading. The free functions read the process search environment; the methods take `PathEnv`. Every run takes a Clock: `run(cmd, clock)`, `Procio(clock)`.
 
 ## run
 
 - The process PATH resolves a bare program — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Windows uses PATHEXT to launch a bare batch program — `pathext_resolves_a_stub_through_run`.
 
-## Procio::run
+## Procio::run (Procio(clock) waits on the clock it holds)
 
 - The supplied PATH resolves a bare program — `procio_obeys_processes_contract`.
 - A full path runs without PATH — `procio_obeys_processes_contract`.
@@ -25,7 +25,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - On unix a program below the mode-000 `ProcessesScenario::locked_folder` gives `Spawn` naming the program with `PermissionDenied` — `procio_obeys_processes_contract`.
 - On Windows PATHEXT `.cmd` runs a program stored as `.CMD` — `procio_obeys_processes_contract`.
 
-## run and Procio::run
+## run(cmd, clock) and Procio(clock).run
 
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Nonzero exit is an answer — `false_is_an_answer_not_an_error`, `exit_codes_are_answers`.
@@ -51,7 +51,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Empty streams stay empty — `an_empty_reader_gives_no_bytes`.
 - Both pipes drain beyond buffer capacity — `reads_past_a_pipe_buffer`, `large_output_on_both_pipes_does_not_deadlock`.
 - Read errors propagate — `a_read_error_is_returned`.
-- Deadline polling uses a monotonic clock that advances on sleep — `system_clock_obeys_contract`.
+- Deadline polling waits on the caller's Clock, and each sleep advances its elapsed time — `an_answer_on_the_third_poll_is_returned_after_three_polls`, `a_zero_timeout_polls_once_then_gives_none`; the system clock's contract is host's `system_clock_obeys_contract`.
 - Pending polls sleep between attempts until the first answer — `an_answer_on_the_third_poll_is_returned_after_three_polls`.
 - At zero timeout one pending poll expires immediately — `a_zero_timeout_polls_once_then_gives_none`.
 - At zero timeout a ready answer wins — `a_zero_timeout_still_takes_an_answer_from_the_first_poll`.
@@ -239,6 +239,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## Tree::kill
 
+- On unix the group kill runs on the caller's clock; on Windows the clock goes unused and the job is terminated.
 - A Unix timeout leaves no running grandchild holding stdout — `timeout_kills_a_grandchild_holding_stdout`.
 - A Windows timeout ends descendants in the job — `timeout_kills_a_grandchild_holding_stdout`.
 
@@ -347,4 +348,4 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## Choices
 
-Chose: procio keeps its own private system clock. (test: `system_clock_obeys_contract`)
+Chose: procio owns no clock; every run takes a ports::Clock, and programs and real-process tests pass host's SystemClock. (test: host `system_clock_obeys_contract`)
