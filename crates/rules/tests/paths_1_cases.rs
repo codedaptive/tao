@@ -34,7 +34,7 @@ fn scan(rule: &Path, folder: &Path, files: &[&str], id: &str) -> String {
     cmd.args = vec!["scan".into(), "--rule".into(), rule.into(), "--format".into(), "github".into()];
     cmd.args.extend(files.iter().map(std::ffi::OsString::from));
     cmd.cwd = Some(folder.to_path_buf());
-    let output = procio::run(&cmd).unwrap_or_else(|error| panic!("{id}: could not start ast-grep: {error}"));
+    let output = procio::run(&cmd, &host::SystemClock::default()).unwrap_or_else(|error| panic!("{id}: could not start ast-grep: {error}"));
     assert!(
         output.code == Some(0),
         "{id}: ast-grep failed: {}",
