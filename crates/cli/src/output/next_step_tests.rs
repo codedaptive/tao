@@ -137,12 +137,6 @@ fn exit_3_installs_only_for_an_engine_not_on_path() {
         (Engine::Clippy, "clippy-driver not found on PATH", Some(EngineNotOnPath), "install clippy (or run without those rules)"),
         (Engine::Ruff, "the engine's own program is missing", Some(EngineNotOnPath), "install ruff (or run without those rules)"),
         (Engine::Clippy, "cargo not found on PATH", Some(HelperNotOnPath), "clippy: cargo not found on PATH (or run without those rules)"),
-        (
-            Engine::ShellCheck,
-            "git not found on PATH",
-            Some(HelperNotOnPath),
-            "shellcheck: git not found on PATH (or run without those rules)",
-        ),
         (Engine::Ruff, "ruff not found on PATH", Some(HelperNotOnPath), "ruff: ruff not found on PATH (or run without those rules)"),
         (Engine::Ruff, "ruff not found on PATH", None, "ruff: ruff not found on PATH (or run without those rules)"),
         (

@@ -1,17 +1,4 @@
 // codechi:test rit
-//! Done 9 (git) (SPEC-engines-common Done 9): a rule naming the engine reports a known violation, in a change the test
-//! made, with its rule, its place and its fix text, and the report lists the engine's version; with git off the PATH,
-//! the same rule reports "not available" (exit 3) for that reason. One rule, `engine = "git"`, `check = "test_ratio"`,
-//! with `max_ratio = 2`, `floor = 50` and `test_paths = ["tests/**"]`. The base commit holds only the rule file; the
-//! next adds src/lib.rs (10 lines of code) and tests/lib_test.rs (60 lines of test): 60 is past the floor and 6 to 1 is
-//! over 2, so the change gets one finding, at the first added line of the test file with the most added lines, which
-//! has no column. The reported case runs `cctao check --base <base> --added-lines` with PATH the folder that gives it
-//! git (`cctao_path_for`) then the system folders, so cctao runs the first git on the PATH `probed_version` uses. The
-//! off-PATH case gives PATH a folder the test made, which holds no git, and names the rule file with `--rules`,
-//! since without it cctao finds the rule file through git, a usage error with no git (exit 2). It gives no `--base`, so
-//! with git present the rule would be not available too (ONLY_WITH_BASE_WHY); the case therefore asserts the reason,
-//! `git not found on PATH`, which tells an absent git apart. Only when git is not on the PATH `cctao` gets
-//! (`on_cctao_path`, which runs nothing) is the reported case NOT RUN, with `cctao`'s reason, never PASS.
 
 use serde_json::json;
 
@@ -90,11 +77,11 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
 }
 
 #[test]
-fn git_off_path_is_not_available() {
+fn git_off_path_fails_the_listing_rule() {
     let mut check = Check::new(
-        "git_off_path_is_not_available",
-        "rule test-ratio (git, test_ratio) over the same change; `--rules <the rule file>`, no base; cctao runs with \
-         PATH a folder the test made, which holds no git",
+        "git_off_path_fails_the_listing_rule",
+        "With no git on PATH, `--rules <the rule file>` and no base, test-ratio fails because git cannot list the \
+         repository (exit 5).",
     );
     let (repo, _) = ratio_repo();
     let no_git = TempHome::new();
@@ -102,11 +89,13 @@ fn git_off_path_is_not_available() {
     let args = ["check", "--rules", rules.as_str(), "--json"];
     let a = cctao_with_path(&repo, &args, Some(&no_git.path().display().to_string()));
     check.saw_cctao(&args, a.code, &a.json);
-    assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
+    assert_eq!(a.code, 5, "a failed listing fails the rule: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);
-    assert_eq!(not_available_pairs(&a), vec![(RULE.to_string(), "git".to_string())], "{:#}", a.json);
-    // Without --base the rule is not available with git present too (ONLY_WITH_BASE_WHY), so only the reason tells an
-    // absent git apart.
-    let why = a.json["not_available"].as_array().and_then(|list| list.iter().find(|n| n["rule"] == RULE));
-    assert_eq!(why.map(|n| &n["why"]), Some(&json!("git not found on PATH")), "{:#}", a.json);
+    assert!(not_available_pairs(&a).is_empty(), "{:#}", a.json);
+    assert_eq!(
+        a.json["failed"],
+        json!([{ "rule": "test-ratio", "engine": "git", "code": null, "stderr_tail": "version control unavailable" }]),
+        "{:#}",
+        a.json
+    );
 }

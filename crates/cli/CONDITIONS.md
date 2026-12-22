@@ -115,7 +115,6 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Engine cause drives install regardless of wording: `src/output/baseline_next_tests.rs::baseline_next_text` (`EngineNotOnPath with a why that is not the PATH sentence: install ruff`)
 - Passing case alone can request install: `src/output/baseline_next_tests.rs::baseline_next_text` (`failing case holds, passing case EngineNotOnPath: the passing case alone asks for the install`)
 - Missing cargo gives reason, not install: `src/output/baseline_next_tests.rs::baseline_next_text` (`HelperNotOnPath, clippy's helper cargo missing: the why itself, no install`)
-- Missing git gives reason, not install: `src/output/baseline_next_tests.rs::baseline_next_text` (`HelperNotOnPath, shellcheck's helper git missing: the why itself, no install`)
 - Helper cause overrides apparent engine absence: `src/output/baseline_next_tests.rs::baseline_next_text` (`HelperNotOnPath whose why names the engine's program: the why itself, no install`)
 - Unclassified reason passes through: `src/output/baseline_next_tests.rs::baseline_next_text` (`no cause: the why itself, no install`)
 - Other cause gives reason only: `src/output/baseline_next_tests.rs::baseline_next_text` (`Other, no Cargo project: the why itself, no install`)

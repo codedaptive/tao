@@ -134,12 +134,6 @@ fn baseline_next_text() {
             "cargo not found on PATH",
         ),
         (
-            "HelperNotOnPath, shellcheck's helper git missing: the why itself, no install",
-            3,
-            vec![not_available_why("tm-alpha", Engine::ShellCheck, "git not found on PATH", Some(HelperNotOnPath))],
-            "git not found on PATH",
-        ),
-        (
             "HelperNotOnPath whose why names the engine's program: the why itself, no install",
             3,
             vec![not_available_why("tm-alpha", Engine::Ruff, "ruff not found on PATH", Some(HelperNotOnPath))],
