@@ -55,7 +55,7 @@ enum Base {
 }
 
 fn git_error() -> VcsError {
-    VcsError::Failed(VcsFailure { message: "fatal: boom".into(), exit_status: Some(128) })
+    VcsError::Failed(VcsFailure::new("fatal: boom", Some(128)))
 }
 
 const HEAD: &str = "c0ffee0123456789abcdef0123456789abcdef01";
