@@ -20,8 +20,11 @@ fn swiftlint_reports_force_cast_but_not_other_rules_or_clean_lines() {
     let folder = fs::canonicalize(folder).unwrap();
     assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("Example.swift"), "func example(_ value: Any) {  \n    let text = value as! String\n    print(text)\n}\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let hits = result.unwrap().unwrap();
     assert_eq!(hits.len(), 1, "{hits:?}");
@@ -30,7 +33,6 @@ fn swiftlint_reports_force_cast_but_not_other_rules_or_clean_lines() {
     assert!(hits[0].what.to_lowercase().contains("cast"), "{:?}", hits[0]);
 }
 
-// Unix only: it checks the macOS /tmp to /private/tmp rewrite, and there is no /tmp on Windows.
 #[cfg(unix)]
 #[test]
 fn swiftlint_finding_in_a_private_tmp_repo_is_kept() {
@@ -40,8 +42,11 @@ fn swiftlint_finding_in_a_private_tmp_repo_is_kept() {
     assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(folder.join("Sources")).unwrap();
     fs::write(folder.join("Sources/Cast.swift"), "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     #[cfg(target_os = "macos")]
     assert!(folder.starts_with("/private/tmp"), "{folder:?}");
@@ -63,7 +68,7 @@ fn swiftlint_unknown_rule_is_not_available_naming_the_identifier() {
     let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
     let version_output = procio::run(&procio::Cmd {
         args: vec!["version".into()], cwd: Some(folder.clone()), ..procio::Cmd::new("swiftlint")
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let outcomes = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
     fs::remove_dir_all(&folder).unwrap();
     assert_eq!(outcomes.len(), 1, "{outcomes:?}");
@@ -90,8 +95,11 @@ fn d1_swiftlint_comma_separated_identifier_is_an_error() {
     let folder = fs::canonicalize(folder).unwrap();
     assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("Example.swift"), "let value = 1\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast,force_try"), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_swiftlint(&out, "force_cast,force_try", &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&SWIFTLINT, OsStr::new("force_cast,force_try"), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_swiftlint(&out, "force_cast,force_try", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let got = result.unwrap();
     assert!(got.is_err(), "{got:?}");

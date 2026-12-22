@@ -95,7 +95,7 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
                     args: ["--suppress-rule", "no-var", "--rule", "no-var:error", "."].into_iter().map(Into::into).collect(),
                     cwd: Some(folder.0.clone()),
                     ..procio::Cmd::new("eslint")
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 assert_eq!(output.code, Some(0), "{name}: {}", String::from_utf8_lossy(&output.stderr));
                 assert!(folder.0.join("eslint-suppressions.json").is_file(), "{name}");
             }

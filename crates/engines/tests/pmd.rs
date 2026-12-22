@@ -98,13 +98,12 @@ struct Case {
 /// Set on the child process that runs one PATH-narrowed case: the name of that case's test.
 const GIT_ONLY_CASE: &str = "ENGINES_PMD_GIT_ONLY_CASE";
 
-/// Runs the named case's test alone in a child of this test binary, with GIT_ONLY_CASE naming it.
 fn run_in_child(name: &str) {
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), name.into(), "--test-threads=1".into()],
         env: vec![(GIT_ONLY_CASE.into(), name.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{name}: {stdout}");

@@ -178,7 +178,7 @@ fn ripgrep_absent_is_not_available() {
             args: vec!["--exact".into(), "ripgrep_absent_is_not_available".into(), "--nocapture".into()],
             env: vec![(CHILD.into(), "1".into())],
             ..procio::Cmd::new(std::env::current_exe().unwrap())
-        }).unwrap();
+        }, &host::SystemClock::default()).unwrap();
         assert_eq!(out.code, Some(0), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         return;
     }
@@ -211,7 +211,7 @@ fn git_failure_wins_when_ripgrep_is_absent() {
             args: vec!["--exact".into(), "git_failure_wins_when_ripgrep_is_absent".into(), "--nocapture".into()],
             env: vec![(CHILD.into(), "1".into())],
             ..procio::Cmd::new(std::env::current_exe().unwrap())
-        }).unwrap();
+        }, &host::SystemClock::default()).unwrap();
         assert_eq!(out.code, Some(0), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         return;
     }

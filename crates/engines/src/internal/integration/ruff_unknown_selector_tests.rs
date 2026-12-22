@@ -27,8 +27,11 @@ fix = "f"
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
     let ruff_present = procio::which("ruff").is_some();
     let version_output = ruff_present.then(|| {
-        procio::run(&Cmd { args: vec!["--version".into()], cwd: Some(repo.clone()), ..Cmd::new("ruff") })
-            .unwrap()
+        procio::run(
+            &Cmd { args: vec!["--version".into()], cwd: Some(repo.clone()), ..Cmd::new("ruff") },
+            &host::SystemClock::default(),
+        )
+        .unwrap()
     });
     let got = crate::run_rules_versioned_at(&file, &repo, &[], None, crate::disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
     fs::remove_dir_all(&repo).unwrap();

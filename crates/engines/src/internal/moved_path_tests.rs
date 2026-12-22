@@ -1,13 +1,11 @@
 // codechi:test zut
-//! ZUT for moved_path.rs: a path under a head form, taken lexically from its folder, named under the copy's top.
 
 use crate::moved_path::moved_path;
+use program_path::joined_parts;
 use std::path::{Path, PathBuf};
 
 pub(super) fn copy(rest: &str) -> String {
-    let mut path = PathBuf::from("/c/copy");
-    path.extend(rest.split_terminator('/'));
-    path.to_string_lossy().into_owned()
+    joined_parts(Path::new("/c/copy"), rest).to_string_lossy().into_owned()
 }
 
 #[test]

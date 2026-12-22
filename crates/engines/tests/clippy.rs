@@ -19,7 +19,8 @@ fn clippy_reports_only_the_requested_lint() {
     let mut cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool_comparison"), &[], None, &folder, disk_ports::disk_ports());
     cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
     cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-    let result = procio::run(&cmd).map(|out| parse_clippy(&out, "clippy::bool_comparison", &folder, &folder));
+    let result = procio::run(&cmd, &host::SystemClock::default())
+        .map(|out| parse_clippy(&out, "clippy::bool_comparison", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let hits = result.unwrap().unwrap();
     assert_eq!(hits.len(), 1, "{hits:?}");
@@ -39,7 +40,8 @@ fn dashed_unknown_lint_from_real_clippy_is_an_error() {
     let mut cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool-comparisn"), &[], None, &folder, disk_ports::disk_ports());
     cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
     cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-    let result = procio::run(&cmd).map(|out| parse_clippy(&out, "clippy::bool-comparisn", &folder, &folder));
+    let result = procio::run(&cmd, &host::SystemClock::default())
+        .map(|out| parse_clippy(&out, "clippy::bool-comparisn", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let got = result.unwrap();
     assert_eq!(got.unwrap_err().why, "clippy did not take check `clippy::bool-comparisn` whole: unknown lint: `clippy::bool_comparisn`");

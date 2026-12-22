@@ -139,22 +139,6 @@ Each function or method visible outside its own file, with one line per conditio
 - An underscore or Unicode letter can start a name — `python_identifier_cases`.
 - Letters, digits and underscores can follow but punctuation cannot — `python_identifier_cases`.
 
-## open_in_folder
-
-- A relative root, outside path or parent traversal fails before opening — `invalid_paths_fail_before_opening`.
-- Regular files open directly or below real directories — `plain_file_in_folder_is_opened`, `file_in_real_subfolder_is_opened`.
-- A link replacing an ancestor or the root is refused — `ancestor_swapped_for_a_symlink_is_refused`, `folder_swapped_for_a_symlink_is_refused`.
-- A linked subfolder is refused — `symlinked_subfolder_to_outside_is_refused`.
-- A file or folder link at the leaf is refused — `symlinked_file_to_outside_is_refused`, `folder_link_at_rule_file_is_refused`.
-- A missing leaf names the unreadable rule — `open_in_folder_tests::missing_file_reports_read_failure`.
-- An unreadable Unix ancestor names the folder — `unreadable_ancestor_is_failed_naming_it`.
-- Unix refuses a FIFO with or without a writer — `fifo_held_open_is_refused`, `fifo_with_no_other_handle_is_refused_without_blocking`.
-- The folder itself or a directory leaf is not a regular file — `a_rule_needs_real_directories_and_a_regular_leaf`.
-- A missing intermediate directory fails the read — `a_rule_needs_real_directories_and_a_regular_leaf`.
-- A non-directory replacing a directory reports a change — `a_rule_needs_real_directories_and_a_regular_leaf`.
-- A metadata failure stops the read — (no test: refactor candidate, a file handle metadata lookup behind an interface).
-- Windows reports an unreadable ancestor by folder — `an_exclusively_held_ancestor_is_named_on_windows`.
-
 ## parse_ast_grep
 
 - Valid rows keep output order and use one-based lines and columns — `every_match_is_a_hit_in_output_order_with_one_based_positions`.
@@ -193,6 +177,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
 - A hard link outside the folder is refused — `hard_link_to_file_outside_folder_is_refused`.
 - A resolved file that cannot open fails — `a_resolved_directory_cannot_open_as_a_rule`.
+- An unreadable folder above the rule fails — `hits_ast_grep_tests::repository_yaml_open_errors`.
+- Non-UTF-8 contents fail — `hits_ast_grep_tests::repository_yaml_open_errors`.
 
 ## resolve_ast_grep
 
@@ -229,16 +215,6 @@ Each function or method visible outside its own file, with one line per conditio
 - An outside symlink fails — `symlink_to_file_outside_folder_is_refused`.
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
 - A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
-
-## rule_yaml_text
-
-- One link permits reading the file — `path_not_swapped_is_read`.
-- A removed or replaced link reports a change — `path_swapped_after_open_is_refused`.
-- A second link after opening is refused — `hard_link_made_after_open_is_refused`.
-- A link count change during the read is refused — (no test: refactor candidate, a link count interface with distinct before and after readings).
-- A link count lookup failure stops the read — (no test: refactor candidate, a fallible link count lookup behind an interface).
-- Unreadable contents fail — `unreadable_yaml_fails_the_read`.
-- Non-UTF-8 contents fail — `non_utf8_yaml_fails_the_read`.
 
 ## setup_heavier_hits
 
@@ -334,7 +310,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty selection stays unrestricted without a git lookup — `unrestricted_base_needs_no_rename_lookup`.
 - A selected new path adds the old name — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`.
 - A selection without renames keeps its original paths — `base_run_lists_only_base_files_under_the_path`.
-- A changes error stops narrowing — (no test: refactor candidate, git behind an interface (Vcs)).
+- A changes error stops narrowing — `a_changes_error_stops_narrowing`.
 
 ## change_of
 
@@ -351,7 +327,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Untracked binary files drop out — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Empty untracked files have no ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Untracked text covers every line including an unterminated last line — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
-- An exclusive end above u32 fails the check — (no test: refactor candidate, the line count behind an interface).
+- An exclusive end above u32 fails the check — `untracked_range_end_cases`.
 
 ## check_host
 
@@ -792,14 +768,6 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A non-Unicode unit separates the supplied prefix and suffix — `phpstan_config_refuses_a_path_not_utf8`
 
-## open_entry_itself
-
-- A Windows symlink is identified without reading its target — `symlinked_file_to_outside_is_refused`, `folder_link_at_rule_file_is_refused`
-- Ordinary files and directories open directly — `plain_file_in_folder_is_opened`, `file_in_real_subfolder_is_opened`
-- A missing entry gives an open error — `missing_file_reports_read_failure`
-- A non-symlink reparse point is reopened with its first handle held — `compressed_file_is_reopened_with_the_reparse_handle_held`
-- Metadata and reopen errors propagate — (no test: refactor candidate, the Windows file opener behind an interface)
-
 ## operand
 
 - Absolute paths and a single dot pass through — `operand_cases`
@@ -934,8 +902,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Cleanup removes the copy without following its links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`
 - Windows cleanup removes junctions and file links without removing targets — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
 - Link removal failure leaves subsequent links and the owned tree untouched — `cleanup_stops_at_the_first_failed_link`
-- Link removal failure reports the folder — (no test: refactor candidate, an injectable stderr sink)
-- Tree removal failure reports the folder — (no test: refactor candidate, an injectable stderr sink)
+- Link removal failure reports the folder — `failure_names_the_copy_folder`
+- Tree removal failure reports the folder — `failure_names_the_copy_folder`
 
 ## reopen_followed
 

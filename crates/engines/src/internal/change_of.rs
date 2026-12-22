@@ -1,3 +1,4 @@
+use super::untracked_range_end::untracked_range_end;
 use crate::EnginePorts;
 use crate::failed::failed;
 use crate::git_stop::git_stop;
@@ -50,6 +51,6 @@ pub(crate) fn change_of(
 fn untracked_ranges(top: &Path, full: &Path, files: &dyn ports::Files) -> Result<Option<Vec<Range<u32>>>, Stop> {
     let bytes = files.read_no_follow(top, full).map_err(|err| failed(format!("cannot read {}: {err}", full.display())))?;
     let Some(lines) = text_line_count(&bytes) else { return Ok(None) };
-    let end = u32::try_from(lines + 1).map_err(|_| too_many_lines(full))?;
+    let end = untracked_range_end(lines).ok_or_else(|| too_many_lines(full))?;
     Ok(Some(if lines == 0 { Vec::new() } else { vec![1..end] }))
 }

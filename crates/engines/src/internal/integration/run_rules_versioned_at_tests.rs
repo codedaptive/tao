@@ -43,7 +43,10 @@ fn run_rules_versioned_at_reports_engines() {
 
     let probe = |program: &str, arg: &str| -> Option<Output> {
         procio::which(program).map(|_| {
-            procio::run(&Cmd { args: vec![arg.into()], cwd: Some(repo.clone()), ..Cmd::new(program) }).unwrap()
+            procio::run(
+                &Cmd { args: vec![arg.into()], cwd: Some(repo.clone()), ..Cmd::new(program) },
+                &host::SystemClock::default(),
+            ).unwrap()
         })
     };
     let ruff_output = probe("ruff", "--version");

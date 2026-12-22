@@ -107,7 +107,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
                         (CHILD_IN_REPOSITORY.into(), in_repository.to_string().into()),
                     ],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");

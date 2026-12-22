@@ -112,7 +112,7 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![("PATH".into(), bin.into()), (GIT_ABSENT_REPO.into(), folder.0.clone().into())],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");

@@ -112,7 +112,7 @@ fn ripgrep_ignores_the_environment_config() {
         if configured {
             cmd.env.push(("RIPGREP_CONFIG_PATH".into(), repo.0.join("ripgrep-config").into()));
         }
-        let out = procio::run(&cmd).unwrap();
+        let out = procio::run(&cmd, &host::SystemClock::default()).unwrap();
         assert_eq!(out.code, Some(0), "configured={configured}: {}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     }
 }
