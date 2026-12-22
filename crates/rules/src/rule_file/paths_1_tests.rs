@@ -12,7 +12,7 @@ fn paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases() {
     let row = |id, check, paths: Vec<&'static str>, extra: Vec<&'static str>, file, line| {
         let mut exclude = vec!["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**"];
         exclude.extend(extra);
-        (id, "ast-grep", check, Kind::Quality, Severity::Warning, false, paths, exclude, file, line)
+        (id, "ast-grep", check, Kind::Quality, Severity::Warning, true, paths, exclude, file, line)
     };
     let web = vec!["**/*.test.*", "**/*.spec.*", "**/__tests__/**"];
     let expected = [

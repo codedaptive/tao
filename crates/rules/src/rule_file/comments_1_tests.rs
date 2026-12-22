@@ -2,10 +2,8 @@
 use super::baseline_set_digest::baseline_set_digest;
 use super::baseline_set::BaselineSet;
 use super::comments_1::COMMENTS_1;
-use super::comments_2::COMMENTS_2;
 use super::load_set::load_set;
 use super::standard_2::STANDARD_2;
-use super::standard_3::STANDARD_3;
 
 #[test]
 fn comments_1_holds_only_the_ten_comment_rules_unchanged_from_standard_2() {
@@ -60,19 +58,5 @@ fn comments_1_is_frozen_as_released() {
         baseline_set_digest(&COMMENTS_1),
         0x2513_31c9_83d6_94c1,
         "comments@1 is released and frozen: its set.toml, YAML or case files differ from the released ones. Put the change in comments@2 or later instead."
-    );
-}
-
-#[test]
-fn comments_2_holds_only_the_ten_comment_rules_unchanged_from_standard_3() {
-    assert_comment_rules(&COMMENTS_2, &STANDARD_3);
-}
-
-#[test]
-fn comments_2_is_frozen_as_released() {
-    assert_eq!(
-        baseline_set_digest(&COMMENTS_2),
-        0xe530_1acf_57ca_888f,
-        "comments@2 is released and frozen: its set.toml, YAML or case files differ from the released ones. Put the change in comments@3 instead."
     );
 }

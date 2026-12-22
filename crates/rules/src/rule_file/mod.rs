@@ -148,6 +148,8 @@ mod check_version_tests;
 #[cfg(test)]
 mod comments_1_tests;
 #[cfg(test)]
+mod comments_2_tests;
+#[cfg(test)]
 mod comments_3_tests;
 #[cfg(test)]
 mod date_value_tests;
@@ -215,6 +217,8 @@ mod severity_value_tests;
 mod standard_1_tests;
 #[cfg(test)]
 mod standard_2_tests;
+#[cfg(test)]
+mod standard_3_tests;
 #[cfg(test)]
 mod standard_4_tests;
 #[cfg(test)]

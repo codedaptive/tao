@@ -835,6 +835,8 @@
 - Preserve all ten comments@3 rules from standard@4: `src/rule_file/comments_3_tests.rs::comments_3_holds_only_the_ten_comment_rules_unchanged_from_standard_4`
 - Load paths@1's eight rules in order with their paths, excludes, warning severity and failing case: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
 - Give every paths@1 ast-grep YAML severity warning: `src/rule_file/paths_1_tests.rs::paths_1_yaml_warns_for_every_language`
+- Mark each paths@1 rule only_with_base, reporting only what a change adds: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
+- Hold paths@1's cases on the real ast-grep, one hit per failing case at its line and none on the passing files in scope (Swift raw string, Python docstring): `tests/paths_1_cases.rs::paths_1_cases_match_real_ast_grep`
 - Read paths@1 alone as eight warnings in order with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::paths_1_reads_with_the_eight_warning_rules_in_order`
 - Read standard@3 with paths@1 as 71 rules, paths last, with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::standard_3_with_paths_1_reads_with_71_rules`
 

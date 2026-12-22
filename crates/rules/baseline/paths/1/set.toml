@@ -8,6 +8,7 @@ check = "ast-grep/tm-paths-hardcoded-rust.yml"
 paths = ["**/*.rs"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*_tests.rs"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -30,6 +31,7 @@ check = "ast-grep/tm-paths-hardcoded-swift.yml"
 paths = ["**/*.swift"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*Tests/**"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -52,6 +54,7 @@ check = "ast-grep/tm-paths-hardcoded-python.yml"
 paths = ["**/*.py", "**/*.pyi"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -74,6 +77,7 @@ check = "ast-grep/tm-paths-hardcoded-javascript.yml"
 paths = ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -96,6 +100,7 @@ check = "ast-grep/tm-paths-hardcoded-typescript.yml"
 paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -118,6 +123,7 @@ check = "ast-grep/tm-paths-hardcoded-go.yml"
 paths = ["**/*.go"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*_test.go"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -140,6 +146,7 @@ check = "ast-grep/tm-paths-hardcoded-c.yml"
 paths = ["**/*.c", "**/*.h"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
@@ -162,6 +169,7 @@ check = "ast-grep/tm-paths-hardcoded-cpp.yml"
 paths = ["**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.hh", "**/*.hpp"]
 exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**"]
 severity = "warning"
+only_with_base = true
 enforces = """\
 Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
 a team tool."""
