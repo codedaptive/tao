@@ -43,7 +43,8 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   optional and an exception without it never ended.
 
 ## WO-rules-2: read and check
-- `RuleFile::read(path) -> Result<RuleFile, Vec<Problem>>`; `Problem { line, col, what, fix }` from the toml span.
+- rules reads no disk (ADR 0074): the caller reads the rule file's text through `ports::Files` and hands it to
+  `RuleFile::parse_at` (below); `Problem { line, col, what, fix }` from the toml span.
 - Problems: unknown key; unknown engine; duplicate or malformed id; missing `fix` or `check`; bad glob; a kit named
   but not defined; an exception for an unknown rule; an exception missing `reason` or `approved`; an exception
   missing `expires`, one Problem at its `[[exception]]` header (what "[[exception]] is missing `expires`", fix "Add
@@ -92,8 +93,10 @@ exceptions. Each item below is pure: it reads no disk and no clock.
 - `RuleFile::rules_in_order(&self) -> Vec<&Rule>`: the rules and the set-aside rules together, by `position`: the
   taken sets' rules in `baseline` order, each set-aside rule in its place, then the file's own. Rules sharing a
   position keep the rules first.
+- `RuleFile::folder_of(path: &Path) -> &Path`: the folder a rule file at `path` belongs to: its parent, or `.` when
+  the parent is empty or absent (a bare name, `/`, an empty path). The one home of that answer (house design rule 1).
 - `RuleFile::parse_at(path: &Path, text: &str) -> Result<RuleFile, Vec<Problem>>`: parses `text` as the rule file at
-  `path`; the rule file's folder is `path`'s parent, or `.` when it has none.
+  `path`, with `RuleFile::folder_of(path)` as its folder.
 - `RuleFile::folder_in(&self, base: &Path) -> PathBuf`: the rule file's folder joined onto `base`.
 - `RuleFile::rule(&self, id: &str) -> Option<&Rule>`: the rule with that id; set-aside rules are not searched.
 - `RuleFile::has_rule(&self, id: &str) -> bool`: true when a rule or a set-aside rule has that id.
@@ -266,4 +269,5 @@ by = "author"        # or "signature"
   filesystem beyond what the code under test reads.
 - ZUT, watch (WO-rules-9): `severity = "watch"` read in a `[[rule]]` and in an `[[override]]`; another word is a
   Problem; `--loosened` lists error to watch and warning to watch as lowered, and watch to warning as nothing.
-- ZIT: read a rule file from a temp folder and resolve paths against it.
+- ZUT: `folder_of` for a nested path, a bare name, `/` and an empty path.
+- ZIT: parse a rule file's text with `parse_at` at a path in a temp folder and resolve paths against it.

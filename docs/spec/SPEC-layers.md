@@ -70,10 +70,9 @@ kind = "logic"
   - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
     needs.
   - `host`: `Files` and `Clock` on the machine's disk and clock.
-- **Breaches today,** held on the layer check's allowlist: engines on procio, engines on ccvcslib, report on
-  ccvcslib.
-- **Owed, which the check cannot see:** rules reads the rule file from disk (`RuleFile::read`), which a `pure` crate
-  does not do. rules parses text, and its callers read the file through `Files`.
+- **Breaches today,** held on the layer check's allowlist (`crates/cli/tests/world/layer_dependencies.rs`): engines
+  on procio and engines on ccvcslib, both gone with engines' wave 3.
+- rules reads no disk: it parses the text its callers read through `Files` (ADR 0074).
 - **Owed: procio's own clock.** procio holds a private copy of host's `SystemClock` (`system_clock*.rs`), and
   `procio::run` and its `Processes` implementation make one themselves. Both take the `Clock` as a parameter once
   engines' source no longer calls `procio::run`, in engines' wave 3: engines is logic and cannot depend on host to pass

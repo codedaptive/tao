@@ -179,7 +179,7 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     `remove or merge it, then import again`. Once the found file is renamed or cut, cctao's search and ruff's would
     take that file as the project's settings, and the check would no longer give the same findings (The proof).
   - The rule file is written by editing exact lines, keeping its comments; the import is checked by reading the
-    result back with `RuleFile::read` before any project file is renamed or cut.
+    result back and parsing it with `RuleFile::parse_at` before any project file is renamed or cut.
 - **The proof:** after an import, `cctao check` on the same tree gives the same findings as before it, with
   `settings_win = "project"`.
 
