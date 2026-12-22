@@ -6,7 +6,7 @@ use crate::app::run_rules;
 use crate::app::RulesWorld;
 use crate::RulesArgs;
 use engines::Availability;
-use ccvcslib::{CommitDetails, Person, Revision, VcsError, VcsFailure};
+use ports::{CommitDetails, Person, RepoError};
 use report::Oid;
 use rules::{Engine, Problem, RuleFile};
 use std::path::{Path, PathBuf};
@@ -54,8 +54,8 @@ enum Base {
     Text(&'static str),
 }
 
-fn git_error() -> VcsError {
-    VcsError::Failed(VcsFailure::new("fatal: boom", Some(128)))
+fn git_error() -> RepoError {
+    RepoError::Failed { message: "fatal: boom".into(), exit_status: Some(128) }
 }
 
 const HEAD: &str = "c0ffee0123456789abcdef0123456789abcdef01";
@@ -63,8 +63,8 @@ const HEAD: &str = "c0ffee0123456789abcdef0123456789abcdef01";
 fn details() -> CommitDetails {
     let person = Person { name: "Ana".into(), email: "ana@example.com".into(), date: "0 +0000".into() };
     CommitDetails {
-        tree: Revision("4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()),
-        parents: vec![Revision(OID.into())],
+        tree: ports::Oid("4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()),
+        parents: vec![ports::Oid(OID.into())],
         author: person.clone(),
         committer: person,
         message: "loosen\n".into(),
@@ -82,7 +82,7 @@ fn loosened_with(
     [ruff_base, ruff_now]: [Option<&'static str>; 2],
     json: bool,
 ) -> (u8, String, String) {
-    let toplevel = |cwd: &Path| -> Result<PathBuf, VcsError> {
+    let toplevel = |cwd: &Path| -> Result<PathBuf, RepoError> {
         assert!(cwd == Path::new("/repo/src") || cwd == Path::new("/repo"), "toplevel asked in {}", cwd.display());
         Ok(PathBuf::from("/repo"))
     };
@@ -93,7 +93,7 @@ fn loosened_with(
             None => Err(vec![Problem { line: 2, col: 1, what: "unknown key".into(), fix: "Remove the key.".into() }]),
         }
     };
-    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, VcsError> {
+    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, RepoError> {
         assert_eq!(folder, Path::new("/repo"));
         match (rev, base) {
             ("HEAD", _) => Ok(Oid::parse(HEAD)),
@@ -103,7 +103,7 @@ fn loosened_with(
             _ => panic!("rev_parse asked for {rev}"),
         }
     };
-    let blob_at = |folder: &Path, oid: &Oid, path: &str| -> Result<Option<Vec<u8>>, VcsError> {
+    let blob_at = |folder: &Path, oid: &Oid, path: &str| -> Result<Option<Vec<u8>>, RepoError> {
         assert_eq!(folder, Path::new("/repo"));
         if path == "../outside.yml" {
             assert_eq!(oid.as_str(), OID);

@@ -3,7 +3,7 @@ use super::super::{commit_reads::CommitReads, read_history::read_history, Baseli
 use super::home::Home;
 use report::Oid;
 use std::fs;
-use ccvcslib::{CommitDetails, Person, Revision, VcsError};
+use ports::{CommitDetails, Person, RepoError};
 use std::cell::RefCell;
 use std::path::Path;
 
@@ -14,7 +14,7 @@ pub(super) fn id(digit: &str) -> Oid {
 pub(super) fn details(parent: Option<&str>) -> CommitDetails {
     let author = Person { name: "Ann".into(), email: "ann@example.org".into(), date: "0 +0000".into() };
     CommitDetails {
-        tree: Revision("e".repeat(40)), parents: parent.into_iter().map(|p| Revision(p.into())).collect(),
+        tree: ports::Oid("e".repeat(40)), parents: parent.into_iter().map(|p| ports::Oid(p.into())).collect(),
         author: author.clone(), committer: author, message: "change".into(),
     }
 }
@@ -43,14 +43,14 @@ fn conditions_history_errors() {
         let reads = CommitReads {
             commits_between: &|_, _, _| Ok(vec![id("b")]),
             commit_details: &|_, _| match case {
-                "details" => Err(VcsError::Failed("details".into())),
+                "details" => Err(RepoError::Failed { message: "details".into(), exit_status: None }),
                 "bad-parent" => Ok(details(Some("bad-parent"))),
                 _ => Ok(details(Some(id("a").as_str()))),
             },
             commit_signature: &|_, _| unreachable!(),
             blob_at: &|_, oid, _| match (case, *oid == id("a")) {
-                ("parent blob", true) => Err(VcsError::Failed("parent blob".into())),
-                ("current blob", false) => Err(VcsError::Failed("current blob".into())),
+                ("parent blob", true) => Err(RepoError::Failed { message: "parent blob".into(), exit_status: None }),
+                ("current blob", false) => Err(RepoError::Failed { message: "current blob".into(), exit_status: None }),
                 _ => Ok(None),
             },
         };

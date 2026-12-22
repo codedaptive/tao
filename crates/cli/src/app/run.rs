@@ -55,10 +55,13 @@ pub fn run(
             ),
             Err(code) => code,
         },
-        Command::Uninstall => match real_host(process, cwd, err) {
-            Ok(host) => run_uninstall(&host, out, err),
-            Err(code) => code,
-        },
+        Command::Uninstall => {
+            let clock = process.clock;
+            match real_host(process, cwd, err) {
+                Ok(host) => run_uninstall(&host, clock, out, err),
+                Err(code) => code,
+            }
+        }
         Command::State(state_args) => run_state(&state_args, process.home.as_deref(), &host::Disk, out, err),
         Command::Stats(stats_args) => {
             run_stats(&stats_args, &StatsWorld::real(process.home, process.clock), out, err)

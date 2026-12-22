@@ -8,7 +8,7 @@ impl<'a> ImportWorld<'a> {
         let ports = real_ports();
         ImportWorld {
             files: &host::Disk,
-            toplevel: &git_toplevel,
+            toplevel: Box::leak(Box::new(move |dir: &Path| git_toplevel(ports.repo, dir))),
             home,
             now: Box::leak(Box::new(move || clock.wall_secs())),
             settings_verdict: Box::leak(Box::new(move |settings: &Path| {

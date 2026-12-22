@@ -2,8 +2,8 @@
 use super::import_world::ImportWorld;
 use super::run_import::run_import;
 use crate::{ImportArgs, ImportMode};
-use ccvcslib::VcsError;
 use engines::ruff::SettingsVerdict;
+use ports::RepoError;
 use ports_fakes::FakeFiles;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ fn restore_asks_for_the_repository_from_the_rule_file_folder() {
             settings_verdict: &|_| SettingsVerdict::Accepted,
             toplevel: &|at| {
                 asked.borrow_mut().push(at.to_path_buf());
-                top.map(PathBuf::from).ok_or(VcsError::NotAWorkingCopy)
+                top.map(PathBuf::from).ok_or(RepoError::NotAWorkingCopy)
             },
         };
         let (mut out, mut err) = (Vec::new(), Vec::new());

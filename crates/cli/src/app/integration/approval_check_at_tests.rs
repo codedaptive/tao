@@ -1,7 +1,7 @@
 // codechi:test zit
 use super::read_history_tests::{details, id};
 use crate::app::{approval_check_at::approval_check_at, commit_reads::CommitReads, BaseError, RulesWorld};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use rules::RuleFile;
 use std::path::Path;
 
@@ -27,7 +27,7 @@ pub(super) fn signed_world() -> RulesWorld<'static> {
         rev_parse: &|_, _| Ok(Some(id("b"))),
         commits_between: &|_, _, _| Ok(vec![id("b")]),
         commit_details: &|_, _| Ok(details(Some(id("a").as_str()))),
-        commit_signature: &|_, _| Err(VcsError::Failed("signature-error".into())),
+        commit_signature: &|_, _| Err(RepoError::Failed { message: "signature-error".into(), exit_status: None }),
         blob_at: &|_, oid, _| {
             let text = if *oid == id("a") { POLICY } else { CHANGE };
             Ok(Some(text.as_bytes().to_vec()))
@@ -43,7 +43,7 @@ fn conditions_approval_errors() {
     for case in ["lookup-error", "HEAD names no commit", "history-error", "signature-error"] {
         let reads = CommitReads {
             commits_between: &|folder, base, head| {
-                if case == "history-error" { return Err(VcsError::Failed("history-error".into())); }
+                if case == "history-error" { return Err(RepoError::Failed { message: "history-error".into(), exit_status: None }); }
                 (world.commits_between)(folder, base, head)
             },
             commit_details: world.commit_details, commit_signature: world.commit_signature, blob_at: world.blob_at,
@@ -51,7 +51,7 @@ fn conditions_approval_errors() {
         let rev = |folder: &Path, name: &str| {
             assert_eq!((folder, name), (Path::new("."), "HEAD"), "bare filename");
             match case {
-                "lookup-error" => Err(VcsError::Failed("lookup-error".into())),
+                "lookup-error" => Err(RepoError::Failed { message: "lookup-error".into(), exit_status: None }),
                 "HEAD names no commit" => Ok(None),
                 _ => Ok(Some(id("b"))),
             }

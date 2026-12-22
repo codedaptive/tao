@@ -1,24 +1,19 @@
-//! `CheckWorld`: what `cctao check` needs from git, the disk, the engines, the ruff settings, the report, the approval
-//! check, the home folder, the clock, the environment's variables and the bound on the state folder, as seventeen seams.
-
 use super::{BaseError, RuffNotRead};
 use crate::StateBound;
-use ccvcslib::VcsError;
 use engines::ruff::SettingsSilenced;
 use engines::{Availability, CheckedRules};
+use ports::RepoError;
 use report::{ApprovalCheck, Oid, Report, ReportError};
 use rules::{Engine, Finding, Problem, RelPath, Rule, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
 
 pub struct CheckWorld<'a> {
-    /// The top of the repository holding a folder.
-    pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, VcsError>,
+    pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, RepoError>,
     /// Whether a rule file is there.
     pub exists: &'a dyn Fn(&Path) -> bool,
     /// The rule file read and checked, or its problems.
     pub read: &'a dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
-    /// The commit a revision names in a repository; None when it names none.
-    pub rev_parse: &'a dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
+    pub rev_parse: &'a dyn Fn(&Path, &str) -> Result<Option<Oid>, RepoError>,
     /// Every rule run by its engine over the rule file's folder (relative to the repository), cut to the paths given,
     /// against the base commit given (`None` without one), in rule-file order, each with its engine and the
     /// characters its counted run printed; and each distinct engine the rules name, once, with its version (None when

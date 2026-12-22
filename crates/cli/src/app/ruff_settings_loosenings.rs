@@ -1,6 +1,6 @@
 use super::ruff_settings_bytes::ruff_settings_bytes;
 use super::ruff_settings_search::ruff_settings_search;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use rules::{Engine, Loosening, LooseningKind, RelPath, RuleFile};
 use std::path::{Component, Path};
 
@@ -8,24 +8,14 @@ use std::path::{Component, Path};
 /// file's folder sees it, and the bytes that count (`ruff_settings_bytes`).
 type Found = (String, String, Vec<u8>);
 
-/// What the project's ruff settings loosened since the base (SPEC-engine-settings, 1, "What the merge adds to
-/// `--loosened`"). On each side the settings are found by `ruff_settings_search` from `folder`, the rule file's
-/// folder relative to the repository's top (`.` at the top); a `pyproject.toml` that does not read or cut counts
-/// whole (`ruff_settings_bytes`). `at_base` reads a path relative to the top at the base, `at_now` in the working
-/// tree. They differ when the found paths differ or their counted bytes do, one missing among them; then each ruff
-/// rule of `now`, in its order, that `base` has by the same id gets a
-/// ConfigFileChanged, `before` None and `after` now's file as the rule file's folder sees it (`ruff.toml`,
-/// `../pyproject.toml`), base's when now has none, with that file's path relative to the top, so the caller reads its
-/// history there. A rule that `listed` (`file_bytes_loosenings`' list) already gives a ConfigFileChanged for the same
-/// file, through its `config`, is left out, so no file is listed twice for one rule. Err is `at_base`'s.
 pub(crate) fn ruff_settings_loosenings(
     base: &RuleFile,
     now: &RuleFile,
     folder: &str,
-    at_base: &dyn Fn(&str) -> Result<Option<Vec<u8>>, VcsError>,
+    at_base: &dyn Fn(&str) -> Result<Option<Vec<u8>>, RepoError>,
     at_now: &dyn Fn(&str) -> Option<Vec<u8>>,
     listed: &[(Loosening, String)],
-) -> Result<Vec<(Loosening, String)>, VcsError> {
+) -> Result<Vec<(Loosening, String)>, RepoError> {
     let ids: Vec<&str> = now
         .rules
         .iter()
@@ -58,8 +48,8 @@ pub(crate) fn ruff_settings_loosenings(
 
 fn search(
     folder: &str,
-    read: &dyn Fn(&str) -> Result<Option<Vec<u8>>, VcsError>,
-) -> Result<Option<Found>, VcsError> {
+    read: &dyn Fn(&str) -> Result<Option<Vec<u8>>, RepoError>,
+) -> Result<Option<Found>, RepoError> {
     let slashed = |path: &Path| RelPath::from_path(path).as_str().to_owned();
     let Some((file, up, bytes)) = ruff_settings_search(Path::new(folder), &|path| read(&slashed(path)))? else {
         return Ok(None);

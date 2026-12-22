@@ -16,7 +16,7 @@ fn conditions_failed_ancestor() {
             "HEAD" => Ok(Some(super::read_history_tests::id("a"))),
             "HEAD~1" => {
                 asked.set(true);
-                Err(ccvcslib::VcsError::Failed("broken parent".into()))
+                Err(ports::RepoError::Failed { message: "broken parent".into(), exit_status: None })
             }
             _ => panic!("{rev}"),
         },

@@ -5,7 +5,7 @@ use report::Oid;
 use rules::{Engine, Rule, RuleFile};
 use super::approval_check_at_tests::{signed_world, CHANGE, POLICY};
 use super::read_history_tests::id;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -36,11 +36,11 @@ fn conditions_file_errors() {
             Rule::new("q", Engine::Ruff, "F401")
         });
         let world = RulesWorld {
-            toplevel: &|_| if case == "top" { Err(VcsError::Failed("top-error".into())) } else { Ok(home.0.clone()) },
+            toplevel: &|_| if case == "top" { Err(RepoError::Failed { message: "top-error".into(), exit_status: None }) } else { Ok(home.0.clone()) },
             blob_at: &|_, oid, name| {
                 if name == "tao.toml" { return Ok(None); }
-                if case == "settings" { return Err(VcsError::Failed("settings-error".into())); }
-                if *oid == id("b") { return Err(VcsError::Failed("attribution-error".into())); }
+                if case == "settings" { return Err(RepoError::Failed { message: "settings-error".into(), exit_status: None }); }
+                if *oid == id("b") { return Err(RepoError::Failed { message: "attribution-error".into(), exit_status: None }); }
                 Ok(None)
             },
             now_bytes: &|_| Some(b"changed".to_vec()),

@@ -1,19 +1,17 @@
-//! `approval_check_at`: the approval check of a change against a base, read from git.
-
 use super::base_error::BaseError;
 use super::base_rule_file_from_bytes::base_rule_file_from_bytes;
 use super::base_usage_error::base_usage_error;
 use super::commit_reads::CommitReads;
 use super::exception_verdict::exception_verdict;
 use super::read_history::read_history;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::{ApprovalCheck, Oid};
 use rules::RuleFile;
 use std::path::Path;
 
 pub(crate) fn approval_check_at(
     reads: &CommitReads,
-    rev_parse: &dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
+    rev_parse: &dyn Fn(&Path, &str) -> Result<Option<Oid>, RepoError>,
     path: &Path,
     now: &RuleFile,
     base: &Oid,

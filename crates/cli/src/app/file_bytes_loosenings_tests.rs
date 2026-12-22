@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::file_bytes_loosenings::file_bytes_loosenings;
-use ccvcslib::{VcsError, VcsFailure};
+use ports::RepoError;
 use crate::UsageError;
 use rules::{Engine, Loosening, LooseningKind as K, Rule, RuleFile};
 use std::path::PathBuf;
@@ -35,8 +35,8 @@ fn lr(kind: K, about: &str, after: &str, read: &str) -> (Loosening, String) {
     (Loosening { kind, about: about.to_string(), before: None, after: Some(after.to_string()) }, read.to_string())
 }
 
-fn inside(path: &str) -> Result<Option<String>, VcsError> {
-    if path == "/broken" { return Err(VcsError::Failed("no top".into())); }
+fn inside(path: &str) -> Result<Option<String>, RepoError> {
+    if path == "/broken" { return Err(RepoError::Failed { message: "no top".into(), exit_status: None }); }
     Ok((path == "/repo/rules/x.yml").then(|| "rules/x.yml".to_string()))
 }
 
@@ -122,13 +122,13 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
         outside_on_windows("C:x", "rule shape: C:x has no copy in git at the base: it is outside the repository"),
     ]).collect();
     for (name, base, now, at_base, at_now, expected) in rows {
-        let read_base = |path: &str| -> Result<Option<Vec<u8>>, VcsError> {
+        let read_base = |path: &str| -> Result<Option<Vec<u8>>, RepoError> {
             assert!(!path.starts_with('/'), "{name}: at_base called for {path}");
             if path == "../x.yml" {
-                return Err(VcsError::Failed(VcsFailure::new(
-                    "fatal: '../x.yml' is outside repository",
-                    Some(128),
-                )));
+                return Err(RepoError::Failed {
+                    message: "fatal: '../x.yml' is outside repository".into(),
+                    exit_status: Some(128),
+                });
             }
             Ok(bytes(at_base, path))
         };

@@ -3,7 +3,7 @@
 use crate::app::{run_check, CheckWorld};
 use crate::CheckArgs;
 use engines::{CheckedRules, RuleRun};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::{ApprovalCheck, BaseMode, Oid, Report, ReportError};
 use rules::{Engine, Finding, Problem, RelPath, RuleFile, RuleOutcome};
 use serde_json::json;
@@ -58,7 +58,7 @@ pub(super) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
     CheckedRules { runs, engines: vec![] }
 }
 
-fn top(_: &Path) -> Result<PathBuf, VcsError> { Ok(PathBuf::from("/repo")) }
+fn top(_: &Path) -> Result<PathBuf, RepoError> { Ok(PathBuf::from("/repo")) }
 fn read(_: &Path) -> Result<RuleFile, Vec<Problem>> { Ok(RuleFile::parse(TEXT, Path::new("/repo")).unwrap()) }
 fn clean(
     _: &RuleFile,
@@ -206,7 +206,7 @@ fn only_some_counts_as_a_run_and_none_alone_has_no_line() {
 
 #[test]
 fn usage_error_prints_no_savings_line() {
-    let w = CheckWorld { toplevel: &|_| Err(VcsError::NotAWorkingCopy), run_rules: &|_, _, _, _| unreachable!(), now: &|| unreachable!(), ..world() };
+    let w = CheckWorld { toplevel: &|_| Err(RepoError::NotAWorkingCopy), run_rules: &|_, _, _, _| unreachable!(), now: &|| unreachable!(), ..world() };
     let (code, out, _) = check(&CheckArgs::default(), &w);
     assert_eq!(code, 2);
     assert_eq!(out, "");

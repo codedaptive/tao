@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::ruff_settings_loosenings::ruff_settings_loosenings;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use rules::{Engine, Loosening, LooseningKind, Rule, RuleFile};
 use std::path::PathBuf;
 
@@ -34,8 +34,8 @@ fn ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule() {
     const PY_C: &str = "[project]\nname = \"a\"\n\n[tool.ruff]\nline-length = 100\n";
     let q = || vec![ruff("q")];
     let both = file(q());
-    let error = ruff_settings_loosenings(&both, &both, ".", &|_| Err(VcsError::NotAWorkingCopy), &|_| None, &[]);
-    assert_eq!(error, Err(VcsError::NotAWorkingCopy), "base read error");
+    let error = ruff_settings_loosenings(&both, &both, ".", &|_| Err(RepoError::NotAWorkingCopy), &|_| None, &[]);
+    assert_eq!(error, Err(RepoError::NotAWorkingCopy), "base read error");
     let listed_q = vec![changed("q", "./ruff.toml", "./ruff.toml")];
     type Row = (&'static str, &'static str, Vec<Rule>, Vec<Rule>, Files, Files, Vec<(Loosening, String)>,
                 Vec<(Loosening, String)>);
@@ -71,7 +71,7 @@ fn ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule() {
          listed_q, vec![changed("q", ".ruff.toml", ".ruff.toml")]),
     ];
     for (name, folder, base, now, at_base, at_now, listed, expected) in rows {
-        let read_base = |path: &str| -> Result<Option<Vec<u8>>, VcsError> { Ok(bytes(at_base, path)) };
+        let read_base = |path: &str| -> Result<Option<Vec<u8>>, RepoError> { Ok(bytes(at_base, path)) };
         let got = ruff_settings_loosenings(&file(base), &file(now), folder, &read_base, &|p| bytes(at_now, p), &listed);
         assert_eq!(got.unwrap(), expected, "{name}");
     }

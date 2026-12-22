@@ -74,7 +74,7 @@ impl Fixture {
     pub fn uninstall(&self) -> (u8, String, String) {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status = run_uninstall(&self.host, &mut out, &mut err);
+        let status = run_uninstall(&self.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err);
         (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 }

@@ -5,6 +5,6 @@ use std::path::Path;
 #[test]
 fn absent_home() {
     for (name, home) in [("unset", None), ("empty", Some(Path::new("")))] {
-        assert!(gather_state(home, &host::Disk).kept.is_none(), "{name}");
+        assert!(gather_state(home, &ports_fakes::FakeFiles::new()).kept.is_none(), "{name}");
     }
 }

@@ -128,7 +128,7 @@ fn state_race(command: &str, link: bool, running: bool) {
     let status = if command == "install" {
         run_install(&InstallArgs::default(), &f.host, &mut |_| panic!("unexpected picker"), &mut out, &mut err)
     } else {
-        run_uninstall(&f.host, &mut out, &mut err)
+        run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err)
     };
     assert!(out.result.is_some(), "hook did not fire");
     assert!(matches!(out.result, Some(Ok(()))), "hook failed: {:?}", out.result);

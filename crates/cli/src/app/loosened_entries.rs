@@ -1,8 +1,3 @@
-//! `loosened_entries`: each loosening since the base, with who made it and its approval, read from git.
-//!
-//! No sibling unit test: it is git and disk wiring over the pickers and listers it names, covered by
-//! `run_loosened_tests.rs` and the ZITs `tests/world/approvals_real.rs` and `tests/world/rules_loosened_real.rs`.
-
 use super::commit_reads::CommitReads;
 use super::commit_step::CommitStep;
 use super::exception_pick::exception_pick;
@@ -17,15 +12,14 @@ use super::rule_file_pick::rule_file_pick;
 use super::who_of::who_of;
 use super::RulesWorld;
 use crate::{LooseningEntry, UsageError};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{ApprovalsBy, Engine, RuleFile};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// A file's bytes as git reads them at one commit; None when the commit holds no such path.
-type Bytes = Result<Option<Vec<u8>>, VcsError>;
+type Bytes = Result<Option<Vec<u8>>, RepoError>;
 
 pub(crate) fn loosened_entries(
     world: &RulesWorld,
@@ -61,7 +55,7 @@ pub(crate) fn loosened_entries(
         Ok(bytes)
     };
     let at_now = |file: &str| (world.now_bytes)(&folder.join(file));
-    let inside = |file: &str| -> Result<Option<String>, VcsError> {
+    let inside = |file: &str| -> Result<Option<String>, RepoError> {
         let top = (world.toplevel)(folder)?;
         Ok(folder_relative(&canonical_near(&top), &canonical_near(folder), &canonical_near(Path::new(file))))
     };
@@ -97,15 +91,13 @@ fn canonical_near(path: &Path) -> PathBuf {
         .unwrap_or_else(|| path.to_path_buf())
 }
 
-/// One entry for each of `rules::loosened(base, now)`, in its order. Walking it with a cursor into the exceptions the
-/// change brings, an element equal to the next one's loosening is that exception's entry.
 fn rule_file_entries(
     base: &RuleFile,
     now: &RuleFile,
     steps: &[CommitStep],
     by: Option<ApprovalsBy>,
-    signature: &dyn Fn(&Oid) -> Result<ccvcslib::CommitSignature, VcsError>,
-) -> Result<Vec<LooseningEntry>, VcsError> {
+    signature: &dyn Fn(&Oid) -> Result<ports::CommitSignature, RepoError>,
+) -> Result<Vec<LooseningEntry>, RepoError> {
     let brought = rules::brought_exceptions(base, now);
     let mut next = brought.iter().peekable();
     let mut entries = Vec::new();
