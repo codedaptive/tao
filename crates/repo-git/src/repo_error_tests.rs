@@ -14,11 +14,17 @@ fn maps_repo_error() {
     for (input, expected) in [
         (
             VcsError::Failed(signalled),
-            RepoError::Failed { message: "fatal: x; git cat-file --batch was stopped by signal 9".into(), exit_status: None },
+            RepoError::Failed {
+                message: "fatal: x; git cat-file --batch was stopped by signal 9".into(),
+                exit_status: None,
+            },
         ),
         (
             VcsError::Failed(silent),
-            RepoError::Failed { message: "git status was stopped by signal 15".into(), exit_status: None },
+            RepoError::Failed {
+                message: "git status was stopped by signal 15".into(),
+                exit_status: None,
+            },
         ),
         (VcsError::NotAWorkingCopy, RepoError::NotAWorkingCopy),
         (
@@ -27,7 +33,9 @@ fn maps_repo_error() {
         ),
         (
             VcsError::Stopped { stop: Stop::DeadlinePassed, locks_left: vec!["lock".into()] },
-            RepoError::Stopped { message: "stopped: deadline passed; lock files left: lock".into() },
+            RepoError::Stopped {
+                message: "stopped: deadline passed; lock files left: lock".into(),
+            },
         ),
         (VcsError::Unavailable, RepoError::Unavailable),
         (

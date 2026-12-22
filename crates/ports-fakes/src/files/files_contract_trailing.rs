@@ -56,7 +56,7 @@ pub(super) fn files_contract_trailing(files: &impl Files, root: &Path) {
         assert_eq!(files.make_dir_all(&path), Ok(()), "make_dir_all {name}");
     }
     assert_eq!(files.remove_temp_file(&marked(root, "sub/.")), Err(NotAFile), "remove_temp_file sub/.");
-    assert_eq!(files.write_new_file(&marked(root, "notes.txt/"), "x.txt", b"x"), Err(NotAFolder), "write_new_file notes.txt/");
+    assert_eq!(files.write_new_file(&marked(root, "notes.txt/"), "x.txt", b"x", None), Err(NotAFolder), "write_new_file notes.txt/");
     for (name, error) in [("link/", NotAFolder), ("sub-link/", Link)] {
         assert_eq!(files.read_no_follow(root, &marked(root, name)), Err(error), "read_no_follow {name}");
     }
@@ -108,7 +108,7 @@ pub(super) fn files_contract_trailing(files: &impl Files, root: &Path) {
         assert_eq!(files.read_link_info(&dir.join("new-link")), Err(NotFound), "read_link_info new-link after make_link {name}");
     }
     assert_eq!(files.make_dir(&dir.join("wn")), Ok(()), "make_dir wn");
-    let p = files.write_new_file(&marked(&dir, "wn/."), "x.txt", b"x")
+    let p = files.write_new_file(&marked(&dir, "wn/."), "x.txt", b"x", None)
         .unwrap_or_else(|e| panic!("write_new_file wn/.: {e}"));
     assert_eq!(files.read_bytes(&p), Ok(b"x".to_vec()), "read_bytes after write_new_file wn/.");
     let new = marked(&dir, "new/");
@@ -121,7 +121,7 @@ pub(super) fn files_contract_trailing(files: &impl Files, root: &Path) {
         assert_eq!(files.make_dir(&path), Err(NotFound), "make_dir {name}");
         if name == "new/." {
             assert_eq!(files.make_dir_all(&path), Err(NotFound), "make_dir_all {name}");
-            assert_eq!(files.write_new_file(&path, "x.txt", b"x"), Err(NotFound), "write_new_file {name}");
+            assert_eq!(files.write_new_file(&path, "x.txt", b"x", None), Err(NotFound), "write_new_file {name}");
             assert_eq!(files.remove_temp_dir(&path), Err(NotFound), "remove_temp_dir {name}");
         }
     }

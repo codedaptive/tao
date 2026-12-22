@@ -88,8 +88,8 @@ impl Files for FakeFiles {
         })
     }
 
-    fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, FileError> {
-        self.run(FilesOp::WriteNewFile, || self.write_new_in(dir, name, bytes))
+    fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8], mode: Option<u32>) -> Result<PathBuf, FileError> {
+        self.run(FilesOp::WriteNewFile, || self.write_new_in(dir, name, bytes, mode))
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {

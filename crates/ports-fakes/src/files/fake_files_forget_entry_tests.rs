@@ -18,7 +18,7 @@ fn a_file_replacing_a_fifo_can_be_appended_and_renamed() {
         match case {
             "remove_entry" => {
                 assert_eq!(files.remove_entry(&path), Ok(()));
-                assert_eq!(files.write_new_file(&dir, "p", b"x"), Ok(path.clone()));
+                assert_eq!(files.write_new_file(&dir, "p", b"x", None), Ok(path.clone()));
             }
             "change_after" => {
                 files = files.with_change_after(FilesOp::ResolveDir, 1, &path, Some(ScenarioEntry::File(b"x".to_vec())));
@@ -32,7 +32,7 @@ fn a_file_replacing_a_fifo_can_be_appended_and_renamed() {
             "remove_temp_dir" => {
                 assert_eq!(files.remove_temp_dir(&dir), Ok(()));
                 assert_eq!(files.make_dir(&dir), Ok(()));
-                assert_eq!(files.write_new_file(&dir, "p", b"x"), Ok(path.clone()));
+                assert_eq!(files.write_new_file(&dir, "p", b"x", None), Ok(path.clone()));
             }
             _ => unreachable!(),
         }

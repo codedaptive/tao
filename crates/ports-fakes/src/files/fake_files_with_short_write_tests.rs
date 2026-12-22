@@ -21,9 +21,9 @@ fn short_write_on_write_new_file_make_temp_file_copy_file_not_append() {
         let before = files.list(&temp).unwrap();
         match op {
             FilesOp::WriteNewFile => {
-                assert!(matches!(files.write_new_file(&temp, "dest", b"hello"), Err(FileError::Other(_))), "{name}");
+                assert!(matches!(files.write_new_file(&temp, "dest", b"hello", None), Err(FileError::Other(_))), "{name}");
                 assert_eq!(files.read_info(&dest), Err(FileError::NotFound), "{name}");
-                assert!(files.write_new_file(&temp, "dest", b"hello").is_ok(), "{name}");
+                assert!(files.write_new_file(&temp, "dest", b"hello", None).is_ok(), "{name}");
             }
             FilesOp::MakeTempFile => {
                 assert!(matches!(files.make_temp_file("probe", "txt", b"hello"), Err(FileError::Other(_))), "{name}");

@@ -21,8 +21,8 @@ pub(super) fn files_contract_identity(files: &impl Files, root: &Path) {
     let dir = files.make_temp_dir("contract").unwrap_or_else(|e| panic!("identity scratch: {e}"));
     let from = dir.join("from");
     let to = dir.join("to");
-    assert_eq!(files.write_new_file(&dir, "from", b"before"), Ok(from.clone()));
-    assert_eq!(files.write_new_file(&dir, "to", b"replace"), Ok(to.clone()));
+    assert_eq!(files.write_new_file(&dir, "from", b"before", None), Ok(from.clone()));
+    assert_eq!(files.write_new_file(&dir, "to", b"replace", None), Ok(to.clone()));
     let original = identity(&from);
     assert_ne!(identity(&to), original);
     assert_eq!(files.rename(&from, &to), Ok(()));

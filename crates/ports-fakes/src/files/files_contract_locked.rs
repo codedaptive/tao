@@ -41,7 +41,7 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
         assert!(matches!(result, Err(Other(_))), "{case}: {result:?}");
     }
     for (dir, name) in [(&locked, "new.txt"), (&inside, "x")] {
-        let result = files.write_new_file(dir, name, b"x");
+        let result = files.write_new_file(dir, name, b"x", None);
         assert!(matches!(result, Err(Other(_))), "write_new_file {dir:?} {name}: {result:?}");
     }
     assert_eq!(files.read_head(&inside, 100), None, "read_head locked/in.txt");

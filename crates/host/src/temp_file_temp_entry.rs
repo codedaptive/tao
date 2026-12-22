@@ -6,6 +6,6 @@ use std::path::Path;
 
 impl TempEntry for TempFile<'_> {
     fn create(&self, path: &Path) -> io::Result<()> {
-        write_new(path, self.0)
+        write_new(path, self.0, None)
     }
 }

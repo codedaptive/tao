@@ -61,7 +61,7 @@ pub(super) fn files_contract_rename_append(files: &impl Files, root: &Path) {
         assert_eq!(files.read_link_info(&link), Err(NotFound));
         assert_eq!(files.read_bytes(&notes), Ok(b"onetwo".to_vec()));
     }
-    assert_eq!(files.write_new_file(&dir, "old", b"replace"), Ok(path("old")));
+    assert_eq!(files.write_new_file(&dir, "old", b"replace", None), Ok(path("old")));
     for (from, to) in [("notes.txt", "old"), ("old", "new")] {
         assert_eq!(files.rename(&path(from), &path(to)), Ok(()), "rename {from} to {to}");
         assert_eq!(files.read_info(&path(from)), Err(NotFound), "moved {from}");

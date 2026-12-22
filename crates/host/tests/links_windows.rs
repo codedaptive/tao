@@ -19,7 +19,7 @@ fn hard_link_and_junction_leave_their_targets_intact() {
     let root = Disk.resolve_dir(&fixture.0).unwrap();
     let folder = root.join("target");
     Disk.make_dir(&folder).unwrap();
-    let file = Disk.write_new_file(&folder, "sentinel", b"keep").unwrap();
+    let file = Disk.write_new_file(&folder, "sentinel", b"keep", None).unwrap();
     let hard = root.join("hard");
     let junction = root.join("junction");
 

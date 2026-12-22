@@ -6,11 +6,11 @@ pub(crate) fn file_info_of(meta: &Metadata) -> FileInfo {
     let kind = file_kind_of(meta.file_type());
     let len = if kind == FileKind::File { meta.len() } else { 0 };
     #[cfg(unix)]
-    let identity = {
+    let (identity, mode) = {
         use std::os::unix::fs::MetadataExt;
-        Some((meta.dev(), meta.ino()))
+        (Some((meta.dev(), meta.ino())), Some(meta.mode() & 0o777))
     };
     #[cfg(not(unix))]
-    let identity = None;
-    FileInfo { kind, len, identity }
+    let (identity, mode) = (None, None);
+    FileInfo { kind, len, identity, mode }
 }

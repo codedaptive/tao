@@ -40,7 +40,7 @@ mod open_error;
 mod open_entry_itself_tests;
 #[cfg(all(windows, test))]
 mod open_entry_with_tests;
-#[cfg(all(windows, test))]
+#[cfg(test)]
 mod wof_fixture;
 #[cfg(all(windows, test))]
 mod wof_probe;
@@ -80,6 +80,7 @@ mod unmarked;
 mod wall_secs_at;
 mod write_new;
 mod write_new_in;
+mod write_new_through;
 
 pub use disk::Disk;
 pub use system_clock::SystemClock;
@@ -110,3 +111,5 @@ mod temp_name_tests;
 mod unmarked_tests;
 #[cfg(test)]
 mod wall_secs_at_tests;
+#[cfg(test)]
+mod write_new_through_tests;

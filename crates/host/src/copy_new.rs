@@ -16,6 +16,6 @@ pub(crate) fn copy_new(from: &Path, to: &Path) -> Result<(), FileError> {
     if to.symlink_metadata().is_ok() {
         return Err(FileError::Exists);
     }
-    write_new(to, &fs::read(source).map_err(file_error)?).map_err(file_error)?;
+    write_new(to, &fs::read(source).map_err(file_error)?, None).map_err(file_error)?;
     fs::set_permissions(to, meta.permissions()).map_err(file_error)
 }

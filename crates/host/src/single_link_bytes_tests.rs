@@ -1,17 +1,10 @@
 // codechi:test zit
 use crate::single_link_bytes::single_link_bytes;
+use crate::wof_fixture::Fixture;
 use crate::Disk;
 use ports::{FileError, Files};
 use std::fs::{self, File};
-use std::path::{Path, PathBuf};
-
-struct Fixture(PathBuf);
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+use std::path::Path;
 
 #[test]
 fn single_link_bytes_reads_only_files_with_one_link_after_open() {

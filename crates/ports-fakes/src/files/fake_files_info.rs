@@ -15,10 +15,13 @@ impl FakeFiles {
             ScenarioEntry::Folder => (FileKind::Folder, 0),
             ScenarioEntry::Link(_) => (FileKind::Link, 0),
         };
+        let nodes = self.nodes.borrow();
+        let key = nodes.get(&path).unwrap_or(&path);
         Ok(FileInfo {
             kind,
             len: u64::try_from(len).unwrap_or(u64::MAX),
             identity: Some((0, self.identity_of(&path))),
+            mode: Some(self.modes.borrow().get(key).copied().unwrap_or(0o644)),
         })
     }
 }

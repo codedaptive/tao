@@ -109,6 +109,8 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
     super::files_contract_read::files_contract_read(&files, &root);
     #[cfg(unix)]
     super::files_contract_identity::files_contract_identity(&files, &root);
+    #[cfg(unix)]
+    super::files_contract_modes::files_contract_modes(&files);
     super::files_contract_single_link::files_contract_single_link(&files, &root);
     super::files_contract_make::files_contract_make(&files, &root);
     super::files_contract_links::files_contract_links(&files, &root);

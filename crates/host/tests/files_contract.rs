@@ -81,6 +81,27 @@ fn disk_obeys_contract() {
     });
 }
 
+#[cfg(unix)]
+#[test]
+fn disk_default_mode_matches_file_create() {
+    let fixture = Fixture::new("host-mode");
+    let reference = fixture.root.join("reference");
+    fs::File::create(&reference).unwrap();
+    let file = Disk.write_new_file(&fixture.root, "default", b"data", None).unwrap();
+    assert_eq!(Disk.read_info(&file).unwrap().mode, Some(fs::metadata(reference).unwrap().permissions().mode() & 0o777));
+}
+
+#[cfg(not(unix))]
+#[test]
+fn disk_ignores_mode() {
+    let fixture = Fixture::new("host-mode");
+    for (name, mode) in [("explicit", Some(0o600)), ("default", None)] {
+        let file = Disk.write_new_file(&fixture.root, name, b"data", mode).unwrap();
+        assert_eq!(Disk.read_bytes(&file).unwrap(), b"data", "{name}");
+        assert_eq!(Disk.read_info(&file).unwrap().mode, None, "{name}");
+    }
+}
+
 #[test]
 fn removal_leaves_link_targets_intact() {
     let fixture = Fixture::new("host-links");

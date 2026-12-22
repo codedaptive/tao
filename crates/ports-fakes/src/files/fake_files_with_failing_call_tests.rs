@@ -34,9 +34,9 @@ fn failing_call_counts_outermost_calls_and_leaves_no_effect() {
             }
             "engines Dir reach write" => {
                 let dir = files.make_temp_dir("probe").unwrap();
-                assert_eq!(files.write_new_file(&dir, "x", b"x"), Err(error), "{name}");
+                assert_eq!(files.write_new_file(&dir, "x", b"x", None), Err(error), "{name}");
                 assert_eq!(files.read_info(&dir.join("x")), Err(FileError::NotFound), "{name}");
-                assert!(files.write_new_file(&dir, "x", b"x").is_ok(), "{name}");
+                assert!(files.write_new_file(&dir, "x", b"x", None).is_ok(), "{name}");
             }
             "second temp directory" => {
                 assert!(files.make_temp_dir("probe").is_ok(), "{name}");

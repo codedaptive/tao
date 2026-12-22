@@ -10,7 +10,7 @@ pub trait Files {
     fn resolve_dir(&self, dir: &Path) -> Result<PathBuf, FileError>;
     fn make_temp_dir(&self, stem: &str) -> Result<PathBuf, FileError>;
     fn make_temp_file(&self, stem: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf, FileError>;
-    fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, FileError>;
+    fn write_new_file(&self, dir: &Path, name: &str, bytes: &[u8], mode: Option<u32>) -> Result<PathBuf, FileError>;
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError>;
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError>;
     fn read_bytes(&self, path: &Path) -> Result<Vec<u8>, FileError>;

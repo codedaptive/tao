@@ -49,6 +49,8 @@ mod files_contract_links;
 #[cfg(unix)]
 mod files_contract_locked;
 mod files_contract_make;
+#[cfg(unix)]
+mod files_contract_modes;
 mod files_contract_read;
 mod files_contract_rename_append;
 mod files_contract_single_link;
@@ -66,6 +68,8 @@ mod fake_files_with_change_after_tests;
 mod fake_files_with_failing_call_tests;
 #[cfg(test)]
 mod fake_files_with_short_write_tests;
+#[cfg(test)]
+mod fake_files_write_new_tests;
 #[cfg(test)]
 mod files_contract_tests;
 mod files_contract_trailing;

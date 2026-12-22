@@ -32,6 +32,10 @@ impl FakeFiles {
                 key.clone_from(&to);
             }
         }
+        let mut modes = self.modes.borrow_mut();
+        if let Some(mode) = modes.remove(&from) {
+            modes.insert(to.clone(), mode);
+        }
         let mut identities = self.identities.borrow_mut();
         if let Some(id) = identities.remove(&from) {
             identities.insert(to, id);
