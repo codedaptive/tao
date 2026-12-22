@@ -3,6 +3,7 @@ use crate::base_copy_guard::BaseCopyGuard;
 use crate::base_only::base_only;
 use crate::failed::failed;
 use crate::git_stop::git_stop;
+use crate::listing_failed::listing_failed;
 use crate::make_base_copy::make_base_copy;
 use crate::repo_top::repo_top;
 use crate::rule_folder::rule_folder;
@@ -20,7 +21,7 @@ pub(crate) fn base_checked(picked: &RuleFile, repo: &Path, only: &[RelPath], bas
     }
     let (top, rel, revision, only) = match base_place(picked, repo, only, base, ports) {
         Ok(place) => place,
-        Err(stop) => return unrun(picked, &|rule| stopped(rule, stop.clone(), &[])),
+        Err(stop) => return unrun(picked, &|rule| stopped(rule, listing_failed(rule, &stop), &[])),
     };
     let mut guard = BaseCopyGuard::new(ports.files);
     match make_base_copy(&top, &revision, &mut guard, ports) {

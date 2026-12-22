@@ -1,6 +1,7 @@
 use crate::checked_files::checked_files;
 use crate::groups_of::groups_of;
 use crate::host::Host;
+use crate::listing_failed::listing_failed;
 use crate::narrows::narrows;
 use crate::no_file_match::{no_file_match, NO_FILE_MATCH_WHY};
 use crate::no_file_under::no_file_under;
@@ -101,13 +102,6 @@ fn carrier_union(mut runs: Vec<RuleRun>) -> Vec<RuleRun> {
     runs
 }
 
-fn listing_failed(stop: &Stop) -> Stop {
-    match stop {
-        Stop::NotOnPath { .. } => Stop::Failed { code: None, stderr: ports::RepoError::Unavailable.to_string() },
-        _ => stop.clone(),
-    }
-}
-
 fn before_run(
     file: &RuleFile,
     rule: &Rule,
@@ -124,8 +118,8 @@ fn before_run(
     }
     let why = match (files, scripts) {
         _ if rule.scope.excludes_every_path() => NO_FILE_MATCH_WHY,
-        (Err(stop), _) => return failed(listing_failed(stop)),
-        (_, Err(stop)) if rule.engine == Engine::ShellCheck => return failed(listing_failed(stop)),
+        (Err(stop), _) => return failed(listing_failed(rule, stop)),
+        (_, Err(stop)) if rule.engine == Engine::ShellCheck => return failed(listing_failed(rule, stop)),
         (Ok(Some(paths)), _) if no_file_match(rule, paths) => NO_FILE_MATCH_WHY,
         (Ok(Some(paths)), _) if no_file_under(rule, paths, scripts.ok().flatten(), only, folder, file_port) => {
             NO_FILE_UNDER_PATHS_WHY

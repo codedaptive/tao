@@ -344,6 +344,26 @@ fn failed_listing_precedes_not_available() {
 }
 
 #[test]
+fn a_git_rule_without_git_is_not_available() {
+    let missing = Stop::NotOnPath { program: "git".into() };
+    let text = "version = 1\n[[rule]]\nid = 'g'\nengine = 'git'\ncheck = 'test_ratio'\nfix = 'f'\nparams = { max_ratio = 1.5, floor = 40, test_paths = ['t/**'] }\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n";
+    let file = RuleFile::parse(text, Path::new(FOLDER)).unwrap();
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), base: None, only: &[],
+    };
+    let got = run_rules_listed(
+        &file, Ok(Path::new(FOLDER)), &[], &host, &[], Err(&missing), Ok(None), &hits_without_settings, &|_, _, _| vec![],
+    );
+    let outcomes: Vec<&RuleOutcome> = got.iter().map(|run| &run.outcome).collect();
+    assert_eq!(outcomes, [
+        &RuleOutcome::NotAvailable { rule: "g".into(), engine: Engine::Git, why: "git not found on PATH".into() },
+        &RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: None, stderr: "version control unavailable".into() },
+    ]);
+}
+
+#[test]
 fn each_not_available_cause_and_no_cause_on_another_outcome() {
     let cases = [
         ("absent", "ruff", "E711", false, 0, "", "", RuleRun::new(

@@ -19,9 +19,6 @@ regex = "=1.13.1"
 saphyr-parser = { version = "0.4", default-features = false }
 toml = "1"
 
-[target.'cfg(unix)'.dev-dependencies]
-libc = "0.2"
-
 [dev-dependencies]
 ccvcslib.workspace = true
 ports-fakes = { path = "../ports-fakes" }

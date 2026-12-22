@@ -78,8 +78,9 @@ fn an_unreadable_shell_extension_file_is_listed_only_for_root() {
     let path = root.join("secret.sh");
     fs::write(&path, "#!/bin/sh\n").unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-    // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
-    if unsafe { libc::geteuid() } == 0 {
+    let id = procio::run(&procio::Cmd { args: vec!["-u".into()], ..procio::Cmd::new("id") }).unwrap();
+    let euid: u32 = String::from_utf8(id.stdout).unwrap().trim().parse().unwrap();
+    if euid == 0 {
         assert_files(&root, &["secret.sh"]);
     } else {
         assert_files(&root, &[]);

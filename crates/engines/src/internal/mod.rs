@@ -39,6 +39,7 @@ pub(crate) mod flow_ready;
 pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
+pub(crate) mod listing_failed;
 pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
@@ -199,6 +200,10 @@ pub(crate) mod flowed_tests;
 pub(crate) mod folder_files_tests;
 #[cfg(test)]
 pub(crate) mod git_stop_tests;
+#[cfg(test)]
+pub(crate) mod listing_failed_tests;
+#[cfg(test)]
+pub(crate) mod run_in_copy_tests;
 #[cfg(test)]
 pub(crate) mod group_threshold_tests;
 #[cfg(test)]

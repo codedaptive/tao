@@ -6,7 +6,8 @@ use crate::fake_ports::fake_ports;
 use crate::fake_top::FAKE_TOP;
 use crate::EnginePorts;
 use ports::RepoError;
-use ports_fakes::{FakeFiles, RepoCall};
+use ports::PathEnv;
+use ports_fakes::{FakeFiles, FakeProcesses, RepoCall};
 use rules::{Engine, RelPath, Rule, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
 
@@ -45,5 +46,30 @@ fn base_place_failures_stop_each_rule() {
                 stderr: expected.into(),
             }, "{call:?}");
         }
+    }
+}
+
+#[test]
+fn git_absent_fails_each_non_git_rule_and_leaves_git_rules_not_available() {
+    let top = Path::new(FAKE_TOP);
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'ruff'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n[[rule]]\nid = 'git'\nengine = 'git'\ncheck = 'test_ratio'\nfix = 'f'\nparams = { max_ratio = 1.5, floor = 40, test_paths = ['t/**'] }\n", top).unwrap();
+    let env = PathEnv { path: Some(FAKE_TOP.into()), pathext: None };
+    let present = FakeProcesses::new().with_program(top.join(if cfg!(windows) { "git.exe" } else { "git" }), |_| unreachable!());
+    let absent = FakeProcesses::new();
+    let unavailable = |rule: &str, engine| RuleOutcome::Failed {
+        rule: rule.into(), engine, code: None, stderr: "version control unavailable".into(),
+    };
+    let not_on_path = RuleOutcome::NotAvailable { rule: "git".into(), engine: Engine::Git, why: "git not found on PATH".into() };
+    for (name, call, processes, git_rule) in [
+        ("top, git absent", RepoCall::Top, &absent, not_on_path.clone()),
+        ("revision, git absent", RepoCall::ResolveRevision, &absent, not_on_path.clone()),
+        ("revision, git present", RepoCall::ResolveRevision, &present, unavailable("git", Engine::Git)),
+    ] {
+        let repo = fake_copy(&[]).with_failure(call, RepoError::Unavailable);
+        let files = FakeFiles::new().with_folder(top.join("kit"));
+        let ports = EnginePorts { repo: &repo, files: &files, processes, env: &env, ..fake_ports() };
+        let checked = base_checked(&file, top, &[], "HEAD", ports);
+        let got: Vec<&RuleOutcome> = checked.runs.iter().map(|run| &run.outcome).collect();
+        assert_eq!(got, [&unavailable("ruff", Engine::Ruff), &git_rule], "{name}");
     }
 }

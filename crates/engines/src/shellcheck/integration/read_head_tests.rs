@@ -13,13 +13,14 @@ fn tree(name: &str) -> PathBuf {
 #[cfg(unix)]
 #[test]
 fn fifo_returns_none_without_blocking() {
-    use std::os::unix::ffi::OsStrExt;
-
     let root = tree("fifo");
     let path = root.join("fifo");
-    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
-    // SAFETY: c_path keeps the NUL-terminated path alive throughout mkfifo.
-    assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
+    let made = procio::run(&procio::Cmd {
+        args: vec!["-m".into(), "600".into(), path.clone().into_os_string()],
+        ..procio::Cmd::new("mkfifo")
+    })
+    .unwrap();
+    assert_eq!(made.code, Some(0));
     let got = disk_ports().files.read_head(&path, 257);
     fs::remove_dir_all(root).unwrap();
     assert_eq!(got, None);

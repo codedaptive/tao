@@ -71,7 +71,6 @@ fn a_failed_stop_keeps_its_code_and_stderr() {
 fn a_program_the_engine_does_not_need_missing_is_a_helper_not_on_path() {
     let cases = [
         ("clippy", "clippy::bool_comparison", Engine::Clippy, "cargo", "cargo not found on PATH"),
-        ("shellcheck", "SC2086", Engine::ShellCheck, "git", "git not found on PATH"),
     ];
     for (name, check, engine, program, why) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{name}\"\ncheck = \"{check}\"\nfix = \"f\"\n");
