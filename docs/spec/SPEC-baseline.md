@@ -53,7 +53,9 @@ SPEC-engines-common.md.
   git's listing of the rule file's folder. When git cannot give it (the worktree's `.git` is broken, ccvcslib stops
   git under load, or git fails to start) in a folder inside a git repository, each rule that would need the listing
   fails: its outcome is Failed with git's error as its why, and the run's exit is 5 unless an earlier code
-  applies (SPEC-cli, WO-cli-2: the first that applies wins). Nothing runs
+  applies (SPEC-cli, WO-cli-2: the first that applies wins). Git's error is the one the `Repo` port gives for
+  the listing, which is ccvcslib's: ccvcslib names the kind of failure and drops git's own stderr, so a garbage
+  `.git/HEAD` reads `not a working copy`. Nothing runs
   without the test, so a check never passes on rules that skipped it. A refused rule stays refused, and a rule whose
   `exclude` covers every path keeps its no-file outcome, since neither needs the listing.
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a malformed check, a param the

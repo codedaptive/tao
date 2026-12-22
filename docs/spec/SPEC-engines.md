@@ -41,8 +41,10 @@ exit code: that is report's and cli's.
   `cctao rules`, taking no base, does not judge; SPEC-cli, WO-cli-rules-not-applicable).
 - `version_in(engine: Engine, folder: &Path) -> Option<String>` (engines-newer-warns): the version the probe reads
   for `engine` in `folder`, as `availability_in` takes it, not judged against the tested lines; `None` when the engine
-  is not available, has no probe, or the probe read nothing. It shares the probe's per-process memo with
-  `availability_in`, so the engine is not probed twice in one command.
+  is not available, has no probe, or the probe read nothing. It shares the probe's memo with `availability_in`, so
+  the engine is not probed twice in one command. The memo is the run's, not the process's: the program makes one
+  per command and passes it with the ports, so each set of ports answers from its own `Processes`, and a test's
+  fakes get a memo of their own (house rules 3 and 4).
 - `newer_warning(engine: Engine, version: &str) -> Option<String>` (engines-newer-warns): the warning text of
   SPEC-engines-common, Newer than tested warns and runs, when `version` is newer than every tested line, else `None`.
   engines gives the text; cli prints it on stderr and sets the report's `tested` (SPEC-report, The engines entry).
