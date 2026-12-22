@@ -1,30 +1,16 @@
-use std::ffi::{c_void, OsStr};
+use crate::device_io_control::DeviceIoControl;
+use crate::open_entry_itself::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
+use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::OpenOptionsExt;
-use std::os::windows::io::{AsRawHandle, RawHandle};
+use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 
-const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
 const FSCTL_SET_REPARSE_POINT: u32 = 0x0009_00A4;
 const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA000_0003;
 const MOUNT_POINT_FIELDS: usize = 8;
-
-#[link(name = "kernel32")]
-extern "system" {
-    fn DeviceIoControl(
-        device: RawHandle,
-        code: u32,
-        in_buffer: *const c_void,
-        in_size: u32,
-        out_buffer: *mut c_void,
-        out_size: u32,
-        returned: *mut u32,
-        overlapped: *mut c_void,
-    ) -> i32;
-}
 
 pub(crate) fn make_junction(target: &Path, link: &Path) -> io::Result<()> {
     fs::create_dir(link)?;
@@ -40,7 +26,7 @@ fn set_mount_point(target: &Path, link: &Path) -> io::Result<()> {
     let size = u32::try_from(buffer.len()).map_err(|_| too_long())?;
     let folder = OpenOptions::new()
         .write(true)
-        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
+        .custom_flags(OPEN_REPARSE_POINT | BACKUP_SEMANTICS)
         .open(link)?;
     let mut returned = 0u32;
     // SAFETY: `folder` is a live handle opened for writing; `buffer` is a local of `size` bytes that outlives the

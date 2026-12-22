@@ -5,9 +5,9 @@ use std::io;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
-const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-const BACKUP_SEMANTICS: u32 = 0x0200_0000;
-const SHARE_READ_WRITE: u32 = 0x1 | 0x2;
+pub(crate) const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+pub(crate) const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+pub(crate) const SHARE_READ_WRITE: u32 = 0x1 | 0x2;
 
 pub(crate) fn open_entry_itself(path: &Path) -> io::Result<Opened> {
     let mut options = File::options();

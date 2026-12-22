@@ -1,11 +1,12 @@
 // codechi:test zit
+use crate::device_io_control::DeviceIoControl;
 use crate::open_entry_itself::open_entry_itself;
 use crate::opened::Opened;
+use crate::wof_probe::wof_probe;
 use crate::Disk;
 use ports::Files;
-use std::ffi::c_void;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::windows::io::AsRawHandle;
 use std::path::PathBuf;
 use std::ptr;
@@ -31,18 +32,8 @@ struct ExternalBacking {
     flags: u32,
 }
 
-#[link(name = "kernel32")]
-extern "system" {
-    fn DeviceIoControl(
-        device: *mut c_void,
-        code: u32,
-        input: *const c_void,
-        input_len: u32,
-        output: *mut c_void,
-        output_len: u32,
-        returned: *mut u32,
-        overlapped: *mut c_void,
-    ) -> i32;
+fn skip(reason: &str) {
+    writeln!(std::io::stderr(), "SKIP WOF: {reason}").unwrap();
 }
 
 #[test]
@@ -60,6 +51,7 @@ fn a_wof_compressed_file_is_reopened_with_the_reparse_handle_held() {
         flags: 0,
     };
     let mut returned = 0;
+    // SAFETY: The synchronous file, exact-size backing input and count stay live; no output buffer.
     let result = unsafe {
         DeviceIoControl(
             file.as_raw_handle(),
@@ -72,11 +64,23 @@ fn a_wof_compressed_file_is_reopened_with_the_reparse_handle_held() {
             ptr::null_mut(),
         )
     };
-    assert_ne!(result, 0, "{}", std::io::Error::last_os_error());
+    let staging_error = (result == 0).then(std::io::Error::last_os_error);
     drop(file);
+    let seen = match (staging_error, wof_probe(&path)) {
+        (Some(error), Err(seen) | Ok(Ok(seen) | Err(seen))) => {
+            skip(&format!("staging failed: {error}; {seen}"));
+            return;
+        }
+        (None, Err(seen)) => panic!("WOF probe could not open the staged file: {seen}"),
+        (None, Ok(Err(seen))) => {
+            skip(&seen);
+            return;
+        }
+        (None, Ok(Ok(seen))) => seen,
+    };
 
     let Opened::Entry { mut read, held: Some(held) } = open_entry_itself(&path).unwrap() else {
-        panic!("expected both handles for a WOF file");
+        panic!("expected both handles for a WOF file: {seen}");
     };
     let mut text = String::new();
     read.read_to_string(&mut text).unwrap();

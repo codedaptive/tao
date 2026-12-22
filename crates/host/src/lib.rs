@@ -1,6 +1,8 @@
 mod checked_path;
 mod copy_new;
 mod create_temp;
+#[cfg(windows)]
+mod device_io_control;
 mod disk;
 mod disk_files;
 mod file_error;
@@ -31,6 +33,8 @@ mod open_regular;
 mod open_error;
 #[cfg(all(windows, test))]
 mod open_entry_itself_tests;
+#[cfg(all(windows, test))]
+mod wof_probe;
 #[cfg(all(unix, test))]
 mod open_error_tests;
 #[cfg(all(unix, test))]
