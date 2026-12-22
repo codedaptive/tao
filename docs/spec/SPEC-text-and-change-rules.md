@@ -193,7 +193,7 @@ git check `<check>` is not one git counts: the git entry checks only `test_ratio
     non-UTF-8 line as ripgrep encodes it, no match), exit 2 and unreadable output as Failed, given the output.
   - `line_refs`: the reference pattern's edges (a host and port, a version, `+` in a path, a range, line 0, a
     backwards range); resolution of each path form against a given file list and line counts; the extension
-    refusals; a file's line count with and without a last line ending; a NUL in the first 8000 bytes.
+    refusals; reading rg's match records (two references on one line) and its line counts, given the output.
   - `change_adds`: its param refusals, a pattern that does not compile, and the findings for given added lines (a
     pattern matched, one not matched, a file with no added line).
   - the git entry's refusal names the four checks.
@@ -201,7 +201,8 @@ git check `<check>` is not one git counts: the git entry checks only `test_ratio
   - ripgrep: a Markdown file and a Rust file with a match and a binary file skipped; `ignore_case`; a ripgrep config
     file named by `RIPGREP_CONFIG_PATH` changes nothing;
   - `line_refs`: a document citing a line that exists, one past the end, a bare file name meaning two files, and a
-    `./` path;
+    `./` path; a file rg reads as binary is not searched, though a reference can name it; a named file's line count
+    with and without a last line ending, and an empty file's, as rg gives them; `rg` absent is NotAvailable;
   - `change_adds`: a changed governed document with and without its version line, an untracked one, a deleted one,
     and the rule with no base NotAvailable.
 - **Validation (cli):** `make accept` runs one rule of each on a throwaway repository and reads the report.

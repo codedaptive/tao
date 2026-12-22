@@ -52,7 +52,8 @@ SPEC-engines-common.md.
 - **When git cannot list the folder, every rule fails** (Bob 2026-12-21, ADR 0071). The no-file tests above need
   git's listing of the rule file's folder. When git cannot give it (the worktree's `.git` is broken, ccvcslib stops
   git under load, or git fails to start) in a folder inside a git repository, each rule that would need the listing
-  fails: its outcome is Failed with git's error as its why, and the run's exit is 5. Nothing runs
+  fails: its outcome is Failed with git's error as its why, and the run's exit is 5 unless an earlier code
+  applies (SPEC-cli, WO-cli-2: the first that applies wins). Nothing runs
   without the test, so a check never passes on rules that skipped it. A refused rule stays refused, and a rule whose
   `exclude` covers every path keeps its no-file outcome, since neither needs the listing.
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a malformed check, a param the
