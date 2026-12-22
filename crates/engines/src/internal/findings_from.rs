@@ -17,6 +17,8 @@ pub(crate) fn findings_from(file: &RuleFile, rule: &Rule, hits: Vec<Hit>, only: 
                 rule.fix.clone(),
             );
             finding.owner = owner;
+            finding.library = rule.library.clone();
+            finding.sample = rule.sample.clone();
             finding
         })
         .collect()
