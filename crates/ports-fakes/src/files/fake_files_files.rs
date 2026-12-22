@@ -1,6 +1,6 @@
 use super::fake_files_create::create;
 use super::{FakeFiles, ScenarioEntry};
-use ports::{DirEntry, FileError, FileInfo, FileKind, Files};
+use ports::{DirEntry, FileError, FileInfo, Files};
 use std::path::{Component, Path, PathBuf};
 
 impl Files for FakeFiles {
@@ -72,10 +72,14 @@ impl Files for FakeFiles {
         if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
             return Err(FileError::Outside);
         }
-        if program_path::folder_marked(path) {
+        let marked = program_path::folder_marked(path);
+        if marked {
             self.walk(path, true)?;
         }
-        let path = self.walk(path, false)?;
+        let path = match self.walk(path, false) {
+            Err(FileError::NotAFolder) if !marked => return Err(FileError::Link),
+            result => result?,
+        };
         match self.tree.borrow().get(&path) {
             Some(ScenarioEntry::File(bytes)) => Ok(bytes.clone()),
             _ => Err(FileError::NotAFile),
@@ -87,19 +91,7 @@ impl Files for FakeFiles {
     }
 
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
-        let dir = self.resolve_dir(dir)?;
-        let mut entries = Vec::new();
-        for (path, entry) in self.tree.borrow().iter() {
-            if path.parent() == Some(&dir) {
-                let kind = match entry {
-                    ScenarioEntry::File(_) => FileKind::File,
-                    ScenarioEntry::Folder => FileKind::Folder,
-                    ScenarioEntry::Link(_) => FileKind::Link,
-                };
-                entries.push(DirEntry { name: path.file_name().unwrap_or_default().to_owned(), kind });
-            }
-        }
-        Ok(entries)
+        self.list_in(dir)
     }
 
     fn resolve_dir(&self, dir: &Path) -> Result<PathBuf, FileError> {
@@ -136,6 +128,7 @@ impl Files for FakeFiles {
             Some(_) => return Err(FileError::NotAFolder),
             None => return Err(FileError::NotFound),
         }
+        self.nodes.borrow_mut().retain(|path, _| !path.starts_with(dir));
         Ok(())
     }
 
@@ -147,6 +140,7 @@ impl Files for FakeFiles {
             Some(_) => return Err(FileError::NotAFile),
             None => return Err(FileError::NotFound),
         };
+        self.nodes.borrow_mut().remove(file);
         Ok(())
     }
 }

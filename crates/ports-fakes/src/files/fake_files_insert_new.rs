@@ -9,6 +9,7 @@ impl FakeFiles {
         let Entry::Vacant(slot) = tree.entry(path) else {
             return Err(FileError::Exists);
         };
+        self.nodes.borrow_mut().remove(slot.key());
         slot.insert(entry);
         Ok(())
     }

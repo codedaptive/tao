@@ -27,9 +27,7 @@ impl Files for Disk {
 
     fn read_info(&self, path: &Path) -> Result<FileInfo, FileError> {
         let meta = unmarked(path).metadata().map_err(file_error)?;
-        if program_path::folder_marked(path) && !meta.is_dir() {
-            return Err(FileError::NotAFolder);
-        }
+        crate::require_folder_if_marked::require_folder_if_marked(path, meta.is_dir())?;
         Ok(file_info_of(&meta))
     }
 

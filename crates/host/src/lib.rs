@@ -6,6 +6,7 @@ mod disk_files;
 mod file_error;
 mod file_info_of;
 mod file_kind_of;
+mod folder_error;
 mod is_plain_name;
 #[cfg(unix)]
 mod link_count;
@@ -30,6 +31,8 @@ mod open_regular;
 mod open_error;
 #[cfg(all(unix, test))]
 mod open_error_tests;
+#[cfg(all(unix, test))]
+mod open_in_folder_tests;
 #[cfg(windows)]
 mod opened;
 mod read_no_follow_in;
@@ -37,6 +40,7 @@ mod refuse_marked_new;
 mod remove_entry_itself;
 #[cfg(any(windows, test))]
 mod reopen_followed;
+mod require_folder_if_marked;
 mod single_link_bytes;
 mod system_clock;
 mod system_clock_clock;
@@ -61,7 +65,11 @@ mod create_temp_tests;
 #[cfg(test)]
 mod file_error_tests;
 #[cfg(test)]
+mod folder_error_tests;
+#[cfg(test)]
 mod is_plain_name_tests;
+#[cfg(test)]
+mod require_folder_if_marked_tests;
 #[cfg(test)]
 mod must_remove_tests;
 #[cfg(test)]

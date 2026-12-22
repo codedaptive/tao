@@ -7,9 +7,7 @@ use std::path::Path;
 pub(crate) fn copy_new(from: &Path, to: &Path) -> Result<(), FileError> {
     let source = crate::unmarked::unmarked(from);
     let meta = source.metadata().map_err(file_error)?;
-    if program_path::folder_marked(from) && !meta.is_dir() {
-        return Err(FileError::NotAFolder);
-    }
+    crate::require_folder_if_marked::require_folder_if_marked(from, meta.is_dir())?;
     if !meta.is_file() {
         return Err(FileError::NotAFile);
     }

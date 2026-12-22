@@ -21,4 +21,9 @@ pub(super) fn files_contract_single_link(files: &impl Files, root: &Path) {
     ] {
         assert_eq!(files.read_single_link(folder, &root.join(name)), expected, "read_single_link {folder:?} {name}");
     }
+    assert_eq!(files.remove_entry(&root.join("hard/two.txt")), Ok(()));
+    assert!(files.write_new_file(&root.join("hard"), "two.txt", b"other\n").is_ok());
+    for (name, expected) in [("one.txt", b"one\n".as_slice()), ("two.txt", b"other\n".as_slice())] {
+        assert_eq!(files.read_single_link(root, &root.join("hard").join(name)), Ok(expected.to_vec()), "{name}");
+    }
 }

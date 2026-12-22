@@ -4,7 +4,7 @@ Disk checks a folder marker (a trailing separator, or a separator then `.`) itse
 
 A marked path also loses its interior `.` parts after the first component (`dir/./sub/.` names `dir/sub`); a Windows prefix (`\\?\`, `\\.\`, UNC) is kept as it is.
 
-Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more (`read_info`, `is_dir`, the ancestors' `is_file`) only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success.
+Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow`, `read_single_link` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more (`read_info`, `is_dir`, the ancestors' `is_file`) only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success.
 
 ## Disk::read_text
 
@@ -34,20 +34,37 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - A nested file returns the bytes of `inner\n`. (test: `files_contract::disk_obeys_contract`)
 - A final link gives `Link`. (test: `files_contract::disk_obeys_contract`)
 - An intermediate link gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- A file in the middle of the path (`notes.txt/inner.txt`) gives `Link`. (test: `files_contract::disk_obeys_contract`)
 - A folder gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
 - A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - A file outside the supplied root gives `Outside`. (test: `files_contract::disk_obeys_contract`)
 - A parent component in `sub/../notes.txt` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- `FolderUnreadable` names the root or a middle folder the walk cannot open. The last part keeps its own answer.
+
+## Disk::read_single_link
+
+Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links on the opened handle before and after the read. On unix it reads `nlink`. On Windows it calls `GetFileInformationByHandleEx` for `FILE_STANDARD_INFO` on the followed read handle; delete pending counts as 0. This Windows call is the only new unsafe code in host for this read.
+
+- With one link at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- A count above 1 gives `HardLinked` for both `hard/one.txt` and `hard/two.txt`. (test: `files_contract::disk_obeys_contract`)
+- A count of 0 gives `Changed`. The test removes the file after open, before the read; no row covers removal during the read. (test: `single_link_bytes_tests::removed_after_open`)
+- `link`, `sub-link/inner.txt` and `notes.txt/inner.txt` give `Link`. (test: `files_contract::disk_obeys_contract`)
+- On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked` whether the walk starts at `root` or `root/hard/locked`. No row covers this on Windows. (test: `files_contract::disk_obeys_contract`)
+- On unix, the FIFO `hard/pipe` gives `NotAFile` without blocking. (test: `files_contract::disk_obeys_contract`)
+- The folder `sub` gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- `missing.txt` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- With `sub` as root, `notes.txt` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
 
 ## Disk::list
 
-- The root lists only immediate entries in name order: `bin.dat`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files_contract::disk_obeys_contract`)
+- The root lists only immediate entries in name order: `bin.dat`, `hard`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files_contract::disk_obeys_contract`)
 - Regular files have kind `File` and `sub` has kind `Folder`. (test: `files_contract::disk_obeys_contract`)
 - Both links have kind `Link` rather than the target kind. (test: `files_contract::disk_obeys_contract`)
 - `sub` lists only the file `inner.txt`. (test: `files_contract::disk_obeys_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - A missing folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - A removed temporary folder gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A folder whose permissions refuse reading gives `Other` with the OS message (`resolve_dir` succeeds; `read_dir` fails). (test: `files_contract::disk_obeys_contract`)
 
 ## Disk::resolve_dir
 
@@ -87,6 +104,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - Removing each created folder succeeds. (test: `files_contract::disk_obeys_contract`)
+- A folder holding files and subfolders is removed whole, and so is a folder in which a `write_new_file` has failed with `Exists`. (test: `temp_cleanup::remove_temp_dir_cleans_populated_folders_and_failed_writes`)
 - Removing the same folder twice gives `NotFound` on the second call. (test: `files_contract::disk_obeys_contract`)
 
 - A link at the root gives `NotAFolder`. (test: `files_contract::removal_leaves_link_targets_intact`)
@@ -246,6 +264,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - A parent component gives `Outside`. (test: `files_contract::disk_obeys_contract`)
 - On unix the filesystem root itself gives `NotAFile`. (test: `read_no_follow_unix::the_root_itself_is_not_a_file`)
 - On unix a name with an embedded NUL gives `Other`. (test: `read_no_follow_unix::an_embedded_nul_is_refused_not_truncated`)
+- A NUL byte in a middle part also gives `Other`. (test: `open_in_folder_tests::nul_in_a_path_part_is_other`)
 
 ## checked_path
 

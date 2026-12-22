@@ -49,6 +49,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
         ("sub/inner.txt", Ok(b"inner\n".to_vec())),
         ("link", Err(Link)),
         ("sub-link/inner.txt", Err(Link)),
+        ("notes.txt/inner.txt", Err(Link)),
         ("sub", Err(NotAFile)),
         ("missing.txt", Err(NotFound)),
     ] {
@@ -80,6 +81,8 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
     assert_eq!(files.list(&sub), Ok(vec![entry("inner.txt", FileKind::File)]), "list sub");
     assert_eq!(files.list(&notes), Err(NotAFolder), "list notes.txt");
     assert_eq!(files.list(&root.join("missing")), Err(NotFound), "list missing");
+    #[cfg(unix)]
+    assert!(matches!(files.list(&root.join("hard/locked")), Err(Other(_))), "list hard/locked unreadable");
     assert_eq!(files.resolve_dir(&root), Ok(root.clone()), "resolve_dir root");
     let resolved = files.resolve_dir(&root.join("sub-link"));
     assert_eq!(resolved, files.resolve_dir(&sub), "resolve_dir sub-link matches sub");

@@ -105,17 +105,27 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `read_no_follow`: A link with a trailing separator is not followed: `link/` (a link to a file) gives `NotAFolder`; `sub-link/` (a link to a folder) gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A final link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: An intermediate link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_no_follow`: A file in the middle of the path (`notes.txt/inner.txt`) gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A file outside the supplied root gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A parent component in `sub/../notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
-- `list`: The root lists only immediate entries in name order: `bin.dat`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: `hard/one.txt` and `hard/two.txt` both give `HardLinked`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: `link`, `sub-link/inner.txt` and `notes.txt/inner.txt` give `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link` (unix): `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked` with either `root` or `root/hard/locked` as the supplied folder. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link` (unix): The FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: The folder `sub` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: `missing.txt` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_single_link`: With `sub` as root, `notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: The root lists only immediate entries in name order: `bin.dat`, `hard`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: Regular files have kind `File` and `sub` has kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: Both links have kind `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: `sub` lists only the file `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `list`: After `resolve_dir` succeeds, the resolved folder or any ancestor set with `with_unreadable_folder` gives `Other("permission denied")`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -239,6 +249,24 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 - Adds links to a file and a folder. (test: `files::files_contract_tests::fake_files_contract`)
 
+## FakeFiles::with_hard_link
+
+- Adds a second name for the same node from `FilesScenario::hard_links`. (test: `files::files_contract_tests::fake_files_contract`)
+- A name removed, or written again with `write_new_file`, leaves its node; the names that still share a node count as `HardLinked` only while two or more remain. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::with_unreadable_folder
+
+- Marks a folder from `FilesScenario::unreadable_folders` as unreadable. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::with_fifo
+
+- Adds a FIFO from `FilesScenario::fifos`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::read_single_link
+
+- The link count is the number of live names sharing a node. The fake has no open handle, so it does not model removal while open.
+- A FIFO gives `NotAFile`, an unreadable ancestor gives `FolderUnreadable` naming it and a middle non-folder gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+
 ## FakeFiles::make_link
 
 - A link made to the absolute path of `sub` has kind `Link` and lists the target’s `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -304,6 +332,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - The suite asserts that `place` is absolute. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The enclosing folder gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `top`: A folder that does not exist gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The new copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `resolve_revision`: `base` and `HEAD` resolve to distinct IDs. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `resolve_revision`: An unknown branch gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)

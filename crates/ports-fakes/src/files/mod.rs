@@ -9,6 +9,7 @@ mod fake_files_info;
 mod fake_files_insert;
 mod fake_files_insert_new;
 mod fake_files_link;
+mod fake_files_list;
 mod fake_files_make;
 mod fake_files_make_parents;
 mod fake_files_new;

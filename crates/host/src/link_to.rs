@@ -8,9 +8,7 @@ pub(crate) fn link_to(target: &Path, link: &Path) -> Result<(), FileError> {
     }
     let itself = crate::unmarked::unmarked(target);
     let meta = itself.metadata().map_err(file_error)?;
-    if program_path::folder_marked(target) && !meta.is_dir() {
-        return Err(FileError::NotAFolder);
-    }
+    crate::require_folder_if_marked::require_folder_if_marked(target, meta.is_dir())?;
     crate::refuse_marked_new::refuse_marked_new(link)?;
     #[cfg(unix)]
     {

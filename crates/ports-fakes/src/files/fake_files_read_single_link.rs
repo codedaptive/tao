@@ -12,26 +12,22 @@ impl FakeFiles {
         if let Some(dir) = path.ancestors().skip(1).filter(|dir| self.unreadable.contains(&root.join(dir))).last() {
             return Err(FileError::FolderUnreadable(dir.to_owned()));
         }
-        let resolved = self.walk(path, false);
-        if resolved == Err(FileError::NotAFolder) {
-            return Err(FileError::Link);
-        }
         let bytes = result?;
-        let path = resolved?;
+        let path = self.walk(path, false)?;
         if self.fifos.contains(&path) {
             return Err(FileError::NotAFile);
         }
-        let Some(node) = self.nodes.get(&path) else {
+        let tree = self.tree.borrow();
+        let nodes = self.nodes.borrow();
+        let Some(node) = nodes.get(&path) else {
             return Ok(bytes);
         };
-        let tree = self.tree.borrow();
-        let count = self.nodes.iter().filter(|(name, id)| {
+        let count = nodes.iter().filter(|(name, id)| {
             *id == node && matches!(tree.get(*name), Some(ScenarioEntry::File(_)))
         }).count();
-        match count {
-            0 => Err(FileError::Changed),
-            1 => Ok(bytes),
-            _ => Err(FileError::HardLinked),
+        if count > 1 {
+            return Err(FileError::HardLinked);
         }
+        Ok(bytes)
     }
 }

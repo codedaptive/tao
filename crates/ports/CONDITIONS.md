@@ -50,6 +50,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 - The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - The enclosing folder gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- A folder that does not exist gives `NotAWorkingCopy`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - The new copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
 ## Repo::resolve_revision
@@ -143,21 +144,36 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A nested file returns the bytes of `inner\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
-- An intermediate link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- An intermediate link, or a file where the walk needs a folder, gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A file outside the supplied root gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
 - A parent component in `sub/../notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder on the walk that cannot be opened gives `FolderUnreadable` naming it.
+
+## Files::read_single_link
+
+Like `read_no_follow`, this walks the path part by part from the supplied root without following links. A link or a part replaced by a non-folder on the walk gives `Link`; the caller treats `Link`, `Changed`, `HardLinked`, `FolderUnreadable` and `NotAFile` alike as a refusal.
+
+- On a regular file, the opened handle’s link count is checked before and after the read. A count of 0 gives `Changed`; a count above 1 gives `HardLinked`, even if the second name is inside the supplied folder.
+- With a count of 1 at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- `hard/one.txt` and `hard/two.txt` both give `HardLinked`. (test: `files::files_contract_tests::fake_files_contract`)
+- A final link (`link`), a middle link (`sub-link/inner.txt`) and a middle non-folder (`notes.txt/inner.txt`) give `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- `FolderUnreadable` names the folder the walk cannot open. On unix, `hard/locked/in.txt` names `root/hard/locked` whether the supplied folder is `root` or `root/hard/locked`. (test: `files::files_contract_tests::fake_files_contract`)
+- A FIFO (`hard/pipe` on unix) or other non-regular file (`sub`) gives `NotAFile` without blocking. (test: `files::files_contract_tests::fake_files_contract`)
+- `missing.txt` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- With `sub` as root, `notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::list
 
-- The root lists only immediate entries in name order: `bin.dat`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
+- The root lists only immediate entries in name order: `bin.dat`, `hard`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
 - Regular files have kind `File` and `sub` has kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - Both links have kind `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub` lists only the file `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder that exists but cannot be read gives `Other`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::resolve_dir
 
@@ -385,6 +401,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `NotAFolder` displays `not a folder`. (test: `files::file_error_display_tests::file_error_display`)
 - `Link` displays `a link, not followed`. (test: `files::file_error_display_tests::file_error_display`)
 - `Outside` displays `outside the folder`. (test: `files::file_error_display_tests::file_error_display`)
+- `Changed` displays `changed while it was opened`. (test: `files::file_error_display_tests::file_error_display`)
+- `HardLinked` displays `more than one hard link`. (test: `files::file_error_display_tests::file_error_display`)
+- `FolderUnreadable(p)` displays `cannot open folder <p>`. (test: `files::file_error_display_tests::file_error_display`)
 - `Exists` displays `already exists`. (test: `files::file_error_display_tests::file_error_display`)
 - `Other` displays only its message. (test: `files::file_error_display_tests::file_error_display`)
 
