@@ -24,5 +24,5 @@ pub(crate) fn write_compile_database(
     let parent = place.parent().ok_or_else(|| FileError::Outside.to_string())?;
     let name = place.file_name().and_then(|name| name.to_str()).ok_or_else(|| FileError::Outside.to_string())?;
     files.make_dir_all(parent).map_err(|err| err.to_string())?;
-    files.write_new_file(parent, name, &rewritten).map(|_| ()).map_err(|err| err.to_string())
+    files.write_new_file(parent, name, &rewritten, None).map(|_| ()).map_err(|err| err.to_string())
 }

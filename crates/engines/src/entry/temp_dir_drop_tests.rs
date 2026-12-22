@@ -9,7 +9,7 @@ fn drop_removes_the_folder_and_its_contents_even_if_already_removed() {
         let files = FakeFiles::new();
         let temp = TempDir::write(&files, "config", "first.txt", "first").ok().unwrap();
         let path = temp.path.clone();
-        files.write_new_file(&path, "second.txt", b"second").unwrap();
+        files.write_new_file(&path, "second.txt", b"second", None).unwrap();
         if already_removed {
             files.remove_temp_dir(&path).unwrap();
         }

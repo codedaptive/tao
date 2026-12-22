@@ -31,7 +31,7 @@ pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
 }
 
 fn written(scratch: &ScratchDir<'_>, name: &str, bytes: &[u8]) -> Result<PathBuf, Stop> {
-    scratch.files.write_new_file(&scratch.path, name, bytes).map_err(|err| Stop::Failed {
+    scratch.files.write_new_file(&scratch.path, name, bytes, None).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write {}: {err}", scratch.path.join(name).display()),
     })

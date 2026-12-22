@@ -13,7 +13,7 @@ impl<'a> StrippedCopy<'a> {
             let extend = (i + 1 < settings.chain.len()).then_some(copy.path.as_path());
             let stripped = stripped_text(&text, pyproject, extend)
                 .map_err(|error| format!("ruff settings {}: {error}", file.display()))?;
-            copy.path = files.write_new_file(&copy.folder, &format!("{i}-ruff.toml"), stripped.as_bytes())
+            copy.path = files.write_new_file(&copy.folder, &format!("{i}-ruff.toml"), stripped.as_bytes(), None)
                 .map_err(|err| err.to_string())?;
         }
         Ok(copy)

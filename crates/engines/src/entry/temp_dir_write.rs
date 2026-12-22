@@ -7,7 +7,7 @@ impl<'a> TempDir<'a> {
             path: files.make_temp_dir(stem)?,
             files,
         };
-        files.write_new_file(&temp.path, file, text.as_bytes())?;
+        files.write_new_file(&temp.path, file, text.as_bytes(), None)?;
         Ok(temp)
     }
 }
