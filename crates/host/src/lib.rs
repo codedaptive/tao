@@ -1,9 +1,17 @@
 mod checked_path;
+mod copy_new;
 mod create_temp;
 mod disk;
 mod disk_files;
 mod file_error;
+mod file_info_of;
+mod file_kind_of;
 mod is_plain_name;
+mod link_to;
+mod make_folders;
+#[cfg(windows)]
+mod make_junction;
+mod remove_entry_itself;
 mod must_remove;
 #[cfg(windows)]
 mod open_entry_itself;

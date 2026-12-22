@@ -1,0 +1,18 @@
+use crate::file_error::file_error;
+use ports::FileError;
+use std::fs;
+#[cfg(windows)]
+use std::os::windows::fs::FileTypeExt;
+use std::path::Path;
+
+pub(crate) fn remove_entry_itself(path: &Path) -> Result<(), FileError> {
+    let ty = path.symlink_metadata().map_err(file_error)?.file_type();
+    #[cfg(windows)]
+    if ty.is_symlink_dir() {
+        return fs::remove_dir(path).map_err(file_error);
+    }
+    if ty.is_dir() {
+        return fs::remove_dir(path).map_err(file_error);
+    }
+    fs::remove_file(path).map_err(file_error)
+}

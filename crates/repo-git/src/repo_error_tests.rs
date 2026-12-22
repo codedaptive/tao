@@ -7,8 +7,14 @@ use ports::RepoError;
 fn maps_repo_error() {
     for (input, expected) in [
         (VcsError::NotAWorkingCopy, RepoError::NotAWorkingCopy),
-        (VcsError::Stopped { stop: Stop::Cancelled, locks_left: vec![] }, RepoError::Unavailable),
-        (VcsError::Stopped { stop: Stop::DeadlinePassed, locks_left: vec!["lock".into()] }, RepoError::Unavailable),
+        (
+            VcsError::Stopped { stop: Stop::Cancelled, locks_left: vec![] },
+            RepoError::Stopped { message: "stopped: cancelled".into() },
+        ),
+        (
+            VcsError::Stopped { stop: Stop::DeadlinePassed, locks_left: vec!["lock".into()] },
+            RepoError::Stopped { message: "stopped: deadline passed; lock files left: lock".into() },
+        ),
         (VcsError::Unavailable, RepoError::Unavailable),
         (
             VcsError::Failed(VcsFailure { message: "bad ref".into(), exit_status: Some(128) }),

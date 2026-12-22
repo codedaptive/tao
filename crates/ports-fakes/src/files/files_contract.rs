@@ -92,6 +92,9 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
 
     let dir = created(files.make_temp_dir("contract"), "make_temp_dir for write_new_file");
     files_contract_write(&files, &root, &dir);
+    super::files_contract_read::files_contract_read(&files, &root);
+    super::files_contract_make::files_contract_make(&files, &root);
+    super::files_contract_links::files_contract_links(&files, &root);
 
     let f = created(files.make_temp_file("contract", "txt", b"abc"), "make_temp_file f");
     let g = created(files.make_temp_file("contract", "txt", b"abc"), "make_temp_file g");

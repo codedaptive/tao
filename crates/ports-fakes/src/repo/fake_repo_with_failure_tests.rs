@@ -27,6 +27,12 @@ fn with_failure() {
             Ok(top.to_owned()),
         ),
         (
+            "changes stopped",
+            setup().with_failure(RepoCall::Changes, RepoError::Stopped { message: "stopped".into() }),
+            Err(RepoError::Stopped { message: "stopped".into() }),
+            Ok(top.to_owned()),
+        ),
+        (
             "last error wins",
             setup().with_failure(RepoCall::Changes, RepoError::Unavailable)
                 .with_failure(RepoCall::Changes, RepoError::Failed { message: "boom".into(), exit_status: Some(1) }),

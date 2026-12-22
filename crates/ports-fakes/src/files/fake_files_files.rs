@@ -1,16 +1,47 @@
 use super::fake_files_create::create;
 use super::{FakeFiles, ScenarioEntry};
-use ports::{DirEntry, FileError, FileKind, Files};
-use std::collections::btree_map::Entry;
+use ports::{DirEntry, FileError, FileInfo, FileKind, Files};
 use std::path::{Component, Path, PathBuf};
 
 impl Files for FakeFiles {
     fn read_text(&self, path: &Path) -> Result<String, FileError> {
-        let path = self.walk(path, true)?;
-        match self.tree.borrow().get(&path) {
-            Some(ScenarioEntry::File(bytes)) => String::from_utf8(bytes.clone()).map_err(|_| FileError::NotText),
-            _ => Err(FileError::NotAFile),
-        }
+        String::from_utf8(self.read_bytes(path)?).map_err(|_| FileError::NotText)
+    }
+
+    fn read_bytes(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.bytes_at(&self.walk(path, true)?)
+    }
+
+    fn read_info(&self, path: &Path) -> Result<FileInfo, FileError> {
+        self.info(path, true)
+    }
+
+    fn read_link_info(&self, path: &Path) -> Result<FileInfo, FileError> {
+        self.info(path, false)
+    }
+
+    fn resolve_file(&self, path: &Path) -> Result<PathBuf, FileError> {
+        self.file_path(path)
+    }
+
+    fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
+        self.make(dir, ScenarioEntry::Folder)
+    }
+
+    fn make_dir_all(&self, dir: &Path) -> Result<(), FileError> {
+        self.make_parents(dir)
+    }
+
+    fn make_link(&self, target: &Path, link: &Path) -> Result<(), FileError> {
+        self.link(target, link)
+    }
+
+    fn copy_file(&self, from: &Path, to: &Path) -> Result<(), FileError> {
+        self.copy(from, to)
+    }
+
+    fn remove_entry(&self, path: &Path) -> Result<(), FileError> {
+        self.remove_one(path)
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
@@ -74,11 +105,7 @@ impl Files for FakeFiles {
             return Err(FileError::Outside);
         };
         let path = self.resolve_dir(dir)?.join(file);
-        let mut tree = self.tree.borrow_mut();
-        let Entry::Vacant(entry) = tree.entry(path) else {
-            return Err(FileError::Exists);
-        };
-        entry.insert(ScenarioEntry::File(bytes.to_vec()));
+        self.insert_new(path, ScenarioEntry::File(bytes.to_vec()))?;
         Ok(dir.join(name))
     }
 

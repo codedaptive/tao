@@ -50,8 +50,8 @@
 
 ## repo_error
 - NotAWorkingCopy stays NotAWorkingCopy. (`maps_repo_error`)
-- Cancellation gives Unavailable. (`maps_repo_error`)
-- An expired deadline gives Unavailable even with locks left. (`maps_repo_error`)
+- Cancellation gives Stopped with ccvcslib’s message `stopped: cancelled`. (`maps_repo_error`)
+- An expired deadline with `lock` left gives Stopped with ccvcslib’s message `stopped: deadline passed; lock files left: lock`. (`maps_repo_error`)
 - Git that could not be run is Unavailable. (`maps_repo_error`)
 - A failure preserves its message and exit status. (`maps_repo_error`)
 - A failure without a status keeps its message and no status. (`maps_repo_error`)

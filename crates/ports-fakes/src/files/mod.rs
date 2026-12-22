@@ -1,8 +1,13 @@
 mod fake_files;
+mod fake_files_copy;
 mod fake_files_create;
 mod fake_files_files;
+mod fake_files_info;
 mod fake_files_insert;
+mod fake_files_link;
+mod fake_files_make;
 mod fake_files_new;
+mod fake_files_remove_entry;
 mod fake_files_resolve;
 mod fake_files_root;
 mod fake_files_walk;
@@ -10,6 +15,9 @@ mod fake_files_with_file;
 mod fake_files_with_folder;
 mod fake_files_with_link;
 mod files_contract;
+mod files_contract_links;
+mod files_contract_make;
+mod files_contract_read;
 #[cfg(test)]
 mod fake_files_create_tests;
 #[cfg(test)]

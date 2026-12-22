@@ -91,6 +91,84 @@
 
 - A folder gives `NotAFile`. (test: `files_contract::removal_leaves_link_targets_intact`)
 
+## Disk::read_bytes
+
+- `notes.txt` returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- A link to `notes.txt` returns the same bytes. (test: `files_contract::disk_obeys_contract`)
+- `bin.dat` returns `[0xff, 0xfe, 0x00]` without UTF-8 decoding. (test: `files_contract::disk_obeys_contract`)
+- A folder gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::read_info
+
+- `notes.txt` and its link both give kind `File` and length 6. (test: `files_contract::disk_obeys_contract`)
+- `sub` and its link both give kind `Folder`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::read_link_info
+
+- `notes.txt` gives kind `File` and length 6. (test: `files_contract::disk_obeys_contract`)
+- `sub` gives kind `Folder`. (test: `files_contract::disk_obeys_contract`)
+- A final symbolic link to a file or folder gives `Link` rather than the target kind. (test: `files_contract::disk_obeys_contract`)
+- An intermediate link is followed: `sub-link/inner.txt` gives kind `File` and length 6. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::resolve_file
+
+- `notes.txt` and its link both resolve to the canonical path of `notes.txt`. (test: `files_contract::disk_obeys_contract`)
+- `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files_contract::disk_obeys_contract`)
+- A folder gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- A missing path gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::make_dir
+
+- A new folder is empty. (test: `files_contract::disk_obeys_contract`)
+- An existing folder gives `Exists`. (test: `files_contract::disk_obeys_contract`)
+- A link to a folder gives `Exists`. (test: `files_contract::disk_obeys_contract`)
+- A missing parent gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A file as the parent gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::make_dir_all
+
+- Creating `a/b/c` also creates the missing parents. (test: `files_contract::disk_obeys_contract`)
+- An existing folder gives `Ok(())`. (test: `files_contract::disk_obeys_contract`)
+- A link to a folder gives `Ok(())`. (test: `files_contract::disk_obeys_contract`)
+- A file at the requested path gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- A file as the parent gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::make_link
+
+- A link to the absolute path of `notes.txt` reads back as `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- Listing a link to the absolute path of `sub` gives only `inner.txt`. (test: `files_contract::disk_obeys_contract`)
+- A relative target gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+- A missing absolute target gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- Neither invalid target leaves a link behind. (test: `files_contract::disk_obeys_contract`)
+- Reusing the folder link’s name gives `Exists`. (test: `files_contract::disk_obeys_contract`)
+- A missing parent of the link gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- On unix the new symbolic link to a folder has kind `Link` and its target has kind `Folder`. (test: `files_contract::disk_obeys_contract`)
+- On Windows the hard link to a file reads as `File` with length 4 and contents `keep`. (test: `links_windows::hard_link_and_junction_leave_their_targets_intact`)
+- On Windows the junction to a folder reads as `Link` with `read_link_info` and `Folder` with `read_info`. (test: `links_windows::hard_link_and_junction_leave_their_targets_intact`)
+
+## Disk::copy_file
+
+- Copying `notes.txt` leaves both source and copy with the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
+- A link at `from` is followed and the copy contains the target’s bytes. (test: `files_contract::disk_obeys_contract`)
+- An existing file at `to` gives `Exists` and keeps its bytes. (test: `files_contract::disk_obeys_contract`)
+- A folder at `from` gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
+- A missing source gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A missing destination parent gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::remove_entry
+
+- Removing a file link leaves the target’s bytes intact. (test: `files_contract::disk_obeys_contract`)
+- Removing a folder link leaves the target and its contents intact. (test: `files_contract::disk_obeys_contract`)
+- Removing a file leaves no entry at its path. (test: `files_contract::disk_obeys_contract`)
+- Removing an empty folder leaves no entry at its path. (test: `files_contract::disk_obeys_contract`)
+- A nonempty folder gives `Other` and retains its file. (test: `files_contract::disk_obeys_contract`)
+- A missing entry gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- On Windows removing the junction leaves the target folder and its `sentinel` file intact. (test: `links_windows::hard_link_and_junction_leave_their_targets_intact`)
+- On Windows removing the hard link leaves the original file readable as `keep`. (test: `links_windows::hard_link_and_junction_leave_their_targets_intact`)
+
 ## SystemClock::default
 
 - The default clock reads a time that never goes backwards. (test: `clock_contract::system_clock_obeys_contract`)

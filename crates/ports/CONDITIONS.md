@@ -192,6 +192,83 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - Removing each created file succeeds. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing the same file twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
 
+## Files::read_bytes
+
+- `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- A link to `notes.txt` returns the same bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- `bin.dat` returns `[0xff, 0xfe, 0x00]` without UTF-8 decoding. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::read_info
+
+- `notes.txt` and its link both give kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub` and its link both give kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::read_link_info
+
+- `notes.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub` gives kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- A final symbolic link to a file or folder gives `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
+- An intermediate link is followed: `sub-link/inner.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::resolve_file
+
+- `notes.txt` and its link both resolve to the canonical path of `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::make_dir
+
+- A new folder is empty. (test: `files::files_contract_tests::fake_files_contract`)
+- An existing folder gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
+- A link to a folder gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing parent gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A file as the parent gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::make_dir_all
+
+- Creating `a/b/c` also creates the missing parents. (test: `files::files_contract_tests::fake_files_contract`)
+- An existing folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
+- A link to a folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
+- A file at the requested path gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- A file as the parent gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::make_link
+
+- A link to the absolute path of `notes.txt` reads back as `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- Listing a link to the absolute path of `sub` gives only `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- A relative target gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing absolute target gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- Neither invalid target leaves a link behind. (test: `files::files_contract_tests::fake_files_contract`)
+- Reusing the folder link’s name gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing parent of the link gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::copy_file
+
+- Copying `notes.txt` leaves both source and copy with the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
+- A link at `from` is followed and the copy contains the target’s bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- An existing file at `to` gives `Exists` and keeps its bytes. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder at `from` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing source gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing destination parent gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::remove_entry
+
+- Removing a file link leaves the target’s bytes intact. (test: `files::files_contract_tests::fake_files_contract`)
+- Removing a folder link leaves the target and its contents intact. (test: `files::files_contract_tests::fake_files_contract`)
+- Removing a file leaves no entry at its path. (test: `files::files_contract_tests::fake_files_contract`)
+- Removing an empty folder leaves no entry at its path. (test: `files::files_contract_tests::fake_files_contract`)
+- A nonempty folder gives `Other` and retains its file. (test: `files::files_contract_tests::fake_files_contract`)
+- A missing entry gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FileInfo
+
+- `FileInfo { kind: FileKind, len: u64 }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+
 ## Clock::now
 
 - Successive readings never go backwards. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
@@ -249,6 +326,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 - `NotAWorkingCopy` displays `not a working copy`. (test: `repo::repo_error_display_tests::repo_error_display`)
 - `Unavailable` displays `version control unavailable`. (test: `repo::repo_error_display_tests::repo_error_display`)
+- `Stopped` displays `version control unavailable` instead of its message. (test: `repo::repo_error_display_tests::repo_error_display`)
 - `Failed` displays only its message, without the exit status. (test: `repo::repo_error_display_tests::repo_error_display`)
 
 ## FileError Display
