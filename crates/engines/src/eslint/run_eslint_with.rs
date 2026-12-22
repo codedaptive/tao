@@ -19,6 +19,7 @@ pub(crate) fn run_eslint_with(
     folder: &Path,
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
+    let listing = listed(folder)?;
     let rule_arg = serde_json::json!({ rule.check.as_str(): "error" }).to_string();
     let at = entry.args.len() + usize::from(entry.config.is_some() && rule.config.is_some());
     let seen: RefCell<Option<Output>> = RefCell::new(None);
@@ -33,7 +34,7 @@ pub(crate) fn run_eslint_with(
     let Some(out) = seen.into_inner() else { return got };
     let Some(linted) = linted_files(&out, folder) else { return got };
     match got {
-        Ok(hits) => settled(hits, &linted, listed(folder)?, rule),
+        Ok(hits) => settled(hits, &linted, listing, rule),
         Err(Stop::Failed { code, stderr }) => {
             let stderr = parse_eslint(&out, &rule.check, folder, folder).err().map_or(stderr, |err| err.why);
             Err(Stop::Failed { code, stderr })

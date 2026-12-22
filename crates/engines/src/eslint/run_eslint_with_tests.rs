@@ -68,7 +68,7 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
     let no_file = || Err(Stop::NoFiles { why: NO_FILE.into() });
     let rows = [
         Row { name: "listing failed", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Err(()), only: &[],
-              want: Err(Stop::Failed { code: Some(128), stderr: "fatal: index file corrupt".into() }), args: Some(NO_VAR_ARGS), counted: true },
+              want: Err(Stop::Failed { code: Some(128), stderr: "fatal: index file corrupt".into() }), args: None, counted: false },
         Row { name: "the --rule pair before .", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Ok(None), only: &[], want: Ok(vec![no_var_hit()]), args: Some(NO_VAR_ARGS), counted: true },
         Row { name: "paths given: the --rule pair before them", check: "no-var", params: "", folder: NV, answer: (1, two_rules, b""), listing: Ok(None), only: &["example.js", "src/a.js"],
               want: Ok(vec![no_var_hit()]), args: Some(&[FIXED[0], FIXED[1], FIXED[2], FIXED[3], FIXED[4], FIXED[5], "--rule", "{\"no-var\":\"error\"}", "./example.js", "./src/a.js"]), counted: true },

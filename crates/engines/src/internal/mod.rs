@@ -79,6 +79,7 @@ pub(crate) mod open_entry_itself;
 pub(crate) mod opened;
 pub(crate) mod operand;
 pub(crate) mod outside;
+pub(crate) mod outside_repository;
 pub(crate) mod own_copy;
 pub(crate) mod package_cut;
 pub(crate) mod parse_failed;
@@ -103,6 +104,7 @@ pub(crate) mod remove_base_copy;
 pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
+pub(crate) mod repo_top_or_none;
 pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
 pub(crate) mod rule_availability_in;
@@ -251,6 +253,8 @@ pub(crate) mod not_on_path_why_tests;
 pub(crate) mod not_unicode_path;
 #[cfg(test)]
 pub(crate) mod operand_tests;
+#[cfg(test)]
+pub(crate) mod outside_repository_tests;
 #[cfg(test)]
 pub(crate) mod outside_tests;
 #[cfg(test)]
