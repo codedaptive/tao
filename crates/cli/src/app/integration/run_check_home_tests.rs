@@ -410,11 +410,11 @@ fn watch_finding_reaches_telemetry_but_not_output_or_savings() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         checked(vec![engines::RuleRun::new(
             "w".into(), Engine::Ruff,
-            rules::RuleOutcome::Findings(vec![rules::Finding {
-                rule: "w".into(), engine: Engine::Ruff, kind: Kind::Quality, severity: rules::Severity::Watch,
-                owner: None, path: RelPath::new("src/watch.py"), line: Some(7), col: None,
-                what: "Unused watch import".into(), fix: "Remove import.".into(),
-            }]),
+            rules::RuleOutcome::Findings(vec![rules::Finding::new(
+                "w", (Engine::Ruff, Kind::Quality, rules::Severity::Watch),
+                RelPath::new("src/watch.py"), Some(7), None,
+                "Unused watch import", "Remove import.",
+            )]),
             Some(400),
         )])
     };

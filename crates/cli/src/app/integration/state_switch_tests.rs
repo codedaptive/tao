@@ -58,11 +58,11 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
     assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local/state/cctao").display()), String::new()));
     let read = |_: &Path| Ok(RuleFile::parse("version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n", &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
-        checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding {
-            rule: "q".into(), engine: Engine::Ruff, kind: Kind::Quality, severity: Severity::Error,
-            owner: None, path: RelPath::new("a.py"), line: Some(1), col: None,
-            what: "Unused import".into(), fix: "Remove import.".into(),
-        }]), Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
+        checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding::new(
+            "q", (Engine::Ruff, Kind::Quality, Severity::Error),
+            RelPath::new("a.py"), Some(1), None,
+            "Unused import", "Remove import.",
+        )]), Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let off_home = || Some(off.0.clone());
     let on_home = || Some(on.0.clone());
