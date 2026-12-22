@@ -14,6 +14,7 @@ mod git_params;
 mod git_refusal;
 mod line_ref;
 mod line_refs_files;
+mod line_refs_files_of;
 mod line_refs_hit;
 mod line_refs_in;
 mod line_refs_of;
@@ -51,6 +52,8 @@ mod git_reads_tests;
 mod git_params_tests;
 #[cfg(test)]
 mod git_refusal_tests;
+#[cfg(test)]
+mod line_refs_files_of_tests;
 #[cfg(test)]
 mod line_refs_hit_tests;
 #[cfg(test)]
@@ -100,6 +103,7 @@ pub(crate) use git_params::git_params;
 pub(crate) use git_refusal::git_refusal;
 pub(crate) use line_ref::LineRef;
 pub(crate) use line_refs_files::LineRefsFiles;
+pub(crate) use line_refs_files_of::line_refs_files_of;
 pub(crate) use line_refs_hit::line_refs_hit;
 pub(crate) use line_refs_in::line_refs_in;
 pub(crate) use line_refs_of::line_refs_of;

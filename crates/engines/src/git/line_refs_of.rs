@@ -1,22 +1,26 @@
-use super::LineRefsFiles;
+use super::{line_refs_files_of, LineRefsFiles};
 use crate::checked_out::checked_out;
-use crate::failed::failed;
 use crate::folder_files::folder_files;
 use crate::git_stop::git_stop;
-use crate::is_binary_span::is_binary_span;
+use crate::host::Host;
 use crate::is_regular_file::is_regular_file;
-use crate::line_count_of::line_count_of;
+use crate::parse_failed::parse_failed;
+use crate::ran::ran;
 use crate::repo_top::repo_top;
-use crate::too_many_lines::too_many_lines;
+use crate::ripgrep::{read_ripgrep_lines, ripgrep_batches, ripgrep_cmd, RipgrepLines, BUDGET, RIPGREP};
 use crate::types::Stop;
 use ccvcslib::{GitVcs, Vcs};
 use rules::RelPath;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+const MATCH_EVERY_LINE: &str = "^";
 
 pub(crate) fn line_refs_of(
     folder: &Path,
     keep: &dyn Fn(&RelPath) -> bool,
     extensions: &[String],
+    pattern: &str,
+    host: &Host,
 ) -> Result<LineRefsFiles, Stop> {
     let top = repo_top(folder)?;
     let vcs = GitVcs::default();
@@ -25,24 +29,33 @@ pub(crate) fn line_refs_of(
     let mut paths = folder_files(&top, folder, &tracked, &untracked);
     paths.sort();
     let suffixes: Vec<_> = extensions.iter().map(|ext| format!(".{ext}")).collect();
-    let mut files = LineRefsFiles::default();
+    let mut citing = Vec::new();
+    let mut targets = Vec::new();
     for path in paths {
         let full = folder.join(path.as_str());
         if !is_regular_file(&top, &full) {
             continue;
         }
-        let citing = keep(&path);
-        let target = suffixes.iter().any(|suffix| path.as_str().ends_with(suffix));
-        if !citing && !target {
-            continue;
+        if keep(&path) {
+            citing.push(path.clone());
         }
-        let bytes = std::fs::read(&full).map_err(|err| failed(format!("cannot read {}: {err}", full.display())))?;
-        if target {
-            files.counts.push((path.clone(), u32::try_from(line_count_of(&bytes)).map_err(|_| too_many_lines(&full))?));
-        }
-        if citing && !is_binary_span(&bytes) {
-            files.cited.push((path, String::from_utf8_lossy(&bytes).into_owned()));
+        if suffixes.iter().any(|suffix| path.as_str().ends_with(suffix)) {
+            targets.push(path);
         }
     }
-    Ok(files)
+    let found = search(folder, &citing, pattern, host)?;
+    let counted = search(folder, &targets, MATCH_EVERY_LINE, host)?;
+    Ok(line_refs_files_of(found, counted, targets))
+}
+
+fn search(folder: &Path, paths: &[RelPath], pattern: &str, host: &Host) -> Result<RipgrepLines, Stop> {
+    let files: Vec<_> = paths.iter().map(|path| PathBuf::from(path.as_str())).collect();
+    let mut lines = RipgrepLines::default();
+    for batch in ripgrep_batches(&files, BUDGET) {
+        let out = ran(&ripgrep_cmd(&RIPGREP, pattern, false, batch, folder), host)?;
+        let batch = read_ripgrep_lines(&out).map_err(|err| parse_failed(&out, err))?;
+        lines.matched.extend(batch.matched);
+        lines.binary.extend(batch.binary);
+    }
+    Ok(lines)
 }

@@ -1,8 +1,3 @@
-//! `run_rules_counted_with`: every rule of a rule file run by its engine through a host, rules that can share one
-//! engine run sharing it, each with its outcome and its count, a too-old check and a check not in cctao's list of
-//! its engine's codes naming the engine's version, a rule cctao refuses `Failed` and a rule whose paths match no file of
-//! its folder flagged, both without running; ruff rules run under the merge with the project's ruff settings.
-
 use crate::engine_hits::engine_hits;
 use crate::files_in_folder::files_in_folder;
 use crate::flow_ready::flow_ready;
@@ -29,7 +24,7 @@ pub(crate) fn run_rules_counted_with(
         code: None,
         stderr: format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()),
     });
-    let files = folder.as_deref().ok().and_then(files_in_folder);
+    let files = folder.as_deref().ok().map_or(Ok(None), files_in_folder);
     let scripts = folder.as_deref().ok().filter(|_| file.rules.iter().any(|rule| rule.engine == Engine::ShellCheck));
     let scripts: Option<Vec<RelPath>> = scripts.and_then(|folder| shell_files(folder).ok()).map(|paths| {
         paths.iter().map(|path| RelPath::new(&path.to_string_lossy())).collect()
@@ -47,7 +42,7 @@ pub(crate) fn run_rules_counted_with(
         })
     };
     let runs = run_rules_listed(
-        file, folder.as_deref(), only, host, versions, files.as_deref(), scripts.as_deref(), &hits, &reads,
+        file, folder.as_deref(), only, host, versions, files.as_ref().map(|files| files.as_deref()), scripts.as_deref(), &hits, &reads,
     );
     runs.into_iter().map(ruff_project_fixed).collect()
 }

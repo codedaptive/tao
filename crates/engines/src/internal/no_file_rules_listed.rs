@@ -8,19 +8,18 @@ use std::path::{Path, PathBuf};
 pub(crate) fn no_file_rules_listed(
     file: &RuleFile,
     folder: Option<&Path>,
-    files: Option<&[RelPath]>,
+    files: Result<Option<&[RelPath]>, &Stop>,
     scripts: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
 ) -> Vec<NoFileRule> {
     file.rules
         .iter()
         .filter(|rule| refused(rule).is_none())
         .filter_map(|rule| {
-            let why = if rule.scope.excludes_every_path() || files.is_some_and(|files| no_file_match(rule, files)) {
-                NO_FILE_MATCH_WHY.to_string()
-            } else if let Some(why) = no_file_listed(rule, folder, scripts) {
-                why
-            } else {
-                return None;
+            let why = match files {
+                _ if rule.scope.excludes_every_path() => NO_FILE_MATCH_WHY.to_string(),
+                Err(_) => return None,
+                Ok(Some(files)) if no_file_match(rule, files) => NO_FILE_MATCH_WHY.to_string(),
+                Ok(_) => no_file_listed(rule, folder, scripts)?,
             };
             Some(NoFileRule { rule: rule.id.clone(), engine: rule.engine, why })
         })

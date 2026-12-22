@@ -20,7 +20,7 @@ pub(crate) fn run_rules_listed(
     only: &[RelPath],
     host: &Host,
     versions: &[EngineVersion],
-    files: Option<&[RelPath]>,
+    files: Result<Option<&[RelPath]>, &Stop>,
     scripts: Option<&[RelPath]>,
     hits: &HitsFn,
     reads: &ReadsFn,
@@ -28,24 +28,12 @@ pub(crate) fn run_rules_listed(
     let mut runs: Vec<(usize, RuleRun)> = Vec::new();
     let mut running: Vec<usize> = Vec::new();
     for (at, rule) in file.rules.iter().enumerate() {
-        if let Some(stop) = refused(rule) {
-            runs.push((at, rule_run_of(file, rule, Err(stop), only, versions, None).with_files(Vec::new()).with_reads(Vec::new())));
-            continue;
-        }
-        let no_files = match files {
-            _ if rule.scope.excludes_every_path() => Some(NO_FILE_MATCH_WHY),
-            Some(files) if no_file_match(rule, files) => Some(NO_FILE_MATCH_WHY),
-            Some(files) if no_file_under(rule, files, scripts, only, folder.ok()) => Some(NO_FILE_UNDER_PATHS_WHY),
-            _ => None,
-        };
-        match no_files {
-            Some(why) => {
-                let run = RuleRun::new(rule.id.clone(), rule.engine, RuleOutcome::Findings(Vec::new()), None);
-                runs.push((at, run.with_no_files(why).with_files(Vec::new()).with_reads(Vec::new())));
-            }
+        match before_run(file, rule, folder.ok(), only, versions, files, scripts) {
+            Some(run) => runs.push((at, run.with_files(Vec::new()).with_reads(Vec::new()))),
             None => running.push(at),
         }
     }
+    let files = files.ok().flatten();
     let rules: Vec<Rule> = running.iter().map(|at| file.rules[*at].clone()).collect();
     let given = paths_given(only, files);
     let narrowed = Host { only: &given, ..*host };
@@ -110,4 +98,27 @@ fn carrier_union(mut runs: Vec<RuleRun>) -> Vec<RuleRun> {
         }
     }
     runs
+}
+
+fn before_run(
+    file: &RuleFile,
+    rule: &Rule,
+    folder: Option<&Path>,
+    only: &[RelPath],
+    versions: &[EngineVersion],
+    files: Result<Option<&[RelPath]>, &Stop>,
+    scripts: Option<&[RelPath]>,
+) -> Option<RuleRun> {
+    let failed = |stop| Some(rule_run_of(file, rule, Err(stop), only, versions, None));
+    if let Some(stop) = refused(rule) {
+        return failed(stop);
+    }
+    let why = match files {
+        _ if rule.scope.excludes_every_path() => NO_FILE_MATCH_WHY,
+        Err(stop) => return failed(stop.clone()),
+        Ok(Some(paths)) if no_file_match(rule, paths) => NO_FILE_MATCH_WHY,
+        Ok(Some(paths)) if no_file_under(rule, paths, scripts, only, folder) => NO_FILE_UNDER_PATHS_WHY,
+        _ => return None,
+    };
+    Some(RuleRun::new(rule.id.clone(), rule.engine, RuleOutcome::Findings(Vec::new()), None).with_no_files(why))
 }

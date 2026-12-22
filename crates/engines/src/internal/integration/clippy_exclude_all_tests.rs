@@ -1,6 +1,7 @@
 // codechi:test zit
 use crate::host::Host;
 use crate::run_rules_counted_with::run_rules_counted_with;
+use crate::types::Stop;
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, RuleFile, RuleOutcome};
 use std::cell::{Cell, RefCell};
@@ -27,7 +28,7 @@ impl Drop for TempDir {
 }
 
 #[test]
-fn clippy_exclude_all_with_an_unlistable_folder() {
+fn clippy_rules_fail_on_listing_failure_except_excluded_rules() {
     let rules = [
         ("tm-rust-dead-code", "dead_code"),
         ("tm-rust-unused-imports", "unused_imports"),
@@ -53,7 +54,9 @@ fn clippy_exclude_all_with_an_unlistable_folder() {
             fs::write(dir.0.join("Cargo.toml"), "[package]\nname = \"broken\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
             fs::write(dir.0.join("src/lib.rs"), "pub fn f() -> u32 { \"x\" }\n").unwrap();
             fs::write(dir.0.join(".git/index"), "broken").unwrap();
-            assert_eq!(crate::files_in_folder::files_in_folder(&dir.0), None, "{case}: trigger");
+            assert!(matches!(crate::files_in_folder::files_in_folder(&dir.0),
+                Err(Stop::Failed { code: Some(128), stderr }) if stderr.contains("index file smaller than expected")),
+                "{case}: trigger");
 
             let mut text = String::from("version = 1\nbaseline = [\"standard@2\"]\n");
             for id in excluded {
@@ -88,23 +91,14 @@ fn clippy_exclude_all_with_an_unlistable_folder() {
                     assert_eq!(result.outcome, RuleOutcome::Findings(vec![]), "{case}: {id}");
                 } else {
                     assert_eq!(result.no_files, None, "{case}: {id}");
+                    assert!(matches!(&result.outcome,
+                        RuleOutcome::Failed { rule, engine: Engine::Clippy, code: Some(128), stderr }
+                        if rule == id && stderr.contains("index file smaller than expected")), "{case}: {id}: {:?}", result.outcome);
                 }
             }
             let commands = commands.borrow();
             let clippy: Vec<_> = commands.iter().filter(|cmd| cmd.args.first().is_some_and(|arg| arg == "clippy")).collect();
-            if excluded.len() == 7 {
-                assert!(clippy.is_empty(), "{case}: cargo clippy ran: {clippy:?}");
-            } else {
-                assert!(!clippy.is_empty(), "{case}: cargo clippy did not run");
-                for (id, lint) in rules {
-                    if excluded.contains(&id) {
-                        assert!(clippy.iter().all(|cmd| cmd.args.iter().all(|arg| !arg.to_string_lossy().contains(lint))), "{case}: {id} reached clippy: {clippy:?}");
-                    } else {
-                        let expected = format!("--warn={lint}");
-                        assert!(clippy.iter().any(|cmd| cmd.args.iter().any(|arg| arg.to_string_lossy() == expected)), "{case}: {id} missing {expected}: {clippy:?}");
-                    }
-                }
-            }
+            assert!(clippy.is_empty(), "{case}: cargo clippy ran: {clippy:?}");
         });
         if result.is_err() {
             failed.push(case);

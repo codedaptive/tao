@@ -48,7 +48,7 @@ fix = "newline"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits, &|_, _, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
     assert_eq!(commands.borrow().len(), 1);
     assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(243), None, None]);
     for (run, (id, line, what, fix)) in got.iter().zip([
@@ -103,7 +103,7 @@ fix = "remove"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits, &|_, _, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
     let commands = commands.borrow();
     assert_eq!(commands.len(), 1);
     let args = commands[0].args.iter().map(|arg| arg.to_string_lossy()).filter(|arg| arg.starts_with(':')).collect::<Vec<_>>();

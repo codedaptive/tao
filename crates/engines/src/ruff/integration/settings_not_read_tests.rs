@@ -114,12 +114,26 @@ fn settings_not_read_ignores_nonfiles_and_names_links_to_files() {
 
 #[test]
 fn settings_not_read_reports_git_listing_failure() {
-    let repo = Repo(TempDir::write("settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
-    let root = std::fs::canonicalize(&repo.0.path).unwrap();
-    let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
-    assert_eq!(
-        settings_not_read(&file, &root).err(),
-        Some(format!("git cannot list the files of {}", root.display())),
-        "not a git repository"
-    );
+    let mut failed = Vec::new();
+    for (name, broken_index) in [("not a git repository", false), ("broken index", true)] {
+        let row = std::panic::catch_unwind(|| {
+            let repo = Repo(TempDir::write("settings-not-git", "ruff.toml", "[lint]\nselect = ['E']\n").unwrap());
+            let root = std::fs::canonicalize(&repo.0.path).unwrap();
+            if broken_index {
+                git_support::git(&root, &["init", "-q"], b"");
+                std::fs::write(root.join(".git/index"), "broken").unwrap();
+            }
+            let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
+            let error = settings_not_read(&file, &root).unwrap_err();
+            let prefix = format!("git cannot list the files of {}", root.display());
+            if broken_index {
+                assert!(error.starts_with(&format!("{prefix}: ")), "{name}: {error}");
+                assert!(error.contains("index file smaller than expected"), "{name}: {error}");
+            } else {
+                assert_eq!(error, prefix, "{name}");
+            }
+        });
+        if row.is_err() { failed.push(name); } else { eprintln!("{name}: passed"); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

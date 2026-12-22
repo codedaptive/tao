@@ -36,8 +36,6 @@ fn a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_c
     let folder = TempDir::write("conf", "Cargo.toml", "[package]\nname = \"conf\"\nversion = \"0.1.0\"\n").unwrap();
     let manifest = folder.path.join("Cargo.toml");
     let free = format!(r#"{{"packages":[{{"manifest_path":{:?}}}]}}"#, manifest.to_str().unwrap());
-    // (case, rules, `cargo metadata`'s exit and stdout or None when it must not run, `cargo clippy` runs, metadata
-    // runs)
     let rows: [(&str, String, Option<(i32, &str)>, usize, usize); 3] = [
         ("conf free: one shared pass", format!("{NESTING}{PLAIN}"), Some((0, &free)), 1, 1),
         ("metadata fails: the threshold rule alone", format!("{NESTING}{PLAIN}"), Some((101, "")), 2, 1),
@@ -61,7 +59,7 @@ fn a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_c
             (host.run)(&cmd).map(|_| Vec::new()).map_err(|_| Stop::Failed { code: None, stderr: "check".into() })
         };
         let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-        let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], None, None, &hits, &|_, _, _, _| Vec::new());
+        let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
         assert_eq!(got.len(), file.rules.len(), "{case}");
         let log = log.into_inner();
         assert_eq!(log.iter().filter(|first| *first == "clippy").count(), clippy_runs, "{case}: {log:?}");
