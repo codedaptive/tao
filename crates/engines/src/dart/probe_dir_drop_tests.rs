@@ -15,7 +15,7 @@ fn probe_dir_drop_cases() {
             let files = FakeFiles::new();
             let probe = ProbeDir::new(&[("main.dart", "void main() {}".into())], &files).unwrap();
             let path = probe.path.clone();
-            let added = extra.map(|file| files.write_new_file(&path, file, b"void f() {}").unwrap());
+            let added = extra.map(|file| files.write_new_file(&path, file, b"void f() {}", None).unwrap());
             if remove_first { files.remove_temp_dir(&path).unwrap(); }
             drop(probe);
             assert_eq!(files.read_info(&path), Err(FileError::NotFound));
