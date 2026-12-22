@@ -81,6 +81,7 @@ mod record_by_hand_next;
 mod regular_file_refusal;
 mod report_engines;
 mod resolve_base;
+mod restore_between_files;
 mod restore_facts;
 mod restore_facts_of;
 mod restore_import;
@@ -230,6 +231,8 @@ mod report_engines_tests;
 #[cfg(test)]
 mod resolve_base_tests;
 #[cfg(test)]
+mod restore_between_files_tests;
+#[cfg(test)]
 mod ruff_config_naming_tests;
 #[cfg(test)]
 mod ruff_runs_failed_tests;
@@ -261,6 +264,8 @@ mod run_baseline_test_tests;
 mod run_case_tests;
 #[cfg(test)]
 mod run_check_tests;
+#[cfg(test)]
+mod run_import_tests;
 #[cfg(test)]
 mod run_install_tests;
 #[cfg(test)]

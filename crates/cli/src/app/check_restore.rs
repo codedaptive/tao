@@ -5,6 +5,7 @@ use super::restore_facts::RestoreFacts;
 use super::restore_refusal::RestoreRefusal;
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use crate::home_files::ImportRecord;
+use rules::RuleFile;
 use std::path::Path;
 
 pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Result<(), RestoreRefusal> {
@@ -33,7 +34,7 @@ pub(crate) fn check_restore(record: &ImportRecord, facts: &RestoreFacts) -> Resu
     }
     match facts.between_files.first() {
         Some(found) => {
-            let rules_folder = Path::new(&record.rules).parent().unwrap_or(Path::new("")).display();
+            let rules_folder = RuleFile::folder_of(Path::new(&record.rules)).display();
             Err(refusal(
                 format!("{found} is there, between {rules_folder} and {settings}, and the search reaches it before {settings}"),
                 format!("move {found} aside, then run the command again"),

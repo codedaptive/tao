@@ -4,8 +4,8 @@
 
 use super::cut_pyproject_facts::cut_pyproject_facts;
 use super::regular_file_refusal::regular_file_refusal;
+use super::restore_between_files::restore_between_files;
 use super::restore_facts::RestoreFacts;
-use super::ruff_settings_between::ruff_settings_between;
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
 use super::settings_file_at::settings_file_at;
 use crate::home_files::ImportRecord;
@@ -21,26 +21,18 @@ pub(crate) fn restore_facts_of(record: &ImportRecord) -> RestoreFacts {
     } else {
         (None, Ok(None))
     };
+    let read_settings = |file: &Path| match settings_file_at(file) {
+        Ok(true) => fs::read(file).map(Some).map_err(|e| e.to_string()),
+        _ => Ok(None),
+    };
     RestoreFacts {
         old_there: record.renamed.as_ref().or(record.cut_to.as_ref()).is_some_and(|old| is_there(old)),
         settings_there: is_there(&record.settings),
         ruff_files_there: ruff_files_there(settings.parent()),
-        between_files: between_files(Path::new(&record.rules).parent(), settings.parent()),
+        between_files: restore_between_files(&record.rules, &record.settings, &read_settings),
         pyproject_not_file,
         pyproject: text,
     }
-}
-
-fn between_files(rules_folder: Option<&Path>, settings_folder: Option<&Path>) -> Vec<String> {
-    let (Some(rules_folder), Some(settings_folder)) = (rules_folder, settings_folder) else { return Vec::new() };
-    let read = |file: &Path| match settings_file_at(file) {
-        Ok(true) => fs::read(file).map(Some).map_err(|e| e.to_string()),
-        _ => Ok(None),
-    };
-    ruff_settings_between(rules_folder, settings_folder, &read)
-        .iter()
-        .map(|file| file.to_string_lossy().into_owned())
-        .collect()
 }
 
 /// The paths of `.ruff.toml` and `ruff.toml` in `folder` that `settings_file_at` finds are regular files (a link is

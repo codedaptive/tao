@@ -27,18 +27,6 @@ use std::path::{Path, PathBuf};
 /// A file's bytes as git reads them at one commit; None when the commit holds no such path.
 type Bytes = Result<Option<Vec<u8>>, VcsError>;
 
-/// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid`, the commit the `--base`
-/// revision `rev` names (SPEC-baseline, "What a change loosened"), git and the disk read through `world`:
-/// `rules::loosened`'s list, the files a rule names whose bytes changed (`file_bytes_loosenings`), then the project's
-/// ruff settings changed, once per ruff rule (`ruff_settings_loosenings`, read at the top `world.toplevel` gives,
-/// asked only when `now` has a ruff rule), each with the commit that made it among those from `base_oid` to HEAD, or
-/// why none is named (`who_of`). An exception the change brings is picked by `exception_pick`, under a governing
-/// `[approvals]` with `verified` or `not verified: <why>` (`exception_verdict`); a file's change by
-/// `file_bytes_at_pick` (over the bytes `ruff_settings_bytes` counts, for the project's ruff settings); any other by
-/// `rule_file_pick`. git is asked in the rule file's folder (an empty parent is "."; the top for the project's ruff
-/// settings), each file once per commit, at the path it was read as, a rooted one as `folder_relative` makes it from
-/// the canonical top. Err is a usage error: `file_bytes_loosenings`' own, else "git could not read the commits since
-/// base '<rev>'" with `HEAD names no commit` or git's words.
 pub(crate) fn loosened_entries(
     world: &RulesWorld,
     path: &Path,
@@ -51,11 +39,7 @@ pub(crate) fn loosened_entries(
         commit_signature: world.commit_signature,
         blob_at: world.blob_at,
     };
-    let folder = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
-    // read_base_rule_file has already refused a name that is not UTF-8.
+    let folder = RuleFile::folder_of(path);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let git = |g: &dyn std::fmt::Display| UsageError {
         what: format!("git could not read the commits since base '{rev}': {g}"),

@@ -1,20 +1,10 @@
 // codechi:test rit
-//! Done 9 (detekt) (SPEC-engines-common Done 9): a rule naming the engine reports a known violation, in a file the
-//! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
-//! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "detekt"`, `check =
-//! "MagicNumber"`; src/Demo.kt multiplies by 3.14159 on line 4, src/Clean.kt holds a named constant. cctao runs with
-//! PATH the folders that give it detekt and java (`cctao_path_for`) then the system folders, and with the parent's
-//! JAVA_HOME when it has one, so detekt's launcher finds a Java on every OS (Homebrew's script uses that JAVA_HOME over
-//! its own default); with no java found either way the case is NOT RUN with that reason. detekt starts a JVM, so
-//! nothing here is timed. When detekt is not on the PATH `cctao` gets (`on_cctao_path`, which runs nothing), the
-//! reported case is NOT RUN, with `cctao`'s reason, never PASS; `cctao` must then report the rule not available.
 
 use serde_json::json;
 
 use crate::absent_engine_reason::absent_engine_reason;
 use crate::check::Check;
 use crate::not_available_pairs::not_available_pairs;
-use crate::on_cctao_path::on_cctao_path;
 use crate::probed_version_with::probed_version_with;
 use crate::cctao_with_env::cctao_with_env;
 use crate::repo::Repo;
@@ -51,19 +41,6 @@ fn kotlin_repo() -> Repo {
     repo
 }
 
-fn absent_java_reason(vars: &[(String, String)]) -> Option<String> {
-    if on_cctao_path("java") {
-        return None;
-    }
-    if let Some((_, home)) = vars.iter().find(|(name, _)| name == "JAVA_HOME") {
-        let java = std::path::Path::new(home).join("bin").join(if cfg!(windows) { "java.exe" } else { "java" });
-        if on_cctao_path(&java.to_string_lossy()) {
-            return None;
-        }
-    }
-    Some("no java: not on the PATH cctao gets, and JAVA_HOME does not name one".to_string())
-}
-
 #[test]
 fn a_detekt_finding_is_reported_with_its_rule_place_fix_and_version() {
     let mut check = Check::new(
@@ -86,11 +63,12 @@ fn a_detekt_finding_is_reported_with_its_rule_place_fix_and_version() {
         check.not_run(why);
         return;
     }
-    if let Some(why) = absent_java_reason(&vars) {
-        check.not_run(why);
-        return;
-    }
-    assert_eq!(a.code, 1, "a quality error is the refusal (S-15): {:#}\n{}", a.json, a.stderr);
+    assert_eq!(
+        a.code, 1,
+        "a quality error is the refusal (S-15); detekt did not report its known violation; no java is on the PATH \
+         cctao gets and JAVA_HOME names none, so detekt cannot run: {:#}\n{}",
+        a.json, a.stderr
+    );
     let f = a.findings();
     assert_eq!(f.len(), 1, "one finding, in src/Demo.kt; src/Clean.kt passes: {:#}", a.json);
     assert_eq!(f[0]["rule"], RULE);

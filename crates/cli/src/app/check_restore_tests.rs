@@ -45,7 +45,17 @@ fn check_restore_rows() {
     };
     let deep = ImportRecord { rules: "/p/a/b/tao.toml".to_string(), ..record("/p/ruff.toml", Some("/p/ruff.toml.old"), None) };
     let between = vec!["/p/a/b/pyproject.toml".to_string(), "/p/a/ruff.toml".to_string()];
+    let bare = ImportRecord { rules: "tao.toml".to_string(), ..record("/p/ruff.toml", Some("/p/ruff.toml.old"), None) };
     let rows = [
+        (
+            "rename, bare rule-file name: its folder is .",
+            &bare,
+            RestoreFacts { between_files: vec!["/p/a/ruff.toml".to_string()], ..facts(true, false, Ok(None)) },
+            refused(
+                "/p/a/ruff.toml is there, between . and /p/ruff.toml, and the search reaches it before /p/ruff.toml",
+                "move /p/a/ruff.toml aside, then run the command again",
+            ),
+        ),
         (
             "rename, settings files between the rule file and the settings file",
             &deep,

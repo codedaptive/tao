@@ -25,7 +25,7 @@ pub(crate) fn plan_import(
     settings_verdict: &dyn Fn(&Path) -> SettingsVerdict,
 ) -> Result<ImportPlan, UsageError> {
     let shown = rules.display();
-    let folder = rules.parent().unwrap_or(Path::new("."));
+    let folder = RuleFile::folder_of(rules);
     let again = |file: &Path| format!("Fix {}, then import again.", file.display());
     plain(rules)?;
     let found = match find_ruff_settings(folder, top, &settings_bytes_at)? {

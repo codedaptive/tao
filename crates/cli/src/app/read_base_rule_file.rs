@@ -8,17 +8,8 @@ use report::Oid;
 use rules::RuleFile;
 use std::path::Path;
 
-/// The commit `rev` names, then the rule file at `path` as committed there, read and checked with its folder. git is
-/// asked in that folder (an empty parent is "."): `rev` must name a commit there, and the file is read by its file
-/// name, relative to that folder, so the repository's top is never needed. ccvcslib refuses a file name beginning
-/// with `-` before it asks git, so such a name is refused here rather than reported as missing. That name, a file
-/// name that is not UTF-8, a revision that names no commit, a git failure, a missing file or bytes that are not UTF-8
-/// are usage errors; the file's problems come labelled `<path> (at <rev>)`.
 pub(crate) fn read_base_rule_file(path: &Path, rev: &str, world: &RulesWorld) -> Result<(Oid, RuleFile), BaseError> {
-    let folder = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
+    let folder = RuleFile::folder_of(path);
     let name = path.file_name().unwrap_or_default();
     let shown = name.to_string_lossy();
     let Some(name) = name.to_str() else {

@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::Value;
@@ -11,19 +11,6 @@ use serde_json::Value;
 use crate::windows_home_env::windows_home_env;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
-
-/// `path` with a verbatim disk prefix in its plain form (`\\?\C:\x` is `C:\x`), which Windows OpenSSH and Git's
-/// ssh-keygen take; any other path as given.
-fn plain(path: &Path) -> PathBuf {
-    let mut parts = path.components();
-    match parts.next() {
-        Some(Component::Prefix(prefix)) => match prefix.kind() {
-            Prefix::VerbatimDisk(letter) => Path::new(&format!("{}:", char::from(letter))).join(parts.as_path()),
-            _ => path.into(),
-        },
-        _ => path.into(),
-    }
-}
 
 pub(super) struct TempFolder(pub(super) PathBuf);
 
@@ -33,7 +20,7 @@ impl TempFolder {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!("cctao-approvals-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
-                Ok(()) => return Self(plain(&fs::canonicalize(path).unwrap())),
+                Ok(()) => return Self(program_path::strip_verbatim_disk(&fs::canonicalize(path).unwrap())),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => panic!("cannot make {}: {e}", path.display()),
             }

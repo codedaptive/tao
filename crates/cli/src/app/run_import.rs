@@ -8,8 +8,9 @@ use super::restore_refusal::RestoreRefusal;
 use super::write_usage_error::write_usage_error;
 use crate::{ImportArgs, ImportMode, UsageError};
 use engines::HOME_VAR;
+use rules::RuleFile;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) fn run_import(
     args: &ImportArgs,
@@ -19,11 +20,14 @@ pub(crate) fn run_import(
     err: &mut dyn Write,
 ) -> u8 {
     let (folder, rules) = match args.mode {
-        ImportMode::Restore => {
-            (args.rules.as_ref().map_or(cwd.to_path_buf(), |flag| folder_of(&cwd.join(flag))), None)
-        }
+        ImportMode::Restore => (
+            args.rules
+                .as_ref()
+                .map_or_else(|| cwd.to_path_buf(), |flag| RuleFile::folder_of(&cwd.join(flag)).to_path_buf()),
+            None,
+        ),
         _ => match discover_rule_file(args.rules.as_deref(), cwd, &|| (world.toplevel)(cwd), &Path::is_file) {
-            Ok(rules) => (folder_of(&rules), Some(rules)),
+            Ok(rules) => (RuleFile::folder_of(&rules).to_path_buf(), Some(rules)),
             Err(e) => return usage(err, &e),
         },
     };
@@ -56,11 +60,6 @@ pub(crate) fn run_import(
             }
         },
     }
-}
-
-/// The folder holding `file`.
-fn folder_of(file: &Path) -> PathBuf {
-    file.parent().unwrap_or(Path::new(".")).to_path_buf()
 }
 
 /// `write_usage_error` on `err`; returns 2.

@@ -11,17 +11,6 @@ use report::{ApprovalCheck, Oid};
 use rules::RuleFile;
 use std::path::Path;
 
-/// The approval check of the rule file at `path` (`now` as read there) against commit `base`, the `--base` given as
-/// `rev` (SPEC-rules WO-rules-10). The base's rule file is read at `base` by its file name in its folder (an empty
-/// parent is ".") and its bytes are read and checked as `cctao rules --loosened` reads them
-/// (`base_rule_file_from_bytes`): not UTF-8 it is a usage error, and its problems come labelled `<path> (at <rev>)`.
-/// A file missing at `base` is an empty rule file here, with no `[approvals]` and no exception, where `--loosened`
-/// refuses it. A file name that is not UTF-8 or starts with `-` is a usage error before git is asked. With no
-/// governing `[approvals]` (`rules::governing_approvals`) nothing is checked and git is asked nothing more. Else each
-/// exception the change brings, one whose approver alone is new included (`rules::brought_with_approvers`), in now's
-/// order, is checked against the commits from `base` to HEAD with `exception_verdict`; each one not verified is an
-/// `unverified` entry with its why. Any git error is a usage error naming `rev` and git's words; HEAD naming no commit
-/// is one naming `rev` and `HEAD names no commit`.
 pub(crate) fn approval_check_at(
     reads: &CommitReads,
     rev_parse: &dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
@@ -30,10 +19,7 @@ pub(crate) fn approval_check_at(
     base: &Oid,
     rev: &str,
 ) -> Result<ApprovalCheck, BaseError> {
-    let folder = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
+    let folder = RuleFile::folder_of(path);
     let name = path.file_name().unwrap_or_default();
     let shown = name.to_string_lossy();
     let Some(name) = name.to_str() else {
