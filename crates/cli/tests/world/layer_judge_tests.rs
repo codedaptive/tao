@@ -67,6 +67,90 @@ fn layer_judge_judges_rows() {
             vec![],
             vec!["repo-git (implementation) may not depend on procio (implementation)"],
         ),
+        (
+            "unknown kind",
+            r#"{"packages":[{"name":"app","metadata":{"tao":{"kind":"service"}},"dependencies":[]}]}"#,
+            vec![],
+            vec!["app states an unknown kind \"service\""],
+        ),
+        (
+            "data on pure refused",
+            r#"{"packages":[
+                {"name":"model","metadata":{"tao":{"kind":"data"}},"dependencies":[{"name":"parse","kind":null}]},
+                {"name":"parse","metadata":{"tao":{"kind":"pure"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec!["model (data) may not depend on parse (pure)"],
+        ),
+        (
+            "data allowed",
+            r#"{"packages":[{"name":"model","metadata":{"tao":{"kind":"data"}},"dependencies":[]}]}"#,
+            vec![],
+            vec![],
+        ),
+        (
+            "pure on data allowed",
+            r#"{"packages":[
+                {"name":"parse","metadata":{"tao":{"kind":"pure"}},"dependencies":[{"name":"model","kind":null}]},
+                {"name":"model","metadata":{"tao":{"kind":"data"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec![],
+        ),
+        (
+            "pure on pure refused",
+            r#"{"packages":[
+                {"name":"parse","metadata":{"tao":{"kind":"pure"}},"dependencies":[{"name":"format","kind":null}]},
+                {"name":"format","metadata":{"tao":{"kind":"pure"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec!["parse (pure) may not depend on format (pure)"],
+        ),
+        (
+            "interface on data allowed",
+            r#"{"packages":[
+                {"name":"ports","metadata":{"tao":{"kind":"interface"}},"dependencies":[{"name":"model","kind":null}]},
+                {"name":"model","metadata":{"tao":{"kind":"data"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec![],
+        ),
+        (
+            "interface on logic refused",
+            r#"{"packages":[
+                {"name":"ports","metadata":{"tao":{"kind":"interface"}},"dependencies":[{"name":"engine","kind":null}]},
+                {"name":"engine","metadata":{"tao":{"kind":"logic"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec!["ports (interface) may not depend on engine (logic)"],
+        ),
+        (
+            "implementation on interface allowed",
+            r#"{"packages":[
+                {"name":"disk","metadata":{"tao":{"kind":"implementation"}},"dependencies":[{"name":"ports","kind":null}]},
+                {"name":"ports","metadata":{"tao":{"kind":"interface"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec![],
+        ),
+        (
+            "implementation on logic refused",
+            r#"{"packages":[
+                {"name":"disk","metadata":{"tao":{"kind":"implementation"}},"dependencies":[{"name":"engine","kind":null}]},
+                {"name":"engine","metadata":{"tao":{"kind":"logic"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec!["disk (implementation) may not depend on engine (logic)"],
+        ),
+        (
+            "program on implementation allowed",
+            r#"{"packages":[
+                {"name":"cli","metadata":{"tao":{"kind":"program"}},"dependencies":[{"name":"disk","kind":null}]},
+                {"name":"disk","metadata":{"tao":{"kind":"implementation"}},"dependencies":[]}
+            ]}"#,
+            vec![],
+            vec![],
+        ),
     ];
     for (case, json, allowlist, expected) in rows {
         assert_eq!(layer_judge(json, &allowlist), expected, "{case}");

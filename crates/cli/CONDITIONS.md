@@ -577,9 +577,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 ## loosened_entries
 - Missing HEAD refused: `src/app/integration/loosened_entries_tests.rs::head_errors` (`unborn`)
 - HEAD read error names base: `src/app/integration/loosened_entries_tests.rs::head_errors` (`missing folder`)
-- History failure names revision: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
-- Named file failure reaches caller: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rule check file unreadable`)
-- Unchanged rule file yields none: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`nothing loosened`)
+- History failure names revision: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
+- Named file failure reaches caller: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rule check file unreadable`)
+- Unchanged rule file yields none: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`nothing loosened`)
 - Keep rule and ungoverned exception order: `tests/world/rules_loosened_real.rs::rule_and_exception_kinds_in_order`
 - Verified exception carries approval and maker: `tests/world/approvals_real.rs::author_approver_ignores_case`
 - Unverified exception carries reason without maker: `tests/world/approvals_real.rs::working_tree_exception_is_not_committed`
@@ -588,8 +588,8 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Attribute changed absolute config inside repository: `tests/world/rules_loosened_real.rs::absolute_inside_config_file_is_read`
 - Reject absolute outside file: `tests/world/rules_loosened_real.rs::outside_absolute_check_file_is_refused`
 - Resolve existing alias before containment check: `tests/world/rules_loosened_real.rs::symlinked_alias_inside_is_read`
-- Changed project settings attributed to commit: `src/app/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml beside the rule file changed`)
-- Unchanged settings skipped: `src/app/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml unchanged`)
+- Changed project settings attributed to commit: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml beside the rule file changed`)
+- Unchanged settings skipped: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml unchanged`)
 - Bare filename uses current directory: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error` (`bare filename`)
 - Signature failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error` (`signature-error`)
 - Named file attribution read failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_file_errors` (`named attribution`)
@@ -745,12 +745,12 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Resolve revision in rule folder and parse named blob: `src/app/read_base_rule_file_tests.rs::loosened_base_is_asked_of_git_in_the_folder_and_parsed`
 - Reject leading dash before git: `src/app/read_base_rule_file_tests.rs::a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked`
 - Refuse non-UTF-8 name with --loosened remedy: `src/app/integration/approval_check_of_tests.rs::invalid_rule_names`
-- Unknown revision refused: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev names nothing`)
-- Propagate resolution failure: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev_parse git error`)
-- Propagate blob failure: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob_at git error`)
-- Missing base file refused: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob missing`)
-- Refuse invalid bytes with --loosened remedy: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`not UTF-8`)
-- Label base problems with revision: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`base problems`)
+- Unknown revision refused: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev names nothing`)
+- Propagate resolution failure: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev_parse git error`)
+- Propagate blob failure: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob_at git error`)
+- Missing base file refused: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob missing`)
+- Refuse invalid bytes with --loosened remedy: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`not UTF-8`)
+- Label base problems with revision: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`base problems`)
 - Bare filename uses current directory: `src/app/integration/read_base_rule_file_tests.rs::conditions_bare_base_path` (`tao.toml`)
 
 ## read_history
@@ -761,7 +761,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - A plain step names its sole parent, id, author and email: `src/app/integration/read_history_tests.rs::history_keeps_steps_without_parseable_files` (`missing parent`)
 - Successive changes keep their own author and commit: `tests/world/approvals_real.rs::separate_loosenings_name_their_own_commits`
 - A merge does not take credit for the side branch change: `tests/world/approvals_real.rs::side_branch_exception_names_its_own_commit`
-- Listing commits fails the comparison: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
+- Listing commits fails the comparison: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
 - Root commit has no parent or parent file; not a merge: `src/app/integration/read_history_tests.rs::conditions_history_cache` (`root`)
 - Shared parent file is fetched once: `src/app/integration/read_history_tests.rs::conditions_history_cache` (`shared parent`)
 - Commit detail error propagates: `src/app/integration/read_history_tests.rs::conditions_history_errors` (`details`)
@@ -793,9 +793,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Older version is untested: `src/app/report_engines_tests.rs::report_engines_tested_rows` (`0.16.0`)
 - Tested line is marked tested: `src/app/report_engines_tests.rs::report_engines_tested_rows` (`0.17.4`)
 - Unreadable version is untested: `src/app/report_engines_tests.rs::report_engines_tested_rows` (`None`)
-- Unavailable engine omitted: `src/app/integration/report_engines_tests.rs::an_engine_not_found_here_is_left_out`
-- No version probe means no entry: `src/app/integration/report_engines_tests.rs::tessera_is_left_out_even_when_found_as_it_has_no_version_probe`
-- Retained engines stay in input order: `src/app/integration/report_engines_tests.rs::the_first_use_order_is_kept`
+- Unavailable engine omitted: `src/app/report_engines_tests.rs::an_engine_not_found_here_is_left_out`
+- No version probe means no entry: `src/app/report_engines_tests.rs::tessera_is_left_out_even_when_found_as_it_has_no_version_probe`
+- Retained engines stay in input order: `src/app/report_engines_tests.rs::the_first_use_order_is_kept`
 
 ## resolve_base
 - No base skips git: `src/app/resolve_base_tests.rs::no_base_calls_nothing_and_is_none`
@@ -1095,17 +1095,18 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - No matching rule run is broken: `src/app/integration/run_case_tests.rs::conditions_no_matching_run` (`other`)
 
 ## run_change_case
-- Missing repository top breaks the case before base id parsing: `src/app/run_change_case_tests.rs::run_change_case_rows` (`missing repository top`)
-- failing: the base holds the passing files, run before the failing files are written and again after: `src/app/run_change_case_tests.rs::run_change_case_rows` (`failing: the base holds the passing files, run before the failing files are written and again after`)
-- passing: the base is the empty folder, run before the passing files are written and again after: `src/app/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
-- a run on the base that failed is broken, and the change is not written: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a run on the base that failed is broken, and the change is not written`)
-- a run on the base that is not available is broken: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a run on the base that is not available is broken`)
-- a base run that holds no run of the rule: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a base run that holds no run of the rule`)
-- a run after the change with no findings is judged as it is, with the run's cause: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a run after the change with no findings is judged as it is, with the run's cause`)
-- a base that cannot be committed runs nothing: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a base that cannot be committed runs nothing`)
-- a folder that cannot be made runs and removes nothing: `src/app/run_change_case_tests.rs::run_change_case_rows` (`a folder that cannot be made runs and removes nothing`)
-- Invalid base id breaks comparison: `src/app/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
+- Missing repository top breaks the case before base id parsing: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`missing repository top`)
+- failing: the base holds the passing files, run before the failing files are written and again after: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`failing: the base holds the passing files, run before the failing files are written and again after`)
+- passing: the base is the empty folder, run before the passing files are written and again after: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
+- a run on the base that failed is broken, and the change is not written: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a run on the base that failed is broken, and the change is not written`)
+- a run on the base that is not available is broken: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a run on the base that is not available is broken`)
+- a base run that holds no run of the rule: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a base run that holds no run of the rule`)
+- a run after the change with no findings is judged as it is, with the run's cause: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a run after the change with no findings is judged as it is, with the run's cause`)
+- a base that cannot be committed runs nothing: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a base that cannot be committed runs nothing`)
+- a folder that cannot be made runs and removes nothing: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a folder that cannot be made runs and removes nothing`)
+- Invalid base id breaks comparison: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
 - Compare filters pre-existing findings: `tests/world/baseline_world_real.rs::run_baseline_test_keeps_only_findings_the_change_brings`
+- A change case read through a symlinked case folder is compared against its base at the repository's real top (`Repo::top`), so a finding already on the base is dropped and only the finding the change brings is kept: `tests/world/baseline_world_real.rs::run_baseline_test_keeps_caused_through_a_linked_case_folder` (Unix only)
 - Passing file write failure prevents base commit: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`passing write`)
 - Change write failure prevents second run: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`change write`)
 - Comparison error breaks verdict: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`compare`)
@@ -1141,7 +1142,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Security-only errors exit four: `tests/validation/cli_check.rs::security_error_alone_exits_four`
 - Engine failure includes stderr tail and exits five: `src/app/run_check_tests.rs::a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next`
 - JSON report contains exit and next: `src/app/run_check_tests.rs::json_is_one_line_with_the_report_exit_and_next_at_the_top`
-- Causes yield per-rule guidance: `src/app/run_check_not_available_tests.rs::mixed_unavailable_entries_each_get_their_own_next_step`
+- Causes yield per-rule guidance: `src/app/integration/run_check_not_available_tests.rs::mixed_unavailable_entries_each_get_their_own_next_step`
 - Invalid config warns without changing report: `src/app/integration/run_check_home_tests.rs::json_unknown_config_key_warns_once_without_changing_the_report_or_exit`
 - Zero runs do not create log: `src/app/integration/run_check_home_tests.rs::no_log_is_created_when_no_engine_ran`
 - Savings use rule folder, not working directory: `src/app/integration/run_check_home_tests.rs::savings_log_names_rule_file_folder_not_cwd`
@@ -1150,8 +1151,8 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Recording disabled skips logs, telemetry and keys but retains findings: `src/app/integration/state_switch_tests.rs::state_off_suppresses_recording_without_changing_findings_or_exit`
 - Recording appends one telemetry line under root id: `src/app/integration/run_check_home_tests.rs::a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same`
 - Watch findings reach telemetry only: `src/app/integration/run_check_home_tests.rs::watch_finding_reaches_telemetry_but_not_output_or_savings`
-- Base runs excluded from savings: `src/app/run_check_savings_tests.rs::a_base_run_adds_no_savings_and_no_session_key`
-- Savings switch affects text only: `src/app/run_check_savings_tests.rs::the_switch_decides_the_line_and_never_the_count`
+- Base runs excluded from savings: `src/app/integration/run_check_savings_tests.rs::a_base_run_adds_no_savings_and_no_session_key`
+- Savings switch affects text only: `src/app/integration/run_check_savings_tests.rs::the_switch_decides_the_line_and_never_the_count`
 - A user rule with no files appears in covers_nothing in both formats and exits 6 with path guidance: `src/app/integration/run_check_covers_nothing_tests.rs::run_check_reports_rules_with_no_files` (`own-scripts`)
 - A house rule with no files counts as not applicable with its reason and exits 0: `src/app/integration/run_check_covers_nothing_tests.rs::run_check_reports_rules_with_no_files` (`tm-house-shell`)
 - Without a kind filter JSON lists and counts all not-applicable rules: `src/app/integration/run_check_kind_not_applicable_tests.rs::run_check_kind_not_applicable_filters_printed_list_and_count`
@@ -1164,13 +1165,13 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - An installed engine with an unknown check appears in both JSON engines and not_available on exit 3: `src/app/integration/run_check_engines_tests.rs::json_keeps_a_found_engine_whose_rule_check_it_does_not_know`
 - An installed engine with an unknown check remains on the text engines line on exit 3: `src/app/integration/run_check_engines_tests.rs::text_keeps_a_found_engine_whose_rule_check_it_does_not_know`
 - Engine metadata counts toward JSON output characters but not baseline, run count or counted entries: `src/app/integration/run_check_engines_tests.rs::engines_leave_the_baseline_runs_and_counted_alone_and_output_counts_the_printed_body`
-- With no Cargo project JSON next directs the user to place the rule file inside the project rather than install Clippy: `src/app/run_check_not_available_tests.rs::json_next_explains_clippy_without_a_cargo_project`
-- With savings enabled a discovery error stops before engines and the clock, with empty stdout: `src/app/run_check_savings_tests.rs::usage_error_prints_no_savings_line`
-- With savings enabled rule file problems print without a savings line before any engine or clock call: `src/app/run_check_savings_tests.rs::rule_file_problems_exit_without_a_savings_line`
+- With no Cargo project JSON next directs the user to place the rule file inside the project rather than install Clippy: `src/app/integration/run_check_not_available_tests.rs::json_next_explains_clippy_without_a_cargo_project`
+- With savings enabled a discovery error stops before engines and the clock, with empty stdout: `src/app/integration/run_check_savings_tests.rs::usage_error_prints_no_savings_line`
+- With savings enabled rule file problems print without a savings line before any engine or clock call: `src/app/integration/run_check_savings_tests.rs::rule_file_problems_exit_without_a_savings_line`
 - A usage error with a writable home creates no savings log: `src/app/integration/run_check_home_tests.rs::usage_error_creates_no_log`
 - Report failure after counted runs emits neither text savings nor JSON saved: `src/app/integration/run_check_home_tests.rs::failed_report_after_counted_runs_has_no_savings_in_either_format`
 - Report failure after counted runs writes neither log nor session keys: `src/app/integration/run_check_home_tests.rs::failed_report_after_counted_runs_has_no_savings_in_either_format`
-- With no session JSON counts both measured runs in the baseline and keeps the unmeasured entry at zero: `src/app/run_check_savings_tests.rs::no_session_counts_every_run`
+- With no session JSON counts both measured runs in the baseline and keeps the unmeasured entry at zero: `src/app/integration/run_check_savings_tests.rs::no_session_counts_every_run`
 - CCTAO_SESSION alone names the session in the log: `src/app/integration/run_check_home_tests.rs::cctao_session_alone_names_the_logged_session`
 - CCTAO_SESSION overrides CODETEAM_SESSION for both key storage and logging: `src/app/integration/run_check_home_tests.rs::cctao_session_wins_for_keys_and_log`
 - A linked key file leaves its target untouched and repeat checks count the run afresh: `src/app/integration/run_check_home_tests.rs::session_store_link_is_never_followed`
@@ -1240,25 +1241,25 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 
 ## run_loosened
 - Missing rule file exits two before base lookup: `src/app/integration/run_loosened_tests.rs::loosened_needs_a_rule_file_before_it_reads_the_base`
-- rev names nothing: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev names nothing`)
-- rev_parse git error: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev_parse git error`)
-- blob_at git error: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob_at git error`)
-- blob missing: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob missing`)
-- not UTF-8: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`not UTF-8`)
-- base problems: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`base problems`)
-- now problems: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`now problems`)
-- commits since the base unreadable: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
-- rule check file unreadable: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rule check file unreadable`)
-- something loosened: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`something loosened`)
-- nothing loosened: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`nothing loosened`)
-- Settings preference change named: `src/app/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`settings_win project to tao`)
-- Project config change named: `src/app/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml beside the rule file changed`)
-- Unchanged project settings omitted: `src/app/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml unchanged`)
+- rev names nothing: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev names nothing`)
+- rev_parse git error: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev_parse git error`)
+- blob_at git error: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob_at git error`)
+- blob missing: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob missing`)
+- not UTF-8: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`not UTF-8`)
+- base problems: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`base problems`)
+- now problems: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`now problems`)
+- commits since the base unreadable: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
+- rule check file unreadable: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rule check file unreadable`)
+- something loosened: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`something loosened`)
+- nothing loosened: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`nothing loosened`)
+- Settings preference change named: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`settings_win project to tao`)
+- Project config change named: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml beside the rule file changed`)
+- Unchanged project settings omitted: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml unchanged`)
 - Nonempty JSON lists loosenings with exit one and next step: `tests/world/rules_loosened_real.rs::rule_and_exception_kinds_in_order`
 - Empty JSON gives exit zero and nothing to do: `tests/world/rules_loosened_real.rs::unchanged_is_not_loosened`
 
 ## run_rules
-- Base selects comparison instead of listing: `src/app/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`something loosened`)
+- Base selects comparison instead of listing: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`something loosened`)
 - Discovery failure text stays on stderr: `src/app/run_rules_tests.rs::outside_a_repository_is_an_error_on_stderr_and_nothing_on_stdout`
 - Missing rule file also yields JSON error: `src/app/run_rules_tests.rs::a_missing_rule_file_under_json_is_also_an_object_on_stdout`
 - Explicit path relative to working directory, top queried once: `src/app/run_rules_tests.rs::the_rules_flag_reads_relative_to_cwd_and_asks_for_the_top_once`
@@ -1292,16 +1293,16 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Switching a linked config exits 2 with the config path and leaves both link and target unchanged: `src/app/integration/state_switch_tests.rs::state_switch_refuses_a_linked_config_without_writing_through_it`
 
 ## run_stats
-- 7 days: both files, the edge counts: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`7 days: both files, the edge counts`)
-- 30 days: everything, most saved first: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`30 days: everything, most saved first`)
-- 1 hour: the edge counts: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`1 hour: the edge counts`)
-- from 2026-11-30: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`from 2026-11-30`)
-- json: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`json`)
-- no log: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`no log`)
-- no home folder: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`no home folder`)
-- bad lines in both files: one count: `src/app/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`bad lines in both files: one count`)
-- Day span overflowing or predating epoch clamps to zero: `src/app/run_stats_tests.rs::conditions_stats_epoch` (`days before epoch`, `days overflow`)
-- Hour span overflowing or predating epoch clamps to zero: `src/app/run_stats_tests.rs::conditions_stats_epoch` (`hours before epoch`, `hours overflow`)
+- 7 days: both files, the edge counts: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`7 days: both files, the edge counts`)
+- 30 days: everything, most saved first: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`30 days: everything, most saved first`)
+- 1 hour: the edge counts: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`1 hour: the edge counts`)
+- from 2026-11-30: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`from 2026-11-30`)
+- json: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`json`)
+- no log: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`no log`)
+- no home folder: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`no home folder`)
+- bad lines in both files: one count: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`bad lines in both files: one count`)
+- Day span overflowing or predating epoch clamps to zero: `src/app/integration/run_stats_tests.rs::conditions_stats_epoch` (`days before epoch`, `days overflow`)
+- Hour span overflowing or predating epoch clamps to zero: `src/app/integration/run_stats_tests.rs::conditions_stats_epoch` (`hours before epoch`, `hours overflow`)
 
 ## run_uninstall
 - Unsafe state folder stops removal: `tests/install/state_folders.rs::uninstall_state_file`
@@ -1556,18 +1557,18 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - a failed write stops the rest: `src/app/write_case_files_tests.rs::write_case_files_rows` (`a failed write stops the rest`)
 
 ## write_check_json
-- Object receives saved member without counting it in output: `src/app/run_check_savings_tests.rs::json_has_exact_saved_object_and_one_report_without_the_text_line`
-- Output counts Unicode characters rather than bytes: `src/app/run_check_savings_tests.rs::json_counts_unicode_report_characters_not_bytes`
+- Object receives saved member without counting it in output: `src/app/integration/run_check_savings_tests.rs::json_has_exact_saved_object_and_one_report_without_the_text_line`
+- Output counts Unicode characters rather than bytes: `src/app/integration/run_check_savings_tests.rs::json_counts_unicode_report_characters_not_bytes`
 - Null remains unchanged with savings returned: `src/app/write_check_json_tests.rs::non_object_keeps_its_shape` (`null`)
 - Array remains unchanged with savings returned: `src/app/write_check_json_tests.rs::non_object_keeps_its_shape` (`array`)
 
 ## write_check_text
-- Enabled with one run prints line before unchanged body: `src/app/run_check_savings_tests.rs::text_line_rounds_half_up_and_precedes_the_unchanged_body`
-- Zero-length engine output still counts as run: `src/app/run_check_savings_tests.rs::zero_baseline_still_prints_line_for_an_empty_run`
-- No run suppresses line even when enabled: `src/app/run_check_savings_tests.rs::only_some_counts_as_a_run_and_none_alone_has_no_line`
+- Enabled with one run prints line before unchanged body: `src/app/integration/run_check_savings_tests.rs::text_line_rounds_half_up_and_precedes_the_unchanged_body`
+- Zero-length engine output still counts as run: `src/app/integration/run_check_savings_tests.rs::zero_baseline_still_prints_line_for_an_empty_run`
+- No run suppresses line even when enabled: `src/app/integration/run_check_savings_tests.rs::only_some_counts_as_a_run_and_none_alone_has_no_line`
 - Disabled line keeps body and returned savings: `src/app/integration/run_check_home_tests.rs::disabled_line_leaves_text_json_and_logging_available`
-- Body measured in Unicode characters: `src/app/run_check_savings_tests.rs::text_counts_unicode_report_characters_not_bytes`
-- Output over baseline floors savings at zero: `src/app/run_check_savings_tests.rs::savings_floor_at_zero_when_output_exceeds_baseline`
+- Body measured in Unicode characters: `src/app/integration/run_check_savings_tests.rs::text_counts_unicode_report_characters_not_bytes`
+- Output over baseline floors savings at zero: `src/app/integration/run_check_savings_tests.rs::savings_floor_at_zero_when_output_exceeds_baseline`
 
 ## write_failure
 - Text error only on stderr, exit two: `src/app/write_failure_tests.rs::text_writes_the_error_on_stderr_only_and_returns_2`
