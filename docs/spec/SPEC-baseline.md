@@ -9,10 +9,11 @@ SPEC-engines-common.md.
 - **Sets of rules that ship inside `cctao`,** each a rule file of its own in the same format, embedded in the binary
   (the rules lane keeps them under `crates/rules/baseline/`). A rule lives in a rule file and nowhere else; the
   baseline is rule files too (What it must match 4).
-- **Three sets, versioned** (note 17, two layers, and the comment rules alone): `standard` (what any team would
-  take, per language and for any language), `house` (ours and not everyone's: small files, booleans as bitmaps,
-  localization, Swift Testing) and `comments` (standard@2's comment rules alone, for a repository that takes no
-  other set; comments@1 below).
+- **Four sets, versioned** (note 17, two layers, the comment rules alone, and hardcoded paths): `standard` (what
+  any team would take, per language and for any language), `house` (ours and not everyone's: small files, booleans
+  as bitmaps, localization, Swift Testing), `comments` (standard@2's comment rules alone, for a repository that takes
+  no other set; comments@1 below) and `paths` (a string naming one machine's folders or the team's tools; paths@1
+  below).
   A set's version is a whole number. A released version is frozen: a later change is the next version, and `cctao` keeps
   every released version, so a repository's results move only when its rule file moves. So the released sets'
   prose that says "Tessera's unused-export" or "Tessera's graph" (standard@1, house@1, house@2) stays as released;
@@ -468,6 +469,53 @@ SPEC-engines-common.md.
   and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
   warnings; only comments@3 gives its ten as warnings; both together give the Problem for each of the ten ids.
 
+## paths@1: hardcoded paths warn (ADR 0069)
+- **Why:** a string in code that names one machine's home folder, our checkout folder or the team's tools works
+  only on that machine and leaks our layout into code others run. Bob (2026-12-21, creator #11077) asked for a
+  warn-only set that flags such strings, on by default in our repositories, with tests left out.
+- **The set:** **paths@1**, a set of its own, so any rule file takes it beside standard, house or comments
+  (`baseline = ["standard@3", "paths@1"]`). It shares no id with another set, so it never makes the two-sets Problem.
+- **The rules,** one per language that has an ast-grep rule in standard@1: `tm-paths-hardcoded-rust`, `-swift`,
+  `-python`, `-javascript`, `-typescript`, `-go`, `-c` and `-cpp`, with the paths of that language's
+  `tm-*-suppression` rule (Python: `**/*.py` and `**/*.pyi`). Each is `engine = "ast-grep"`, `kind = "quality"`,
+  **`severity = "warning"`**, and **not** `only_with_base`: a plain `cctao check` reports every such string already
+  in the code, so a team sees the whole count; under `--base` the comparison keeps only the new ones, as for every
+  rule (SPEC-report WO-report-3). A warning never refuses.
+- **What it finds:** a string literal node (raw strings, and template or interpolated strings, included) whose text
+  holds any of:
+  - `/Users/` or `/home/` followed by a name: one or more characters, none of them a slash, a quote or white space
+    (`/Users/bob/devlop/tao`, `/home/ci`);
+  - `~/devlop/`;
+  - `codeteam-jj`, which `team-codeteam-jj` holds too.
+  Only string literals are read. A comment, a doc comment, an identifier, a config file (TOML, YAML, JSON) or a shell
+  script is never found by this set.
+- **Tests are left out by each rule's `exclude`,** in the set:
+  - every language: `**/tests/**`, `**/test/**`, `**/fixtures/**`, `**/testdata/**`;
+  - Rust `**/*_tests.rs`; Python `**/test_*.py`, `**/*_test.py`, `**/conftest.py`; Swift `**/*Tests/**`; Go
+    `**/*_test.go`; JavaScript and TypeScript `**/*.test.*`, `**/*.spec.*`, `**/__tests__/**`.
+  An `[[override]]` `exclude` replaces the rule's exclude (SPEC-rules, overrides), so a repository that adds a folder
+  of its own repeats the set's globs beside it.
+- `what`: "this string names a path on one machine or a team tool". `fix`: "Take the path from the environment, the
+  configuration or the home folder at run time, and a tool's name from configuration."
+- `enforces`: the practice that code runs on any machine (Bob, 2026-12-21, creator #11077).
+- `leaves`: a path built from pieces at run time; a path in a comment, a config file or a shell script (a repository
+  that wants those writes its own `ripgrep` rule, SPEC-text-and-change-rules, WO-engines-ripgrep); a Windows home
+  path (`C:\Users\<name>`); `$HOME` or `%USERPROFILE%` spelled in a string; test code outside the excluded paths, such
+  as a Rust `#[cfg(test)]` module inside a code file; a string ast-grep does not read as a literal (a Rust `concat!`
+  of pieces, a C string split across lines by the preprocessor).
+- **Cases:** each rule's failing case holds one string per pattern above, each at its expected line; its passing case
+  holds the same text in a comment, a string with none of the patterns, and a string with a pattern in a file under
+  an excluded test path.
+- **Release:** a feature, so the next 1.x.0 (global rule 17). Frozen once released, with its frozen-digest test then.
+- **Who takes it:** our own rule files, Tao's included, take paths@1 beside the set they hold, once the installed
+  cctao carries it. Tao's `tao.toml` also leaves out the sets' cases (`crates/rules/baseline/**`) for each paths@1
+  rule that finds one, as it does for standard (The work orders, Tao's own rule file), its override repeating the
+  set's test globs. Other teams' rule files are theirs: each adds one word.
+- **WO-rules-paths-set (rules):** the set files under `crates/rules/baseline/paths/1/`, its loading by name, the
+  cases, and a ZIT: a rule file taking only paths@1 gets its eight rules, all warnings, with no Problem; one taking
+  standard@3 and paths@1 gets 71 rules with no Problem.
+- **WO-orc-tao-toml-paths (orc):** `tao.toml` adds `"paths@1"` once the installed cctao carries the set.
+
 ## The work orders
 - **WO-rules-baseline-sets:** the `baseline` key, set loading from embedded files, `tm-` ids and retirement,
   `[[override]]`, the `enforces`, `leaves` and `only_with_base` keys, required params, and the Problems for each.
@@ -531,5 +579,11 @@ SPEC-engines-common.md.
 - **An end date in local time, or a time of day:** a day in UTC is the same for every caller.
 - **Exit 6 above 3:** an engine missing hides a rule's result; a rule covering nothing is a smaller fault in the rule
   file, so it ranks below.
+- **paths@1 on ripgrep:** ripgrep reads every line, so comments, docs and config files would be found as well;
+  Bob asked for string literals, and a comment is already the comment rules' finding.
+- **paths@1 only on what a change adds:** the existing strings would never be seen, and seeing them is the point; a
+  warning costs no landing.
+- **Hardcoded paths as a house version:** house@3 is held for the spec-follows-surface rules (ADR 0043), and a set
+  of its own goes beside any other set without an id clash.
 - **Reporting every suppression as an error:** the house rules say the exception's home is the rule file, but a
   suppression with a reason is a finding to move, not a broken build.
