@@ -5,12 +5,8 @@
 use std::path::PathBuf;
 
 use super::{parse_record, record_text};
+use crate::native_absolute::native_absolute as native;
 use crate::RecordEntry;
-
-/// `path`, written with `/`, as this platform's absolute path text.
-fn native(path: &str) -> String {
-    if cfg!(windows) { format!("C:{}", path.replace('/', "\\")) } else { path.to_string() }
-}
 
 fn file(path: &str) -> RecordEntry {
     RecordEntry::File(PathBuf::from(native(path)))

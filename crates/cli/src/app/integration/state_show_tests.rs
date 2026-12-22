@@ -76,6 +76,8 @@ fn has(line: &str, tokens: &[&str]) {
 
 #[test]
 fn state_show_reads_home_without_writing() {
+    use crate::joined_parts::joined_parts;
+
     let cases: Vec<(&str, bool)> = [("populated", false), ("populated", true), ("empty", false), ("empty", true),
         ("off", false), ("off", true)]
         .into_iter()
@@ -85,8 +87,8 @@ fn state_show_reads_home_without_writing() {
         let home = Home::new();
         #[cfg(unix)]
         let outside = Home::new();
-        let state = home.0.join(".local/state/cctao");
-        let config = home.0.join(".config/cctao/config.toml");
+        let state = joined_parts(&home.0, ".local/state/cctao");
+        let config = joined_parts(&home.0, ".config/cctao/config.toml");
         if case == "populated" {
             home.write(".local/state/cctao/savings.jsonl", concat!(
                 "{\"time\":\"2024-01-01\",\"folder\":\"/first\"}\n",
@@ -143,7 +145,7 @@ fn state_show_reads_home_without_writing() {
                     let files = value["telemetry"]["files"].as_array().unwrap();
                     assert_eq!(files.len(), 2);
                     for (index, root, bytes, time, folder) in [(0, "alpha", 40, "2024-03-03", "/alpha"), (1, "beta", 39, "2024-04-04", "/beta")] {
-                        assert_eq!(files[index]["path"], state.join(format!("telemetry/{root}.jsonl")).to_str().unwrap());
+                        assert_eq!(files[index]["path"], joined_parts(&state, &format!("telemetry/{root}.jsonl")).to_str().unwrap());
                         assert_eq!(files[index]["bytes"], bytes);
                         assert_eq!(files[index]["lines"], 1);
                         assert_eq!(files[index]["last"], serde_json::json!({"time":time, "folder":folder}));

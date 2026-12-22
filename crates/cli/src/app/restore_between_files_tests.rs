@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::restore_between_files::restore_between_files;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn restore_between_files_rows() {
@@ -16,6 +16,10 @@ fn restore_between_files_rows() {
         ),
         ("rule file at the root", "/tao.toml", "/ruff.toml", vec![]),
     ] {
-        assert_eq!(restore_between_files(rules, settings, &read), want, "{name}");
+        assert_eq!(
+            restore_between_files(rules, settings, &read).into_iter().map(PathBuf::from).collect::<Vec<_>>(),
+            want.into_iter().map(PathBuf::from).collect::<Vec<_>>(),
+            "{name}"
+        );
     }
 }
