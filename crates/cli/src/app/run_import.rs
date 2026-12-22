@@ -52,7 +52,7 @@ pub(crate) fn run_import(
         (Some(rules), Some(home)) => {
             import_ruff(world.files, &rules, &top, Some((home, now)), world.settings_verdict, out, err)
         }
-        (None, Some(home)) => match restore_newest(&top, home, now, out) {
+        (None, Some(home)) => match restore_newest(world.files, &top, home, now, out) {
             Ok(()) => 0,
             Err(refusal) => {
                 let _ = writeln!(err, "cctao: cannot restore: {}\nnext: {}", refusal.what, refusal.fix);
@@ -68,9 +68,13 @@ fn usage(err: &mut dyn Write, e: &UsageError) -> u8 {
     2
 }
 
-/// The newest open import of `top` (`read_imports` gives them newest first) put back with `restore_import`; none is
-/// said on `out` and is Ok.
-fn restore_newest(top: &Path, home: &Path, now: u64, out: &mut dyn Write) -> Result<(), RestoreRefusal> {
+fn restore_newest(
+    files: &dyn ports::Files,
+    top: &Path,
+    home: &Path,
+    now: u64,
+    out: &mut dyn Write,
+) -> Result<(), RestoreRefusal> {
     let folder = top.display().to_string();
     let open = read_imports(home).map_err(|what| RestoreRefusal {
         what,
@@ -80,5 +84,5 @@ fn restore_newest(top: &Path, home: &Path, now: u64, out: &mut dyn Write) -> Res
         let _ = writeln!(out, "nothing to restore: no open import of {folder} in {}", imports_path(home).display());
         return Ok(());
     };
-    restore_import(record, home, now, out)
+    restore_import(files, record, home, now, out)
 }

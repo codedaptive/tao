@@ -1,10 +1,3 @@
-//! cctao's run: the command line to an exit code, `cctao rules` from finding the rule file to the listing or to what it
-//! loosened since a base and who made it, `cctao check` from finding the rule file to the report, `cctao baseline test`
-//! from the sets' rules to each case's verdict, `cctao install` and `uninstall` on the disk, and `cctao state` from what
-//! it finds under the home folder to its text or JSON, or to the recording switch it sets, and `cctao stats` from the
-//! savings log to its totals, and `cctao import ruff` from the project's ruff settings to the rule file and back.
-//! Past the charter's 150 lines because it is the module's bridge: one declaration per file and nothing else.
-
 mod append_telemetry;
 mod approval_check_at;
 mod approval_check_of;
@@ -64,9 +57,11 @@ mod import_world_real;
 mod imports_folders;
 mod imports_path;
 mod judge_case;
+mod left_folders;
 mod leftover_folders_next;
 mod look;
 mod loosened_entries;
+mod make_folder;
 mod move_settings;
 mod not_read_line;
 mod oid_of_revision;
@@ -77,6 +72,7 @@ mod pick_commit;
 mod plan_import;
 mod ports_of;
 mod process_values;
+mod put_tables_back;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
@@ -213,11 +209,19 @@ mod first_parent_root_tests;
 #[cfg(test)]
 mod judge_case_tests;
 #[cfg(test)]
+mod left_folders_tests;
+#[cfg(test)]
 mod leftover_folders_next_tests;
+#[cfg(test)]
+mod make_folder_tests;
 #[cfg(test)]
 mod not_read_line_tests;
 #[cfg(test)]
 mod env_text_tests;
+#[cfg(test)]
+mod git_commits_between_tests;
+#[cfg(test)]
+mod git_rev_parse_tests;
 #[cfg(test)]
 mod oid_of_revision_tests;
 #[cfg(test)]
@@ -230,6 +234,8 @@ mod parse_rule_file_at_tests;
 mod pick_commit_tests;
 #[cfg(test)]
 mod ports_of_tests;
+#[cfg(test)]
+mod put_tables_back_tests;
 #[cfg(test)]
 mod read_base_rule_file_tests;
 #[cfg(test)]

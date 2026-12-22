@@ -2,7 +2,7 @@
 use super::resolve_base::resolve_base;
 use super::CheckWorld;
 use crate::UsageError;
-use ccvcslib::{VcsError, VcsFailure};
+use ports::RepoError;
 use report::Oid;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -12,8 +12,8 @@ const HEX: &str = "0123456789abcdef0123456789abcdef01234567";
 const RULE_FILE: &str = "/repo/app/tao.toml";
 
 fn world<'a>(
-    toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, VcsError>,
-    rev_parse: &'a dyn Fn(&Path, &str) -> Result<Option<Oid>, VcsError>,
+    toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, RepoError>,
+    rev_parse: &'a dyn Fn(&Path, &str) -> Result<Option<Oid>, RepoError>,
 ) -> CheckWorld<'a> {
     CheckWorld {
         toplevel,
@@ -60,7 +60,7 @@ fn a_resolved_base_is_the_top_and_the_commit() {
 
 #[test]
 fn no_repository_names_the_rule_file() {
-    let w = world(&|_| Err(VcsError::NotAWorkingCopy), &|_, _| unreachable!("rev_parse"));
+    let w = world(&|_| Err(RepoError::NotAWorkingCopy), &|_, _| unreachable!("rev_parse"));
     assert_eq!(
         resolve_base(Some("main"), Path::new("/tmp/tao.toml"), &w),
         Err(UsageError {
@@ -76,7 +76,7 @@ fn no_repository_names_the_rule_file() {
 fn a_git_failure_finding_the_top_keeps_the_git_error() {
     let toplevel = |folder: &Path| {
         assert_eq!(folder, Path::new("."));
-        Err(VcsError::Failed(VcsFailure::new("fatal: broken", Some(128))))
+        Err(RepoError::Failed { message: "fatal: broken".into(), exit_status: Some(128) })
     };
     let w = world(&toplevel, &|_, _| unreachable!("rev_parse"));
     assert_eq!(
@@ -107,7 +107,7 @@ fn a_rev_naming_no_commit_is_a_usage_error() {
 #[test]
 fn a_git_failure_resolving_the_rev_is_a_usage_error() {
     let rev_parse = |_: &Path, _: &str| {
-        Err(VcsError::Failed(VcsFailure::new("fatal: broken", Some(128))))
+        Err(RepoError::Failed { message: "fatal: broken".into(), exit_status: Some(128) })
     };
     let got = resolve_base(Some("main"), Path::new(RULE_FILE), &world(&|_| Ok(PathBuf::from("/repo")), &rev_parse));
     assert_eq!(

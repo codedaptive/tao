@@ -21,7 +21,7 @@ fn conditions_running_binary_error() {
     machine.exe = paths.binary.clone();
     fs::write(&paths.record, format!("file {}\n", machine.exe.display())).unwrap();
     let mut err = Vec::new();
-    assert_eq!(run_uninstall(&machine, &mut vec![], &mut err), 1);
+    assert_eq!(run_uninstall(&machine, &ports_fakes::FakeClock::new(0), &mut vec![], &mut err), 1);
     let error = String::from_utf8(err).unwrap();
     assert!(error.contains("cctao uninstall"), "{error}");
     if cfg!(windows) {

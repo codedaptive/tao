@@ -1,12 +1,11 @@
 // codechi:test zit
-//! The check's config, append-only log, session store and telemetry file under a test-owned HOME.
 
 use super::home::Home;
 use super::run_check_savings_tests::{assert_clean_body, check, checked, output_tokens, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::app::rule_file_on_disk::rule_file_on_disk;
 use crate::CheckArgs;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, Kind, RelPath, RuleFile};
 use std::fs;
@@ -184,8 +183,7 @@ fn session_store_link_is_never_followed() {
     }
 }
 
-/// A first-parent line of three commits: HEAD, HEAD~1 and HEAD~2 name one; past it, none.
-fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, RepoError> {
     let hex = match rev {
         "HEAD" => '1',
         "HEAD~1" => '2',
@@ -397,7 +395,7 @@ fn no_log_is_created_when_no_engine_ran() {
 fn usage_error_creates_no_log() {
     let home = Home::new();
     let home_path = || Some(home.0.clone());
-    let w = CheckWorld { home: &home_path, now: &|| 1795680000, toplevel: &|_| Err(ccvcslib::VcsError::NotAWorkingCopy), ..world() };
+    let w = CheckWorld { home: &home_path, now: &|| 1795680000, toplevel: &|_| Err(RepoError::NotAWorkingCopy), ..world() };
     let (code, out, _) = check(&CheckArgs::default(), &w);
     assert_eq!((code, out.as_str()), (2, ""));
     assert!(!log(&home).exists());

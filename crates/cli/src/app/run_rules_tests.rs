@@ -2,7 +2,7 @@
 use super::{run_rules, RulesWorld};
 use crate::RulesArgs;
 use engines::{Availability, NoFileRule};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, Problem, Rule, RuleFile, Severity};
 use serde_json::json;
@@ -37,7 +37,7 @@ fn broken(_: &Path) -> Result<RuleFile, Vec<Problem>> {
     ])
 }
 
-fn repo_top(cwd: &Path) -> Result<PathBuf, VcsError> {
+fn repo_top(cwd: &Path) -> Result<PathBuf, RepoError> {
     assert_eq!(cwd, Path::new("/repo/src"));
     Ok(PathBuf::from("/repo"))
 }
@@ -48,8 +48,8 @@ fn rule_file() -> String {
     Path::new("/repo").join("tao.toml").display().to_string()
 }
 
-fn not_a_repository(_: &Path) -> Result<PathBuf, VcsError> {
-    Err(VcsError::NotAWorkingCopy)
+fn not_a_repository(_: &Path) -> Result<PathBuf, RepoError> {
+    Err(RepoError::NotAWorkingCopy)
 }
 
 fn there(_: &Path) -> bool {
@@ -80,14 +80,13 @@ fn pinned_now() -> u64 {
 
 fn rules_in_repo(
     args: RulesArgs,
-    toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
+    toplevel: &dyn Fn(&Path) -> Result<PathBuf, RepoError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
 ) -> (u8, String, String) {
     rules_with(args, toplevel, exists, read, &all_available, &all_installed, &pinned_now)
 }
 
-/// No rule settled as no-file; every good rule file here holds only `lint-all`.
 fn none_no_file(rf: &RuleFile, _: &Path) -> Vec<NoFileRule> {
     assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"]);
     Vec::new()
@@ -95,7 +94,7 @@ fn none_no_file(rf: &RuleFile, _: &Path) -> Vec<NoFileRule> {
 
 fn rules_with(
     args: RulesArgs,
-    toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
+    toplevel: &dyn Fn(&Path) -> Result<PathBuf, RepoError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
     availability: &dyn Fn(&Rule, &Path) -> Availability,
@@ -111,7 +110,7 @@ fn no_project(_: &RuleFile, _: &Path) -> Result<Option<Rule>, String> {
 
 fn rules_in_world(
     args: RulesArgs,
-    toplevel: &dyn Fn(&Path) -> Result<PathBuf, VcsError>,
+    toplevel: &dyn Fn(&Path) -> Result<PathBuf, RepoError>,
     exists: &dyn Fn(&Path) -> bool,
     read: &dyn Fn(&Path) -> Result<RuleFile, Vec<Problem>>,
     availability: &dyn Fn(&Rule, &Path) -> Availability,
@@ -121,9 +120,9 @@ fn rules_in_world(
     no_file_rules: &dyn Fn(&RuleFile, &Path) -> Vec<NoFileRule>,
     ruff_project_rule: &dyn Fn(&RuleFile, &Path) -> Result<Option<Rule>, String>,
 ) -> (u8, String, String) {
-    let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, VcsError> { panic!("rev_parse must not be called") };
+    let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, RepoError> { panic!("rev_parse must not be called") };
     let blob_at =
-        |_: &Path, _: &Oid, _: &str| -> Result<Option<Vec<u8>>, VcsError> { panic!("blob_at must not be called") };
+        |_: &Path, _: &Oid, _: &str| -> Result<Option<Vec<u8>>, RepoError> { panic!("blob_at must not be called") };
     let world = RulesWorld {
         toplevel,
         exists,
@@ -275,7 +274,7 @@ fn a_missing_rule_file_under_json_is_also_an_object_on_stdout() {
 #[test]
 fn the_rules_flag_reads_relative_to_cwd_and_asks_for_the_top_once() {
     let calls = Cell::new(0);
-    let toplevel = |cwd: &Path| -> Result<PathBuf, VcsError> {
+    let toplevel = |cwd: &Path| -> Result<PathBuf, RepoError> {
         assert_eq!(cwd, Path::new("/repo/src"));
         calls.set(calls.get() + 1);
         Ok(PathBuf::from("/repo"))

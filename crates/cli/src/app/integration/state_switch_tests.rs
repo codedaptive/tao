@@ -1,12 +1,11 @@
 // codechi:test zit
-//! State switching through the app, with a test-owned home.
 
 use super::run_check_savings_tests::{check, checked, printed_body, world};
 use super::super::CheckWorld;
 use crate::app::run_state::run_state;
 use crate::args::StateArgs;
 use crate::CheckArgs;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 use std::fs;
@@ -44,7 +43,7 @@ fn set(home: &Path, on: bool) -> (u8, String, String) {
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
-fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, RepoError> {
     let hex = match rev { "HEAD" => '1', "HEAD~1" => '2', "HEAD~2" => '3', _ => return Ok(None) };
     Ok(Oid::parse(&hex.to_string().repeat(40)))
 }

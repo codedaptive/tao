@@ -1,20 +1,18 @@
-//! `discover_rule_file`: which rule file cctao reads, the command of Code Chi Tao.
-
 use crate::UsageError;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use std::path::{Path, PathBuf};
 
 pub fn discover_rule_file(
     flag: Option<&Path>,
     cwd: &Path,
-    toplevel: &dyn Fn() -> Result<PathBuf, VcsError>,
+    toplevel: &dyn Fn() -> Result<PathBuf, RepoError>,
     exists: &dyn Fn(&Path) -> bool,
 ) -> Result<PathBuf, UsageError> {
     if let Some(path) = flag {
         return Ok(cwd.join(path));
     }
     let top = toplevel().map_err(|e| match e {
-        VcsError::NotAWorkingCopy => usage_error(
+        RepoError::NotAWorkingCopy => usage_error(
             format!("not in a git repository: {}", cwd.display()),
             "Run cctao inside a git repository, or pass --rules <path>.",
         ),

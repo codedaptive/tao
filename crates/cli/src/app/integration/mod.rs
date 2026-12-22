@@ -39,6 +39,7 @@ mod state_bound_tests;
 #[cfg(unix)]
 mod state_link_check_tests;
 mod state_show_tests;
+mod state_dispatch_tests;
 mod state_switch_tests;
 mod stats_tests;
 mod home_new_tests;
@@ -51,6 +52,8 @@ mod run_case_tests;
 mod run_change_case_tests;
 mod run_install_tests;
 mod run_uninstall_tests;
+mod state_swap_install_tests;
+mod state_swap_uninstall_tests;
 mod ruff_settings_fallback_tests;
 mod check_world_real_tests;
 mod regular_file_refusal_tests;

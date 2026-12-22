@@ -50,10 +50,12 @@ impl CheckWorld<'static> {
     pub fn real() -> CheckWorld<'static> {
         let ports = real_ports();
         CheckWorld {
-            toplevel: &git_toplevel,
+            toplevel: Box::leak(Box::new(move |dir: &Path| git_toplevel(ports.repo, dir))),
             exists: &Path::is_file,
             read: &rule_file_on_disk,
-            rev_parse: &git_rev_parse,
+            rev_parse: Box::leak(Box::new(move |dir: &Path, name: &str| {
+                git_rev_parse(ports.repo, dir, name)
+            })),
             run_rules: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>| {
                 engines::run_rules_versioned_at(file, repo, only, base, ports)
             })),
@@ -76,7 +78,9 @@ impl CheckWorld<'static> {
             })),
             build_report: &build_report_real,
             build_report_compared: &build_report_compared_real,
-            approvals: &approvals,
+            approvals: Box::leak(Box::new(move |path: &Path, now: &RuleFile, base: &Oid, rev: &str| {
+                approvals(ports.repo, path, now, base, rev)
+            })),
             home: &home_folder,
             now: &|| host::SystemClock::new().wall_secs(),
             env: &env,
@@ -85,14 +89,20 @@ impl CheckWorld<'static> {
     }
 }
 
-fn approvals(path: &Path, now: &RuleFile, base: &Oid, rev: &str) -> Result<ApprovalCheck, BaseError> {
+fn approvals(
+    repo: &dyn ports::Repo,
+    path: &Path,
+    now: &RuleFile,
+    base: &Oid,
+    rev: &str,
+) -> Result<ApprovalCheck, BaseError> {
     let reads = CommitReads {
-        commits_between: &git_commits_between,
-        commit_details: &git_commit_details,
-        commit_signature: &git_commit_signature,
-        blob_at: &git_blob_at,
+        commits_between: &|dir, base, head| git_commits_between(repo, dir, base, head),
+        commit_details: &|dir, oid| git_commit_details(repo, dir, oid),
+        commit_signature: &|dir, oid| git_commit_signature(repo, dir, oid),
+        blob_at: &|dir, oid, path| git_blob_at(repo, dir, oid, path),
     };
-    approval_check_at(&reads, &git_rev_parse, path, now, base, rev)
+    approval_check_at(&reads, &|dir: &Path, name: &str| git_rev_parse(repo, dir, name), path, now, base, rev)
 }
 
 fn env(name: &str) -> Option<String> {

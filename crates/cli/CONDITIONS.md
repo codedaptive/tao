@@ -156,9 +156,6 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - File write failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`directory`)
 - Removal failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`missing`)
 - Stage failure names git add: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`stage error`)
-- Existing generated folder retries (no test: refactor candidate, Files)
-- Other creation failures propagate (no test: refactor candidate, Files)
-- Initialization error removes temporary directory (no test: refactor candidate, Repo)
 - Commit error after staging identifies git commit: `src/app/integration/baseline_world_real_tests.rs::conditions_commit_lock` (`HEAD.lock`)
 
 ## canonical_folder
@@ -263,7 +260,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Detect unread settings: `tests/world/ruff_settings_merge_real.rs::deeper_settings_produce_one_warning_without_changing_findings_or_exit`
 - Home and clock supply log destination and time: `tests/world/telemetry_real.rs::merged_history_records_first_parent_root_and_fields`
 - Absent variable returns None: `src/app/integration/check_world_real_tests.rs::conditions_absent_variable` (`empty key`)
-- Non-UTF-8 value decoded lossily (no test: refactor candidate, Environment)
+- Non-UTF-8 value decoded lossily: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily`
 
 ## cut_pyproject_facts
 - Refusal prevents read: `src/app/cut_pyproject_facts_tests.rs::cut_pyproject_facts_rows` (`refused link`)
@@ -440,7 +437,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Ignore non-key and nonregular entries leaving no oldest: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`non-keys`)
 - Read imports log: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`imports`)
 - Directory enumeration error becomes refusal: `src/app/integration/gather_state_tests.rs::conditions_directory_enumeration` (`sessions`)
-- Skip unreadable directory entries (no test: refactor candidate, Files)
+- Listing failure shows the folder not read: `src/app/integration/gather_state_tests.rs::listing_fails_not_read`
 - Unknown modification time does not erase known oldest: `src/app/integration/gather_state_tests.rs::conditions_unknown_modified` (`unknown.keys`)
 
 ## git_blob_at
@@ -461,23 +458,17 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Exclude base and preserve oldest-first order through head: `src/app/integration/git_blob_at_tests.rs::history_reads` (`order`)
 - Equal endpoints yield no commits: `src/app/integration/git_blob_at_tests.rs::history_reads` (`same`)
 - Propagate listing failure: `src/app/integration/git_blob_at_tests.rs::history_reads` (`history error`)
-- Reject malformed revision returned by history (no test: refactor candidate, Repo)
+- Reject malformed revision returned by history: `src/app/git_commits_between_tests.rs::git_commits_between_rows` (`malformed revision returned by history`)
 
 ## git_rev_parse
 - Resolve HEAD to commit id: `tests/world/telemetry_real.rs::merged_history_records_first_parent_root_and_fields`
 - Unresolved name returns absence: `tests/world/rules_loosened_real.rs::missing_revision_is_an_error`
 - Missing folder error propagated: `tests/world/check_world_real.rs::toplevel_and_rev_parse_of_a_missing_folder_are_errors`
-- Reject malformed resolved revision (no test: refactor candidate, Repo)
+- Reject malformed resolved revision: `src/app/git_rev_parse_tests.rs::git_rev_parse_rows` (`malformed resolved revision`)
 
 ## git_toplevel
 - Normalize working-copy root to native components: `tests/world/rules_world_real.rs::toplevel_of_a_repository_is_native`
 - Missing folder returns error: `tests/world/rules_world_real.rs::toplevel_of_a_missing_folder_is_an_error`
-
-## Home::new
-- Returns an empty temporary directory: `src/app/integration/home_new_tests.rs::live_homes_are_distinct_empty_directories`
-- Concurrent live homes have distinct names: `src/app/integration/home_new_tests.rs::live_homes_are_distinct_empty_directories`
-- Already existing directory retries with next number (no test: refactor candidate, Files)
-- Other creation errors panic (no test: refactor candidate, Files)
 
 ## import_done_text
 - List new ids and param gains in order: `src/app/import_done_text_tests.rs::import_done_text_rows` (`/p/ruff.toml`)
@@ -522,7 +513,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 
 ## ImportWorld::real
 - Real repository and ruff verdict allow successful import: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_import_preserves_findings`
-- Import records actual current seconds (no test: refactor candidate, Clock)
+- Import records the passed clock's current seconds: `src/app/integration/run_import_tests.rs::import_world_real_records_the_clock_time`
 
 ## judge_case
 - Single expected finding holds: `src/app/judge_case_tests.rs::judge_case_rows` (`failing held`)
@@ -543,6 +534,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - No exit and no detail: `src/app/judge_case_tests.rs::judge_case_rows` (`failed with no code, empty stderr`)
 - Normalize expected path: `src/app/judge_case_tests.rs::judge_case_rows` (`failing, normalized expected path`)
 - Unsafe expected path cannot match and displays literally: `src/app/judge_case_tests.rs::judge_case_rows` (`invalid expected path`)
+
+## left_folders
+- No observable leftover folder after failure defaults to state folder: `src/app/left_folders_tests.rs::left_folders_rows` (`none left, state folder`)
 
 ## leftover_folders_next
 - Name one folder and empty-only removal: `src/app/leftover_folders_next_tests.rs::one_folder_is_named_with_the_empty_only_instruction`
@@ -619,6 +613,11 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Short commit stays intact and author wins over reason: `src/output/loosened_text_tests.rs::every_kind_one_line_each_in_order` (`short`)
 - Twelve characters stay intact: `src/output/loosened_text_tests.rs::every_kind_one_line_each_in_order` (`exact`)
 
+## make_folder
+- Existing generated folder retries: `src/app/make_folder_tests.rs::make_folder_rows` (`taken name`)
+- Other creation failures propagate: `src/app/make_folder_tests.rs::make_folder_rows` (`creation fails`)
+- Initialization error removes temporary directory: `src/app/make_folder_tests.rs::make_folder_rows` (`init fails`)
+
 ## move_settings
 - Standalone settings renamed intact: `src/app/integration/import_restore_tests.rs::import_and_restore_settings`
 - Project tables backed up and remainder preserved: `src/app/integration/import_restore_tests.rs::import_and_restore_settings`
@@ -664,10 +663,6 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Join unread paths: `src/app/not_read_line_tests.rs::not_read_line_rows` (`two unread`)
 - Join passed configs: `src/app/not_read_line_tests.rs::not_read_line_rows` (`two passed: a rule with its own config`)
 - Report isolated mode: `src/app/not_read_line_tests.rs::not_read_line_rows` (`none passed`)
-
-## now_secs
-- Return whole Unix seconds (no test: refactor candidate, Clock)
-- Before epoch return zero (no test: refactor candidate, Clock)
 
 ## oid_of_revision
 - Absent revision stays absent: `src/app/oid_of_revision_tests.rs::revision_answers_become_oids_or_fail` (`none`)
@@ -739,6 +734,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 ## problems_json
 - Keep file and ordered line, column, what and fix objects: `src/output/problems_json_tests.rs::problems_in_order_with_their_fields`
 - No problems give empty array: `src/output/problems_json_tests.rs::no_problems_is_an_empty_list`
+
+## put_tables_back
+- Cut file reread fails after preflight: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`unreadable`)
 
 ## read_base_rule_file
 - Resolve revision in rule folder and parse named blob: `src/app/read_base_rule_file_tests.rs::loosened_base_is_asked_of_git_in_the_folder_and_parsed`
@@ -829,7 +827,6 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Cut backup removal error names backup: `src/app/integration/restore_import_tests.rs::restore_handles_cut_read_and_cleanup_errors` (`old directory`)
 - Close failure names record after restore: `src/app/integration/restore_import_tests.rs::restore_handles_cut_read_and_cleanup_errors` (`blocked close`)
 - Rename fails after preflight: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`rename`)
-- Cut file reread fails after preflight (no test: refactor candidate, Files)
 - Mode lookup or temporary replacement fails: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`replace`)
 - Unchanged generated config removal fails: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`remove`)
 
@@ -1051,10 +1048,10 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Install dispatch places binary and skill: `tests/validation/install_temp_home.rs::install_y_places_cctao_and_the_skill_and_uninstall_removes_them`
 - Uninstall dispatch removes installation: `tests/validation/install_temp_home.rs::install_y_places_cctao_and_the_skill_and_uninstall_removes_them`
 - Import dispatch migrates settings: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_import_preserves_findings`
-- Install host lookup fails before placement (no test: refactor candidate, Environment)
-- Uninstall host lookup fails before removal (no test: refactor candidate, Environment)
-- State dispatch uses process home (no test: refactor candidate, Environment)
-- Stats dispatch uses process home and current time (no test: refactor candidate, Environment and Clock)
+- Install host lookup fails before placement: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed`
+- Uninstall host lookup fails before removal: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed`
+- State dispatch uses the passed home: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home`
+- Stats dispatch uses the passed home and clock: `src/app/integration/stats_tests.rs::stats_dispatch_reads_the_passed_home_and_clock`
 
 ## run_baseline_test
 - all hold: `src/app/run_baseline_test_tests.rs::run_baseline_test_rows` (`all hold`)
@@ -1224,13 +1221,15 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - First record failure names uncovered paths: `tests/install/record.rs::first_install_failed_record_names_every_uncovered_path`
 - Reinstall record failure with no additions keeps prior coverage: `tests/install/record.rs::reinstall_failed_record_with_nothing_added_remains_covered`
 - Reinstall record failure names new uncovered paths: `tests/install/record.rs::reinstall_failed_record_names_new_skill_paths_as_uncovered`
-- State changes before directory creation (no test: refactor candidate, Files)
-- State changes immediately after directory creation (no test: refactor candidate, Files)
 - Simultaneous application and record failures report application error: `src/app/integration/run_install_tests.rs::conditions_application_error_first` (`missing`)
 
 ## run_install::failed
 - Path refusal preserves reason and next step with exit one: `src/app/run_install_tests.rs::an_unrecordable_path_refusal_is_written_as_given_and_returns_1`
 - Disk failure gets install prefix and retry guidance: `src/app/run_install_tests.rs::a_disk_error_is_written_after_the_prefix_and_returns_1`
+
+## run_install_with
+- State changes before directory creation: `src/app/integration/state_swap_install_tests.rs::conditions_state_changes_before_directory_creation`
+- State changes immediately after directory creation: `src/app/integration/state_swap_install_tests.rs::conditions_state_changes_immediately_after_directory_creation`
 
 ## run_key
 - Length-prefixed rule and engine plus ordered file and read paths form stable hexadecimal key: `src/app/run_key_tests.rs::run_key_serializes_fields_and_reads_listed_files`
@@ -1312,6 +1311,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 ## run_uninstall
 - Unsafe state folder stops removal: `tests/install/state_folders.rs::uninstall_state_file`
 - Open import restored before removal: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore`)
+- Import restore is stamped with the passed clock: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore`)
 - Import failure keeps installed files and record: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`refused`)
 - No record succeeds without removal: `tests/install/uninstall.rs::uninstall_without_record_succeeds_without_removing_anything`
 - Record read refusal preserves target: `tests/install/record.rs::a_symlink_at_the_record_path_is_refused_and_its_target_untouched`
@@ -1323,13 +1323,14 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Normal removal keeps pre-existing folders: `tests/install/uninstall.rs::uninstall_restores_home_snapshot_and_preserves_preexisting_bin`
 - State folder failure names state folder: `tests/install/uninstall.rs::a_failed_state_folder_removal_names_the_state_folder`
 - Remaining local folder named after record removal: `tests/install/uninstall.rs::a_failed_local_folder_removal_names_the_remaining_folder`
-- State changes between reading record and first removal (no test: refactor candidate, Files)
 - Running binary removal fails and requires retry or outside Windows copy: `src/app/integration/run_uninstall_tests.rs::conditions_running_binary_error` (`blocked`)
-- No observable leftover folder after failure defaults to state folder (no test: refactor candidate, Files)
 
 ## run_uninstall::failed
 - Kept record error returns one with retry step: `src/app/run_uninstall_tests.rs::with_the_record_kept_it_writes_the_error_and_run_uninstall_again`
 - Removed record error returns one with manual cleanup step: `src/app/run_uninstall_tests.rs::with_the_record_removed_it_writes_the_error_and_the_by_hand_step`
+
+## run_uninstall_with
+- State changes between reading record and first removal: `src/app/integration/state_swap_uninstall_tests.rs::conditions_state_changes_between_reading_record_and_first_removal`
 
 ## saved_json
 - Preserve counted order and rule, engine and chars without ran: `src/output/saved_json_tests.rs::savings_contract_emits_counted_rules_in_order_without_ran_and_all_totals`
@@ -1503,8 +1504,8 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 
 ## StatsWorld::real
 - Real log reader finds recorded check under supplied home: `src/app/integration/stats_tests.rs::check_without_line_is_counted_by_stats`
-- Default current time uses system clock (no test: refactor candidate, Clock)
-- Default home follows process environment (no test: refactor candidate, Environment)
+- Current time comes from the passed clock: `src/app/integration/stats_tests.rs::check_without_line_is_counted_by_stats`
+- Home is the passed value: `src/app/integration/stats_tests.rs::check_without_line_is_counted_by_stats`
 
 ## telemetry_bytes
 - Empty totals zero: `src/output/telemetry_bytes_tests.rs::telemetry_bytes_sums` (`no files`)

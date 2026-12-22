@@ -25,7 +25,7 @@ fn conditions_restore_read_only() {
             written: vec![WrittenFile { path: show("sub/tao-ruff.toml"), hash: import_hash(b"unchanged") }],
         };
         let dir = if case == "remove" { f.project.join("sub") } else { f.project.clone() };
-        if let Some(result) = read_only(&dir, || restore_import(&record, &f.home, 0, &mut vec![])) {
+        if let Some(result) = read_only(&dir, || restore_import(&host::Disk, &record, &f.home, 0, &mut vec![])) {
             let error = result.unwrap_err();
             assert!(error.what.contains(token), "{case}: {}", error.what);
             assert_eq!(f.project.join(&old).exists(), case != "remove", "{case}");
@@ -53,7 +53,7 @@ fn restore_handles_cut_read_and_cleanup_errors() {
             _ => f.write("pyproject.toml", "[project]\n"),
         }
         if case == "blocked close" { fs::create_dir_all(f.record()).unwrap(); }
-        let result = restore_import(&record, &f.home, 0, &mut Vec::new());
+        let result = restore_import(&host::Disk, &record, &f.home, 0, &mut Vec::new());
         match case {
             "unrecorded config" => {
                 result.unwrap();
@@ -82,7 +82,7 @@ fn unreadable_record_stops_restore() {
             "directory" => fs::create_dir(f.record()).unwrap(),
             _ => (),
         }
-        let result = restore_open_imports(&f.home, 0, &mut Vec::new());
+        let result = restore_open_imports(&host::Disk, &f.home, 0, &mut Vec::new());
         if case == "missing" {
             result.unwrap();
             assert!(read_imports(&f.home).unwrap().is_empty());

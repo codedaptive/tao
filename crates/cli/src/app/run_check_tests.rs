@@ -4,7 +4,7 @@ use super::{run_check, BaseError, CheckWorld, RuffNotRead};
 use crate::{CheckArgs, UsageError};
 use engines::ruff::{SettingsSilenced, SilencerSource};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::{ApprovalCheck, Failed, NotAvailable, Oid, Report, ReportError};
 use rules::{ApprovalsBy, Engine, Exception, Finding, Kind, Problem, RelPath, RuleFile, RuleOutcome, Severity};
 use serde_json::json;
@@ -31,7 +31,7 @@ const HEX: &str = "0123456789abcdef0123456789abcdef01234567";
 type Outcomes = Vec<(String, RuleOutcome)>;
 type NoFiles = Vec<(String, String)>;
 
-fn top(_: &Path) -> Result<PathBuf, VcsError> {
+fn top(_: &Path) -> Result<PathBuf, RepoError> {
     Ok(PathBuf::from("/repo"))
 }
 
@@ -150,7 +150,7 @@ fn run_check_newer_engine_rows() {
 #[test]
 fn outside_a_repository_is_a_usage_error() {
     let w = CheckWorld {
-        toplevel: &|_| Err(VcsError::NotAWorkingCopy),
+        toplevel: &|_| Err(RepoError::NotAWorkingCopy),
         read: &|_| unreachable!("read"),
         run_rules: &|_, _, _, _| unreachable!("run_rules"),
         ..world()
