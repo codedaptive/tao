@@ -8,7 +8,7 @@ use crate::not_available_pairs::not_available_pairs;
 use crate::probed_version::probed_version;
 use crate::repo::Repo;
 use crate::temp_home::TempHome;
-use crate::cctao::cctao_with_path;
+use crate::cctao::{cctao_with_path, Answer};
 use crate::cctao_path_for::cctao_path_for;
 use crate::engine_fields::engine_fields;
 
@@ -35,11 +35,9 @@ fn lines(n: usize, word: &str) -> String {
     (1..=n).map(|i| format!("// {word} {i}\n")).collect()
 }
 
-/// A repository whose base commit holds the rule file and whose next commit adds the code and the test; with the
-/// base commit's id.
-fn ratio_repo() -> (Repo, String) {
+fn ratio_repo(rules: &str) -> (Repo, String) {
     let repo = Repo::new();
-    repo.write("tao.toml", RULES);
+    repo.write("tao.toml", rules);
     let base = repo.commit("rules");
     repo.write("src/lib.rs", &lines(10, "code"));
     repo.write("tests/lib_test.rs", &lines(60, "test"));
@@ -55,7 +53,7 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
          to src/lib.rs and 60 to tests/lib_test.rs; `--base <base>`; PATH is git's folder then the system folders \
          (`cctao_path_for`)",
     );
-    let (repo, base) = ratio_repo();
+    let (repo, base) = ratio_repo(RULES);
     let args = ["check", "--base", base.as_str(), "--added-lines", "--json"];
     let a = cctao_with_path(&repo, &args, Some(&cctao_path_for(&["git"])));
     check.saw_cctao(&args, a.code, &a.json);
@@ -76,25 +74,56 @@ fn a_git_ratio_finding_is_reported_with_its_rule_place_fix_and_version() {
     assert_eq!(engine_fields(&a.json), json!([{ "engine": "git", "version": version }]), "{:#}", a.json);
 }
 
-#[test]
-fn git_off_path_fails_the_listing_rule() {
-    let mut check = Check::new(
-        "git_off_path_fails_the_listing_rule",
-        "With no git on PATH, `--rules <the rule file>` and no base, test-ratio fails because git cannot list the \
-         repository (exit 5).",
-    );
-    let (repo, _) = ratio_repo();
+fn check_without_git(check: &mut Check, rules: &str) -> Answer {
+    let (repo, _) = ratio_repo(rules);
     let no_git = TempHome::new();
     let rules = repo.path().join("tao.toml").display().to_string();
     let args = ["check", "--rules", rules.as_str(), "--json"];
     let a = cctao_with_path(&repo, &args, Some(&no_git.path().display().to_string()));
     check.saw_cctao(&args, a.code, &a.json);
+    a
+}
+
+#[test]
+fn git_off_path_leaves_the_git_rule_not_available() {
+    let mut check = Check::new(
+        "git_off_path_leaves_the_git_rule_not_available",
+        "With an empty PATH and no base, test-ratio is not available because git is missing (exit 3); install git next.",
+    );
+    let a = check_without_git(&mut check, RULES);
+    assert_eq!(a.code, 3, "{:#}\n{}", a.json, a.stderr);
+    assert!(a.findings().is_empty(), "{:#}", a.json);
+    assert_eq!(a.json["failed"], json!([]));
+    assert_eq!(not_available_pairs(&a), vec![(RULE.to_string(), "git".to_string())], "{:#}", a.json);
+    assert_eq!(a.json["not_available"][0]["why"], "git not found on PATH");
+    assert_eq!(a.json["next"], "install git (or run without those rules)");
+}
+
+#[test]
+fn git_off_path_fails_a_listing_rule_beside_the_git_rule() {
+    const RIPGREP: &str = r#"
+[[rule]]
+id = "no-private-path"
+engine = "ripgrep"
+check = "docs/private/"
+paths = ["**/*.rs"]
+severity = "error"
+fix = "Link to a public document instead."
+"#;
+    let mut check = Check::new(
+        "git_off_path_fails_a_listing_rule_beside_the_git_rule",
+        "With an empty PATH and no base, the failed repository listing for no-private-path (exit 5) takes precedence \
+         over test-ratio being not available (exit 3).",
+    );
+    let a = check_without_git(&mut check, &format!("{RULES}{RIPGREP}"));
     assert_eq!(a.code, 5, "a failed listing fails the rule: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);
-    assert!(not_available_pairs(&a).is_empty(), "{:#}", a.json);
+    assert_eq!(not_available_pairs(&a), vec![(RULE.to_string(), "git".to_string())], "{:#}", a.json);
     assert_eq!(
         a.json["failed"],
-        json!([{ "rule": "test-ratio", "engine": "git", "code": null, "stderr_tail": "version control unavailable" }]),
+        json!([{
+            "rule": "no-private-path", "engine": "ripgrep", "code": null, "stderr_tail": "version control unavailable"
+        }]),
         "{:#}",
         a.json
     );
