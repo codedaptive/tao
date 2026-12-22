@@ -85,7 +85,7 @@ kind = "logic"
 - An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
   never in another kind.
 
-## What ports promises (ADR 0043, ADR 0078)
+## What ports promises (ADR 0043, ADR 0078, ADR 0079)
 Each trait's contract suite in ports-fakes holds every implementation and every fake to the promises below. A
 refusal changes nothing on disk. The items named here are those added since ADR 0043; the older ones are promised by
 their contract suites alone, and each gets its section here when a change touches it.
@@ -120,6 +120,21 @@ their contract suites alone, and each gets its section here when a change touche
   (SPEC-cli, WO-cli-4: the state folder's folders are looked at first). A caller that compares identities makes no
   identity check when either side is `None`. The fake gives every entry `Some((0, n))` on every platform, with a new
   `n` when an entry is written again at its path.
+- **`FileInfo.mode`** is `Option<u32>`: on unix the entry's permission bits, `st_mode & 0o777` (`read_info` the
+  target's, `read_link_info` the link's own). Off unix it is `None`: no mode is set or kept there (SPEC-platforms,
+  Install and uninstall on Windows). A caller that rewrites a file and keeps its mode passes this value back to
+  `write_new_file`. The fake keeps the mode each entry was written with. It gives `Some(0o644)` to an entry written
+  without one, and gives `Some` on every platform, as it does for identity.
+- **`Files::write_new_file(dir, name, bytes, mode)`** takes `mode: Option<u32>`. It still makes `name` in `dir`
+  only when nothing is there (`Exists` otherwise; nothing already there, a link included, is followed or
+  overwritten).
+  - With `None` the file gets the default create mode, which the umask narrows, as before.
+  - With `Some(m)` on unix the file is created owner-only (create mode `0o600`) and set to exactly `0o600` through
+    its handle before the first byte. After the last byte it is set to exactly `m` through that handle, before the
+    call returns, so the umask never narrows `m` and the file is never wider than owner-only while it is written. Off
+    unix `m` is not used.
+  - When a write or a mode set fails after the create, the file it made is removed and the error is returned, so a
+    partial file is never left.
 - **`Repo::init(folder)`** makes the existing `folder` the top of a new git repository with no commit, through
   ccvcslib's `make_repository`, which runs no hook (SPEC-procio). On a folder that is already a repository's top it
   succeeds, and that repository's top and HEAD stay as they were. On a folder inside another repository it makes a

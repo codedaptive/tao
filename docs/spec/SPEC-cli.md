@@ -403,8 +403,18 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
   after the walk by a link, or on unix by another folder, is refused at the next look with its why; harness
   detection on fake config folders; placement skipped under a fake package-manager prefix; on Windows, uninstall run
   by the placed `cctao.exe` leaves nothing at its path (SPEC-platforms, Tests).
-- The cli writes files with std; it starts no program itself (procio starts programs; ccvcslib starts git for the git
-  questions).
+- The cli starts no program itself (procio starts programs; ccvcslib starts git for the git questions).
+- **How cli writes a whole file** (ADR 0079). There are two ways, both through `Files` (SPEC-layers, What ports
+  promises):
+  - a file it puts at a path, whether placed, recorded or rewritten, is written to a temporary file beside it
+    (`write_new_file` with the mode the file ends with, owner-only while written) and renamed over the path;
+  - a file it makes new, such as import's `tao-ruff.toml` and the `.old` backup, is `write_new_file` with no mode.
+
+  A rewritten file keeps its mode, read with `read_info`. The rename replaces a file or a link to a file at the path,
+  and never writes through it. A folder, or a link to a folder, at the path refuses the write, naming the path, and
+  the temporary file is removed. cli's looks at the home folder's folders, and its reads under that folder,
+  stay on std. There WO-cli-5 counts a reparse point of any tag as a link, and `FileKind::Link` is only std's
+  `is_symlink` (SPEC-platforms, Other differences 4 and 5).
 - Windows (Tao step 3, milestone tao 10; ADR 0010): install and uninstall work on Windows, as SPEC-platforms
   "Install and uninstall on Windows" says. In short:
   - the file is `cctao.exe` in `%USERPROFILE%\.local\bin`, with no file mode;
