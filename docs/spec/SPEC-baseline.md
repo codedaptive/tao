@@ -23,7 +23,7 @@ SPEC-engines-common.md.
 - **Ids:** every baseline rule's id starts `tm-` (`tm-rust-no-unwrap`); a repository's own id may not (a Problem). An
   id is never reused: a rule taken out of a later version is listed there as retired, and `cctao rules` shows it so.
 - **The repository wins, in its own file:** `[[override]]` with `rule = "<baseline id>"` and any of `severity`,
-  `off = true`, `paths`, `exclude`, or `params`. An override of an id the taken sets do not hold is a Problem. An
+  `off = true`, `paths`, `exclude`, `params`, `library` or `sample` (SPEC-rules; ADR 0072). An override of an id the taken sets do not hold is a Problem. An
   exception names a baseline id like any other.
 - **Params a set needs from the repository** (the entity types for `tm-house-no-stored-bool`) come through the
   override's `params`. A rule whose required param is not given is not applicable, with that reason.
@@ -49,17 +49,25 @@ SPEC-engines-common.md.
   with the why "no file its engine checks". Neither is ever plain clean. Where the engine walks the folder itself
   (ruff, pylint, vulture, SwiftLint; SPEC-engines, The files an engine checks), cctao cannot tell, and only the
   paths test above applies.
+- **When git cannot list the folder, every rule fails** (Bob 2026-12-21, ADR 0071). The no-file tests above need
+  git's listing of the rule file's folder. When git cannot give it (the worktree's `.git` is broken, ccvcslib stops
+  git under load, or git fails to start) in a folder inside a git repository, each rule that would need the listing
+  fails: its outcome is Failed with git's error as its why, and the run's exit is 5. Nothing runs
+  without the test, so a check never passes on rules that skipped it. A refused rule stays refused, and a rule whose
+  `exclude` covers every path keeps its no-file outcome, since neither needs the listing.
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a malformed check, a param the
-  engine does not take, a `config` for an engine that takes none); then no file (covers nothing, or not applicable
-  for a baseline rule; with no file under the paths given, not applicable for any rule, as below); then not
-  available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
+  engine does not take, a `config` for an engine that takes none); then a no-file outcome that needs no listing (an
+  `exclude` covering every path); then a failed listing, which fails the rule (above); then no file (covers nothing,
+  or not applicable for a baseline rule; with no file under the paths given, not applicable for any rule, as below);
+  then not available (the engine absent or too old, an unknown or unlisted code); then the run. So a rule
   with a bad param fails even where its paths match no file, and a rule matching no file is never reported "not
   available" for an engine that is not installed. Two more consequences: a refused rule
   on an absent engine is failed, not not available; and an `only_with_base` rule run without `--base` is not
   applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions to the order: ast-grep's
   `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
-  its file list comes from git.
+  its file list comes from git. A folder in no git repository is not a failed listing; it keeps what SPEC-cli gives
+  it.
 - **No file under the paths given** (milestone tao 10, SPEC-engines WO-engines-narrow): with `cctao check
   <path>...`, a rule that has files in the folder but none under the paths sits with the no-file outcome. It is not
   applicable, whoever's rule it is, with the why "no file of the rule under the paths given". A rule with no file in
@@ -123,7 +131,8 @@ SPEC-engines-common.md.
   - **Also:** `kit_changed`, when a kit's `paths` differ as written; `about` is the kit, since a kit narrows the rules
     that name it in `kits` and widens what `outside_kits` leaves out. And `approvals_weakened`, when the base's
     `[approvals]` is gone or its `by` moved from `signature` to `author` (SPEC-rules WO-rules-10).
-  - **Still not listed:** a change to `fix`, `owner`, an exception's `reason` or `approved` alone. None of them
+  - **Still not listed:** a change to `fix`, `library`, `sample`, `owner`, an exception's `reason` or `approved`
+    alone. None of them
     changes what is found or let through. Under `[approvals]`, an exception whose approver is new is still checked
     under `cctao check --base` (SPEC-rules WO-rules-10, ADR 0023). It is not listed here, since it loosens nothing.
   - **Who made it:** each loosening carries `who`, the last commit that made it, found among the commits the head

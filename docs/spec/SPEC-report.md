@@ -193,7 +193,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 
 ## WO-report-4: text form
 - `render_text(&Report) -> String`: one block per finding:
-  `<path>:<line>[:<col>]  <severity> <kind> <rule>[  owner <owner>]` / `  <what>` / `  fix: <fix>`; a finding
+  `<path>:<line>[:<col>]  <severity> <kind> <rule>[  owner <owner>]` / `  <what>` / `  fix: <fix>`, then, when the
+  rule has either, `  use: <library>[; see <sample>]` or `  see: <sample>` (ADR 0072); a finding
   with no line (cargo-audit's on `Cargo.lock`) starts `<path>` alone, with no line or column; then one line per
   not-available and failed rule; then the `engines: ...` line, each engine that ran with its version, as
   report-k1174 prints it (SPEC-baseline WO-report-baseline). An engine that ran is one cctao found and probed for
@@ -265,7 +266,7 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   - `findings`: the rule's kept findings, in the report's order: `path` relative to the rule file's folder, `line`
     (null when the engine gives none), `what`.
   - `silenced`: how many of the rule's findings an exception covered.
-- The record carries no fix text, owner or column: those belong to the rule and the rule file, which the commit holds.
+- The record carries no fix text, library, sample, owner or column: those belong to the rule and the rule file, which the commit holds.
 
 ## Tests (rule 11)
 - ZUT: exception matching into silenced; the base filter on a given added-lines map, with a git finding at any line

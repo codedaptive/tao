@@ -25,6 +25,8 @@ exclude = ["**/generated/**"]    # optional
 kits = ["core"]                  # optional: also limited to these kits' paths
 severity = "error"               # error | warning | watch (WO-rules-9)
 fix = "Store a bitmap field; expose the Bool as a computed accessor."   # required: a refusal names the fix
+library = "BitmapKit"            # optional: the house library to use instead (ADR 0072)
+sample = "Sources/Core/Order.swift"   # optional: where to see it used, a repository path or a URL (ADR 0072)
 params = { entity_types = ["Order", "Invoice"] }   # optional: free table handed to the engine adapter
 
 [[exception]]
@@ -249,7 +251,13 @@ by = "author"        # or "signature"
 - `Severity`: Error, Warning, Watch (WO-rules-9).
 - `Finding` (mission 6, codeteam's finding fields): `rule` (id; also the `Reason:` tag), `engine`, `kind`
   (the rule's kind, WO-rules-6), `severity`, `path`, `line`, optional `col`, `what` (the engine's message),
-  `fix` (the rule's fix text). Serde-serializable; field names are the JSON names.
+  `fix` (the rule's fix text), `library` and `sample` (the rule's, each null when the rule has none; ADR 0072).
+  Serde-serializable; field names are the JSON names.
+- **`library` and `sample`** (Bob 2026-12-21, ADR 0072): optional rule keys on any rule, a repository's own or a
+  set's, and keys an `[[override]]` may set on a set rule, the override's value replacing the set's. Each is a
+  string; any other type is a Problem at the key. `sample` is a repository path or a URL, and is never checked to
+  exist: the rule reports, it never refuses. They change no finding, so `--loosened` never lists them
+  (SPEC-baseline, What a change loosened).
 - `Availability` is not here: "not available" is the engines crate's answer.
 
 ## Tests (rule 11)
