@@ -10,6 +10,7 @@ kind = "implementation"
 [dependencies]
 ports = { path = "../ports" }
 ccvcslib.workspace = true
+ccvcslib-text.workspace = true
 
 [dev-dependencies]
 host = { path = "../host" }

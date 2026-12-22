@@ -41,7 +41,7 @@ impl Repo for GitRepo {
 
     fn read_no_follow_at_revision(&self, dir: &Path, id: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
         self.0.file_bytes_at_revision(dir, &revision(id), ".").map_err(repo_error)?;
-        let tree = if matches!(id.0.len(), 40 | 64) && id.0.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let tree = if ccvcslib_text::is_full_revision_id(&id.0) {
             revision(id)
         } else {
             match self.0.resolve_revision(dir, &id.0).map_err(repo_error)? {
