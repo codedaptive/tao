@@ -275,6 +275,8 @@ pub(crate) mod pick_at_tests;
 #[cfg(test)]
 pub(crate) mod printed_start_tests;
 #[cfg(test)]
+pub(crate) mod probed_version_tests;
+#[cfg(test)]
 pub(crate) mod proc_error_copy_tests;
 #[cfg(test)]
 pub(crate) mod ran_tests;
