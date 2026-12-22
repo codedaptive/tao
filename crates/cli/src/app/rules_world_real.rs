@@ -5,12 +5,12 @@ use super::git_commit_signature::git_commit_signature;
 use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
-use super::now_secs::now_secs;
 use super::real_ports::real_ports;
 use super::rule_availability_at::rule_availability_at;
 use super::rule_file_on_disk::rule_file_on_disk;
 use super::version_at::version_at;
 use super::RulesWorld;
+use ports::Clock;
 use std::path::Path;
 
 impl RulesWorld<'static> {
@@ -29,7 +29,7 @@ impl RulesWorld<'static> {
             version: Box::leak(Box::new(move |engine, folder: &Path| {
                 version_at(engine, folder, ports)
             })),
-            now: &now_secs,
+            now: &|| host::SystemClock::new().wall_secs(),
             rev_parse: &git_rev_parse,
             blob_at: &git_blob_at,
             commits_between: &git_commits_between,

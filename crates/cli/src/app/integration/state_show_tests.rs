@@ -113,7 +113,11 @@ fn state_show_reads_home_without_writing() {
         }
         let before = tree(&home.0);
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        assert_eq!(run_state(&StateArgs::Show { json }, Some(&home.0), &mut out, &mut err), 0, "{case} json={json}");
+        assert_eq!(
+            run_state(&StateArgs::Show { json }, Some(&home.0), &host::Disk, &mut out, &mut err),
+            0,
+            "{case} json={json}"
+        );
         assert!(err.is_empty(), "{case} json={json}: {err:?}");
         assert_eq!(tree(&home.0), before, "{case} json={json} changed HOME");
         let text = String::from_utf8(out).unwrap();

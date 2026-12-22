@@ -37,7 +37,11 @@ fix = "Quote the expansion."
 "#).unwrap();
         fs::write(repo.0.join("clean.sh"), "#!/bin/sh\necho \"$1\"\n").unwrap();
         fs::write(repo.0.join("bad.sh"), "#!/bin/sh\nif then fi\n").unwrap();
-        let git = procio::run(&Cmd { args: vec!["--exec-path".into()], ..Cmd::new("git") }).unwrap();
+        let git = procio::run(
+            &Cmd { args: vec!["--exec-path".into()], ..Cmd::new("git") },
+            &host::SystemClock::new(),
+        )
+        .unwrap();
         assert_eq!(git.code, Some(0), "{}", String::from_utf8_lossy(&git.stderr));
         symlink(PathBuf::from(String::from_utf8(git.stdout).unwrap().trim()).join("git"), repo.0.join("stubs/git")).unwrap();
         if let Some(shellcheck) = shellcheck {
@@ -55,19 +59,23 @@ fix = "Quote the expansion."
     }
 
     fn run(&self, program: &str, args: &[&str]) -> Output {
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.0.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env: vec![
-                ("PATH".into(), std::env::join_paths([self.0.join("stubs"), "/usr/bin".into(), "/bin".into()]).unwrap()),
-                ("HOME".into(), self.0.join("home").into_os_string()),
-                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-                ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-                ("GIT_CEILING_DIRECTORIES".into(), self.0.parent().unwrap().into()),
-            ],
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.0.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env: vec![
+                    ("PATH".into(), std::env::join_paths([self.0.join("stubs"), "/usr/bin".into(), "/bin".into()]).unwrap()),
+                    ("HOME".into(), self.0.join("home").into_os_string()),
+                    ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+                    ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
+                    ("GIT_CEILING_DIRECTORIES".into(), self.0.parent().unwrap().into()),
+                ],
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 }
 

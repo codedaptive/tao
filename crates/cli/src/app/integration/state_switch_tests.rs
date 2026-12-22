@@ -40,7 +40,7 @@ impl Drop for Home {
 
 fn set(home: &Path, on: bool) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = run_state(&StateArgs::Set { on }, Some(home), &mut out, &mut err);
+    let code = run_state(&StateArgs::Set { on }, Some(home), &host::Disk, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 

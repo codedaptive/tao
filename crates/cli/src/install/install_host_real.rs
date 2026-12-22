@@ -1,32 +1,22 @@
-//! `InstallHost::real`: the install host from the real environment, terminal and running binary.
-
 use std::ffi::OsString;
 use std::fs;
-use std::io::{self, IsTerminal};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use engines::HOME_VAR;
 
 use super::{InstallHost, InstallPaths, PACKAGE_PREFIXES};
-use crate::home_folder::home_folder;
 use crate::UsageError;
 
 impl InstallHost {
-    /// The home folder (`home_folder`: HOME; USERPROFILE on Windows), PATH, the running binary (links resolved, so a
-    /// link to it reads as the file it points at), `cwd`, the package-manager prefixes, and interactive when stdin
-    /// and stderr are both terminals: the harness picker reads its answer on stdin and asks on stderr. A
-    /// `UsageError` when the home folder is unset, empty or not absolute, or the running binary cannot be found, its
-    /// `what` and `fix` by cause; `host_from` decides. When the running binary is the placed binary
-    /// (`InstallPaths::under(home).binary`), `exe` is that placed path, so the plan sees it whatever path form names
-    /// each.
-    pub fn real(cwd: &Path) -> Result<InstallHost, UsageError> {
-        let mut host = host_from(
-            home_folder(),
-            std::env::var_os("PATH"),
-            std::env::current_exe().and_then(fs::canonicalize),
-            cwd,
-            io::stdin().is_terminal() && io::stderr().is_terminal(),
-        )?;
+    pub fn real(
+        home: Option<PathBuf>,
+        path_var: Option<OsString>,
+        exe: io::Result<PathBuf>,
+        cwd: &Path,
+        interactive: bool,
+    ) -> Result<InstallHost, UsageError> {
+        let mut host = host_from(home, path_var, exe, cwd, interactive)?;
         let placed = InstallPaths::under(&host.home).binary;
         if is_placed(&placed, &host.exe) {
             host.exe = placed;
@@ -48,12 +38,6 @@ fn is_placed(placed: &Path, exe: &Path) -> bool {
     }
 }
 
-/// The host from the values `real` read. The home folder unset or empty (`None`), checked first (install has
-/// nowhere to put anything): what `<HOME_VAR> is not set`, fix to set it. Not absolute, checked next (the install
-/// record holds paths under it, and its reader keeps absolute ones only): what `<HOME_VAR> is not an absolute path:
-/// <home>`, fix to set it to an absolute path. `HOME_VAR` is HOME, USERPROFILE on Windows. The binary's error `e`:
-/// what `cannot find the running binary: <e>`, fix to run cctao from its file. PATH is kept as read: `None` when
-/// unset, an empty value as `Some` of it.
 pub(crate) fn host_from(
     home: Option<PathBuf>,
     path_var: Option<OsString>,

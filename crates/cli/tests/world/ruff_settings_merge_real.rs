@@ -65,13 +65,17 @@ impl Repo {
         for name in ["SystemRoot", "WINDIR", "COMSPEC", "PATHEXT"] {
             if let Some(value) = std::env::var_os(name) { env.push((name.into(), value)); }
         }
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.project.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.project.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 
     fn check(&self, code: i32) -> (Value, String) {

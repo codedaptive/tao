@@ -78,7 +78,7 @@ fn linked_config_controls_checks_and_state_show() {
 
         if !recording {
             let (mut out, mut err) = (Vec::new(), Vec::new());
-            assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &mut out, &mut err), 0);
+            assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &host::Disk, &mut out, &mut err), 0);
             assert!(err.is_empty(), "{err:?}");
             let text = String::from_utf8(out).unwrap();
             assert!(text.contains("recording: off"), "{text}");

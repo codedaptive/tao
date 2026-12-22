@@ -1,8 +1,12 @@
 // codechi:test zit
 use super::super::{import_world::ImportWorld, run_import::run_import, BaselineWorld};
 use super::home::Home;
+use super::import_restore_tests::{Fixture, SETTINGS};
 use crate::args::{ImportArgs, ImportMode};
+use engines::ruff::SettingsVerdict;
+use ports_fakes::FakeClock;
 use std::fs;
+use std::path::Path;
 
 #[test]
 fn import_preconditions_and_empty_restore() {
@@ -16,7 +20,8 @@ fn import_preconditions_and_empty_restore() {
         let repo = if case == "outside" { Home::new() } else { Home((BaselineWorld::real().make_folder)().unwrap()) };
         let home = Home::new();
         if case == "blocked" { fs::create_dir_all(home.0.join(".local/state/cctao/imports.jsonl")).unwrap(); }
-        let mut world = ImportWorld::real();
+        let clock = FakeClock::new(0);
+        let mut world = ImportWorld::real(Some(home.0.clone()), &clock);
         world.home = (case != "no home").then(|| home.0.clone());
         let args = ImportArgs { mode, rules: None };
         let (mut out, mut err) = (Vec::new(), Vec::new());
@@ -24,4 +29,23 @@ fn import_preconditions_and_empty_restore() {
         let text = String::from_utf8(if code == 0 { out } else { err }).unwrap();
         assert!(text.contains(token), "{case}: {text}");
     }
+}
+
+#[test]
+fn import_world_real_records_the_clock_time() {
+    let f = Fixture::new();
+    f.write("ruff.toml", SETTINGS);
+    let clock = FakeClock::new(1_800_000_123);
+    let toplevel = |_: &Path| Ok(f.project.clone());
+    let mut world = ImportWorld::real(Some(f.home.clone()), &clock);
+    world.toplevel = &toplevel;
+    world.settings_verdict = &|_| SettingsVerdict::Accepted;
+    let args = ImportArgs { mode: ImportMode::Import, rules: None };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run_import(&args, &f.project, &world, &mut out, &mut err);
+    assert_eq!(code, 0, "{}", String::from_utf8_lossy(&err));
+    let record = fs::read_to_string(f.record()).unwrap();
+    assert_eq!(record.lines().count(), 1);
+    let value: serde_json::Value = serde_json::from_str(&record).unwrap();
+    assert_eq!(value["time"], "2027-01-15T08:02:03Z");
 }

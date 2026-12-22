@@ -80,7 +80,7 @@ test_paths = ["tests/**"]
             ..procio::Cmd::new(program)
         };
         cmd.args = args.iter().map(OsString::from).collect();
-        procio::run(&cmd).unwrap()
+        procio::run(&cmd, &host::SystemClock::new()).unwrap()
     }
 
     fn git(&self, repo: &Path, args: &[&str]) -> String {

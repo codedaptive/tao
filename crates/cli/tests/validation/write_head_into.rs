@@ -278,11 +278,6 @@ fn engine_line(rule: &Value) -> (String, String) {
     (accept_head_line(engine, version), accept_row(engine, Some(version)))
 }
 
-/// What `program args` prints (stdout, else stderr), run in the temp folder and the environment `cctao` gets, read by
-/// `read_version`: `Ok` with the version word the acceptance cases' `probed_version` reads. `Err` with the
-/// `ProbeFailure` text to show otherwise: `NoVersion` when it finds none; `NotInstalled` when procio finds no such
-/// program; `NoAnswer` when procio gives no answer otherwise; `Failed` when the program fails. markdownlint-cli2's
-/// probe, `--help`, exits 2 after its version line, so exit 2 is its answer.
 fn version(program: &str, args: &[&str]) -> Result<String, String> {
     let home = TempHome::new();
     let cmd = Cmd {
@@ -290,7 +285,7 @@ fn version(program: &str, args: &[&str]) -> Result<String, String> {
         ..clean_cmd(OsString::from(program), args, &std::env::temp_dir(), cctao_env(None, home.path()))
     };
     let name = Path::new(program).file_name().and_then(|name| name.to_str()).unwrap_or(program);
-    match run(&cmd) {
+    match run(&cmd, &host::SystemClock::new()) {
         Err(ProcError::NotFound { .. }) => Err(ProbeFailure::NotInstalled.to_string()),
         Err(e) => Err(ProbeFailure::NoAnswer(e.to_string()).to_string()),
         Ok(out) if out.code == Some(0) || (name == "markdownlint-cli2" && out.code == Some(2)) => {

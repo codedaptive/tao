@@ -44,13 +44,14 @@ pub use accept_head_line::accept_head_line;
 pub use accept_row::accept_row;
 pub use app::{
     discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
-    BaselineWorld, CheckWorld, RuffNotRead, RulesWorld,
+    BaselineWorld, CheckWorld, ProcessValues, RuffNotRead, RulesWorld,
 };
 pub use args::{
     parse_args, BaselineArgs, CheckArgs, Command, ImportArgs, ImportMode, InstallArgs, RulesArgs, Since, StateArgs,
     StatsArgs, UsageError, USAGE,
 };
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
+pub use home_folder::home_folder;
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
 pub use output::{
     check_json, exit_code, failed_tails, loosened_json, loosened_text, next_step, problem_line, problems_json,

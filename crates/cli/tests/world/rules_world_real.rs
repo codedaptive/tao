@@ -97,7 +97,6 @@ fn read_of_a_missing_file_is_one_problem_at_line_zero() {
     assert!(problems[0].what.starts_with("cannot read"), "what: {}", problems[0].what);
 }
 
-/// RIT: the real toplevel seam (through ccvcslib) returns git's repository top in native form.
 #[test]
 fn toplevel_of_a_repository_is_native() {
     let dir = TempFolder::new("toplevel-native");
@@ -112,10 +111,10 @@ fn toplevel_of_a_repository_is_native() {
         ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
     ];
     cmd.args = ["init", "-q"].iter().map(|arg| (*arg).into()).collect();
-    let init = procio::run(&cmd).unwrap();
+    let init = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(init.code, Some(0), "git init: {}", String::from_utf8_lossy(&init.stderr));
     cmd.args = ["rev-parse", "--show-toplevel"].iter().map(|arg| (*arg).into()).collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git rev-parse: {}", String::from_utf8_lossy(&output.stderr));
     let git_top = String::from_utf8(output.stdout).unwrap();
     let git_top = git_top.trim();
@@ -124,12 +123,10 @@ fn toplevel_of_a_repository_is_native() {
     assert_eq!(result, PathBuf::from(git_top));
     #[cfg(unix)]
     {
-        // Git's Unix form is already native, so cctao's output is unchanged.
         assert_eq!(result.as_os_str(), std::ffi::OsStr::new(git_top));
     }
     #[cfg(windows)]
     {
-        // Git prints C:/..., while cctao prints native C:\... paths.
         let native = result.to_str().unwrap();
         assert!(!native.contains('/'), "{native}");
         assert!(!native.starts_with(r"\\?\"), "{native}");
