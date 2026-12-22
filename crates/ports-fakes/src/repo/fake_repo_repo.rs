@@ -57,7 +57,19 @@ impl Repo for FakeRepo {
     fn file_bytes_at_revision(&self, dir: &Path, revision: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
         self.injected(RepoCall::FileBytesAtRevision)?;
         self.copy(dir)?;
-        Ok(self.commit(revision)?.files.get(path).cloned())
+        Ok(self.commit(revision)?.files.get(path).map(|(_, bytes)| bytes.clone()))
+    }
+
+    fn read_no_follow_at_revision(
+        &self, dir: &Path, revision: &Oid, path: &str,
+    ) -> Result<Option<Vec<u8>>, RepoError> {
+        self.injected(RepoCall::ReadNoFollowAtRevision)?;
+        self.copy(dir)?;
+        let commit = self.commit(revision)?;
+        Ok(match commit.files.get(path) {
+            Some((RevisionEntryKind::File | RevisionEntryKind::ExecutableFile, bytes)) => Some(bytes.clone()),
+            _ => None,
+        })
     }
 
     fn changes(&self, dir: &Path, since: &ChangesSince) -> Result<Option<Changes>, RepoError> {
@@ -108,9 +120,9 @@ impl Repo for FakeRepo {
         if copies.contains_key(into) {
             return Err(RepoError::Failed { message: "working copy exists".into(), exit_status: Some(128) });
         }
-        let mut tracked: Vec<_> = commit.files.keys().map(|path| TrackedEntry {
+        let mut tracked: Vec<_> = commit.files.iter().map(|(path, (kind, _))| TrackedEntry {
             path: PathBuf::from(path),
-            kind: RevisionEntryKind::File,
+            kind: *kind,
             state: WorkTreeState::CheckedOut,
         }).collect();
         tracked.sort_by(|a, b| a.path.cmp(&b.path));

@@ -1,10 +1,12 @@
-use super::{fake_repo_commit::Commit, FakeRepo};
-use ports::{CommitDetails, CommitSignature, Oid, SignatureVerdict};
+use super::FakeRepo;
+use ports::{CommitDetails, Oid, RevisionEntryKind};
 
 impl FakeRepo {
-    pub fn with_commit(mut self, id: Oid, details: CommitDetails, files: Vec<(String, Vec<u8>)>) -> Self {
-        let signature = CommitSignature { verdict: SignatureVerdict::Unsigned, signer: None, key: None };
-        self.commits.insert(id, Commit { details, signature, files: files.into_iter().collect() });
-        self
+    pub fn with_commit(self, id: Oid, details: CommitDetails, files: Vec<(String, Vec<u8>)>) -> Self {
+        self.with_entries(
+            id,
+            details,
+            files.into_iter().map(|(path, bytes)| (path, RevisionEntryKind::File, bytes)).collect(),
+        )
     }
 }

@@ -4,5 +4,5 @@ use std::collections::BTreeMap;
 pub(super) struct Commit {
     pub details: CommitDetails,
     pub signature: CommitSignature,
-    pub files: BTreeMap<String, Vec<u8>>,
+    pub files: BTreeMap<String, (ports::RevisionEntryKind, Vec<u8>)>,
 }

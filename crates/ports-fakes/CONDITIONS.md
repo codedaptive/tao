@@ -414,6 +414,8 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `file_bytes_at_revision`: At base, `a.txt` contains `one\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At the tip, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `read_no_follow_at_revision`: The kinds commit holds a file, an executable file, `-run`, `dir/inner.txt`, a link and a nested repository. Read from the top and from a subfolder, the files give their bytes; the link, a path under it, the folder, the nested repository and a missing path give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)
+- `read_no_follow_at_revision`: A folder that is not a working copy and a bad revision give `file_bytes_at_revision`'s error on `f.txt` and `-run`; an unknown full id answers as `file_bytes_at_revision` does. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Against the base revision, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Against `LastRevision`, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Both comparisons include a patch. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -444,6 +446,16 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## FakeRepo::with_commit
 
 - Supplies the base and tip histories and files. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- Records each file as a `File` entry; its signature is the one its callers outside procio use. (test: `repo::repo_contract_tests::fake_repo_contract`, the `tracked_entries` kind row)
+
+## FakeRepo::with_entries
+
+- Records each entry's kind with its bytes. (test: `repo::fake_repo_with_entries_tests::with_entries`)
+- `read_no_follow_at_revision` gives a `File`'s or `ExecutableFile`'s bytes by its path from the top, from any folder under the copy; any other kind, a folder and a missing path give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision` still gives any recorded entry's bytes, a link's target included. (test: `repo::fake_repo_with_entries_tests::with_entries`)
+- `make_working_copy_at` carries each entry's recorded kind into `tracked_entries`. (test: `repo::fake_repo_with_entries_tests::with_entries`)
+- `RepoCall::ReadNoFollowAtRevision` injects a failure into `read_no_follow_at_revision`. (test: `repo::fake_repo_with_entries_tests::with_entries`)
+- The fake answers an unknown revision with `Failed` where git answers `None`; the contract has no unknown-revision row on both makers. (no test: the existing gap, as for `file_bytes_at_revision`)
 
 ## FakeRepo::with_name
 

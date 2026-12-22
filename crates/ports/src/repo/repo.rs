@@ -11,6 +11,8 @@ pub trait Repo {
     fn commit_details(&self, dir: &Path, commit: &Oid) -> Result<CommitDetails, RepoError>;
     fn commit_signature(&self, dir: &Path, commit: &Oid) -> Result<CommitSignature, RepoError>;
     fn file_bytes_at_revision(&self, dir: &Path, revision: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError>;
+    fn read_no_follow_at_revision(&self, dir: &Path, revision: &Oid, path: &str)
+        -> Result<Option<Vec<u8>>, RepoError>;
     fn changes(&self, dir: &Path, since: &ChangesSince) -> Result<Option<Changes>, RepoError>;
     fn added_lines(&self, dir: &Path, base: &Oid, paths: &[String]) -> Result<Vec<AddedLines>, RepoError>;
     fn tracked_entries(&self, dir: &Path) -> Result<Vec<TrackedEntry>, RepoError>;

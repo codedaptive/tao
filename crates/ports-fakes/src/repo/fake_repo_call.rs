@@ -14,4 +14,5 @@ pub enum RepoCall {
     NestedRepositoryPins,
     MakeWorkingCopyAt,
     Init,
+    ReadNoFollowAtRevision,
 }

@@ -1,4 +1,5 @@
-use super::RepoScenario;
+use super::{repo_contract_read_no_follow::check_read_no_follow, RepoScenario};
+use ports::RevisionEntryKind::{ExecutableFile, File, Link, NestedRepository};
 use ports::{
     AddedLines, ChangeKind, ChangedPath, ChangesSince, CommitSignature, LineRange, Oid, Person, Repo,
     RepoError, RevisionEntryKind, SignatureVerdict, WorkTreeState,
@@ -19,6 +20,15 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
             file("b.txt", b"new\n"), file("keep.txt", b"same\n"),
         ],
         tip_message: "tip\n".into(),
+        kinds: vec![
+            ("f.txt".into(), File, b"plain\n".to_vec()),
+            ("-run".into(), File, b"#run\n".to_vec()),
+            ("run.sh".into(), ExecutableFile, b"#!/bin/sh\n".to_vec()),
+            ("dir/inner.txt".into(), File, b"inner\n".to_vec()),
+            ("link".into(), Link, b"dir".to_vec()),
+            ("sub".into(), NestedRepository, b"1234567890123456789012345678901234567890".to_vec()),
+        ],
+        kinds_message: "kinds\n".into(),
         work_files: vec![file("a.txt", b"one\ntwo\nthree\n")],
         untracked: vec![file("u.txt", b"u\n")],
         ignored: vec![file("build/x.o", b"x\n")],
@@ -59,6 +69,8 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
     assert_eq!(r.file_bytes_at_revision(&repo, &base, "a.txt"), Ok(Some(b"one\n".to_vec())), "base a.txt");
     assert_eq!(r.file_bytes_at_revision(&repo, &tip, "a.txt"), Ok(Some(b"one\ntwo\n".to_vec())), "tip a.txt");
     assert_eq!(r.file_bytes_at_revision(&repo, &base, "b.txt"), Ok(None), "base lacks b.txt");
+    let kinds = resolve("kinds");
+    check_read_no_follow(&r, &place, &repo, &tip, &kinds);
     check_changes(&r, &repo, &base, &tip);
     let entries = r.tracked_entries(&repo).unwrap_or_else(|e| panic!("repo tracked: {e}"));
     let mut paths = Vec::new();

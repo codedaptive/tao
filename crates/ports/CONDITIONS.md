@@ -90,6 +90,13 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - At the tip, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
+## Repo::read_no_follow_at_revision
+
+- `path` is read from the top of the working copy, from the top folder or from a folder below it. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)
+- A file (100644) and an executable file (100755) give `Some(bytes)`, a file named `-run` included. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`)
+- Nothing at `path`, a link (not followed), a path under a link, a folder and a nested repository give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`)
+- A folder that is not a working copy, and a bad revision, give `file_bytes_at_revision`'s error, for a plain path and for `-run`. An unknown full id answers as `file_bytes_at_revision` does. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`)
+
 ## Repo::changes
 
 - Against the base revision, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)

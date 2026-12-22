@@ -12,6 +12,7 @@ mod line_range;
 mod nested_pin;
 mod oid;
 mod person;
+mod read_no_follow_at_revision;
 mod repo_error;
 mod revision;
 mod revision_entry_kind;
@@ -43,6 +44,8 @@ mod nested_pin_tests;
 mod oid_tests;
 #[cfg(test)]
 mod person_tests;
+#[cfg(test)]
+mod read_no_follow_at_revision_tests;
 #[cfg(test)]
 mod repo_error_tests;
 #[cfg(test)]

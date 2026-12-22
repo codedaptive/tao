@@ -1,4 +1,5 @@
 // codechi:test zit
+use ports::{Repo, RevisionEntryKind};
 use ports_fakes::{repo_contract, RepoScenario};
 use repo_git::GitRepo;
 use std::fs;
@@ -19,11 +20,17 @@ fn git_repo_contract() {
     let path = std::env::temp_dir().join(format!("repo-git-{}-{nonce}", std::process::id()));
     fs::create_dir(&path).unwrap();
     let place = Place(path);
+    let root = program_path::strip_verbatim_disk(&place.0.canonicalize().unwrap());
+    let repo = root.join("repo");
     repo_contract(|scenario| {
-        let root = program_path::strip_verbatim_disk(&place.0.canonicalize().unwrap());
         populate(&root, scenario);
         (GitRepo::default(), root)
     });
+    let r = GitRepo::default();
+    let kinds = r.resolve_revision(&repo, "kinds").unwrap().unwrap();
+    let expected = r.file_bytes_at_revision(&repo, &kinds, "a\0b");
+    assert!(expected.is_err(), "{expected:?}");
+    assert_eq!(r.read_no_follow_at_revision(&repo, &kinds, "a\0b"), expected);
 }
 
 fn populate(root: &Path, scenario: &RepoScenario) {
@@ -59,8 +66,33 @@ fn populate(root: &Path, scenario: &RepoScenario) {
         let output = procio::run(&command, &host::SystemClock::default())
             .unwrap_or_else(|e| panic!("git {args:?}: {e}"));
         assert!(output.code == Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap().trim_end_matches('\n').to_owned()
     };
     git(&["init"]);
+    let kinds_src = root.join("kinds-src");
+    fs::create_dir(&kinds_src).unwrap();
+    for (path, kind, bytes) in &scenario.kinds {
+        let (mode, id) = match kind {
+            RevisionEntryKind::NestedRepository => ("160000", String::from_utf8(bytes.clone()).unwrap()),
+            _ => {
+                let source = kinds_src.join(path);
+                fs::create_dir_all(source.parent().unwrap()).unwrap();
+                fs::write(&source, bytes).unwrap();
+                let mode = match kind {
+                    RevisionEntryKind::File => "100644",
+                    RevisionEntryKind::ExecutableFile => "100755",
+                    RevisionEntryKind::Link => "120000",
+                    RevisionEntryKind::NestedRepository => unreachable!(),
+                };
+                (mode, git(&["hash-object", "-w", source.to_str().unwrap()]))
+            }
+        };
+        git(&["update-index", "--add", "--cacheinfo", &format!("{mode},{id},{path}")]);
+    }
+    let tree = git(&["write-tree"]);
+    let commit = git(&["commit-tree", &tree, "-m", &scenario.kinds_message]);
+    git(&["update-ref", "refs/heads/kinds", &commit]);
+    git(&["read-tree", "--empty"]);
     write_files(&repo, &scenario.base_files);
     git(&["add", "-A"]);
     git(&["commit", "-m", &scenario.base_message]);

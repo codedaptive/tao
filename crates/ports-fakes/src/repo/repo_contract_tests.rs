@@ -25,6 +25,7 @@ fn fake_repo_contract() {
         let repo = place.join("repo");
         let base = Oid("1".repeat(40));
         let tip = Oid("2".repeat(40));
+        let kinds = Oid("3".repeat(40));
         let details = |tree: &str, parents, message| CommitDetails {
             tree: Oid(tree.repeat(40)),
             parents,
@@ -50,6 +51,8 @@ fn fake_repo_contract() {
             .with_folder(repo.join("sub"))
             .with_commit(base.clone(), details("a", vec![], s.base_message.clone()), s.base_files.clone())
             .with_commit(tip.clone(), details("b", vec![base.clone()], s.tip_message.clone()), s.tip_files.clone())
+            .with_entries(kinds.clone(), details("c", vec![], s.kinds_message.clone()), s.kinds.clone())
+            .with_name("kinds", kinds)
             .with_name("base", base.clone())
             .with_copy(repo.clone(), tip.clone(), tracked, s.untracked_paths(), s.ignored_folders(), vec![])
             .with_changes(&repo, ChangesSince::Revision(base.clone()), changes.clone())

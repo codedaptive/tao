@@ -13,6 +13,7 @@ mod fake_repo_with_added_lines;
 mod fake_repo_with_changes;
 mod fake_repo_with_commit;
 mod fake_repo_with_copy;
+mod fake_repo_with_entries;
 mod fake_repo_with_failure;
 mod fake_repo_with_file;
 mod fake_repo_with_folder;
@@ -20,6 +21,7 @@ mod fake_repo_with_name;
 mod fake_repo_with_signature;
 mod fake_repo_working_copy;
 mod repo_contract;
+mod repo_contract_read_no_follow;
 mod repo_scenario;
 mod repo_scenario_ignored_folders;
 mod repo_scenario_untracked_paths;
@@ -33,5 +35,7 @@ pub use repo_scenario::RepoScenario;
 mod repo_contract_tests;
 #[cfg(test)]
 mod fake_repo_repo_tests;
+#[cfg(test)]
+mod fake_repo_with_entries_tests;
 #[cfg(test)]
 mod fake_repo_with_failure_tests;

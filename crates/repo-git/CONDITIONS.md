@@ -31,6 +31,15 @@
 - Returns the requested revision's bytes. (`git_repo_contract`)
 - A missing path gives None. (`git_repo_contract`)
 
+## GitRepo::read_no_follow_at_revision
+- An error from `file_bytes_at_revision(dir, revision, ".")` is the answer. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
+- A short id is resolved first; an id that does not resolve gives None. (`read_no_follow_at_revision_reads_only_file_blobs`)
+- The entry comes from ccvcslib's `tree_entry`, read from the top of the working copy, so a subfolder `dir` and a path starting with `-` are read as given. (`git_repo_contract`)
+- A file or an executable file gives its bytes from `stored_contents` with the entry's id; any other kind, or nothing there, gives None. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
+- An empty or `/`-ending path gives None. (`read_no_follow_at_revision_reads_only_file_blobs`)
+- When `tree_entry` fails, the answer is `file_bytes_at_revision(dir, revision, path)`'s error, or None when it gives none; a path holding a NUL byte is the real-git row. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
+- The real-git rows build the kinds commit with plumbing on branch `kinds`, with no link on disk, so they run on every OS. (`git_repo_contract`)
+
 ## GitRepo::changes
 - Both comparisons return changed paths and an available patch. (`git_repo_contract`)
 

@@ -1,6 +1,7 @@
 use crate::{
     added_lines::added_lines, changes::changes, changes_since::changes_since, commit_details::commit_details,
-    commit_signature::commit_signature, nested_pin::nested_pin, oid::oid, repo_error::repo_error,
+    commit_signature::commit_signature, nested_pin::nested_pin, oid::oid,
+    read_no_follow_at_revision::read_no_follow_at_revision, repo_error::repo_error,
     revision::revision, tracked_entry::tracked_entry, GitRepo,
 };
 use ccvcslib::Vcs;
@@ -36,6 +37,23 @@ impl Repo for GitRepo {
 
     fn file_bytes_at_revision(&self, dir: &Path, id: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
         self.0.file_bytes_at_revision(dir, &revision(id), path).map_err(repo_error)
+    }
+
+    fn read_no_follow_at_revision(&self, dir: &Path, id: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
+        self.0.file_bytes_at_revision(dir, &revision(id), ".").map_err(repo_error)?;
+        let tree = if matches!(id.0.len(), 40 | 64) && id.0.bytes().all(|b| b.is_ascii_hexdigit()) {
+            revision(id)
+        } else {
+            match self.0.resolve_revision(dir, &id.0).map_err(repo_error)? {
+                Some(tree) => tree,
+                None => return Ok(None),
+            }
+        };
+        read_no_follow_at_revision(
+            self.0.tree_entry(dir, &tree, Path::new(path)),
+            |blob| self.0.stored_contents(dir, &[blob.0]),
+            || self.0.file_bytes_at_revision(dir, &revision(id), path),
+        )
     }
 
     fn changes(&self, dir: &Path, since: &ChangesSince) -> Result<Option<Changes>, RepoError> {
