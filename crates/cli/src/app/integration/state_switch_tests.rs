@@ -28,7 +28,7 @@ impl Home {
         }
     }
     fn config(&self, text: &str) -> PathBuf {
-        let path = self.0.join(".config/cctao/config.toml");
+        let path = self.0.join(".config").join("cctao").join("config.toml");
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, text).unwrap();
         path
@@ -55,7 +55,7 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
     let on = Home::new();
     let folder = Home::new();
     fs::write(folder.0.join("a.py"), "import os\n").unwrap();
-    assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local/state/cctao").display()), String::new()));
+    assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local").join("state").join("cctao").display()), String::new()));
     let read = |_: &Path| Ok(RuleFile::parse("version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n", &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding::new(

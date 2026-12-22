@@ -1,6 +1,6 @@
 use super::RuffNotRead;
 use engines::CheckedRules;
-use rules::RuleFile;
+use rules::{RelPath, RuleFile};
 use std::path::Path;
 
 pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRules) -> RuffNotRead {
@@ -10,7 +10,10 @@ pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRu
     let joined = repo.join(&file.folder);
     let folder = joined.canonicalize().unwrap_or(joined);
     let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
-    let shown = |path: &Path| path.strip_prefix(&top).unwrap_or(path).display().to_string();
+    let shown = |path: &Path| match path.strip_prefix(&top) {
+        Ok(rel) => RelPath::new(&rel.to_string_lossy()).as_str().to_owned(),
+        Err(_) => path.display().to_string(),
+    };
     let unread = engines::ruff::settings_not_read(file, repo)
         .map(|paths| paths.iter().map(|p| shown(&folder.join(p.as_str()))).collect())
         .unwrap_or_default();

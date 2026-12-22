@@ -8,7 +8,11 @@ use toml::Table;
 enum Want {
     Found(&'static str, bool, &'static str, &'static str, usize),
     None,
-    Err(&'static str, &'static str),
+    Err(String, &'static str),
+}
+
+fn native(path: &str) -> String {
+    path.split('/').skip(1).fold(PathBuf::from("/"), |joined, part| joined.join(part)).display().to_string()
 }
 
 const FIX: &str = "Fix that file, then import again.";
@@ -38,8 +42,8 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
                 ("/r/pyproject.toml", py_ruff.as_bytes()),
                 ("/r/a/pyproject.toml", b"[project]\nname = \"a\"\n"),
             ],
-            Want::Err("another ruff settings file the search would reach once /r/.ruff.toml is renamed or cut: \
-                       /r/ruff.toml, /r/pyproject.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}, {}",
+                native("/r/.ruff.toml"), native("/r/ruff.toml"), native("/r/pyproject.toml")), MOVE),
         ),
         (
             "a pyproject.toml without tool.ruff beside ruff.toml is not a settings file",
@@ -48,55 +52,55 @@ fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
             Want::Found("/r/a/ruff.toml", false, ruff, "line-length = 88", 0),
         ),
         ("a folder outside the top finds nothing", "/elsewhere", vec![("/elsewhere/ruff.toml", ruff.as_bytes())], Want::None),
-        ("ruff.toml not UTF-8", "/r", vec![("/r/ruff.toml", b"line-length = \xff\n")], Want::Err("/r/ruff.toml does not read: not UTF-8", FIX)),
-        ("ruff.toml not TOML", "/r", vec![("/r/ruff.toml", b"line-length = \n")], Want::Err("/r/ruff.toml does not read: TOML parse error at line 1, column 15", FIX)),
+        ("ruff.toml not UTF-8", "/r", vec![("/r/ruff.toml", b"line-length = \xff\n")], Want::Err(format!("{} does not read: not UTF-8", native("/r/ruff.toml")), FIX)),
+        ("ruff.toml not TOML", "/r", vec![("/r/ruff.toml", b"line-length = \n")], Want::Err(format!("{} does not read: TOML parse error at line 1, column 15", native("/r/ruff.toml")), FIX)),
         (
             "pyproject.toml not TOML stops the search",
             "/r/a",
             vec![("/r/a/pyproject.toml", b"[tool.ruff\n"), ("/r/ruff.toml", ruff.as_bytes())],
-            Want::Err("/r/a/pyproject.toml does not read: TOML parse error at line 1, column 11", FIX),
+            Want::Err(format!("{} does not read: TOML parse error at line 1, column 11", native("/r/a/pyproject.toml")), FIX),
         ),
     ];
     let unreadable_rows = vec![
         (
             "unreadable .ruff.toml before readable ruff.toml", "/r",
             vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/.ruff.toml"],
-            Want::Err("/r/.ruff.toml cannot be read: Permission denied", FIX),
+            Want::Err(format!("{} cannot be read: Permission denied", native("/r/.ruff.toml")), FIX),
         ),
         (
             "unreadable deeper pyproject before top settings", "/r/a",
             vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/a/pyproject.toml"],
-            Want::Err("/r/a/pyproject.toml cannot be read: Permission denied", FIX),
+            Want::Err(format!("{} cannot be read: Permission denied", native("/r/a/pyproject.toml")), FIX),
         ),
         (
             "unreadable later ruff.toml beside found .ruff.toml", "/r",
             vec![("/r/.ruff.toml", ruff.as_bytes())], vec!["/r/ruff.toml"],
-            Want::Err("another ruff settings file the search would reach once /r/.ruff.toml is renamed or cut: \
-                       /r/ruff.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}",
+                native("/r/.ruff.toml"), native("/r/ruff.toml")), MOVE),
         ),
         (
             "unreadable later pyproject.toml beside found ruff.toml", "/r",
             vec![("/r/ruff.toml", ruff.as_bytes())], vec!["/r/pyproject.toml"],
-            Want::Err("another ruff settings file the search would reach once /r/ruff.toml is renamed or cut: \
-                       /r/pyproject.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}",
+                native("/r/ruff.toml"), native("/r/pyproject.toml")), MOVE),
         ),
         (
             "unreadable settings above found folder", "/r/a",
             vec![("/r/a/ruff.toml", ruff.as_bytes())], vec!["/r/.ruff.toml"],
-            Want::Err("another ruff settings file the search would reach once /r/a/ruff.toml is renamed or cut: \
-                       /r/.ruff.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}",
+                native("/r/a/ruff.toml"), native("/r/.ruff.toml")), MOVE),
         ),
         (
             "invalid pyproject beside found ruff.toml", "/r",
             vec![("/r/ruff.toml", ruff.as_bytes()), ("/r/pyproject.toml", b"[tool.ruff\n")], vec![],
-            Want::Err("another ruff settings file the search would reach once /r/ruff.toml is renamed or cut: \
-                       /r/pyproject.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}",
+                native("/r/ruff.toml"), native("/r/pyproject.toml")), MOVE),
         ),
         (
             "invalid ruff.toml beside found .ruff.toml", "/r",
             vec![("/r/.ruff.toml", ruff.as_bytes()), ("/r/ruff.toml", b"line-length = \n")], vec![],
-            Want::Err("another ruff settings file the search would reach once /r/.ruff.toml is renamed or cut: \
-                       /r/ruff.toml", MOVE),
+            Want::Err(format!("another ruff settings file the search would reach once {} is renamed or cut: {}",
+                native("/r/.ruff.toml"), native("/r/ruff.toml")), MOVE),
         ),
     ];
     let mut failures = Vec::new();

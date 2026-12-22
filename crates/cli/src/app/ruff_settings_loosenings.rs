@@ -3,7 +3,7 @@
 use super::ruff_settings_bytes::ruff_settings_bytes;
 use super::ruff_settings_search::ruff_settings_search;
 use ccvcslib::VcsError;
-use rules::{Engine, Loosening, LooseningKind, RuleFile};
+use rules::{Engine, Loosening, LooseningKind, RelPath, RuleFile};
 use std::path::{Component, Path};
 
 /// The project's ruff settings found on one side: the path relative to the repository's top, the path as the rule
@@ -58,16 +58,15 @@ pub(crate) fn ruff_settings_loosenings(
         .collect())
 }
 
-/// The project's ruff settings as `read` finds them from `folder` up to the top; None when no folder holds them.
 fn search(
     folder: &str,
     read: &dyn Fn(&str) -> Result<Option<Vec<u8>>, VcsError>,
 ) -> Result<Option<Found>, VcsError> {
-    let Some((file, up, bytes)) = ruff_settings_search(Path::new(folder), &|path| read(&path.to_string_lossy()))?
-    else {
+    let slashed = |path: &Path| RelPath::new(&path.to_string_lossy()).as_str().to_owned();
+    let Some((file, up, bytes)) = ruff_settings_search(Path::new(folder), &|path| read(&slashed(path)))? else {
         return Ok(None);
     };
-    let path = file.to_string_lossy().into_owned();
+    let path = slashed(&file);
     let seen = format!("{}{}", "../".repeat(up), file.file_name().unwrap_or_default().to_string_lossy());
     Ok(ruff_settings_bytes(&path, Some(bytes)).map(|counted| (path, seen, counted)))
 }
