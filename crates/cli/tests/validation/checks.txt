@@ -15,6 +15,8 @@
 20|moved_existing_finding_is_not_reported_in_either_mode|Done 2: new violations only
 20|failed_base_run_reports_commit_and_added_lines_next_step|Done 2: new violations only
 30|a_stored_bool_on_a_listed_type_is_reported_in_swift_and_rust|Done 3: a house rule
+35|a_rule_with_library_and_sample_carries_both_in_its_json_finding|A rule's library and sample
+35|a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix|A rule's library and sample
 40|an_absent_linter_and_absent_tessera_each_report_not_available|Done 4: an absent engine
 50|an_approved_exception_silences_its_finding_and_is_counted|Done 5: an exception
 50|the_exceptions_in_force_are_counted_with_nothing_to_silence|Done 5: an exception

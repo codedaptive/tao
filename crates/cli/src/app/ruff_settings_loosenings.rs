@@ -1,8 +1,7 @@
-use super::rel_path_of::rel_path_of;
 use super::ruff_settings_bytes::ruff_settings_bytes;
 use super::ruff_settings_search::ruff_settings_search;
 use ccvcslib::VcsError;
-use rules::{Engine, Loosening, LooseningKind, RuleFile};
+use rules::{Engine, Loosening, LooseningKind, RelPath, RuleFile};
 use std::path::{Component, Path};
 
 /// The project's ruff settings found on one side: the path relative to the repository's top, the path as the rule
@@ -61,7 +60,7 @@ fn search(
     folder: &str,
     read: &dyn Fn(&str) -> Result<Option<Vec<u8>>, VcsError>,
 ) -> Result<Option<Found>, VcsError> {
-    let slashed = |path: &Path| rel_path_of(path).as_str().to_owned();
+    let slashed = |path: &Path| RelPath::from_path(path).as_str().to_owned();
     let Some((file, up, bytes)) = ruff_settings_search(Path::new(folder), &|path| read(&slashed(path)))? else {
         return Ok(None);
     };

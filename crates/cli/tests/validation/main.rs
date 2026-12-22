@@ -130,6 +130,7 @@ mod done_9_ast_grep_resolve;
 mod done_9_ripgrep;
 mod done_10_shared_run;
 mod done_10_baseline_test;
+mod rule_library_sample;
 
 // The install on the built binary, into a throwaway home folder.
 mod install_temp_home;

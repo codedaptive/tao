@@ -1190,6 +1190,10 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - An overfull key file restarts with just the current key at the supplied key limit: `src/app/integration/state_bound_tests.rs::state_bound_restarts_an_overfull_session_keys_file`
 - A refused key append leaves idle sessions intact without failing the check: `src/app/integration/state_bound_tests.rs::state_bound_keeps_idle_keys_when_the_keys_append_is_refused`
 - A successful key append removes idle peers but keeps recent peers and the current session even when idle: `src/app/integration/state_bound_tests.rs::state_bound_sweeps_only_other_idle_session_keys`
+- Rule library and sample reach the JSON finding: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_carries_both_in_its_json_finding` (`use-lib: HouseLog, src/good.py`)
+- Rule without library or sample gives null JSON fields: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_carries_both_in_its_json_finding` (`plain: both keys present, both null`)
+- Text prints use/see line after the fix: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`  use: HouseLog; see src/good.py`)
+- Rule without library or sample prints no use/see line: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`plain: blank line after its fix`)
 
 ## run_import
 - Missing rules stops discovery: `src/app/integration/run_import_tests.rs::import_preconditions_and_empty_restore` (`no rules`)
