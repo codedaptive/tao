@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::{ffi::OsStr, fs};
 // Unix only: used by the /tmp rewrite test; there is no /tmp on Windows.
 #[cfg(unix)]
@@ -16,9 +18,9 @@ fn swiftlint_reports_force_cast_but_not_other_rules_or_clean_lines() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-swiftlint", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::SwiftLint, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("Example.swift"), "func example(_ value: Any) {  \n    let text = value as! String\n    print(text)\n}\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder))
+    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let hits = result.unwrap().unwrap();
@@ -35,10 +37,10 @@ fn swiftlint_finding_in_a_private_tmp_repo_is_kept() {
     let folder = Path::new("/tmp").join(format!("engines-zit-{}-swiftlint-private", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::SwiftLint, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(folder.join("Sources")).unwrap();
     fs::write(folder.join("Sources/Cast.swift"), "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder))
+    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_swiftlint(&out, "force_cast", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     #[cfg(target_os = "macos")]
@@ -55,15 +57,14 @@ fn swiftlint_unknown_rule_is_not_available_naming_the_identifier() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-swiftlint-unknown", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::SwiftLint, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("Example.swift"), "let value = 1\n").unwrap();
     fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = \"unknown-swift-rule\"\nengine = \"swiftlint\"\ncheck = \"no_such_rule\"\nfix = \"Name a known rule.\"\n").unwrap();
     let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
-    // The version is machine-specific, so read the engine for this expected value only.
     let version_output = procio::run(&procio::Cmd {
         args: vec!["version".into()], cwd: Some(folder.clone()), ..procio::Cmd::new("swiftlint")
     }).unwrap();
-    let outcomes = run_rules_versioned_at(&file, &folder, &[], None).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
+    let outcomes = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
     fs::remove_dir_all(&folder).unwrap();
     assert_eq!(outcomes.len(), 1, "{outcomes:?}");
     assert_eq!(outcomes[0].0, "unknown-swift-rule");
@@ -87,9 +88,9 @@ fn d1_swiftlint_comma_separated_identifier_is_an_error() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-swiftlint-invalid", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::SwiftLint, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("Example.swift"), "let value = 1\n").unwrap();
-    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast,force_try"), &[], None, &folder))
+    let result = procio::run(&entry_cmd(&SWIFTLINT, OsStr::new("force_cast,force_try"), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_swiftlint(&out, "force_cast,force_try", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let got = result.unwrap();

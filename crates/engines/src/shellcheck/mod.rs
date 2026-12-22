@@ -58,3 +58,5 @@ pub use shellcheck_refusal::shellcheck_refusal;
 pub(crate) use is_parse_failure::is_parse_failure;
 pub(crate) use shellcheck_answered::shellcheck_answered;
 pub use shellcheck_version::shellcheck_version;
+#[cfg(test)]
+mod shell_files_tests;

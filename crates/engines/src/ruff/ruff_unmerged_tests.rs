@@ -12,6 +12,7 @@ fn the_entry_refuses_to_run_without_the_merge() {
     let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n";
     let file = RuleFile::parse(text, folder).unwrap();
     let host = Host {
+        ports: crate::fake_ports::fake_ports(),
         run: &|_| panic!("unmerged ruff ran"),
         on_path: &|_| panic!("unmerged ruff looked up a program"),
         raw_chars: &Cell::new(None),

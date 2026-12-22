@@ -36,7 +36,6 @@ fn ast_grep_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[],
-            given: &[],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
             env: &|_| None,
         };

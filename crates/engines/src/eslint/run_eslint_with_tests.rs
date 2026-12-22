@@ -51,7 +51,7 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<OsString>>, Option<usi
     let on_path = |_: &str| -> bool { panic!("run_eslint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
     let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
     let listed = |at: &Path| {
         assert_eq!(at, folder);
         row.listing

@@ -26,7 +26,7 @@ fn version_with_rows() {
             runs.set(runs.get() + 1);
             Ok(Output { code, stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = version_with(engine, Path::new(FOLDER), &host, engine_version);
         if got.as_deref() != expected || runs.get() != probes {
             wrong.push(format!("{name}: got {got:?} after {} runs, expected {expected:?} after {probes}", runs.get()));

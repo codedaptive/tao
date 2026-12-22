@@ -14,13 +14,13 @@ pub(crate) fn flow_ready<'a>(
     versions: &[EngineVersion],
     scripts: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
 ) -> Result<&'a Path, Stop> {
-    if let Some(why) = no_file_listed(rule, folder.ok(), scripts) {
+    if let Some(why) = no_file_listed(rule, folder.ok(), scripts, host.ports) {
         return Err(Stop::NoFiles { why });
     }
     if rule.only_with_base && host.base.is_none() {
         return Err(Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() });
     }
-    if let Some(stop) = unavailable(rule.engine, folder.ok(), host.on_path) {
+    if let Some(stop) = unavailable(rule.engine, folder.ok(), host.on_path, host.ports) {
         return Err(stop);
     }
     let entry = entry_of(rule.engine);

@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -41,7 +43,7 @@ impl Drop for Repo {
 
 fn findings(repo: &Path) -> Vec<(RelPath, Option<u32>, String)> {
     let file = read_rule_file::read_rule_file(&repo.join("policy/tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     assert_eq!(runs[0].raw_chars, None);
     let RuleOutcome::Findings(hits) = &runs[0].outcome else { panic!("{:?}", runs[0]) };

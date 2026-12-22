@@ -36,10 +36,10 @@ fn files_in_folder_distinguishes_listing_failure_from_no_repository() {
             if broken_index {
                 git_support::git(&dir.0, &["init", "-q"], b"");
                 fs::write(dir.0.join(".git/index"), "broken").unwrap();
-                assert!(matches!(files_in_folder(&dir.0), Err(Stop::Failed { code: Some(128), stderr })
+                assert!(matches!(files_in_folder(&dir.0, crate::disk_ports::disk_ports()), Err(Stop::Failed { code: Some(128), stderr })
                     if stderr.contains("index file smaller than expected")), "{name}");
             } else {
-                assert_eq!(files_in_folder(&dir.0), Ok(None), "{name}");
+                assert_eq!(files_in_folder(&dir.0, crate::disk_ports::disk_ports()), Ok(None), "{name}");
             }
         });
         if row.is_err() { failed.push(name); } else { eprintln!("{name}: passed"); }
@@ -63,5 +63,5 @@ fn files_in_folder_excludes_files_under_a_symlinked_folder() {
     fs::write(outside.0.join("a.py"), "outside\n").unwrap();
     link_folder(&outside.0, &root.join("pkg"));
 
-    assert_eq!(files_in_folder(root), Ok(Some(vec![RelPath::new("real/keep.py")])));
+    assert_eq!(files_in_folder(root, crate::disk_ports::disk_ports()), Ok(Some(vec![RelPath::new("real/keep.py")])));
 }

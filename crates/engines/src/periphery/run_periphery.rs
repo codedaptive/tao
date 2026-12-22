@@ -1,6 +1,3 @@
-//! `run_periphery`: Periphery's flow for one rule. It reads the disk and runs SwiftPM and the engine, so its test is
-//! the zone integration test tests/periphery.rs and it has no unit-test sibling.
-
 use super::{answered, build_index_cmd, describe_package_cmd, manifest_walk, package_root, periphery_cmd, ScratchDir};
 use crate::check_run::check_run;
 use crate::entry::Entry;
@@ -11,26 +8,8 @@ use crate::types::{Hit, Stop};
 use rules::Rule;
 use std::path::Path;
 
-/// The hits of `rule` under `folder` (canonical); a `RunFn`, the flow of `PERIPHERY`. The central `refused` has already
-/// settled the rule's refusals. Each step can stop the rule:
-/// 1. the package is the nearest `Package.swift` at or above `folder` and no higher than the repository top
-///    (`repo_top`) (`package_root`); none is `NotAvailable`, and a `folder` in no repository is `Failed` with
-///    ccvcslib's error;
-/// 2. a new scratch folder (`ScratchDir`) holds everything the run writes, `<scratch>/build` the build;
-/// 3. `manifest_walk` reads the manifest of the package and of each local package it reaches, before anything is
-///    built; any of them naming a dependency or a binary target with a url to fetch is `NotAvailable`, since cctao never
-///    fetches packages, and so is a local package that does not resolve or resolves outside the repository top;
-/// 4. `describe_package_cmd`'s description is written to `<scratch>/describe.json`;
-/// 5. `build_index_cmd` builds the package; a build that fails is `Failed`, since a package that does not compile
-///    gives no answer;
-/// 6. the build must have left its index store at `<scratch>/build/out`;
-/// 7. an empty `<scratch>/periphery.yml` is written, and `periphery_cmd` is the check run, through `check_run` so it is
-///    counted, read by `entry.read` against the package root; output it cannot read is `parse_failed`'s `Failed`.
-///
-/// A SwiftPM step that exits nonzero is `Failed` with its stderr, or its stdout when stderr is empty. The scratch
-/// folder is dropped last, whichever step ends the flow.
 pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let top = repo_top(folder)?;
+    let top = repo_top(folder, host.ports)?;
     let root = package_root(folder, &top).ok_or_else(|| Stop::NotAvailable {
         why: "no Package.swift at or above the rule file's folder: Periphery builds the project, and cctao runs it only on a Swift package".into(),
     })?;
@@ -53,7 +32,6 @@ pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     (entry.read)(&out, &rule.check, &root, folder).map_err(|err| parse_failed(&out, err))
 }
 
-/// Writes `bytes` to the scratch file `path`; an io error is `Failed`, naming the file.
 fn written(path: &Path, bytes: &[u8]) -> Result<(), Stop> {
     std::fs::write(path, bytes)
         .map_err(|err| Stop::Failed { code: None, stderr: format!("cannot write {}: {err}", path.display()) })

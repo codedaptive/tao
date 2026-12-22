@@ -10,6 +10,7 @@ use std::path::Path;
 fn embedded_mode_errors_precede_io() {
     let folder = Path::new(".");
     let host = Host {
+        ports: crate::fake_ports::fake_ports(),
         run: &|_| panic!("unexpected run"),
         on_path: &|_| panic!("unexpected lookup"),
         raw_chars: &Cell::new(None),

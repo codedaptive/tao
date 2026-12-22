@@ -11,11 +11,10 @@ use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// The JVM's own option variables. A caller's could load an agent into detekt's JVM or change what it prints.
 const JAVA_OPTIONS: [&str; 3] = ["JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"];
 
 pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let files = under_only(kotlin_files(folder)?, host.only)?;
+    let files = under_only(kotlin_files(folder, host.ports)?, host.only)?;
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
@@ -44,7 +43,7 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         let sarif = std::fs::read(&report.path).ok().filter(|bytes| !bytes.is_empty());
         Ok(detekt_output(out, sarif))
     };
-    let result = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only });
+    let result = run_plain(entry, rule, folder, &Host { run: &run, ..*host });
     if let Some(bytes) = console.take() {
         host.raw_chars.set(detekt_raw_chars(host.raw_chars.get(), &bytes));
     }

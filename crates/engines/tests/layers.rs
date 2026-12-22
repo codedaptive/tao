@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -125,8 +127,6 @@ fn check_case(name: &str, case: Case) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let narrows_path = matches!(case, Case::CargoAbsent | Case::SwiftAbsent | Case::NoManifest);
     if narrows_path && std::env::var(GIT_ONLY_CASE).as_deref() != Ok(name) {
-        // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is
-        // removed, so it runs in its own process.
         return run_in_child(name);
     }
     let env = EnvGuard { offline: std::env::var_os("CARGO_NET_OFFLINE"), path: std::env::var_os("PATH") };
@@ -146,8 +146,8 @@ fn check_case(name: &str, case: Case) {
         narrow_path(&repo.0);
     }
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0) } else { vec![] };
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0, disk_ports::disk_ports()) } else { vec![] };
     let left = ["Cargo.lock", "target", "libs/Core/.build", "apps/App/.build"]
         .into_iter().filter(|rel| repo.0.join(rel).exists()).collect::<Vec<_>>();
     drop(env);

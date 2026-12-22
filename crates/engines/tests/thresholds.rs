@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -41,7 +43,7 @@ fn run(repo: &Path, engine: &str, check: &str, params: Option<&str>) -> RuleOutc
     let path = repo.join("tao.toml");
     fs::write(&path, text).unwrap();
     let file = read_rule_file::read_rule_file(&path).unwrap();
-    let mut runs = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let mut runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let result = runs.remove(0);
     assert_eq!(result.rule, "threshold");
@@ -64,7 +66,7 @@ fn assert_clean(outcome: &RuleOutcome) {
 #[test]
 fn ruff_complexity_threshold_is_per_run_and_preserves_repository_config() {
     let folder = TempFolder::new("ruff");
-    assert_eq!(availability_in(Engine::Ruff, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.0.join("example.py"), "def f(a):\n    if a == 1: return 1\n    elif a == 2: return 2\n    elif a == 3: return 3\n    return 0\n").unwrap();
     let config = folder.0.join("ruff.toml");
     fs::write(&config, "[lint.mccabe]\nmax-complexity = 50\n").unwrap();
@@ -80,7 +82,7 @@ fn ruff_complexity_threshold_is_per_run_and_preserves_repository_config() {
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
 fn swiftlint_complexity_threshold_preserves_exclusions_and_repository_config() {
     let folder = TempFolder::new("swift-complexity");
-    assert_eq!(availability_in(Engine::SwiftLint, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder.0, disk_ports::disk_ports()), Availability::Available);
     let source = "func f(_ a: Int) -> Int {\n    if a == 1 { return 1 }\n    if a == 2 { return 2 }\n    if a == 3 { return 3 }\n    if a == 4 { return 4 }\n    return 0\n}\n";
     fs::write(folder.0.join("Example.swift"), source).unwrap();
     fs::create_dir(folder.0.join("skipme")).unwrap();
@@ -99,7 +101,7 @@ fn swiftlint_complexity_threshold_preserves_exclusions_and_repository_config() {
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
 fn swiftlint_file_length_threshold_changes_findings() {
     let folder = TempFolder::new("swift-length");
-    assert_eq!(availability_in(Engine::SwiftLint, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.0.join("Example.swift"), "let a = 1\nlet b = 2\nlet c = 3\nlet d = 4\nlet e = 5\nlet f = 6\nlet g = 7\n").unwrap();
     let low = run(&folder.0, "swiftlint", "file_length", Some("max_lines = 5"));
     let high = run(&folder.0, "swiftlint", "file_length", Some("max_lines = 100"));
@@ -110,7 +112,7 @@ fn swiftlint_file_length_threshold_changes_findings() {
 #[test]
 fn clippy_nesting_threshold_is_per_run_even_with_cargo_cache() {
     let folder = TempFolder::new("clippy");
-    assert_eq!(availability_in(Engine::Clippy, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(folder.0.join("src")).unwrap();
     fs::write(folder.0.join("Cargo.toml"), "[package]\nname = \"threshold_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n").unwrap();
     fs::write(folder.0.join("src/lib.rs"), "pub fn f(a: bool, b: bool, c: bool, d: bool) {\n    if a {\n        if b {\n            if c {\n                if d {\n                    println!(\"nested\");\n                }\n            }\n        }\n    }\n}\n").unwrap();
@@ -131,7 +133,7 @@ fn clippy_nesting_threshold_is_per_run_even_with_cargo_cache() {
 #[test]
 fn ruff_rejects_zero_and_string_complexity_thresholds_as_failed() {
     let folder = TempFolder::new("ruff-bad");
-    assert_eq!(availability_in(Engine::Ruff, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.0.join("example.py"), "def f():\n    return 0\n").unwrap();
     for value in ["0", "\"5\""] {
         let outcome = run(&folder.0, "ruff", "C901", Some(&format!("max_complexity = {value}")));

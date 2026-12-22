@@ -15,6 +15,7 @@ fn group_silenced_refuses_settings_not_read_in_this_check() {
         tao_checks: vec![],
     };
     let host = Host {
+        ports: crate::fake_ports::fake_ports(),
         run: &|_| panic!("ruff must not run"),
         on_path: &|_| true,
         raw_chars: &Default::default(),

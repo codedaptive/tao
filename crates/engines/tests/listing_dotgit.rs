@@ -12,6 +12,8 @@ mod git_support;
 mod link_program;
 #[path = "support/read_rule_file.rs"]
 mod read_rule_file;
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 
 struct TempFolder(PathBuf);
 
@@ -45,7 +47,7 @@ const CHILD_REPO: &str = "ENGINES_LISTING_DOTGIT_CHILD_REPO";
 fn listing_dotgit_reports_failed_listing_and_git_absence() {
     if let Some(repo) = std::env::var_os(CHILD_REPO) {
         let file = read_rule_file::read_rule_file(&Path::new(&repo).join("tao.toml")).unwrap();
-        let runs = run_rules_versioned_at(&file, Path::new(&repo), &[], None).runs;
+        let runs = run_rules_versioned_at(&file, Path::new(&repo), &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{runs:?}");
         assert_eq!(runs[0].outcome, RuleOutcome::NotAvailable {
             rule: "ruff-e711".into(), engine: Engine::Ruff, why: "git not found on PATH".into(),
@@ -94,7 +96,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
                 return;
             }
             let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             if name == "garbage HEAD" {
                 assert_eq!(runs[0].outcome, RuleOutcome::Failed {

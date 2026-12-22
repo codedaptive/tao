@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -64,7 +66,7 @@ impl Fixture {
             "version = 1\n[[rule]]\nid = \"lint\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n",
             &self.repo,
         ).unwrap();
-        run_rules_at_base(&file, &self.repo, only, &self.base, &["lint".into()])
+        run_rules_at_base(&file, &self.repo, only, &self.base, &["lint".into()], disk_ports::disk_ports())
     }
 }
 
@@ -220,7 +222,7 @@ mod compile_db_tests {
         fn run(&self) -> engines::CheckedRules {
             let repo = fs::canonicalize(&self.root).unwrap();
             let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-            run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()])
+            run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()], disk_ports::disk_ports())
         }
     }
 
@@ -244,7 +246,7 @@ mod compile_db_tests {
         fs::write(repo.root.join("build/compile_commands.json"), &database).unwrap();
         symlink("build/compile_commands.json", repo.root.join("compile_commands.json")).unwrap();
 
-        assert_eq!(availability_in(Engine::ClangTidy, &repo.root), Availability::Available, "ClangTidy");
+        assert_eq!(availability_in(Engine::ClangTidy, &repo.root, disk_ports::disk_ports()), Availability::Available, "ClangTidy");
         let result = repo.run();
         assert_eq!(fs::read(repo.root.join("build/compile_commands.json")).unwrap(), database);
         assert!(fs::symlink_metadata(repo.root.join("compile_commands.json")).unwrap().file_type().is_symlink());
@@ -326,7 +328,7 @@ engine = "eslint"
 check = "eqeqeq"
 fix = "Use strict equality."
 "#, folder).unwrap();
-        let checked = run_rules_at_base(&file, checkout, &[], "unknown-base", &ids);
+        let checked = run_rules_at_base(&file, checkout, &[], "unknown-base", &ids, disk_ports::disk_ports());
         assert_eq!(checked.runs.len(), 2, "{token}");
         for (run, id) in checked.runs.iter().zip(&ids) {
             assert!(matches!(&run.outcome, RuleOutcome::Failed { rule, code: None, stderr, .. }
@@ -347,7 +349,7 @@ engine = "eslint"
 check = "no-var"
 fix = "Use let."
 "#, &folder).unwrap();
-    let result = run_rules_at_base(&file, &fixture.repo, &[], &fixture.base, &["unknown".into(), "known".into()]);
+    let result = run_rules_at_base(&file, &fixture.repo, &[], &fixture.base, &["unknown".into(), "known".into()], disk_ports::disk_ports());
     let [known, unknown] = result.runs.as_slice() else { panic!("{:?}", result.runs) };
     assert_eq!(known.rule, "known");
     assert_eq!(known.outcome, RuleOutcome::Findings(vec![]));

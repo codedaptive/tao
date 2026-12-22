@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -101,7 +103,7 @@ fn vale_rule_reports_findings_config_and_availability() {
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vale"));
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             let run = &runs[0];
             if no_prose {

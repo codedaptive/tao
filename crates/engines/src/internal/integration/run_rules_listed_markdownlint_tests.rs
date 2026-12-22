@@ -36,7 +36,7 @@ fix = "newline"
         commands.borrow_mut().push(cmd.clone());
         Ok(Output { code: Some(1), stdout: OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md")]),
@@ -48,7 +48,7 @@ fix = "newline"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
     assert_eq!(commands.borrow().len(), 1);
     assert_eq!(got.iter().map(|run| run.raw_chars).collect::<Vec<_>>(), vec![Some(243), None, None]);
     for (run, (id, line, what, fix)) in got.iter().zip([
@@ -91,7 +91,7 @@ fix = "remove"
         commands.borrow_mut().push(cmd.clone());
         Ok(Output { code: Some(1), stdout: SCOPED_OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md"), PathBuf::from("docs/b.md")]),
@@ -103,7 +103,7 @@ fix = "remove"
             host,
         )
     };
-    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
     let commands = commands.borrow();
     assert_eq!(commands.len(), 1);
     let args = commands[0].args.iter().map(|arg| arg.to_string_lossy()).filter(|arg| arg.starts_with(':')).collect::<Vec<_>>();

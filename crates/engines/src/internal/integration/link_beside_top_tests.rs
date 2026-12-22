@@ -37,7 +37,7 @@ fn a_blocked_sibling_keeps_prior_links() {
     fs::create_dir(fixture.0.join("b/dep")).unwrap();
     fs::write(fixture.0.join("b/dep/item"), "kept").unwrap();
     let mut links = Vec::new();
-    let result = link_beside_top(&fixture.0.join("a/repo"), &fixture.0.join("b/copy"), &mut links);
+    let result = link_beside_top(&fixture.0.join("a/repo"), &fixture.0.join("b/copy"), &mut links, crate::disk_ports::disk_ports().files);
     assert!(matches!(&result, Err(Stop::Failed { code: None, stderr })
         if stderr.starts_with("cannot link dep into the base copy: ")), "{result:?}");
     assert_eq!(links, [fixture.0.join("b/cat")]);
@@ -48,7 +48,7 @@ fn a_blocked_sibling_keeps_prior_links() {
 fn a_top_without_a_parent_needs_no_links() {
     let fixture = Fixture::new("root");
     let mut links = Vec::new();
-    let result = link_beside_top(Path::new("/"), &fixture.0.join("b/copy"), &mut links);
+    let result = link_beside_top(Path::new("/"), &fixture.0.join("b/copy"), &mut links, crate::disk_ports::disk_ports().files);
     assert_eq!(result, Ok(()));
     assert!(links.is_empty());
 }
@@ -61,7 +61,7 @@ fn an_unlistable_parent_stops_linking() {
     fs::create_dir(fixture.0.join("a/dep")).unwrap();
     fs::set_permissions(fixture.0.join("a"), fs::Permissions::from_mode(0o300)).unwrap();
     let mut links = Vec::new();
-    let result = link_beside_top(&fixture.0.join("a/repo"), &fixture.0.join("b/copy"), &mut links);
+    let result = link_beside_top(&fixture.0.join("a/repo"), &fixture.0.join("b/copy"), &mut links, crate::disk_ports::disk_ports().files);
     fs::set_permissions(fixture.0.join("a"), fs::Permissions::from_mode(0o700)).unwrap();
     assert!(matches!(&result, Err(Stop::Failed { code: None, stderr })
         if stderr.starts_with("cannot list ")), "{result:?}");

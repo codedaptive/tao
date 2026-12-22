@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsStr;
 use std::fs;
 
@@ -10,9 +12,9 @@ fn ruff_reports_e711_but_not_other_rules_or_clean_lines() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-ruff", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::Ruff, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.py"), "import os\nvalue = None\nif value == None:\n    pass\nif value is None:\n    pass\n").unwrap();
-    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E711"), &[], None, &folder))
+    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E711"), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_ruff(&out, "E711", &folder, &folder));
     let cache_exists = folder.join(".ruff_cache").exists();
     fs::remove_dir_all(&folder).unwrap();
@@ -30,9 +32,9 @@ fn d1_ruff_prefix_finds_both_real_diagnostics() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-ruff-prefix", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::Ruff, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.py"), "value = None\nif value == None: pass\n").unwrap();
-    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E7"), &[], None, &folder))
+    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E7"), &[], None, &folder, disk_ports::disk_ports()))
         .map(|out| parse_ruff(&out, "E7", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let hits = result.unwrap().unwrap();

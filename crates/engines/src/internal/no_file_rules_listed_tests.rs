@@ -16,7 +16,7 @@ fn outside_kit_excluding_every_path_needs_no_listing() {
         called.set(true);
         Ok(Vec::new())
     };
-    let got = no_file_rules_listed(&file, Some(Path::new("/repo")), Ok(None), &scripts);
+    let got = no_file_rules_listed(&file, Some(Path::new("/repo")), Ok(None), &scripts, crate::fake_ports::fake_ports());
     assert_eq!(got, vec![NoFileRule {
         rule: "r".into(), engine: Engine::Clippy,
         why: "its paths match no file in the rule file's folder".into(),
@@ -88,7 +88,7 @@ fn no_file_rules_listed_cases() {
         let expected: Vec<_> = case.expected.into_iter().map(|(rule, engine, why)| NoFileRule {
             rule: rule.into(), engine, why: why.into(),
         }).collect();
-        let got = no_file_rules_listed(&file, case.folder.then_some(Path::new("/repo")), files.as_ref().map(|paths| paths.as_deref()), &scripts);
+        let got = no_file_rules_listed(&file, case.folder.then_some(Path::new("/repo")), files.as_ref().map(|paths| paths.as_deref()), &scripts, crate::fake_ports::fake_ports());
         if got != expected || unexpected_call.get() {
             wrong.push(format!("{}: got {got:?}, expected {expected:?}, unexpected lister call: {}", case.name, unexpected_call.get()));
         }

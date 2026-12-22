@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -49,7 +51,6 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
     ).unwrap());
     let violation = "a { color: #fff1az; }\n";
     let fixable = "a { color: #FFF; }";
-    // Forward slashes on every platform: a Windows `\` would need escaping in the JSON, and Node takes `C:/...`.
     let standard = format!(
         r#"{{"extends":"{}","rules":{{"color-no-invalid-hex":true}}}}"#,
         global_node_modules::global_node_modules().join("stylelint-config-standard/index.js").display().to_string().replace('\\', "/")
@@ -108,7 +109,7 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "stylelint"));
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             if name == "nested-fix" || name == "fix-config" {
                 assert_eq!(fs::read(folder.0.join("a.css")).unwrap(), fixable.as_bytes(), "{name}");
                 if name == "nested-fix" { assert_eq!(fs::read(folder.0.join("sub/c.css")).unwrap(), fixable.as_bytes(), "{name}"); }

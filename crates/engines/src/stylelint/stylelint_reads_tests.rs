@@ -38,7 +38,7 @@ fn stylelint_reads_lists_applicable_configs() {
         let mut rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/h/r/app"), top: Path::new("/h/r"), given: &[],
+            folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.css"), RelPath::new("sub/b.css")],
             read: &|path| present.iter().find(|(file, _)| Path::new(file) == path).map(|(_, text)| text.to_string()),
             env: &|key| match key {

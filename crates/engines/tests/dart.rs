@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -75,7 +77,6 @@ fn check_case(case: Case) {
     let outer = TempFolder::new(&format!("{case:?}"));
     let nested = match case {
         Case::OptionsAboveRepo | Case::IncludeOutsideRepo => true,
-        // Unix only: a symlink needs privilege on Windows.
         #[cfg(unix)]
         Case::SymlinkedFolderOutside => true,
         _ => false,
@@ -118,7 +119,6 @@ fn check_case(case: Case) {
     if matches!(case, Case::IncludeOutsideRepo) {
         fs::write(outer.0.join("shared.yaml"), "linter:\n  rules:\n    - prefer_single_quotes\n").unwrap();
     }
-    // Unix only: a symlink needs privilege on Windows.
     #[cfg(unix)]
     if matches!(case, Case::SymlinkedFolderOutside) {
         let outside = outer.0.join("outside");
@@ -157,7 +157,6 @@ fn check_case(case: Case) {
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     let _absent_path = if matches!(case, Case::NoFilesAbsent | Case::Absent) {
         let guard = PathGuard(std::env::var_os("PATH"));
-        // Hides the entries where procio would find dart; procio never resolves a program against a relative entry.
         let paths = std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
             procio::which_in_dir(dir, OsStr::new("dart")).is_none()
         });
@@ -172,7 +171,7 @@ fn check_case(case: Case) {
                 r#""packageUri":"lib/","languageVersion":"3.0"}]}"#)).unwrap();
         Some(snapshot(&tool))
     } else { None };
-    let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{case:?}: {runs:?}");
     let run = &runs[0];
     match case {
@@ -233,7 +232,6 @@ fn check_case(case: Case) {
                     assert!(stderr.contains("ign.yaml"), "{case:?}: {stderr}");
                     assert!(stderr.contains("dart hides findings"), "{case:?}: {stderr}");
                 }
-                // Unix only: a symlink needs privilege on Windows.
                 #[cfg(unix)]
                 Case::SymlinkedFolderOutside => assert!(stderr.contains(fs::canonicalize(outer.0.join("outside/analysis_options.yaml")).unwrap().to_str().unwrap()), "{case:?}: {stderr}"),
                 _ => unreachable!(),

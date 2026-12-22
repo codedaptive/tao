@@ -20,25 +20,23 @@ pub(crate) fn run_rules_counted_with(
     host: &Host,
     versions: &[EngineVersion],
 ) -> Vec<RuleRun> {
-    let folder = rule_folder(file, repo).map_err(|err| Stop::Failed {
+    let folder = rule_folder(file, repo, host.ports.files).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()),
     });
-    let files = folder.as_deref().ok().map_or(Ok(None), files_in_folder);
-    let scripts = folder.as_deref().ok().filter(|_| file.rules.iter().any(|rule| rule.engine == Engine::ShellCheck));
-    let scripts: Option<Vec<RelPath>> = scripts.and_then(|folder| shell_files(folder).ok()).map(|paths| {
-        paths.iter().map(|path| RelPath::new(&path.to_string_lossy())).collect()
-    });
-    let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
+    let files = folder.as_deref().ok().map_or(Ok(None), |dir| files_in_folder(dir, host.ports));
+    let scripts = folder.as_deref().ok().filter(|_| file.rules.iter().any(|rule| rule.engine == Engine::ShellCheck))
+        .and_then(|dir| crate::script_paths::script_paths(dir, host.ports));
+    let top = host.ports.files.resolve_dir(repo).unwrap_or_else(|_| repo.to_path_buf());
     let merge = ruff_merge_of(file, folder.as_deref().ok(), &top);
     let floors = versions.to_vec();
     let hits = move |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| match rule.engine {
-        Engine::Ruff => run_ruff_merged(rule, flow_ready(rule, folder, host, &floors, &shell_files)?, host, &merge),
+        Engine::Ruff => run_ruff_merged(rule, flow_ready(rule, folder, host, &floors, &|dir| shell_files(dir, host.ports))?, host, &merge),
         _ => engine_hits(rule, folder, host, &floors),
     };
-    let reads = move |rule: &Rule, folder: &Path, files: &[RelPath], given: &[RelPath]| {
+    let reads = move |rule: &Rule, folder: &Path, files: &[RelPath]| {
         rule_reads(rule, &ReadsAt {
-            folder, top: &top, files, given, read: &regular_text, env: &|name| std::env::var(name).ok(),
+            folder, top: &top, files, read: &|path| regular_text(path, host.ports.files), env: &|name| std::env::var(name).ok(),
         })
     };
     let runs = run_rules_listed(

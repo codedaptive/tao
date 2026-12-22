@@ -3,8 +3,8 @@ use procio::Cmd;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn ripgrep_cmd(entry: &Entry, check: &str, ignore_case: bool, files: &[PathBuf], folder: &Path) -> Cmd {
-    let mut cmd = entry_cmd(entry, OsStr::new(check), &[], None, folder);
+pub(crate) fn ripgrep_cmd(entry: &Entry, check: &str, ignore_case: bool, files: &[PathBuf], folder: &Path, ports: crate::EnginePorts<'_>) -> Cmd {
+    let mut cmd = entry_cmd(entry, OsStr::new(check), &[], None, folder, ports);
     if ignore_case {
         cmd.args.push("-i".into());
     }

@@ -30,7 +30,7 @@ pub(crate) fn run_eslint_with(
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only });
+    let got = run_plain(entry, rule, folder, &Host { run: &run, ..*host });
     let Some(out) = seen.into_inner() else { return got };
     let Some(linted) = linted_files(&out, folder) else { return got };
     match got {

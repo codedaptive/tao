@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -49,7 +51,7 @@ fn shellcheck_entry_reports_sc2086_finding_and_missing_program() {
     assert_eq!(entry_of(Engine::ShellCheck).name, "shellcheck");
 
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::ShellCheck, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::ShellCheck, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     fs::write(repo.0.join("quote.sh"), "#!/bin/sh\nname=$1\necho $name\n").unwrap();
     fs::write(repo.0.join("tao.toml"), r#"version = 1
@@ -63,7 +65,7 @@ fix = "Quote the variable."
 "#).unwrap();
     git(&repo.0, &["add", "quote.sh", "tao.toml"]);
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].rule, "quote");
     assert_eq!(runs[0].engine, Engine::ShellCheck);
@@ -77,13 +79,10 @@ fix = "Quote the variable."
     assert_eq!(findings[0].fix, "Quote the variable.");
     assert!(runs[0].raw_chars.is_some());
 
-    // A clean script through this path is a separate case. A folder with no scripts is `NoFiles` with no check run;
-    // src/shellcheck/integration/run_shellcheck_with_tests.rs (`repository_without_scripts_is_no_files_and_no_check_run`)
-    // proves that flow.
 
     let path = PathGuard(std::env::var_os("PATH"));
     std::env::set_var("PATH", path_without::path_without(path.0.as_ref().unwrap(), "shellcheck"));
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].rule, "quote");
     assert_eq!(runs[0].engine, Engine::ShellCheck);

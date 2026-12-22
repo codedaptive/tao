@@ -20,7 +20,7 @@ fn vale_reads_lists_the_config_vale_finds_or_the_rule_config() {
         let files: HashMap<PathBuf, String> = present.iter().map(|path| (PathBuf::from(path), String::new())).collect();
         let read = |path: &Path| files.get(path).cloned();
         let env = |_: &str| None;
-        let at = ReadsAt { files: &[], given: &[], folder: Path::new("/r/docs"), top: Path::new("/r"), read: &read, env: &env };
+        let at = ReadsAt { files: &[], folder: Path::new("/r/docs"), top: Path::new("/r"), read: &read, env: &env };
         let mut rule = Rule::new("v", Engine::Vale, "Vale.Spelling");
         rule.config = config.map(str::to_string);
         let want: Vec<PathBuf> = want.iter().map(PathBuf::from).collect();

@@ -34,7 +34,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         .filter(|entry| folder.join(entry.as_str()).is_dir() || ast_grep_keeps(&filled, Path::new(entry.as_str())))
         .cloned()
         .collect();
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder), folder, &only);
+    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, &only);
     let out = check_run(&cmd, host, rule)?;
     drop(temp);
     (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))

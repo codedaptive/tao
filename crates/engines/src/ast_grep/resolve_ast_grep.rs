@@ -24,7 +24,7 @@ pub(crate) fn resolve_ast_grep(
             .map_err(|err| failed(format!("cannot read resolve config {config}: {err}")))?),
     };
     let entries = resolve_entries(config, text.as_deref())?;
-    let files: Vec<_> = source_files(folder, |_| true)?.into_iter()
+    let files: Vec<_> = source_files(folder, |_| true, host.ports)?.into_iter()
         .map(|path| RelPath::new(&path.to_string_lossy()))
         .filter(|path| rule.applies(path))
         .collect();
@@ -55,7 +55,7 @@ fn scan_declared(
     }
     let temp = TempFile::write("ast-grep", "yml", filled)
         .map_err(|err| failed(format!("cannot write the filled ast-grep rule {}: {err}", rule.check)))?;
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder), folder, declared);
+    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, declared);
     let out = check_run(&cmd, host, rule)?;
     drop(temp);
     parse_named_matches(&out, folder, folder).map_err(|err| parse_failed(&out, err))

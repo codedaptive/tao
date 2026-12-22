@@ -11,16 +11,6 @@ use rules::{RelPath, Rule};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// The files `files` lists under `folder` (its `Stop` when it fails), cut by `under_only` to those under `host.only`
-/// (all of them when it is empty; none under it is `under_only`'s `NoFiles`, and nothing runs); `no_script`'s
-/// `NoFiles` when none is one `rule` applies to, and nothing runs (`engine_listed` settles that before availability;
-/// this decides only when that listing failed and this one succeeds). A kept file whose path holds `,` makes the rule `Failed` with no exit code, naming
-/// the first, and nothing runs: PMD reads `,` in a file list as a separator (fixtures/fixtures.txt). Those `rule`
-/// applies to are written one per line, relative to `folder`, to a `TempFile`; a write error is `Failed` with no exit
-/// code. Then `run_plain` over a host whose `run` appends `--file-list=<that file>` to the command and removes
-/// CLASSPATH from its environment (PMD's launcher puts CLASSPATH ahead of PMD's own rulesets, so a caller's could
-/// replace them), and runs it with `host.run`; the file lives until `run_plain` returns. `on_path`, `raw_chars`,
-/// `base` and `only` are `host`'s: the output is not altered.
 pub(crate) fn run_pmd_with(
     files: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
     entry: &Entry,
@@ -48,5 +38,5 @@ pub(crate) fn run_pmd_with(
         cmd.env_remove.push(OsString::from("CLASSPATH"));
         (host.run)(&cmd)
     };
-    run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only })
+    run_plain(entry, rule, folder, &Host { run: &run, ..*host })
 }

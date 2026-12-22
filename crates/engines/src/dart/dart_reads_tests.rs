@@ -59,7 +59,7 @@ fn dart_reads_cases() {
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
                 fs::write(path, text).unwrap();
             }
-            let at = ReadsAt { folder: &folder, top: root, files: &[], given: &[], read: &|_| None, env: &|_| None };
+            let at = ReadsAt { folder: &folder, top: root, files: &[], read: &|_| None, env: &|_| None };
             let actual: BTreeSet<_> = dart_reads(&rule_file.rules[0], &at).into_iter().collect();
             let expected: BTreeSet<_> = expected.iter().map(|path| root.join(path)).collect();
             assert_eq!(actual, expected, "{name}");

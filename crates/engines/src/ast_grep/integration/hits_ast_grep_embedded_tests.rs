@@ -35,8 +35,6 @@ struct Ran {
     seen: Option<Seen>,
 }
 
-/// `hits_ast_grep` for one ast-grep rule checking `names.yml` with `extra` lines and `embedded` as its set's YAML,
-/// over a fresh canonical temp folder holding `names.yml` = `repository` (when given); the run answers `answer`.
 fn run_embedded(
     test: &str,
     embedded: Option<&'static str>,
@@ -61,7 +59,7 @@ fn run_embedded(
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &host);
     fs::remove_dir_all(&folder).unwrap();
     Ran { got, folder, seen: seen.into_inner() }

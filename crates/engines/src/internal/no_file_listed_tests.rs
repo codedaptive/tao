@@ -16,6 +16,6 @@ fn no_file_listed_cases() {
         called.set(true);
         Err(Stop::Failed { code: None, stderr: "listing failed".into() })
     };
-    assert_eq!(no_file_listed(&rule, Some(Path::new("/repo")), &scripts), None);
+    assert_eq!(no_file_listed(&rule, Some(Path::new("/repo")), &scripts, crate::fake_ports::fake_ports()), None);
     assert!(!called.get(), "Ruff must not list scripts");
 }

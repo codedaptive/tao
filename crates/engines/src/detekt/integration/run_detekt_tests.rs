@@ -47,7 +47,7 @@ exit 2
     };
     let raw_chars = Cell::new(None);
     let skipped = Cell::new(Vec::new());
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
     let file = RuleFile::parse(
         "version = 1\n[[rule]]\nid = \"magic\"\nengine = \"detekt\"\ncheck = \"MagicNumber\"\nfix = \"f\"\n",
         Path::new("."),

@@ -17,7 +17,7 @@ fn actionlint_reads_lists_applicable_configs() {
         let mut rule = Rule::new("r", Engine::Actionlint, "expression");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/r/app"), top: Path::new("/r"), given: &[],
+            folder: Path::new("/r/app"), top: Path::new("/r"),
             files: &[],
             read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
             env: &|_| None,

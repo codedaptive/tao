@@ -41,7 +41,7 @@ fn markdownlint_replaces_files_after_the_config() {
         log.borrow_mut().push(line(cmd));
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let check = |_: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let args = ["--no-globs", "--config", "one.cjs", ":b.md"].map(OsString::from).to_vec();
         (host.run)(&Cmd { args, ..Cmd::new("markdownlint-cli2") }).unwrap();
@@ -89,7 +89,7 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
             let stdout = cmd.args.iter().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>().join(" ");
             Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr: Vec::new() })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let helpers: Seen = RefCell::new(Vec::new());
         if seeded {
             helpers.borrow_mut().push((Cmd::new("helper"), Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })));
@@ -109,7 +109,7 @@ fn shared_select_counts_both_streams_even_with_watch() {
         stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
         stderr: b"!".to_vec(),
     });
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
         check_run(&cmd, host, rule)?;
@@ -134,7 +134,7 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
         let stderr = if cmd.env.is_empty() { b"!".to_vec() } else { b"!!".to_vec() };
         Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let mut cmd = Cmd { args: vec![format!("--warn={}", rule.check).into()], ..Cmd::new("cargo") };
         if rule.id == "own" {

@@ -1,5 +1,5 @@
 use crate::ruff::RUFF_PROJECT;
-use procio::{Cmd, Output};
+use ports::{Cmd, Output};
 use rules::{Engine, Rule};
 
 pub(crate) fn counted_chars(rule: &Rule, cmd: &Cmd, out: &Output, checks: &[&str]) -> usize {

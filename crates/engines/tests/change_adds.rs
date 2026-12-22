@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -66,7 +68,7 @@ fn git(repo: &Path, args: &[&str]) -> Vec<u8> {
 
 fn check_change_adds(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     fs::create_dir(repo.0.join("docs")).unwrap();
     fs::write(repo.0.join("tao.toml"), RULE_FILE).unwrap();
@@ -81,7 +83,7 @@ fn check_change_adds(base: Base, expected: Expected, change: impl FnOnce(&Path))
         Base::Absent => None,
         Base::Named(name) => Some(name),
     };
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "governed-doc-bumped");

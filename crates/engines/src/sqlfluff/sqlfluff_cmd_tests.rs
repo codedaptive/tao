@@ -24,7 +24,7 @@ fn sqlfluff_cmd_cases() {
     let homes = [("HOME", "/w")];
     let homes: Vec<(OsString, OsString)> = homes.iter().map(|(name, value)| (name.into(), value.into())).collect();
     for (label, config, rest) in rows {
-        let cmd = sqlfluff_cmd(&SQLFLUFF, "LT01", config, &files, Path::new("/w/db"), Path::new("/w"));
+        let cmd = sqlfluff_cmd(&SQLFLUFF, "LT01", config, &files, Path::new("/w/db"), Path::new("/w"), crate::fake_ports::fake_ports());
         assert_eq!(cmd.program, OsString::from("sqlfluff"), "{label}");
         assert_eq!(cmd.cwd, Some(PathBuf::from("/w/db")), "{label}");
         let expected: Vec<OsString> = lead.iter().chain(rest.iter()).map(OsString::from).collect();

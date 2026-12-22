@@ -41,7 +41,6 @@ fn run_rules_versioned_at_reports_engines() {
     fs::write(repo.join("a.py"), "x = 1\nx == None\n").unwrap();
     let file = RuleFile::parse(RULES, Path::new(".")).unwrap();
 
-    // These expected versions are read from the engines only because they are machine-specific.
     let probe = |program: &str, arg: &str| -> Option<Output> {
         procio::which(program).map(|_| {
             procio::run(&Cmd { args: vec![arg.into()], cwd: Some(repo.clone()), ..Cmd::new(program) }).unwrap()
@@ -49,7 +48,7 @@ fn run_rules_versioned_at_reports_engines() {
     };
     let ruff_output = probe("ruff", "--version");
     let swiftlint_output = probe("swiftlint", "version");
-    let got: crate::CheckedRules = crate::run_rules_versioned_at(&file, &repo, &[], None);
+    let got: crate::CheckedRules = crate::run_rules_versioned_at(&file, &repo, &[], None, crate::disk_ports::disk_ports());
     fs::remove_dir_all(&repo).unwrap();
 
     let version = |output: Option<Output>, word: usize| -> Option<String> {

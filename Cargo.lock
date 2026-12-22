@@ -59,10 +59,14 @@ name = "engines"
 version = "1.1.2"
 dependencies = [
  "ccvcslib",
+ "host",
  "libc",
+ "ports",
+ "ports-fakes",
  "procio",
  "regex",
  "regex-syntax",
+ "repo-git",
  "rules",
  "saphyr-parser",
  "serde",

@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::gitleaks_reads;
 use crate::reads_at::ReadsAt;
-use rules::{Engine, RelPath, Rule};
+use rules::{Engine, Rule};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -40,7 +40,7 @@ fn gitleaks_reads_cases() {
         let disk: HashMap<PathBuf, String> = files.into_iter().map(|(path, text)| (path.into(), text)).collect();
         let read = |path: &Path| disk.get(path).cloned();
         let env = |_: &str| None;
-        let at = ReadsAt { files: &[], given: &[RelPath::new("sub")], folder: Path::new("/r/f"), top: Path::new("/r"), read: &read, env: &env };
+        let at = ReadsAt { files: &[], folder: Path::new("/r/f"), top: Path::new("/r"), read: &read, env: &env };
         let want: Vec<PathBuf> = expected.into_iter().map(PathBuf::from).collect();
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Gitleaks, "x") };
         assert_eq!(gitleaks_reads(&rule, &at), want, "{label}");

@@ -1,18 +1,8 @@
-//! `changed_files`: the files a change touches under a rule file's folder, from ccvcslib's listings.
-
 use crate::rel_to_folder::rel_to_folder;
-use ccvcslib::{ChangeKind, ChangedPath};
+use ports::{ChangeKind, ChangedPath};
 use rules::RelPath;
 use std::path::{Path, PathBuf};
 
-/// Every file the change touches, relative to `folder`, sorted in `RelPath` order, each once. Pure: `gone` is the only
-/// look at the filesystem, and the caller supplies it.
-/// - each of `changes` (ccvcslib's `changes`, run with `--relative`, so already relative to `folder`) under its path;
-///   a `Renamed { from }` also under `from` when `gone(from)` says nothing is left there. A rename whose old path
-///   holds a file again leaves `from` out, since that file is still there. A copy comes back as `Added` (git runs
-///   without `-C`), so only its new path is listed.
-/// - each of `untracked` (ccvcslib's `untracked_entries(top)`, relative to `top`) made relative to `folder` with
-///   `rel_to_folder`; one outside `folder` is dropped.
 pub(crate) fn changed_files(
     changes: &[ChangedPath],
     untracked: &[PathBuf],

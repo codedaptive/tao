@@ -43,8 +43,6 @@ fn manifest(root: &Path) -> Vec<u8> {
     format!("{}\n", root.join("Cargo.toml").display()).into_bytes()
 }
 
-/// `hits_clippy` for `check` over `root`, the fake host answering help and locate-project with non-empty output and
-/// the clippy check run with `clippy`; also the count the host holds after it and the commands it was given.
 fn counted_clippy(
     check: &str,
     root: &Path,
@@ -62,7 +60,7 @@ fn counted_clippy(
             _ => panic!("unexpected command: {cmd:?}"),
         }
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = hits_clippy(&CLIPPY, &file.rules[0], root, &host);
     (got, raw_chars.get(), seen.into_inner())
 }

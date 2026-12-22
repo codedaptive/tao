@@ -20,7 +20,7 @@ fn the_entry_is_never_available_needs_nothing_and_reads_no_version() {
 
 #[test]
 fn runs_ts_slop_json_in_the_folder_and_nothing_else() {
-    let cmd = entry_cmd(&TESSERA, OsStr::new("slop"), &[], Some("ts.toml"), Path::new("/w/repo/kit"));
+    let cmd = entry_cmd(&TESSERA, OsStr::new("slop"), &[], Some("ts.toml"), Path::new("/w/repo/kit"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("ts"));
     assert_eq!(cmd.args, vec![OsString::from("slop"), OsString::from("--json")]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/repo/kit")));

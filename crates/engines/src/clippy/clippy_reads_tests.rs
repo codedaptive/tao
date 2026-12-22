@@ -31,7 +31,6 @@ fn clippy_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[RelPath::new("src/lib.rs")],
-            given: &[],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(|| {
                 if path == Path::new("/repo/Cargo.toml") { "[workspace]".into() } else { String::new() }
             }),

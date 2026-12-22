@@ -1,6 +1,8 @@
 // codechi:test zit
 #![cfg(unix)]
 
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use engines::{rule_availability_in, version_in, Availability};
 use env_guard::EnvGuard;
 use fake_program::fake_program;
@@ -62,7 +64,7 @@ fn probes_cache_versions_and_failures_by_canonical_executable() {
         (&alias, Engine::Mypy, None, 3),
     ] {
         let _path = EnvGuard::set("PATH", path);
-        assert_eq!(version_in(engine, root).as_deref(), version, "{engine:?} {path:?}");
+        assert_eq!(version_in(engine, root, disk_ports::disk_ports()).as_deref(), version, "{engine:?} {path:?}");
         assert_eq!(fs::read_to_string(root.join("calls")).unwrap().lines().count(), calls);
     }
 }
@@ -75,9 +77,9 @@ fn unresolved_cargo_does_not_mask_a_later_resolved_probe() {
     for name in ["cargo-clippy", "clippy-driver"] {
         fake_program(root, name, &[], 0);
     }
-    assert_eq!(version_in(Engine::Clippy, root), None);
+    assert_eq!(version_in(Engine::Clippy, root, disk_ports::disk_ports()), None);
     fake_program(root, "cargo", &["clippy 0.1.95"], 0);
-    assert_eq!(version_in(Engine::Clippy, root).as_deref(), Some("0.1.95"));
+    assert_eq!(version_in(Engine::Clippy, root, disk_ports::disk_ports()).as_deref(), Some("0.1.95"));
 }
 
 #[test]
@@ -87,12 +89,12 @@ fn rule_availability_checks_version_and_skips_missing_dependencies() {
     let _path = EnvGuard::set("PATH", root);
     counting_program(root, "eslint", "v10.15.0", 0);
     let eslint = Rule::new("lint", Engine::Eslint, "no-var");
-    assert_eq!(rule_availability_in(&eslint, root), Availability::NotAvailable { why: "node not found on PATH".into() });
-    assert_eq!(version_in(Engine::Eslint, root), None);
+    assert_eq!(rule_availability_in(&eslint, root, disk_ports::disk_ports()), Availability::NotAvailable { why: "node not found on PATH".into() });
+    assert_eq!(version_in(Engine::Eslint, root, disk_ports::disk_ports()), None);
     assert!(!root.join("calls").exists());
     fake_program(root, "shellcheck", &["version: 0.7.2"], 0);
-    assert_eq!(rule_availability_in(&Rule::new("ok", Engine::ShellCheck, "SC2086"), root), Availability::Available);
+    assert_eq!(rule_availability_in(&Rule::new("ok", Engine::ShellCheck, "SC2086"), root, disk_ports::disk_ports()), Availability::Available);
     let newer = Rule::new("new", Engine::ShellCheck, "SC2286");
-    assert!(matches!(rule_availability_in(&newer, root), Availability::NotAvailable { why }
+    assert!(matches!(rule_availability_in(&newer, root, disk_ports::disk_ports()), Availability::NotAvailable { why }
         if why.contains("SC2286") && why.contains("0.8.0")));
 }

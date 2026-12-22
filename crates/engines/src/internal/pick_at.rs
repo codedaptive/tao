@@ -1,14 +1,7 @@
-//! `pick_at`: where in a command the argument carrying a rule's check sits.
-
 use crate::entry::{Entry, Pick};
-use procio::Cmd;
+use ports::Cmd;
 use rules::Engine;
 
-/// The index in `cmd.args` of the argument that carries `check`, as `entry_cmd` placed it: for `Pick::Arg(flag)` the
-/// first argument equal to `{flag}{check}`, or for Ruff to `--extend-select={check}` (a rule run on project settings
-/// that select codes adds its check to them); for `Pick::File(option)` the argument right after the first one equal to
-/// `option` (the check file's path, so `check` is not compared). `None` for `Pick::None`, and when `cmd` holds no
-/// such argument: a command that is not the rule's check run, such as clippy's `clippy-driver -W help`.
 pub(crate) fn pick_at(entry: &Entry, check: &str, cmd: &Cmd) -> Option<usize> {
     match entry.pick {
         Pick::Arg(flag) => {

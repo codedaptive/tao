@@ -8,12 +8,12 @@ fn regular_text_reads_lossily_or_returns_none() {
     let file = temp.path.join("bytes");
     std::fs::write(&file, b"a\xffb").unwrap();
     for (path, text) in [(&file, Some("a\u{fffd}b")), (&temp.path, None), (&temp.path.join("missing"), None)] {
-        assert_eq!(regular_text(path).as_deref(), text, "{path:?}");
+        assert_eq!(regular_text(path, crate::disk_ports::disk_ports().files).as_deref(), text, "{path:?}");
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
-        assert_eq!(regular_text(&file), None);
+        assert_eq!(regular_text(&file, crate::disk_ports::disk_ports().files), None);
     }
 }

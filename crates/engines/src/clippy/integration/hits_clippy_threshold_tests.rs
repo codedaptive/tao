@@ -32,8 +32,6 @@ struct Seen {
     during: Option<String>,
 }
 
-/// `hits_clippy` for check `clippy::excessive_nesting` with `params` over a fresh crate folder, removed again before
-/// this returns.
 fn run_nesting(name: &str, params: &str) -> (Result<Vec<Hit>, Stop>, Vec<Seen>) {
     let root = crate_folder(name);
     let rules = rules_with(params).replace("clippy::bool_comparison", "clippy::excessive_nesting");
@@ -53,7 +51,7 @@ fn run_nesting(name: &str, params: &str) -> (Result<Vec<Hit>, Stop>, Vec<Seen>) 
             _ => panic!("unexpected command: {cmd:?}"),
         }
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = hits_clippy(&CLIPPY, &file.rules[0], &root, &host);
     fs::remove_dir_all(&root).unwrap();
     (got, seen.into_inner())

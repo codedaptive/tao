@@ -40,27 +40,20 @@ fn availability_in_finds_local_eslint() {
     let root = &folder.0;
     fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
     let eslint = root.join("node_modules/.bin").join(ESLINT_BIN);
-    // A stand-in that prints a tested version for `--version`, which `availability_in` probes.
     let stand_in: &[u8] = if cfg!(windows) { b"@echo v10.15.0\r\n" } else { b"#!/bin/sh\necho v10.15.0\n" };
     fs::write(&eslint, stand_in).unwrap();
-    // Unix only: it sets the exec bit; Windows has no exec bit, and runs the `.cmd` by its extension.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&eslint, fs::Permissions::from_mode(0o755)).unwrap();
     }
-    // The public call, with the real PATH: it can tell the local program from PATH's only where eslint is not on PATH.
-    // The proof of its folder wiring comes with cli's change that passes the rule file's folder, whose integration
-    // test runs cctao as a child with a PATH holding node but no eslint.
-    assert_eq!(crate::availability_in::availability_in(Engine::Eslint, root), Availability::Available);
-    // The PATH lookup in `availability_in`'s body (`availability_from`) with PATH given, saying no eslint, so the folder
-    // alone decides.
+    assert_eq!(crate::availability_in::availability_in(Engine::Eslint, root, crate::disk_ports::disk_ports()), Availability::Available);
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
-    assert_eq!(availability_from(Engine::Eslint, Some(root), on_path), Availability::Available);
+    assert_eq!(availability_from(Engine::Eslint, Some(root), on_path, crate::disk_ports::disk_ports()), Availability::Available);
     let directory_case = TempFolder::new("availability-dir");
     fs::create_dir_all(directory_case.0.join("node_modules/.bin").join(ESLINT_BIN)).unwrap();
     assert_eq!(
-        availability_from(Engine::Eslint, Some(&directory_case.0), on_path),
+        availability_from(Engine::Eslint, Some(&directory_case.0), on_path, crate::disk_ports::disk_ports()),
         Availability::NotAvailable { why: "eslint not found on PATH".into() }
     );
 }
@@ -82,11 +75,7 @@ fn local_eslint_runs_rule_and_supplies_version() {
     let root = &folder.0;
     git_support::git(root, &["init", "-q"], b"");
     fs::create_dir_all(root.join("node_modules/.bin")).unwrap();
-    // eslint's bin on PATH is followed to its package, because `npm root -g` can name another npm's folder than the
-    // one eslint was installed in (macOS CI: setup-node's npm first on PATH, eslint under Homebrew).
     let eslint_js = fs::canonicalize(procio::which("eslint").expect("eslint must be on PATH")).unwrap();
-    // The canonical bin is <modules>/eslint/bin/eslint.js: ancestors() 0 is eslint.js, 1 bin, 2 eslint, and 3 the
-    // modules folder that holds the eslint package.
     let modules = eslint_js.ancestors().nth(3).unwrap().to_path_buf();
     assert!(modules.join("eslint/package.json").is_file(), "no eslint package above {}", eslint_js.display());
     symlink(&eslint_js, root.join("node_modules/.bin/eslint")).unwrap();
@@ -109,7 +98,7 @@ fix = "Use the recommended form."
         procio::run(cmd)
     };
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_versioned_with(&file, root, &[], &host, crate::engine_version::engine_version);
 
     assert_eq!(got.runs.len(), 1, "{:?}", got.runs);

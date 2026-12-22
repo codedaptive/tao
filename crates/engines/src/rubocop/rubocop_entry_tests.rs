@@ -25,7 +25,7 @@ fn rubocop_entry_builds_the_command_and_reads_the_version() {
     for (name, config, only, tail) in cases {
         let result = std::panic::catch_unwind(|| {
             let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-            let cmd = entry_cmd(&RUBOCOP, OsStr::new("Lint/UselessAssignment"), &[], config, Path::new("/w/rb"));
+            let cmd = entry_cmd(&RUBOCOP, OsStr::new("Lint/UselessAssignment"), &[], config, Path::new("/w/rb"), crate::fake_ports::fake_ports());
             let cmd = narrow_cmd(&RUBOCOP, cmd, Path::new("/w/rb"), &only);
             let args: Vec<OsString> = fixed.iter().chain(tail.iter()).map(OsString::from).collect();
             assert_eq!(cmd.program, OsString::from("rubocop"), "{name}");

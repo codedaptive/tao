@@ -3,16 +3,18 @@ use crate::ripgrep::RipgrepLines;
 use rules::RelPath;
 use std::collections::BTreeMap;
 
-pub(crate) fn line_refs_files_of(found: RipgrepLines, counted: RipgrepLines, targets: Vec<RelPath>) -> LineRefsFiles {
-    let mut cited = found.matched;
-    cited.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+pub(crate) fn line_refs_files_of(found: Vec<RipgrepLines>, counted: Vec<RipgrepLines>, targets: Vec<RelPath>) -> LineRefsFiles {
+    let mut cited: Vec<_> = found.into_iter().flat_map(|batch| batch.matched).collect();
+    cited.sort_by(|a, b| (&a.path, a.line).cmp(&(&b.path, b.line)));
     let mut lengths = BTreeMap::new();
-    for (path, line, _) in counted.matched {
-        let count = lengths.entry(path).or_insert(Some(0));
-        *count = (*count).max(Some(line));
-    }
-    for path in counted.binary {
-        lengths.insert(path, None);
+    for batch in counted {
+        for matched in batch.matched {
+            let count = lengths.entry(matched.path).or_insert(Some(0));
+            *count = (*count).max(Some(matched.line));
+        }
+        for path in batch.binary {
+            lengths.insert(path, None);
+        }
     }
     let counts = targets.into_iter().map(|path| {
         let count = lengths.get(&path).copied().unwrap_or(Some(0));

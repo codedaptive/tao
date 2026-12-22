@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -48,7 +50,7 @@ enum Expected {
 
 fn check_change(code_lines: usize, tracked_test_lines: usize, untracked_test_lines: usize, params: &str, base: Base, expected: Expected, setup: impl FnOnce(&Path) -> Option<(PathBuf, fs::Permissions)>) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git_support::git(&repo.0, &["init", "-q"], b"");
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join("tests")).unwrap();
@@ -83,7 +85,7 @@ fix = "Balance the change."
         Base::Absent => None,
         Base::Named(name) => Some(name),
     };
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     if let Some((path, permissions)) = restore {
         fs::set_permissions(path, permissions).unwrap();
     }

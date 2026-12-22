@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -145,7 +147,7 @@ fn check_case(name: &str, case: Case) {
         "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"{}\"\npaths = [\"**\"]\nfix = \"{FIX}\"\n", case.check
     ));
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     let run = &runs[0];
     assert_eq!(run.rule, "docker", "{name}");
@@ -181,7 +183,7 @@ fn check_case(name: &str, case: Case) {
             assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}: {run:?}");
             assert_eq!(run.not_available_cause, None, "{name}: {run:?}");
             assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}");
-            assert_eq!(no_file_rules(&file, &repo.0), vec![NoFileRule {
+            assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![NoFileRule {
                 rule: "docker".into(), engine: Engine::Hadolint, why: "no file its engine checks".into(),
             }]);
         }
@@ -234,7 +236,7 @@ fn old_hadolint_runs() {
         repo.write("Dockerfile", "FROM ubuntu\n");
         repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"DL3006\"\npaths = [\"**\"]\nfix = \"Tag the image.\"\n");
         let rules = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-        let checked = run_rules_versioned_at(&rules, &repo.0, &[], None);
+        let checked = run_rules_versioned_at(&rules, &repo.0, &[], None, disk_ports::disk_ports());
         assert_eq!(checked.engines.len(), 1, "{:?}", checked.engines);
         assert_eq!(checked.engines[0].engine, Engine::Hadolint);
         assert_eq!(checked.engines[0].version.as_deref(), Some("2.14.0"));

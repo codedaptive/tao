@@ -27,7 +27,6 @@ fn cargo_audit_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[],
-            given: &[],
             read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),

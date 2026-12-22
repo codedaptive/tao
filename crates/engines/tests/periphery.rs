@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -130,7 +132,7 @@ fn check_case(name: &str, case: Case) {
         std::env::set_var("PATH", path_without::path_without(saved_path.0.as_ref().unwrap(), "periphery"));
     }
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports()).runs;
     if matches!(case, Case::NestedRemote | Case::LocalOutsideRepo | Case::LocalCycle) { assert_no_build(&outer.0); }
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     let run = &runs[0];

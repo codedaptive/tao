@@ -2,7 +2,7 @@
 //! ZUT for changed_files.rs.
 
 use super::changed_files;
-use ccvcslib::{ChangeKind, ChangedPath};
+use ports::{ChangeKind, ChangedPath};
 use rules::RelPath;
 use std::path::{Path, PathBuf};
 

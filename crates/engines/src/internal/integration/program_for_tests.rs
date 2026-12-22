@@ -76,7 +76,7 @@ fn program_for_prefers_a_local_eslint() {
                 write_program(&bin, mode);
             }
         }
-        let got = program_for(entry, give_folder.then_some(root.as_path()));
+        let got = program_for(entry, give_folder.then_some(root.as_path()), crate::disk_ports::disk_ports());
         let want = if under_folder { root.join(expected).into_os_string() } else { OsString::from(expected) };
         assert!(same_program(&got, &want), "{row}: {got:?} is not {want:?}");
     }

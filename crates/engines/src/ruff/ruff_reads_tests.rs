@@ -17,7 +17,7 @@ fn ruff_reads_only_the_pinned_settings_chain() {
     for (config, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Ruff, "F401") };
         let at = ReadsAt {
-            folder: Path::new("/r/p"), top: Path::new("/r"), files: &[RelPath::new("sub/a.py")], given: &[],
+            folder: Path::new("/r/p"), top: Path::new("/r"), files: &[RelPath::new("sub/a.py")],
             read: &|path| files.iter().find(|(name, _)| path == Path::new(name)).map(|(_, text)| text.to_string()),
             env: &|_| None,
         };

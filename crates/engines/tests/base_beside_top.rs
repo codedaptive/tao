@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -81,8 +83,8 @@ fn clippy_base_run_reaches_a_path_dependency_beside_the_top() {
     fs::write(repo.join("src/lib.rs"), "pub fn compare(v: bool) -> bool { dep::value() && v }\n").unwrap();
     commit(&repo, "head");
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-    assert_eq!(availability_in(Engine::Clippy, &repo), Availability::Available, "Clippy");
-    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()]);
+    assert_eq!(availability_in(Engine::Clippy, &repo, disk_ports::disk_ports()), Availability::Available, "Clippy");
+    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()], disk_ports::disk_ports());
     no_owned_copies();
     assert!(dep.join("Cargo.toml").is_file());
     assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
@@ -139,7 +141,7 @@ printf '[]\n'
     fs::write(&program, script).unwrap();
     fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
     let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"lint\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n", &repo).unwrap();
-    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()]);
+    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()], disk_ports::disk_ports());
     no_owned_copies();
     assert_eq!(fs::read_to_string(fixture.root.join("deep/marker")).unwrap(), "deep whole\n");
     assert_eq!(fs::read_to_string(outer.join("dep/marker")).unwrap(), "dep whole\n");

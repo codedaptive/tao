@@ -1,6 +1,3 @@
-//! `run_sqlfluff`: sqlfluff's flow for one rule. It runs git and the engine, so its test is the zone integration test
-//! tests/sqlfluff.rs and it has no unit-test sibling.
-
 use super::{is_sql_source, no_dialect, sqlfluff_cmd, unreported_files};
 use crate::check_run::check_run;
 use crate::entry::Entry;
@@ -14,24 +11,8 @@ use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::path::Path;
 
-/// The hits of `rule` under `folder` (canonical); a `RunFn`, the flow of `SQLFLUFF`. The central `refused` has already
-/// settled the rule's refusals (a check that is not one rule reference) and params (sqlfluff takes none). Each step
-/// can stop the rule:
-/// 1. the SQL files `source_files` lists under `folder` with `is_sql_source`, or its `Stop`; when `no_script` finds
-///    none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1
-///    (`engine_listed`) settles that before availability; this guard decides only when that listing failed and this one
-///    succeeds. The files kept are those the rule applies to, cut to the paths the check is given (`host.only`) by
-///    `under_only`: none under them is its `NoFiles`;
-/// 2. the home sqlfluff is given: the repository's top above `folder` (`repo_top`), so it reads only the repository's
-///    configs; `folder` itself when `repo_top` fails, so the config search starts no higher than `folder`;
-/// 3. the check run of `sqlfluff_cmd` on the files kept in step 1, with the rule's config, in `folder`, through
-///    `check_run` so it is counted;
-/// 4. sqlfluff refusing to lint for want of a dialect (`no_dialect`) is `NotAvailable` with that why;
-/// 5. sqlfluff saying it does not know the check (`entry.unknown`) is `UnknownCheck`;
-/// 6. a file it was handed and left out of its report (`unreported_files`) is `Failed` with that why and its exit code;
-/// 7. otherwise the output read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_sqlfluff(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let files = source_files(folder, is_sql_source)?;
+    let files = source_files(folder, is_sql_source, host.ports)?;
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
@@ -39,8 +20,8 @@ pub(crate) fn run_sqlfluff(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
         host.only,
     )?;
-    let home = repo_top(folder).unwrap_or_else(|_| folder.to_path_buf());
-    let out = check_run(&sqlfluff_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, &home), host, rule)?;
+    let home = repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf());
+    let out = check_run(&sqlfluff_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, &home, host.ports), host, rule)?;
     if let Some(why) = no_dialect(&out) {
         return Err(Stop::NotAvailable { why });
     }

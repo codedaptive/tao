@@ -20,20 +20,18 @@ pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<H
     };
     let lookup = |_: &str| on_path;
     let skipped = Default::default();
-    let host = Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &skipped, base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &skipped, base: None, only: &[] };
     let got = crate::ruff::hits_without_settings(&file.rules[0], Ok(Path::new(FOLDER)), &host);
     (got, ran.into_inner())
 }
 
-/// `engine_hits` for a one-rule file with `engine` and `check`, given an unresolved folder; PATH answers `on_path`
-/// and any run panics.
 fn hits_without_folder(engine: &str, check: &str, on_path: bool) -> Result<Vec<Hit>, Stop> {
     let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n");
     let file = RuleFile::parse(&text, Path::new(FOLDER)).unwrap();
     let run = |_: &Cmd| -> Result<Output, ProcError> { panic!("nothing runs without a folder") };
     let lookup = |_: &str| on_path;
     let unresolved = Stop::Failed { code: None, stderr: "no folder".to_string() };
-    engine_hits(&file.rules[0], Err(&unresolved), &Host { run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] }, &[])
+    engine_hits(&file.rules[0], Err(&unresolved), &Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] }, &[])
 }
 
 #[test]

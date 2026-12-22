@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -56,7 +58,7 @@ impl Repo {
 
     fn run(&self) -> Vec<RuleRun> {
         let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
-        run_rules_versioned_at(&file, &self.0, &[], None).runs
+        run_rules_versioned_at(&file, &self.0, &[], None, disk_ports::disk_ports()).runs
     }
 }
 
@@ -184,8 +186,8 @@ fn no_python_file_case() {
     fs::write(&rule_path, rule_text).unwrap();
     let _path = PathGuard::git_only(&repo);
     let file = read_rule_file::read_rule_file(&rule_path).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let no_files = no_file_rules(&file, &repo.0);
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = no_file_rules(&file, &repo.0, disk_ports::disk_ports());
     assert_eq!(runs.len(), 1, "{runs:?}");
     assert_eq!(runs[0].rule, "types");
     assert_eq!(runs[0].engine, Engine::Mypy);

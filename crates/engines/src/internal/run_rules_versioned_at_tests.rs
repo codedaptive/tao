@@ -37,6 +37,6 @@ fn no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base() {
         ],
     };
     for base in [None, Some("abc123")] {
-        assert_eq!(run_rules_versioned_at(&file, repo, &[], base), want, "base {base:?}");
+        assert_eq!(run_rules_versioned_at(&file, repo, &[], base, crate::fake_ports::fake_ports()), want, "base {base:?}");
     }
 }

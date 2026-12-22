@@ -1,4 +1,4 @@
-use super::{ripgrep_text, RipgrepLines};
+use super::{ripgrep_text, RipgrepLines, RipgrepMatch};
 use crate::types::ParseError;
 use procio::Output;
 use rules::RelPath;
@@ -16,15 +16,18 @@ pub(crate) fn read_ripgrep_lines(out: &Output) -> Result<RipgrepLines, ParseErro
         let data = &record["data"];
         let path = || ripgrep_text(&data["path"]).map(|text| RelPath::new(&text)).ok_or_else(unreadable);
         match record["type"].as_str().ok_or_else(unreadable)? {
-            "match" => lines.matched.push((
-                path()?,
-                data["line_number"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or_else(unreadable)?,
-                ripgrep_text(&data["lines"]).ok_or_else(unreadable)?,
-            )),
+            "match" => lines.matched.push(RipgrepMatch {
+                path: path()?,
+                line: data["line_number"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or_else(unreadable)?,
+                text: ripgrep_text(&data["lines"]).ok_or_else(unreadable)?,
+                submatches: data["submatches"].as_array().ok_or_else(unreadable)?.iter()
+                    .map(|part| ripgrep_text(&part["match"]).ok_or_else(unreadable))
+                    .collect::<Result<_, _>>()?,
+            }),
             "end" => {
                 let path = path()?;
                 if !data["binary_offset"].is_null() {
-                    lines.matched.retain(|(file, _, _)| file != &path);
+                    lines.matched.retain(|matched| matched.path != path);
                     lines.binary.push(path);
                 }
             }

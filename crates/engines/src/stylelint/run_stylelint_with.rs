@@ -14,24 +14,6 @@ use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// The hits of `rule` under `folder` (canonical), each step able to stop it:
-/// 1. the files `sources` lists for `folder` (its `Stop` as it is), kept when `rule` applies to them; when `no_script`
-///    finds none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1
-///    (`engine_listed`) settles that before availability; this guard decides only when that listing failed and this
-///    one succeeds. The kept files are cut to the paths the check is given (`host.only`) by `under_only`: none under
-///    them is its `NoFiles`;
-/// 2. every kept file's config, by `configs_stop` over a probe running `stylelint --print-config
-///    [--config=<rule's config>] ./<file>` in `folder` through `ran`, so it is not counted: a config that does not load,
-///    turns on fix or quiet, or turns the check off for some files stops the rule before the check run;
-/// 3. an empty suppressions file (`{}`) written for the run, so stylelint never reads the folder's
-///    `stylelint-suppressions.json`; an error writing it is `Failed` with no exit code;
-/// 4. `run_plain` over a host whose `run` appends `--suppress-location=<that file>` and `./<file>` for each kept file
-///    to the command and runs it with `host.run`; `on_path`, `raw_chars`, `base` and `only` are `host`'s. The file is removed
-///    right after, whatever the outcome.
-///
-/// A `Failed` from `run_plain` whose run printed a report holds a file whose result is no answer (ignored, rewritten,
-/// not parsed, an invalid option), and its stderr also holds Node's warnings and the whole report, so its stderr is
-/// `parse_stylelint`'s why, naming the file. Every other stop passes through unchanged.
 pub(crate) fn run_stylelint_with(
     sources: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
     entry: &Entry,
@@ -71,7 +53,7 @@ pub(crate) fn run_stylelint_with(
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, on_path: host.on_path, raw_chars: host.raw_chars, skipped: host.skipped, base: host.base, only: host.only });
+    let got = run_plain(entry, rule, folder, &Host { run: &run, ..*host });
     drop(suppressions);
     match (got, seen.into_inner()) {
         (Err(Stop::Failed { code, stderr }), Some(out)) if stylelint_report(&out).is_some() => {

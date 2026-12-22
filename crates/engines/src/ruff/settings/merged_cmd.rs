@@ -1,6 +1,5 @@
 use super::{rebased_silencer, rule_settings_file, silencer_args, RuffMerge, Silencer};
 use crate::ruff::{ruff_targets, RUFF, RUFF_PROJECT};
-use crate::program_for::program_for;
 use procio::Cmd;
 use rules::{RelPath, Rule, SettingsWin};
 use std::ffi::{OsStr, OsString};
@@ -41,12 +40,6 @@ pub(crate) fn merged_cmd(
     Ok(built(folder, cwd, only, lead, threshold, &silencers))
 }
 
-/// The run of `rule` whose settings file `path` did not read (`err`, the read error; None when the merge holds no
-/// entry for it). Under settings_win tao a Tao rule runs on the stripped copy of `path`, which cannot be made from
-/// settings that did not read, so it is `Err` `copy_failed` with that error (`it was not read` when None): running on
-/// `path` unstripped would let the project's silencers win. `ruff-project` runs on the settings file itself, not a
-/// copy, so it has no copy to fail and runs as below. Otherwise it runs in `folder` with `--config=` the config as the
-/// rule wrote it (else `path`), so ruff reports its own error.
 fn unread(
     rule: &Rule,
     folder: &Path,
@@ -64,12 +57,10 @@ fn unread(
     Ok(built(folder, folder, only, lead, threshold, &merge.tao))
 }
 
-/// The error of a run whose stripped copy of `path` cannot be made, `why` the reason.
 fn copy_failed(path: &Path, why: &str) -> String {
     format!("cannot make the stripped copy of the ruff settings {}: {why}", path.display())
 }
 
-/// RUFF's check run in `folder` with `lead`, `threshold` and `silencers`' argument, its targets placed for `cwd`.
 fn built(
     folder: &Path,
     cwd: &Path,
@@ -83,11 +74,10 @@ fn built(
     args.extend_from_slice(threshold);
     args.extend(silencer_args(silencers));
     args.extend(RUFF.after.iter().map(OsString::from));
-    let cmd = Cmd { args, cwd: Some(folder.to_path_buf()), ..Cmd::new(program_for(&RUFF, Some(folder))) };
+    let cmd = Cmd { args, cwd: Some(folder.to_path_buf()), ..Cmd::new(RUFF.program) };
     ruff_targets(cmd, folder, only, cwd)
 }
 
-/// `flag` and `value` as one argument.
 fn joined(flag: &str, value: impl AsRef<OsStr>) -> OsString {
     let mut arg = OsString::from(flag);
     arg.push(value);

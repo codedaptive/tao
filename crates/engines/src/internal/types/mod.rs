@@ -1,5 +1,6 @@
 mod availability;
 mod checked_rules;
+mod engine_ports;
 mod engine_version;
 mod hit;
 mod hits_fn;
@@ -36,6 +37,7 @@ mod rule_run_with_skipped_tests;
 
 pub use availability::Availability;
 pub use checked_rules::CheckedRules;
+pub use engine_ports::EnginePorts;
 pub use engine_version::EngineVersion;
 pub use hit::Hit;
 pub(crate) use hits_fn::HitsFn;

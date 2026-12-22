@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -146,7 +148,7 @@ fn check_case(case: Case) {
     }
     let _path = if case.absent { PathGuard::git_only(&repo) } else { PathGuard::with_sqlfluff() };
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{}: {runs:?}", case.name);
     let run = &runs[0];
     assert_eq!(run.rule, "spacing", "{}", case.name);
@@ -197,7 +199,7 @@ fn check_case(case: Case) {
             assert_eq!(run.outcome, RuleOutcome::Findings(vec![]));
             assert_eq!(run.not_available_cause, None);
             assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"));
-            assert_eq!(no_file_rules(&file, &repo.0), vec![NoFileRule {
+            assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![NoFileRule {
                 rule: "spacing".into(), engine: Engine::Sqlfluff, why: "no file its engine checks".into(),
             }]);
         }

@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -68,7 +70,7 @@ impl Repo {
 
     fn run(&self) -> RuleRun {
         let file = read_rule_file::read_rule_file(&self.path.join("tao.toml")).unwrap();
-        let mut runs = run_rules_versioned_at(&file, &self.path, &[], None).runs;
+        let mut runs = run_rules_versioned_at(&file, &self.path, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{runs:?}");
         runs.remove(0)
     }
@@ -227,7 +229,7 @@ fn old_detekt_runs() {
                 .chain(std::env::split_paths(&path))).unwrap());
             repo.write(file, "package demo\n");
             let rules = read_rule_file::read_rule_file(&repo.path.join("tao.toml")).unwrap();
-            let checked = run_rules_versioned_at(&rules, &repo.path, &[], None);
+            let checked = run_rules_versioned_at(&rules, &repo.path, &[], None, disk_ports::disk_ports());
             assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
             assert_eq!(checked.engines[0].engine, Engine::Detekt, "{name}");
             assert_eq!(checked.engines[0].version.as_deref(), Some("1.22.0"), "{name}");

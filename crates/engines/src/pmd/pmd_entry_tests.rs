@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 fn the_command_checks_the_rulesets_as_sarif_with_nopmd_off() {
     let rows: [(&str, Option<&str>); 2] = [("no config", None), ("a config, never passed", Some("ruleset.xml"))];
     for (name, config) in rows {
-        let cmd = entry_cmd(&PMD, OsStr::new("category/java/bestpractices.xml/UnusedPrivateField"), &[], config, Path::new("/w/java"));
+        let cmd = entry_cmd(&PMD, OsStr::new("category/java/bestpractices.xml/UnusedPrivateField"), &[], config, Path::new("/w/java"), crate::fake_ports::fake_ports());
         let want = [
             "check",
             "--no-cache",

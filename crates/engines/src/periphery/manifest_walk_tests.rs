@@ -7,7 +7,6 @@ use procio::{Cmd, Output};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 
-/// `root` and each of `calls` name a folder under the canonical filesystem root, "" being the root itself.
 fn check_walk(root: &str, expected: Result<(), Stop>, calls: &[&str]) {
     let top = std::fs::canonicalize("/").unwrap();
     let on_top = serde_json::json!({"dependencies": [{"fileSystem": [{"path": top}]}], "targets": []}).to_string();
@@ -24,7 +23,7 @@ fn check_walk(root: &str, expected: Result<(), Stop>, calls: &[&str]) {
         Ok(Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] })
     };
     let on_path = |_: &str| true;
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = manifest_walk(&top.join(root), &top, Path::new("/scratch"), &host);
     assert_eq!(seen.into_inner(), calls.iter().map(|path| top.join(path)).collect::<Vec<_>>());
     assert_eq!(got, expected);

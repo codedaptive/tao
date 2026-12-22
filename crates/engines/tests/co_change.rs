@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -66,11 +68,9 @@ fn git(repo: &Path, args: &[&str]) -> Vec<u8> {
     git_support::git(repo, args, b"")
 }
 
-/// Commits tao.toml, src/lib.rs, src/util.rs and docs/INTERFACE.md as the base, applies `change` to the working
-/// tree, runs the rule against `base` and checks its one run.
 fn check_co_change(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join("docs")).unwrap();
@@ -88,7 +88,7 @@ fn check_co_change(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
         Base::Absent => None,
         Base::Named(name) => Some(name),
     };
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "interface-doc");

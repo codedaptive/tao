@@ -1,11 +1,8 @@
-//! `ruff_settings_verdict`: ask ruff whether it reads a project's ruff settings file.
-
+use crate::EnginePorts;
 use super::{ruff_settings_verdict_with, SettingsVerdict};
 use crate::check_host::check_host;
-use std::cell::Cell;
 use std::path::Path;
 
-/// Ruff's verdict on `settings`, run through the production host (`procio::run`).
-pub fn ruff_settings_verdict(settings: &Path) -> SettingsVerdict {
-    ruff_settings_verdict_with(settings, &check_host(None, &Cell::new(None), &Default::default()))
+pub fn ruff_settings_verdict(settings: &Path, ports: EnginePorts<'_>) -> SettingsVerdict {
+    check_host(ports, None, |host| ruff_settings_verdict_with(settings, host))
 }

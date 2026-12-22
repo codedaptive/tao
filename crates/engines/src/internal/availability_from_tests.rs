@@ -13,11 +13,11 @@ fn not_available(why: &str) -> Availability {
 
 #[test]
 fn each_absent_engine_says_why() {
-    assert_eq!(availability_from(Engine::Clippy, None, |_| false), not_available("cargo-clippy not found on PATH"));
-    assert_eq!(availability_from(Engine::SwiftLint, None, |_| false), not_available("swiftlint not found on PATH"));
-    assert_eq!(availability_from(Engine::Ruff, None, |_| false), not_available("ruff not found on PATH"));
-    assert_eq!(availability_from(Engine::AstGrep, None, |_| false), not_available("ast-grep not found on PATH"));
-    assert_eq!(availability_from(Engine::ShellCheck, None, |_| false), not_available("shellcheck not found on PATH"));
+    assert_eq!(availability_from(Engine::Clippy, None, |_| false, crate::fake_ports::fake_ports()), not_available("cargo-clippy not found on PATH"));
+    assert_eq!(availability_from(Engine::SwiftLint, None, |_| false, crate::fake_ports::fake_ports()), not_available("swiftlint not found on PATH"));
+    assert_eq!(availability_from(Engine::Ruff, None, |_| false, crate::fake_ports::fake_ports()), not_available("ruff not found on PATH"));
+    assert_eq!(availability_from(Engine::AstGrep, None, |_| false, crate::fake_ports::fake_ports()), not_available("ast-grep not found on PATH"));
+    assert_eq!(availability_from(Engine::ShellCheck, None, |_| false, crate::fake_ports::fake_ports()), not_available("shellcheck not found on PATH"));
 }
 
 #[test]
@@ -32,21 +32,21 @@ fn node_engines_name_node_or_their_program() {
         ("markdownlint, nothing", Engine::Markdownlint, &|_| false, "markdownlint-cli2 not found on PATH"),
     ];
     for (name, engine, on_path, why) in cases {
-        assert_eq!(availability_from(engine, None, on_path), not_available(why), "{name}");
+        assert_eq!(availability_from(engine, None, on_path, crate::fake_ports::fake_ports()), not_available(why), "{name}");
     }
 }
 
 #[test]
 fn tessera_is_not_available_whatever_is_on_path() {
     let why = not_available(&format!("no adapter for {} in this build", Engine::Tessera.name()));
-    assert_eq!(availability_from(Engine::Tessera, None, |_| false), why);
-    assert_eq!(availability_from(Engine::Tessera, None, |_| true), why);
+    assert_eq!(availability_from(Engine::Tessera, None, |_| false, crate::fake_ports::fake_ports()), why);
+    assert_eq!(availability_from(Engine::Tessera, None, |_| true, crate::fake_ports::fake_ports()), why);
 }
 
 #[test]
 fn each_present_engine_is_available() {
     for engine in [Engine::Clippy, Engine::SwiftLint, Engine::Ruff, Engine::AstGrep, Engine::ShellCheck] {
-        assert_eq!(availability_from(engine, None, |_| true), Availability::Available, "{engine:?}");
+        assert_eq!(availability_from(engine, None, |_| true, crate::fake_ports::fake_ports()), Availability::Available, "{engine:?}");
     }
 }
 
@@ -70,20 +70,20 @@ fn asked_for(engine: Engine) -> Vec<String> {
     availability_from(engine, None, |name| {
         asked.borrow_mut().push(name.to_string());
         false
-    });
+    }, crate::fake_ports::fake_ports());
     asked.into_inner()
 }
 
 #[test]
 fn clippy_with_cargo_but_no_cargo_clippy_is_not_available() {
-    let got = availability_from(Engine::Clippy, None, |name| name == "cargo");
+    let got = availability_from(Engine::Clippy, None, |name| name == "cargo", crate::fake_ports::fake_ports());
     assert_eq!(got, not_available("cargo-clippy not found on PATH"));
 }
 
 #[test]
 fn clippy_without_driver_is_not_available() {
     assert_eq!(
-        availability_from(Engine::Clippy, None, |name| name == "cargo-clippy"),
+        availability_from(Engine::Clippy, None, |name| name == "cargo-clippy", crate::fake_ports::fake_ports()),
         not_available("clippy-driver not found on PATH")
     );
 }
@@ -94,6 +94,6 @@ fn clippy_looks_up_both_programs_in_order_when_present() {
     availability_from(Engine::Clippy, None, |name| {
         asked.borrow_mut().push(name.to_string());
         true
-    });
+    }, crate::fake_ports::fake_ports());
     assert_eq!(asked.into_inner(), vec!["cargo-clippy", "clippy-driver"]);
 }

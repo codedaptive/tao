@@ -1,6 +1,8 @@
 // codechi:test zit
 #![cfg(unix)]
 
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use engines::run_rules_at_base;
 use rules::{RuleFile, RuleOutcome};
 use std::fs;
@@ -58,7 +60,7 @@ fn an_unlistable_sibling_parent_fails_every_base_rule_and_cleans_up() {
         &repo,
     ).unwrap();
     fs::set_permissions(fixture.0.join("a"), fs::Permissions::from_mode(0o300)).unwrap();
-    let result = run_rules_at_base(&file, &repo, &[], base.trim(), &["lint".into(), "length".into()]);
+    let result = run_rules_at_base(&file, &repo, &[], base.trim(), &["lint".into(), "length".into()], disk_ports::disk_ports());
     fs::set_permissions(fixture.0.join("a"), fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(result.runs.len(), 2, "{:?}", result.runs);
     for run in &result.runs {

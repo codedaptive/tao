@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -35,7 +37,7 @@ impl Drop for Repo {
 }
 
 fn run(file: &RuleFile, repo: &Path, only: &[RelPath]) -> RuleRun {
-    let mut runs = run_rules_versioned_at(file, repo, only, None).runs;
+    let mut runs = run_rules_versioned_at(file, repo, only, None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1);
     runs.remove(0)
 }
@@ -74,7 +76,7 @@ struct Case {
 
 fn engine_case(case: Case) {
     let repo = Repo::new(case.name);
-    assert_eq!(availability_in(case.engine, &repo.0), Availability::Available);
+    assert_eq!(availability_in(case.engine, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let prefix = if case.engine == Engine::Actionlint { ".github/workflows/" } else { "" };
     let inside = format!("{prefix}inside.{}", case.ext);
     let outside = format!("{prefix}outside.{}", case.ext);
@@ -117,7 +119,7 @@ case!(ruff_narrow, Ruff, "ruff", "E711", "py", "value = None\nif value == None:\
 #[test]
 fn ruff_named_file_checks_siblings_in_its_folder() {
     let repo = Repo::new("ruff-siblings");
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     for path in ["sub/a.py", "sub/b.py", "outside.py"] {
         repo.write(path, "value = None\nif value == None:\n    pass\n");
     }
@@ -132,7 +134,7 @@ fn swiftlint_cannot_runs_over_the_folder() {
         return engine_case(Case { engine: Engine::SwiftLint, name: "swiftlint", check: "force_cast", ext: "swift", source, config: Some((".swiftlint.yml", "excluded:\n  - excluded.swift\n")), excluded: true });
     }
     let repo = Repo::new("swiftlint");
-    assert!(matches!(availability_in(Engine::SwiftLint, &repo.0), Availability::NotAvailable { .. }));
+    assert!(matches!(availability_in(Engine::SwiftLint, &repo.0, disk_ports::disk_ports()), Availability::NotAvailable { .. }));
     repo.write("inside.swift", source);
     let file = repo.rule("swiftlint", "force_cast", "paths = [\"*.swift\"]\n");
     let outcome = run(&file, &repo.0, &[]).outcome;
@@ -160,7 +162,7 @@ case!(sqlfluff_narrow, Sqlfluff, "sqlfluff", "LT01", "sql", "SELECT a  FROM t\n"
 #[test]
 fn rubocop_excluded_named_file_fails_whole_and_narrowed_runs() {
     let repo = Repo::new("rubocop-excluded");
-    assert_eq!(availability_in(Engine::Rubocop, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Rubocop, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write(".rubocop.yml", "AllCops:\n  Exclude:\n    - excluded.rb\n");
     for path in ["inside.rb", "outside.rb", "excluded.rb"] {
         repo.write(path, "def sample\n  first = 1\n  nil\nend\n");
@@ -178,7 +180,7 @@ fn rubocop_excluded_named_file_fails_whole_and_narrowed_runs() {
 #[test]
 fn eslint_lints_a_config_ignored_file_given_by_name_as_the_whole_run_does() {
     let repo = Repo::new("eslint-ignored");
-    assert_eq!(availability_in(Engine::Eslint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Eslint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("eslint.config.mjs", "export default [{ ignores: [\"ignored.js\"] }];\n");
     for path in ["inside.js", "ignored.js", "outside.js"] {
         repo.write(path, "var x = 1;\nconsole.log(x);\n");
@@ -190,7 +192,7 @@ fn eslint_lints_a_config_ignored_file_given_by_name_as_the_whole_run_does() {
 #[test]
 fn shared_ruff_rules_narrow_together() {
     let repo = Repo::new("ruff-shared");
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "import os\nvalue = None\nif value == None:\n    pass\n";
     repo.write("inside.py", source);
     repo.write("outside.py", source);
@@ -199,8 +201,8 @@ fn shared_ruff_rules_narrow_together() {
          [[rule]]\nid = \"unused\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Fix it.\"\npaths = [\"*.py\"]\n",
         &repo.0,
     ).unwrap();
-    let whole = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let narrow = run_rules_versioned_at(&file, &repo.0, &[RelPath::new("inside.py")], None).runs;
+    let whole = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let narrow = run_rules_versioned_at(&file, &repo.0, &[RelPath::new("inside.py")], None, disk_ports::disk_ports()).runs;
     assert_eq!(whole.len(), 2);
     assert_eq!(narrow.len(), 2);
     for (full, selected) in whole.iter().zip(&narrow) {
@@ -218,7 +220,7 @@ fn shared_ruff_rules_narrow_together() {
 #[test]
 fn gitleaks_narrow_uses_folder_custom_rule() {
     let repo = Repo::new("gitleaks-custom");
-    assert_eq!(availability_in(Engine::Gitleaks, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Gitleaks, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write(".gitleaks.toml", "[extend]\nuseDefault = true\n[[rules]]\nid = \"cctao-test-token\"\nregex = '''TMTEST[0-9]{12}'''\n");
     repo.write("inside/secret.txt", "token = \"TMTEST735946208115\"\n");
     repo.write("outside.txt", "token = \"TMTEST735946208115\"\n");
@@ -229,7 +231,7 @@ fn gitleaks_narrow_uses_folder_custom_rule() {
 #[test]
 fn gitleaks_subfolder_ignore_does_not_hide_findings() {
     let repo = Repo::new("gitleaks-ignore");
-    assert_eq!(availability_in(Engine::Gitleaks, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Gitleaks, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("inside/.gitleaksignore", "secret.txt:aws-access-token:1\n");
     repo.write("inside/secret.txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"));
     repo.write("outside.txt", concat!("aws_key = \"AKIA", "Q7Z2M4X6W3B6N5KD", "\"\n"));
@@ -240,7 +242,7 @@ fn gitleaks_subfolder_ignore_does_not_hide_findings() {
 #[test]
 fn golangci_folder_without_go_files_is_not_applicable() {
     let repo = Repo::new("golangci-no-files");
-    assert_eq!(availability_in(Engine::GolangciLint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::GolangciLint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("go.mod", "module example.com/narrow\n\ngo 1.27\n");
     repo.write("outside.go", "package sample\n");
     repo.write("inside/readme.txt", "no Go files\n");
@@ -255,7 +257,7 @@ fn golangci_folder_without_go_files_is_not_applicable() {
 #[test]
 fn clippy_narrows_by_package() {
     let repo = Repo::new("clippy");
-    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("Cargo.toml", "[workspace]\nmembers = [\"one\", \"two\"]\nresolver = \"2\"\n");
     repo.write(".cargo/config.toml", "[net]\noffline = true\n");
     for name in ["one", "two"] {
@@ -269,7 +271,7 @@ fn clippy_narrows_by_package() {
 
 fn root_package_workspace(name: &str) -> Repo {
     let repo = Repo::new(name);
-    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("Cargo.toml", "[package]\nname = \"top\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\nmembers = [\"m\"]\nresolver = \"2\"\n");
     repo.write(".cargo/config.toml", "[net]\noffline = true\n");
     repo.write("m/Cargo.toml", "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
@@ -320,7 +322,7 @@ fn clippy_member_folder_as_cargo_root() {
 
 fn ruff_config_include(name: &str, only: &str) {
     let repo = Repo::new(name);
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("ruff.toml", "include = [\"inside/kept.py\", \"outside.py\"]\n");
     for path in ["inside/kept.py", "inside/skipped.py", "outside.py"] {
         repo.write(path, "value = None\nif value == None:\n    pass\n");
@@ -350,7 +352,7 @@ ruff_include_case!(ruff_named_file_inside_include_is_checked, "inside/kept.py");
 #[test]
 fn golangci_narrows_by_package() {
     let repo = Repo::new("golangci");
-    assert_eq!(availability_in(Engine::GolangciLint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::GolangciLint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     repo.write("go.mod", "module example.com/narrow\n\ngo 1.27\n");
     for name in ["one", "two"] {
         repo.write(&format!("{name}/main.go"), "package sample\nimport \"strings\"\nfunc Title(s string) string { return strings.Title(s) }\n");
@@ -363,7 +365,7 @@ fn golangci_narrows_by_package() {
 #[test]
 fn pylint_duplicate_code_runs_over_the_folder() {
     let repo = Repo::new("pylint-duplicate");
-    assert_eq!(availability_in(Engine::Pylint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Pylint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "def example(a):\n    a += 1\n    a += 2\n    a += 3\n    a += 4\n    a += 5\n    a += 6\n    a += 7\n    a += 8\n    a += 9\n    a += 10\n    a += 11\n    return a\n";
     repo.write("a.py", source);
     repo.write("b.py", source);
@@ -378,7 +380,7 @@ fn pylint_duplicate_code_runs_over_the_folder() {
 #[test]
 fn base_run_lists_only_base_files_under_the_path() {
     let repo = Repo::new("base");
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git::git(&repo.0, &["config", "user.email", "fixture@example.invalid"], b"");
     git::git(&repo.0, &["config", "user.name", "Fixture"], b"");
     repo.write("inside/a.py", "value = None\nif value == None: pass\n");
@@ -392,7 +394,7 @@ fn base_run_lists_only_base_files_under_the_path() {
     git::git(&repo.0, &["add", "."], b"");
     git::git(&repo.0, &["commit", "-qm", "head"], b"");
     let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
-    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside/a.py")], base.trim(), &["test".into()]);
+    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside/a.py")], base.trim(), &["test".into()], disk_ports::disk_ports());
     assert_eq!(result.runs.len(), 1);
     let hits = findings(&result.runs[0]);
     assert_eq!(hits.len(), 1);

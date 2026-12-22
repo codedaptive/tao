@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::PathBuf;
 
@@ -43,7 +45,6 @@ struct Case {
 }
 
 fn engine_case(case: Case) {
-    // Two ruff cases run at once: the folder name keeps them apart.
     let repo = Repo::new(&if case.top_files { case.name.to_string() } else { format!("{}-fix", case.name) });
     let mut paths = vec![format!("--fix/inside.{}", case.ext)];
     if case.top_files { paths.extend([format!("-x.{}", case.ext), format!("inside.{}", case.ext)]); }
@@ -58,9 +59,9 @@ fn engine_case(case: Case) {
     let only: Vec<_> = std::iter::once(RelPath::new("--fix"))
         .chain(paths[1..].iter().map(|path| RelPath::new(path)))
         .collect();
-    let available = availability_in(case.engine, &repo.0);
+    let available = availability_in(case.engine, &repo.0, disk_ports::disk_ports());
     assert_eq!(available, Availability::Available, "{} is not available on this machine", case.name);
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &only, None).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &only, None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1);
     let outcome = runs.remove(0).outcome;
     for (path, original) in paths.iter().zip(before) {

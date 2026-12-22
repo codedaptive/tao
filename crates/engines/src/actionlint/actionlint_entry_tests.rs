@@ -18,7 +18,7 @@ fn actionlint_entry_drives_the_command_version_and_refusal() {
     assert_eq!((ACTIONLINT.name, ACTIONLINT.engine, ACTIONLINT.program), ("actionlint", Engine::Actionlint, "actionlint"));
     assert_eq!(ACTIONLINT.needs, ["actionlint"]);
     assert_eq!(ACTIONLINT.never, None);
-    let cmd = entry_cmd(&ACTIONLINT, OsStr::new("expression"), &[], Some("ignored.yaml"), Path::new("/w/repo"));
+    let cmd = entry_cmd(&ACTIONLINT, OsStr::new("expression"), &[], Some("ignored.yaml"), Path::new("/w/repo"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("actionlint"));
     let args = ["-no-color", "-format", r#"{"kinds":{{json allKinds}},"errors":{{json .}}}"#];
     assert_eq!(cmd.args, args.map(OsString::from));

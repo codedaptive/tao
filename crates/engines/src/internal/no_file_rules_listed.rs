@@ -10,6 +10,7 @@ pub(crate) fn no_file_rules_listed(
     folder: Option<&Path>,
     files: Result<Option<&[RelPath]>, &Stop>,
     scripts: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
+    ports: crate::EnginePorts<'_>,
 ) -> Vec<NoFileRule> {
     file.rules
         .iter()
@@ -19,7 +20,7 @@ pub(crate) fn no_file_rules_listed(
                 _ if rule.scope.excludes_every_path() => NO_FILE_MATCH_WHY.to_string(),
                 Err(_) => return None,
                 Ok(Some(files)) if no_file_match(rule, files) => NO_FILE_MATCH_WHY.to_string(),
-                Ok(_) => no_file_listed(rule, folder, scripts)?,
+                Ok(_) => no_file_listed(rule, folder, scripts, ports)?,
             };
             Some(NoFileRule { rule: rule.id.clone(), engine: rule.engine, why })
         })

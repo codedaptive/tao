@@ -12,7 +12,7 @@ fn cargo_inputs_cases() {
     ];
     for (text, workspace) in rows {
         let at = ReadsAt {
-            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[], given: &[],
+            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
             read: &|path| match path.to_str()?.replace('\\', "/").as_str() {
                 "/repo/pkg/Cargo.toml" => Some(text.into()),
                 "/repo/Cargo.toml" | "/repo/pkg/other/Cargo.toml" => Some("[workspace]".into()),

@@ -33,9 +33,6 @@ fn rule_text(check: &str, extra: &str) -> String {
     format!("version = 1\n[[rule]]\nid = \"names\"\nengine = \"ast-grep\"\ncheck = \"{check}\"\nfix = \"f\"\n{extra}")
 }
 
-/// `hits_ast_grep` for the one rule in `text`, over a fresh canonical temp folder holding `names.yml` = `yaml` (when
-/// given), removed again before returning, with `only` the paths the check is given; the host's run answers `answer`.
-/// Also the folder and what the run saw.
 fn run_rule(
     test: &str,
     yaml: Option<&str>,
@@ -58,13 +55,11 @@ fn run_rule(
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only });
     fs::remove_dir_all(&folder).unwrap();
     (got, folder, seen.into_inner())
 }
 
-/// `hits_ast_grep` for a rule checking `names.yml` with `extra` lines, the host's run answering `answer`; also the
-/// count the host holds after it and how many runs it was asked for.
 fn counted_ast_grep(
     test: &str,
     extra: &str,
@@ -81,7 +76,7 @@ fn counted_ast_grep(
         runs.set(runs.get() + 1);
         answer()
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &host);
     fs::remove_dir_all(&folder).unwrap();
     (got, raw_chars.get(), runs.get())
@@ -207,7 +202,7 @@ fn outside_case(test: &str, make_check: impl FnOnce(&Path) -> String) -> Result<
     let file = RuleFile::parse(&rule_text(&check, ""), &folder).unwrap();
     let run = |_: &Cmd| never_run();
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
     fs::remove_dir_all(&root).unwrap();
     got
 }

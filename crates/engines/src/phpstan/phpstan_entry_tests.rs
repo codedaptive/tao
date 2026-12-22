@@ -18,7 +18,7 @@ fn phpstan_entry_drives_the_command_version_and_refusal() {
     assert_eq!((PHPSTAN.name, PHPSTAN.engine, PHPSTAN.program), ("phpstan", Engine::Phpstan, "phpstan"));
     assert_eq!(PHPSTAN.needs, ["phpstan", "php"]);
     assert_eq!(PHPSTAN.never, None);
-    let cmd = entry_cmd(&PHPSTAN, OsStr::new("max"), &[], Some("ignored.neon"), Path::new("/w/php"));
+    let cmd = entry_cmd(&PHPSTAN, OsStr::new("max"), &[], Some("ignored.neon"), Path::new("/w/php"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("phpstan"));
     let args = ["analyse", "--no-progress", "--no-interaction", "--no-ansi", "--error-format=json", "--level=max"];
     assert_eq!(cmd.args, args.map(OsString::from));

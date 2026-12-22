@@ -19,7 +19,7 @@ fn unavailable_reports_engines_and_programs() {
         let got = unavailable(engine, None, |program| {
             lookups.borrow_mut().push(program.to_owned());
             present.contains(&program)
-        });
+        }, crate::fake_ports::fake_ports());
         assert_eq!(got, expected, "{name}");
         assert_eq!(lookups.into_inner(), expected_lookups, "{name}");
     }

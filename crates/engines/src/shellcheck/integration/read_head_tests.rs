@@ -17,7 +17,7 @@ fn short_script_returns_all_its_bytes() {
     let root = tree("script");
     let path = root.join("script");
     fs::write(&path, b"#!/bin/sh\necho hi\n").unwrap();
-    let got = read_head(&path);
+    let got = read_head(&path, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(b"#!/bin/sh\necho hi\n".to_vec()));
 }
@@ -27,7 +27,7 @@ fn long_file_returns_exactly_its_first_257_bytes() {
     let root = tree("long");
     let path = root.join("long");
     fs::write(&path, [vec![b'a'; 257], vec![b'b'; 43]].concat()).unwrap();
-    let got = read_head(&path);
+    let got = read_head(&path, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(vec![b'a'; 257]));
 }
@@ -37,7 +37,7 @@ fn empty_file_returns_some_empty_bytes() {
     let root = tree("empty");
     let path = root.join("empty");
     fs::write(&path, b"").unwrap();
-    let got = read_head(&path);
+    let got = read_head(&path, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(vec![]));
 }
@@ -56,7 +56,7 @@ fn symlink_to_script_returns_none() {
     #[cfg(windows)]
     std::os::windows::fs::symlink_file(&script, &link)
         .expect("symlink_file: windows-latest runs as an administrator, which may make a file symlink");
-    let got = read_head(&link);
+    let got = read_head(&link, crate::disk_ports::disk_ports().files);
     let followed = fs::read(&link).ok();
     fs::remove_dir_all(&root).unwrap();
     assert_eq!((got, followed), (None, Some(b"#!/bin/sh\necho hi\n".to_vec())));
@@ -67,7 +67,7 @@ fn folder_link_at_script_returns_none() {
     let root = tree("folder-link-at-script");
     fs::create_dir(root.join("target")).unwrap();
     link_folder(&root.join("target"), &root.join("script"));
-    let got = read_head(&root.join("script"));
+    let got = read_head(&root.join("script"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }
@@ -75,7 +75,7 @@ fn folder_link_at_script_returns_none() {
 #[test]
 fn directory_returns_none() {
     let root = tree("directory");
-    let got = read_head(&root);
+    let got = read_head(&root, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }
@@ -91,7 +91,7 @@ fn a_mode_000_file_is_none_unless_root_reads_it() {
     let path = root.join("unreadable");
     fs::write(&path, b"secret").unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-    let got = read_head(&path);
+    let got = read_head(&path, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     // Root reads a mode-000 file; anyone else's open fails, which is None.
     let expected = if as_root { Some(b"secret".to_vec()) } else { None };
@@ -101,7 +101,7 @@ fn a_mode_000_file_is_none_unless_root_reads_it() {
 #[test]
 fn nonexistent_path_returns_none() {
     let root = tree("missing");
-    let got = read_head(&root.join("missing"));
+    let got = read_head(&root.join("missing"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }
@@ -115,7 +115,7 @@ fn fifo_returns_none_without_blocking() {
     let path = root.join("fifo");
     let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
     assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
-    let got = read_head(&path);
+    let got = read_head(&path, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, None);
 }

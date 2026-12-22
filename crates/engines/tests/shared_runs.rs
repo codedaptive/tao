@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,11 +39,11 @@ fn sorted_outcome(outcome: &RuleOutcome) -> RuleOutcome {
 
 fn assert_shared(repo: &Path, rules: &[String; 3], kept: &str, excluded: &str) {
     let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), repo).unwrap();
-    let grouped = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let grouped = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(grouped.len(), 3);
     for (index, rule) in rules.iter().enumerate() {
         let file = RuleFile::parse(&format!("version = 1\n{rule}"), repo).unwrap();
-        let alone = run_rules_versioned_at(&file, repo, &[], None).runs;
+        let alone = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(alone.len(), 1);
         assert_eq!(grouped[index].rule, file.rules[0].id);
         assert_eq!(grouped[index].rule, alone[0].rule);
@@ -62,11 +64,11 @@ fn assert_shared(repo: &Path, rules: &[String; 3], kept: &str, excluded: &str) {
 
 fn assert_incompatible_ruff_runs(repo: &Path, rules: &[String; 2]) {
     let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), repo).unwrap();
-    let grouped = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let grouped = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(grouped.len(), 2);
     for (index, rule) in rules.iter().enumerate() {
         let file = RuleFile::parse(&format!("version = 1\n{rule}"), repo).unwrap();
-        let alone = run_rules_versioned_at(&file, repo, &[], None).runs;
+        let alone = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(alone.len(), 1);
         assert_eq!(grouped[index].rule, file.rules[0].id);
         assert_eq!(grouped[index].rule, alone[0].rule);
@@ -82,7 +84,7 @@ fn assert_incompatible_ruff_runs(repo: &Path, rules: &[String; 2]) {
 #[test]
 fn ruff_incompatible_rules_match_separate_runs() {
     let repo = TempFolder::new("ruff-incompatible");
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(repo.0.join("example.py"), "class A:\n    \"\"\"Doc.\"\"\"\n").unwrap();
     let rules = [rule("d203", "ruff", "D203", None), rule("d211", "ruff", "D211", None)];
     assert_incompatible_ruff_runs(&repo.0, &rules);
@@ -92,7 +94,7 @@ fn ruff_incompatible_rules_match_separate_runs() {
 fn markdownlint_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("markdownlint");
     assert!(std::process::Command::new("git").args(["init", "-q"]).current_dir(&repo.0).status().unwrap().success());
-    assert_eq!(availability_in(Engine::Markdownlint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Markdownlint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = format!("# Heading\n\n{}\n\n\nlast\n", ["word"; 25].join(" "));
     fs::write(repo.0.join("keep.md"), &source).unwrap();
     fs::write(repo.0.join("omit.md"), &source).unwrap();
@@ -107,7 +109,7 @@ fn markdownlint_shared_runs_match_separate_rules() {
 #[test]
 fn ruff_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("ruff");
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "import os\nvalue = None\nif value == None:\n    pass\n";
     fs::write(repo.0.join("keep.py"), source).unwrap();
     fs::write(repo.0.join("omit.py"), source).unwrap();
@@ -123,7 +125,7 @@ fn ruff_shared_runs_match_separate_rules() {
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
 fn swiftlint_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("swiftlint");
-    assert_eq!(availability_in(Engine::SwiftLint, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::SwiftLint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "func example(_ value: Any) throws {\n    let text = value as! String\n    let result = try! throwing()\n    print(text, result)\n}\nfunc throwing() throws -> Int { 1 }\n";
     fs::write(repo.0.join("Keep.swift"), source).unwrap();
     fs::write(repo.0.join("Omit.swift"), source).unwrap();
@@ -138,7 +140,7 @@ fn swiftlint_shared_runs_match_separate_rules() {
 #[test]
 fn clippy_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("clippy");
-    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join(".cargo")).unwrap();
     fs::write(repo.0.join(".cargo/config.toml"), "[net]\noffline = true\n").unwrap();
@@ -154,11 +156,9 @@ fn clippy_shared_runs_match_separate_rules() {
     assert_shared(&repo.0, &rules, "src/lib.rs", "src/other.rs");
 }
 
-// A crate where clippy::excessive_nesting at max_nesting = 2 finds the four nested ifs, beside two other clippy
-// rules that each find something; `counted` is how many real cargo clippy runs the three rules should cost.
 fn assert_nesting_beside_others(tag: &str, repo_clippy_toml: bool, counted: usize) {
     let repo = TempFolder::new(tag);
-    assert_eq!(availability_in(Engine::Clippy, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join(".cargo")).unwrap();
     fs::write(repo.0.join(".cargo/config.toml"), "[net]\noffline = true\n").unwrap();
@@ -174,11 +174,11 @@ fn assert_nesting_beside_others(tag: &str, repo_clippy_toml: bool, counted: usiz
         rule("return", "clippy", "clippy::needless_return", None),
     ];
     let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), &repo.0).unwrap();
-    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(grouped.len(), 3);
     for (index, rule) in rules.iter().enumerate() {
         let file = RuleFile::parse(&format!("version = 1\n{rule}"), &repo.0).unwrap();
-        let alone = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+        let alone = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(grouped[index].rule, file.rules[0].id);
         assert_eq!(sorted_outcome(&grouped[index].outcome), sorted_outcome(&alone[0].outcome), "{}", grouped[index].rule);
         let RuleOutcome::Findings(findings) = &grouped[index].outcome else {
@@ -202,7 +202,7 @@ fn clippy_nesting_rule_runs_alone_beside_a_repository_clippy_toml() {
 #[test]
 fn ast_grep_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("ast-grep");
-    assert_eq!(availability_in(Engine::AstGrep, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "console.log(foo);\nconsole.log(bar);\n";
     fs::write(repo.0.join("keep.js"), source).unwrap();
     fs::write(repo.0.join("omit.js"), source).unwrap();

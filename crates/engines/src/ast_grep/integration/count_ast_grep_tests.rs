@@ -24,8 +24,6 @@ struct Seen {
     text: Option<String>,
 }
 
-/// `hits_ast_grep` for one ast-grep rule checking `names.yml` with `params` and `embedded` as its set's YAML, over a
-/// fresh canonical temp folder, with `base` as the host's base; the run answers `answer`. Also what the run saw.
 fn run_count(
     test: &str,
     embedded: &'static str,
@@ -49,7 +47,7 @@ fn run_count(
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("count mode looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &host);
     fs::remove_dir_all(&folder).unwrap();
     (got, seen.into_inner())

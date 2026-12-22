@@ -5,9 +5,11 @@ pub(crate) mod absent_at_base;
 pub(crate) mod answered_chars;
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
+pub(crate) mod availability_of;
 pub(crate) mod availability_with;
 pub(crate) mod base_checked;
 pub(crate) mod base_copy_guard;
+mod base_copy_guard_new;
 pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
 pub(crate) mod beside_top;
@@ -48,13 +50,10 @@ pub(crate) mod kept_by;
 pub(crate) mod line_count_of;
 pub(crate) mod link_beside_top;
 pub(crate) mod link_head_entries;
+pub(crate) mod link_into;
 pub(crate) mod link_plan;
 pub(crate) mod listed_in_folder;
 pub(crate) mod make_base_copy;
-// Windows only: a junction is a Windows reparse point; on unix make_link makes a symbolic link.
-#[cfg(windows)]
-pub(crate) mod make_junction;
-pub(crate) mod make_link;
 pub(crate) mod moved_args;
 pub(crate) mod moved_path;
 pub(crate) mod narrow_keep;
@@ -89,6 +88,7 @@ pub(crate) mod pick_at;
 pub(crate) mod printed_start;
 pub(crate) mod probed_version;
 pub(crate) mod proc_error_copy;
+pub(crate) mod process_stop;
 pub(crate) mod program_for;
 pub(crate) mod ran;
 pub(crate) mod read_code_list;
@@ -105,10 +105,10 @@ pub(crate) mod reopen_followed;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
 pub(crate) mod repo_top_or_none;
+pub(crate) mod resolved_top;
 pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
 pub(crate) mod rule_availability_in;
-pub(crate) mod rule_availability_with;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_host;
 pub(crate) mod rule_reads;
@@ -122,6 +122,9 @@ pub(crate) mod run_rules_listed;
 pub(crate) mod run_rules_versioned_at;
 pub(crate) mod run_rules_versioned_with;
 pub(crate) mod runs_apart;
+pub(crate) mod script_paths;
+#[cfg(test)]
+mod script_paths_tests;
 pub(crate) mod sets_dir_threshold;
 pub(crate) mod shared_cmd;
 pub(crate) mod shared_groups;
@@ -130,6 +133,7 @@ pub(crate) mod skipped_from;
 pub(crate) mod source_files;
 pub(crate) mod stopped;
 pub(crate) mod strip_verbatim_disk;
+pub(crate) mod text_line_count;
 pub(crate) mod too_many_lines;
 pub(crate) mod types;
 pub(crate) mod unavailable;
@@ -154,7 +158,9 @@ pub(crate) mod availability_from_tests;
 #[cfg(test)]
 pub(crate) mod availability_with_tests;
 #[cfg(test)]
-pub(crate) mod rule_availability_with_tests;
+pub(crate) mod disk_ports;
+#[cfg(test)]
+pub(crate) mod fake_ports;
 #[cfg(test)]
 pub(crate) mod base_checked_tests;
 #[cfg(test)]
@@ -225,6 +231,16 @@ pub(crate) mod is_regular_file_tests;
 pub(crate) mod kept_by_tests;
 #[cfg(test)]
 pub(crate) mod line_count_of_tests;
+#[cfg(test)]
+mod link_beside_top_tests;
+#[cfg(test)]
+mod link_head_entries_tests;
+#[cfg(test)]
+mod link_into_tests;
+#[cfg(test)]
+mod remove_base_copy_tests;
+#[cfg(test)]
+mod write_compile_database_tests;
 #[cfg(test)]
 pub(crate) mod link_plan_tests;
 #[cfg(test)]
@@ -345,3 +361,23 @@ pub(crate) mod version_with_tests;
 pub(crate) mod widened_only_tests;
 #[cfg(test)]
 pub(crate) mod windows_path_tests;
+#[cfg(test)]
+pub(crate) mod change_of_tests;
+#[cfg(test)]
+pub(crate) mod fake_copy;
+#[cfg(test)]
+pub(crate) mod fake_top;
+#[cfg(test)]
+pub(crate) mod listed_in_folder_tests;
+#[cfg(test)]
+pub(crate) mod program_for_tests;
+#[cfg(test)]
+pub(crate) mod regular_text_tests;
+#[cfg(test)]
+pub(crate) mod repo_top_tests;
+#[cfg(test)]
+pub(crate) mod rule_folder_tests;
+#[cfg(test)]
+pub(crate) mod source_files_tests;
+#[cfg(test)]
+pub(crate) mod text_line_count_tests;

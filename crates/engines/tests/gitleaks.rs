@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -117,7 +119,7 @@ fn gitleaks_rule_reports_secret_clean_unknown_and_absence() {
             } else {
                 None
             };
-            let result = run_rules_versioned_at(&file, &folder.0, &[], None);
+            let result = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports());
             let debug = format!("{result:?}");
             assert!(!debug.contains(&key), "{name}: check result exposed the key");
             assert!(!debug.contains(&token), "{name}: check result exposed the token");

@@ -1,5 +1,3 @@
-//! `run_group`: the rules of one shared group run through one check run, each rule read as if it had run alone.
-
 use crate::entry_of::entry_of;
 use crate::flowed::{flowed, Flowed};
 use crate::group_threshold::group_threshold;
@@ -10,7 +8,7 @@ use crate::rule_run_of::rule_run_of;
 use crate::run_pass::run_pass;
 use crate::types::{EngineVersion, Hit, HitsFn, RuleRun, Stop};
 use crate::union_operands;
-use procio::{Cmd, ProcError};
+use ports::{Cmd, ProcError};
 use rules::{RelPath, Rule, RuleFile, Severity};
 use std::cell::{Cell, RefCell};
 use std::io;

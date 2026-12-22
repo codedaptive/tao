@@ -19,7 +19,7 @@ fn the_entry_is_detekt_needing_detekt() {
 
 #[test]
 fn entry_cmd_is_bare_detekt_in_the_folder_whatever_the_config() {
-    let cmd = entry_cmd(&DETEKT, OsStr::new("MagicNumber"), &[], Some("lint/detekt.yml"), Path::new("/w/kt"));
+    let cmd = entry_cmd(&DETEKT, OsStr::new("MagicNumber"), &[], Some("lint/detekt.yml"), Path::new("/w/kt"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("detekt"));
     assert!(cmd.args.is_empty(), "{:?}", cmd.args);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/kt")));

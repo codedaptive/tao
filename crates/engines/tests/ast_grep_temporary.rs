@@ -1,6 +1,8 @@
 // codechi:test zit
 #![cfg(unix)]
 
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use engines::run_rules_versioned_at;
 use env_guard::EnvGuard;
 use rules::{Engine, RuleFile, RuleOutcome};
@@ -58,14 +60,14 @@ fix = "Fix the match."
 "#);
         let file = RuleFile::parse(&text, &repo.0).unwrap();
         if mode == "count" {
-            let runs = run_rules_versioned_at(&file, &repo.0, &[], Some("no-such-base")).runs;
+            let runs = run_rules_versioned_at(&file, &repo.0, &[], Some("no-such-base"), disk_ports::disk_ports()).runs;
             assert_eq!(runs[0].outcome, RuleOutcome::Failed {
                 rule: "scan".into(), engine: Engine::AstGrep, code: None,
                 stderr: "no-such-base: not a revision in this repository".into(),
             });
         }
         let _temp = EnvGuard::set("TMPDIR", repo.0.join("scan.yml"));
-        let runs = run_rules_versioned_at(&file, &repo.0, &[], Some("HEAD")).runs;
+        let runs = run_rules_versioned_at(&file, &repo.0, &[], Some("HEAD"), disk_ports::disk_ports()).runs;
         let RuleOutcome::Failed { code: None, stderr, .. } = &runs[0].outcome else {
             panic!("{mode}: {runs:?}");
         };

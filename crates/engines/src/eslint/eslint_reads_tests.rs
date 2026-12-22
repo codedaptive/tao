@@ -18,7 +18,7 @@ fn eslint_reads_lists_applicable_configs() {
         let mut rule = Rule::new("r", Engine::Eslint, "no-debugger");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/h/r/app"), top: Path::new("/h/r"), given: &[],
+            folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.js"), RelPath::new("sub/b.js")],
             read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
             env: &|key| match key {

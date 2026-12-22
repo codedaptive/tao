@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -67,13 +69,11 @@ fn every_engine_with_tested_lines_is_available() {
     let mut failures = Vec::new();
     for engine in ENGINES
         .into_iter()
-        // SwiftLint publishes no Windows build.
         .filter(|engine| !cfg!(windows) || *engine != Engine::SwiftLint)
-        // Periphery publishes no Linux or Windows build.
         .filter(|engine| cfg!(target_os = "macos") || *engine != Engine::Periphery)
     {
         let entry = entry_of(engine);
-        match availability_in(engine, &folder_path) {
+        match availability_in(engine, &folder_path, disk_ports::disk_ports()) {
             Availability::NotAvailable { why } if engine == Engine::Tessera => {
                 if entry.never != Some(why.as_str()) || !entry.lines.is_empty() {
                     failures.push(format!("{}: {why} (lines: {:?})", entry.name, entry.lines));

@@ -39,8 +39,6 @@ fn rule(check: &str, extra: &str) -> Rule {
     RuleFile::parse(&text, Path::new(FOLDER)).unwrap().rules.remove(0)
 }
 
-/// `run_plain` of `entry` and `rule`, every run answering `answer`; also the commands run and the count left in
-/// `raw_chars`.
 fn run(entry: &Entry, rule: &Rule, answer: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>, Option<usize>) {
     let ran = RefCell::new(Vec::new());
     let host_run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -48,7 +46,7 @@ fn run(entry: &Entry, rule: &Rule, answer: Output) -> (Result<Vec<Hit>, Stop>, V
         Ok(answer.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
+    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 
@@ -182,7 +180,7 @@ fn the_check_run_is_narrowed_to_the_hosts_only() {
             ran.borrow_mut().push(cmd.args.clone());
             Ok(answer(0, "hit", ""))
         };
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only };
         let got = run_plain(entry, &rule("E711", ""), Path::new(FOLDER), &host);
         assert!(got.is_ok(), "{label}: {got:?}");
         assert_eq!(ran.into_inner(), vec![args.iter().map(OsString::from).collect::<Vec<_>>()], "{label}");

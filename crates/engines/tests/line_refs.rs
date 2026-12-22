@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -88,7 +90,7 @@ fn check_case(
     let commit = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap();
     write_files(&repo.0, changed);
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], with_base.then_some(commit.trim())).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], with_base.then_some(commit.trim()), disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "line-references");
@@ -161,6 +163,7 @@ fn binary_files_are_skipped() {
     let rows: &[(&str, &[(&str, &str)], &[(&str, &str)])] = &[
         ("late_nul_in_citing_file", &[("docs/x.rs", "one\ntwo\nthree\n")], &[("docs/cite.md", &late_nul)]),
         ("binary_target", &[("bin.rs", "one\0\ntwo\n")], &[("docs/cite.md", "bin.rs:3\n")]),
+        ("binary_target_first_byte_nul", &[("bin.rs", "\0one\ntwo\n")], &[("docs/cite.md", "bin.rs:3\n")]),
     ];
     report_rows(rows, |row| row.0, |row| {
         check_case(row.1, row.2, false, false, &[]);
@@ -190,13 +193,54 @@ fn ripgrep_absent_is_not_available() {
     let path = git_only_path::git_only_path(&bin);
     let _path_guard = PathGuard(std::env::var_os("PATH"));
     std::env::set_var("PATH", path);
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "line-references");
     assert_eq!(run.engine, Engine::Git);
     assert_eq!(run.outcome, RuleOutcome::NotAvailable {
         rule: "line-references".into(), engine: Engine::Git, why: "rg not found on PATH".into(),
+    });
+}
+
+#[test]
+fn git_failure_wins_when_ripgrep_is_absent() {
+    const CHILD: &str = "ENGINES_LINE_REFS_GIT_FAILURE_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let out = procio::run(&procio::Cmd {
+            args: vec!["--exact".into(), "git_failure_wins_when_ripgrep_is_absent".into(), "--nocapture".into()],
+            env: vec![(CHILD.into(), "1".into())],
+            ..procio::Cmd::new(std::env::current_exe().unwrap())
+        }).unwrap();
+        assert_eq!(out.code, Some(0), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        return;
+    }
+    let _path_lock = PATH_LOCK.write().unwrap_or_else(|err| err.into_inner());
+    let rows = [("broken_head", false), ("corrupt_index", true)];
+    report_rows(&rows, |row| row.0, |&(name, commit)| {
+        let repo = TempFolder::new();
+        git_support::git(&repo.0, &["init", "-q"], b"");
+        fs::write(repo.0.join("tao.toml"), RULE_FILE.replace("ONLY", "false")).unwrap();
+        write_files(&repo.0, &[("docs/cite.md", "docs/x.rs:9\n"), ("docs/x.rs", "one\n")]);
+        if commit {
+            git_support::git(&repo.0, &["add", "-A"], b"");
+            git_support::git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
+        }
+        let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+        let bin = repo.0.join("bin");
+        fs::create_dir(&bin).unwrap();
+        let path = git_only_path::git_only_path(&bin);
+        fs::write(repo.0.join(if commit { ".git/index" } else { ".git/HEAD" }), "garbage\n").unwrap();
+        let _path_guard = PathGuard(std::env::var_os("PATH"));
+        std::env::set_var("PATH", path);
+        let mut runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+        assert_eq!(runs.len(), 1, "{name}: {runs:?}");
+        let outcome = runs.remove(0).outcome;
+        assert!(matches!(outcome, RuleOutcome::Failed { .. }), "{name}: {outcome:?}");
+        if commit {
+            let RuleOutcome::Failed { stderr, .. } = outcome else { unreachable!() };
+            assert!(stderr.to_lowercase().contains("index"), "{name}: {stderr}");
+        }
     });
 }
 

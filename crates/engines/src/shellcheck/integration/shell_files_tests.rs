@@ -30,7 +30,7 @@ fn repo(name: &str) -> PathBuf {
 }
 
 fn assert_files(folder: &Path, expected: &[&str]) {
-    let mut got = shell_files(folder).unwrap();
+    let mut got = shell_files(folder, crate::disk_ports::disk_ports()).unwrap();
     let mut expected: Vec<PathBuf> = expected.iter().map(PathBuf::from).collect();
     got.sort();
     expected.sort();
@@ -146,7 +146,7 @@ fn a_tracked_script_under_a_symlinked_folder_is_not_listed() {
 #[test]
 fn non_repository_returns_failed_not_not_available() {
     let root = tree("not-repo");
-    let result = shell_files(&root);
+    let result = shell_files(&root, crate::disk_ports::disk_ports());
     fs::remove_dir_all(root).unwrap();
     assert!(result.is_err());
     assert!(matches!(result, Err(Stop::Failed { .. })), "{result:?}");

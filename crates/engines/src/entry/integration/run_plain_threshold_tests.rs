@@ -24,13 +24,12 @@ fn rule() -> Rule {
     RuleFile::parse(text, Path::new(FOLDER)).unwrap().rules.remove(0)
 }
 
-/// Runs `run_plain` of `entry` once with a host that hands each command to `see`.
 fn run_with(entry: &Entry, see: &dyn Fn(&Cmd)) {
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         see(cmd);
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(run_plain(entry, &rule(), Path::new(FOLDER), &host), Ok(Vec::new()));
 }
 

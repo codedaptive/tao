@@ -58,8 +58,8 @@ fn listed(
     on_path: &dyn Fn(&str) -> bool,
     files: Option<&[RelPath]>,
 ) -> Vec<RuleRun> {
-    let host = Host { run, on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
-    run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], Ok(files), None, &hits_without_settings, &|_, _, _, _| Vec::new())
+    let host = Host { ports: crate::fake_ports::fake_ports(), run, on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
+    run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], Ok(files), None, &hits_without_settings, &|_, _, _| Vec::new())
 }
 
 fn ok(code: i32, stdout: &str) -> Result<Output, ProcError> {
@@ -105,7 +105,7 @@ fn the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group() {
         let seen = Rc::new(RefCell::new(Vec::new()));
         let recorded = Rc::clone(&seen);
         let hits = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
-            let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER));
+            let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER), crate::fake_ports::fake_ports());
             let ran = (host.run)(&cmd).is_ok();
             recorded.borrow_mut().push((host.base.map(str::to_string), ran));
             Ok(vec![])
@@ -115,8 +115,8 @@ fn the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group() {
             ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
             ok(0, "[]")
         };
-        let host = Host { run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
-        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
+        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
         assert_eq!(got.len(), ids.len(), "{ids:?}");
         assert_eq!(*seen.borrow(), want, "{ids:?}");
         assert_eq!(ran.into_inner(), want_ran, "{ids:?}");
@@ -136,10 +136,10 @@ fn the_central_settle_runs_before_every_flow() {
     for (name, engine, check, stderr) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{name}\"\ncheck = \"{check}\"\npaths = [\"src/**\"]\nfix = \"f\"\n");
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();
-        let host = Host { run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let files = [RelPath::new("src/a.py")];
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(Some(&files)), None, &hits, &|_, _, _, _| Vec::new());
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(Some(&files)), None, &hits, &|_, _, _| Vec::new());
         let outcome = RuleOutcome::Failed { rule: "r".into(), engine, code: None, stderr: stderr.into() };
         assert_eq!(got, vec![RuleRun::new("r".into(), engine, outcome, None).with_files(vec![]).with_reads(vec![])], "{name}");
     }
@@ -265,14 +265,48 @@ fn failed_listing_precedes_listed_no_file_availability_and_run() {
             hits_without_settings(rule, folder, host)
         };
         let host = Host {
+            ports: crate::fake_ports::fake_ports(),
             run: &|_| ok(0, "[]"), on_path: &|_| available, raw_chars: &Cell::new(None),
             skipped: &Default::default(), base: None, only: &[],
         };
         let got = run_rules_listed(
-            &file(&[id]), Ok(Path::new(FOLDER)), &[], &host, &[], Err(&git), None, &hits, &|_, _, _, _| vec![],
+            &file(&[id]), Ok(Path::new(FOLDER)), &[], &host, &[], Err(&git), None, &hits, &|_, _, _| vec![],
         );
         if got != [want] || calls.get() != 0 {
             failed.push((name, got, calls.get()));
+        } else {
+            eprintln!("{name}: passed");
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn shellcheck_availability_precedes_git_listing_stop() {
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'shellcheck'\ncheck = 'SC2086'\nfix = 'f'\n";
+    let file = RuleFile::parse(text, Path::new(FOLDER)).unwrap();
+    let git = Stop::NotOnPath { program: "git".into() };
+    let mut failed = Vec::new();
+    for (name, present, why) in [
+        ("shellcheck absent", false, "shellcheck not found on PATH"),
+        ("shellcheck present", true, "git not found on PATH"),
+    ] {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let host = Host {
+                ports: crate::fake_ports::fake_ports(),
+                run: &no_run, on_path: &|program| present && program == "shellcheck", raw_chars: &Cell::new(None),
+                skipped: &Default::default(), base: None, only: &[],
+            };
+            let got = run_rules_listed(
+                &file, Ok(Path::new(FOLDER)), &[], &host, &[], Err(&git), None, &hits_without_settings, &|_, _, _| vec![],
+            );
+            assert_eq!(got[0].outcome, RuleOutcome::NotAvailable {
+                rule: "r".into(), engine: Engine::ShellCheck, why: why.into(),
+            }, "{name}");
+        }));
+        if result.is_err() {
+            eprintln!("{name}: FAILED");
+            failed.push(name);
         } else {
             eprintln!("{name}: passed");
         }
@@ -311,8 +345,8 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
             Ok(Output { code: Some(code), stdout: stdout.as_bytes().to_vec(), stderr: stderr.as_bytes().to_vec() })
         };
         let on_path = |program: &str| present && program == "ruff";
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _, _| Vec::new());
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _| Vec::new());
         assert_eq!(got, vec![expected], "{name}");
     }
 }
@@ -328,6 +362,7 @@ fn skipped_files_are_scoped_to_each_single_rule_run() {
         rule: "first".into(), engine: Engine::ShellCheck, path: RelPath::new(path), why: "SC1009".into(),
     };
     let host = Host {
+        ports: crate::fake_ports::fake_ports(),
         run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None),
         skipped: &Cell::new(vec![entry("src/stale.sh")]), base: None, only: &[],
     };
@@ -340,7 +375,7 @@ fn skipped_files_are_scoped_to_each_single_rule_run() {
         Ok(vec![])
     };
     let only = [RelPath::new("src/a.sh"), RelPath::new("lib"), RelPath::new("src/stale.sh")];
-    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], Ok(None), None, &hits, &|_, _, _, _| Vec::new());
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], Ok(None), None, &hits, &|_, _, _| Vec::new());
     assert_eq!(got[0].skipped, vec![entry("src/a.sh")]);
     assert!(got[1].skipped.is_empty());
 }
@@ -349,8 +384,8 @@ fn skipped_files_are_scoped_to_each_single_rule_run() {
 fn outside_kit_excluding_every_path_never_runs_clippy() {
     let text = "version = 1\n[kits.all]\npaths = [\"**\"]\n[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"f\"\noutside_kits = [\"all\"]\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _, _| Vec::new());
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _| Vec::new());
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].no_files.as_deref(), Some("its paths match no file in the rule file's folder"));
     assert_eq!(got[0].outcome, RuleOutcome::Findings(vec![]));
@@ -369,8 +404,8 @@ fn base_contract_run_rules_listed() {
         seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
         ok(0, "[]")
     };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _, _| Vec::new());
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(None), None, &hits_without_settings, &|_, _, _| Vec::new());
     let expected = RuleRun::new(
         "r".into(), Engine::Ruff,
         RuleOutcome::NotAvailable {
@@ -386,13 +421,13 @@ fn base_contract_run_rules_listed() {
 fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"names.yml\"\npaths = [\"src/**\"]\nparams = { count = \"wrong\" }\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
     let stderr = "param count in names.yml: takes only \"setup-vs-tests\"";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
         let got = run_rules_listed(
-            &file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(listing), None, &hits_without_settings, &|_, _, _, _| Vec::new(),
+            &file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(listing), None, &hits_without_settings, &|_, _, _| Vec::new(),
         );
         assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None).with_files(vec![]).with_reads(vec![])], "listing {listing:?}");
     }
@@ -402,13 +437,13 @@ fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
 fn a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"ast-grep\"\ncheck = \"../x.yml\"\npaths = [\"src/**\"]\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
-    let host = Host { run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stderr = "ast-grep rule ../x.yml is outside the rule file's folder";
     let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
         let got = run_rules_listed(
-            &file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(listing), None, &hits_without_settings, &|_, _, _, _| Vec::new(),
+            &file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(listing), None, &hits_without_settings, &|_, _, _| Vec::new(),
         );
         assert_eq!(got, vec![RuleRun::new("r".into(), Engine::AstGrep, failed.clone(), None).with_files(vec![]).with_reads(vec![])], "listing {listing:?}");
         assert_eq!(got[0].no_files, None, "listing {listing:?}");
@@ -425,7 +460,7 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
         ran.borrow_mut().push(cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>());
         ok(0, "[]")
     };
-    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let files = [
         RelPath::new("src/a.py"),
         RelPath::new("src/z.py"),
@@ -435,7 +470,7 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
     ];
     let got = run_rules_listed(
         &file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(Some(&files)), None, &hits_without_settings,
-        &|rule, _, _, _| vec![RelPath::new(&rule.id), RelPath::new("shared.toml")],
+        &|rule, _, _| vec![RelPath::new(&rule.id), RelPath::new("shared.toml")],
     );
     assert_eq!(got[0].reads, Some(vec![RelPath::new("lib"), RelPath::new("shared.toml"), RelPath::new("src")]));
     assert_eq!(got[1].reads, Some(vec![RelPath::new("lib"), RelPath::new("shared.toml")]));
@@ -452,7 +487,7 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
 
 #[test]
 fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
-    let host = Host { run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
     let files = files();
     let under = |rule: &str| {
@@ -468,7 +503,7 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     ];
     for (label, ids, only, expected) in cases {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &only, &host, &[], Ok(Some(&files)), None, &hits, &|_, _, _, _| Vec::new());
+        let got = run_rules_listed(&file(ids), Ok(Path::new(FOLDER)), &only, &host, &[], Ok(Some(&files)), None, &hits, &|_, _, _| Vec::new());
         assert_eq!(got, expected, "{label}");
         assert_eq!(got[0].raw_chars, None, "{label}");
     }
@@ -477,7 +512,7 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     let listed = [RelPath::new("README.md"), RelPath::new("bin/deploy")];
     let got = run_rules_listed(
         &shell, Ok(Path::new(FOLDER)), &listed[..1], &host, &[], Ok(Some(&listed)), Some(&listed[1..]), &hits,
-        &|_, _, _, _| Vec::new(),
+        &|_, _, _| Vec::new(),
     );
     let expected = RuleRun::new("shell".into(), Engine::ShellCheck, RuleOutcome::Findings(vec![]), None)
         .with_no_files(rules::NO_FILE_UNDER_PATHS_WHY)
@@ -486,10 +521,10 @@ fn a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing() {
     assert_eq!(got, vec![expected], "Markdown excludes the only listed script");
     let run = |_: &Cmd| ok(1, E711);
     let only = [RelPath::new("src")];
-    let host = Host { run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &ruff_only, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_listed(
         &file(&["first"]), Ok(Path::new(FOLDER)), &only, &host, &[], Ok(Some(&files)), None, &hits_without_settings,
-        &|_, _, _, _| Vec::new(),
+        &|_, _, _| Vec::new(),
     );
     assert_eq!(got, vec![first_found(Some(88)).with_files(vec![RelPath::new("src/a.py")]).with_reads(vec![])], "a file under only runs");
 }
@@ -504,20 +539,18 @@ fn an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths() {
     let seen = Rc::new(RefCell::new(Vec::new()));
     let recorded = Rc::clone(&seen);
     let hits = move |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
-        let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER));
+        let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER), crate::fake_ports::fake_ports());
         let _ = (host.run)(&cmd);
         recorded.borrow_mut().push((rule.id.clone(), host.only.iter().map(|path| path.as_str().to_string()).collect::<Vec<_>>()));
         let hit = |path: &str| Hit { path: RelPath::new(path), line: Some(1), col: None, what: "dup".into() };
         Ok(if rule.id == "dup" { vec![hit("docs/b.py"), hit("src/a.py")] } else { vec![] })
     };
     let run = |_: &Cmd| ok(0, "[]");
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-    let reads = |rule: &Rule, _: &Path, _: &[RelPath], given: &[RelPath]| {
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let reads = |rule: &Rule, _: &Path, _: &[RelPath]| {
         if rule.id == "dup" {
-            assert!(given.is_empty());
             return vec![RelPath::new("cfg.toml")];
         }
-        assert_eq!(given, &[RelPath::new("src/a.py")]);
         vec![RelPath::new(&rule.id), RelPath::new("shared.toml")]
     };
     let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &only, &host, &[], Ok(Some(&files)), None, &hits, &reads);
@@ -549,11 +582,11 @@ fn reads_are_collected_only_for_a_run_with_known_files() {
         ("first", true, Some(listing.as_slice()), Some(vec![RelPath::new("cfg.toml")])),
     ];
     for (id, available, files, want) in rows {
-        let host = Host { run: &|_| ok(0, "[]"), on_path: &|_| available, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &|_| ok(0, "[]"), on_path: &|_| available, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let runs = run_rules_listed(
             &file(&[id]), Ok(Path::new(FOLDER)), &[], &host, &[], Ok(files), None,
             &|rule, folder, host| crate::engine_hits::engine_hits(rule, folder, host, &[]),
-            &|_, folder, checked, _| {
+            &|_, folder, checked| {
                 assert_eq!(folder, Path::new(FOLDER));
                 assert_eq!(checked, &[RelPath::new("src/a.py")]);
                 vec![RelPath::new("cfg.toml"), RelPath::new("cfg.toml")]

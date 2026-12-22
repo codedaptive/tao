@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -90,8 +92,6 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
         }
         let result = std::panic::catch_unwind(|| {
             if only.is_none() && (name == "shellcheck-absent" || name == "pyflakes-absent") {
-                // ccvcslib finds git once per process and keeps it, and this row's git lives in a temp folder that
-                // is removed, so it runs in its own process.
                 let out = procio::run(&procio::Cmd {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![(TEMP_GIT_CASE.into(), name.into())],
@@ -149,7 +149,7 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
                 std::env::set_var("SHELLCHECK_OPTS", "-e SC2086");
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             let run = &runs[0];
             if no_workflow {

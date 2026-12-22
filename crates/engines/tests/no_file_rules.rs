@@ -2,6 +2,8 @@
 //! ZIT for no_file_rules: in a throwaway git repository, the rules cctao check settles as no-file, without running an
 //! engine; outside a repository, none.
 
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use engines::{no_file_rules, NoFileRule};
 use rules::{Engine, RuleFile};
 use std::fs;
@@ -100,7 +102,7 @@ paths = ["docs/**"]
 fix = "f"
 "#;
     let file = RuleFile::parse(text, Path::new("kit")).unwrap();
-    assert_eq!(no_file_rules(&file, &repo.0), vec![
+    assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![
         NoFileRule { rule: "no-script".into(), engine: Engine::ShellCheck, why: "no file its engine checks".into() },
         NoFileRule { rule: "ignored".into(), engine: Engine::Ruff, why: "its paths match no file in the rule file's folder".into() },
         NoFileRule { rule: "base-no-file".into(), engine: Engine::Ruff, why: "its paths match no file in the rule file's folder".into() },
@@ -124,7 +126,7 @@ engine = "shellcheck"
 check = "SC2086"
 fix = "f"
 "#, Path::new(".")).unwrap();
-    assert_eq!(no_file_rules(&file, &folder.0), Vec::<NoFileRule>::new());
+    assert_eq!(no_file_rules(&file, &folder.0, disk_ports::disk_ports()), Vec::<NoFileRule>::new());
 }
 
 #[test]
@@ -139,5 +141,5 @@ check = "E711"
 paths = ["src/**"]
 fix = "f"
 "#, Path::new("gone")).unwrap();
-    assert!(no_file_rules(&file, &repo.0).is_empty());
+    assert!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()).is_empty());
 }

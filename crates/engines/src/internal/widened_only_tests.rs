@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use crate::widened_only::widened_only;
-use ccvcslib::{ChangeKind, ChangedPath};
+use ports::{ChangeKind, ChangedPath};
 use rules::RelPath;
 
 fn change(path: &str, kind: ChangeKind) -> ChangedPath {

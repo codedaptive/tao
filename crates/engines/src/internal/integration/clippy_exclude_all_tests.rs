@@ -54,7 +54,7 @@ fn clippy_rules_fail_on_listing_failure_except_excluded_rules() {
             fs::write(dir.0.join("Cargo.toml"), "[package]\nname = \"broken\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
             fs::write(dir.0.join("src/lib.rs"), "pub fn f() -> u32 { \"x\" }\n").unwrap();
             fs::write(dir.0.join(".git/index"), "broken").unwrap();
-            assert!(matches!(crate::files_in_folder::files_in_folder(&dir.0),
+            assert!(matches!(crate::files_in_folder::files_in_folder(&dir.0, crate::disk_ports::disk_ports()),
                 Err(Stop::Failed { code: Some(128), stderr }) if stderr.contains("index file smaller than expected")),
                 "{case}: trigger");
 
@@ -78,6 +78,7 @@ fn clippy_rules_fail_on_listing_failure_except_excluded_rules() {
                 Ok(Output { code: Some(0), stdout, stderr: vec![] })
             };
             let host = Host {
+                ports: crate::disk_ports::disk_ports(),
                 run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
                 skipped: &Default::default(), base: None, only: &[],
             };

@@ -1,19 +1,5 @@
-//! `first_added_lines`: each file's first added line, read from the zero-context patch ccvcslib's `changes` returns.
-
 use std::collections::BTreeMap;
 
-/// Each file the patch adds lines to, mapped to the new-file start line of its first hunk whose new count is above 0
-/// (a count left out is 1). The patch is ccvcslib's `changes` patch: `git -c core.quotePath=false diff --unified=0
-/// --inter-hunk-context=0 --no-color --no-ext-diff --no-textconv --find-renames --relative --src-prefix=a/
-/// --dst-prefix=b/ <rev> --`. A file is named on its `+++ b/<path>` line; a C-quoted name (`"b/..."`) is unquoted
-/// (`\\ \" \a \b \f \n \r \t \v` and three-digit octal bytes, the bytes then read as UTF-8), and one trailing tab,
-/// which git adds after a name holding a space, is dropped.
-///
-/// Absent: a deleted file (`+++ /dev/null`), a file git prints with no `+++` line (a pure rename, binary, mode-only, a
-/// new empty file) and a file whose hunks only remove lines. Each hunk's body is stepped over by its counts, a `\ No
-/// newline at end of file` line not counted, so a body line reading `+++ x` or `@@ ` is never read as a header.
-/// None when the patch is malformed: a bad hunk header, a bad quoted name, a body cut short, or a `+++` name that is
-/// neither `/dev/null` nor starts with `b/`.
 pub(crate) fn first_added_lines(patch: &str) -> Option<BTreeMap<String, u32>> {
     let mut first: BTreeMap<String, u32> = BTreeMap::new();
     let mut current: Option<String> = None;
@@ -32,7 +18,6 @@ pub(crate) fn first_added_lines(patch: &str) -> Option<BTreeMap<String, u32>> {
     Some(first)
 }
 
-/// The path on a `+++ ` line: `Some(None)` for `/dev/null`, `None` when the name is malformed.
 fn file_name(name: &str) -> Option<Option<String>> {
     let name = name.strip_suffix('\t').unwrap_or(name);
     if name == "/dev/null" {
@@ -45,8 +30,6 @@ fn file_name(name: &str) -> Option<Option<String>> {
     unquoted.strip_prefix("b/").map(|path| Some(path.to_string()))
 }
 
-/// The bytes of a C-quoted name whose opening quote is already cut; None with no closing quote, text after it, an
-/// unknown escape or a bad octal.
 fn unquote(mut rest: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     loop {
@@ -66,8 +49,6 @@ fn unquote(mut rest: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
-/// The byte one escape stands for and the text after it; `text` starts just after the backslash. Octal stops at
-/// `\377`, the largest byte.
 fn unescape(text: &[u8]) -> Option<(u8, &[u8])> {
     let byte = match text {
         [b'a', ..] => 0x07,
@@ -87,7 +68,6 @@ fn unescape(text: &[u8]) -> Option<(u8, &[u8])> {
     Some((byte, &text[1..]))
 }
 
-/// `(old_count, new_start, new_count)` from `@@ -a[,b] +c[,d] @@[ section]`, or None when the line is not one.
 fn hunk_header(line: &str) -> Option<(u32, u32, u32)> {
     let rest = line.strip_prefix("@@ -")?;
     let (old, rest) = rest.split_once(' ')?;
@@ -100,7 +80,6 @@ fn hunk_header(line: &str) -> Option<(u32, u32, u32)> {
     Some((old_count, new_start, new_count))
 }
 
-/// `start[,count]` as `(start, count)`, the count 1 when left out.
 fn range(text: &str) -> Option<(u32, u32)> {
     match text.split_once(',') {
         Some((start, count)) => Some((number(start)?, number(count)?)),
@@ -108,7 +87,6 @@ fn range(text: &str) -> Option<(u32, u32)> {
     }
 }
 
-/// A number of ASCII digits only: `str::parse` alone would also take a sign.
 fn number(text: &str) -> Option<u32> {
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -116,8 +94,6 @@ fn number(text: &str) -> Option<u32> {
     text.parse().ok()
 }
 
-/// Steps over `count` body lines; a line starting `\` is not counted. With `--unified=0` every body line starts `+`
-/// or `-`, so an empty line or the end of the patch inside a body means it was cut short: None.
 fn skip_body<'a>(lines: &mut impl Iterator<Item = &'a str>, count: u32) -> Option<()> {
     let mut left = count;
     while left > 0 {

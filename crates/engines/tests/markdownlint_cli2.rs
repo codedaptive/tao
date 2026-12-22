@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -57,7 +59,7 @@ fn old_markdownlint_row(name: &str, file: &str, lacks: bool) {
     fs::write(folder.0.join(file), "example\n").unwrap();
     fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD059\"\npaths = [\"**\"]\nfix = \"Fix the link.\"\n").unwrap();
     let rules = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
-    let checked = run_rules_versioned_at(&rules, &folder.0, &[], None);
+    let checked = run_rules_versioned_at(&rules, &folder.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
     assert_eq!(checked.engines[0].engine, Engine::Markdownlint, "{name}");
     assert_eq!(checked.engines[0].version.as_deref(), Some("0.17.0"), "{name}");
@@ -115,7 +117,7 @@ fn markdownlint_raw_chars_count_only_answering_records() {
             std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
             Some(guard)
         } else { None };
-        let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+        let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{name}: {runs:?}");
         let run = &runs[0];
         if name == "savings-absent" {
@@ -203,7 +205,7 @@ fn markdownlint_rule_reports_findings_configs_and_availability() {
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             let run = &runs[0];
             if name == "options" || name == "options-below" {

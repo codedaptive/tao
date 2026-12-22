@@ -79,9 +79,9 @@ impl Drop for Repo {
 #[test]
 fn declared_resolutions_report_duplicate_names_and_extra_module_functions() {
     let repo = Repo::new("dan");
-    assert_eq!(availability_in(Engine::AstGrep, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, crate::disk_ports::disk_ports()), Availability::Available);
     let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, crate::disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let RuleOutcome::Findings(findings) = &runs[0].outcome else {
         panic!("expected findings, got {:?}", runs[0].outcome);
@@ -109,6 +109,7 @@ fn resolve(
     use super::super::{resolve_ast_grep, AST_GREP};
     let file = RuleFile::parse(&RULE.replace("**/*.py", scope), &repo.0).unwrap();
     let host = crate::host::Host {
+        ports: crate::disk_ports::disk_ports(),
         run, on_path: &|_| panic!("unexpected lookup"), raw_chars: &Default::default(),
         skipped: &Default::default(), base: None, only: &[],
     };

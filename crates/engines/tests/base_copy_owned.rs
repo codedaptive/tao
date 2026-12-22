@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::PathBuf;
 
@@ -60,7 +62,7 @@ fn base_copy_checkout_failure_and_existing_folder() {
     let ids = ["first".into(), "second".into()];
 
     let owned = temp.join(format!("{prefix}0"));
-    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports());
     assert_eq!(result.runs.len(), 2, "checkout failure: {:?}", result.runs);
     for run in &result.runs {
         assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
@@ -73,7 +75,7 @@ fn base_copy_checkout_failure_and_existing_folder() {
 
     let existing = TempDir::new(temp.join(format!("{prefix}1")));
     fs::write(existing.0.join("marker"), "leave whole\n").unwrap();
-    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports());
     assert_eq!(result.runs.len(), 2, "existing folder: {:?}", result.runs);
     let message = format!("cannot make the base copy {}: it already exists", existing.0.display());
     for run in &result.runs {
@@ -86,13 +88,13 @@ fn base_copy_checkout_failure_and_existing_folder() {
     {
         let blocked = repo.0.join("broken.js");
         let _tmp = env_guard::EnvGuard::set("TMPDIR", &blocked);
-        let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids);
+        let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports());
         let path = blocked.join(format!("{prefix}2"));
-        let error = fs::metadata(&path).unwrap_err().to_string();
+        let error = format!("cannot make the base copy {}: not a folder", path.display());
         assert_eq!(result.runs.len(), 2);
         for run in result.runs {
             assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
-                if stderr.contains(&path.display().to_string()) && stderr.contains(&error)), "{:?}", run.outcome);
+                if stderr == &error), "{:?}", run.outcome);
         }
     }
 }

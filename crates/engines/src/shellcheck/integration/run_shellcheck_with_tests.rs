@@ -66,8 +66,8 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
     ).unwrap();
     let raw_chars = Cell::new(None);
     let skipped = Cell::new(Vec::new());
-    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
-    let result = run_shellcheck_with(LIST, &shell_files, &entry, &file.rules.remove(0), repo, &host);
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
+    let result = run_shellcheck_with(LIST, &|dir| shell_files(dir, host.ports), &entry, &file.rules.remove(0), repo, &host);
     (result, raw_chars.get(), skipped.take())
 }
 

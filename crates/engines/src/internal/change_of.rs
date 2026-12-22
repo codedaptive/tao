@@ -1,13 +1,12 @@
+use crate::EnginePorts;
 use crate::failed::failed;
 use crate::git_stop::git_stop;
-use crate::is_binary_span::is_binary_span;
+use crate::text_line_count::text_line_count;
 use crate::is_regular_file::is_regular_file;
-use crate::line_count_of::line_count_of;
 use crate::rel_to_folder::rel_to_folder;
 use crate::repo_top::repo_top;
 use crate::too_many_lines::too_many_lines;
 use crate::types::Stop;
-use ccvcslib::{GitVcs, Vcs};
 use rules::RelPath;
 use std::ops::Range;
 use std::path::Path;
@@ -16,16 +15,17 @@ pub(crate) fn change_of(
     folder: &Path,
     base: &str,
     keep: &dyn Fn(&RelPath) -> bool,
+    ports: EnginePorts<'_>,
 ) -> Result<Vec<(RelPath, Vec<Range<u32>>)>, Stop> {
-    let top = repo_top(folder)?;
-    let vcs = GitVcs::default();
+    let top = repo_top(folder, ports)?;
+    let vcs = ports.repo;
     let revision = vcs
         .resolve_revision(folder, base)
-        .map_err(|err| git_stop(err, procio::which))?
+        .map_err(|err| git_stop(err, ports))?
         .ok_or_else(|| failed(format!("{base}: not a revision in this repository")))?;
     let mut change: Vec<(RelPath, Vec<Range<u32>>)> = vcs
         .added_lines(folder, &revision, &[])
-        .map_err(|err| git_stop(err, procio::which))?
+        .map_err(|err| git_stop(err, ports))?
         .into_iter()
         .filter_map(|added| {
             let rel = rel_to_folder(&top, folder, &added.path.to_string_lossy())?;
@@ -33,13 +33,13 @@ pub(crate) fn change_of(
         })
         .filter(|(rel, _)| keep(rel))
         .collect();
-    for path in vcs.untracked_entries(&top).map_err(|err| git_stop(err, procio::which))? {
+    for path in vcs.untracked_entries(&top).map_err(|err| git_stop(err, ports))? {
         let Some(rel) = rel_to_folder(&top, folder, &path.to_string_lossy()).filter(|rel| keep(rel)) else { continue };
         let full = top.join(&path);
-        if !is_regular_file(&top, &full) {
+        if !is_regular_file(&top, &full, ports.files) {
             continue;
         }
-        if let Some(ranges) = untracked_ranges(&full)? {
+        if let Some(ranges) = untracked_ranges(&top, &full, ports.files)? {
             change.push((rel, ranges));
         }
     }
@@ -47,12 +47,9 @@ pub(crate) fn change_of(
     Ok(change)
 }
 
-fn untracked_ranges(full: &Path) -> Result<Option<Vec<Range<u32>>>, Stop> {
-    let bytes = std::fs::read(full).map_err(|err| failed(format!("cannot read {}: {err}", full.display())))?;
-    if is_binary_span(&bytes) {
-        return Ok(None);
-    }
-    let lines = line_count_of(&bytes);
+fn untracked_ranges(top: &Path, full: &Path, files: &dyn ports::Files) -> Result<Option<Vec<Range<u32>>>, Stop> {
+    let bytes = files.read_no_follow(top, full).map_err(|err| failed(format!("cannot read {}: {err}", full.display())))?;
+    let Some(lines) = text_line_count(&bytes) else { return Ok(None) };
     let end = u32::try_from(lines + 1).map_err(|_| too_many_lines(full))?;
     Ok(Some(if lines == 0 { Vec::new() } else { vec![1..end] }))
 }

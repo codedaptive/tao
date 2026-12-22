@@ -53,7 +53,6 @@ fn answer(metadata: &Metadata, root: &Path) -> Output {
     Output { code: Some(code), stdout: stdout.into_bytes(), stderr: stderr.as_bytes().to_vec() }
 }
 
-/// `clippy_conf_free` on the row's `member/` folder, and how many commands the host was asked to run.
 fn conf_free(row: &Row) -> (bool, usize) {
     let root = tree(row.name, row);
     let calls = Cell::new(0);
@@ -63,7 +62,7 @@ fn conf_free(row: &Row) -> (bool, usize) {
         Ok(answer(&row.metadata, &root))
     };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = clippy_conf_free(&root.join("member"), &host);
     fs::remove_dir_all(&root).unwrap();
     (got, calls.get())

@@ -74,7 +74,7 @@ fn settings_not_read_lists_nested_settings_not_used_by_any_rule() {
             Path::new("."),
         )
         .unwrap();
-        assert_eq!(settings_not_read(&file, root).unwrap(), expected, "{name}");
+        assert_eq!(settings_not_read(&file, root, crate::disk_ports::disk_ports()).unwrap(), expected, "{name}");
     }
 }
 
@@ -105,7 +105,7 @@ fn settings_not_read_ignores_nonfiles_and_names_links_to_files() {
             }
             git_support::git(root, &["add", "."], b"");
             let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
-            assert_eq!(settings_not_read(&file, root).unwrap(), expected, "{name}");
+            assert_eq!(settings_not_read(&file, root, crate::disk_ports::disk_ports()).unwrap(), expected, "{name}");
         });
         if row.is_err() { failed.push(name); }
     }
@@ -124,7 +124,7 @@ fn settings_not_read_reports_git_listing_failure() {
                 std::fs::write(root.join(".git/index"), "broken").unwrap();
             }
             let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
-            let error = settings_not_read(&file, &root).unwrap_err();
+            let error = settings_not_read(&file, &root, crate::disk_ports::disk_ports()).unwrap_err();
             let prefix = format!("git cannot list the files of {}", root.display());
             if broken_index {
                 assert!(error.starts_with(&format!("{prefix}: ")), "{name}: {error}");

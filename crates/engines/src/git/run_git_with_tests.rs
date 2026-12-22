@@ -26,6 +26,7 @@ fn a_param_the_flow_cannot_read_fails_before_the_change_is_read() {
     ];
     for (check, params, want) in cases {
         let host = Host {
+            ports: crate::fake_ports::fake_ports(),
             run: &|_| unreachable!(),
             on_path: &|_| true,
             raw_chars: &Cell::new(None),
@@ -33,7 +34,7 @@ fn a_param_the_flow_cannot_read_fails_before_the_change_is_read() {
             base: Some("abc123"),
             only: &[],
         };
-        let got = run_git_with(&change_of, &GIT, &rule(check, params), Path::new(FOLDER), &host);
+        let got = run_git_with(&|dir, base, keep| change_of(dir, base, keep, host.ports), &GIT, &rule(check, params), Path::new(FOLDER), &host);
         assert_eq!(got, Err(Stop::Failed { code: None, stderr: want.to_string() }), "{check} {params}");
         assert_eq!(host.raw_chars.get(), None, "{check} {params}");
     }

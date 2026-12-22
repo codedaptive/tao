@@ -25,7 +25,7 @@ fn mypy_reads_lists_the_pinned_config() {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Mypy, "attr-defined") };
         let read = |path: &Path| files.iter().find(|(at, _)| Path::new(at) == path).map(|(_, text)| text.to_string());
         let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
-        let at = ReadsAt { files: &[], given: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read, env: &var };
+        let at = ReadsAt { files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read, env: &var };
         let want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();
         assert_eq!(mypy_reads(&rule, &at), want, "{label}");
     }

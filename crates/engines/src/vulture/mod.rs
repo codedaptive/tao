@@ -51,3 +51,5 @@ pub(crate) use vulture_refusal::vulture_refusal;
 pub(crate) use vulture_answered::vulture_answered;
 pub(crate) use code_of::code_of;
 pub(crate) use finding_of::finding_of;
+#[cfg(test)]
+mod ignored_python_tests;

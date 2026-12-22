@@ -21,7 +21,7 @@ fn the_command_scans_the_folder_redacted_as_sarif() {
         ("with config", Some("lint/gitleaks.toml"), &["--config=lint/gitleaks.toml", "."]),
     ];
     for (name, config, tail) in rows {
-        let cmd = entry_cmd(&GITLEAKS, OsStr::new("aws-access-token"), &[], config, Path::new("/w/leak"));
+        let cmd = entry_cmd(&GITLEAKS, OsStr::new("aws-access-token"), &[], config, Path::new("/w/leak"), crate::fake_ports::fake_ports());
         let want: Vec<OsString> = FIXED.iter().chain(tail).map(OsString::from).collect();
         assert_eq!(cmd.program, OsString::from("gitleaks"), "{name}");
         assert_eq!(cmd.args, want, "{name}");
@@ -47,7 +47,7 @@ fn a_param_is_failed_and_nothing_runs() {
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = (GITLEAKS.run)(&GITLEAKS, &file.rules[0], Path::new("/w/leak"), &host);
     let stderr = "gitleaks param foo: a gitleaks rule takes no params".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr }));

@@ -55,7 +55,7 @@ fn the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files(
     fs::write(root.join("sub/open.rs"), "x\ny\nz").unwrap();
     fs::write(root.join("sub/empty.rs"), "").unwrap();
     fs::write(root.join("sub/bin.dat"), b"head\0tail\n").unwrap();
-    let got = change_of(&root.join("sub"), &base, &|_| true);
+    let got = change_of(&root.join("sub"), &base, &|_| true, crate::disk_ports::disk_ports());
     let want = files(&[("a.rs", &[2..3, 4..5]), ("empty.rs", &[]), ("full.rs", &[1..3]), ("open.rs", &[1..4])]);
     assert_eq!(got, Ok(want));
 }
@@ -66,7 +66,7 @@ fn a_base_that_names_no_commit_is_failed_with_no_code() {
     let root = &repo.0;
     fs::write(root.join("a.rs"), "one\n").unwrap();
     commit_all(root);
-    let got = change_of(root, "no-such-base", &|_| true);
+    let got = change_of(root, "no-such-base", &|_| true, crate::disk_ports::disk_ports());
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "no-such-base: not a revision in this repository".into() }));
 }
 
@@ -78,7 +78,7 @@ fn a_diff_error_stops_the_change() {
     let base = commit_all(root);
     fs::write(root.join(".git/index"), "broken").unwrap();
     assert_eq!(
-        change_of(root, &base, &|_| true),
+        change_of(root, &base, &|_| true, crate::disk_ports::disk_ports()),
         Err(Stop::Failed {
             code: Some(128),
             stderr: "fatal: .git/index: index file smaller than expected".into(),
@@ -89,7 +89,7 @@ fn a_diff_error_stops_the_change() {
 #[test]
 fn change_outside_a_repository_fails_before_revision_lookup() {
     let folder = crate::entry::TempDir::write("outside-git", "a.rs", "").unwrap();
-    assert_eq!(change_of(&folder.path, "unknown-base", &|_| true),
+    assert_eq!(change_of(&folder.path, "unknown-base", &|_| true, crate::disk_ports::disk_ports()),
         Err(Stop::Failed { code: None, stderr: "not a working copy".into() }));
 }
 
@@ -110,8 +110,8 @@ fn a_path_keep_rejects_is_absent_and_its_contents_are_never_read() {
     let readable = fs::metadata(&secret).unwrap().permissions();
     fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
     let rejected = [RelPath::new("skip.rs"), RelPath::new("secret.rs")];
-    let got = change_of(root, &base, &|path| !rejected.contains(path));
-    let accepted = change_of(root, &base, &|_| true);
+    let got = change_of(root, &base, &|path| !rejected.contains(path), crate::disk_ports::disk_ports());
+    let accepted = change_of(root, &base, &|_| true, crate::disk_ports::disk_ports());
     fs::set_permissions(&secret, readable).unwrap();
     assert_eq!(got, Ok(files(&[("a.rs", &[2..3]), ("new.rs", &[1..2])])));
     assert!(matches!(accepted, Err(Stop::Failed { code: None, stderr }) if stderr.contains("secret.rs")));
@@ -132,7 +132,7 @@ fn an_untracked_symlink_and_what_lies_under_one_are_skipped() {
         std::os::unix::fs::symlink("real/inner.rs", root.join("to_file.rs")).unwrap();
     }
     crate::integration::link_folder::link_folder(&root.join("real"), &root.join("linked"));
-    let got = change_of(root, &base, &|_| true);
+    let got = change_of(root, &base, &|_| true, crate::disk_ports::disk_ports());
     // Only the real file is read: neither link to it, nor whatever git lists for the linked folder.
     assert_eq!(got, Ok(files(&[("real/inner.rs", &[1..3])])));
 }

@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -45,10 +47,9 @@ const TEST_NAME: &str = "vulture_rule_reports_findings_clean_config_warnings_and
 /// Set on the child process that runs the git-absent row: the repository it checks.
 const GIT_ABSENT_REPO: &str = "ENGINES_VULTURE_GIT_ABSENT_REPO";
 
-/// The git-absent row's check, run in the child: with PATH holding only vulture, the rule is not available for git.
 fn assert_git_absent(repo: &Path) {
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     let name = "git-absent";
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     assert!(matches!(&runs[0].outcome, RuleOutcome::NotAvailable { why, .. } if why.contains("git")),
@@ -101,8 +102,6 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
             if warning { fs::write(folder.0.join("warning.py"), "PAT = \"\\d+\"\nprint(PAT)\n").unwrap(); }
             fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"dead-function\"\nengine = \"vulture\"\ncheck = \"V103\"\nfix = \"Remove the function or call it.\"\n").unwrap();
             if name == "git-absent" {
-                // ccvcslib finds git once per process and keeps it, and earlier rows have run git here, so the row
-                // runs in a child of this test binary whose PATH holds only vulture.
                 let bin = folder.0.join("bin");
                 fs::create_dir(&bin).unwrap();
                 link_program::link_program(&procio::which("vulture").unwrap(), &bin);
@@ -122,7 +121,7 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vulture"));
                 guard
             });
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             if name == "broken-index" {
                 let RuleOutcome::Failed { code, stderr, .. } = &runs[0].outcome else {

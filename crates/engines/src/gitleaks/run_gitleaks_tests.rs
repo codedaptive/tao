@@ -64,7 +64,7 @@ fn run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw() {
         };
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
         let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
         assert!(!format!("{got:?}").contains(&key), "{case}: the key reached the outcome");
         assert_eq!(got, want, "{case}");
@@ -85,8 +85,6 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
     let found = Output { code: Some(1), stdout: include_bytes!("fixtures/aws_access_token.sarif").to_vec(), stderr: Vec::new() };
     let unknown = Output { code: Some(1), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_rule.txt").to_vec() };
     let said = "Requested rule no-such-rule not found in rules".to_string();
-    // (case, only, the answer to every run, the outcome, the last argument of each run, the count: the SARIF log is
-    // 49667 characters, the unknown-rule stderr 110)
     let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize); 5] = [
         ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667),
         ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667),
@@ -106,7 +104,7 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
         assert_eq!(got, want, "{case}");
         assert_eq!(raw_chars.get(), Some(raw), "{case}");

@@ -1,5 +1,3 @@
-//! `run_markdownlint_with`: markdownlint-cli2's flow for one rule, with the listing and the filesystem given.
-
 use super::{cctao_options, config_stop};
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry, TempDir};
@@ -39,7 +37,7 @@ pub(crate) fn run_markdownlint_with(
         code: None,
         stderr: format!("cannot write cctao's markdownlint-cli2 options module: {err}"),
     })?;
-    let mut cmd = entry_cmd(entry, temp.path.join(name).as_os_str(), &[], None, folder);
+    let mut cmd = entry_cmd(entry, temp.path.join(name).as_os_str(), &[], None, folder, host.ports);
     cmd.args.extend(files.iter().map(|file| {
         let mut arg = OsString::from(":");
         arg.push(file);

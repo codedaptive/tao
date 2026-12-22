@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn dart_entry_builds_the_command_and_reads_the_version() {
-    let cmd = entry_cmd(&DART, OsStr::new("unused_local_variable"), &[], Some("x.yaml"), Path::new("/w/pkg"));
+    let cmd = entry_cmd(&DART, OsStr::new("unused_local_variable"), &[], Some("x.yaml"), Path::new("/w/pkg"), crate::fake_ports::fake_ports());
     assert_eq!((DART.name, DART.engine, DART.program), ("dart", Engine::Dart, "dart"));
     assert_eq!((DART.needs, DART.never), (&["dart"][..], None));
     assert!(matches!(DART.params, Params::Args(&[])));
@@ -39,7 +39,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = entry_cmd(&DART, OsStr::new("unused_local_variable"), &[], None, Path::new("/w/pkg"));
+        let cmd = entry_cmd(&DART, OsStr::new("unused_local_variable"), &[], None, Path::new("/w/pkg"), crate::fake_ports::fake_ports());
         let cmd = narrow_cmd(&DART, cmd, Path::new("/w/pkg"), &only);
         assert_eq!(cmd.args, [&fixed[..], tail].concat().iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
     }

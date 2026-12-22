@@ -17,6 +17,7 @@ mod line_refs_files;
 mod line_refs_files_of;
 mod line_refs_hit;
 mod line_refs_in;
+mod line_refs_listed;
 mod line_refs_of;
 mod line_refs_pattern;
 mod line_refs_resolve;
@@ -58,6 +59,8 @@ mod line_refs_files_of_tests;
 mod line_refs_hit_tests;
 #[cfg(test)]
 mod line_refs_in_tests;
+#[cfg(test)]
+mod line_refs_of_tests;
 #[cfg(test)]
 mod line_refs_pattern_tests;
 #[cfg(test)]
@@ -106,6 +109,7 @@ pub(crate) use line_refs_files::LineRefsFiles;
 pub(crate) use line_refs_files_of::line_refs_files_of;
 pub(crate) use line_refs_hit::line_refs_hit;
 pub(crate) use line_refs_in::line_refs_in;
+pub(crate) use line_refs_listed::line_refs_listed;
 pub(crate) use line_refs_of::line_refs_of;
 pub(crate) use line_refs_pattern::line_refs_pattern;
 pub(crate) use line_refs_resolve::line_refs_resolve;
@@ -122,3 +126,7 @@ pub(crate) use run_git::run_git;
 pub(crate) use run_git_with::run_git_with;
 pub(crate) use run_line_refs_with::run_line_refs_with;
 pub use test_ratio::TestRatio;
+#[cfg(test)]
+mod change_adds_of_tests;
+#[cfg(test)]
+mod co_change_of_tests;

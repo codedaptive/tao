@@ -20,7 +20,7 @@ fn rubocop_reads_lists_applicable_configs() {
         let mut rule = Rule::new("r", Engine::Rubocop, "Lint/UselessAssignment");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/h/r/app"), top: Path::new("/h/r"), given: &[],
+            folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.rb"), RelPath::new("sub/b.rb")],
             read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
             env: &|key| match key {
