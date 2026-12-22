@@ -479,7 +479,7 @@ SPEC-engines-common.md.
   and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
   warnings; only comments@3 gives its ten as warnings; both together give the Problem for each of the ten ids.
 
-## paths@1: hardcoded paths warn (ADR 0069)
+## paths@1: hardcoded paths warn (ADR 0069, ADR 0073)
 - **Why:** a string in code that names one machine's home folder, our checkout folder or the team's tools works
   only on that machine and leaks our layout into code others run. Bob (2026-12-21, creator #11077) asked for a
   warn-only set that flags such strings, on by default in our repositories, with tests left out.
@@ -488,9 +488,11 @@ SPEC-engines-common.md.
 - **The rules,** one per language that has an ast-grep rule in standard@1: `tm-paths-hardcoded-rust`, `-swift`,
   `-python`, `-javascript`, `-typescript`, `-go`, `-c` and `-cpp`, with the paths of that language's
   `tm-*-suppression` rule (Python: `**/*.py` and `**/*.pyi`). Each is `engine = "ast-grep"`, `kind = "quality"`,
-  **`severity = "warning"`**, and **not** `only_with_base`: a plain `cctao check` reports every such string already
-  in the code, so a team sees the whole count; under `--base` the comparison keeps only the new ones, as for every
-  rule (SPEC-report WO-report-3). A warning never refuses.
+  **`severity = "warning"`**, **`only_with_base = true`** (Bob, 2026-12-21 23:35, creator #11276: "report only
+  matches the change adds"). Under `--base` each reports only the strings a change adds, as the comparison keeps
+  them (SPEC-report WO-report-3); without `--base` each is not applicable, with the why "reports only what a change
+  adds; run with --base", so the strings already in a repository are never reported and none is cleaned up because
+  of the set. A warning never refuses.
 - **What it finds:** a string literal node (raw strings, and template or interpolated strings, included) whose text
   holds any of:
   - `/Users/` or `/home/` followed by a name: one or more characters, none of them a slash, a quote, white space,
@@ -596,8 +598,8 @@ SPEC-engines-common.md.
   file, so it ranks below.
 - **paths@1 on ripgrep:** ripgrep reads every line, so comments, docs and config files would be found as well;
   Bob asked for string literals, and a comment is already the comment rules' finding.
-- **paths@1 only on what a change adds:** the existing strings would never be seen, and seeing them is the point; a
-  warning costs no landing.
+- **paths@1 on every string already in the code:** Bob ruled for what a change adds (ADR 0073), so a repository's
+  existing strings bring no warnings and no clean-up.
 - **Hardcoded paths as a house version:** house@3 is held for the spec-follows-surface rules (ADR 0043), and a set
   of its own goes beside any other set without an id clash.
 - **Reporting every suppression as an error:** the house rules say the exception's home is the rule file, but a
