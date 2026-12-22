@@ -2,6 +2,9 @@ mod availability;
 mod checked_rules;
 mod engine_ports;
 mod engine_version;
+mod env_vars;
+mod env_vars_get;
+mod env_vars_iter;
 mod hit;
 mod hits_fn;
 mod no_file_rule;
@@ -19,6 +22,10 @@ mod rule_run_with_skipped;
 mod skipped;
 mod stop;
 
+#[cfg(test)]
+mod env_vars_get_tests;
+#[cfg(test)]
+mod env_vars_iter_tests;
 #[cfg(test)]
 mod not_available_cause_tests;
 #[cfg(test)]
@@ -40,6 +47,7 @@ pub use availability::Availability;
 pub use checked_rules::CheckedRules;
 pub use engine_ports::EnginePorts;
 pub use engine_version::EngineVersion;
+pub use env_vars::EnvVars;
 pub use hit::Hit;
 pub(crate) use hits_fn::HitsFn;
 pub use no_file_rule::NoFileRule;

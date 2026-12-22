@@ -14,7 +14,7 @@ pub(crate) fn run_ripgrep(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
         return Err(stop);
     }
     let mut kept = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     kept.sort();

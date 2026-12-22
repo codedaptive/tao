@@ -1,18 +1,18 @@
-//! `run_golangci_lint`: golangci-lint's flow for one rule, the standard flow with Go kept local, narrowed to the Go
-//! packages holding the paths a check is given.
-
 use super::{go_patterns, holds_go};
 use crate::entry::{run_plain, Entry};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, FileKind, Output, ProcError};
 use rules::{RelPath, Rule, NO_FILE_UNDER_PATHS_WHY};
 use std::ffi::OsString;
 use std::path::Path;
 
 pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let is_dir = |path: &RelPath| folder.join(path.as_str()).is_dir();
-    let packages = go_patterns(host.only, is_dir, |pattern| holds_go(folder, pattern));
+    let files = host.ports.files;
+    let is_dir = |path: &RelPath| {
+        files.read_info(&folder.join(path.as_str())).is_ok_and(|info| info.kind == FileKind::Folder)
+    };
+    let packages = go_patterns(host.only, is_dir, |pattern| holds_go(folder, pattern, files));
     if !host.only.is_empty() && packages.is_empty() {
         return Err(Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.to_string() });
     }

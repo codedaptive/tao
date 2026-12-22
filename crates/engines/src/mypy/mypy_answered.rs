@@ -1,6 +1,6 @@
 use super::messages;
 use crate::answered_chars::answered_chars;
-use procio::Output;
+use ports::Output;
 
 pub(crate) fn mypy_answered(out: &Output, checks: &[&str]) -> usize {
     let stdout = String::from_utf8_lossy(&out.stdout);

@@ -2,7 +2,7 @@
 
 use crate::printed_start::printed_start;
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 
 /// The part of `swift package dump-package`'s JSON cctao reads.

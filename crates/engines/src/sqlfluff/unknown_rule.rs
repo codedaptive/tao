@@ -1,6 +1,6 @@
 //! `unknown_rule`: sqlfluff's words saying it does not know the rule's check.
 
-use procio::Output;
+use ports::Output;
 
 /// The marker sqlfluff 4.5.0 puts before the Python list of the `--rules` references it does not know, as in
 /// "WARNING    Tried to allowlist unknown rule references: ['NOPE99']". It then lints with no rule and exits 0, so

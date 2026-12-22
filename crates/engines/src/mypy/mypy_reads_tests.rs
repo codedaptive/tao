@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::mypy_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -23,11 +24,11 @@ fn mypy_reads_lists_the_pinned_config() {
     ];
     for (label, config, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Mypy, "attr-defined") };
-        let read = |path: &Path| files.iter().find(|(at, _)| Path::new(at) == path).map(|(_, text)| text.to_string());
         let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
         let at = ReadsAt {
-            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read,
-            fs: &ports_fakes::FakeFiles::new(), env: &var,
+            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
+            fs: &files.into_iter().fold(FakeFiles::new(), |fs, (path, text)| fs.with_file(path, text)),
+            env: &var,
         };
         let want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();
         assert_eq!(mypy_reads(&rule, &at), want, "{label}");

@@ -8,7 +8,7 @@ use crate::no_script::no_script;
 use crate::ran::ran;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
-use procio::{Cmd, Output};
+use ports::{Cmd, Output};
 use rules::{RelPath, Rule};
 use std::cell::RefCell;
 use std::ffi::OsString;
@@ -25,7 +25,7 @@ pub(crate) fn run_stylelint_with(
     if let Some(stop) = no_script(rule, &listed) {
         return Err(stop);
     }
-    let applies = listed.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect();
+    let applies = listed.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let files: Vec<String> =
         under_only(applies, host.only)?.iter().map(|file| file.to_string_lossy().into_owned()).collect();
     let probe = |file: &str| {

@@ -17,13 +17,14 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         return Err(stop);
     }
     let kept = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     not_listed(include_str!("hadolint_codes.txt"), &rule.check)?;
-    let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &|path| path.is_file()) {
+    let is_file = |path: &Path| host.ports.files.read_info(path).is_ok_and(|info| info.kind == ports::FileKind::File);
+    let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &is_file) {
         Some(config) => {
-            unignored(&config, folder)?;
+            unignored(&config, folder, host.ports.files)?;
             (config, None)
         }
         None => {
@@ -31,14 +32,14 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
             (temp.path.clone(), Some(temp))
         }
     };
-    let removed = hadolint_vars(std::env::vars_os().map(|(name, _)| name));
+    let removed = hadolint_vars(host.ports.vars.iter().map(|(name, _)| name.to_os_string()));
     let out = check_run(&hadolint_cmd(entry, &rule.check, &config, &kept, folder, &removed, host.ports), host, rule)?;
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 
-fn unignored(config: &Path, folder: &Path) -> Result<(), Stop> {
+fn unignored(config: &Path, folder: &Path, files: &dyn ports::Files) -> Result<(), Stop> {
     let name = config.strip_prefix(folder).unwrap_or(config).display().to_string();
     let text =
-        std::fs::read_to_string(config).map_err(|err| failed(format!("hadolint config {name} cannot be read: {err}")))?;
+        files.read_text(config).map_err(|err| failed(format!("hadolint config {name} cannot be read: {err}")))?;
     ignored_listed(&name, &text).map_or(Ok(()), |why| Err(failed(why)))
 }

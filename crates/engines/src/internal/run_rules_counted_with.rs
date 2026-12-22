@@ -3,7 +3,6 @@ use crate::files_in_folder::files_in_folder;
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use crate::rule_folder::rule_folder;
 use crate::rule_reads::rule_reads;
 use crate::ruff::{ruff_merge_of, ruff_project_fixed, run_ruff_merged};
@@ -36,8 +35,8 @@ pub(crate) fn run_rules_counted_with(
     };
     let reads = move |rule: &Rule, folder: &Path, files: &[RelPath]| {
         rule_reads(rule, &ReadsAt {
-            folder, top: &top, files, read: &|path| regular_text(path, host.ports.files),
-            fs: host.ports.files, env: &|name| std::env::var(name).ok(),
+            folder, top: &top, files, fs: host.ports.files,
+            env: &|name| host.ports.vars.get(name).and_then(|v| v.to_str()).map(String::from),
         })
     };
     let runs = run_rules_listed(

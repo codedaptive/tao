@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 pub(crate) fn rel_to_folder(cwd: &Path, folder: &Path, raw: &str) -> Option<RelPath> {
     let full = fold(&one_form(&cwd.join(raw)));
     let inside = full.strip_prefix(one_form(folder)).ok()?;
-    Some(RelPath::new(&inside.to_string_lossy()))
+    Some(RelPath::from_path(inside))
 }
 
 fn one_form(path: &Path) -> PathBuf {

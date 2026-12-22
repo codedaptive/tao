@@ -1,6 +1,6 @@
 //! `unreported_files`: the files sqlfluff was handed and skipped without a word in its report.
 
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

@@ -2,7 +2,7 @@
 
 use crate::printed_start::printed_start;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};

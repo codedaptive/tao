@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::pylint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -77,11 +78,11 @@ fn pylint_reads_lists_the_configs_pylint_reads() {
     ];
     for (label, config, env, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Pylint, "C0114") };
-        let read = |path: &Path| files.iter().find(|(at, _)| Path::new(at) == path).map(|(_, text)| text.to_string());
         let var = |name: &str| env.iter().find(|(key, _)| *key == name).map(|(_, value)| value.to_string());
         let at = ReadsAt {
-            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read,
-            fs: &ports_fakes::FakeFiles::new(), env: &var,
+            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
+            fs: &files.into_iter().fold(FakeFiles::new(), |fs, (path, text)| fs.with_file(path, text)),
+            env: &var,
         };
         let mut got = pylint_reads(&rule, &at);
         got.sort();

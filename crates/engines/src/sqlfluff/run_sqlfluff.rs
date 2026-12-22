@@ -17,7 +17,7 @@ pub(crate) fn run_sqlfluff(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         return Err(stop);
     }
     let kept = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     let home = repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf());

@@ -2,7 +2,7 @@
 
 use super::ValeConfig;
 use crate::types::Stop;
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;

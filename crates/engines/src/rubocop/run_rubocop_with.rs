@@ -6,7 +6,7 @@ use crate::entry::{run_plain, Entry};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use rules::{Rule, NO_FILE_UNDER_PATHS_WHY};
 use std::cell::RefCell;
 use std::path::Path;

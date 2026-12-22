@@ -6,33 +6,33 @@ use crate::parse_failed::parse_failed;
 use crate::repo_top::repo_top;
 use crate::types::{Hit, Stop};
 use rules::Rule;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let top = repo_top(folder, host.ports)?;
-    let root = package_root(folder, &top).ok_or_else(|| Stop::NotAvailable {
+    let root = package_root(folder, &top, host.ports.files).ok_or_else(|| Stop::NotAvailable {
         why: "no Package.swift at or above the rule file's folder: Periphery builds the project, and cctao runs it only on a Swift package".into(),
     })?;
-    let scratch = ScratchDir::new().map_err(|err| Stop::Failed {
+    let scratch = ScratchDir::new(host.ports.files).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot make a scratch folder for Periphery: {err}"),
     })?;
     manifest_walk(&root, &top, &scratch.path, host)?;
     let build = scratch.path.join("build");
-    let manifest = scratch.path.join("describe.json");
-    written(&manifest, &answered(&describe_package_cmd(&root, &build), host)?.stdout)?;
+    let manifest = written(&scratch, "describe.json", &answered(&describe_package_cmd(&root, &build), host)?.stdout)?;
     answered(&build_index_cmd(&root, &build), host)?;
     let store = build.join("out");
-    if !store.is_dir() {
+    if host.ports.files.resolve_dir(&store).is_err() {
         return Err(Stop::Failed { code: None, stderr: format!("the build left no index store at {}", store.display()) });
     }
-    let config = scratch.path.join("periphery.yml");
-    written(&config, b"")?;
+    let config = written(&scratch, "periphery.yml", b"")?;
     let out = check_run(&periphery_cmd(&root, &store, &manifest, &config), host, rule)?;
     (entry.read)(&out, &rule.check, &root, folder).map_err(|err| parse_failed(&out, err))
 }
 
-fn written(path: &Path, bytes: &[u8]) -> Result<(), Stop> {
-    std::fs::write(path, bytes)
-        .map_err(|err| Stop::Failed { code: None, stderr: format!("cannot write {}: {err}", path.display()) })
+fn written(scratch: &ScratchDir<'_>, name: &str, bytes: &[u8]) -> Result<PathBuf, Stop> {
+    scratch.files.write_new_file(&scratch.path, name, bytes).map_err(|err| Stop::Failed {
+        code: None,
+        stderr: format!("cannot write {}: {err}", scratch.path.join(name).display()),
+    })
 }

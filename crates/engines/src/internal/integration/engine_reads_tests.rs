@@ -13,7 +13,6 @@ fn dart_reads_the_package_and_analysis_options() {
     fs::write(&options, "linter:\n  rules: [avoid_print]\n").unwrap();
     let at = ReadsAt {
         folder, top: folder, files: &[RelPath::new("main.dart")],
-        read: &|path| crate::regular_text::regular_text(path, crate::disk_ports::disk_ports().files),
         fs: crate::disk_ports::disk_ports().files, env: &|_| None,
     };
     let inputs = engine_reads(&Rule::new("lint", Engine::Dart, "avoid_print"), &at);

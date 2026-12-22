@@ -1,6 +1,4 @@
-//! `unknown_level`: PHPStan's words saying it has no level the rule's check names.
-
-use procio::Output;
+use ports::Output;
 
 /// The first stderr line of `out` that, trimmed, starts `Level config file ` and ends
 /// `config.level{check}.neon was not found.`, trimmed; None when there is none. PHPStan 2.3.7 given `--level=11`

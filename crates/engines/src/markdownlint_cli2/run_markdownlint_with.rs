@@ -8,13 +8,12 @@ use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::ffi::OsString;
-use std::io;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn run_markdownlint_with(
     list: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
     is_file: &dyn Fn(&Path) -> bool,
-    read: &dyn Fn(&Path) -> io::Result<String>,
+    read: &dyn Fn(&Path) -> Result<String, ports::FileError>,
     entry: &Entry,
     rule: &Rule,
     folder: &Path,
@@ -25,7 +24,7 @@ pub(crate) fn run_markdownlint_with(
         return Err(stop);
     }
     let mut files = under_only(
-        listed.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        listed.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     files.sort();

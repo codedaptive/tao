@@ -1,7 +1,7 @@
 //! `unknown_rule`: detekt's words saying the rule's check names a rule the running detekt does not have.
 
 use super::picked_rules;
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr, trimmed, that begins `Property '`, says `misspelled or does not exist`, and whose
 /// quoted property path is exactly `<set>><Rule>` for a `(set, rule)` that `check` picks (`picked_rules`); None when

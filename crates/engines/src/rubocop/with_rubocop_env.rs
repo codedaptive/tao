@@ -1,6 +1,6 @@
 //! `with_rubocop_env`: a rubocop command given the environment that keeps it to cctao's options and off the network.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 
 /// The proxy every web fetch is sent through: port 9 on the loopback, where nothing listens, so a fetch rubocop

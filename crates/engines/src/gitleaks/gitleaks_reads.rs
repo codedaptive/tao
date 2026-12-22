@@ -1,12 +1,13 @@
 use super::extend_chain;
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use rules::Rule;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn gitleaks_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     let ignore = at.folder.join(".gitleaksignore");
-    extend_chain(at.folder, rule.config.as_deref(), at.read)
+    extend_chain(at.folder, rule.config.as_deref(), &|p: &Path| regular_text(p, at.fs))
         .map(|(path, _)| path)
-        .chain((at.read)(&ignore).map(|_| ignore))
+        .chain(regular_text(&ignore, at.fs).map(|_| ignore))
         .collect()
 }

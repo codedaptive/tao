@@ -1,6 +1,4 @@
-//! `markdownlint_version`: the markdownlint-cli2 version its `--help` prints.
-
-use procio::Output;
+use ports::Output;
 
 /// The banner markdownlint-cli2 prints first, before its version (`markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)`).
 const BANNER: &str = "markdownlint-cli2 v";

@@ -1,6 +1,4 @@
-//! `unknown_rule_id`: gitleaks' words saying a rule id in the check is no rule it knows.
-
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr that is exactly "Requested rule <part> not found in rules" for a comma part of
 /// `check`; None otherwise. stderr is as `run_gitleaks` leaves it (error lines, time and level gone). A line naming

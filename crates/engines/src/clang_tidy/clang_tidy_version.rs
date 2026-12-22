@@ -1,6 +1,6 @@
 //! `clang_tidy_version`: the version in clang-tidy's `--version` output.
 
-use procio::Output;
+use ports::Output;
 
 /// For a probe that exited 0: on the first line of stdout that holds the word `version`, the word after it, with any
 /// trailing `,` or `)` trimmed, when it starts with an ASCII digit. An LLVM release build puts that line second

@@ -36,7 +36,7 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     }
     let located = ran(&locate_workspace_cmd(&root), host)?;
     let named = parse_locate_workspace(&located).map_err(|err| parse_failed(&located, err))?;
-    let workspace = std::fs::canonicalize(&named).map_err(|err| Stop::Failed {
+    let workspace = host.ports.files.resolve_dir(&named).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot resolve the workspace root {}: {err}", named.display()),
     })?;

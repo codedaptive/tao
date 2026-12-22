@@ -1,7 +1,7 @@
 //! `vale_unknown`: Vale's words saying no loaded rule is the check.
 
 use super::vale_errors;
-use procio::Output;
+use ports::Output;
 
 /// The Text of the first error object on `out`'s stderr (`vale_errors`) that starts `invalid operation:
 /// int(unknown)` and holds `.Name == "<check>"`, trimmed; None when there is none. That object is what

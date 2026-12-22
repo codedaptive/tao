@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::ruff_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -18,8 +19,7 @@ fn ruff_reads_only_the_pinned_settings_chain() {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Ruff, "F401") };
         let at = ReadsAt {
             folder: Path::new("/r/p"), top: Path::new("/r"), files: &[RelPath::new("sub/a.py")],
-            read: &|path| files.iter().find(|(name, _)| path == Path::new(name)).map(|(_, text)| text.to_string()),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &files.iter().fold(FakeFiles::new(), |fs, &(path, text)| fs.with_file(path, text)),
             env: &|_| None,
         };
         assert_eq!(ruff_reads(&rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{files:?}");

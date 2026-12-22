@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::hadolint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -19,8 +20,7 @@ fn hadolint_reads_lists_applicable_configs() {
         let at = ReadsAt {
             folder: Path::new("/r/app"), top: Path::new("/r"),
             files: &[],
-            read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|_| None,
         };
         assert_eq!(hadolint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

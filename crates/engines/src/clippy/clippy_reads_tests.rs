@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::clippy_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile};
 use std::path::{Path, PathBuf};
 
@@ -31,10 +32,9 @@ fn clippy_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[RelPath::new("src/lib.rs")],
-            read: &|path| present.iter().any(|p| path == Path::new(p)).then(|| {
-                if path == Path::new("/repo/Cargo.toml") { "[workspace]".into() } else { String::new() }
+            fs: &present.iter().fold(FakeFiles::new(), |fs, &path| {
+                fs.with_file(path, if path == "/repo/Cargo.toml" { "[workspace]" } else { "" })
             }),
-            fs: &ports_fakes::FakeFiles::new(),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),
                 _ if key == variable => Some("/other".into()),

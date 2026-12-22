@@ -13,7 +13,7 @@ pub(crate) fn no_file_listed(
     ports: crate::EnginePorts<'_>,
 ) -> Option<String> {
     let stop = engine_listed(Engine::ShellCheck, rule, folder, scripts)
-        .or_else(|| lock_listed(rule, folder, &has_lock))
+        .or_else(|| lock_listed(rule, folder, &|folder: &Path| has_lock(folder, ports.files)))
         .or_else(|| {
             let keep = engine_keep(rule.engine)?;
             engine_listed(rule.engine, rule, folder, &|folder: &Path| source_files(folder, keep, ports))

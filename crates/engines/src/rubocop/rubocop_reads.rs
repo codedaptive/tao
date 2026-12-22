@@ -1,10 +1,11 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let exists = |path: &PathBuf| (at.read)(path).is_some();
+    let exists = |path: &PathBuf| regular_text(path, at.fs).is_some();
     if let Some(config) = &rule.config {
         return Some(at.folder.join(config)).filter(exists).into_iter().collect();
     }

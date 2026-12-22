@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::eslint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -20,8 +21,7 @@ fn eslint_reads_lists_applicable_configs() {
         let at = ReadsAt {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.js"), RelPath::new("sub/b.js")],
-            read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
                 "XDG_CONFIG_HOME" => Some("/x".into()),

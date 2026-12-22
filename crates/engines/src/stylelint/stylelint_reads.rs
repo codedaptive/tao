@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use rules::Rule;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -32,7 +33,7 @@ const GLOBAL: [&str; 8] = [
 
 pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     if let Some(config) = &rule.config {
-        return Some(at.folder.join(config)).filter(|path| (at.read)(path).is_some()).into_iter().collect();
+        return Some(at.folder.join(config)).filter(|path| regular_text(path, at.fs).is_some()).into_iter().collect();
     }
     let home = (at.env)("HOME").map(PathBuf::from);
     let mut visited = HashSet::new();
@@ -58,7 +59,7 @@ pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
 fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Option<PathBuf> {
     names.iter().find_map(|name| {
         let path = dir.join(name);
-        let text = (at.read)(&path)?;
+        let text = regular_text(&path, at.fs)?;
         let applies = if *name == "package.json" {
             serde_json::from_str::<serde_json::Value>(&text).is_ok_and(|json| json.get("stylelint").is_some())
         } else {

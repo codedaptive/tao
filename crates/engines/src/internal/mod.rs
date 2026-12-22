@@ -10,7 +10,6 @@ pub(crate) mod availability_with;
 pub(crate) mod base_checked;
 pub(crate) mod base_copy_guard;
 mod base_copy_guard_new;
-pub(crate) mod base_copy_name;
 pub(crate) mod base_only;
 pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
@@ -151,8 +150,6 @@ pub(crate) mod fake_ports;
 #[cfg(test)]
 pub(crate) mod base_checked_tests;
 #[cfg(test)]
-pub(crate) mod base_copy_name_tests;
-#[cfg(test)]
 pub(crate) mod base_only_tests;
 #[cfg(test)]
 pub(crate) mod beside_top_tests;
@@ -234,6 +231,8 @@ mod remove_base_copy_tests;
 mod write_compile_database_tests;
 #[cfg(test)]
 pub(crate) mod link_plan_tests;
+#[cfg(test)]
+pub(crate) mod make_base_copy_tests;
 #[cfg(test)]
 pub(crate) mod moved_args_tests;
 #[cfg(test)]

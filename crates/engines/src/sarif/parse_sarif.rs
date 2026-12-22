@@ -3,7 +3,7 @@
 use super::read_sarif::read_sarif;
 use super::sarif_failure::SarifFailure;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// The hits of rule `check` in `out`, as `read_sarif` reads them; when it fails, either failure's `ParseError` (stdout

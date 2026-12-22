@@ -12,7 +12,7 @@ fn repository_yaml_open_errors() {
     let cases = [
         ("hard link", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n").with_hard_link("w/other.yml", "w/rules/names.yml"), "names.yml", "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"),
         ("fifo", FakeFiles::new().with_fifo("w/rules/names.yml"), "names.yml", "ast-grep rule names.yml is not a regular file"),
-        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", "cannot read ast-grep rule names.yml: cannot open folder /w"),
+        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", "cannot read ast-grep rule names.yml: permission denied"),
         ("outside link", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_link("w/rules/names.yml", "../outside.yml"), "names.yml", "ast-grep rule names.yml is outside the rule file's folder"),
         ("file in middle", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/inner.yml", "ast-grep rule names.yml/inner.yml changed while it was opened"),
         ("absolute", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_folder("w/rules"), "/w/outside.yml", "ast-grep rule /w/outside.yml is outside the rule file's folder"),

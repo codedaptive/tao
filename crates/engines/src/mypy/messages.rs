@@ -1,7 +1,7 @@
 use super::{Message, read_message};
 use crate::printed_start::printed_start;
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 
 pub(crate) fn messages<'a>(out: &Output, stdout: &'a str, checks: &[&str]) -> Result<Vec<(&'a str, Message)>, ParseError> {
     if let Some(err) = checks.iter().find_map(|check| blocking(out, check)) {

@@ -32,6 +32,8 @@ mod not_listed_tests;
 #[cfg(test)]
 mod parse_hadolint_tests;
 #[cfg(test)]
+mod run_hadolint_tests;
+#[cfg(test)]
 mod hadolint_answered_tests;
 
 pub(crate) use hadolint_cmd::hadolint_cmd;

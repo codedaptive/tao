@@ -2,7 +2,7 @@
 
 use crate::sarif::{read_sarif, SarifFailure};
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// Every gitleaks hit's text. gitleaks' own message holds only the rule id and the file, which the rule and the hit's

@@ -5,4 +5,5 @@ pub struct EnginePorts<'a> {
     pub processes: &'a dyn ports::Processes,
     pub env: &'a ports::PathEnv,
     pub memo: &'a crate::ProbeMemo,
+    pub vars: &'a crate::EnvVars,
 }

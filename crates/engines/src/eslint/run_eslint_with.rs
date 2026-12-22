@@ -3,7 +3,7 @@ use crate::entry::{run_plain, Entry};
 use crate::host::Host;
 use crate::no_file_match::no_file_match;
 use crate::types::{Hit, Stop};
-use procio::{Cmd, Output};
+use ports::{Cmd, Output};
 use rules::{RelPath, Rule};
 use std::cell::RefCell;
 use std::ffi::OsString;

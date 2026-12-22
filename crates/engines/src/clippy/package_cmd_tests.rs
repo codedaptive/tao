@@ -1,18 +1,16 @@
 // codechi:test zut
-//! ZUT for package_cmd.rs: clippy's check run with and without paths given, through a host that answers `cargo
-//! metadata` with a hand-built answer and records what it is asked to run. Nothing runs; the folder does not exist,
-//! so each manifest is read as printed.
 
 use super::package_cmd;
 use crate::host::Host;
 use crate::types::Stop;
-use procio::{Cmd, Output, ProcError};
+use crate::EnginePorts;
+use ports::{Cmd, Output, ProcError};
+use ports_fakes::FakeFiles;
 use rules::RelPath;
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-/// An absolute folder on this platform: `/w` is not absolute on Windows.
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 
 const CHECK: [&str; 6] = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--warn=clippy::bool_comparison"];
@@ -21,8 +19,6 @@ fn os(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
 }
 
-/// `cargo metadata`'s answer for a virtual workspace at `W` with members one, two, one/inner and two/extra, every one a
-/// default member but extra.
 fn metadata() -> Vec<u8> {
     let package = |name: &str, dir: &str| {
         format!(r#"{{"name":"{name}","id":"{name}#0.1.0","manifest_path":"{W}/{dir}/Cargo.toml","dependencies":[]}}"#)
@@ -53,7 +49,13 @@ fn package_cmd_cases() {
         ("a path only in a member that is not a default: not run", &["two/extra/src/lib.rs"], none, true),
         ("a folder holding a default and a non-default member: the default alone", &["two"], with(&["two"]), true),
     ];
-    for (case, only, want, probed) in rows {
+    let fake = FakeFiles::new()
+        .with_file(Path::new(W).join("actual/Cargo.toml"), "")
+        .with_link(Path::new(W).join("one/Cargo.toml"), "../actual/Cargo.toml");
+    let linked = EnginePorts { files: &fake, ..crate::fake_ports::fake_ports() };
+    let linked_row = ("a linked manifest: its target folder", &["actual/src/lib.rs"][..], with(&["one"]), true);
+    let plain = crate::fake_ports::fake_ports();
+    for ((case, only, want, probed), ports) in rows.into_iter().map(|row| (row, plain)).chain([(linked_row, linked)]) {
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {
             seen.borrow_mut().push(cmd.clone());
@@ -62,7 +64,7 @@ fn package_cmd_cases() {
         let on_path = |_: &str| -> bool { panic!("package_cmd looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let cmd = Cmd { args: os(&CHECK), cwd: Some(PathBuf::from(W)), ..Cmd::new("cargo") };
         let got = package_cmd(cmd, Path::new(W), Path::new(W), &host);
         assert_eq!(got.map(|cmd| cmd.args), want, "{case}");

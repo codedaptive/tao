@@ -1,8 +1,8 @@
 // codechi:test zut
 use super::vale_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -17,12 +17,11 @@ fn vale_reads_lists_the_config_vale_finds_or_the_rule_config() {
         ("the rule config stands in", Some("cfg/rule.ini"), &["/r/docs/cfg/rule.ini", "/r/docs/.vale.ini"], &["/r/docs/cfg/rule.ini"]),
     ];
     for (name, config, present, want) in rows {
-        let files: HashMap<PathBuf, String> = present.iter().map(|path| (PathBuf::from(path), String::new())).collect();
-        let read = |path: &Path| files.get(path).cloned();
         let env = |_: &str| None;
         let at = ReadsAt {
-            files: &[], folder: Path::new("/r/docs"), top: Path::new("/r"), read: &read,
-            fs: &ports_fakes::FakeFiles::new(), env: &env,
+            files: &[], folder: Path::new("/r/docs"), top: Path::new("/r"),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
+            env: &env,
         };
         let mut rule = Rule::new("v", Engine::Vale, "Vale.Spelling");
         rule.config = config.map(str::to_string);

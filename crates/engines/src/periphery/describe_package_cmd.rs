@@ -1,6 +1,6 @@
 //! `describe_package_cmd`: SwiftPM's description of a package, as a command.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `swift package --scratch-path <build> describe --type json`, run in `root`: the package description Periphery

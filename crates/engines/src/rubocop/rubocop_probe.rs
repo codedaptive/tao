@@ -4,7 +4,7 @@ use super::with_rubocop_env;
 use crate::host::Host;
 use crate::ran::ran;
 use crate::types::Stop;
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::Path;
 

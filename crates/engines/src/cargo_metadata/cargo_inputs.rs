@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use crate::HOME_VAR;
 use std::path::{Path, PathBuf};
 
@@ -8,10 +9,10 @@ pub(crate) fn cargo_inputs(at: &ReadsAt, cwd: &Path, manifests: &[PathBuf]) -> V
     let mut paths = Vec::new();
     for dir in cwd.ancestors().map(|dir| dir.join(".cargo")).chain(home) {
         paths.extend(["config", "config.toml"].map(|name| dir.join(name)).into_iter()
-            .find(|path| (at.read)(path).is_some()));
+            .find(|path| regular_text(path, at.fs).is_some()));
     }
     for manifest in manifests {
-        let Some(text) = (at.read)(manifest) else { continue };
+        let Some(text) = regular_text(manifest, at.fs) else { continue };
         paths.push(manifest.clone());
         paths.extend(workspace(at, manifest, &text));
     }
@@ -26,9 +27,9 @@ fn workspace(at: &ReadsAt, manifest: &Path, text: &str) -> Option<PathBuf> {
     let dir = manifest.parent()?;
     if let Some(root) = table.get("package").and_then(|p| p.get("workspace")).and_then(toml::Value::as_str) {
         let path = dir.join(root).join("Cargo.toml");
-        return (at.read)(&path).map(|_| path);
+        return regular_text(&path, at.fs).map(|_| path);
     }
     dir.ancestors().skip(1).map(|dir| dir.join("Cargo.toml")).find(|path| {
-        (at.read)(path).and_then(|text| text.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("workspace"))
+        regular_text(path, at.fs).and_then(|text| text.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("workspace"))
     })
 }

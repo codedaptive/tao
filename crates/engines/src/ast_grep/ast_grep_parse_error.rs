@@ -1,6 +1,6 @@
 //! `ast_grep_parse_error`: the error for ast-grep output that is not an answer.
 
-use procio::Output;
+use ports::Output;
 
 use crate::printed_start::printed_start;
 use crate::ParseError;

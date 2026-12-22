@@ -77,24 +77,26 @@ fn base_copy_checkout_failure_and_existing_folder() {
     fs::write(existing.0.join("marker"), "leave whole\n").unwrap();
     let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports());
     assert_eq!(result.runs.len(), 2, "existing folder: {:?}", result.runs);
-    let message = format!("cannot make the base copy {}: it already exists", existing.0.display());
+    let message = format!("cannot make the base copy {}: ", temp.join(format!("{prefix}2")).display());
     for run in &result.runs {
-        assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. } if stderr == &message),
+        assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. } if stderr.starts_with(&message)),
             "existing folder: {:?}", run.outcome);
     }
     assert_eq!(fs::read_to_string(existing.0.join("marker")).unwrap(), "leave whole\n");
+    assert!(fs::read_dir(&temp).unwrap().all(|entry| {
+        let entry = entry.unwrap();
+        entry.path() == existing.0 || !entry.file_name().to_string_lossy().starts_with(&prefix)
+    }), "checkout failure left another base folder");
 
     #[cfg(unix)]
     {
         let blocked = repo.0.join("broken.js");
         let _tmp = env_guard::EnvGuard::set("TMPDIR", &blocked);
         let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports());
-        let path = blocked.join(format!("{prefix}2"));
-        let error = format!("cannot make the base copy {}: not a folder", path.display());
         assert_eq!(result.runs.len(), 2);
         for run in result.runs {
             assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
-                if stderr == &error), "{:?}", run.outcome);
+                if stderr == "cannot make the base copy: not a folder"), "{:?}", run.outcome);
         }
     }
 }

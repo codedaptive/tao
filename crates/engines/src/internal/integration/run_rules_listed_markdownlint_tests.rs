@@ -6,7 +6,6 @@ use crate::types::Stop;
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::cell::{Cell, RefCell};
-use std::io;
 use std::path::{Path, PathBuf};
 
 const OUTPUT: &str = r#"[{"fileName":"a.md","lineNumber":1,"ruleNames":["MD013"],"ruleDescription":"long"},{"fileName":"a.md","lineNumber":2,"ruleNames":["MD012"],"ruleDescription":"blank"},{"fileName":"a.md","lineNumber":3,"ruleNames":["MD047"],"ruleDescription":"end"}]"#;
@@ -41,7 +40,7 @@ fix = "newline"
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md")]),
             &|_| false,
-            &|_| Err(io::Error::from(io::ErrorKind::NotFound)),
+            &|_| Err(ports::FileError::NotFound),
             &crate::markdownlint_cli2::MARKDOWNLINT,
             rule,
             folder.unwrap(),
@@ -96,7 +95,7 @@ fix = "remove"
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md"), PathBuf::from("docs/b.md")]),
             &|_| false,
-            &|_| Err(io::Error::from(io::ErrorKind::NotFound)),
+            &|_| Err(ports::FileError::NotFound),
             &crate::markdownlint_cli2::MARKDOWNLINT,
             rule,
             folder.unwrap(),

@@ -1,6 +1,6 @@
 //! `no_such_rule`: yamllint's words saying it has no rule the rule's check names.
 
-use procio::Output;
+use ports::Output;
 
 /// The stderr line of `out` that is exactly `invalid config: no such rule: "<check>"`; None when there is none.
 /// yamllint 1.38.0 given a rule id it lacks prints only that line and exits 255. A line naming another rule is not

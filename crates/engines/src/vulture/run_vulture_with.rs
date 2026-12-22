@@ -5,7 +5,7 @@ use super::exclude_arg;
 use crate::entry::{run_plain, Entry};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
-use procio::Cmd;
+use ports::Cmd;
 use rules::Rule;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

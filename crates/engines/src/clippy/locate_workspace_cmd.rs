@@ -1,7 +1,7 @@
 //! `locate_workspace_cmd`: the command that names the Cargo workspace a crate belongs to.
 
 use super::CLIPPY;
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::Path;
 

@@ -1,7 +1,7 @@
 //! `linted_files`: the files ESLint's JSON output names, relative to the folder it ran in.
 
 use crate::rel_to_folder::rel_to_folder;
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use serde_json::Value;
 use std::path::Path;

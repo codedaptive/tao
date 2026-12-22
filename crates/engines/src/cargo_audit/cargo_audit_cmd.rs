@@ -1,7 +1,7 @@
 //! `cargo_audit_cmd`: the cargo-audit run for one folder, as a command.
 
 use super::CARGO_LOCK;
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `cargo-audit audit --no-fetch --no-yanked --json --db <db> --file <folder>/Cargo.lock`, run in `folder`.

@@ -1,11 +1,8 @@
 // codechi:test zut
-//! ZUT for config_stop.rs with a fake filesystem: the options-file refusal first, then a check not in cctao's
-//! list, then each applying config read, refused or found turning the rule off. A row gives the stop's kind and the
-//! tokens its text must hold.
 
 use super::config_stop;
 use crate::types::Stop;
-use std::io;
+use ports::FileError;
 use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "/w/repo";
@@ -40,9 +37,9 @@ fn config_stop_cases() {
         let present: Vec<(PathBuf, &str)> = present.iter().map(|(path, text)| (Path::new(FOLDER).join(path), *text)).collect();
         let is_file = |path: &Path| present.iter().any(|(known, _)| known == path);
         let read = |path: &Path| match present.iter().find(|(known, _)| known == path) {
-            Some((_, "UNREADABLE")) => Err(io::Error::new(io::ErrorKind::PermissionDenied, "permission denied")),
+            Some((_, "UNREADABLE")) => Err(FileError::Other("permission denied".into())),
             Some((_, text)) => Ok(text.to_string()),
-            None => Err(io::Error::new(io::ErrorKind::NotFound, "not found")),
+            None => Err(FileError::NotFound),
         };
         let files: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
         let got = config_stop(check, Path::new(FOLDER), &files, &is_file, &read);

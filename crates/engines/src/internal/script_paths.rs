@@ -6,5 +6,5 @@ use std::path::Path;
 
 pub(crate) fn script_paths(folder: &Path, ports: EnginePorts<'_>) -> Result<Vec<RelPath>, Stop> {
     let paths = shell_files(folder, ports)?;
-    Ok(paths.iter().map(|path| RelPath::new(&path.to_string_lossy())).collect())
+    Ok(paths.iter().map(|path| RelPath::from_path(path)).collect())
 }

@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use crate::HOME_VAR;
 use rules::Rule;
 use std::path::PathBuf;
@@ -8,6 +9,6 @@ pub(crate) fn cargo_audit_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         .or_else(|| (at.env)(HOME_VAR).map(|dir| at.folder.join(dir).join(".cargo")));
     std::iter::once(at.folder.join(".cargo")).chain(home)
         .map(|dir| dir.join("audit.toml"))
-        .find(|path| (at.read)(path).is_some())
+        .find(|path| regular_text(path, at.fs).is_some())
         .into_iter().collect()
 }

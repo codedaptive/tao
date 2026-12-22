@@ -1,7 +1,7 @@
 //! `detekt_output`: one detekt run's output, reshaped so its SARIF report sits where the reader reads it.
 
 use super::detekt_code;
-use procio::Output;
+use ports::Output;
 
 /// `out` with stdout replaced by the SARIF report file's bytes (empty when detekt wrote none), and stderr by detekt's
 /// console stdout followed by its stderr; the exit code is `detekt_code`'s, given `out`'s code, that console text and

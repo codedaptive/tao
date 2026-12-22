@@ -9,7 +9,7 @@ use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
-use procio::Cmd;
+use ports::{Cmd, Files};
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -20,10 +20,10 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         return Err(stop);
     }
     let files = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
-    let config = ValeConfig::read(&ran(&probe_cmd(entry, rule, folder), host)?)?;
+    let config = ValeConfig::read(&ran(&probe_cmd(entry, rule, folder, host.ports.files), host)?)?;
     let top = repo_top(folder, host.ports)?;
     if let Some(stop) = config_stop(&config, &rule.check, &top) {
         return Err(stop);
@@ -48,11 +48,11 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 
-fn probe_cmd(entry: &Entry, rule: &Rule, folder: &Path) -> Cmd {
+fn probe_cmd(entry: &Entry, rule: &Rule, folder: &Path, files: &dyn Files) -> Cmd {
     let config = rule.config.iter().map(|config| {
         let path = folder.join(config);
         let mut arg = OsString::from("--config=");
-        arg.push(std::fs::canonicalize(&path).unwrap_or(path));
+        arg.push(files.resolve_file(&path).unwrap_or(path));
         arg
     });
     Cmd {

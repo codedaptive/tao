@@ -9,6 +9,7 @@ use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
+use ports::FileKind;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -19,12 +20,13 @@ pub(crate) fn run_yamllint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         return Err(stop);
     }
     let files = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     let top = repo_top(folder, host.ports)?;
-    let base = yamllint_config(rule.config.as_deref(), folder, &top, &|path| path.is_file());
-    if let Some(path) = base.as_deref().filter(|path| rule.config.is_some() && !path.is_file()) {
+    let is_file = |path: &Path| host.ports.files.read_info(path).is_ok_and(|info| info.kind == FileKind::File);
+    let base = yamllint_config(rule.config.as_deref(), folder, &top, &is_file);
+    if let Some(path) = base.as_deref().filter(|path| rule.config.is_some() && !is_file(path)) {
         return Err(failed(format!("the rule's yamllint config {} is not a file", path.display())));
     }
     let data = config_data(base.as_deref(), &rule.check).map_err(failed)?;

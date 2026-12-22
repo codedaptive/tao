@@ -1,6 +1,6 @@
 //! `parse_count_matches`: `ast-grep scan --json=stream` output read into count matches.
 
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 
 use super::{ast_grep_parse_error, CountMatch};

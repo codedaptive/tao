@@ -1,6 +1,6 @@
 use super::read_ripgrep_lines;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 pub fn parse_ripgrep(out: &Output, check: &str, _: &Path, _: &Path) -> Result<Vec<Hit>, ParseError> {

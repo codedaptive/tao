@@ -1,26 +1,11 @@
-// codechi:test zit
+// codechi:test zut
 use crate::dart::dart_reads;
+use crate::fake_top::FAKE_TOP;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::PathBuf;
-
-struct TempFolder(PathBuf);
-
-impl TempFolder {
-    fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("engines-zit-{}-dart-reads-{name}", std::process::id()));
-        fs::create_dir(&path).unwrap();
-        Self(fs::canonicalize(path).unwrap())
-    }
-}
-
-impl Drop for TempFolder {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
-    }
-}
+use std::path::Path;
 
 #[test]
 fn dart_reads_cases() {
@@ -50,18 +35,14 @@ fn dart_reads_cases() {
     let mut failures = Vec::new();
     for &(name, files, expected) in rows {
         let result = std::panic::catch_unwind(|| {
-            let temp = TempFolder::new(name);
-            let root = &temp.0;
+            let root = Path::new(FAKE_TOP);
             let folder = root.join("lib");
-            fs::create_dir(&folder).unwrap();
+            let mut fs = FakeFiles::new().with_folder(&folder);
             for &(path, text) in files {
-                let path = root.join(path);
-                fs::create_dir_all(path.parent().unwrap()).unwrap();
-                fs::write(path, text).unwrap();
+                fs = fs.with_file(root.join(path), text);
             }
             let at = ReadsAt {
-                folder: &folder, top: root, files: &[], read: &|_| None,
-                fs: crate::disk_ports::disk_ports().files, env: &|_| None,
+                folder: &folder, top: root, files: &[], fs: &fs, env: &|_| None,
             };
             let actual: BTreeSet<_> = dart_reads(&rule_file.rules[0], &at).into_iter().collect();
             let expected: BTreeSet<_> = expected.iter().map(|path| root.join(path)).collect();

@@ -1,4 +1,4 @@
-use engines::{EnginePorts, ProbeMemo};
+use engines::{EnginePorts, EnvVars, ProbeMemo};
 use ports::PathEnv;
 use std::env::var_os;
 
@@ -12,5 +12,6 @@ pub(crate) fn disk_ports() -> EnginePorts<'static> {
             pathext: if cfg!(windows) { var_os("PATHEXT") } else { None },
         })),
         memo: Box::leak(Box::new(ProbeMemo::default())),
+        vars: Box::leak(Box::new(EnvVars(std::env::vars_os().collect()))),
     }
 }

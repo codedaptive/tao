@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::reads_at::ReadsAt;
 use crate::rule_reads::rule_reads;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, RuleFile};
 use std::path::Path;
 
@@ -19,11 +20,11 @@ fn rule_reads_discovers_engine_configs_without_explicit_config() {
     ];
     for (engine, present, want) in rows {
         rule.engine = engine;
-        let at = ReadsAt {
-            folder, top, files: &[],
-            read: &|path| (Some(path) == present.as_deref()).then(String::new),
-            fs: &ports_fakes::FakeFiles::new(), env: &|_| None,
+        let fs = match &present {
+            Some(path) => FakeFiles::new().with_file(path, ""),
+            None => FakeFiles::new(),
         };
+        let at = ReadsAt { folder, top, files: &[], fs: &fs, env: &|_| None };
         assert_eq!(rule_reads(rule, &at), want, "{engine:?} {present:?}");
     }
 }
@@ -34,8 +35,8 @@ fn explicit_and_discovered_reads_are_sorted_and_unique() {
     rule.config = Some("own.js".into());
     let folder = Path::new(if cfg!(windows) { "C:/repo" } else { "/repo" });
     let at = ReadsAt {
-        folder, top: folder, files: &[], read: &|_| Some(String::new()),
-        fs: &ports_fakes::FakeFiles::new(), env: &|_| None,
+        folder, top: folder, files: &[], env: &|_| None,
+        fs: &FakeFiles::new().with_file(folder.join("eslint-suppressions.json"), "").with_file(folder.join("own.js"), ""),
     };
     assert_eq!(rule_reads(&rule, &at), [RelPath::new("eslint-suppressions.json"), RelPath::new("own.js")]);
 }
@@ -54,8 +55,7 @@ fn rule_reads_shellcheck_ignores_local_rc_and_sourced_files() {
     ];
     let at = ReadsAt {
         folder, top: folder.parent().unwrap(), files: &[RelPath::new("checked.sh")],
-        read: &|path| disk.iter().find_map(|(name, text)| (path == folder.join(name)).then(|| text.to_string())),
-        fs: &ports_fakes::FakeFiles::new(),
+        fs: &disk.into_iter().fold(FakeFiles::new(), |fs, (name, text)| fs.with_file(folder.join(name), text)),
         env: &|_| None,
     };
     for (config, want) in [(None, vec![]), (Some("own.rc"), vec![RelPath::new("own.rc")])] {
@@ -78,12 +78,10 @@ fn only_existing_configs_outside_the_checked_set_are_listed() {
         (Some("checked.sh"), None),
         (None, None),
     ];
-    let read = |path: &Path| ["cfg.toml", "../x.toml", "checked.sh"].iter()
-        .any(|name| path == folder.join(name)).then(String::new);
     let at = ReadsAt {
         folder, top: folder.parent().unwrap(), files: &[RelPath::new("checked.sh")],
-        read: &read,
-        fs: &ports_fakes::FakeFiles::new(), env: &|_| None,
+        fs: &FakeFiles::new().with_file(folder.join("cfg.toml"), "").with_file(outside, "").with_file(folder.join("checked.sh"), ""),
+        env: &|_| None,
     };
     for (config, want) in rows {
         rule.config = config.map(String::from);

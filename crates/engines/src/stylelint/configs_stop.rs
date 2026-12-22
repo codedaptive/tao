@@ -2,7 +2,7 @@
 
 use super::printed_config;
 use crate::types::Stop;
-use procio::Output;
+use ports::Output;
 
 /// For each of `files` (relative to the rule's folder) in order, `probe(file)` (stylelint's `--print-config` for it)
 /// read by `printed_config`; the first `Stop` either gives (a probe that could not run, a config that does not load,

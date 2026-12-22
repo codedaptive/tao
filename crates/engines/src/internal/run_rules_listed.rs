@@ -42,7 +42,7 @@ pub(crate) fn run_rules_listed(
     let apart = Host { only: &[], ..*host };
     let with_checked = |rule: &Rule, run: RuleRun| {
         let Ok(dir) = folder else { return run.with_files(Vec::new()).with_reads(Vec::new()) };
-        let cut: &[RelPath] = if narrows(rule, folder, &given) { &given } else { &[] };
+        let cut: &[RelPath] = if narrows(rule, folder, &given, host.ports.files) { &given } else { &[] };
         let Some(checked) = checked_files(rule, &run, files, scripts, cut) else { return run };
         let other = if run.no_files.is_some() || matches!(run.outcome, RuleOutcome::NotAvailable { .. }) {
             Vec::new()

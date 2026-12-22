@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::stylelint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -40,8 +41,7 @@ fn stylelint_reads_lists_applicable_configs() {
         let at = ReadsAt {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.css"), RelPath::new("sub/b.css")],
-            read: &|path| present.iter().find(|(file, _)| Path::new(file) == path).map(|(_, text)| text.to_string()),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, &(path, text)| fs.with_file(path, text)),
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
                 "XDG_CONFIG_HOME" => Some("/x".into()),

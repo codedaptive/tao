@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use crate::HOME_VAR;
 use rules::Rule;
 use std::path::PathBuf;
@@ -18,10 +19,10 @@ pub(crate) fn git_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         paths.extend(home.map(|dir| dir.join(".gitconfig")));
     }
     let git = at.top.join(".git");
-    let dir = (at.read)(&git).and_then(|text| text.trim().strip_prefix("gitdir: ").map(|dir| at.top.join(dir)))
+    let dir = regular_text(&git, at.fs).and_then(|text| text.trim().strip_prefix("gitdir: ").map(|dir| at.top.join(dir)))
         .unwrap_or(git);
-    let common = (at.read)(&dir.join("commondir")).map(|text| dir.join(text.trim())).unwrap_or_else(|| dir.clone());
+    let common = regular_text(&dir.join("commondir"), at.fs).map(|text| dir.join(text.trim())).unwrap_or_else(|| dir.clone());
     paths.push(common.join("config"));
-    paths.retain(|path| (at.read)(path).is_some());
+    paths.retain(|path| regular_text(path, at.fs).is_some());
     paths
 }

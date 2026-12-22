@@ -30,8 +30,7 @@ fn each_reader_returns_its_own_inputs() {
     ] {
         let at = ReadsAt {
             folder, top: folder, files: &[RelPath::new(input)],
-            read: &|path| (path == folder.join(config)).then(|| "[settings]".into()),
-            fs: &ports_fakes::FakeFiles::new(), env: &|_| None,
+            fs: &ports_fakes::FakeFiles::new().with_file(folder.join(config), "[settings]"), env: &|_| None,
         };
         assert_eq!(engine_reads(&Rule::new("r", engine, "check"), &at), [folder.join(config)], "{engine:?}");
     }

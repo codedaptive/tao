@@ -1,6 +1,4 @@
-//! `pmd_version`: PMD's version, read from what `pmd --version` prints.
-
-use procio::Output;
+use ports::Output;
 
 /// On exit 0, the second word of the first stdout line starting `PMD ` ("7.29.0" from `PMD 7.29.0 (<hash>, <date>)`);
 /// None otherwise. `version_word` cannot read it: PMD prints an ASCII-art banner first and a `Java version:` line

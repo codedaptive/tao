@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::golangci_lint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile};
 use std::path::{Path, PathBuf};
 
@@ -47,8 +48,7 @@ fn golangci_lint_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[RelPath::new("src/a.go")],
-            read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|key| (key == crate::HOME_VAR && present.contains(&"/home/.golangci.json")).then(|| "/home".into()),
         };
         assert_eq!(golangci_lint_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::cargo_audit_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::path::{Path, PathBuf};
 
@@ -27,8 +28,7 @@ fn cargo_audit_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[],
-            read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
-            fs: &ports_fakes::FakeFiles::new(),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),
                 _ if key == variable => Some("/other".into()),

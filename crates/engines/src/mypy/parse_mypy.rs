@@ -1,7 +1,7 @@
 use super::messages;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 pub fn parse_mypy(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Result<Vec<Hit>, ParseError> {

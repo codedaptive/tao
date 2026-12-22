@@ -6,6 +6,7 @@ use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
+use ports::FileKind;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -18,8 +19,10 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
-    let config = repo_config(rule.config.as_deref(), folder, &|path| path.is_file())
-        .ok_or_else(|| Stop::NotAvailable { why: NO_CONFIG_WHY.to_string() })?;
+    let config = repo_config(rule.config.as_deref(), folder, &|path| {
+        host.ports.files.read_info(path).is_ok_and(|info| info.kind == FileKind::File)
+    })
+    .ok_or_else(|| Stop::NotAvailable { why: NO_CONFIG_WHY.to_string() })?;
     let text = phpstan_config(&config).map_err(|stderr| Stop::Failed { code: None, stderr })?;
     let temp = TempDir::write(host.ports.files, "phpstan", "cctao.neon", &text).map_err(|err| Stop::Failed {
         code: None,
@@ -32,7 +35,7 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     cmd.args.extend(
         files
             .into_iter()
-            .filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy())))
+            .filter(|file| rule.applies(&RelPath::from_path(file)))
             .map(PathBuf::into_os_string),
     );
     let ran = check_run(&cmd, host, rule);

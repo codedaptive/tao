@@ -1,6 +1,4 @@
-//! `no_php_analysed`: PHPStan saying no file was left for it to analyse.
-
-use procio::Output;
+use ports::Output;
 
 /// Whether some stderr line of `out`, trimmed, ends with `No files found to analyse.`. PHPStan 2.3.7 prints
 /// ` [ERROR] No files found to analyse.` (padded with spaces), with exit 1, when no file it was given is left to

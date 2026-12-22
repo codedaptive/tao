@@ -1,6 +1,6 @@
 //! `dump_package_cmd`: SwiftPM's reading of a package's manifest, as a command.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `swift package --scratch-path <build> dump-package`, run in `root`: the manifest as JSON, which `manifest_walk`

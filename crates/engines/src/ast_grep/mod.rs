@@ -40,6 +40,10 @@ mod ast_grep_parse_error_tests;
 mod count_file_tests;
 #[cfg(test)]
 mod hits_ast_grep_tests;
+#[cfg(test)]
+mod read_rule_yaml_tests;
+#[cfg(test)]
+mod rule_yaml_path_tests;
 #[cfg(test)] mod rule_yaml_why_tests;
 #[cfg(test)]
 mod fill_params_tests;

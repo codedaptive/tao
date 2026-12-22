@@ -1,6 +1,6 @@
 use super::{ripgrep_text, RipgrepLines, RipgrepMatch};
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use serde_json::Value;
 

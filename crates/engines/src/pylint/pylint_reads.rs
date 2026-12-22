@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use rules::Rule;
 use std::path::{Path, PathBuf};
 use toml::Table;
@@ -17,7 +18,7 @@ pub(crate) fn pylint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     }
     let mut reads = Vec::new();
     for (path, counts) in candidates(at) {
-        if let Some(text) = (at.read)(&path) {
+        if let Some(text) = regular_text(&path, at.fs) {
             reads.push(path);
             if counts(&text) {
                 break;
@@ -28,7 +29,7 @@ pub(crate) fn pylint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
 }
 
 fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
-    let exists = |path: &Path| (at.read)(path).is_some();
+    let exists = |path: &Path| regular_text(path, at.fs).is_some();
     let folder = at.folder;
     let mut list: Vec<(PathBuf, Counts)> =
         RC_NAMES.iter().chain(&MORE_NAMES).map(|(name, counts)| (folder.join(name), *counts)).collect();
@@ -51,7 +52,7 @@ fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
 }
 
 fn user_files(at: &ReadsAt) -> Vec<PathBuf> {
-    if let Some(path) = (at.env)("PYLINTRC").map(|name| at.folder.join(name)).filter(|path| (at.read)(path).is_some()) {
+    if let Some(path) = (at.env)("PYLINTRC").map(|name| at.folder.join(name)).filter(|path| regular_text(path, at.fs).is_some()) {
         return vec![path];
     }
     let home = (at.env)("HOME").filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));

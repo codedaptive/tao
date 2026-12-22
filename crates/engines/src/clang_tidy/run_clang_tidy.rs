@@ -15,7 +15,7 @@ pub(crate) fn run_clang_tidy(entry: &Entry, rule: &Rule, folder: &Path, host: &H
         return Err(stop);
     }
     let kept: Vec<PathBuf> =
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect();
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let out = check_run(&clang_tidy_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, host.ports), host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
