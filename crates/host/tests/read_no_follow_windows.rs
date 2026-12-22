@@ -23,7 +23,12 @@ fn an_exclusively_held_ancestor_is_folder_unreadable() {
     fs::create_dir(&folder).unwrap();
     let path = folder.join("names.yml");
     fs::write(&path, b"id: names\n").unwrap();
-    let held = fs::OpenOptions::new().read(true).share_mode(0).custom_flags(0x0200_0000).open(&root).unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .custom_flags(host::BACKUP_SEMANTICS)
+        .open(&root)
+        .unwrap();
     let result = Disk.read_no_follow(&folder, &path);
     drop(held);
     assert_eq!(result, Err(FileError::FolderUnreadable(root)));

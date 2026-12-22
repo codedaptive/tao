@@ -1,4 +1,6 @@
 mod append_file;
+#[cfg(windows)]
+mod backup_semantics;
 mod checked_path;
 mod copy_new;
 mod create_temp;
@@ -34,6 +36,8 @@ mod open_in_folder;
 mod open_in_folder;
 mod open_no_follow;
 mod open_regular;
+#[cfg(windows)]
+mod open_reparse_point;
 #[cfg(unix)]
 mod open_error;
 #[cfg(all(windows, test))]
@@ -82,7 +86,11 @@ mod write_new;
 mod write_new_in;
 mod write_new_through;
 
+#[cfg(windows)]
+pub use backup_semantics::BACKUP_SEMANTICS;
 pub use disk::Disk;
+#[cfg(windows)]
+pub use open_reparse_point::OPEN_REPARSE_POINT;
 pub use system_clock::SystemClock;
 
 #[cfg(test)]

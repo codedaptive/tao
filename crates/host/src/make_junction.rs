@@ -1,5 +1,5 @@
 use crate::device_io_control::DeviceIoControl;
-use crate::open_entry_itself::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
+use crate::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
 use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
 use std::io;

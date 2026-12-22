@@ -206,6 +206,12 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::write_new_file
 
+- `write_new_file(dir, name, bytes, mode)` takes `mode: Option<u32>`. With `None`, it creates the file with the default permissions. (test: `files::files_contract_tests::fake_files_contract`; `files_contract::disk_default_mode_matches_file_create`)
+- On unix, `Some(m)` gives back exactly `m` for both `0o777` and `0o640`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_modes`)
+- Through a link, `read_info` gives the target's mode and `read_link_info` the link's own mode. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_modes`)
+- `rename` and `append` keep the mode. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_modes`)
+- A failed write leaves no new file. (test: `files::fake_files_with_short_write_tests::short_write_on_write_new_file_make_temp_file_copy_file_not_append`; `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
+
 - On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 - A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files::files_contract_tests::fake_files_contract`)
@@ -378,7 +384,9 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 - FileInfo.identity is Some((dev, ino)) where the platform gives one, else None. (test: `files::files_contract_tests::fake_files_contract`)
 - `len` is the byte length of a `File` and 0 for a `Folder` or a `Link`. (test: `files::files_contract_tests::fake_files_contract`)
-- `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)> }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)>, mode: Option<u32> }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- On disk, `mode` is `Some(st_mode & 0o777)` on unix and `None` elsewhere. (test: `files_contract::disk_obeys_contract`; `files_contract::disk_ignores_mode`)
+- The fake reports `Some` for `mode` on every platform. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
 
 ## Clock::now
 

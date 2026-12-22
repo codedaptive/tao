@@ -91,6 +91,11 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 ## Disk::write_new_file
 
+- On unix, `write_new_file(dir, name, bytes, Some(m))` creates the file at `0o600`, sets `0o600` through the handle before the first byte and sets exactly `m` after the last byte. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
+- A failed write or mode set removes the file the call created, never an existing file. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
+- On unix, with `None`, the mode matches that of a file made by `File::create` in the same folder. (test: `files_contract::disk_default_mode_matches_file_create`)
+- Off unix, `Some(m)` creates the file as `None` does and `mode` reads back as `None`. (test: `files_contract::disk_ignores_mode`)
+
 - On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files_contract::disk_obeys_contract`)
 - A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files_contract::disk_obeys_contract`)
@@ -321,6 +326,15 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 - An unrelated path gives `Outside`. (test: `checked_path_tests::only_plain_descendants`)
 - A relative folder gives `Outside`. (test: `checked_path_tests::a_relative_folder_is_outside`)
 
+## OPEN_REPARSE_POINT and BACKUP_SEMANTICS (Windows)
+
+- On Windows, host exports `OPEN_REPARSE_POINT: u32 = 0x0020_0000` at the crate root. `FILE_FLAG_OPEN_REPARSE_POINT` opens the reparse point itself, not its target.
+- On Windows, host exports `BACKUP_SEMANTICS: u32 = 0x0200_0000` at the crate root. `FILE_FLAG_BACKUP_SEMANTICS` allows opening a directory.
+- Host defines each flag once, in `open_reparse_point.rs` and `backup_semantics.rs` respectively, and uses them for its own Windows opens.
+- Neither flag is exported on any other platform.
+
+No test; the Windows compile runs on gammaAI.
+
 ## open_entry_itself
 
 - On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
@@ -406,10 +420,15 @@ Disk uses the same `open_no_follow` walk as `read_no_follow`, then counts links 
 
 ## write_new
 
-- A new file contains the supplied bytes. (test: `files_contract::disk_obeys_contract`)
+- `write_new(path, bytes, mode)` takes `mode: Option<u32>` and creates a new file containing the supplied bytes. (test: `files_contract::disk_obeys_contract`)
 - An existing path gives `Exists`. (test: `files_contract::disk_obeys_contract`)
 - A refused overwrite leaves the old bytes intact. (test: `files_contract::disk_obeys_contract`)
 - A failed write means closing the partly written file, trying to remove it and returning the write error. (test: `must_remove_tests::must_remove_cases`)
+
+## write_new_through
+
+- The writer and mode setter are parameters. On unix with `Some(m)`, the setter applies `0o600` through the new file's handle before the writer runs and exactly `m` after it finishes. With `None` or off unix, only the writer runs. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
+- If the writer or either mode set fails, the call closes and removes the file it made and returns the error. It never removes an existing file. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
 
 ## must_remove
 

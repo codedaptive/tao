@@ -1,0 +1,1 @@
+pub const OPEN_REPARSE_POINT: u32 = 0x0020_0000;

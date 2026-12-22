@@ -1,0 +1,1 @@
+pub const BACKUP_SEMANTICS: u32 = 0x0200_0000;

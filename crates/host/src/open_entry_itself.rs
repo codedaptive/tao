@@ -1,12 +1,11 @@
 use crate::open_entry_with::open_entry_with;
 use crate::opened::Opened;
+use crate::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
 use std::fs::File;
 use std::io;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
-pub(crate) const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-pub(crate) const BACKUP_SEMANTICS: u32 = 0x0200_0000;
 pub(crate) const SHARE_READ_WRITE: u32 = 0x1 | 0x2;
 
 pub(crate) fn open_entry_itself(path: &Path) -> io::Result<Opened> {

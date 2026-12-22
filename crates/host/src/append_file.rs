@@ -29,7 +29,7 @@ pub(crate) fn append_file(path: &Path, bytes: &[u8]) -> Result<(), FileError> {
     #[cfg(unix)]
     options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     #[cfg(windows)]
-    options.custom_flags(crate::open_entry_itself::OPEN_REPARSE_POINT);
+    options.custom_flags(crate::OPEN_REPARSE_POINT);
     let mut file = options.open(path).map_err(|error| {
         #[cfg(unix)]
         if error.raw_os_error() == Some(libc::ELOOP) {

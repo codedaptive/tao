@@ -1,7 +1,8 @@
 use crate::device_io_control::DeviceIoControl;
-use crate::open_entry_itself::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT, SHARE_READ_WRITE};
+use crate::open_entry_itself::SHARE_READ_WRITE;
 use crate::reopen_followed::reopen_followed;
 use crate::wof_seen::WofSeen;
+use crate::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
 use std::ffi::c_void;
 use std::fs::File;
 use std::io;
