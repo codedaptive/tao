@@ -15,7 +15,7 @@ use super::{BaseError, CheckWorld};
 use crate::home_folder::home_folder;
 use crate::StateBound;
 use report::{ApprovalCheck, Oid, Report, ReportError};
-use rules::{Finding, RuleFile, RuleOutcome};
+use rules::{Finding, RelPath, RuleFile, RuleOutcome};
 use std::path::Path;
 
 fn build_report_real(
@@ -47,25 +47,32 @@ fn build_report_compared_real(
 
 impl CheckWorld<'static> {
     pub fn real() -> CheckWorld<'static> {
+        let ports = real_ports();
         CheckWorld {
             toplevel: &git_toplevel,
             exists: &Path::is_file,
             read: &rule_file_on_disk,
             rev_parse: &git_rev_parse,
-            run_rules: &|file, repo, only, base| {
-                engines::run_rules_versioned_at(file, repo, only, base, real_ports())
-            },
-            run_rules_at_base: &|file, repo, only, base, ids| {
-                engines::run_rules_at_base(file, repo, only, base, ids, real_ports())
-            },
-            availability: &availability_at,
-            ruff_project_rule: &|file, repo| {
-                engines::ruff::ruff_project_rule_read(file, repo, real_ports())
-            },
-            ruff_not_read: &ruff_not_read_at,
-            silenced_by_settings: &|file, rule_file, repo, only, checked| {
-                engines::ruff::silenced_by_settings(file, rule_file, repo, only, checked, real_ports())
-            },
+            run_rules: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>| {
+                engines::run_rules_versioned_at(file, repo, only, base, ports)
+            })),
+            run_rules_at_base: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]| {
+                engines::run_rules_at_base(file, repo, only, base, ids, ports)
+            })),
+            availability: Box::leak(Box::new(move |engine, folder: &Path| {
+                availability_at(engine, folder, ports)
+            })),
+            ruff_project_rule: Box::leak(Box::new(move |file: &RuleFile, repo: &Path| {
+                engines::ruff::ruff_project_rule_read(file, repo, ports)
+            })),
+            ruff_not_read: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, checked: &engines::CheckedRules| {
+                ruff_not_read_at(file, repo, checked, ports)
+            })),
+            silenced_by_settings: Box::leak(Box::new(move |
+                file: &RuleFile, rule_file: &Path, repo: &Path, only: &[RelPath], checked: &engines::CheckedRules,
+            | {
+                engines::ruff::silenced_by_settings(file, rule_file, repo, only, checked, ports)
+            })),
             build_report: &build_report_real,
             build_report_compared: &build_report_compared_real,
             approvals: &approvals,

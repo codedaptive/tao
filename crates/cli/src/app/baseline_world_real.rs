@@ -17,18 +17,19 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 
 impl BaselineWorld<'static> {
     pub fn real() -> BaselineWorld<'static> {
+        let ports = real_ports();
         BaselineWorld {
-            repo: real_ports().repo,
-            files: real_ports().files,
+            repo: ports.repo,
+            files: ports.files,
             default_sets: &SETS,
             rules_of: &rules::baseline_rules,
             make_folder: &make_folder,
             write_file: &write_file,
             commit_all: &commit_all,
             remove_folder: &|folder| fs::remove_dir_all(folder),
-            run_rules: &|file, repo, only, base| {
-                engines::run_rules_versioned_at(file, repo, only, base, real_ports())
-            },
+            run_rules: Box::leak(Box::new(move |file: &rules::RuleFile, repo: &Path, only: &[rules::RelPath], base: Option<&str>| {
+                engines::run_rules_versioned_at(file, repo, only, base, ports)
+            })),
         }
     }
 }

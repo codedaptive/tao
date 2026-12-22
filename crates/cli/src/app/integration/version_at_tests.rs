@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::super::real_ports::real_ports;
 use super::super::version_at::version_at;
 use rules::Engine;
 use std::path::PathBuf;
@@ -15,6 +16,6 @@ fn version_at_rows() {
         ),
     ];
     for (name, engine, folder, expected) in cases {
-        assert_eq!(version_at(engine, &folder), expected, "{name}");
+        assert_eq!(version_at(engine, &folder, real_ports()), expected, "{name}");
     }
 }

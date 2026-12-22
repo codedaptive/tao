@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::super::real_ports::real_ports;
 use super::home::Home;
 use crate::app::{ruff_not_read_at::ruff_not_read_at, RuffNotRead};
 use engines::{CheckedRules, RuleRun};
@@ -16,6 +17,6 @@ fn conditions_ruff_fallbacks() {
         rule.config = Some(top.join("chosen.toml").display().to_string());
         file.rules = vec![rule];
         let expected = RuffNotRead { completed: true, unread: vec![], passed: vec!["chosen.toml".into()] };
-        assert_eq!(ruff_not_read_at(&file, &top, &checked), expected, "{case}");
+        assert_eq!(ruff_not_read_at(&file, &top, &checked, real_ports()), expected, "{case}");
     }
 }

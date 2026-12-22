@@ -36,7 +36,8 @@ impl Repo {
         fs::create_dir(repo.0.join("home")).unwrap();
         fs::create_dir(repo.0.join("stubs")).unwrap();
         let ruff = repo.0.join("stubs/ruff");
-        fs::write(&ruff, "#!/bin/sh\ncase \"$1\" in\n--version) printf 'ruff 0.18.0\\n' ;;\ncheck) printf '[]\\n' ;;\n*) exit 2 ;;\nesac\n").unwrap();
+        let log = repo.0.join("probes").display().to_string().replace('\'', "'\\''");
+        fs::write(&ruff, format!("#!/bin/sh\ncase \"$1\" in\n--version) printf 'probe\\n' >> '{log}'; printf 'ruff 0.18.0\\n' ;;\ncheck) printf '[]\\n' ;;\n*) exit 2 ;;\nesac\n")).unwrap();
         fs::set_permissions(ruff, fs::Permissions::from_mode(0o755)).unwrap();
         let git = procio::which("git").expect("PATH must contain git");
         symlink(fs::canonicalize(git).unwrap(), repo.0.join("stubs/git")).unwrap();
@@ -104,4 +105,28 @@ fn rules_warns_once_for_newer_ruff_named_by_two_rules() {
     let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["rules"]);
     assert_eq!(output.code, Some(0), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8(output.stderr).unwrap(), WARNING);
+}
+
+#[test]
+fn rules_probes_each_engine_once_across_world_seams() {
+    let repo = Repo::new();
+    let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["rules"]);
+    assert_eq!(output.code, Some(0), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(fs::read_to_string(repo.0.join("probes")).unwrap().lines().count(), 1);
+}
+
+#[test]
+fn check_probes_each_engine_once_across_world_seams() {
+    let repo = Repo::new();
+    let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["check", "--json"]);
+    assert_eq!(output.code, Some(0), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(fs::read_to_string(repo.0.join("probes")).unwrap().lines().count(), 1);
+}
+
+#[test]
+fn baseline_probes_each_engine_once_across_its_cases() {
+    let repo = Repo::new();
+    let output = repo.run(env!("CARGO_BIN_EXE_cctao"), &["baseline", "test", "--set", "house@1", "--json"]);
+    assert!(output.code.is_some(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(fs::read_to_string(repo.0.join("probes")).unwrap().lines().count(), 1);
 }
