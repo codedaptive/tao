@@ -4,6 +4,8 @@ use std::path::Path;
 
 impl FakeFiles {
     pub(super) fn copy(&self, from: &Path, to: &Path) -> Result<(), FileError> {
-        self.make(to, ScenarioEntry::File(self.read_bytes(from)?))
+        let bytes = self.read_bytes(from)?;
+        self.refuse_marked_new(to)?;
+        self.make(to, ScenarioEntry::File(bytes))
     }
 }

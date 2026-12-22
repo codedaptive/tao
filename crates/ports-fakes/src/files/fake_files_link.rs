@@ -1,5 +1,5 @@
 use super::{FakeFiles, ScenarioEntry};
-use ports::{FileError, Files};
+use ports::{FileError, FileKind, Files};
 use std::path::Path;
 
 impl FakeFiles {
@@ -7,8 +7,12 @@ impl FakeFiles {
         if !target.is_absolute() {
             return Err(FileError::Outside);
         }
-        self.read_info(target)?;
-        let target = target.to_str().ok_or(FileError::NotText)?;
-        self.make(link, ScenarioEntry::Link(target.into()))
+        let info = self.read_info(target)?;
+        self.refuse_marked_new(link)?;
+        let text = target.to_str().ok_or(FileError::NotText)?;
+        if cfg!(windows) && info.kind == FileKind::File {
+            return self.make(link, ScenarioEntry::File(self.read_bytes(target)?));
+        }
+        self.make(link, ScenarioEntry::Link(text.into()))
     }
 }

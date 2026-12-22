@@ -18,7 +18,6 @@ mod resume_outcome;
 mod resumed;
 mod run;
 mod run_with;
-mod spawn_error;
 mod spawn_failed;
 mod spawn_reader;
 mod spawn_writer;
@@ -60,8 +59,6 @@ mod joined_outcome_tests;
 mod resume_outcome_tests;
 #[cfg(test)]
 mod resumed_tests;
-#[cfg(test)]
-mod spawn_error_tests;
 #[cfg(test)]
 mod spawn_failed_tests;
 #[cfg(test)]

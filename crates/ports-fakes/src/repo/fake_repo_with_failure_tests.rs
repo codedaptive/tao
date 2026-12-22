@@ -19,39 +19,56 @@ fn with_failure() {
                 path: "a".into(), lines: vec![LineRange { start: 2, end: 4 }],
             }])
     };
-    for (case, repo, changes, root) in [
-        (
-            "changes only",
-            setup().with_failure(RepoCall::Changes, RepoError::Unavailable),
-            Err(RepoError::Unavailable),
-            Ok(top.to_owned()),
-        ),
+
+    type Probe<'a> = &'a dyn Fn(&FakeRepo) -> Result<(), RepoError>;
+    let calls: &[(RepoCall, Probe<'_>)] = &[
+        (RepoCall::Top, &|r| r.top(top).map(|root| assert_eq!(root, Path::new("repo")))),
+        (RepoCall::ResolveRevision, &|r| r.resolve_revision(top, "HEAD").map(|_| ())),
+        (RepoCall::CommitsBetween, &|r| r.commits_between(top, &base, &base).map(|_| ())),
+        (RepoCall::CommitDetails, &|r| r.commit_details(top, &base).map(|_| ())),
+        (RepoCall::CommitSignature, &|r| r.commit_signature(top, &base).map(|_| ())),
+        (RepoCall::FileBytesAtRevision, &|r| r.file_bytes_at_revision(top, &base, "a").map(|_| ())),
+        (RepoCall::Changes, &|r| {
+            r.changes(top, &ChangesSince::LastRevision).map(|changes| assert_eq!(changes, None))
+        }),
+        (RepoCall::AddedLines, &|r| {
+            r.added_lines(top, &base, &[]).map(|lines| assert_eq!(lines, vec![AddedLines {
+                path: "a".into(), lines: vec![LineRange { start: 2, end: 4 }],
+            }]))
+        }),
+        (RepoCall::TrackedEntries, &|r| r.tracked_entries(top).map(|entries| assert!(entries.is_empty()))),
+        (RepoCall::UntrackedEntries, &|r| r.untracked_entries(top).map(|_| ())),
+        (RepoCall::IgnoredFolders, &|r| r.ignored_folders(top).map(|_| ())),
+        (RepoCall::NestedRepositoryPins, &|r| r.nested_repository_pins(top).map(|_| ())),
+        (RepoCall::MakeWorkingCopyAt, &|r| r.make_working_copy_at(top, &base, Path::new("copy"))),
+    ];
+
+    let clean = setup();
+    for &(call, invoke) in calls {
+        assert_eq!(invoke(&clean), Ok(()), "no failure: {call:?}");
+        let repo = setup().with_failure(call, RepoError::Unavailable);
+        assert_eq!(invoke(&repo), Err(RepoError::Unavailable), "{call:?} only");
+        for &(other, check) in calls {
+            if other != call {
+                assert_eq!(check(&repo), Ok(()), "{call:?} must not affect {other:?}");
+            }
+        }
+    }
+
+    for (case, repo, expected) in [
         (
             "changes stopped",
             setup().with_failure(RepoCall::Changes, RepoError::Stopped { message: "stopped".into() }),
-            Err(RepoError::Stopped { message: "stopped".into() }),
-            Ok(top.to_owned()),
+            RepoError::Stopped { message: "stopped".into() },
         ),
         (
             "last error wins",
             setup().with_failure(RepoCall::Changes, RepoError::Unavailable)
                 .with_failure(RepoCall::Changes, RepoError::Failed { message: "boom".into(), exit_status: Some(1) }),
-            Err(RepoError::Failed { message: "boom".into(), exit_status: Some(1) }),
-            Ok(top.to_owned()),
-        ),
-        ("no failure", setup(), Ok(None), Ok(top.to_owned())),
-        (
-            "top only",
-            setup().with_failure(RepoCall::Top, RepoError::Unavailable),
-            Ok(None),
-            Err(RepoError::Unavailable),
+            RepoError::Failed { message: "boom".into(), exit_status: Some(1) },
         ),
     ] {
-        assert_eq!(repo.top(top), root, "{case}");
-        assert_eq!(repo.tracked_entries(top), Ok(vec![]), "{case}");
-        assert_eq!(repo.changes(top, &ChangesSince::LastRevision), changes, "{case}");
-        assert_eq!(repo.added_lines(top, &base, &[]), Ok(vec![AddedLines {
-            path: "a".into(), lines: vec![LineRange { start: 2, end: 4 }],
-        }]), "{case}");
+        assert_eq!(repo.changes(top, &ChangesSince::LastRevision), Err(expected), "{case}");
+        assert_eq!(repo.top(top), Ok("repo".into()), "{case}");
     }
 }

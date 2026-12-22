@@ -65,12 +65,7 @@ fn set_mount_point(target: &Path, link: &Path) -> io::Result<()> {
 }
 
 fn mount_point_buffer(target: &Path) -> io::Result<Vec<u8>> {
-    let plain = match target.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
-        Some(rest) if matches!(rest.as_bytes(), [letter, b':', b'\\', ..] if letter.is_ascii_alphabetic()) => {
-            Path::new(rest)
-        }
-        _ => target,
-    };
+    let plain = program_path::strip_verbatim_disk(target);
     let print: Vec<u16> = plain.as_os_str().encode_wide().collect();
     let substitute: Vec<u16> = OsStr::new(r"\??\").encode_wide().chain(print.iter().copied()).collect();
     let bytes = |units: usize| u16::try_from(units * 2).map_err(|_| too_long());

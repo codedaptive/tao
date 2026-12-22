@@ -25,6 +25,13 @@ impl Files for FakeFiles {
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
+        if program_path::folder_marked(dir) {
+            match self.walk(dir, true) {
+                Ok(_) => return Err(FileError::Exists),
+                Err(FileError::NotFound) if !program_path::dot_marked(dir) => {}
+                Err(error) => return Err(error),
+            }
+        }
         self.make(dir, ScenarioEntry::Folder)
     }
 
@@ -45,6 +52,9 @@ impl Files for FakeFiles {
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
+        if program_path::folder_marked(path) {
+            return None;
+        }
         let name = path.file_name()?;
         let path = self.walk(path.parent()?, true).ok()?.join(name);
         let tree = self.tree.borrow();
@@ -58,6 +68,9 @@ impl Files for FakeFiles {
         let relative = path.strip_prefix(folder).map_err(|_| FileError::Outside)?;
         if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
             return Err(FileError::Outside);
+        }
+        if program_path::folder_marked(path) {
+            self.walk(path, true)?;
         }
         let path = self.walk(path, false)?;
         match self.tree.borrow().get(&path) {

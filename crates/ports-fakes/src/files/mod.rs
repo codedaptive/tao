@@ -1,12 +1,18 @@
 mod fake_files;
+mod fake_files_bytes_at;
 mod fake_files_copy;
 mod fake_files_create;
+mod fake_files_entry_path;
+mod fake_files_file_path;
 mod fake_files_files;
 mod fake_files_info;
 mod fake_files_insert;
+mod fake_files_insert_new;
 mod fake_files_link;
 mod fake_files_make;
+mod fake_files_make_parents;
 mod fake_files_new;
+mod fake_files_refuse_marked_new;
 mod fake_files_remove_entry;
 mod fake_files_resolve;
 mod fake_files_root;
@@ -26,6 +32,7 @@ mod fake_files_insert_tests;
 mod fake_files_resolve_tests;
 #[cfg(test)]
 mod files_contract_tests;
+mod files_contract_trailing;
 mod files_contract_write;
 mod files_scenario;
 mod scenario_entry;

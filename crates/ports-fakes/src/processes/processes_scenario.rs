@@ -5,4 +5,5 @@ pub struct ProcessesScenario {
     pub extension: String,
     pub exit_code: i32,
     pub plain_file: String,
+    pub locked_folder: String,
 }

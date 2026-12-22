@@ -13,26 +13,26 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
     }
 
     let file = FileInfo { kind: FileKind::File, len: 6 };
-    for name in ["notes.txt", "link"] {
-        assert_eq!(files.read_info(&root.join(name)), Ok(file), "read_info {name}");
-    }
-    for name in ["notes.txt", "sub-link/inner.txt"] {
-        assert_eq!(files.read_link_info(&root.join(name)), Ok(file), "read_link_info {name}");
-    }
+    let folder = FileInfo { kind: FileKind::Folder, len: 0 };
+    let link = FileInfo { kind: FileKind::Link, len: 0 };
     for (name, expected) in [
-        ("sub", Ok(FileKind::Folder)),
-        ("sub-link", Ok(FileKind::Folder)),
+        ("notes.txt", Ok(file)),
+        ("link", Ok(file)),
+        ("sub", Ok(folder)),
+        ("sub-link", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {
-        assert_eq!(files.read_info(&root.join(name)).map(|i| i.kind), expected, "read_info {name}");
+        assert_eq!(files.read_info(&root.join(name)), expected, "read_info {name}");
     }
     for (name, expected) in [
-        ("link", Ok(FileKind::Link)),
-        ("sub-link", Ok(FileKind::Link)),
-        ("sub", Ok(FileKind::Folder)),
+        ("notes.txt", Ok(file)),
+        ("sub-link/inner.txt", Ok(file)),
+        ("link", Ok(link)),
+        ("sub-link", Ok(link)),
+        ("sub", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {
-        assert_eq!(files.read_link_info(&root.join(name)).map(|i| i.kind), expected, "read_link_info {name}");
+        assert_eq!(files.read_link_info(&root.join(name)), expected, "read_link_info {name}");
     }
     for (name, expected) in [
         ("notes.txt", Ok(root.join("notes.txt"))),

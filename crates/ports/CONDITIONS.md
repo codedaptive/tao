@@ -10,13 +10,22 @@ Each test named below runs a trait’s contract suite on the fake in `ports-fake
 - A missing program gives `NotFound` naming that program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - With empty stdin the full-path invocation returns empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- An existing non-executable file or folder run by path gives `Spawn` naming that path, with `PermissionDenied` on unix. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A relative program with a separator runs from the child’s `cwd` (`./x`, `dir/x`). (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A missing relative path gives `NotFound` naming the original program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `../<dir>/x` from the child’s `cwd` and an absolute `<folder>/../<dir>/x` both run the program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A program below a plain file (`plain.txt/x`) gives `NotFound` naming the program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- On unix a program below an unreadable folder gives `Spawn` naming the program with `PermissionDenied`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- On Windows PATHEXT `.cmd` runs a program stored as `.CMD`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 
 ## Processes::which
 
 - The executable's parent is the absolute PATH folder. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - Its file stem is `echo-back`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A missing program gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
-- A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- The bare name `plain.txt` gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A plain file by full path gives `None` on unix and the path on Windows. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- On Windows PATHEXT `.cmd` finds the `.CMD` program and returns the `.cmd` spelling. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - Absent PATH gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A relative PATH entry gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -114,9 +123,11 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A removed temporary file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::read_head
 
+- `notes.txt/` and `notes.txt/.` give `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - A limit of 3 returns `hel`. (test: `files::files_contract_tests::fake_files_contract`)
 - A limit of 100 returns the whole file, `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files::files_contract_tests::fake_files_contract`)
@@ -125,6 +136,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::read_no_follow
 
+- A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A nested file returns the bytes of `inner\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -140,15 +152,16 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - Regular files have kind `File` and `sub` has kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - Both links have kind `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub` lists only the file `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
-- A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::resolve_dir
 
+- `sub/` and `sub/.` resolve to `sub` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
-- A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::make_temp_dir
@@ -194,6 +207,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::read_bytes
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to `notes.txt` returns the same bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - `bin.dat` returns `[0xff, 0xfe, 0x00]` without UTF-8 decoding. (test: `files::files_contract_tests::fake_files_contract`)
@@ -203,19 +217,25 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## Files::read_info
 
 - `notes.txt` and its link both give kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
-- `sub` and its link both give kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub` and its link both give kind `Folder` and length 0. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub/` and `sub/.` give kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::read_link_info
 
 - `notes.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub` gives kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
-- A final symbolic link to a file or folder gives `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- A final symbolic link or junction gives `Link` and length 0. (test: `files::files_contract_tests::fake_files_contract`)
+- On Windows a hard link made by `make_link` to a file gives `File` with the file’s byte length. (test: `files::files_contract_tests::fake_files_contract`)
+- The trailing separator in `sub-link/` follows the link and gives kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - An intermediate link is followed: `sub-link/inner.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Files::resolve_file
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt` and its link both resolve to the canonical path of `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -223,6 +243,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::make_dir
 
+- `new/` creates the folder. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - A new folder is empty. (test: `files::files_contract_tests::fake_files_contract`)
 - An existing folder gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to a folder gives `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -239,6 +262,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::make_link
 
+- A new destination `new/` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to the absolute path of `notes.txt` reads back as `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - Listing a link to the absolute path of `sub` gives only `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - A relative target gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -249,6 +275,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::copy_file
 
+- A new destination `new/` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - Copying `notes.txt` leaves both source and copy with the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link at `from` is followed and the copy contains the target’s bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - An existing file at `to` gives `Exists` and keeps its bytes. (test: `files::files_contract_tests::fake_files_contract`)
@@ -258,6 +287,10 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::remove_entry
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder` and leave the file intact. (test: `files::files_contract_tests::fake_files_contract`)
+- A folder link with a trailing separator (`sub-link/`, `empty-link/`) gives `NotAFolder` and leaves the link and target intact. (test: `files::files_contract_tests::fake_files_contract`)
+- `new/` and `empty/.` give `Ok(())` and remove the empty folder. (test: `files::files_contract_tests::fake_files_contract`)
+- Nonempty `sub/` gives `Other` and retains `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing a file link leaves the target’s bytes intact. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing a folder link leaves the target and its contents intact. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing a file leaves no entry at its path. (test: `files::files_contract_tests::fake_files_contract`)
@@ -267,6 +300,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FileInfo
 
+- `len` is the byte length of a `File` and 0 for a `Folder` or a `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `FileInfo { kind: FileKind, len: u64 }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## Clock::now

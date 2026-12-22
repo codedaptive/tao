@@ -32,6 +32,38 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - A missing Windows PATHEXT uses .COM, .EXE, .BAT, .CMD in that order. (test: `pathext_tests::platform_extensions`)
 - Windows uses the supplied extensions in order. (test: `pathext_tests::platform_extensions`)
 
+## program_at
+
+- A relative program joins onto an absolute `cwd`. (test: `program_at_tests::program_starts_from_the_child_folder`)
+- With a relative `cwd`, the program joins onto `current.join(cwd)`. (test: `program_at_tests::program_starts_from_the_child_folder`)
+- With no `cwd`, the program joins onto `current`. (test: `program_at_tests::program_starts_from_the_child_folder`)
+- An absolute program comes back unchanged. (test: `program_at_tests::program_starts_from_the_child_folder`)
+- The joined path keeps `..` without resolving it. (test: `program_at_tests::program_starts_from_the_child_folder`)
+
+## separator_program
+
+- An absolute program comes back unchanged even if reading the current folder failed. (test: `separator_program_tests::only_relative_bases_need_the_current_folder`)
+- An absolute `cwd` supplies the base for a relative program without needing the current folder. (test: `separator_program_tests::only_relative_bases_need_the_current_folder`)
+- For a relative program with a relative or absent `cwd`, a current-folder error comes back unchanged. (test: `separator_program_tests::only_relative_bases_need_the_current_folder`)
+- With a relative `cwd`, the path matches `program_at` and keeps `..`. (test: `separator_program_tests::only_relative_bases_need_the_current_folder`)
+
+## found
+
+- A successful read gives `Ok(true)`. (test: `found_tests::only_absence_errors_mean_not_found`)
+- `NotFound` and `NotADirectory` give `Ok(false)`. (test: `found_tests::only_absence_errors_mean_not_found`)
+- Other errors retain their kind, including `PermissionDenied` and `Other`. (test: `found_tests::only_absence_errors_mean_not_found`)
+
+## strip_verbatim_disk
+
+- A verbatim disk path (`\\?\X:\...`, X an ASCII letter, either case) gives its plain `X:\...` form. (test: `strip_verbatim_disk_tests::strips_verbatim_disk_paths`)
+- Any other path is returned as given: a bare `\\?\X:`, a verbatim UNC path, `\\?\X:/x`, a non-letter drive, a plain, unix or relative path. (test: `strip_verbatim_disk_tests::strips_verbatim_disk_paths`)
+
+## folder_marked
+
+- A trailing separator or `.` component (`a/`, `a/.`, `a/./`) gives `true`. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
+- `notes.txt.`, `a/..` and `a/./b` give `false`. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
+- In `a\.`, the backslash counts as a separator only on Windows. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
+
 ## Choices
 
 Chose: On Windows no PATHEXT value uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)

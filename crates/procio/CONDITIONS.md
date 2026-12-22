@@ -17,6 +17,13 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Removing PATH through `env_remove` gives NotFound — `procio_obeys_processes_contract`.
 - A PATH set through `env` finds the program with no process PATH — `procio_obeys_processes_contract`.
 - A missing full path gives NotFound naming that path — `procio_obeys_processes_contract`.
+- An existing non-executable file or folder run by path gives `Spawn` naming that path, with `PermissionDenied` on unix — `procio_obeys_processes_contract`.
+- A relative program with a separator runs from the child’s `cwd` (`./x`, `dir/x`) — `procio_obeys_processes_contract`.
+- A missing relative path gives `NotFound` naming the original program — `procio_obeys_processes_contract`.
+- `../<dir>/x` from the child’s `cwd` and an absolute `<folder>/../<dir>/x` both run the program — `procio_obeys_processes_contract`.
+- A program below a plain file (`plain.txt/x`) gives `NotFound` naming the program — `procio_obeys_processes_contract`.
+- On unix a program below the mode-000 `ProcessesScenario::locked_folder` gives `Spawn` naming the program with `PermissionDenied` — `procio_obeys_processes_contract`.
+- On Windows PATHEXT `.cmd` runs a program stored as `.CMD` — `procio_obeys_processes_contract`.
 
 ## run and Procio::run
 
@@ -33,9 +40,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
 - Missing bare program gives NotFound with its name — `missing_program_on_path_is_not_found`.
-- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`, `no_such_file_and_not_found_is_not_found`.
-- Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`, `no_such_file_for_a_found_program_is_spawn`.
-- Other spawn failures preserve the I/O error — `another_error_for_a_missing_program_is_spawn`.
+- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`.
+- Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`.
+- Spawn failures give `Spawn` with the original program and I/O error, even for a `NotFound` I/O error — `spawn_failed_cases`.
 - Stdin bytes reach the child — `every_byte_reaches_the_writer`, `stdin_is_echoed_through_cat`, `stdin_is_read_by_findstr`.
 - Finishing input closes the writer — `the_writer_is_dropped_when_done`.
 - Early stdin closure is allowed — `a_broken_pipe_is_ok`.
@@ -64,7 +71,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - Finds the executable on the supplied PATH — `procio_obeys_processes_contract`.
 - An absent program gives None — `procio_obeys_processes_contract`.
-- A plain file gives None — `procio_obeys_processes_contract`.
+- The bare name `plain.txt` gives None — `procio_obeys_processes_contract`.
+- A plain file by full path gives None on unix and the path on Windows — `procio_obeys_processes_contract`.
+- On Windows PATHEXT `.cmd` finds the `.CMD` program and returns the `.cmd` spelling — `procio_obeys_processes_contract`.
 - An empty name gives None — `procio_obeys_processes_contract`.
 - An absent PATH gives None for a bare name — `procio_obeys_processes_contract`.
 - A relative search folder gives None — `procio_obeys_processes_contract`.
@@ -159,7 +168,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - Finds the executable on the supplied PATH — `procio_obeys_processes_contract`.
 - An absent program gives None — `procio_obeys_processes_contract`.
-- A plain file gives None — `procio_obeys_processes_contract`.
+- The bare name `plain.txt` gives None — `procio_obeys_processes_contract`.
+- A plain file by full path gives None on unix and the path on Windows — `procio_obeys_processes_contract`.
+- On Windows PATHEXT `.cmd` finds the `.CMD` program and returns the `.cmd` spelling — `procio_obeys_processes_contract`.
 - An empty name gives None — `procio_obeys_processes_contract`.
 - The first matching folder wins — `first_dir_on_path_wins`.
 - Skip non-executable Unix files — `a_non_executable_file_is_skipped`.
@@ -176,7 +187,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## command_from
 
-- The chosen program receives arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
+- The command uses the supplied program path and keeps the arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
 - An omitted cwd leaves the working directory unset — `cwd_is_set_only_when_given`.
 - A supplied cwd selects the working directory — `cwd_is_set_only_when_given`.
 - Without changes the child inherits its environment — `no_environment_changes_by_default`.
@@ -186,12 +197,6 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - The child receives piped stdin and returns separate stdout and stderr — `procio_obeys_processes_contract`.
 - A timed Unix child starts a separately killable group — `timeout_kills_a_grandchild_holding_stdout`.
 - On unix the child's argument zero is the name the caller gave, not the resolved path — `a_bare_name_keeps_the_callers_name_as_argument_zero`.
-
-## spawn_error
-
-- A missing program and a NotFound I/O error give NotFound naming the program — `no_such_file_and_not_found_is_not_found`.
-- For a found program a NotFound I/O error stays in Spawn — `no_such_file_for_a_found_program_is_spawn`.
-- A different I/O error stays in Spawn even for a missing program — `another_error_for_a_missing_program_is_spawn`.
 
 ## spawn_reader
 
@@ -260,6 +265,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## run_with
 
+- For a program containing a separator, `program_at` bases the path on the child’s working directory and preserves `..` — `program_path::program_at_tests::program_starts_from_the_child_folder`.
+- For a relative program with a relative or absent `cwd`, `separator_program` propagates a current-folder error — `program_path::separator_program_tests::only_relative_bases_need_the_current_folder`.
+- Only `NotFound` and `NotADirectory` from the metadata read count as absence in `found` — `program_path::found_tests::only_absence_errors_mean_not_found`.
 - The supplied PATH resolves a bare program — `procio_obeys_processes_contract`.
 - A full path runs without PATH — `procio_obeys_processes_contract`.
 - With empty stdin the echo program returns empty stdout — `procio_obeys_processes_contract`.
@@ -270,8 +278,8 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
 - Missing bare program gives NotFound with its name — `missing_program_on_path_is_not_found`.
-- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`, `no_such_file_and_not_found_is_not_found`.
-- Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`, `no_such_file_for_a_found_program_is_spawn`.
+- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`.
+- Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`.
 - Both pipes drain beyond buffer capacity — `reads_past_a_pipe_buffer`, `large_output_on_both_pipes_does_not_deadlock`.
 - A failed `wait` or `try_wait` triggers child cleanup and returns `ProcError::Spawn` — `wait_child_cases`, `wait_bounded_cases`.
 - Joining a pipe reader or writer that panicked gives `ProcError::Spawn` — `joined_outcome_cases`, `spawn_failed_cases`.
@@ -338,4 +346,4 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## Choices
 
-Chose: procio keeps its own private system clock, since procio may depend on nothing but ports. (test: `system_clock_obeys_contract`)
+Chose: procio keeps its own private system clock. (test: `system_clock_obeys_contract`)

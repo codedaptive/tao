@@ -102,6 +102,7 @@ dependencies = [
  "libc",
  "ports",
  "ports-fakes",
+ "program-path",
 ]
 
 [[package]]
@@ -218,6 +219,7 @@ dependencies = [
  "ports",
  "ports-fakes",
  "procio",
+ "program-path",
 ]
 
 [[package]]

@@ -4,11 +4,19 @@ use procio::Procio;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-struct Folder(PathBuf);
+struct Folder {
+    root: PathBuf,
+    locked: PathBuf,
+}
 
 impl Drop for Folder {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&self.locked, fs::Permissions::from_mode(0o700));
+        }
+        let _ = fs::remove_dir_all(&self.root);
     }
 }
 
@@ -37,7 +45,17 @@ fn procio_obeys_processes_contract() {
     processes_contract(|scenario| {
         let path = std::env::temp_dir().join(format!("procio-contract-{}", std::process::id()));
         fs::create_dir(&path).unwrap();
-        let folder = guard.insert(Folder(path)).0.canonicalize().unwrap();
+        let fixture = guard.insert(Folder { locked: path.join(&scenario.locked_folder), root: path });
+        let folder = fixture.root.canonicalize().unwrap();
+        fs::create_dir(&fixture.locked).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let probe = fixture.locked.join(&scenario.program);
+            fs::write(&probe, b"").unwrap();
+            fs::set_permissions(&fixture.locked, fs::Permissions::from_mode(0o000)).unwrap();
+            assert!(fs::metadata(probe).is_err(), "contract needs a non-root user");
+        }
         fs::write(folder.join(&scenario.plain_file), b"").unwrap();
         populate(&folder, scenario);
         (Procio, folder)

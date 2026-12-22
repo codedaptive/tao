@@ -1,10 +1,10 @@
 use ports::{Clock, PathEnv};
 use std::io;
+use std::path::Path;
 use std::thread::JoinHandle;
 
 use crate::command_from::command_from;
 use crate::has_path_separator::has_path_separator;
-use crate::spawn_error::spawn_error;
 use crate::joined_outcome::joined_outcome;
 use crate::spawn_failed::spawn_failed;
 use crate::spawn_reader::spawn_reader;
@@ -18,19 +18,26 @@ use crate::{Cmd, Output, ProcError};
 
 pub(crate) fn run_with(cmd: &Cmd, env: &PathEnv, clock: &impl Clock) -> Result<Output, ProcError> {
     let start = clock.now();
-    let search = PathEnv {
-        path: program_path::effective_path(&cmd.env, &cmd.env_remove, env.path.as_deref()),
-        pathext: env.pathext.clone(),
-    };
-    let found = which_with(&cmd.program, &search);
-    let program = match (has_path_separator(&cmd.program), &found) {
-        (false, Some(path)) => path.as_os_str(),
-        (false, None) => return Err(ProcError::NotFound { program: cmd.program.clone() }),
-        _ => cmd.program.as_os_str(),
-    };
-    let mut child = command_from(cmd, program)
-        .spawn()
-        .map_err(|io| spawn_error(&cmd.program, io, found.is_some()))?;
+    let program = if has_path_separator(&cmd.program) {
+        let at = program_path::separator_program(
+            Path::new(&cmd.program),
+            cmd.cwd.as_deref(),
+            std::env::current_dir(),
+        )
+        .map_err(|io| spawn_failed(cmd, io))?;
+        match program_path::found(std::fs::metadata(&at)) {
+            Ok(false) => None,
+            Ok(true) | Err(_) => Some(at),
+        }
+    } else {
+        let search = PathEnv {
+            path: program_path::effective_path(&cmd.env, &cmd.env_remove, env.path.as_deref()),
+            pathext: env.pathext.clone(),
+        };
+        which_with(&cmd.program, &search)
+    }
+    .ok_or_else(|| ProcError::NotFound { program: cmd.program.clone() })?;
+    let mut child = command_from(cmd, program.as_os_str()).spawn().map_err(|io| spawn_failed(cmd, io))?;
     let tree = match cmd.timeout {
         None => None,
         Some(_) => Some(Tree::start(&child).map_err(|io| stopped(&mut child, None, cmd, io))?),

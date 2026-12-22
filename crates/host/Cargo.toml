@@ -9,6 +9,7 @@ kind = "implementation"
 
 [dependencies]
 ports = { path = "../ports" }
+program-path = { path = "../program-path" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"

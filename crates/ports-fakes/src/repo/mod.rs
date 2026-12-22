@@ -5,6 +5,7 @@ mod fake_repo_commit_of;
 mod fake_repo_copy;
 mod fake_repo_copy_mut;
 mod fake_repo_history;
+mod fake_repo_injected;
 mod fake_repo_new;
 mod fake_repo_repo;
 mod fake_repo_top_of;

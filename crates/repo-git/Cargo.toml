@@ -14,3 +14,4 @@ ccvcslib.workspace = true
 [dev-dependencies]
 ports-fakes = { path = "../ports-fakes" }
 procio = { path = "../procio" }
+program-path = { path = "../program-path" }

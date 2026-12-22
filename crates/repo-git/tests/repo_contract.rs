@@ -20,7 +20,7 @@ fn git_repo_contract() {
     fs::create_dir(&path).unwrap();
     let place = Place(path);
     repo_contract(|scenario| {
-        let root = place.0.canonicalize().unwrap();
+        let root = program_path::strip_verbatim_disk(&place.0.canonicalize().unwrap());
         populate(&root, scenario);
         (GitRepo::default(), root)
     });

@@ -6,14 +6,14 @@ pub(crate) fn link_to(target: &Path, link: &Path) -> Result<(), FileError> {
     if !target.is_absolute() {
         return Err(FileError::Outside);
     }
-    let meta = target.metadata().map_err(file_error)?;
     #[cfg(unix)]
     {
-        let _ = meta;
+        target.metadata().map_err(file_error)?;
         std::os::unix::fs::symlink(target, link).map_err(file_error)
     }
     #[cfg(windows)]
     {
+        let meta = target.metadata().map_err(file_error)?;
         if link.symlink_metadata().is_ok() {
             return Err(FileError::Exists);
         }

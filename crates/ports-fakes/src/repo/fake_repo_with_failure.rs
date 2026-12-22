@@ -6,11 +6,4 @@ impl FakeRepo {
         self.failures.push((call, error));
         self
     }
-
-    pub(super) fn injected(&self, call: RepoCall) -> Result<(), RepoError> {
-        match self.failures.iter().rev().find(|(key, _)| *key == call) {
-            Some((_, error)) => Err(error.clone()),
-            None => Ok(()),
-        }
-    }
 }

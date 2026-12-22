@@ -16,7 +16,8 @@ fn fake_processes_obey_contract() {
             .with_program(folder.join(file), move |cmd| {
                 Ok(Output { code, stdout: cmd.stdin.clone(), stderr: Vec::new() })
             })
-            .with_file(folder.join(&scenario.plain_file));
+            .with_file(folder.join(&scenario.plain_file))
+            .with_unreadable_folder(folder.join(&scenario.locked_folder));
         (processes, folder)
     });
 }

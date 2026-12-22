@@ -1,3 +1,4 @@
+use crate::checked_path::checked_path;
 use crate::create_temp::create_temp;
 use crate::file_error::file_error;
 use crate::is_plain_name::is_plain_name;
@@ -39,6 +40,10 @@ impl Files for Disk {
     }
 
     fn read_no_follow(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
+        checked_path(folder, path)?;
+        if program_path::folder_marked(path) {
+            self.read_info(path)?;
+        }
         let mut file = open_in_folder(folder, path)?;
         if !file.metadata().map_err(file_error)?.is_file() {
             return Err(FileError::NotAFile);
@@ -68,11 +73,10 @@ impl Files for Disk {
     }
 
     fn resolve_file(&self, path: &Path) -> Result<PathBuf, FileError> {
-        let path = path.canonicalize().map_err(file_error)?;
-        if self.read_info(&path)?.kind != FileKind::File {
+        if self.read_info(path)?.kind != FileKind::File {
             return Err(FileError::NotAFile);
         }
-        Ok(path)
+        path.canonicalize().map_err(file_error)
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
