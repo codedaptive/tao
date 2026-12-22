@@ -96,7 +96,7 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![(TEMP_GIT_CASE.into(), name.into())],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");

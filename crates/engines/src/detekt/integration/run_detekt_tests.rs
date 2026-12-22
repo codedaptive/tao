@@ -43,7 +43,7 @@ exit 2
     let run = |cmd: &procio::Cmd| {
         let mut cmd = cmd.clone();
         cmd.program = executable.clone().into_os_string();
-        procio::run(&cmd)
+        procio::run(&cmd, &host::SystemClock::default())
     };
     let raw_chars = Cell::new(None);
     let skipped = Cell::new(Vec::new());

@@ -18,7 +18,7 @@ fn fifo_returns_none_without_blocking() {
     let made = procio::run(&procio::Cmd {
         args: vec!["-m".into(), "600".into(), path.clone().into_os_string()],
         ..procio::Cmd::new("mkfifo")
-    })
+    }, &host::SystemClock::default())
     .unwrap();
     assert_eq!(made.code, Some(0));
     let got = disk_ports().files.read_head(&path, 257);

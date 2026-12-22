@@ -9,6 +9,7 @@ use crate::own_copy::own_copy;
 use crate::types::Stop;
 use crate::write_compile_database::write_compile_database;
 use ports::{FileError, FileKind, Files};
+use program_path::joined_parts;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn link_head_entries(top: &Path, copy: &Path, links: &mut Vec<PathBuf>, ports: EnginePorts<'_>) -> Result<(), Stop> {
@@ -20,8 +21,8 @@ pub(crate) fn link_head_entries(top: &Path, copy: &Path, links: &mut Vec<PathBuf
         .into_iter()
         .map(|pin| pin.path)
         .collect();
-    for entry in link_plan(&ignored, &nested, &|entry| holds(&at(copy, entry), files)) {
-        let (target, place) = (at(top, &entry), at(copy, &entry));
+    for entry in link_plan(&ignored, &nested, &|entry| holds(&joined_parts(copy, entry), files)) {
+        let (target, place) = (joined_parts(top, &entry), joined_parts(copy, &entry));
         let Ok(info) = files.read_info(&target) else { continue };
         if compile_database(&entry) && info.kind != FileKind::Folder {
             write_compile_database(&target, &place, top, copy, files)
@@ -37,10 +38,6 @@ pub(crate) fn link_head_entries(top: &Path, copy: &Path, links: &mut Vec<PathBuf
         links.push(place);
     }
     Ok(())
-}
-
-fn at(folder: &Path, entry: &str) -> PathBuf {
-    entry.split('/').fold(folder.to_path_buf(), |path, part| path.join(part))
 }
 
 fn holds(path: &Path, files: &dyn Files) -> bool {

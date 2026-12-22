@@ -76,19 +76,15 @@ impl Drop for PathGuard {
 /// Set on the child process that runs one temp-git test: that test's name.
 const TEMP_GIT_CASE: &str = "ENGINES_CLANG_TIDY_TEMP_GIT_CASE";
 
-/// True in the child that runs `test`; anywhere else, runs `test` in a child of this test binary, asserts it passed
-/// and returns false.
 fn in_own_process(test: &str) -> bool {
     if std::env::var_os(TEMP_GIT_CASE).is_some_and(|case| case == test) {
         return true;
     }
-    // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is removed,
-    // so it runs in its own process.
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), test.into(), "--test-threads=1".into()],
         env: vec![(TEMP_GIT_CASE.into(), test.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{test}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{test}: {stdout}");

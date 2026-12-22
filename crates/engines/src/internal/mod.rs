@@ -129,6 +129,7 @@ mod union_operands;
 pub(crate) use union_operands::union_operands;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
+pub(crate) mod untracked_range_end;
 pub(crate) mod version_in;
 pub(crate) mod version_with;
 pub(crate) mod widened_only;
@@ -339,6 +340,8 @@ pub(crate) mod union_operands_tests;
 pub(crate) mod unknown_rule_run_tests;
 #[cfg(test)]
 pub(crate) mod unrun_tests;
+#[cfg(test)]
+pub(crate) mod untracked_range_end_tests;
 #[cfg(test)]
 pub(crate) mod version_in_tests;
 #[cfg(test)]

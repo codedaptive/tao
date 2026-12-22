@@ -2,7 +2,6 @@
 use super::options_files;
 use crate::fake_top::FAKE_TOP;
 use crate::types::Stop;
-use ports::FileError;
 use ports_fakes::FakeFiles;
 use std::path::Path;
 
@@ -15,7 +14,6 @@ enum Expected {
     Chains(Vec<Vec<(&'static str, &'static str)>>),
     Failed(&'static str),
     NotAvailable(&'static [&'static str]),
-    Unlisted,
 }
 
 #[test]
@@ -44,7 +42,8 @@ fn options_files_cases() {
         ("missing package config", Folder, vec![("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n")], vec![], Expected::NotAvailable(&["dart pub get"])),
         ("unreadable include", Folder, vec![("repo/lib/analysis_options.yaml", "include: missing.yaml\n")], vec![("repo/lib/missing.yaml", "absent.yaml")],
             Expected::NotAvailable(&["missing.yaml", "no such file or folder"])),
-        ("unreadable folder", Unreadable, vec![], vec![], Expected::Unlisted),
+        ("unreadable folder", Unreadable, vec![], vec![],
+            Expected::NotAvailable(&["analysis_options.yaml while looking for analysis options files", "permission denied"])),
     ];
     let mut failed = Vec::new();
     for (name, lib, entries, links, expected) in cases {
@@ -74,15 +73,6 @@ fn options_files_cases() {
                         for &part in parts { assert!(why.contains(part), "missing {part:?} in {why}"); }
                     }
                     other => panic!("expected NotAvailable naming {parts:?}: {other:?}"),
-                },
-                Expected::Unlisted => match actual {
-                    Err(Stop::NotAvailable { why }) => {
-                        assert!(why.contains("cannot list the folder"), "{why}");
-                        for resolve_error in [FileError::NotFound, FileError::NotAFolder, FileError::Link] {
-                            assert!(!why.ends_with(&format!(": {resolve_error}")), "resolve_dir answered, not list: {why}");
-                        }
-                    }
-                    other => panic!("expected NotAvailable from list: {other:?}"),
                 },
             }
         });

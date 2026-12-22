@@ -47,7 +47,7 @@ fn compressed_file_is_read_through_disk() {
         args: ["/c", "/exe:lzx", "names.yml"].map(Into::into).to_vec(),
         cwd: Some(tree.folder.clone()),
         ..procio::Cmd::new("compact.exe")
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     assert_eq!(output.code, Some(0));
     assert_eq!(read_rule_yaml(&host::Disk, &tree.folder, "names.yml"), Ok(text));
 }

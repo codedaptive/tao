@@ -14,8 +14,11 @@ fn ruff_reports_e711_but_not_other_rules_or_clean_lines() {
     let folder = fs::canonicalize(folder).unwrap();
     assert_eq!(availability_in(Engine::Ruff, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.py"), "import os\nvalue = None\nif value == None:\n    pass\nif value is None:\n    pass\n").unwrap();
-    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E711"), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_ruff(&out, "E711", &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&RUFF, OsStr::new("E711"), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_ruff(&out, "E711", &folder, &folder));
     let cache_exists = folder.join(".ruff_cache").exists();
     fs::remove_dir_all(&folder).unwrap();
     assert!(!cache_exists, "ruff left a .ruff_cache directory");
@@ -34,8 +37,11 @@ fn d1_ruff_prefix_finds_both_real_diagnostics() {
     let folder = fs::canonicalize(folder).unwrap();
     assert_eq!(availability_in(Engine::Ruff, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.py"), "value = None\nif value == None: pass\n").unwrap();
-    let result = procio::run(&entry_cmd(&RUFF, OsStr::new("E7"), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_ruff(&out, "E7", &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&RUFF, OsStr::new("E7"), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_ruff(&out, "E7", &folder, &folder));
     fs::remove_dir_all(&folder).unwrap();
     let hits = result.unwrap().unwrap();
     assert_eq!(hits.len(), 2, "{hits:?}");

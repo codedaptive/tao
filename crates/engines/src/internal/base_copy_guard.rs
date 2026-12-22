@@ -11,7 +11,9 @@ pub(crate) struct BaseCopyGuard<'a> {
 impl Drop for BaseCopyGuard<'_> {
     fn drop(&mut self) {
         if let Some(copy) = self.copy.as_deref().filter(|copy| self.files.read_link_info(copy).is_ok()) {
-            remove_base_copy(copy, &self.links, self.files);
+            if let Err(message) = remove_base_copy(copy, &self.links, self.files) {
+                eprintln!("{message}");
+            }
         }
     }
 }

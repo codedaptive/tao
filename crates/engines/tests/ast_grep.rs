@@ -20,8 +20,11 @@ fn ast_grep_runs_a_list_parameterized_rule_and_removes_the_temp_file() {
     let rule = fill_params(yaml, &serde_json::json!({"names": ["foo", "bar"]})).unwrap();
     let temp = TempFile::write(&host::Disk, "ast-grep", "yml", &rule).unwrap();
     let rule_path = temp.path.clone();
-    let result = procio::run(&entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports()))
-        .map(|out| parse_ast_grep(&out, &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_ast_grep(&out, &folder, &folder));
     drop(temp);
     let rule_removed = !rule_path.exists();
     fs::remove_dir_all(&folder).unwrap();

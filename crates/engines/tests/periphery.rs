@@ -44,14 +44,13 @@ fn offline_swift(outer: &TempFolder, saved_path: &PathGuard) {
     let swift = procio::run(&procio::Cmd {
         args: vec!["--find".into(), "swift".into()],
         ..procio::Cmd::new("/usr/bin/xcrun")
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     assert_eq!(swift.code, Some(0));
     let swift = String::from_utf8(swift.stdout).unwrap();
     let bin = outer.0.join("offline-bin");
     fs::create_dir(&bin).unwrap();
     let wrapper = bin.join("swift");
     fs::write(&wrapper, format!("#!/bin/sh\ncommand=\"$1\"; shift\ncase \"$command\" in package|build) set -- --disable-sandbox \"$@\";; esac\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip))(deny network-outbound (remote unix-socket (path-regex #\"^/private/var/run/mDNSResponder\")))' '{}' \"$command\" \"$@\"\n", swift.trim())).unwrap();
-    // Unix only: Windows has no mode bits (and no `/usr/bin/xcrun`, so the run above has already failed there).
     #[cfg(unix)]
     fs::set_permissions(&wrapper, <fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755)).unwrap();
     let mut paths = vec![bin];

@@ -58,8 +58,6 @@ fn availability_in_finds_local_eslint() {
     );
 }
 
-// Unix only: it symlinks the eslint found on PATH, with its eslint and typescript-eslint packages, into the folder,
-// and Windows makes a symlink only with a privilege.
 #[cfg(unix)]
 #[test]
 fn local_eslint_runs_rule_and_supplies_version() {
@@ -95,7 +93,7 @@ fix = "Use the recommended form."
     let programs = RefCell::new(Vec::<OsString>::new());
     let run = |cmd: &Cmd| {
         programs.borrow_mut().push(cmd.program.clone());
-        procio::run(cmd)
+        procio::run(cmd, &host::SystemClock::default())
     };
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
     let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
