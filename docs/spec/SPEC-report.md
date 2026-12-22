@@ -1,8 +1,9 @@
 # SPEC report (2026-11-17)
 
 Governed by: MISSION-temperare-2026-11-16.md (What 3, 4; Must match 4, 5, 6, 7, 8, 9; Done 2, 5, 7) and
-CHARTER-tao.md (what it does 7; always true 4, 7). Depends on rules and ccvcslib (report-ccvcslib, develop 36bca19;
-pinned at v0.6.2 since develop d932f45); procio only in its tests (report-own-oid, develop 7cb9c0b).
+CHARTER-tao.md (what it does 7; always true 4, 7). Depends on rules and ports: it reaches git, files and the clock
+only through `ports::Repo`, `ports::Files` and `ports::Clock` (wave4-report-ports, develop 0d928447; ADR 0080). host,
+ports-fakes, procio and repo-git only in its tests.
 Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cli; the type lives in rules
 (WO-rules-7), so report needs no dependency on engines.
 
@@ -10,18 +11,25 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - `report::Oid` is report's own type: a git object id of 40 or 64 lowercase hex digits. `Oid::parse(&str) ->
   Option<Oid>` is the only public way to make one; it has `as_str`, `Display`, and derives Debug, Clone, PartialEq,
   Eq, Hash, PartialOrd, Ord.
-- `ReportError` is `Vcs(ccvcslib::VcsError)` (the working-copy top, the added lines, the untracked entries, the
-  paths changed since the base or a base file's bytes could not be asked) or `Folder { folder, why }` (the rule file's folder cannot be
-  canonicalized or lies outside the repository). There is no Git variant.
+- `ReportError` is `Vcs(ports::RepoError)` (the working-copy top, the added lines, the untracked entries, the
+  paths changed since the base or a base file's bytes could not be asked) or `Folder { folder, why }` (the rule
+  file's folder or the repository top cannot be resolved through `Files::resolve_dir`, or the folder lies outside the
+  repository). There is no Git variant.
+- **`ReportPorts`** (ADR 0080) is the ports report reaches, built once by the program and passed by reference:
+  `ReportPorts<'a> { pub repo: &'a dyn ports::Repo, pub files: &'a dyn ports::Files, pub clock: &'a dyn
+  ports::Clock }`, a plain struct with public fields and no methods. Each public entry below that reaches git, a file
+  or the clock takes `ports: &ReportPorts` as its last argument, and no entry takes a port on its own. A test builds
+  one from the fakes.
 - **The comparison is public** (WO-report-3), so cli's baseline test judges a change case with the filter
   `cctao check --base` uses:
   - `keep_caused(head: Vec<Finding>, base: &[Finding], rules: &RuleFile, top: &Path, base_commit: &Oid, folder:
-    &Path) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison, as built): given the
-    head's findings, the base's findings of the same rules, the rule file, the
-    repository top, the base commit and the rule file's folder relative to the top, it keeps the head's findings
-    the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
-    ccvcslib, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
-    (`file_bytes_at_revision`); it reads the head's files from the working tree.
+    &Path, ports: &ReportPorts) -> Result<Vec<Finding>, ReportError>`, the comparison (WO-report-3, the comparison):
+    given the head's findings, the base's findings of the same rules, the rule file, the repository top as
+    `Repo::top` gives it, the base commit and the rule file's folder relative to the top, it keeps the head's
+    findings the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
+    `ports.repo`, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
+    (`read_no_follow_at_revision`, SPEC-layers, What ports promises); it reads the head's files through
+    `ports.files.read_no_follow` under the top. Both reads follow no link (WO-report-3, A finding's key).
   - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
     kind is added counts as wholly added, and so does an untracked file. A finding's path is taken from the rule
     file's folder to the repository top. The mode keeps, in report order:
@@ -49,11 +57,14 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     exception has no entry.
   - An entry is matched to the rule file's exceptions by equality, and one that matches none is ignored.
   - `ApprovalCheck::default()` means nothing was checked.
-- The entries cli calls take the check last. Both return `Result<Report, ReportError>`:
+- The entries cli calls take the check, then the ports (`ReportPorts`, above). Both return `Result<Report,
+  ReportError>`:
   - `build_report_with_no_files_checked(rules, outcomes, base: Option<(&Path, &Oid)>, no_files, check:
-    &ApprovalCheck)` builds the report with no base, or in the added-lines mode;
+    &ApprovalCheck, ports: &ReportPorts)` builds the report with no base, or in the added-lines mode;
   - `build_report_compared_checked(rules, outcomes, base: (&Path, &Oid), base_findings, no_files, check:
-    &ApprovalCheck)` builds it in the comparison mode.
+    &ApprovalCheck, ports: &ReportPorts)` builds it in the comparison mode.
+  - Each reads the report's day from `ports.clock` (`wall_secs`, as a UTC day), and with a base finds the repository
+    top through `ports.repo.top` and the rule file's folder under it through `ports.files.resolve_dir`.
 - A caller with nothing checked passes `&ApprovalCheck::default()`, so `unverified` is empty and `approvals` is
   `{"by": null, "checked": false}`. There is no builder without `check` (ADR 0062).
 - Two public types back `Report.unverified` and `Report.approvals`:
@@ -129,17 +140,25 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
     with each run of the digits 0-9 read as one `#`;
   - with no line: its rule, its path, and its `what` exactly as written.
   - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
-    file's end, or a file that cannot be read, has empty text. The head is read through `ports::Files` without
-    following links (ADR 0064), so a symbolic link is a file that cannot be read, as git, which stores the link and not
-    its target, sees it at the base. The text is compared as bytes, a line ending `\r\n` read without its `\r`.
-  - A base finding's path is read as the head names it: when ccvcslib's `changes` from the base lists a path as
+    file's end, or a file that cannot be read, has empty text. The text is compared as bytes, a line ending `\r\n`
+    read without its `\r`.
+  - **Neither side follows a link** (ADR 0064, ADR 0080), so a link is a file that cannot be read on both sides and
+    its findings' keys meet:
+    - the head is read through `Files::read_no_follow` under the repository top, which follows no link at any part
+      of the path below the top. A finding in a link, or in a file under a linked folder, has empty text;
+    - the base is read through `Repo::read_no_follow_at_revision`, which gives the bytes of a file only. A link at
+      the base (git stores the link, not its target), a nested repository, a folder, or a path under a link has
+      empty text. git holds nothing under a link, so a file the head reaches through a linked folder has none at the
+      base either.
+  - A base finding's path is read as the head names it: when the Repo's `changes` from the base lists a path as
     Renamed from it, and the old path is gone from the working tree, the key takes the new path. The old path is gone
     only when `Files` finds nothing there (NotFound). Anything else there, a link included even when it points
-    nowhere, or a read that fails another way, leaves the path in place (ADR 0064). A copy (the old path still there)
-    keeps its own path, so a copied file's findings are new, as under added lines.
+    nowhere, a folder on the way that is a link, or a read that fails another way, leaves the path in place, so the
+    rename is not applied and its findings count as new (ADR 0064). A copy (the old path still there) keeps its own
+    path, so a copied file's findings are new, as under added lines.
 - **Which are new:** for each key, the head's findings beyond the base's count of that key. A key the base lacks
   makes every head finding with it new. When some of a key's head findings are new and some not, those on lines
-  added since the base (ccvcslib's `added_lines`) are taken as new first, then the last ones in the report's order.
+  added since the base (the Repo's `added_lines`) are taken as new first, then the last ones in the report's order.
 - **Why this key:**
   - Line numbers move with every edit above a line, so the line's text, not its number, says which finding is which.
   - A measure in a message moves with every edit near it (`too complex (12 > 10)`, a file's line count), and the
@@ -156,10 +175,10 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
 
 ### Added lines (`--added-lines`)
 The mode every `--base` ran before milestone tao 10, unchanged:
-- ccvcslib's `added_lines(top, base, [])`, plus every untracked, not-ignored file as wholly added
-  (ccvcslib's `untracked_entries`), plus every file added since the base as wholly added (ccvcslib's `changes` from
-  the base, the paths whose kind is added; git gives a file added empty or binary no added lines). All three are asked
-  at the repository top (`working_copy_root`), so a subfolder rule file still covers the whole working copy. A
+- The Repo's `added_lines(top, base, [])`, plus every untracked, not-ignored file as wholly added
+  (`untracked_entries`), plus every file added since the base as wholly added (`changes` from the base, the paths
+  whose kind is added; git gives a file added empty or binary no added lines). All three are asked through
+  `ports.repo` at the repository top (`Repo::top`), so a subfolder rule file still covers the whole working copy. A
   finding is kept when its path (re-rooted to the repository top) is in that map and its line lies in an added
   range. A finding under an untracked `dir/` entry (a nested repository) counts as wholly added. A finding in an
   untouched line is dropped, not counted.
@@ -246,8 +265,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 
 ## WO-report-6: the telemetry record's rules (Tao plan step 4.1; CHARTER-tao, what it does 7)
 - Tao's findings are treated as data collected as telemetry for the repository they were found in. report gives
-  the record's `rules` list; cli adds the run's own fields and writes the line (SPEC-cli WO-cli-5). report reads no
-  clock and writes nothing.
+  the record's `rules` list; cli adds the run's own fields and writes the line (SPEC-cli WO-cli-5). report writes
+  nothing, and reads the clock only for the report's day (`ReportPorts`).
 - Built from the rule file and the same outcomes the report is built from, after the exceptions and, with a base,
   after the base filter (WO-report-3). One entry per rule the run selected (after `--kind`), watch rules included, in
   rule-file order (`RuleFile::rules_in_order`, so a set's not-applicable rules keep their place). In a run every
@@ -292,3 +311,7 @@ The mode every `--base` ran before milestone tao 10, unchanged:
 - ZIT, the comparison, on a throwaway repository with a real base commit: a base finding on a line moved by an
   insertion above is not reported; a line read from the base commit's file and from the working tree, a `\r\n`
   line included.
+- ZIT, links (`tests/no_follow.rs`, ADR 0080), on a throwaway repository: a finding in a link that is unchanged
+  since the base is not new, since both sides read it as empty text; a finding in a file under a linked folder has
+  empty text; a rename whose old path lies under a linked folder is not applied. The base side's link row needs
+  `Repo::read_no_follow_at_revision`, so it lands with that method.

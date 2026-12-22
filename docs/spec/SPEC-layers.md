@@ -89,7 +89,7 @@ kind = "logic"
 - An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
   never in another kind.
 
-## What ports promises (ADR 0043, ADR 0078, ADR 0079)
+## What ports promises (ADR 0043, ADR 0078, ADR 0079, ADR 0080)
 Each trait's contract suite in ports-fakes holds every implementation and every fake to the promises below. A
 refusal changes nothing on disk. The items named here are those added since ADR 0043; the older ones are promised by
 their contract suites alone, and each gets its section here when a change touches it.
@@ -144,6 +144,20 @@ their contract suites alone, and each gets its section here when a change touche
   succeeds, and that repository's top and HEAD stay as they were. On a folder inside another repository it makes a
   nested repository, so the folder becomes its own top. A missing folder, or a file, is `NotAWorkingCopy`, and
   nothing is made.
+- **`Repo::read_no_follow_at_revision(dir, revision, path)`** (ADR 0080) gives `Result<Option<Vec<u8>>, RepoError>`:
+  the bytes of the file `revision` holds at `path`, a path from the top of the working copy with its folders
+  separated by `/`, as `file_bytes_at_revision` takes it. It is the base side of `Files::read_no_follow`, and
+  follows no link:
+  - `Some(bytes)` only when the entry at `path` is a file (git modes `100644` and `100755`);
+  - `None` when `revision` holds nothing at `path`, or a link (`120000`, the link itself, never its target), a
+    folder, or a nested repository (`160000`) there. A path that runs through a link is nothing, since git holds no
+    entry under a link;
+  - its errors are `file_bytes_at_revision`'s, for the same `dir` and `revision`.
+
+  repo-git answers it through ccvcslib's `tree_entry` (question 46), which gives the entry's kind without following a
+  link, and the entry's bytes. The fake records each entry's kind with its bytes, and its contract rows cover a
+  file, an executable file, a link, a path under a link, a folder and a missing path. `file_bytes_at_revision`
+  stays as it is for its other callers.
 
 ## The layer check (cli)
 - **What it reads:** a test in cli runs `cargo metadata --format-version 1 --no-deps --offline` on the workspace and
