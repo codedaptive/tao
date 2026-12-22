@@ -1,0 +1,9 @@
+id: tm-paths-hardcoded-cpp
+language: cpp
+message: "this string names a path on one machine or a team tool"
+severity: warning
+rule:
+  any:
+    - kind: string_literal
+    - kind: raw_string_literal
+  regex: '/(?:Users|home)/[^/"''`\s{$\\(%]+|~/devlop/|codeteam-jj'

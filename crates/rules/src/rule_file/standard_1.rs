@@ -1,26 +1,12 @@
-//! `STANDARD_1`: the baseline set standard@1 as it ships inside `cctao`.
-//!
-//! Past 150 lines on purpose: after the const's head, this file is the list of the files the set carries, one per
-//! line, with no logic. Splitting it would scatter one set's file list over several files.
+use super::baseline_set::{carried, BaselineSet};
 
-use super::baseline_set::BaselineSet;
-
-/// The carried files at these paths, each relative to standard@1's folder, as (path, the file's text).
-macro_rules! carried {
-    ($($path:literal),* $(,)?) => {
-        &[$(($path, include_str!(concat!("../../baseline/standard/1/", $path)))),*]
-    };
-}
-
-/// The baseline set standard@1: its rule file `set.toml`, every ast-grep YAML file its rules name in `check`, in the
-/// set file's rule order, and every case file of its rules, rule by rule in that order, each rule's failing files
-/// then its passing files in the order its cases list them.
 pub(crate) const STANDARD_1: BaselineSet = BaselineSet {
     name: "standard",
     version: 1,
     ready: true,
     text: include_str!("../../baseline/standard/1/set.toml"),
     yaml: carried![
+        "standard/1",
         "ast-grep/tm-rust-suppression.yml",
         "ast-grep/tm-swift-suppression.yml",
         "ast-grep/tm-python-suppression.yml",
@@ -59,6 +45,7 @@ pub(crate) const STANDARD_1: BaselineSet = BaselineSet {
         "ast-grep/tm-change-adds-wider-catch-typescript.yml",
     ],
     cases: carried![
+        "standard/1",
         "cases/tm-rust-dead-code/failing/Cargo.toml",
         "cases/tm-rust-dead-code/failing/src/lib.rs",
         "cases/tm-rust-dead-code/passing/Cargo.toml",

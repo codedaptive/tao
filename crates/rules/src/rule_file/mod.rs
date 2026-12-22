@@ -47,6 +47,7 @@ mod missing_params;
 mod override_entry;
 mod override_owner;
 mod param_type;
+mod paths_1;
 mod problem_at;
 mod read_approvals;
 mod read_baseline;
@@ -147,7 +148,7 @@ mod check_version_tests;
 #[cfg(test)]
 mod comments_1_tests;
 #[cfg(test)]
-mod comments_2_tests;
+mod comments_3_tests;
 #[cfg(test)]
 mod date_value_tests;
 #[cfg(test)]
@@ -174,6 +175,8 @@ mod missing_param_names_tests;
 mod missing_params_tests;
 #[cfg(test)]
 mod override_owner_tests;
+#[cfg(test)]
+mod paths_1_tests;
 #[cfg(test)]
 mod problem_at_tests;
 #[cfg(test)]
@@ -213,7 +216,7 @@ mod standard_1_tests;
 #[cfg(test)]
 mod standard_2_tests;
 #[cfg(test)]
-mod standard_3_tests;
+mod standard_4_tests;
 #[cfg(test)]
 mod string_list_tests;
 #[cfg(test)]

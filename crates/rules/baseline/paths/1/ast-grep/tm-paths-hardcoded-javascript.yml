@@ -1,0 +1,9 @@
+id: tm-paths-hardcoded-javascript
+language: javascript
+message: "this string names a path on one machine or a team tool"
+severity: warning
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+  regex: '/(?:Users|home)/[^/"''`\s{$\\(%]+|~/devlop/|codeteam-jj'

@@ -1,10 +1,4 @@
-use super::baseline_set::BaselineSet;
-
-macro_rules! carried {
-    ($($path:literal),* $(,)?) => {
-        &[$(($path, include_str!(concat!("../../baseline/standard/4/", $path)))),*]
-    };
-}
+use super::baseline_set::{carried, BaselineSet};
 
 pub(crate) const STANDARD_4: BaselineSet = BaselineSet {
     name: "standard",
@@ -12,6 +6,7 @@ pub(crate) const STANDARD_4: BaselineSet = BaselineSet {
     ready: true,
     text: include_str!("../../baseline/standard/4/set.toml"),
     yaml: carried![
+        "standard/4",
         "ast-grep/tm-rust-suppression.yml",
         "ast-grep/tm-swift-suppression.yml",
         "ast-grep/tm-python-suppression.yml",
@@ -60,6 +55,7 @@ pub(crate) const STANDARD_4: BaselineSet = BaselineSet {
         "ast-grep/tm-change-adds-doc-comment-swift.yml",
     ],
     cases: carried![
+        "standard/4",
         "cases/tm-rust-dead-code/failing/Cargo.toml", "cases/tm-rust-dead-code/failing/src/lib.rs",
         "cases/tm-rust-dead-code/passing/Cargo.toml", "cases/tm-rust-dead-code/passing/src/lib.rs",
         "cases/tm-rust-unused-imports/failing/Cargo.toml", "cases/tm-rust-unused-imports/failing/src/lib.rs",

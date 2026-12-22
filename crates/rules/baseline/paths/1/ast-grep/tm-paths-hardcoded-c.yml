@@ -1,0 +1,7 @@
+id: tm-paths-hardcoded-c
+language: c
+message: "this string names a path on one machine or a team tool"
+severity: warning
+rule:
+  kind: string_literal
+  regex: '/(?:Users|home)/[^/"''`\s{$\\(%]+|~/devlop/|codeteam-jj'

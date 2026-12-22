@@ -1,15 +1,4 @@
-//! `STANDARD_2`: the baseline set standard@2 as it ships inside `cctao`.
-//!
-//! Past 150 lines on purpose: after the const's head, this file is the list of the files the set carries, one per
-//! line, with no logic. Splitting it would scatter one set's file list over several files.
-
-use super::baseline_set::BaselineSet;
-
-macro_rules! carried {
-    ($($path:literal),* $(,)?) => {
-        &[$(($path, include_str!(concat!("../../baseline/standard/2/", $path)))),*]
-    };
-}
+use super::baseline_set::{carried, BaselineSet};
 
 pub(crate) const STANDARD_2: BaselineSet = BaselineSet {
     name: "standard",
@@ -17,6 +6,7 @@ pub(crate) const STANDARD_2: BaselineSet = BaselineSet {
     ready: true,
     text: include_str!("../../baseline/standard/2/set.toml"),
     yaml: carried![
+        "standard/2",
         "ast-grep/tm-rust-suppression.yml",
         "ast-grep/tm-swift-suppression.yml",
         "ast-grep/tm-python-suppression.yml",
@@ -65,6 +55,7 @@ pub(crate) const STANDARD_2: BaselineSet = BaselineSet {
         "ast-grep/tm-change-adds-doc-comment-swift.yml",
     ],
     cases: carried![
+        "standard/2",
         "cases/tm-rust-dead-code/failing/Cargo.toml",
         "cases/tm-rust-dead-code/failing/src/lib.rs",
         "cases/tm-rust-dead-code/passing/Cargo.toml",

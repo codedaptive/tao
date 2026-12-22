@@ -4,4 +4,5 @@
 mod baseline_rules_tests;
 mod check_override_params_tests;
 mod comments_1_rule_file_tests;
+mod paths_1_rule_file_tests;
 mod standard_4_rule_file_tests;

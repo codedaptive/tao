@@ -657,7 +657,7 @@
 
 ## EMBEDDED_SETS
 
-- List `comments@1`, `comments@2`, `comments@3`, `house@1`, `house@2`, `standard@1`, `standard@2`, `standard@3`, `standard@4` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
+- List `comments@1`, `comments@2`, `comments@3`, `house@1`, `house@2`, `paths@1`, `standard@1`, `standard@2`, `standard@3`, `standard@4` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
 
 ## baseline_sets_in
 
@@ -828,11 +828,15 @@
 - Load standard@2 fields in order: `src/rule_file/standard_2_tests.rs::standard_2_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@2 id: `src/rule_file/standard_2_tests.rs::every_standard_2_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@2 ast-grep rules: `src/rule_file/standard_2_tests.rs::every_standard_2_ast_grep_rule_and_only_those_carry_yaml`
-- Load standard@4 fields in order, the ten comment rules at warning: `src/rule_file/standard_3_tests.rs::standard_4_rules_come_back_in_set_order_as_written`
-- Keep both cases tied to each standard@4 id: `src/rule_file/standard_3_tests.rs::every_standard_4_rule_carries_both_cases_for_itself`
-- Attach YAML to exactly the standard@4 ast-grep rules: `src/rule_file/standard_3_tests.rs::every_standard_4_ast_grep_rule_and_only_those_carry_yaml`
-- Give each standard@4 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_3_tests.rs::standard_4_ast_grep_yaml_gives_the_comment_rules_as_warnings`
-- Preserve all ten comments@3 rules from standard@4: `src/rule_file/comments_2_tests.rs::comments_3_holds_only_the_ten_comment_rules_unchanged_from_standard_4`
+- Load standard@4 fields in order, the ten comment rules at warning: `src/rule_file/standard_4_tests.rs::standard_4_rules_come_back_in_set_order_as_written`
+- Keep both cases tied to each standard@4 id: `src/rule_file/standard_4_tests.rs::every_standard_4_rule_carries_both_cases_for_itself`
+- Attach YAML to exactly the standard@4 ast-grep rules: `src/rule_file/standard_4_tests.rs::every_standard_4_ast_grep_rule_and_only_those_carry_yaml`
+- Give each standard@4 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_4_tests.rs::standard_4_ast_grep_yaml_gives_the_comment_rules_as_warnings`
+- Preserve all ten comments@3 rules from standard@4: `src/rule_file/comments_3_tests.rs::comments_3_holds_only_the_ten_comment_rules_unchanged_from_standard_4`
+- Load paths@1's eight rules in order with their paths, excludes, warning severity and failing case: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
+- Give every paths@1 ast-grep YAML severity warning: `src/rule_file/paths_1_tests.rs::paths_1_yaml_warns_for_every_language`
+- Read paths@1 alone as eight warnings in order with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::paths_1_reads_with_the_eight_warning_rules_in_order`
+- Read standard@3 with paths@1 as 71 rules, paths last, with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::standard_3_with_paths_1_reads_with_71_rules`
 
 ## Engine::ALL
 

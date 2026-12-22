@@ -1,24 +1,12 @@
-//! `HOUSE_1`: the baseline set house@1 as it ships inside `cctao`.
+use super::baseline_set::{carried, BaselineSet};
 
-use super::baseline_set::BaselineSet;
-
-/// The carried files at these paths, each relative to house@1's folder, as (path, the file's text).
-macro_rules! carried {
-    ($($path:literal),* $(,)?) => {
-        &[$(($path, include_str!(concat!("../../baseline/house/1/", $path)))),*]
-    };
-}
-
-/// The baseline set house@1: its rule file `set.toml`, every ast-grep YAML file its rules name in `check`, in the
-/// set file's rule order, and every case file of its rules, rule by rule in that order, each rule's failing files
-/// then its passing files in the order its cases list them.
 pub(crate) const HOUSE_1: BaselineSet = BaselineSet {
     name: "house",
     version: 1,
-    // Ready: every rule holds on its cases, so a rule file may take it.
     ready: true,
     text: include_str!("../../baseline/house/1/set.toml"),
     yaml: carried![
+        "house/1",
         "ast-grep/tm-house-no-todo-rust.yml",
         "ast-grep/tm-house-one-public-symbol-rust.yml",
         "ast-grep/tm-house-no-stored-bool-swift.yml",
@@ -38,6 +26,7 @@ pub(crate) const HOUSE_1: BaselineSet = BaselineSet {
         "ast-grep/tm-house-test-setup-heavier-swift.yml",
     ],
     cases: carried![
+        "house/1",
         "cases/tm-house-no-unwrap-rust/failing/Cargo.toml",
         "cases/tm-house-no-unwrap-rust/failing/src/lib.rs",
         "cases/tm-house-no-unwrap-rust/passing/Cargo.toml",
