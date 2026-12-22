@@ -146,8 +146,8 @@ their contract suites alone, and each gets its section here when a change touche
   nothing is made.
 - **`Repo::read_no_follow_at_revision(dir, revision, path)`** (ADR 0080) gives `Result<Option<Vec<u8>>, RepoError>`:
   the bytes of the file `revision` holds at `path`, a path from the top of the working copy with its folders
-  separated by `/`, as `file_bytes_at_revision` takes it. It is the base side of `Files::read_no_follow`, and
-  follows no link:
+  separated by `/`, whatever folder of the working copy `dir` is (`file_bytes_at_revision` reads its path relative
+  to `dir` instead). It is the base side of `Files::read_no_follow`, and follows no link:
   - `Some(bytes)` only when the entry at `path` is a file (git modes `100644` and `100755`);
   - `None` when `revision` holds nothing at `path`, or a link (`120000`, the link itself, never its target), a
     folder, or a nested repository (`160000`) there. A path that runs through a link is nothing, since git holds no

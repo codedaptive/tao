@@ -108,7 +108,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 ## WO-cli-2: exit codes (exit 6 added by SPEC-baseline, WO-cli-baseline). The first that applies wins.
 | Code | Meaning |
 |---|---|
-| 2 | usage error, rule file problem, not a git repository, base does not resolve |
+| 2 | usage error, rule file problem, not a git repository, base does not resolve, the report cannot be written (WO-cli-3) |
 | 1 | at least one kept finding of kind `quality` and severity `error` (the refusal) |
 | 5 | an engine failed |
 | 3 | a rule not available (mission 5) |
@@ -133,6 +133,12 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   covers nothing above, or remove it from <rule file>`, and under `--json` `next: fix the paths of each rule in
   covers_nothing, or remove it from <rule file>`.
 - `--json`: the report, plus `exit` and `next`. Nothing else on stdout; diagnostics on stderr.
+- **A report that cannot be written** (ADR 0081). The report is written to stdout, text or `--json`, and flushed.
+  When a write or the flush fails (a full disk, a closed pipe), at the start or part way, cctao writes
+  `cctao: cannot write the report: <error>` to stderr and exits 2, whatever code the report came to. So an empty or
+  cut-off stdout never carries the report's code. Bytes already written stay. When stderr cannot be written either,
+  the exit is still 2. As at every exit 2, the check appends no savings log line, no session keys (SPEC-savings) and
+  no telemetry line (WO-cli-5).
 - A refusal names the rule, the place and the fix (from each finding).
 
 ## WO-cli-5: the telemetry file (Tao plan step 4.1; CHARTER-tao, what it does 7; mission Must match 8)
@@ -140,7 +146,8 @@ it out of the lists `exit_code` reads (SPEC-report WO-report-5).
   default, kept on this machine, turned off by `cctao state off` (WO-cli-state). The folder and file names, the
   `telemetry` key in `cctao state --json` and the `telemetry:` line in its text stay as they are.
 - **When.** Each `cctao check` that ends in a report (every exit but 2), text or `--json`, appends one line after it has
-  printed. Exit 2 (usage, rule-file problems, a base that does not resolve) writes none. `cctao rules`, `cctao baseline
+  printed. Exit 2 (usage, rule-file problems, a base that does not resolve, a report that cannot be written) writes
+  none. `cctao rules`, `cctao baseline
   test`, `cctao install` and the other commands write none: `cctao baseline test` runs on folders it makes and removes,
   which are no one's repository. With recording off (WO-cli-state) no check writes one.
 - **Where.** `$HOME/.local/state/cctao/telemetry/<root>.jsonl`, the savings log's state folder. `<root>` is the
