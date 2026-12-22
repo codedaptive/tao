@@ -51,6 +51,11 @@ repositories hold them, and prose last.
   unknown check and the unaccepted param below; their other tests stay green. No partial migration: after this order, every engine is an entry.
 - **The version:** each engine's version is read once per `cctao check` (a probe; it does not count toward tokens saved)
   and the report records it per engine (report: `engines: [{engine, version}]` in JSON; one line in text).
+  Where an engine's reader takes the version as a word of the probe's output (engines' `version_word`, the shared
+  reader): from a probe that exited 0, the first word of the first non-blank line of stdout that starts with a
+  digit, or with `v` and then a digit, with that `v` dropped and any `,` or `)` at its end removed (ADR 0077). So
+  `actionlint v1.7.12` reads as `1.7.12`, which is what the report records and what Tested versions only compares.
+  cli's validation reader reads a version word the same way.
 - **Tested versions only** (milestone tao 10, ADR 0015; Bob's outside review, 2026-12-02: "a pinned, tested version range
   per engine, with its acceptance examples run against each supported version; a version outside the range is 'not
   available', never a silent different answer"):

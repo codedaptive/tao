@@ -35,16 +35,22 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   stays the name as given; elsewhere it is the full path found. A program with a separator is checked and spawned as
   an absolute path. A relative one (`./x`, `sub/x`) is joined onto the `Cmd`'s cwd, the folder the child starts in;
   a relative cwd, or none, is first joined onto cctao's own current folder. A path where nothing exists is `NotFound`
-  without a spawn. A file there that is not executable, or a folder, is spawned and fails as `Spawn`, so an engine
+  without a spawn: its metadata read fails with NotFound or NotADirectory. A read that fails any other way (a folder
+  cctao cannot read, say) shows nothing absent, so the path is spawned and its failure is `Spawn` with that error. A
+  file there that is not executable, or a folder, is spawned and fails as `Spawn`, so an engine
   that is present but broken is never reported as "not available". On unix argv[0] stays the program as given. Errors carry `cmd.program`. The
   `Processes` contract suite holds a row for this, so the fake resolves a relative program the same way.
 - `ProcError` (one type): `NotFound { program }` (a name in no absolute entry of the effective PATH, on Windows with
-  none of the PATHEXT names either, or a path that does not exist), `Spawn { program, io }`, `TimedOut { program,
+  none of the PATHEXT names either, or a path whose metadata read says NotFound or NotADirectory), `Spawn { program, io }`, `TimedOut { program,
   after }` (the child is killed and reaped). `NotFound` is distinct because engines turn it into "not available"
   (mission 5).
 - `which(program) -> Option<PathBuf>`: the executable `program` names on the process PATH, absolute entries only;
   runs nothing. Empty and relative entries are skipped, since they resolve against a current directory and procio
-  never resolves a program against one. On Windows a bare name is tried in each entry with the extensions in this
+  never resolves a program against one. It gives only a program it can confirm: a candidate whose metadata cannot be
+  read (an entry cctao cannot read, say) is skipped like a missing one, and the search goes on. A search names no
+  one file, so a candidate it cannot read is not a program found. A path given with a separator does name one file,
+  which is why `run` spawns such a path on any read error but NotFound and NotADirectory (above). When no candidate is
+  confirmed, the name is not found, so its engine is "not available", which is never clean. On Windows a bare name is tried in each entry with the extensions in this
   process's PATHEXT, in order (unset or listing none: `.COM;.EXE;.BAT;.CMD`). A name already ending in one of them,
   any case, is tried as given, and a name holding `:` finds nothing. Off Windows PATHEXT is not read. PATHEXT is
   cctao's own, not the `Cmd`'s; PATH is the `Cmd`'s effective PATH (`which_in`). Off unix any regular file counts as
