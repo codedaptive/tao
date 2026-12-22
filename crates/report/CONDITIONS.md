@@ -50,7 +50,7 @@ Each public function, one line per condition, with the test that checks it.
 - watch outcomes reach only the record; their exceptions stay counted: the watch_outcome rows, ::watch_exceptions_stay_counted, ::watch_record_with_base_keeps_only_added_lines
 
 ## ReportDay::at(wall_secs)
-- the UTC day holding the second and its YYYY-MM-DD text, at the epoch, a leap day and a year end: build/report_day_at_tests.rs
+- the YYYY-MM-DD text at the epoch: build/report_day_at_tests.rs; the day holding the second: exceptions/utc_date_tests.rs
 
 ## ReportError (Display, source)
 - Vcs is "git: " and the RepoError's text (not a working copy, a failure's message, version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
@@ -68,7 +68,8 @@ Each public function, one line per condition, with the test that checks it.
 
 ## render_text(report)
 - an empty report is only the zero counts line: build/render_text_tests.rs::an_empty_report_is_only_the_zero_counts_line
-- a finding's block with and without col, owner and line: ::a_finding_with_col_and_owner_shows_both, ::a_finding_without_col_or_owner_leaves_both_out, ::a_finding_with_no_line_prints_its_path_alone
+- a finding's block with and without col, owner and line: ::a_finding_with_col_and_owner_shows_both, ::a_finding_with_no_line_prints_its_path_alone
+- after `fix:`, `use: <library>; see <sample>`, `use: <library>`, `see: <sample>`, or nothing (the block unchanged): ::finding_library_and_sample_references_render_in_each_combination
 - findings in report order; silenced not listed: ::findings_keep_report_order, ::a_silenced_finding_is_not_listed
 - not-available and failed lines (code / no code), not-available first: ::a_not_available_rule_gets_its_line, ::a_failed_rule_with_a_code_shows_the_exit_code_and_no_stderr, ::a_failed_rule_without_a_code_says_no_exit_code, ::not_available_lines_come_before_failed_lines
 - each engine's rule-file name: ::each_engine_has_its_rule_file_name

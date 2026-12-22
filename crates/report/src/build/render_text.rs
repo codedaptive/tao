@@ -36,7 +36,6 @@ fn counted(count: usize, noun: &str) -> String {
     format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
 }
 
-/// A finding with no line prints its path alone, with no line or column: a column without a line means nothing.
 fn finding_block(finding: &Finding) -> String {
     let location = match finding.line() {
         Some(line) => {
@@ -46,8 +45,14 @@ fn finding_block(finding: &Finding) -> String {
         None => finding.path.as_str().to_string(),
     };
     let owner = finding.owner.as_ref().map(|owner| format!("  owner {owner}")).unwrap_or_default();
+    let reference = match (&finding.library, &finding.sample) {
+        (Some(library), Some(sample)) => format!("  use: {library}; see {sample}\n"),
+        (Some(library), None) => format!("  use: {library}\n"),
+        (None, Some(sample)) => format!("  see: {sample}\n"),
+        (None, None) => String::new(),
+    };
     format!(
-        "{location}  {} {} {}{owner}\n  {}\n  fix: {}\n\n",
+        "{location}  {} {} {}{owner}\n  {}\n  fix: {}\n{reference}\n",
         finding.severity.name(),
         kind_name(finding.kind),
         finding.rule,

@@ -76,15 +76,6 @@ fn a_finding_with_col_and_owner_shows_both() {
 }
 
 #[test]
-fn a_finding_without_col_or_owner_leaves_both_out() {
-    let report = Report { findings: vec![finding(Severity::Warning, Kind::Quality, None, None)], ..empty() };
-    let expected = "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\n"
-        .to_string()
-        + ZERO_COUNTS;
-    assert_eq!(render_text(&report), expected);
-}
-
-#[test]
 fn a_finding_with_no_line_prints_its_path_alone() {
     let report = Report {
         findings: vec![
@@ -98,6 +89,27 @@ src/main.rs  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\
         .to_string()
         + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
+}
+
+#[test]
+fn finding_library_and_sample_references_render_in_each_combination() {
+    let cases = [
+        ("library and sample", Some("serde_json"), Some("docs/x.rs"),
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  use: serde_json; see docs/x.rs\n\n"),
+        ("library only", Some("serde_json"), None,
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  use: serde_json\n\n"),
+        ("sample only", None, Some("docs/x.rs"),
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  see: docs/x.rs\n\n"),
+        ("neither", None, None,
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\n"),
+    ];
+    for (label, library, sample, expected) in cases {
+        let mut finding = finding(Severity::Warning, Kind::Quality, None, None);
+        finding.library = library.map(str::to_string);
+        finding.sample = sample.map(str::to_string);
+        let report = Report { findings: vec![finding], ..empty() };
+        assert_eq!(render_text(&report), expected.to_string() + ZERO_COUNTS, "{label}");
+    }
 }
 
 #[test]
