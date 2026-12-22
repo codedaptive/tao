@@ -8,6 +8,8 @@ use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/git_only_path.rs"]
+mod git_only_path;
 #[path = "support/link_program.rs"]
 mod link_program;
 #[path = "support/read_rule_file.rs"]
@@ -69,8 +71,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
         return;
     }
 
-    let _path_guard = PathGuard(std::env::var_os("PATH"));
-    let git = procio::which("git").unwrap();
+    let path_guard = PathGuard(std::env::var_os("PATH"));
     let ruff = procio::which("ruff").unwrap();
     let cases = [
         ("garbage HEAD", true, false),
@@ -81,12 +82,15 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
     let mut failed = Vec::new();
     for (name, in_repository, git_missing) in cases {
         let result = std::panic::catch_unwind(|| {
+            match &path_guard.0 {
+                Some(path) => std::env::set_var("PATH", path),
+                None => std::env::remove_var("PATH"),
+            }
             let folder = TempFolder::new(name);
             let bin = folder.0.join("bin");
             fs::create_dir(&bin).unwrap();
-            link_program::link_program(&git, &bin);
             link_program::link_program(&ruff, &bin);
-            std::env::set_var("PATH", bin.as_os_str());
+            std::env::set_var("PATH", git_only_path::git_only_path(&bin));
             if in_repository {
                 git_support::git(&folder.0, &["init", "-q"], b"");
             }
