@@ -8,13 +8,26 @@ fn conditions_running_binary_error() {
     let home = Home::new();
     let paths = InstallPaths::under(&home.0);
     fs::create_dir_all(&paths.state_dir).unwrap();
+    #[cfg(unix)]
     fs::write(&paths.bin_dir, "blocked").unwrap();
+    #[cfg(windows)]
+    let _held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::create_dir_all(&paths.bin_dir).unwrap();
+        fs::write(&paths.binary, "binary").unwrap();
+        fs::OpenOptions::new().read(true).share_mode(0).open(&paths.binary).unwrap()
+    };
     let mut machine = host(&home.0);
-    machine.exe = paths.binary;
+    machine.exe = paths.binary.clone();
     fs::write(&paths.record, format!("file {}\n", machine.exe.display())).unwrap();
     let mut err = Vec::new();
     assert_eq!(run_uninstall(&machine, &mut vec![], &mut err), 1);
     let error = String::from_utf8(err).unwrap();
     assert!(error.contains("cctao uninstall"), "{error}");
+    if cfg!(windows) {
+        let next = format!("next: Run cctao uninstall from a copy of cctao.exe outside {}.", paths.bin_dir.display());
+        assert_eq!(error.lines().last(), Some(next.as_str()), "{error}");
+        assert!(paths.binary.is_file(), "{error}");
+    }
     assert!(paths.record.is_file());
 }

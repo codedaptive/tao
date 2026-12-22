@@ -145,10 +145,14 @@ fn loosened_with(
             Ok(details())
         },
         commit_signature: &|_, _| panic!("commit_signature must not be called: no [approvals]"),
-        now_bytes: &|path| match path.to_str() {
-            Some("/repo/.ruff.toml") => None,
-            Some("/repo/ruff.toml") => ruff_now.map(|text| text.as_bytes().to_vec()),
-            _ => panic!("now_bytes asked for {}", path.display()),
+        now_bytes: &|path| {
+            if path == Path::new("/repo").join(".ruff.toml") {
+                None
+            } else if path == Path::new("/repo").join("ruff.toml") {
+                ruff_now.map(|text| text.as_bytes().to_vec())
+            } else {
+                panic!("now_bytes asked for {}", path.display())
+            }
         },
         no_file_rules: &|_: &RuleFile, _: &Path| -> Vec<engines::NoFileRule> {
             panic!("no_file_rules must not be called")

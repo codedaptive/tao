@@ -5,7 +5,7 @@ use crate::app::run_state::run_state;
 use crate::args::StateArgs;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::fs::{self, OpenOptions};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -96,8 +96,8 @@ fn state_show_reads_home_without_writing() {
             home.write(".local/state/cctao/telemetry/beta.jsonl", "{\"time\":\"2024-04-04\",\"folder\":\"/beta\"}\n");
             let first = home.write(".local/state/cctao/sessions/first.keys", "abc\n");
             let second = home.write(".local/state/cctao/sessions/second.keys", "xyzzy\n");
-            File::open(first).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_577_836_800)).unwrap();
-            File::open(second).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_609_459_200)).unwrap();
+            OpenOptions::new().write(true).open(first).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_577_836_800)).unwrap();
+            OpenOptions::new().write(true).open(second).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_609_459_200)).unwrap();
             home.write(".local/state/cctao/installed", "ok\n");
         }
         if case == "off" {

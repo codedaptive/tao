@@ -102,7 +102,7 @@ fn findings(report: &Value) -> Vec<Finding> {
 
 fn ruff_findings(raw: &Value, project: &Path) -> Vec<Finding> {
     let mut found: Vec<_> = raw.as_array().unwrap().iter().map(|f| (
-        Path::new(f["filename"].as_str().unwrap()).strip_prefix(project).unwrap()
+        fs::canonicalize(f["filename"].as_str().unwrap()).unwrap().strip_prefix(project).unwrap()
             .to_string_lossy().replace('\\', "/"),
         f["location"]["row"].as_u64().unwrap(), f["location"]["column"].as_u64().unwrap(),
         f["message"].as_str().unwrap().to_owned(),

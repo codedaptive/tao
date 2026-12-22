@@ -3,14 +3,17 @@ use super::ruff_settings_between::ruff_settings_between;
 use std::path::{Path, PathBuf};
 
 fn read(path: &Path) -> Result<Option<Vec<u8>>, String> {
-    let bytes: &[u8] = match path.to_str() {
-        Some("/p/a/b/u/pyproject.toml") => return Err("Permission denied".to_string()),
-        Some("/q/a/ruff.toml" | "/p/ruff.toml" | "/p/a/b/ruff.toml" | "/p/a/m/ruff.toml" | "/p/a/s/.ruff.toml" | "/p/a/s/t/ruff.toml") => {
-            b"line-length = 88\n"
-        }
-        Some("/p/a/r/pyproject.toml" | "/p/a/s/t/pyproject.toml") => b"[tool.ruff]\nline-length = 100\n",
-        Some("/p/a/n/pyproject.toml") => b"[project]\nname = \"a\"\n",
-        _ => return Ok(None),
+    let is = |names: &[&str]| names.iter().any(|name| path == Path::new(name));
+    let bytes: &[u8] = if is(&["/p/a/b/u/pyproject.toml"]) {
+        return Err("Permission denied".to_string());
+    } else if is(&["/q/a/ruff.toml", "/p/ruff.toml", "/p/a/b/ruff.toml", "/p/a/m/ruff.toml", "/p/a/s/.ruff.toml", "/p/a/s/t/ruff.toml"]) {
+        b"line-length = 88\n"
+    } else if is(&["/p/a/r/pyproject.toml", "/p/a/s/t/pyproject.toml"]) {
+        b"[tool.ruff]\nline-length = 100\n"
+    } else if is(&["/p/a/n/pyproject.toml"]) {
+        b"[project]\nname = \"a\"\n"
+    } else {
+        return Ok(None);
     };
     Ok(Some(bytes.to_vec()))
 }

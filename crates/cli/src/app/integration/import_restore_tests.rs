@@ -43,7 +43,7 @@ impl Fixture {
     pub(super) fn call(&self, mode: ImportMode, rules: Option<&str>) -> (u8, String, String) {
         let toplevel = |_: &Path| Ok(self.project.clone());
         let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
-        let args = ImportArgs { rules: rules.map(PathBuf::from), mode };
+        let args = ImportArgs { rules: rules.map(|rules| rules.split('/').collect::<PathBuf>()), mode };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run_import(&args, &self.project, &world, &mut out, &mut err);
         (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
@@ -142,7 +142,8 @@ fn restore_refuses_settings_made_between_the_folders() {
             let (code, _, err) = f.call(ImportMode::Restore, Some("sub/a/tao.toml"));
             assert_eq!(code, expected, "{case}: {err}");
             if expected == 1 {
-                assert!(err.contains(f.project.join(between).to_str().unwrap()), "{case}: {err}");
+                let shown = between.split('/').fold(f.project.clone(), |joined, part| joined.join(part));
+                assert!(err.contains(&shown.display().to_string()), "{case}: {err}");
                 assert_eq!(f.snapshot(), before, "{case}");
                 assert!(f.project.join("ruff.toml.old").is_file(), "{case}");
             } else {
