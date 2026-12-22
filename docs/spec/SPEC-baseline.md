@@ -69,7 +69,8 @@ SPEC-engines-common.md.
   applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions to the order: ast-grep's
   `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
-  its file list comes from git. A folder in no git repository is not a failed listing; it keeps what SPEC-cli gives
+  its file list comes from git, with the error the `Repo` port gives for that listing as its why, as for a failed
+  listing above (with git absent, the port's `version control unavailable`). A folder in no git repository is not a failed listing; it keeps what SPEC-cli gives
   it.
 - **No file under the paths given** (milestone tao 10, SPEC-engines WO-engines-narrow): with `cctao check
   <path>...`, a rule that has files in the folder but none under the paths sits with the no-file outcome. It is not
