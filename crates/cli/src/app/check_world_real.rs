@@ -8,6 +8,7 @@ use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
+use super::real_ports::real_ports;
 use super::ruff_not_read_at::ruff_not_read_at;
 use super::rule_file_on_disk::rule_file_on_disk;
 use super::{BaseError, CheckWorld};
@@ -51,12 +52,20 @@ impl CheckWorld<'static> {
             exists: &Path::is_file,
             read: &rule_file_on_disk,
             rev_parse: &git_rev_parse,
-            run_rules: &engines::run_rules_versioned_at,
-            run_rules_at_base: &engines::run_rules_at_base,
+            run_rules: &|file, repo, only, base| {
+                engines::run_rules_versioned_at(file, repo, only, base, real_ports())
+            },
+            run_rules_at_base: &|file, repo, only, base, ids| {
+                engines::run_rules_at_base(file, repo, only, base, ids, real_ports())
+            },
             availability: &availability_at,
-            ruff_project_rule: &engines::ruff::ruff_project_rule_read,
+            ruff_project_rule: &|file, repo| {
+                engines::ruff::ruff_project_rule_read(file, repo, real_ports())
+            },
             ruff_not_read: &ruff_not_read_at,
-            silenced_by_settings: &engines::ruff::silenced_by_settings,
+            silenced_by_settings: &|file, rule_file, repo, only, checked| {
+                engines::ruff::silenced_by_settings(file, rule_file, repo, only, checked, real_ports())
+            },
             build_report: &build_report_real,
             build_report_compared: &build_report_compared_real,
             approvals: &approvals,

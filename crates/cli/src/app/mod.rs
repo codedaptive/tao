@@ -77,6 +77,7 @@ mod plan_import;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
+mod real_ports;
 mod record_by_hand_next;
 mod regular_file_refusal;
 mod report_engines;
@@ -224,6 +225,8 @@ mod parse_rule_file_at_tests;
 mod pick_commit_tests;
 #[cfg(test)]
 mod read_base_rule_file_tests;
+#[cfg(test)]
+mod real_ports_tests;
 #[cfg(test)]
 mod record_by_hand_next_tests;
 #[cfg(test)]

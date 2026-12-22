@@ -1,3 +1,4 @@
+use super::real_ports::real_ports;
 use super::BaselineWorld;
 use ccvcslib::{GitEnvPolicy, GitVcs, Vcs};
 use std::fs;
@@ -14,20 +15,20 @@ static SETS: LazyLock<Vec<(String, bool)>> = LazyLock::new(rules::baseline_sets)
 /// even after the first folder is removed.
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
-static GIT: LazyLock<repo_git::GitRepo> = LazyLock::new(repo_git::GitRepo::default);
-
 impl BaselineWorld<'static> {
     pub fn real() -> BaselineWorld<'static> {
         BaselineWorld {
-            repo: &*GIT,
-            files: &host::Disk,
+            repo: real_ports().repo,
+            files: real_ports().files,
             default_sets: &SETS,
             rules_of: &rules::baseline_rules,
             make_folder: &make_folder,
             write_file: &write_file,
             commit_all: &commit_all,
             remove_folder: &|folder| fs::remove_dir_all(folder),
-            run_rules: &engines::run_rules_versioned_at,
+            run_rules: &|file, repo, only, base| {
+                engines::run_rules_versioned_at(file, repo, only, base, real_ports())
+            },
         }
     }
 }

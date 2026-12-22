@@ -6,6 +6,7 @@ use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
 use super::now_secs::now_secs;
+use super::real_ports::real_ports;
 use super::rule_availability_at::rule_availability_at;
 use super::rule_file_on_disk::rule_file_on_disk;
 use super::version_at::version_at;
@@ -28,8 +29,10 @@ impl RulesWorld<'static> {
             commit_details: &git_commit_details,
             commit_signature: &git_commit_signature,
             now_bytes: &now_bytes,
-            no_file_rules: &engines::no_file_rules,
-            ruff_project_rule: &engines::ruff::ruff_project_rule_read,
+            no_file_rules: &|file, repo| engines::no_file_rules(file, repo, real_ports()),
+            ruff_project_rule: &|file, repo| {
+                engines::ruff::ruff_project_rule_read(file, repo, real_ports())
+            },
         }
     }
 }
