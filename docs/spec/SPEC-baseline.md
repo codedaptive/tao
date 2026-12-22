@@ -57,7 +57,14 @@ SPEC-engines-common.md.
   the listing, which is ccvcslib's: ccvcslib names the kind of failure and drops git's own stderr, so a garbage
   `.git/HEAD` reads `not a working copy`. Nothing runs
   without the test, so a check never passes on rules that skipped it. A refused rule stays refused, and a rule whose
-  `exclude` covers every path keeps its no-file outcome, since neither needs the listing.
+  `exclude` covers every path keeps its no-file outcome, since neither needs the listing. Under `--base`, cctao
+  resolves the base before any rule runs, and a git error there, git absent included, is exit 2 (SPEC-cli, WO-cli-2:
+  base does not resolve). Past that, engines' base step (finding the repository's top and making the base's copy)
+  needs git as the listing does, and git failing there inside a repository is treated as a failed listing: each rule
+  is Failed with the `Repo` port's error, exit 5 unless an earlier code applies. engines gives the same to a caller
+  of its library that reaches the base step with git absent (`version control unavailable`). The exception, at the
+  base step and in the listing: a rule whose engine is git, with git absent, is not available, since its own engine
+  is absent (SPEC-text-and-change-rules, When it does not run).
 - **Which outcome wins, for every engine:** first a refusal, which fails the rule (a malformed check, a param the
   engine does not take, a `config` for an engine that takes none); then a no-file outcome that needs no listing (an
   `exclude` covering every path); then a failed listing, which fails the rule (above); then no file (covers nothing,
@@ -66,7 +73,8 @@ SPEC-engines-common.md.
   with a bad param fails even where its paths match no file, and a rule matching no file is never reported "not
   available" for an engine that is not installed. Two more consequences: a refused rule
   on an absent engine is failed, not not available; and an `only_with_base` rule run without `--base` is not
-  applicable whatever its other outcome, since report drops that rule's outcomes. Two recorded exceptions to the order: ast-grep's
+  applicable whatever its other outcome, since report drops that rule's outcomes. Three recorded exceptions to the
+  order: a rule whose engine is git, with git absent, is not available, not failed (above); ast-grep's
   `{{param}}` refusals come after the no-file test, since the YAML is read only when there are files, so such a rule
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
   its file list comes from git, with the error the `Repo` port gives for that listing as its why, as for a failed
