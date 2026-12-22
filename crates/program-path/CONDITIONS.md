@@ -70,6 +70,14 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - `.`, `a`, `a/`, `notes.txt.`, `a/..`, `a/./b` and `a/.b` give `false`. (test: `dot_marked_tests::only_a_final_dot_component_after_a_separator_marks_a_path`)
 - `a\.` gives `true` on Windows and `false` on unix. (test: `dot_marked_tests::only_a_final_dot_component_after_a_separator_marks_a_path`)
 
+## joined_parts
+
+- Each non-empty '/'-separated part of `slashed` joins onto `base` in order; empty parts from doubled separators are skipped (`"a//b"`). (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
+- A leading '/' adds no root; the parts join onto `base`. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
+- A trailing '/' adds no empty part. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
+- A single part with no '/' joins onto `base` as one component. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
+- An empty `slashed`, or one made only of '/', gives `base` unchanged. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
+
 ## Choices
 
 Chose: On Windows no PATHEXT value uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)

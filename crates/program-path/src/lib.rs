@@ -2,6 +2,7 @@ mod dot_marked;
 mod effective_path;
 mod folder_marked;
 mod found;
+mod joined_parts;
 mod names_to_try;
 mod pathext;
 mod program_at;
@@ -12,6 +13,7 @@ pub use dot_marked::dot_marked;
 pub use effective_path::effective_path;
 pub use folder_marked::folder_marked;
 pub use found::found;
+pub use joined_parts::joined_parts;
 pub use names_to_try::names_to_try;
 pub use pathext::pathext;
 pub use program_at::program_at;
@@ -26,6 +28,8 @@ mod effective_path_tests;
 mod folder_marked_tests;
 #[cfg(test)]
 mod found_tests;
+#[cfg(test)]
+mod joined_parts_tests;
 #[cfg(test)]
 mod names_to_try_tests;
 #[cfg(test)]
