@@ -1,7 +1,8 @@
 use super::real_ports::real_ports;
+use super::rel_path_of::rel_path_of;
 use super::RuffNotRead;
 use engines::CheckedRules;
-use rules::{RelPath, RuleFile};
+use rules::RuleFile;
 use std::path::Path;
 
 pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRules) -> RuffNotRead {
@@ -12,7 +13,7 @@ pub(crate) fn ruff_not_read_at(file: &RuleFile, repo: &Path, checked: &CheckedRu
     let folder = joined.canonicalize().unwrap_or(joined);
     let top = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
     let shown = |path: &Path| match path.strip_prefix(&top) {
-        Ok(rel) => RelPath::new(&rel.to_string_lossy()).as_str().to_owned(),
+        Ok(rel) => rel_path_of(rel).as_str().to_owned(),
         Err(_) => path.display().to_string(),
     };
     let unread = engines::ruff::settings_not_read(file, repo, real_ports())

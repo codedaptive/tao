@@ -16,6 +16,7 @@ mod install;
 // handle checks); test builds compile it so its ZUT runs on every platform.
 #[cfg(any(windows, test))]
 mod is_reparse_point;
+mod joined_parts;
 mod look_refusal;
 mod metadata_refusal;
 mod output;
@@ -32,7 +33,13 @@ mod home_folder_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
 #[cfg(test)]
+mod joined_parts_tests;
+#[cfg(test)]
 mod look_refusal_tests;
+#[cfg(test)]
+mod native_absolute;
+#[cfg(test)]
+mod native_absolute_tests;
 #[cfg(test)]
 mod rfc3339_secs_tests;
 

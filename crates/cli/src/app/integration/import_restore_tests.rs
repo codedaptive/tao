@@ -142,8 +142,7 @@ fn restore_refuses_settings_made_between_the_folders() {
             let (code, _, err) = f.call(ImportMode::Restore, Some("sub/a/tao.toml"));
             assert_eq!(code, expected, "{case}: {err}");
             if expected == 1 {
-                let shown = between.split('/').fold(f.project.clone(), |joined, part| joined.join(part));
-                assert!(err.contains(&shown.display().to_string()), "{case}: {err}");
+                assert!(err.contains(&crate::joined_parts::joined_parts(&f.project, between).display().to_string()), "{case}: {err}");
                 assert_eq!(f.snapshot(), before, "{case}");
                 assert!(f.project.join("ruff.toml.old").is_file(), "{case}");
             } else {

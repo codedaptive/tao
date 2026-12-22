@@ -65,8 +65,8 @@ fn a_detekt_finding_is_reported_with_its_rule_place_fix_and_version() {
     }
     assert_eq!(
         a.code, 1,
-        "a quality error is the refusal (S-15); detekt did not report its known violation; no java is on the PATH \
-         cctao gets and JAVA_HOME names none, so detekt cannot run: {:#}\n{}",
+        "a quality error is the refusal (S-15); detekt did not report its known violation; if no java is on the PATH \
+         cctao gets and JAVA_HOME names none, detekt cannot run: {:#}\n{}",
         a.json, a.stderr
     );
     let f = a.findings();

@@ -6,15 +6,11 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::plan_install;
+use crate::native_absolute::native_absolute as native;
 use crate::{Harness, InstallArgs, InstallHost, InstallPlan};
 
 /// The placed binary's file name (SPEC-platforms, "Names and folders").
 const BIN: &str = if cfg!(windows) { "cctao.exe" } else { "cctao" };
-
-/// `path`, written with `/`, as this platform's absolute path text.
-fn native(path: &str) -> String {
-    if cfg!(windows) { format!("C:{}", path.replace('/', "\\")) } else { path.to_string() }
-}
 
 fn p(path: &str) -> PathBuf {
     PathBuf::from(native(path))

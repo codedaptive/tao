@@ -131,6 +131,20 @@ not_read_case!(ruff_settings_proof_warns_with_config, true, "ruff reads only ruf
 not_read_case!(ruff_settings_proof_warns_when_isolated, false, "ruff runs with --isolated");
 
 #[test]
+fn ruff_settings_proof_warns_nested_rule_folder() {
+    let repo = Repo::new();
+    repo.write("a/b/tao.toml", &fs::read_to_string(repo.project.join("tao.toml")).unwrap());
+    repo.write("a/b/m.py", "import os\n");
+    let add = repo.run("git", &["add", "a/b/tao.toml", "a/b/m.py"]);
+    assert_eq!(add.code, Some(0), "{}", String::from_utf8_lossy(&add.stderr));
+    repo.write("a/b/sub/ruff.toml", "[lint]\nselect = [\"F401\"]\n");
+    let output = repo.check(&["check", "--rules", "a/b/tao.toml"]);
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let warnings: Vec<_> = stderr.lines().filter(|line| line.contains("ruff settings not read:")).collect();
+    assert_eq!(warnings, ["cctao: warning: ruff settings not read: a/b/sub/ruff.toml (ruff runs with --isolated)"], "{stderr}");
+}
+
+#[test]
 fn ruff_settings_proof_no_line_when_no_run_completed() {
     let repo = Repo::new();
     repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"own-f401\"\nengine = \"ruff\"\ncheck = \"F401\"\npaths = [\"missing/**/*.py\"]\nfix = \"Remove unused imports.\"\n");
