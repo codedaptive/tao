@@ -853,7 +853,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An include that cannot be resolved gives `NotAvailable` naming the include and the reason — `options_files_cases` (unreadable include).
 - A permission error looking up `analysis_options.yaml` gives `NotAvailable` before the walk starts — `options_files_cases` (unreadable folder).
 - If `resolve_dir` fails on the rule's folder after the ancestor lookup, `NotAvailable` reports `cannot list the folder` with the path and reason — `options_files_cases` (resolve top folder fails).
-- If `resolve_dir` fails on a nested folder, `NotAvailable` reports `cannot list the folder` with the parent path and reason — `options_files_cases` (resolve nested folder fails).
+- If `resolve_dir` fails on a nested folder, `NotAvailable` reports `cannot list the folder` with the nested folder that failed (not its parent) and the reason — `options_files_cases` (resolve nested folder fails).
 - On Unix, a folder that resolves but cannot be listed gives `NotAvailable` with `cannot list the folder` and its path — `dart_unlistable_folder`.
 
 ## outside

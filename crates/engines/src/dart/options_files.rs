@@ -54,8 +54,7 @@ fn unlisted(dir: &Path, err: FileError) -> Stop {
 }
 
 fn nested(dir: &Path, visited: &mut HashSet<PathBuf>, found: &mut Vec<PathBuf>, files: &dyn Files) -> Result<(), Stop> {
-    let cannot_list = |err| unlisted(dir, err);
-    for entry in files.list(dir).map_err(cannot_list)? {
+    for entry in files.list(dir).map_err(|err| unlisted(dir, err))? {
         if entry.name.as_encoded_bytes().starts_with(b".") {
             continue;
         }
@@ -63,7 +62,7 @@ fn nested(dir: &Path, visited: &mut HashSet<PathBuf>, found: &mut Vec<PathBuf>, 
         if present(&path, files)? != Some(FileKind::Folder) {
             continue;
         }
-        if visited.insert(files.resolve_dir(&path).map_err(cannot_list)?) {
+        if visited.insert(files.resolve_dir(&path).map_err(|err| unlisted(&path, err))?) {
             found.extend(options_in(&path, files)?);
             nested(&path, visited, found, files)?;
         }

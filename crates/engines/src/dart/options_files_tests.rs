@@ -18,7 +18,7 @@ enum Expected {
     Failed(&'static str),
     FailedOutsideFolder,
     NotAvailable(&'static [&'static str]),
-    NotAvailableFolder,
+    NotAvailableFolder(&'static str),
 }
 
 #[test]
@@ -49,8 +49,10 @@ fn options_files_cases() {
             Expected::NotAvailable(&["missing.yaml", "no such file or folder"])),
         ("unreadable folder", Unreadable, vec![], vec![],
             Expected::NotAvailable(&["analysis_options.yaml while looking for analysis options files", "permission denied"])),
-        ("resolve top folder fails", Lib::ResolveFailure(1), vec![], vec![], Expected::NotAvailableFolder),
-        ("resolve nested folder fails", Lib::ResolveFailure(2), vec![("repo/lib/sub/file", "")], vec![], Expected::NotAvailableFolder),
+        ("resolve top folder fails", Lib::ResolveFailure(1), vec![], vec![],
+            Expected::NotAvailableFolder("lib")),
+        ("resolve nested folder fails", Lib::ResolveFailure(2), vec![("repo/lib/sub/file", "")], vec![],
+            Expected::NotAvailableFolder("lib/sub")),
         ("folder include outside top", Lib::OutsideFolder, vec![("repo/lib/analysis_options.yaml", "include: ../../shared\n")], vec![], Expected::FailedOutsideFolder),
     ];
     let mut failed = Vec::new();
@@ -81,15 +83,16 @@ fn options_files_cases() {
                 },
                 Expected::FailedOutsideFolder => match actual {
                     Err(Stop::Failed { stderr, .. }) => {
-                        assert!(stderr.contains("shared"), "{stderr}");
+                        assert!(stderr.contains(" (read as "), "{stderr}");
                         assert!(stderr.contains("outside the repository top"), "{stderr}");
                     }
                     other => panic!("expected Failed for outside folder: {other:?}"),
                 },
-                Expected::NotAvailableFolder => match actual {
+                Expected::NotAvailableFolder(folder) => match actual {
                     Err(Stop::NotAvailable { why }) => {
+                        let expected = folder.split('/').fold(top.clone(), |path, component| path.join(component));
                         assert!(why.contains("cannot list the folder"), "{why}");
-                        assert!(why.contains(top.join("lib").to_str().unwrap()), "{why}");
+                        assert!(why.contains(&format!("{} for its", expected.display())), "{why}");
                         assert!(why.contains("resolve failed"), "{why}");
                     }
                     other => panic!("expected NotAvailable for folder: {other:?}"),
