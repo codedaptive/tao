@@ -1,18 +1,10 @@
 // codechi:test zit
 use crate::open_entry_with::open_entry_with;
+use crate::wof_fixture::Fixture;
 use crate::Disk;
 use ports::Files;
 use std::fs::{self, File};
 use std::io;
-use std::path::PathBuf;
-
-struct Fixture(PathBuf);
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 #[test]
 fn open_entry_with_returns_the_metadata_and_reopen_errors() {

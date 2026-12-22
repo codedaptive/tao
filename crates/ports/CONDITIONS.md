@@ -437,7 +437,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 - `NotAWorkingCopy` displays `not a working copy`. (test: `repo::repo_error_display_tests::repo_error_display`)
 - `Unavailable` displays `version control unavailable`. (test: `repo::repo_error_display_tests::repo_error_display`)
-- `Stopped` displays `version control unavailable` instead of its message. (test: `repo::repo_error_display_tests::repo_error_display`)
+- `Stopped` displays its message. (test: `repo::repo_error_display_tests::repo_error_display`)
 - `Failed` displays only its message, without the exit status. (test: `repo::repo_error_display_tests::repo_error_display`)
 
 ## FileError Display

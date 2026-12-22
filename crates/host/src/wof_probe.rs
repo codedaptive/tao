@@ -1,5 +1,6 @@
 use crate::device_io_control::DeviceIoControl;
 use crate::open_entry_itself::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT, SHARE_READ_WRITE};
+use crate::reopen_followed::reopen_followed;
 use crate::wof_seen::WofSeen;
 use std::ffi::c_void;
 use std::fs::File;
@@ -11,7 +12,6 @@ use std::path::Path;
 use std::ptr;
 
 const INVALID_FILE_ATTRIBUTES: u32 = 0xffff_ffff;
-const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 const FILE_ATTRIBUTE_TAG_INFO: i32 = 9;
 const IO_REPARSE_TAG_WOF: u32 = 0x8000_0017;
 const FSCTL_GET_EXTERNAL_BACKING: u32 = 0x0009_0310;
@@ -128,10 +128,8 @@ pub(crate) fn wof_probe(path: &Path) -> Result<WofSeen, String> {
          reparse_tag={reparse_tag} filesystem={filesystem}"
     );
     Ok(match (tag_result != 0, tag.reparse_tag) {
-        (true, IO_REPARSE_TAG_WOF) => WofSeen::Tagged(line),
-        (true, 0) if backing.is_ok() && tag.attributes & FILE_ATTRIBUTE_REPARSE_POINT == 0 => {
-            WofSeen::Untagged(line)
-        }
+        (true, IO_REPARSE_TAG_WOF) if backing.is_ok() => WofSeen::Tagged(line),
+        (true, 0) if backing.is_ok() && !reopen_followed(tag.attributes) => WofSeen::Untagged(line),
         _ => WofSeen::Unproven(line),
     })
 }

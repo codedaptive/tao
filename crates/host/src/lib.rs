@@ -41,6 +41,8 @@ mod open_entry_itself_tests;
 #[cfg(all(windows, test))]
 mod open_entry_with_tests;
 #[cfg(all(windows, test))]
+mod wof_fixture;
+#[cfg(all(windows, test))]
 mod wof_probe;
 #[cfg(all(windows, test))]
 mod wof_seen;

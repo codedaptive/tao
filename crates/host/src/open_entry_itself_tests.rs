@@ -2,6 +2,7 @@
 use crate::device_io_control::DeviceIoControl;
 use crate::open_entry_itself::open_entry_itself;
 use crate::opened::Opened;
+use crate::wof_fixture::Fixture;
 use crate::wof_probe::wof_probe;
 use crate::wof_seen::WofSeen;
 use crate::Disk;
@@ -9,16 +10,7 @@ use ports::Files;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::windows::io::AsRawHandle;
-use std::path::PathBuf;
 use std::ptr;
-
-struct Fixture(PathBuf);
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 const FSCTL_SET_EXTERNAL_BACKING: u32 = 0x0009_030C;
 const WOF_PROVIDER_FILE: u32 = 2;

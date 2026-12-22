@@ -59,8 +59,8 @@
 - Cancellation gives Stopped with ccvcslib’s message `stopped: cancelled`. (`maps_repo_error`)
 - An expired deadline with `lock` left gives Stopped with ccvcslib’s message `stopped: deadline passed; lock files left: lock`. (`maps_repo_error`)
 - Unavailable when no git is found or the time limit stops git; a git that will not start, or whose output cannot be read, is Failed with no exit status. (`maps_repo_error`)
-- A failure preserves its message and exit status. (`maps_repo_error`)
-- A failure without a status keeps its message and no status. (`maps_repo_error`)
+- A failure keeps its exit status, and its message is its Display: the message, then `; git <args> was stopped by signal N` when a signal ended git. (`maps_repo_error`)
+- A failure without a status keeps its Display as its message and has no status. (`maps_repo_error`)
 
 ## oid
 - Empty revision text gives an empty ID. (`maps_oid`)

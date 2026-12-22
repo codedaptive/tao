@@ -5,7 +5,21 @@ use ports::RepoError;
 
 #[test]
 fn maps_repo_error() {
+    let mut signalled = VcsFailure::new("fatal: x", None);
+    signalled.args = vec!["cat-file".into(), "--batch".into()];
+    signalled.signal = Some(9);
+    let mut silent = VcsFailure::new("", None);
+    silent.args = vec!["status".into()];
+    silent.signal = Some(15);
     for (input, expected) in [
+        (
+            VcsError::Failed(signalled),
+            RepoError::Failed { message: "fatal: x; git cat-file --batch was stopped by signal 9".into(), exit_status: None },
+        ),
+        (
+            VcsError::Failed(silent),
+            RepoError::Failed { message: "git status was stopped by signal 15".into(), exit_status: None },
+        ),
         (VcsError::NotAWorkingCopy, RepoError::NotAWorkingCopy),
         (
             VcsError::Stopped { stop: Stop::Cancelled, locks_left: vec![] },
