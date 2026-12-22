@@ -139,6 +139,10 @@ Each is decided in the spec of the part that changes and listed here.
    point, such as a OneDrive file or a compressed one, is read as the file it is. This differs from item 4 on purpose.
    The home folder is where cctao keeps its own files, and refusing a file there only means something is not
    recorded. In the repository, refusing a file would fail a rule or leave a script unchecked.
+6. **Path separators** (ADR 0075): on Windows an engine is given native paths (`\`), on its command line and in any
+   configuration cctao writes for it. The rule file's globs (`paths`, `exclude`, a kit's `paths`) stay
+   `/`-separated, as written. A finding's path keeps the `/` form of a relative path (`RelPath`) on every platform,
+   so a report, an exception's `path` and a `--base` comparison read the same on every machine.
 
 ## Release
 - v0.7.0 is cut from a develop commit at which the whole suite passes on this Mac, `make accept` is green there and
