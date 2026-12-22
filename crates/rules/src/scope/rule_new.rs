@@ -28,6 +28,8 @@ impl Rule {
             failing_params: toml::Table::new(),
             passing_params: toml::Table::new(),
             position: 0,
+            library: None,
+            sample: None,
         }
     }
 }

@@ -175,7 +175,7 @@ fn required_params_in_an_own_rule_is_an_unknown_key() {
             1,
             "unknown key `required_params` in [[rule]]",
             "Remove it, or use one of: id, engine, kind, check, config, paths, exclude, kits, outside_kits, severity, \
-             fix, params, enforces, leaves, only_with_base."
+             fix, params, enforces, leaves, only_with_base, library, sample."
         )
     );
 }
@@ -204,7 +204,7 @@ fn failing_in_an_own_rule_is_an_unknown_key() {
             1,
             "unknown key `failing` in [[rule]]",
             "Remove it, or use one of: id, engine, kind, check, config, paths, exclude, kits, outside_kits, severity, \
-             fix, params, enforces, leaves, only_with_base."
+             fix, params, enforces, leaves, only_with_base, library, sample."
         )
     );
 }
@@ -400,4 +400,31 @@ fn a_glob_problem_without_a_string_id_names_the_rule_header() {
     assert_eq!(out.len(), 2);
     assert_eq!((out[1].line, out[1].col), (6, 10));
     assert!(out[1].what.starts_with("[[rule]]: bad glob \"src/[\": "));
+}
+
+#[test]
+fn library_and_sample_on_own_and_set_rules() {
+    for (id, from_set) in [("r", false), ("tm-x", true)] {
+        let base = format!("[[rule]]\nid = '{id}'\nengine = 'clippy'\ncheck = 'c'\nfix = 'f'\n");
+        for (library, sample) in [("Kit", "missing.rs"), ("", "")] {
+            let text = format!("{base}library = '{library}'\nsample = '{sample}'");
+            let (rule, out) = read_from(&text, toml::Table::new(), from_set);
+            assert!(out.is_empty(), "{text}: {out:?}");
+            let rule = rule.expect(&text);
+            assert_eq!((rule.library.as_deref(), rule.sample.as_deref()), (Some(library), Some(sample)), "{text}");
+        }
+        for (field, col, what) in [
+            ("library = 1", 11, "`library` must be a string, not integer"),
+            ("library = []", 11, "`library` must be a string, not array"),
+            ("library = {}", 11, "`library` must be a string, not table"),
+            ("sample = 1", 10, "`sample` must be a string, not integer"),
+            ("sample = []", 10, "`sample` must be a string, not array"),
+            ("sample = {}", 10, "`sample` must be a string, not table"),
+        ] {
+            let (rule, out) = read_from(&format!("{base}{field}"), toml::Table::new(), from_set);
+            assert!(rule.is_none(), "{id}: {field}");
+            let (line, column, message, _) = only_problem(&out);
+            assert_eq!((line, column, message), (6, col, what), "{id}: {field}");
+        }
+    }
 }

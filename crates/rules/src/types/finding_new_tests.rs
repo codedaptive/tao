@@ -38,6 +38,8 @@ fn every_field_lands_where_it_should_with_owner_none() {
         col: Some(3),
         what: "stored Bool".to_string(),
         fix: "Store a bitmap field.".to_string(),
+        library: None,
+        sample: None,
     };
     assert_eq!(built(7, Some(3)), expected);
 }

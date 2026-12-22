@@ -20,25 +20,15 @@ use crate::{Kit, Problem, Rule, Scope};
 use toml::de::DeTable;
 
 const PLACE: &str = "[[rule]]";
-/// The keys of a repository's own `[[rule]]`.
-const OWN_KEYS: [&str; 15] = [
+const OWN_KEYS: [&str; 17] = [
     "id", "engine", "kind", "check", "config", "paths", "exclude", "kits", "outside_kits", "severity", "fix", "params",
-    "enforces", "leaves", "only_with_base",
+    "enforces", "leaves", "only_with_base", "library", "sample",
 ];
-/// The keys of a baseline set's `[[rule]]`: the own keys, `required_params` (each a param name, or a
-/// `{ name, type }` table typing it), and the rule's `failing` and `passing` cases.
-const SET_KEYS: [&str; 18] = [
+const SET_KEYS: [&str; 20] = [
     "id", "engine", "kind", "check", "config", "paths", "exclude", "kits", "outside_kits", "severity", "fix", "params",
-    "enforces", "leaves", "only_with_base", "required_params", "failing", "passing",
+    "enforces", "leaves", "only_with_base", "library", "sample", "required_params", "failing", "passing",
 ];
 
-/// The rule in `table`, whose `[[rule]]` header starts at byte `at`; `params` is its `params` as a plain table
-/// (empty when absent); `from_set` is true when the table comes from an embedded baseline set, whose ids start
-/// "tm-" and whose rules may declare `required_params` and their `failing` and `passing` cases, and false for a
-/// repository's own file, whose ids may not start "tm-". Every check runs; any Problem leaves the rule out (None),
-/// and its scope is compiled only when there is none, excluding both `exclude` and the paths of the `outside_kits`
-/// kits. A glob Problem starts with the rule as named by `owner`: `rule "<id>": `, or `[[rule]]: ` with no
-/// string id; a ruff-params Problem carries that name after its label: "`params.ignore` of rule \"r\" must be ...".
 pub(crate) fn read_rule(
     text: &str,
     at: usize,
@@ -56,8 +46,9 @@ pub(crate) fn read_rule(
     }
     let enforces = string_value(text, table, "enforces", out).map(|(s, _)| s);
     let leaves = string_value(text, table, "leaves", out).map(|(s, _)| s);
+    let library = string_value(text, table, "library", out).map(|(s, _)| s);
+    let sample = string_value(text, table, "sample", out).map(|(s, _)| s);
     let only_with_base = bool_value(text, table, "only_with_base", out).is_some_and(|(b, _)| b);
-    // In a repository's own file `required_params` is an unknown key, reported by check_keys alone.
     let required_params = if from_set { read_required_params(text, table, out) } else { Vec::new() };
     let engine = engine_value(text, table, at, out);
     let owner = owner(id.as_ref());
@@ -115,6 +106,8 @@ pub(crate) fn read_rule(
         failing_params: toml::Table::new(),
         passing_params: toml::Table::new(),
         position: 0,
+        library,
+        sample,
     })
 }
 

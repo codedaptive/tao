@@ -1,5 +1,3 @@
-//! `read_overrides`: the `[[override]]` tables of the rule file.
-
 use super::bool_value::bool_value;
 use super::check_globs::check_globs;
 use super::check_keys::check_keys;
@@ -10,13 +8,14 @@ use super::problem_at::problem_at;
 use super::required_string::required_string;
 use super::severity_value::severity_value;
 use super::string_list::string_list;
+use super::string_value::string_value;
 use super::wrong_type::wrong_type;
 use crate::Problem;
 use std::collections::BTreeSet;
 use toml::de::DeTable;
 
 const PLACE: &str = "[[override]]";
-const OVERRIDE_KEYS: [&str; 6] = ["rule", "severity", "off", "paths", "exclude", "params"];
+const OVERRIDE_KEYS: [&str; 8] = ["rule", "severity", "off", "paths", "exclude", "params", "library", "sample"];
 
 /// The overrides of the `[[override]]` tables whose `rule` is a string, in file order, each with its bad fields read
 /// as not given (their Problems are in `out`), so the caller can still check every rule id. A second `[[override]]`
@@ -47,11 +46,6 @@ pub(crate) fn read_overrides(text: &str, root: &DeTable, out: &mut Vec<Problem>)
     entries
 }
 
-/// The override in `table`, whose header starts at byte `at`; `params` is its `params` when that is a table. Every
-/// check runs and each bad field is read as not given: severity None, off false, paths and exclude holding only the
-/// globs that compiled (None when not an array), params None when not a table or when check_not_option finds a value
-/// that begins with '-' (a `params.allow` value; `check` and `config` are unknown keys here). None only when `rule` is
-/// missing or not a string.
 fn read_override(
     text: &str,
     at: usize,
@@ -61,7 +55,6 @@ fn read_override(
 ) -> Option<OverrideEntry> {
     check_keys(text, table, &OVERRIDE_KEYS, PLACE, out);
     let rule = required_string(text, table, "rule", PLACE, at, out);
-    // severity_value reads an absent severity as Error; here absent means the baseline's severity stands.
     let severity = table.get("severity").and_then(|_| severity_value(text, table, out));
     let off = bool_value(text, table, "off", out).is_some_and(|(off, _)| off);
     let owner = override_owner(rule.as_ref().map(|(r, _)| r.as_str()));
@@ -70,11 +63,13 @@ fn read_override(
     if let Some(value) = table.get("params").filter(|v| !v.get_ref().is_table()) {
         out.push(wrong_type(text, "params", value, "a table"));
     }
+    let library = string_value(text, table, "library", out).map(|(s, _)| s);
+    let sample = string_value(text, table, "sample", out).map(|(s, _)| s);
     let before = out.len();
     check_not_option(text, table, out);
     let params = params.filter(|_| out.len() == before);
     let (rule, rule_at) = rule?;
-    Some(OverrideEntry { rule, at: rule_at, severity, off, paths, exclude, params })
+    Some(OverrideEntry { rule, at: rule_at, severity, off, paths, exclude, params, library, sample })
 }
 
 /// The globs under `key` that compile; each that does not is a Problem naming `owner`. None when the key is absent

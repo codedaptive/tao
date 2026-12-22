@@ -21,6 +21,8 @@ fn finding(rule: &str, path: &str) -> Finding {
         col: Some(9),
         what: "used `unwrap()` on a Result".to_string(),
         fix: "Return a typed error.".to_string(),
+        library: None,
+        sample: None,
     }
 }
 

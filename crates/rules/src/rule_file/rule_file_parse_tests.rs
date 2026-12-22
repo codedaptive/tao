@@ -487,7 +487,7 @@ fn baseline_problem_override_with_no_baseline_key() {
 
 #[test]
 fn baseline_problem_override_with_an_unknown_key() {
-    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params.";
+    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params, library, sample.";
     let text = format!("{TAKES_STANDARD}[[override]]\nrule = \"tm-s1\"\nlevel = 2\n");
     exactly(&text, 5, 1, "unknown key `level` in [[override]]", fix);
 }

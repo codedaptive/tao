@@ -66,6 +66,8 @@ mod severity_from_name_tests;
 mod severity_name_tests;
 #[cfg(test)]
 mod severity_tests;
+#[cfg(test)]
+mod test_json;
 
 pub use case_file::CaseFile;
 pub use engine::Engine;

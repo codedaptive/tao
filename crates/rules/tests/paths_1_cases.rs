@@ -2,10 +2,7 @@
 use rules::{baseline_rules, CaseFile, RelPath};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
-
-const AST_GREP: &str = "/opt/homebrew/bin/ast-grep";
 
 struct TempFolder(PathBuf);
 
@@ -33,19 +30,14 @@ fn write_cases(folder: &Path, cases: &[CaseFile]) {
 }
 
 fn scan(rule: &Path, folder: &Path, files: &[&str], id: &str) -> String {
-    let output = Command::new(AST_GREP)
-        .arg("scan")
-        .arg("--rule")
-        .arg(rule)
-        .arg("--format")
-        .arg("github")
-        .args(files)
-        .current_dir(folder)
-        .output()
-        .unwrap_or_else(|error| panic!("{id}: could not start {AST_GREP}: {error}"));
+    let mut cmd = procio::Cmd::new("ast-grep");
+    cmd.args = vec!["scan".into(), "--rule".into(), rule.into(), "--format".into(), "github".into()];
+    cmd.args.extend(files.iter().map(std::ffi::OsString::from));
+    cmd.cwd = Some(folder.to_path_buf());
+    let output = procio::run(&cmd).unwrap_or_else(|error| panic!("{id}: could not start ast-grep: {error}"));
     assert!(
-        output.status.success(),
-        "{id}: {AST_GREP} failed: {}",
+        output.code == Some(0),
+        "{id}: ast-grep failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8(output.stdout).unwrap_or_else(|error| panic!("{id}: ast-grep output was not UTF-8: {error}"))

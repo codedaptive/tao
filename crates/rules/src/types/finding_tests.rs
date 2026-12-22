@@ -14,6 +14,8 @@ fn finding(kind: Kind, owner: Option<&str>, col: Option<u32>) -> Finding {
         col,
         what: "stored Bool".to_string(),
         fix: "Store a bitmap field.".to_string(),
+        library: None,
+        sample: None,
     }
 }
 
@@ -75,5 +77,24 @@ fn reads_back_a_security_finding_with_its_owner() {
         assert_eq!(read.engine, Engine::Tessera, "{name}");
         assert_eq!(read.kind, Kind::Security, "{name}");
         assert_eq!(read.owner.as_deref(), Some("web"), "{name}");
+    }
+}
+
+#[test]
+fn library_and_sample_in_json_and_toml() {
+    for (library, sample, suffix) in [
+        (Some("BitmapKit"), Some("Sources/Core/Order.swift"), r#""library":"BitmapKit","sample":"Sources/Core/Order.swift"}"#),
+        (None, None, r#""library":null,"sample":null}"#),
+    ] {
+        let mut hit = finding(Kind::Quality, None, None);
+        hit.library = library.map(str::to_string);
+        hit.sample = sample.map(str::to_string);
+        let json = super::test_json::to_json(&hit);
+        assert!(json.ends_with(suffix), "{json}");
+        let text = toml::to_string(&hit).unwrap();
+        if library.is_none() {
+            assert!(!text.contains("library") && !text.contains("sample"), "{text}");
+        }
+        assert_eq!(toml::from_str::<Finding>(&text).unwrap(), hit, "{text}");
     }
 }

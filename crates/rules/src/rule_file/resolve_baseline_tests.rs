@@ -68,7 +68,17 @@ fn ids(rules: &[crate::Rule]) -> Vec<&str> {
 }
 
 fn of(rule: &str) -> OverrideEntry {
-    OverrideEntry { rule: rule.to_string(), at: 55, severity: None, off: false, paths: None, exclude: None, params: None }
+    OverrideEntry {
+        rule: rule.to_string(),
+        at: 55,
+        severity: None,
+        off: false,
+        paths: None,
+        exclude: None,
+        params: None,
+        library: None,
+        sample: None,
+    }
 }
 
 fn strings(items: &[&str]) -> Vec<String> {

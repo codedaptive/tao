@@ -14,6 +14,8 @@ fn literal(line: Option<u32>) -> Finding {
         col: None,
         what: "w".to_string(),
         fix: "f".to_string(),
+        library: None,
+        sample: None,
     }
 }
 

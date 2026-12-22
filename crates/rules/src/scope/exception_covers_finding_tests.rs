@@ -14,6 +14,8 @@ fn finding(rule: &str, path: &str, what: &str) -> Finding {
         col: Some(9),
         what: what.to_string(),
         fix: "Return a typed error.".to_string(),
+        library: None,
+        sample: None,
     }
 }
 

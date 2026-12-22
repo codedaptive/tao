@@ -9,6 +9,9 @@ serde = { version = "1", features = ["derive"] }
 toml = "1"
 globset = "0.4"
 
+[dev-dependencies]
+procio = { path = "../procio" }
+
 [package.metadata.tao]
 kind = "pure"
 
