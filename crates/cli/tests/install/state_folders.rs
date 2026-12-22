@@ -1,6 +1,7 @@
 // codechi:test zit
 use crate::support::{binary, snapshot, Fixture, RemovalHook};
-use cli::{joined_parts, run_install, run_uninstall, InstallArgs};
+use cli::{run_install, run_uninstall, InstallArgs};
+use program_path::joined_parts;
 use std::fs;
 
 fn refused_folder(command: &str, folder: &str, record_below: Option<&str>, link: bool) {

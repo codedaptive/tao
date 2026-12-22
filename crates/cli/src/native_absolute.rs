@@ -1,4 +1,4 @@
-use crate::joined_parts::joined_parts;
+use program_path::joined_parts;
 use std::path::Path;
 
 pub(crate) fn native_absolute(slashed: &str) -> String {

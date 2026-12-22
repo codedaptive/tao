@@ -136,7 +136,7 @@ fn state_switch_refuses_a_linked_config_without_writing_through_it() {
 #[cfg(unix)]
 #[test]
 fn state_switch_names_a_linked_folder_without_writing_through_it() {
-    use crate::joined_parts::joined_parts;
+    use program_path::joined_parts;
 
     for linked in [".config", ".config/cctao"] {
         let home = Home::new();

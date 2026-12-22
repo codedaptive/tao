@@ -76,7 +76,7 @@ fn has(line: &str, tokens: &[&str]) {
 
 #[test]
 fn state_show_reads_home_without_writing() {
-    use crate::joined_parts::joined_parts;
+    use program_path::joined_parts;
 
     let cases: Vec<(&str, bool)> = [("populated", false), ("populated", true), ("empty", false), ("empty", true),
         ("off", false), ("off", true)]

@@ -19,10 +19,10 @@ toml = "1"
 ports = { path = "../ports" }
 repo-git = { path = "../repo-git" }
 host = { path = "../host" }
+program-path = { path = "../program-path" }
 
 [dev-dependencies]
 ports-fakes = { path = "../ports-fakes" }
-program-path = { path = "../program-path" }
 
 [build-dependencies]
 ccvcslib.workspace = true

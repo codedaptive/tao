@@ -16,7 +16,6 @@ mod install;
 // handle checks); test builds compile it so its ZUT runs on every platform.
 #[cfg(any(windows, test))]
 mod is_reparse_point;
-mod joined_parts;
 mod look_refusal;
 mod metadata_refusal;
 mod output;
@@ -32,8 +31,6 @@ mod accept_row_tests;
 mod home_folder_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
-#[cfg(test)]
-mod joined_parts_tests;
 #[cfg(test)]
 mod look_refusal_tests;
 #[cfg(test)]
@@ -55,7 +52,6 @@ pub use args::{
 };
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
-pub use joined_parts::joined_parts;
 pub use output::{
     check_json, exit_code, failed_tails, loosened_json, loosened_text, next_step, problem_line, problems_json,
     rules_json, rules_text, saved_json, savings_from, tokens_saved_line, version_text, LooseningEntry, RuleCount,

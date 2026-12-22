@@ -16,7 +16,7 @@ const MOVE: &str = "remove or merge it, then import again";
 
 #[test]
 fn find_ruff_settings_reads_the_settings_file_the_search_finds() {
-    let native = |p: &str| crate::joined_parts::joined_parts(Path::new("/"), p).display().to_string();
+    let native = |p: &str| program_path::joined_parts(Path::new("/"), p).display().to_string();
     let ruff = "line-length = 88\n";
     let py_ruff = "[project]\nname = \"p\"\n[tool.ruff]\nline-length = 100\n[tool.ruff.lint]\nselect = [\"E\"]\n";
     let rows: Vec<(&str, &str, Vec<(&str, &[u8])>, Want)> = vec![
