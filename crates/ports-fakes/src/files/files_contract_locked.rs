@@ -22,6 +22,14 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
         assert!(matches!(result, Err(Other(_))), "{case} locked/in.txt: {result:?}");
     }
     assert!(matches!(files.list(&locked.join("deep")), Err(Other(_))), "list hard/locked/deep");
+    let missing = locked.join("missing.txt");
+    for (case, result) in [
+        ("read_bytes", files.read_bytes(&missing).map(drop)),
+        ("resolve_dir", files.resolve_dir(&missing).map(drop)),
+        ("remove_temp_file", files.remove_temp_file(&missing).map(drop)),
+    ] {
+        assert!(matches!(result, Err(Other(_))), "{case} locked/missing.txt: {result:?}");
+    }
 
     for (case, result) in [
         ("make_dir locked/new", files.make_dir(&locked.join("new"))),

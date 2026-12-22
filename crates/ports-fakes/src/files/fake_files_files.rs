@@ -1,5 +1,4 @@
 use super::fake_files_create::create;
-use super::fake_files_root::ROOT;
 use super::{FakeFiles, ScenarioEntry};
 use ports::{DirEntry, FileError, FileInfo, Files};
 use std::path::{Component, Path, PathBuf};
@@ -121,39 +120,18 @@ impl Files for FakeFiles {
             return Err(FileError::Outside);
         };
         let resolved = self.resolve_dir(dir)?;
-        if self.unreadable.contains(&resolved) {
-            return Err(FileError::Other("permission denied".into()));
+        if self.folder_unreadable(&resolved) {
+            return Err(Self::permission_denied());
         }
         self.insert_new(resolved.join(file), ScenarioEntry::File(bytes.to_vec()))?;
         Ok(dir.join(name))
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {
-        if self.unreadable_above(dir).is_some() || self.unreadable.contains(&Path::new(ROOT).join(dir)) {
-            return Err(FileError::Other("permission denied".into()));
-        }
-        let mut tree = self.tree.borrow_mut();
-        match tree.get(dir) {
-            Some(ScenarioEntry::Folder) => tree.retain(|path, _| !path.starts_with(dir)),
-            Some(_) => return Err(FileError::NotAFolder),
-            None => return Err(FileError::NotFound),
-        }
-        self.nodes.borrow_mut().retain(|path, _| !path.starts_with(dir));
-        Ok(())
+        self.remove_temp_dir_in(dir)
     }
 
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
-        if self.unreadable_above(file).is_some() {
-            return Err(FileError::Other("permission denied".into()));
-        }
-        let mut tree = self.tree.borrow_mut();
-        match tree.get(file) {
-            Some(ScenarioEntry::File(_)) if program_path::folder_marked(file) => return Err(FileError::NotAFolder),
-            Some(ScenarioEntry::File(_)) => tree.remove(file),
-            Some(_) => return Err(FileError::NotAFile),
-            None => return Err(FileError::NotFound),
-        };
-        self.nodes.borrow_mut().remove(file);
-        Ok(())
+        self.remove_temp_file_in(file)
     }
 }

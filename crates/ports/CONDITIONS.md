@@ -119,7 +119,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files
 
-- On unix, a path under a folder that cannot be read gives `Other` whether the path exists or not. This takes precedence over the missing-path cases below for `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, a path under a folder that cannot be read gives `Other` whether the path exists or not. This takes precedence over the missing-path cases below for `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `resolve_dir`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
 
 ## Files::read_text
 

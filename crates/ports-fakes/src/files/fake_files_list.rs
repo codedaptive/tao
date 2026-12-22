@@ -5,8 +5,8 @@ use std::path::Path;
 impl FakeFiles {
     pub(super) fn list_in(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
         let dir = self.resolve_dir(dir)?;
-        if self.unreadable.contains(&dir) {
-            return Err(FileError::Other("permission denied".into()));
+        if self.folder_unreadable(&dir) {
+            return Err(Self::permission_denied());
         }
         let mut entries = Vec::new();
         for (path, entry) in self.tree.borrow().iter() {
