@@ -75,7 +75,11 @@ kind = "logic"
     host's clock.
   - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
     needs.
-  - `host`: `Files` and `Clock` on the machine's disk and clock.
+  - `host`: `Files` and `Clock` on the machine's disk and clock (`Disk`, `SystemClock`). On Windows it also exports
+    the two open flags its own opens use: `OPEN_REPARSE_POINT` (`FILE_FLAG_OPEN_REPARSE_POINT`, `0x0020_0000`), which
+    opens a reparse point itself, and `BACKUP_SEMANTICS` (`FILE_FLAG_BACKUP_SEMANTICS`, `0x0200_0000`), which lets a
+    folder be opened. cli opens files under the home folder with std (SPEC-cli WO-cli-4, How cli writes a whole file)
+    and uses these two, keeping no copy (house rule 1).
 - **No breaches today:** the layer check's allowlist (`crates/cli/tests/world/layer_dependencies.rs`) is empty
   since engines' wave 3 (develop 0ab68980) took engines off procio and ccvcslib.
 - rules reads no disk: it parses the text its callers read through `Files` (ADR 0074).
