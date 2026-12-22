@@ -15,5 +15,6 @@ pub(crate) fn real_ports() -> engines::EnginePorts<'static> {
         files: &host::Disk,
         processes: &procio::Procio,
         env: &ENV,
+        memo: Box::leak(Box::new(engines::ProbeMemo::default())),
     }
 }

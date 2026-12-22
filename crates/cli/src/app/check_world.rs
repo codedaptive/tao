@@ -29,9 +29,6 @@ pub struct CheckWorld<'a> {
     /// in rule-file order, then a failed run for each id the rule file lacks, and each engine they name with its
     /// version.
     pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String]) -> CheckedRules,
-    /// Whether cctao finds an engine for a rule file in the folder given (its program, from the folder's
-    /// node_modules/.bin for ESLint, else PATH); when found, its version is probed
-    /// (once per process) and must be in a tested line or newer than every one.
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
     pub ruff_project_rule: &'a dyn Fn(&RuleFile, &Path) -> Result<Option<Rule>, String>,
     pub ruff_not_read: &'a dyn Fn(&RuleFile, &Path, &CheckedRules) -> RuffNotRead,

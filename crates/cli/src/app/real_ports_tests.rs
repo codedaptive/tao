@@ -8,3 +8,8 @@ fn real_ports_share_the_repo_and_capture_the_search_path() {
     #[cfg(not(windows))]
     assert_eq!(ports.env.pathext, None);
 }
+
+#[test]
+fn each_command_gets_its_own_memo() {
+    assert!(!std::ptr::eq(real_ports().memo, real_ports().memo));
+}
