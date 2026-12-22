@@ -12,18 +12,23 @@ mod fake_files_link;
 mod fake_files_make;
 mod fake_files_make_parents;
 mod fake_files_new;
+mod fake_files_read_single_link;
 mod fake_files_refuse_marked_new;
 mod fake_files_remove_entry;
 mod fake_files_resolve;
 mod fake_files_root;
 mod fake_files_walk;
+mod fake_files_with_fifo;
 mod fake_files_with_file;
 mod fake_files_with_folder;
+mod fake_files_with_hard_link;
 mod fake_files_with_link;
+mod fake_files_with_unreadable_folder;
 mod files_contract;
 mod files_contract_links;
 mod files_contract_make;
 mod files_contract_read;
+mod files_contract_single_link;
 #[cfg(test)]
 mod fake_files_create_tests;
 #[cfg(test)]

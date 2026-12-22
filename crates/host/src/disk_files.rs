@@ -53,6 +53,10 @@ impl Files for Disk {
         crate::read_no_follow_in::read_no_follow_in(folder, path)
     }
 
+    fn read_single_link(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
+        crate::single_link_bytes::single_link_bytes(crate::open_no_follow::open_no_follow(folder, path)?)
+    }
+
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
         let mut entries = Vec::new();
         for entry in fs::read_dir(self.resolve_dir(dir)?).map_err(file_error)? {

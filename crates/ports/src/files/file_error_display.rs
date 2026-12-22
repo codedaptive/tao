@@ -11,6 +11,9 @@ impl fmt::Display for FileError {
             Self::Link => "a link, not followed",
             Self::Outside => "outside the folder",
             Self::Exists => "already exists",
+            Self::Changed => "changed while it was opened",
+            Self::HardLinked => "more than one hard link",
+            Self::FolderUnreadable(folder) => return write!(f, "cannot open folder {}", folder.display()),
             Self::Other(message) => message,
         })
     }

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileError {
     NotFound,
@@ -7,5 +9,8 @@ pub enum FileError {
     Link,
     Outside,
     Exists,
+    Changed,
+    HardLinked,
+    FolderUnreadable(PathBuf),
     Other(String),
 }

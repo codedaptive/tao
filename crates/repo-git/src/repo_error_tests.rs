@@ -17,7 +17,7 @@ fn maps_repo_error() {
         ),
         (VcsError::Unavailable, RepoError::Unavailable),
         (
-            VcsError::Failed(VcsFailure { message: "bad ref".into(), exit_status: Some(128) }),
+            VcsError::Failed(VcsFailure::new("bad ref", Some(128))),
             RepoError::Failed { message: "bad ref".into(), exit_status: Some(128) },
         ),
         (

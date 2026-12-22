@@ -18,6 +18,15 @@ fn fake_files_contract() {
                 ScenarioEntry::Link(target) => files.with_link(path, target),
             };
         }
+        for (name, existing) in &scenario.hard_links {
+            files = files.with_hard_link(root.join(name), root.join(existing));
+        }
+        for name in &scenario.unreadable_folders {
+            files = files.with_unreadable_folder(root.join(name));
+        }
+        for name in &scenario.fifos {
+            files = files.with_fifo(root.join(name));
+        }
         (files, root)
     });
 }
