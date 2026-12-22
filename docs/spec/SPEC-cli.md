@@ -119,6 +119,13 @@ shows where they live and what they hold, and `cctao state off` stops all three 
 A watch rule sets no code, whatever it came to, an absent or failed engine included: report keeps every outcome of
 it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 
+**Output that cannot be written, every command** (ADR 0081). `cctao check`'s report is in WO-cli-3. Each other
+command (`rules`, `state`, `stats`, `help`, `--version`, `install`, `uninstall`, `import`, `baseline test`) writes
+its stdout and flushes it too. When a write or the flush fails, it writes the same line,
+`cctao: cannot write the report: <error>`, to stderr, and exits 2 in place of the code it would have given. Its own
+codes (install's exit 1, say) are for its own failures; this one says only that its output was lost. What the
+command already changed on disk stays changed. When stderr cannot be written either, the exit is still 2.
+
 ## WO-cli-3: the agent surface (mission 7)
 - Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`;
   1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (Tao

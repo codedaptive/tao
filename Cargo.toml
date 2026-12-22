@@ -9,4 +9,5 @@ edition = "2021"
 publish = false
 
 [workspace.dependencies]
-ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.1.0" }
+ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.3.1" }
+ccvcslib-text = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.3.1" }
