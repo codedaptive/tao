@@ -4,7 +4,8 @@ Governed by: the fleet's house design rule (skill `house-design`, Bob 2026-12-13
 every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-17.md`, Tao's first priority). The why is in
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
 interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
-which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059; for program-path, ADR 0063.
+which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059; for program-path, ADR 0063;
+for what ports promises, ADR 0078.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -75,15 +76,55 @@ kind = "logic"
   - `repo-git`: `Repo` over ccvcslib. `Repo`'s top is git's answer as given; each caller shapes it to the form it
     needs.
   - `host`: `Files` and `Clock` on the machine's disk and clock.
-- **Breaches today,** held on the layer check's allowlist (`crates/cli/tests/world/layer_dependencies.rs`): engines
-  on procio and engines on ccvcslib, both gone with engines' wave 3.
+- **No breaches today:** the layer check's allowlist (`crates/cli/tests/world/layer_dependencies.rs`) is empty
+  since engines' wave 3 (develop 0ab68980) took engines off procio and ccvcslib.
 - rules reads no disk: it parses the text its callers read through `Files` (ADR 0074).
-- **Owed: procio's own clock.** procio holds a private copy of host's `SystemClock` (`system_clock*.rs`), and
-  `procio::run` and its `Processes` implementation make one themselves. Both take the `Clock` as a parameter once
-  engines' source no longer calls `procio::run`, in engines' wave 3: engines is logic and cannot depend on host to pass
-  one. Then the copy goes, and tests that call `procio::run` pass host's clock as a dev dependency.
+- **procio has no clock of its own** (set own-clock, develop cd11ef67): `procio::run(cmd, clock)` and
+  `Procio<C: Clock>` take the `Clock` from their caller. The program passes host's `SystemClock`, and each test that
+  calls `procio::run` passes it too, with host as a dev dependency.
 - An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
   never in another kind.
+
+## What ports promises (ADR 0043, ADR 0078)
+Each trait's contract suite in ports-fakes holds every implementation and every fake to the promises below. A
+refusal changes nothing on disk. The items named here are those added since ADR 0043; the older ones are promised by
+their contract suites alone, and each gets its section here when a change touches it.
+
+- **`Files::rename(from, to)`** moves the regular file at `from` to `to`, as one rename. A file at `to` is replaced,
+  as `std::fs::rename` replaces it; callers that write through a temporary file rely on that. The moved file keeps its
+  identity. On unix a link at `from` is moved as the link itself, never its target. It refuses, leaving `from` as it
+  was:
+  - `from` missing: `NotFound`; `from` a folder: `NotAFile`; `from` a file written as a folder (a trailing separator
+    or `.` part): `NotAFolder`;
+  - `to` a folder, or a link to one: `NotAFile`, and the link stays;
+  - `to` written as a folder: `Exists` when a folder is there, `NotAFolder` when a file is, `NotFound` when nothing
+    is;
+  - `to`'s parent a file: `NotAFolder`; `to`'s parent missing: `NotFound`.
+- **`Files::append(path, bytes)`** adds `bytes` at the end of the regular file at `path`, in one write, and makes the
+  file when nothing is there. It never writes through a link, which the telemetry file and the savings log need
+  (SPEC-cli, WO-cli-5, How; SPEC-savings, WO-cli-savings, The log):
+  - a link at `path` is `Link`. On unix the file is opened with `O_NOFOLLOW` (and `O_NONBLOCK`, so a pipe cannot
+    hold the open); on Windows with `FILE_FLAG_OPEN_REPARSE_POINT`, and a reparse point on the opened handle is
+    `Link` too;
+  - when nothing was there, the file is made only if it is still absent at the open: something made there in between
+    is `Exists`;
+  - the opened handle is refused when it is not a regular file (`NotAFile`: a folder, a pipe) or, on unix, when its
+    identity is not that of the file looked at first (`Changed`);
+  - `path` written as a folder: `Exists`, `NotAFolder` or `NotFound`, as for rename's `to`; `path`'s parent a file:
+    `NotAFolder`; its parent missing: `NotFound`.
+
+  The file keeps its identity. A write that fails part way gives the error; the bytes written before it stay.
+- **`FileInfo.identity`** is `Option<(u64, u64)>`: on unix the device and inode of the entry the info is read from
+  (`read_info` the target's, `read_link_info` the link's own). Two paths with equal identities name one file, as two
+  hard links do; rename and append keep it. Off unix it is `None`, since stable std gives no file identity there
+  (SPEC-cli, WO-cli-4: the state folder's folders are looked at first). A caller that compares identities makes no
+  identity check when either side is `None`. The fake gives every entry `Some((0, n))` on every platform, with a new
+  `n` when an entry is written again at its path.
+- **`Repo::init(folder)`** makes the existing `folder` the top of a new git repository with no commit, through
+  ccvcslib's `make_repository`, which runs no hook (SPEC-procio). On a folder that is already a repository's top it
+  succeeds, and that repository's top and HEAD stay as they were. On a folder inside another repository it makes a
+  nested repository, so the folder becomes its own top. A missing folder, or a file, is `NotAWorkingCopy`, and
+  nothing is made.
 
 ## The layer check (cli)
 - **What it reads:** a test in cli runs `cargo metadata --format-version 1 --no-deps --offline` on the workspace and

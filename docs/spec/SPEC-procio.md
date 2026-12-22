@@ -1,9 +1,9 @@
 # SPEC procio (2026-11-17)
 
 Governed by: MISSION-temperare-2026-11-16.md (Layout: "the one place that runs another program"; Fixed inputs: engines run as programs, git for the base commit; What
-it must match 1, 5, 8). procio is the only crate of this workspace that starts a process. It depends on no workspace
-crate; std only (a temp-dir crate in dev-dependencies only). procio holds no policy: no engine names, no rule ids, no
-decision about what an exit code means.
+it must match 1, 5, 8). procio is the only crate of this workspace that starts a process. Its normal dependencies are
+ports and program-path (SPEC-layers); host and ports-fakes are dev-dependencies only. procio holds no policy: no
+engine names, no rule ids, no decision about what an exit code means.
 
 **Tao plan step 2:** every git question goes through ccvcslib (pinned at v0.6.2 since develop d932f45, at v0.5.0 from
 develop 413e2b9, at v0.4.1 from develop acbec6c, and at v0.2.1 from develop fe769e0: git found once on absolute PATH entries and started by
@@ -23,8 +23,11 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
 ## WO-procio-1: the runner
 - `Cmd`: program (name or path), args as a list, cwd, env to add, env names to remove, stdin bytes, optional
   timeout given by the caller (none by default). Never a shell.
-- `run(&Cmd) -> Result<Output, ProcError>`; `Output { code: Option<i32>, stdout: Vec<u8>, stderr: Vec<u8> }`
-  (`code` None when killed by a signal). Stdout and stderr captured in full, read concurrently so neither pipe blocks.
+- `run(&Cmd, &impl Clock) -> Result<Output, ProcError>`; `Output { code: Option<i32>, stdout: Vec<u8>, stderr:
+  Vec<u8> }` (`code` None when killed by a signal). The caller gives the `Clock` that times a timeout, and procio
+  owns none (SPEC-layers; set own-clock, develop cd11ef67). `Procio<C: Clock>`, procio's `Processes`, holds the
+  clock it is given. Tensile sees the clock parameter when it moves its pin. Stdout and stderr captured in full,
+  read concurrently so neither pipe blocks.
 - A non-zero exit is an answer, not an error: linters exit non-zero when they find something.
 - How `run` finds the program (WO-procio-11, develop 98f4f7a): a program name with no path
   separator is resolved once with `which_in` on the Cmd's effective PATH (the last `env` entry named PATH; else none
