@@ -1,5 +1,11 @@
 # host: conditions
 
+Disk checks a folder marker (a trailing separator, or a separator then `.`) itself on every OS, Windows `\\?\` paths included. A path built with `Path::join` onto a `\\?\` path has lost its marker before Disk sees it; the contract rows build marked paths as text.
+
+A marked path also loses its interior `.` parts after the first component (`dir/./sub/.` names `dir/sub`); a Windows prefix (`\\?\`, `\\.\`, UNC) is kept as it is.
+
+Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more (`read_info`, `is_dir`, the ancestors' `is_file`) only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success.
+
 ## Disk::read_text
 
 - A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
@@ -21,7 +27,9 @@
 
 ## Disk::read_no_follow
 
-- A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- A link with a trailing separator is not followed: `link/` (a link to a file) gives `NotAFolder`; `sub-link/` (a link to a folder) gives `Link`. (test: `files_contract::disk_obeys_contract`)
+- Inside the supplied root, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
+- Outside the supplied root, a path gives `Outside` even with a trailing `/` or `/.` (`notes.txt/` and `notes.txt/.` with `sub` as root). (test: `files_contract::disk_obeys_contract`)
 - A direct file returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
 - A nested file returns the bytes of `inner\n`. (test: `files_contract::disk_obeys_contract`)
 - A final link gives `Link`. (test: `files_contract::disk_obeys_contract`)
@@ -57,6 +65,8 @@
 
 ## Disk::write_new_file
 
+- A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files_contract::disk_obeys_contract`)
 - Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files_contract::disk_obeys_contract`)
 - The new file reads back as `abc`. (test: `files_contract::disk_obeys_contract`)
 - The folder lists only `probe.txt` with kind `File`. (test: `files_contract::disk_obeys_contract`)
@@ -75,6 +85,7 @@
 
 ## Disk::remove_temp_dir
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - Removing each created folder succeeds. (test: `files_contract::disk_obeys_contract`)
 - Removing the same folder twice gives `NotFound` on the second call. (test: `files_contract::disk_obeys_contract`)
 
@@ -90,6 +101,7 @@
 
 ## Disk::remove_temp_file
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder` and leave the file intact; `sub/.` gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
 - Removing each created file succeeds. (test: `files_contract::disk_obeys_contract`)
 - Removing the same file twice gives `NotFound` on the second call. (test: `files_contract::disk_obeys_contract`)
 
@@ -134,6 +146,7 @@
 ## Disk::make_dir
 
 - `new/` creates the folder. (test: `files_contract::disk_obeys_contract`)
+- A new name ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files_contract::disk_obeys_contract`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files_contract::disk_obeys_contract`)
 - A new folder is empty. (test: `files_contract::disk_obeys_contract`)
@@ -144,6 +157,8 @@
 
 ## Disk::make_dir_all
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`; `sub/` and `sub/.` give `Ok(())`; `new/.` gives `NotFound` and creates nothing. (test: `files_contract::disk_obeys_contract`)
+- `notes.txt/sub/.` gives `NotAFolder` and creates nothing. (test: `files_contract::disk_obeys_contract`)
 - Creating `a/b/c` also creates the missing parents. (test: `files_contract::disk_obeys_contract`)
 - An existing folder gives `Ok(())`. (test: `files_contract::disk_obeys_contract`)
 - A link to a folder gives `Ok(())`. (test: `files_contract::disk_obeys_contract`)
@@ -152,7 +167,10 @@
 
 ## Disk::make_link
 
+- A target given as `notes.txt/` or `notes.txt/.` (a file marked as a folder) gives `NotAFolder` and makes no link. (test: `files_contract::disk_obeys_contract`)
+- On unix `make_link` stores the target text as given, marker included; on Windows the junction or hard link is made to the target without its marker.
 - A new destination `new/` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A new destination ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files_contract::disk_obeys_contract`)
 - Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files_contract::disk_obeys_contract`)
 - A link to the absolute path of `notes.txt` reads back as `hello\n`. (test: `files_contract::disk_obeys_contract`)
@@ -168,7 +186,9 @@
 
 ## Disk::copy_file
 
+- A source given as `notes.txt/` or `notes.txt/.` (a file marked as a folder) gives `NotAFolder` and makes nothing. (test: `files_contract::disk_obeys_contract`)
 - A new destination `new/` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
+- A new destination ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files_contract::disk_obeys_contract`)
 - Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files_contract::disk_obeys_contract`)
 - Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files_contract::disk_obeys_contract`)
 - Copying `notes.txt` leaves both source and copy with the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)

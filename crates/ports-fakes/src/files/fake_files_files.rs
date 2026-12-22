@@ -36,6 +36,9 @@ impl Files for FakeFiles {
     }
 
     fn make_dir_all(&self, dir: &Path) -> Result<(), FileError> {
+        if program_path::dot_marked(dir) {
+            return self.resolve_dir(dir).map(|_| ());
+        }
         self.make_parents(dir)
     }
 
@@ -135,6 +138,7 @@ impl Files for FakeFiles {
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
         let mut tree = self.tree.borrow_mut();
         match tree.get(file) {
+            Some(ScenarioEntry::File(_)) if program_path::folder_marked(file) => return Err(FileError::NotAFolder),
             Some(ScenarioEntry::File(_)) => tree.remove(file),
             Some(_) => return Err(FileError::NotAFile),
             None => return Err(FileError::NotFound),

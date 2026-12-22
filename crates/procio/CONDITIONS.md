@@ -184,6 +184,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - An explicit non-executable Unix file gives None — `a_path_with_a_separator_is_checked_as_given_without_path`.
 - Windows expands bare names using PATHEXT — `which_in_pathext_cases`.
 - Windows never adds suffixes to explicit paths — `which_in_pathext_cases`.
+- `run` (Windows): A full path without the `.exe` extension gives `NotFound` naming that path when only the `.exe` file exists — `processes_contract`, `separator_rows`.
 
 ## command_from
 

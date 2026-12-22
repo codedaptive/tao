@@ -11,7 +11,6 @@ mod link_to;
 mod make_folders;
 #[cfg(windows)]
 mod make_junction;
-mod remove_entry_itself;
 mod must_remove;
 #[cfg(windows)]
 mod open_entry_itself;
@@ -27,6 +26,9 @@ mod open_error;
 mod open_error_tests;
 #[cfg(windows)]
 mod opened;
+mod read_no_follow_in;
+mod refuse_marked_new;
+mod remove_entry_itself;
 #[cfg(any(windows, test))]
 mod reopen_followed;
 mod system_clock;
@@ -39,6 +41,7 @@ mod temp_file_temp_entry;
 mod temp_folder;
 mod temp_folder_temp_entry;
 mod temp_name;
+mod unmarked;
 mod write_new;
 
 pub use disk::Disk;
@@ -58,3 +61,5 @@ mod must_remove_tests;
 mod reopen_followed_tests;
 #[cfg(test)]
 mod temp_name_tests;
+#[cfg(test)]
+mod unmarked_tests;

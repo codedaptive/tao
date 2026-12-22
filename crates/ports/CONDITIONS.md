@@ -11,6 +11,7 @@ Each test named below runs a trait’s contract suite on the fake in `ports-fake
 - A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - With empty stdin the full-path invocation returns empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - An existing non-executable file or folder run by path gives `Spawn` naming that path, with `PermissionDenied` on unix. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run` (Windows): A full path without the `.exe` extension gives `NotFound` naming that path when only the `.exe` file exists; Windows never adds suffixes to explicit paths. (test: `processes_contract`, `separator_rows`)
 - A relative program with a separator runs from the child’s `cwd` (`./x`, `dir/x`). (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A missing relative path gives `NotFound` naming the original program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `../<dir>/x` from the child’s `cwd` and an absolute `<folder>/../<dir>/x` both run the program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -136,7 +137,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::read_no_follow
 
-- A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- A link with a trailing separator is not followed: `link/` (a link to a file) gives `NotAFolder`; `sub-link/` (a link to a folder) gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+- Inside the supplied root, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- Outside the supplied root, a path gives `Outside` even with a trailing `/` or `/.` (`notes.txt/` and `notes.txt/.` with `sub` as root). (test: `files::files_contract_tests::fake_files_contract`)
 - A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A nested file returns the bytes of `inner\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -172,6 +175,8 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::write_new_file
 
+- A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files::files_contract_tests::fake_files_contract`)
 - Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - The new file reads back as `abc`. (test: `files::files_contract_tests::fake_files_contract`)
 - The folder lists only `probe.txt` with kind `File`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -190,6 +195,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::remove_temp_dir
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing each created folder succeeds. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing the same folder twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
 
@@ -202,6 +208,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::remove_temp_file
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder` and leave the file intact; `sub/.` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing each created file succeeds. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing the same file twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
 
@@ -244,6 +251,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 ## Files::make_dir
 
 - `new/` creates the folder. (test: `files::files_contract_tests::fake_files_contract`)
+- A new name ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - A new folder is empty. (test: `files::files_contract_tests::fake_files_contract`)
@@ -254,6 +262,8 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::make_dir_all
 
+- `notes.txt/` and `notes.txt/.` give `NotAFolder`; `sub/` and `sub/.` give `Ok(())`; `new/.` gives `NotFound` and creates nothing. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt/sub/.` gives `NotAFolder` and creates nothing. (test: `files::files_contract_tests::fake_files_contract`)
 - Creating `a/b/c` also creates the missing parents. (test: `files::files_contract_tests::fake_files_contract`)
 - An existing folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to a folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -262,7 +272,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::make_link
 
+- A target given as `notes.txt/` or `notes.txt/.` (a file marked as a folder) gives `NotAFolder` and makes no link. (test: `files::files_contract_tests::fake_files_contract`)
 - A new destination `new/` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A new destination ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files::files_contract_tests::fake_files_contract`)
 - Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to the absolute path of `notes.txt` reads back as `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -275,7 +287,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::copy_file
 
+- A source given as `notes.txt/` or `notes.txt/.` (a file marked as a folder) gives `NotAFolder` and makes nothing. (test: `files::files_contract_tests::fake_files_contract`)
 - A new destination `new/` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- A new destination ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files::files_contract_tests::fake_files_contract`)
 - Destinations `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - Destinations `sub/`, `sub/.` and `sub-link/` give `Exists`. (test: `files::files_contract_tests::fake_files_contract`)
 - Copying `notes.txt` leaves both source and copy with the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)

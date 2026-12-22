@@ -64,6 +64,12 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - `notes.txt.`, `a/..` and `a/./b` give `false`. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
 - In `a\.`, the backslash counts as a separator only on Windows. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
 
+## dot_marked
+
+- A final `.` component after a separator gives `true`, ignoring trailing separators (`a/.`, `a/./`, `a//.`, `a/.//`). (test: `dot_marked_tests::only_a_final_dot_component_after_a_separator_marks_a_path`)
+- `.`, `a`, `a/`, `notes.txt.`, `a/..`, `a/./b` and `a/.b` give `false`. (test: `dot_marked_tests::only_a_final_dot_component_after_a_separator_marks_a_path`)
+- `a\.` gives `true` on Windows and `false` on unix. (test: `dot_marked_tests::only_a_final_dot_component_after_a_separator_marks_a_path`)
+
 ## Choices
 
 Chose: On Windows no PATHEXT value uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)

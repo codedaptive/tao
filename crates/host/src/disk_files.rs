@@ -1,11 +1,11 @@
-use crate::checked_path::checked_path;
 use crate::create_temp::create_temp;
 use crate::file_error::file_error;
+use crate::file_info_of::file_info_of;
 use crate::is_plain_name::is_plain_name;
-use crate::open_in_folder::open_in_folder;
 use crate::open_regular::open_regular;
 use crate::temp_file::TempFile;
 use crate::temp_folder::TempFolder;
+use crate::unmarked::unmarked;
 use crate::write_new::write_new;
 use crate::Disk;
 use ports::{DirEntry, FileError, FileInfo, FileKind, Files};
@@ -22,35 +22,35 @@ impl Files for Disk {
         if self.read_info(path)?.kind != FileKind::File {
             return Err(FileError::NotAFile);
         }
-        fs::read(path).map_err(file_error)
+        fs::read(unmarked(path)).map_err(file_error)
     }
 
     fn read_info(&self, path: &Path) -> Result<FileInfo, FileError> {
-        Ok(crate::file_info_of::file_info_of(&path.metadata().map_err(file_error)?))
+        let meta = unmarked(path).metadata().map_err(file_error)?;
+        if program_path::folder_marked(path) && !meta.is_dir() {
+            return Err(FileError::NotAFolder);
+        }
+        Ok(file_info_of(&meta))
     }
 
     fn read_link_info(&self, path: &Path) -> Result<FileInfo, FileError> {
-        Ok(crate::file_info_of::file_info_of(&path.symlink_metadata().map_err(file_error)?))
+        if program_path::folder_marked(path) {
+            return self.read_info(path);
+        }
+        Ok(file_info_of(&path.symlink_metadata().map_err(file_error)?))
     }
 
     fn read_head(&self, path: &Path, max: u64) -> Option<Vec<u8>> {
+        if program_path::folder_marked(path) {
+            return None;
+        }
         let mut bytes = Vec::new();
         open_regular(path)?.take(max).read_to_end(&mut bytes).ok()?;
         Some(bytes)
     }
 
     fn read_no_follow(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
-        checked_path(folder, path)?;
-        if program_path::folder_marked(path) {
-            self.read_info(path)?;
-        }
-        let mut file = open_in_folder(folder, path)?;
-        if !file.metadata().map_err(file_error)?.is_file() {
-            return Err(FileError::NotAFile);
-        }
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes).map_err(file_error)?;
-        Ok(bytes)
+        crate::read_no_follow_in::read_no_follow_in(folder, path)
     }
 
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
@@ -65,7 +65,8 @@ impl Files for Disk {
     }
 
     fn resolve_dir(&self, dir: &Path) -> Result<PathBuf, FileError> {
-        let path = dir.canonicalize().map_err(file_error)?;
+        let itself = if program_path::folder_marked(dir) { unmarked(dir) } else { dir.to_path_buf() };
+        let path = itself.canonicalize().map_err(file_error)?;
         if !path.metadata().map_err(file_error)?.is_dir() {
             return Err(FileError::NotAFolder);
         }
@@ -80,8 +81,13 @@ impl Files for Disk {
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
-        match fs::create_dir(dir).map_err(file_error) {
-            Err(FileError::NotFound) if dir.parent().is_some_and(Path::is_file) => Err(FileError::NotAFolder),
+        if program_path::dot_marked(dir) {
+            return crate::refuse_marked_new::refuse_marked_new(dir);
+        }
+        let itself = unmarked(dir);
+        match fs::create_dir(&itself).map_err(file_error) {
+            Err(FileError::Exists) if program_path::folder_marked(dir) && !itself.is_dir() => Err(FileError::NotAFolder),
+            Err(FileError::NotFound) if itself.parent().is_some_and(Path::is_file) => Err(FileError::NotAFolder),
             result => result,
         }
     }
@@ -114,25 +120,31 @@ impl Files for Disk {
         if !is_plain_name(name) {
             return Err(FileError::Outside);
         }
-        if !dir.metadata().map_err(file_error)?.is_dir() {
+        let itself = unmarked(dir);
+        if !itself.metadata().map_err(file_error)?.is_dir() {
             return Err(FileError::NotAFolder);
         }
-        let path = dir.join(name);
+        let path = itself.join(name);
         write_new(&path, bytes).map_err(file_error)?;
         Ok(path)
     }
 
     fn remove_temp_dir(&self, dir: &Path) -> Result<(), FileError> {
-        if !dir.symlink_metadata().map_err(file_error)?.is_dir() {
+        let itself = unmarked(dir);
+        if !itself.symlink_metadata().map_err(file_error)?.is_dir() {
             return Err(FileError::NotAFolder);
         }
-        fs::remove_dir_all(dir).map_err(file_error)
+        fs::remove_dir_all(itself).map_err(file_error)
     }
 
     fn remove_temp_file(&self, file: &Path) -> Result<(), FileError> {
-        if !file.symlink_metadata().map_err(file_error)?.is_file() {
+        let itself = unmarked(file);
+        if !itself.symlink_metadata().map_err(file_error)?.is_file() {
             return Err(FileError::NotAFile);
         }
-        fs::remove_file(file).map_err(file_error)
+        if program_path::folder_marked(file) {
+            return Err(FileError::NotAFolder);
+        }
+        fs::remove_file(itself).map_err(file_error)
     }
 }

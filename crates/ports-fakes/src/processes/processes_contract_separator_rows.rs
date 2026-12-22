@@ -46,4 +46,14 @@ pub(super) fn separator_rows(processes: &impl Processes, scenario: &ProcessesSce
             "run: Spawn must name {locked:?} and report permission denied"
         );
     }
+
+    #[cfg(windows)]
+    {
+        let bare = folder.join(&scenario.program);
+        assert!(
+            matches!(processes.run(&Cmd::new(&bare), &env),
+                Err(ProcError::NotFound { program }) if program == bare.as_os_str()),
+            "run: a full path without its extension is NotFound: {bare:?}"
+        );
+    }
 }

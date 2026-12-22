@@ -3,11 +3,11 @@ use ports::FileError;
 use std::fs;
 #[cfg(windows)]
 use std::os::windows::fs::FileTypeExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) fn remove_entry_itself(path: &Path) -> Result<(), FileError> {
     if program_path::folder_marked(path) {
-        let itself: PathBuf = path.components().collect();
+        let itself = crate::unmarked::unmarked(path);
         if !itself.symlink_metadata().map_err(file_error)?.is_dir() {
             return Err(FileError::NotAFolder);
         }
