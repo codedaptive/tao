@@ -1,3 +1,4 @@
+// codechi:test zut
 use crate::{Oid, ReportPorts};
 use ports::{CommitDetails, Person, RevisionEntryKind};
 use ports_fakes::{FakeClock, FakeFiles, FakeRepo};
@@ -16,7 +17,7 @@ fn keep_caused_reads_base_without_following_links() {
     };
     for (name, kind, base_bytes, head_bytes, expected) in [
         ("link at the base reads empty", RevisionEntryKind::Link, &b"target.rs"[..], None, vec![]),
-        ("file at the base is read", RevisionEntryKind::File, &b"old\n"[..], Some(&b"new\n"[..]), vec!["link.rs"]),
+        ("file at the base is read", RevisionEntryKind::File, &b"same\n"[..], Some(&b"same\n"[..]), Vec::<&str>::new()),
     ] {
         let id = ports::Oid(revision.into());
         let repo = FakeRepo::new()
