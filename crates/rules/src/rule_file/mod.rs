@@ -32,6 +32,8 @@ mod check_version;
 mod comments_1;
 mod comments_2;
 mod comments_3;
+mod comments_4;
+mod comments_5;
 mod date_value;
 mod embedded_sets;
 mod engine_value;
@@ -96,6 +98,8 @@ mod standard_1;
 mod standard_2;
 mod standard_3;
 mod standard_4;
+mod standard_5;
+mod standard_6;
 mod string_list;
 mod string_value;
 mod syntax_problem;
@@ -151,6 +155,10 @@ mod comments_1_tests;
 mod comments_2_tests;
 #[cfg(test)]
 mod comments_3_tests;
+#[cfg(test)]
+mod comments_4_tests;
+#[cfg(test)]
+mod comments_5_tests;
 #[cfg(test)]
 mod date_value_tests;
 #[cfg(test)]
@@ -221,6 +229,10 @@ mod standard_2_tests;
 mod standard_3_tests;
 #[cfg(test)]
 mod standard_4_tests;
+#[cfg(test)]
+mod standard_5_tests;
+#[cfg(test)]
+mod standard_6_tests;
 #[cfg(test)]
 mod string_list_tests;
 #[cfg(test)]

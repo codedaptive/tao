@@ -657,7 +657,7 @@
 
 ## EMBEDDED_SETS
 
-- List `comments@1`, `comments@2`, `comments@3`, `house@1`, `house@2`, `paths@1`, `standard@1`, `standard@2`, `standard@3`, `standard@4` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
+- List `comments@1`, `comments@2`, `comments@3`, `comments@4`, `comments@5`, `house@1`, `house@2`, `paths@1`, `standard@1`, `standard@2`, `standard@3`, `standard@4`, `standard@5`, `standard@6` in that order, all ready: `src/rule_file/embedded_sets_tests.rs::the_built_in_sets_are_listed_in_name_order_all_ready`
 
 ## baseline_sets_in
 
@@ -833,6 +833,21 @@
 - Attach YAML to exactly the standard@4 ast-grep rules: `src/rule_file/standard_4_tests.rs::every_standard_4_ast_grep_rule_and_only_those_carry_yaml`
 - Give each standard@4 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_4_tests.rs::standard_4_ast_grep_yaml_gives_the_comment_rules_as_warnings`
 - Preserve all ten comments@3 rules from standard@4: `src/rule_file/comments_3_tests.rs::comments_3_holds_only_the_ten_comment_rules_unchanged_from_standard_4`
+- Load standard@5 fields in order, the ten comment rules at error: `src/rule_file/standard_5_tests.rs::standard_5_rules_come_back_in_set_order_as_written`
+- Keep both cases tied to each standard@5 id: `src/rule_file/standard_5_tests.rs::every_standard_5_rule_carries_both_cases_for_itself`
+- Attach YAML to exactly the standard@5 ast-grep rules: `src/rule_file/standard_5_tests.rs::every_standard_5_ast_grep_rule_and_only_those_carry_yaml`
+- Pass each standard@5 comment rule's level lines: `src/rule_file/standard_5_tests.rs::standard_5_comment_rules_pass_their_level_lines`
+- Differ from standard@3 only by the Swift directives (swift-tools-version:, swift-format-ignore) and the Package.swift passing case: `src/rule_file/standard_5_tests.rs::standard_5_adds_only_the_swift_directives_to_standard_3`
+- Load standard@6 fields in order, the ten comment rules at warning: `src/rule_file/standard_6_tests.rs::standard_6_rules_come_back_in_set_order_as_written`
+- Keep both cases tied to each standard@6 id: `src/rule_file/standard_6_tests.rs::every_standard_6_rule_carries_both_cases_for_itself`
+- Attach YAML to exactly the standard@6 ast-grep rules: `src/rule_file/standard_6_tests.rs::every_standard_6_ast_grep_rule_and_only_those_carry_yaml`
+- Give each standard@6 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_6_tests.rs::standard_6_ast_grep_yaml_gives_the_comment_rules_as_warnings`
+- Differ from standard@4 only by the Swift directives (swift-tools-version:, swift-format-ignore) and the Package.swift passing case: `src/rule_file/standard_6_tests.rs::standard_6_adds_only_the_swift_directives_to_standard_4`
+- Preserve all ten comments@4 rules from standard@5: `src/rule_file/comments_4_tests.rs::comments_4_holds_only_the_ten_comment_rules_unchanged_from_standard_5`
+- Preserve all ten comments@5 rules from standard@6: `src/rule_file/comments_5_tests.rs::comments_5_holds_only_the_ten_comment_rules_unchanged_from_standard_6`
+- Read each of standard@5, standard@6, comments@4 and comments@5 alone with no Problem, its comment rules at its severity and the Swift rule allowing both directives: `src/rule_file/integration/swift_directives_rule_file_tests.rs::swift_directives_sets_parse_with_comment_severity_and_both_directives`
+- Give the Problem for each of the ten ids when standard@5 or standard@6 is taken with comments@4 or comments@5: `src/rule_file/integration/swift_directives_rule_file_tests.rs::swift_directives_standard_and_comments_pairs_report_each_duplicate`
+- Hold the Swift directives on the real ast-grep, with and without a space after `//`, while a plain comment is still found: `tests/swift_directives_cases.rs::swift_directives_cases_match_real_ast_grep`
 - Load paths@1's eight rules in order with their paths, excludes, warning severity and failing case: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
 - Give every paths@1 ast-grep YAML severity warning: `src/rule_file/paths_1_tests.rs::paths_1_yaml_warns_for_every_language`
 - Mark each paths@1 rule only_with_base, reporting only what a change adds: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
