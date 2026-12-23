@@ -31,7 +31,7 @@ fn rebased_silencer_moves_tao_globs_to_the_run_folder() {
             glob: glob.map(String::from),
             selectors: vec!["F401".into()],
         };
-        let rebased = rebased_silencer(&silencer, Path::new(folder), Path::new(cwd));
+        let rebased = rebased_silencer(&silencer, Path::new(folder), Path::new(cwd)).unwrap();
         let want = Silencer { glob: expected.map(String::from), ..silencer };
         if rebased != want {
             failed.push(format!("{name}: {:?}", rebased.glob));

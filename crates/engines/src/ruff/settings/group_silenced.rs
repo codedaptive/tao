@@ -28,6 +28,10 @@ pub(super) fn group_silenced(
     if project.is_empty() && merge.tao.is_empty() {
         return Ok(Vec::new());
     }
+    let cwd = path.and_then(Path::parent).unwrap_or(folder);
+    let tao = merge.tao.iter()
+        .map(|silencer| rebased_silencer(silencer, folder, cwd).map(|rebased| (silencer, rebased)))
+        .collect::<Result<Vec<_>, String>>()?;
     let copy = settings.filter(|_| !project.is_empty()).map(|settings| {
         let why = |err| {
             format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display())
@@ -36,7 +40,6 @@ pub(super) fn group_silenced(
     });
     let copy = copy.transpose()?;
     let config = copy.as_ref().map(|copy| copy.path.as_path()).or(path);
-    let cwd = path.and_then(Path::parent).unwrap_or(folder);
     let checks: Vec<&str> = rules.iter().map(|(rule, _)| rule.check.as_str()).collect();
     let cmd = silenced_cmd(&checks, folder, only, config, cwd, &[], host.ports.files);
     let out = ran(&cmd, host).map_err(stop_text)?;
@@ -47,7 +50,8 @@ pub(super) fn group_silenced(
     let mut first_err: Option<String> = None;
     let mut glob_matches = |silencer: &Silencer, file: &RelPath| {
         let at = matched.iter().position(|(seen, _)| seen == silencer).unwrap_or_else(|| {
-            let paths = glob_paths(&rebased_silencer(silencer, folder, cwd), &hits, folder, only, config, cwd, host);
+            let rebased = tao.iter().find(|(seen, _)| *seen == silencer).map_or(silencer, |(_, value)| value);
+            let paths = glob_paths(rebased, &hits, folder, only, config, cwd, host);
             first_err = first_err.take().or_else(|| paths.as_ref().err().cloned());
             matched.push((silencer.clone(), paths));
             matched.len() - 1

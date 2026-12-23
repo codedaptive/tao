@@ -24,7 +24,9 @@ pub(crate) fn merged_cmd(
         return Ok(built(folder, folder, only, lead, threshold, &merge.tao, files));
     };
     let cwd = path.parent().unwrap_or(folder);
-    let tao: Vec<Silencer> = merge.tao.iter().map(|silencer| rebased_silencer(silencer, folder, cwd)).collect();
+    let tao = merge.tao.iter()
+        .map(|silencer| rebased_silencer(silencer, folder, cwd))
+        .collect::<Result<Vec<Silencer>, String>>()?;
     let (given, silencers) = if merge.settings_win == SettingsWin::Project || rule.id == RUFF_PROJECT {
         let project = settings.silencers.iter().filter(|silencer| silencer.glob.is_none()).cloned();
         (path.clone(), project.chain(tao).collect())

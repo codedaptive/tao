@@ -1571,3 +1571,26 @@ Each function or method visible outside its own file, with one line per conditio
 - The same folder gives an empty path — `path_from_rebases_normalized_folders`.
 - When both carry a path prefix and the prefixes differ (drive letter, or UNC server and share; plain or verbatim; case-blind), no relative path exists and the folder comes back as given — `path_from_across_drives_is_the_folder_itself` (Windows).
 - Prefixes that differ only in case or form count as the same — `path_from_across_drives_is_the_folder_itself` (Windows).
+
+## across_drives
+
+- Paths with no Windows prefix are never across drives — `across_drives_without_prefixes`.
+- Two paths are across drives when both carry a prefix and the prefixes differ: a drive letter, or a UNC server and share, plain or verbatim, compared case-blind — `across_drives_compares_windows_prefixes` (Windows).
+
+## rebased_silencer
+
+- A Tao glob with a / that does not start with / moves from the rule file's folder to the run's folder; other silencers come back as given — `rebased_silencer_moves_tao_globs_to_the_run_folder`.
+- Across drives or shares, a Tao glob with a / cannot be rewritten and fails with `cannot rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on different drives or shares` — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
+
+## merged_cmd
+
+- Every Tao silencer is rebased in order before any copy or run; the first refusal is the error, and a glob without / across drives is passed as written — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
+
+## run_ruff_merged
+
+- A cross-drive refusal fails the rule with no exit code and no run is made — `run_ruff_merged_refuses_cross_drive_globs_without_running` (Windows).
+- Across drives, globs without / run from the settings file's folder with the rule file's folder as an absolute target — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base` (Windows).
+
+## group_silenced
+
+- A cross-drive refusal comes before the stripped copy and the silenced run; neither is made — `group_silenced_refuses_cross_drive_globs_without_running` (Windows).

@@ -64,6 +64,77 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
 }
 
+#[cfg(windows)]
+#[test]
+fn run_ruff_merged_refuses_cross_drive_globs_without_running() {
+    let folder = Path::new(r"C:\repo");
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n";
+    let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
+    let path = PathBuf::from(r"D:\cfg\ruff.toml");
+    let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+    let merge = RuffMerge {
+        found: Some(path.clone()),
+        settings: vec![(path, Ok(settings))],
+        tao: vec![Silencer {
+            source: SilencerSource::Tao,
+            file: None,
+            setting: "per_file_ignores".into(),
+            glob: Some("tests/*".into()),
+            selectors: vec!["F401".into()],
+        }],
+        ..no_settings()
+    };
+    let run = |_: &Cmd| panic!("cross-drive glob: host must not run");
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, folder, &host, &merge)));
+    assert!(
+        matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr }))
+            if stderr == r#"cannot rewrite per_file_ignores glob "tests/*" from C:\repo to D:\cfg: they are on different drives or shares"#),
+        "host ran or wrong stop: {result:?}"
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base() {
+    let folder = Path::new(r"C:\repo");
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n";
+    let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
+    let path = PathBuf::from(r"D:\cfg\ruff.toml");
+    let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+    let merge = RuffMerge {
+        found: Some(path.clone()),
+        settings: vec![(path, Ok(settings))],
+        tao: vec![Silencer {
+            source: SilencerSource::Tao,
+            file: None,
+            setting: "per_file_ignores".into(),
+            glob: Some("*.pyi".into()),
+            selectors: vec!["F401".into()],
+        }],
+        ..no_settings()
+    };
+    let seen = RefCell::new(None);
+    let run = |cmd: &Cmd| {
+        *seen.borrow_mut() = Some(cmd.clone());
+        Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    assert_eq!(run_ruff_merged(&rule, folder, &host, &merge), Ok(vec![]));
+    let cmd = seen.into_inner().expect("ruff must run for a slashless glob");
+    assert_eq!(cmd.cwd, Some(PathBuf::from(r"D:\cfg")));
+    assert_eq!(cmd.args, [
+        "check",
+        "--no-cache",
+        "--output-format",
+        "json",
+        r"--config=D:\cfg\ruff.toml",
+        "--select=F401",
+        r#"--config=lint.extend-per-file-ignores = {"*.pyi" = ["F401"]}"#,
+        r"C:\repo",
+    ].map(OsString::from));
+}
+
 fn no_settings() -> RuffMerge<'static> {
     RuffMerge {
         settings_win: SettingsWin::Project,
