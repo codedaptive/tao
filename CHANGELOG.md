@@ -4,30 +4,58 @@ All notable changes to Code Chi Tao (called Temperare in versions up to 0.4.0) a
 Versions are `MAJOR.MINOR.PATCH`. Before 1.0 a minor version may change what a rule file or the `--json` output
 means; each entry says so under "Changed". Each version is the git tag `v<version>`.
 
-## 1.1.2 — not yet released
+## 1.2.0 — not yet released
 
-**Two more git checks, a check of Ting's resolve entries, and the comment rules leave Jin's level line alone.** MIT
+**A `ripgrep` engine, a warn-only set for hardcoded paths, and the comment rules warn instead of refusing.** MIT
 licensed.
 
 ### Added
 
-- Two checks for the `git` engine. `change_adds`: each changed file matching `changed` must, in the change since
-  `--base`, add a line matching each pattern of `adds` (Rust's `regex` syntax), such as a document and its version line.
-  `line_refs`: each `path:N` or `path:N-M` reference in the rule's files, for the `extensions` it names, must name a
-  file and a line; it needs no base.
-- Resolve mode for `ast-grep`: a rule with `params.resolve` naming Ting's `ccting.json` checks that each Python file
-  a `resolve` entry declares defines exactly one module-level function of its name, and that no two files of an
-  entry give the same name.
-- Baseline sets `standard@3` and `comments@2`: `standard@2` and `comments@1` with the eight comment rules leaving
-  Jin's level line (`# codechi:test <level>`, `// codechi:test <level>`) on a test file's first line alone. With no
-  `--set`, `cctao baseline test` now runs all seven set versions, 274 rules.
+- The `ripgrep` engine: a rule names a pattern (Rust's `regex` syntax) and each matching line in the rule's files is
+  a finding. `rg` runs with `--no-config`, so a ripgrep rule that carries `config` is refused. Its runs are not
+  counted in the tokens saved.
+- Baseline set `paths@1`: eight `ast-grep` rules, `tm-paths-hardcoded-<language>` for Rust, Swift, Python,
+  JavaScript, TypeScript, Go, C and C++, warn on a string literal a change adds that holds a home path
+  (`/Users/<name>/...`, `/home/<name>/...`), `~/devlop/...` or `codeteam-jj`. They run only with `--base`; test
+  folders are left out.
+- Baseline sets `standard@4` and `comments@3`: `standard@3` and `comments@2` with the ten comment rules at severity
+  `warning`, so a comment a change adds is counted and never fails the check. `standard@3` and `comments@2` are
+  unchanged.
+- Optional rule keys `library` (the library to use instead) and `sample` (a repository path or a URL showing it
+  used), on any rule and on a set rule through `[[override]]`. The text report prints `use: <library>[; see
+  <sample>]` or `see: <sample>` after the fix, `--json` carries both (null when unset), and `--loosened` never lists
+  them.
 
 ### Changed
 
-- `cctao --version` prints 1.1.2.
-- The workspace gains the crates `ports`, `ports-fakes`, `host` and `repo-git`, the interfaces to processes, git,
-  files and the clock and their implementations; `procio` implements the process interface. The binary's behaviour
-  is unchanged by them.
+- `line_refs` reads with `rg`: git lists the files, `rg` searches them and counts the named files' lines. Where a
+  ripgrep rule would be not available, `line_refs` is too.
+- When git cannot list the rule file's folder inside a repository (a broken worktree `.git`, git failing to start or
+  stopping), each rule that needs the listing fails with git's error and the check exits 5.
+- A rule whose `exclude`, or one of whose `outside_kits`, covers every path (`**` or `**/*`) is not applicable (a
+  baseline rule) or covers nothing (a rule of the repository's own) before any listing, and its engine never runs.
+- With `--base`, neither side of the comparison follows a link: a symbolic link, a folder or a path under a link
+  reads as empty at the base as at the head, so an unchanged link's finding is no longer reported as new.
+- With `--base`, the copy made at the base commit links what sits beside the repository's top, so a dependency named
+  relative to it (`path = "../lib"`) resolves in the copy as it does at head.
+- A version printed as `v1.7.12` (as `go install` builds print it) is read as 1.7.12 and checked against the tested
+  lines.
+- When `cctao` cannot write its report or other output to stdout, it says so on stderr and exits 2, for every
+  command.
+- `cctao --version` prints 1.2.0.
+
+## 1.1.2 — 2026-12-22
+
+**`cctao --version` names the installed build.** MIT licensed.
+
+### Changed
+
+- `cctao --version` prints the workspace version (`cctao 1.1.2 (<commit>)`), so a check of an installed tree finds the
+  version it expects.
+- New embedded rule sets `standard@3` and `comments@2` accept the test-level line (`// codechi:test <level>` or
+  `# codechi:test <level>`) on line 1 in the eight rules that refuse a change adding a comment. `standard@2` and
+  `comments@1` are unchanged; a repository takes the new sets by moving one line of its rule file.
+- The `git` engine gains the checks `change_adds` and `line_refs`, and the `ast-grep` engine gains a resolve mode.
 
 ## 1.1.1 — 2026-12-12
 
