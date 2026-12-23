@@ -67,7 +67,7 @@ fn history_keeps_steps_without_parseable_files() {
         commits_between: world.commits_between, commit_details: world.commit_details,
         commit_signature: world.commit_signature, blob_at: world.blob_at,
     };
-    let git = BaselineWorld::real(real_ports());
+    let git = BaselineWorld::real(real_ports(), real_clock());
     let repo = Home((git.make_folder)().unwrap());
     let commit = || Oid::parse(&(git.commit_all)(&repo.0).unwrap()).unwrap();
     let base = commit();

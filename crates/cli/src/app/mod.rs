@@ -145,6 +145,8 @@ mod failing_out;
 #[cfg(test)]
 mod report_to_tests;
 #[cfg(test)]
+mod cannot_write_report_tests;
+#[cfg(test)]
 mod run_stats_tests;
 #[cfg(test)]
 mod write_check_text_tests;

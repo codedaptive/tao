@@ -61,7 +61,9 @@ fn linked_config_controls_checks_and_state_show() {
         let clock = ports_fakes::FakeClock::new(1_795_680_000);
         let w = CheckWorld {
             home: &home_path, run_rules: &runs, rev_parse: &three_commits, now: &|| 1_795_680_000,
-            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+                r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+            ),
             ..world()
         };
         let (code, json, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);

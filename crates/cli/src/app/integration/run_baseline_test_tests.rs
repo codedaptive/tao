@@ -1,5 +1,5 @@
 // codechi:test zit
-use super::real_ports::real_ports;
+use super::real_ports::{real_clock, real_ports};
 use super::run_case_tests::cases;
 use crate::app::{run_baseline_test::run_baseline_test, BaselineWorld};
 use crate::BaselineArgs;
@@ -21,7 +21,7 @@ fn conditions_empty_files_version() {
                     runs: vec![run], engines: vec![EngineVersion { engine: Engine::Ruff, version: Some("0.18.0".into()) }],
                 }
             },
-            ..BaselineWorld::real(real_ports())
+            ..BaselineWorld::real(real_ports(), real_clock())
         };
         let mut err = Vec::new();
         let args = BaselineArgs { set: Some("test@1".into()), json: false };

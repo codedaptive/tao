@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::real_ports::real_ports;
+use crate::real_ports::{real_clock, real_ports};
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use engines::{CheckedRules, RuleRun};
 use rules::{CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleOutcome, Severity};
@@ -37,7 +37,7 @@ fn short_form(folder: &Path) -> Option<PathBuf> {
 }
 
 fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let mut rule = Rule::new("tm-change-adds-sleep", Engine::AstGrep, "sleep.yml");
     rule.only_with_base = true;
     rule.embedded_cases = Some(RuleCases {
@@ -111,7 +111,7 @@ fn run_baseline_test_keeps_caused_through_the_repository_top() {
 #[cfg(windows)]
 #[test]
 fn run_baseline_test_keeps_caused_through_the_repository_top_by_short_name() {
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let probe = TempFolder((real.make_folder)().unwrap());
     let available = short_form(&probe.0).is_some();
     (real.remove_folder)(&probe.0).unwrap();

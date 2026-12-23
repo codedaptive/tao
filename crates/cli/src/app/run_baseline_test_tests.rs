@@ -136,9 +136,6 @@ fn by_case_params(rule: &Rule, text: &str) -> RuleOutcome {
     RuleOutcome::Findings(vec![Finding::new(&rule.id, place, path, 1, None, "w", "f")])
 }
 
-/// Runs `cctao baseline test` with `args` on the test sets, `default_sets` the world's (name@version, ready), each case
-/// run giving what `outcome` says for the rule it runs and its file's text; (exit, out, err, the sets read, (the case
-/// folders made, the rules run)).
 fn run(
     args: BaselineArgs,
     default_sets: &[(&str, bool)],
@@ -171,6 +168,7 @@ fn run(
     let world = BaselineWorld {
         repo: &ports_fakes::FakeRepo::new(),
         files: &ports_fakes::FakeFiles::new(),
+        clock: &ports_fakes::FakeClock::new(0),
         default_sets: &default_sets,
         rules_of: &rules_of,
         make_folder: &make_folder,
@@ -200,7 +198,8 @@ type Sets = &'static [&'static str];
 #[test]
 fn baseline_test_reports_output_failure() {
     let world = BaselineWorld {
-        repo: &ports_fakes::FakeRepo::new(), files: &ports_fakes::FakeFiles::new(), default_sets: &[],
+        repo: &ports_fakes::FakeRepo::new(), files: &ports_fakes::FakeFiles::new(),
+        clock: &ports_fakes::FakeClock::new(0), default_sets: &[],
         rules_of: &|_| unreachable!(), make_folder: &|| unreachable!(), write_file: &|_, _| unreachable!(),
         commit_all: &|_| unreachable!(), remove_folder: &|_| unreachable!(), run_rules: &|_, _, _, _| unreachable!(),
     };
@@ -529,6 +528,7 @@ fn run_baseline_test_newer_engine_rows() {
         let world = BaselineWorld {
             repo: &ports_fakes::FakeRepo::new(),
             files: &ports_fakes::FakeFiles::new(),
+            clock: &ports_fakes::FakeClock::new(0),
             default_sets: &[], rules_of: &rules_of, make_folder: &|| Ok(PathBuf::from("/case")),
             write_file: &write_file, commit_all: &|_| Ok("base".to_owned()), remove_folder: &|_| Ok(()),
             run_rules: &run_rules,

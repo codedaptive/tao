@@ -34,8 +34,6 @@ fn files(names: &[&str]) -> Vec<CaseFile> {
     names.iter().map(|name| CaseFile { path: name.to_string(), text: "import os\n" }).collect()
 }
 
-/// Runs the failing case `files` of rule tm-zeta (expected at a.py:1) in the world `setup` describes; (verdict, the
-/// steps taken, what was written on err).
 fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
     let log = RefCell::new(Vec::new());
     let make_folder = || {
@@ -78,6 +76,7 @@ fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
     let world = BaselineWorld {
         repo: &ports_fakes::FakeRepo::new(),
         files: &ports_fakes::FakeFiles::new(),
+        clock: &ports_fakes::FakeClock::new(0),
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,

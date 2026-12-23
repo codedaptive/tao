@@ -78,7 +78,7 @@ fn conditions_missing_paths() {
 
 #[test]
 fn head_errors() {
-    let repo = Home((BaselineWorld::real(real_ports()).make_folder)().unwrap());
+    let repo = Home((BaselineWorld::real(real_ports(), real_clock()).make_folder)().unwrap());
     let base = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     let rules = RuleFile::new(repo.0.clone());
     for (label, file, token) in [("unborn", "tao.toml", "HEAD"), ("missing folder", "missing/tao.toml", "old")] {

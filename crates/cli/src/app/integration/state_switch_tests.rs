@@ -70,7 +70,9 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
     let clock = ports_fakes::FakeClock::new(1_795_680_000);
     let w = CheckWorld {
         home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits, now: &|| 1_795_680_000,
-        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+            r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+        ),
         ..world()
     };
     let args = CheckArgs { json: true, ..CheckArgs::default() };
@@ -108,6 +110,21 @@ fn state_switch_preserves_config_bytes_except_the_state_value() {
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
         assert_eq!(fs::read_to_string(path).unwrap(), after_off, "{name}");
     }
+}
+
+#[test]
+fn state_switch_keeps_disk_change_when_stdout_fails() {
+    let home = Home::new();
+    let path = home.config("  state = true   # keep\nsavings_line = false\n");
+    let mut out = crate::app::failing_out::FailingOut::after(0);
+    let mut err = Vec::new();
+
+    let code = run_state(&StateArgs::Set { on: false }, Some(&home.0), &host::Disk, &mut out, &mut err);
+
+    assert_eq!(code, 2);
+    assert_eq!(err, b"cctao: cannot write the report: disk full\n");
+    assert!(out.written.is_empty());
+    assert_eq!(fs::read(path).unwrap(), b"  state = false   # keep\nsavings_line = false\n");
 }
 
 // Windows makes a symbolic link only in Developer Mode or with admin rights.

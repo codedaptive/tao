@@ -1,6 +1,9 @@
+// codechi:test zut
+use super::failing_out::FailingOut;
 use super::put_tables_back::put_tables_back;
 use crate::home_files::ImportRecord;
-use ports::FileError;
+use crate::ruff_import::pyproject::CutPiece;
+use ports::{FileError, Files};
 use ports_fakes::{FakeFiles, FilesOp};
 use std::path::Path;
 
@@ -23,8 +26,8 @@ fn put_tables_back_rows() {
         (
             "unreadable",
             FakeFiles::new().with_file(&pyproject, "[project]\n")
-                .with_failing_call(FilesOp::ReadText, 1, FileError::NotFound),
-            std::io::ErrorKind::NotFound,
+                .with_failing_call(FilesOp::ReadText, 1, FileError::Other("unreadable".into())),
+            std::io::ErrorKind::Other,
         ),
     ] {
         let mut out = Vec::new();
@@ -33,4 +36,14 @@ fn put_tables_back_rows() {
         assert_eq!(error.kind(), kind, "{case}: {error}");
         assert!(out.is_empty(), "{case}");
     }
+
+    let files = FakeFiles::new().with_file(&pyproject, "[project]\n");
+    let record = ImportRecord {
+        cut: vec![CutPiece { offset: 0, bytes: "[tool.ruff]\nline-length = 88\n".into(), after: None }],
+        ..record
+    };
+    let mut out = FailingOut::after(0);
+    put_tables_back(&files, &record, &pyproject, &mut out).unwrap();
+    assert!(out.written.is_empty());
+    assert_eq!(files.read_text(&pyproject).unwrap(), "[tool.ruff]\nline-length = 88\n[project]\n");
 }

@@ -48,7 +48,7 @@ pub fn run(
         Command::Check(check_args) => {
             run_check(&check_args, cwd, &CheckWorld::real(ports, process.home, process.clock), out, err)
         }
-        Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(ports), out, err),
+        Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(ports, process.clock), out, err),
         Command::Install(install_args) => match real_host(process, cwd, err) {
             Ok(host) => run_install(
                 &install_args,

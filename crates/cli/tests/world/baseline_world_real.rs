@@ -1,6 +1,6 @@
 // codechi:test zit
 
-use crate::real_ports::real_ports;
+use crate::real_ports::{real_clock, real_ports};
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use engines::{CheckedRules, RuleRun};
 use rules::{CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleOutcome, Severity};
@@ -36,7 +36,7 @@ fn real_comments_rules_run_both_cases() {
                 engines: vec![],
             }
         };
-        let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports()) };
+        let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_clock()) };
         let args = BaselineArgs { set: Some("comments@1".into()), json: false };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let exit = run_baseline_test(&args, &world, &mut out, &mut err);
@@ -85,7 +85,7 @@ fn test_rule(failing_path: &str) -> Rule {
 
 #[test]
 fn make_folder_creates_distinct_empty_git_folders() {
-    let world = BaselineWorld::real(real_ports());
+    let world = BaselineWorld::real(real_ports(), real_clock());
     let first = TempFolder((world.make_folder)().unwrap());
     let second = TempFolder((world.make_folder)().unwrap());
     assert_ne!(first.0, second.0);
@@ -100,7 +100,7 @@ fn make_folder_creates_distinct_empty_git_folders() {
 
 #[test]
 fn write_file_creates_parents_and_writes_text() {
-    let world = BaselineWorld::real(real_ports());
+    let world = BaselineWorld::real(real_ports(), real_clock());
     let folder = TempFolder::new();
     let file = folder.0.join("src/deep/a.py");
     (world.write_file)(&file, "import os\n").unwrap();
@@ -109,7 +109,7 @@ fn write_file_creates_parents_and_writes_text() {
 
 #[test]
 fn remove_folder_removes_everything() {
-    let world = BaselineWorld::real(real_ports());
+    let world = BaselineWorld::real(real_ports(), real_clock());
     let folder = TempFolder::new();
     fs::create_dir(folder.0.join("nested")).unwrap();
     fs::write(folder.0.join("nested/a.py"), "text").unwrap();
@@ -119,13 +119,13 @@ fn remove_folder_removes_everything() {
 
 #[test]
 fn rules_of_resolves_and_rejects_sets() {
-    let world = BaselineWorld::real(real_ports());
+    let world = BaselineWorld::real(real_ports(), real_clock());
     assert!((world.rules_of)("standard@1").is_ok());
     assert_eq!((world.rules_of)("nosuch@1").unwrap_err()[0].what, "unknown baseline set \"nosuch\"");
 }
 
 fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let read = RefCell::new(Vec::new());
     let rules_of = |set: &str| {
         read.borrow_mut().push(set.to_string());
@@ -205,7 +205,7 @@ fn real_house_required_params_run_both_cases() {
         let outcome = RuleOutcome::Findings(findings);
         CheckedRules { runs: vec![RuleRun::new(rule.id.clone(), rule.engine, outcome, None)], engines: vec![] }
     };
-    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports()) };
+    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_clock()) };
     let args = BaselineArgs { set: Some("house@1".into()), json: false };
     let mut out = Vec::new();
     run_baseline_test(&args, &world, &mut out, &mut Vec::new());
@@ -254,7 +254,7 @@ fn run_baseline_test_writes_cases_and_removes_folders() {
             engines: Vec::new(),
         }
     };
-    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports()) };
+    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_clock()) };
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     assert_eq!(run_baseline_test(&args, &world, &mut Vec::new(), &mut Vec::new()), 0);
     let seen = seen.borrow();
@@ -270,7 +270,7 @@ fn run_baseline_test_writes_cases_and_removes_folders() {
 #[test]
 fn run_baseline_test_rejects_escape_and_removes_folder() {
     let parent = TempFolder::new();
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let made = RefCell::new(Vec::new());
     let make_folder = || {
         let original = TempFolder((real.make_folder)()?);
@@ -312,7 +312,7 @@ fn run_baseline_test_keeps_only_findings_the_change_brings() {
         assert_eq!(set, "test@1");
         Ok(vec![rule.clone()])
     };
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let folders = RefCell::new(Vec::new());
     let make_folder = || {
         let folder = (real.make_folder)()?;
@@ -376,7 +376,7 @@ fn run_baseline_test_keeps_caused_through_a_linked_case_folder() {
         assert_eq!(set, "test@1");
         Ok(vec![rule.clone()])
     };
-    let real = BaselineWorld::real(real_ports());
+    let real = BaselineWorld::real(real_ports(), real_clock());
     let folders = RefCell::new(Vec::new());
     let make_folder = || {
         let folder = TempFolder((real.make_folder)()?);
@@ -436,7 +436,7 @@ fn run_baseline_test_keeps_new_no_line_findings_on_added_files() {
             expected: ExpectedFinding { rule_id: "tm-change-file".into(), path: path.into(), line: 1 },
         });
         let rules_of = |_: &str| Ok(vec![rule.clone()]);
-        let real = BaselineWorld::real(real_ports());
+        let real = BaselineWorld::real(real_ports(), real_clock());
         let folders = RefCell::new(Vec::new());
         let make_folder = || {
             let folder = (real.make_folder)()?;

@@ -55,14 +55,16 @@ impl<'a> CheckWorld<'a> {
                 rules: &RuleFile, outcomes, base: Option<(&Path, &Oid)>, no_files, check: &ApprovalCheck,
             | {
                 report::build_report_with_no_files_checked(
-                    rules, outcomes, base, no_files, check, ports.repo, ports.files, clock,
+                    rules, outcomes, base, no_files, check,
+                    &report::ReportPorts { repo: ports.repo, files: ports.files, clock },
                 )
             })),
             build_report_compared: Box::leak(Box::new(move |
                 rules: &RuleFile, outcomes, base: (&Path, &Oid), base_findings, no_files, check: &ApprovalCheck,
             | {
                 report::build_report_compared_checked(
-                    rules, outcomes, base, base_findings, no_files, check, ports.repo, ports.files, clock,
+                    rules, outcomes, base, base_findings, no_files, check,
+                    &report::ReportPorts { repo: ports.repo, files: ports.files, clock },
                 )
             })),
             approvals: Box::leak(Box::new(move |path: &Path, now: &RuleFile, base: &Oid, rev: &str| {
