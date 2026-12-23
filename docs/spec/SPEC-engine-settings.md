@@ -38,7 +38,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
 - Tao's ruff rules gain two params (SPEC-engines, params into ruff): `ignore = ["<selector>", ...]` and
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's own silencers. Any other param stays Failed. A
   `per_file_ignores` glob with a `/` in it is relative to the rule file's folder, as import writes it (section 2,
-  Paths); one without a `/`, `*` included, matches at any depth under the checked paths, as in ruff.
+  Paths); one without a `/`, `*` included, matches at any depth under the checked paths, as in ruff. One that
+  starts with `/` is an absolute path, as ruff reads it, and names the same files from any folder (ADR 0086).
   - When the rule file is read (SPEC-rules, WO-rules-2): a selector or glob beginning with `-` is a Problem, as for
     `check`. A `per_file_ignores` glob is ruff's, so cctao does not compile it; ruff judges it. Each must be a string
     (a list of strings for the selectors), on a rule or an `[[override]]` alike; otherwise it is a Problem.
@@ -105,17 +106,20 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     deeper such `pyproject.toml` that holds a `[tool.ruff]` table, cannot be read, or does not parse as TOML (cctao
     cannot tell whether it holds one). A file that a run's settings file `extend`s, at any depth, is read and is not
     named. A folder or a dangling link at a settings name is not named: ruff skips it.
-  - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it is rewritten from the rule
-    file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
-    file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
-    without a `/`, `*` included, is passed as written: ruff matches it at any depth, and a prefix would narrow it.
+  - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it, but not at its start, is
+    rewritten from the rule file's folder to the folder of the settings file the run passes, wherever that folder
+    sits: above the rule file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s
+    another. A glob without a `/`, `*` included, is passed as written: ruff matches it at any depth, and a prefix
+    would narrow it. A glob that starts with `/` is passed as written too: it is absolute, so no folder changes
+    what it names (ADR 0086).
     **Across drives** (ADR 0085): when the rule file's folder and the settings file's folder have different Windows
     path prefixes, no relative glob can name the file. That means different drive letters, different UNC servers or
     shares (`\\server\share`), or a drive letter against a UNC share, as when a rule's `config` names a file
-    elsewhere. So a glob with a `/` cannot be rewritten. Then each rule of that run is Failed, with the why `cannot
-    rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on
-    different drives or shares`, and the run is not made. As with a count that cannot be made, a run without Tao's silencer would
-    report findings the rule file turned off. A rule whose globs have no `/` is not affected.
+    elsewhere. So a glob that has to be rewritten (a `/` in it, but not at its start) cannot be. Then each rule of
+    that run is Failed, with the why `cannot rewrite per_file_ignores glob "<glob>" from <rule file's folder> to
+    <settings file's folder>: they are on different drives or shares`, and the run is not made. As with a count
+    that cannot be made, a run without Tao's silencer would report findings the rule file turned off. A rule whose
+    globs are all passed as written (no `/`, or a `/` at the start) is not affected.
   - **The project's globs in the run:** passed as written. Under `--config`, ruff reads the per-file globs of the
     passed file, and of every file it `extend`s, from the run's working folder.
   - **The merged run:** the run's settings file as it is, with Tao's checks added by `--extend-select` when that

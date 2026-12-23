@@ -527,9 +527,13 @@ SPEC-engines-common.md.
 - **WO-rules-swift-directives (rules):**
   - the set files under `crates/rules/baseline/standard/5/`, `standard/6/`, `comments/4/` and `comments/5/`, and
     their loading by name;
-  - four ZITs:
-    - each new set taken alone gives its rules with no Problem, and the Swift rule allows both directives;
-    - standard@5 or standard@6 taken with comments@4 or comments@5 gives the Problem for each of the ten ids.
+  - three ZITs:
+    - each new set taken alone gives its rules with no Problem;
+    - each of the four pairs of standard@5 or standard@6 with comments@4 or comments@5 gives the Problem for each of
+      the ten ids;
+    - a real ast-grep run of the Swift rule's passing case shows both directives allowed.
+  - `swift-format-ignore` is not a suppression here: `tm-swift-suppression` does not read it, so no suppression
+    finding comes from it.
   - Copying or sharing the files is the rules lead's call, as long as the released files and digests do not change.
 
 ## paths@1: hardcoded paths warn (ADR 0069, ADR 0073)
