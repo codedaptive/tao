@@ -145,6 +145,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Broken beats inapplicable: `src/output/baseline_rule_result_verdict_tests.rs::verdict` (`broken beside not applicable`)
 
 ## BaselineWorld::real
+- `src/app/run.rs` builds one `ReportPorts` per run from `ports.repo`, `ports.files` and `process.clock`. `BaselineWorld::real(ports, report_ports: &ReportPorts)` stores the reference in `report_ports` and has no separate clock field.
 - Allocate distinct empty temporary repositories: `tests/world/baseline_world_real.rs::make_folder_creates_distinct_empty_git_folders`
 - Create parents and preserve contents: `tests/world/baseline_world_real.rs::write_file_creates_parents_and_writes_text`
 - Remove populated case folder: `tests/world/baseline_world_real.rs::remove_folder_removes_everything`
@@ -250,6 +251,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Carry read failure and repair action: `src/app/check_restore_tests.rs::check_restore_rows` (`cut, pyproject unreadable`)
 
 ## CheckWorld::real
+- `CheckWorld::real(ports, home, report_ports: &ReportPorts)` passes the same reference through both `build_report` and `build_report_compared`. `now` reads `report_ports.clock.wall_secs()`.
 - Only regular files exist for discovery: `tests/world/check_world_real.rs::exists_is_true_for_a_file_only`
 - Read rules from disk: `tests/world/check_world_real.rs::read_reads_a_rule_file_from_disk`
 - Missing repository errors propagate: `tests/world/check_world_real.rs::toplevel_and_rev_parse_of_a_missing_folder_are_errors`
@@ -1110,6 +1112,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Removal error warns without replacing verdict: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`cleanup`)
 
 ## run_check
+- If a report write or flush fails at the start or partway through, `report_to` writes `cctao: cannot write the report: <error>` to stderr and returns exit 2. Nothing is appended after the failure: no savings log line, no session keys, no telemetry: `src/app/integration/run_check_home_tests.rs::failed_report_appends_neither_savings_nor_telemetry`, `src/app/run_check_tests.rs::json_usage_error_reports_output_failure_after_usage`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
 - Discovery failure gives usage error: `src/app/run_check_tests.rs::outside_a_repository_is_a_usage_error`
 - Rule file problems exit two: `src/app/run_check_tests.rs::rule_file_problems_are_listed_with_exit_2`
 - Outside path rejected: `src/app/run_check_tests.rs::a_path_outside_the_rule_files_folder_is_a_usage_error`
@@ -1220,7 +1223,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - First record failure names uncovered paths: `tests/install/record.rs::first_install_failed_record_names_every_uncovered_path`
 - Reinstall record failure with no additions keeps prior coverage: `tests/install/record.rs::reinstall_failed_record_with_nothing_added_remains_covered`
 - Reinstall record failure names new uncovered paths: `tests/install/record.rs::reinstall_failed_record_names_new_skill_paths_as_uncovered`
-- Simultaneous application and record failures report application error: `src/app/integration/run_install_tests.rs::conditions_application_error_first` (`missing`)
+- Simultaneous application and record failures report the application error first, naming the binary path: `src/app/integration/run_install_tests.rs::conditions_application_error_first`
 
 ## run_install::failed
 - Path refusal preserves reason and next step with exit one: `src/app/run_install_tests.rs::an_unrecordable_path_refusal_is_written_as_given_and_returns_1`

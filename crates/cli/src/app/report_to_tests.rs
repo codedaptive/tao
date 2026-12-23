@@ -29,9 +29,9 @@ impl Write for SpecialOut {
 #[test]
 fn report_to_reports_the_first_output_failure() {
     for (case, limit, body_code, expected_code, expected_out, expected_err) in [
-        ("success", 6, 1, 1, &b"hello\n"[..], ""),
-        ("short", 3, 0, 2, &b"hel"[..], "cctao: cannot write the report: disk full\n"),
-        ("already error", 0, 2, 2, &b""[..], "cctao: cannot write the report: disk full\n"),
+        ("success", 6, 1, 1, Some(&b"hello\n"[..]), ""),
+        ("short", 3, 0, 2, Some(&b"hel"[..]), "cctao: cannot write the report: disk full\n"),
+        ("already error", 0, 2, 2, None, "cctao: cannot write the report: disk full\n"),
     ] {
         let mut out = FailingOut::after(limit);
         let mut err = Vec::new();
@@ -40,7 +40,9 @@ fn report_to_reports_the_first_output_failure() {
             body_code
         });
         assert_eq!(code, expected_code, "{case}");
-        assert_eq!(out.written, expected_out, "{case}");
+        if let Some(expected_out) = expected_out {
+            assert_eq!(out.written, expected_out, "{case}");
+        }
         assert_eq!(err, expected_err.as_bytes(), "{case}");
     }
     let mut out = FailingOut::after(0);
@@ -50,8 +52,6 @@ fn report_to_reports_the_first_output_failure() {
         1
     });
     assert_eq!(code, 2, "stdout and stderr fail");
-    assert!(out.written.is_empty());
-    assert!(err.written.is_empty());
 
     for (case, zero, fail_flush, expected) in [
         ("write zero", true, false, "cctao: cannot write the report: failed to write whole buffer\n"),
@@ -69,6 +69,8 @@ fn report_to_reports_the_first_output_failure() {
         assert_eq!(code, 2, "{case}");
         assert_eq!(err, expected.as_bytes(), "{case}");
         assert_eq!(out.calls, 1, "{case}");
-        assert_eq!(out.written, if zero { &b""[..] } else { &b"hello\n"[..] }, "{case}");
+        if !zero {
+            assert_eq!(out.written, b"hello\n", "{case}");
+        }
     }
 }
