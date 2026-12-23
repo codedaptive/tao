@@ -1,4 +1,5 @@
 mod ruff_reads;
+mod across_drives;
 mod coded_hits;
 mod is_ruff_file;
 mod parse_ruff;
@@ -24,6 +25,8 @@ mod unknown_selector;
 mod ruff_reads_tests;
 #[cfg(test)]
 mod integration;
+#[cfg(test)]
+mod across_drives_tests;
 #[cfg(test)]
 mod coded_hits_tests;
 #[cfg(test)]
@@ -58,6 +61,7 @@ mod stop_text_tests;
 mod unknown_selector_tests;
 
 pub(crate) use ruff_reads::ruff_reads;
+pub(crate) use across_drives::across_drives;
 pub(crate) use coded_hits::coded_hits;
 pub(crate) use is_ruff_file::is_ruff_file;
 pub use parse_ruff::parse_ruff;

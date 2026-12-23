@@ -69,6 +69,33 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     );
 }
 
+#[cfg(windows)]
+#[test]
+fn merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite() {
+    let folder = Path::new(r"C:\repo");
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n";
+    let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
+    let rows = [
+        (r"D:\cfg\ruff.toml", "tests/*", Some(r#"cannot rewrite per_file_ignores glob "tests/*" from C:\repo to D:\cfg: they are on different drives or shares"#)),
+        (r"\\server\share\cfg\ruff.toml", "tests/*", Some(r#"cannot rewrite per_file_ignores glob "tests/*" from C:\repo to \\server\share\cfg: they are on different drives or shares"#)),
+        (r"D:\cfg\ruff.toml", "*.pyi", None),
+    ];
+    for (settings_path, glob, expected) in rows {
+        let path = PathBuf::from(settings_path);
+        let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+        let merge = RuffMerge {
+            settings_win: SettingsWin::Project,
+            found: Some(path.clone()),
+            settings: vec![(path.clone(), Ok(settings))],
+            tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
+            tao_checks: vec![],
+            stripped: vec![],
+        };
+        let result = merged_cmd(&rule, folder, &[], &merge, &[], &FakeFiles::new());
+        assert_eq!(result.err().as_deref(), expected, "{settings_path}: {glob}");
+    }
+}
+
 #[test]
 fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
     let own_config = Path::new("/repo/sub").join("cfg/one.toml").display().to_string();
