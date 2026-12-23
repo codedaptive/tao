@@ -5,7 +5,7 @@ every team" (`~/dev_docs/code-chi.ai/work/BRIEF-test-cleanup-every-team-2026-12-
 ADR 0052; for what a ZUT may use, ADR 0053; for the planned crates and the environment, ADR 0054; for what an
 interface crate may hold beside its traits, ADR 0056; for an implementation over an external one, ADR 0057; for
 which functions CONDITIONS.md lists, ADR 0058; for a condition no test can reach yet, ADR 0059; for program-path, ADR 0063;
-for what ports promises, ADR 0078.
+for what ports promises, ADR 0078; for host's `is_reparse_point` and `Clock` for `&C`, ADR 0082.
 
 Lanes:
 - every lane: its crate's kind line, and its crate's `CONDITIONS.md`.
@@ -24,7 +24,7 @@ kind = "logic"
 |---|---|---|
 | `data` | plain types | nothing |
 | `pure` | functions with nothing behind them, with the plain types they take | `data` |
-| `interface` | traits, and the plain types they take and give, with those types' derived and standard trait impls (`Display`, `Error` and the like) and their constructors; no other code | `data` |
+| `interface` | traits, and the plain types they take and give, with those types' derived and standard trait impls (`Display`, `Error` and the like) and their constructors, and impls of its own traits for a reference that only pass each call on (`&C` for any `C` that has the trait); no other code | `data` |
 | `logic` | the work; it reaches processes, git and files only through interfaces | `data`, `pure`, `interface` |
 | `implementation` | the real adapters behind the interfaces | `data`, `pure`, `interface` |
 | `program` | the binary; the one place implementations are joined to logic | every kind |
@@ -81,18 +81,22 @@ kind = "logic"
   - `host`: `Files` and `Clock` on the machine's disk and clock (`Disk`, `SystemClock`). On Windows it also exports
     the two open flags its own opens use: `OPEN_REPARSE_POINT` (`FILE_FLAG_OPEN_REPARSE_POINT`, `0x0020_0000`), which
     opens a reparse point itself, and `BACKUP_SEMANTICS` (`FILE_FLAG_BACKUP_SEMANTICS`, `0x0200_0000`), which lets a
-    folder be opened. cli opens files under the home folder with std (SPEC-cli WO-cli-4, How cli writes a whole file)
-    and uses these two, keeping no copy (house rule 1).
+    folder be opened. On every platform it exports `is_reparse_point(attributes: u32) -> bool`, true when Windows
+    file attributes carry `FILE_ATTRIBUTE_REPARSE_POINT` (`0x400`), whatever else is set. It is a pure bit test, so
+    its ZUT runs everywhere, while its callers are Windows code: host's own opens and appends, and cli's looks under
+    the home folder (ADR 0082). cli opens files under the home folder with std (SPEC-cli WO-cli-4, How cli writes a
+    whole file) and uses these two flags and `is_reparse_point`, keeping no copy of any of them (house rule 1).
 - **No breaches today:** the layer check's allowlist (`crates/cli/tests/world/layer_dependencies.rs`) is empty
   since engines' wave 3 (develop 0ab68980) took engines off procio and ccvcslib.
 - rules reads no disk: it parses the text its callers read through `Files` (ADR 0074).
 - **procio has no clock of its own** (set own-clock, develop cd11ef67): `procio::run(cmd, clock)` and
   `Procio<C: Clock>` take the `Clock` from their caller. The program passes host's `SystemClock`, and each test that
-  calls `procio::run` passes it too, with host as a dev dependency.
+  calls `procio::run` passes it too, with host as a dev dependency. A caller that holds a clock it does not own lends
+  a reference, which is a `Clock` (What ports promises, `Clock` for `&C`), so `Procio<&dyn Clock>` needs no wrapper.
 - An `interface` crate depends on `data` alone, so the plain types its traits use live in it or in a `data` crate,
   never in another kind.
 
-## What ports promises (ADR 0043, ADR 0078, ADR 0079, ADR 0080)
+## What ports promises (ADR 0043, ADR 0078, ADR 0079, ADR 0080, ADR 0082)
 Each trait's contract suite in ports-fakes holds every implementation and every fake to the promises below. A
 refusal changes nothing on disk. The items named here are those added since ADR 0043; the older ones are promised by
 their contract suites alone, and each gets its section here when a change touches it.
@@ -161,6 +165,9 @@ their contract suites alone, and each gets its section here when a change touche
   link, and the entry's bytes. The fake records each entry's kind with its bytes, and its contract rows cover a
   file, an executable file, a link, a path under a link, a folder and a missing path. `file_bytes_at_revision`
   stays as it is for its other callers.
+- **`Clock` for `&C`** (ADR 0082): a reference to any `Clock` `C`, sized or not (so `&dyn Clock` too), is a `Clock`.
+  Its `now`, `sleep` and `wall_secs` give exactly what `C`'s give, and it adds no state of its own. It is the
+  forwarding impl the `interface` row allows, so no crate keeps a wrapper type of its own to lend a clock.
 
 ## The layer check (cli)
 - **What it reads:** a test in cli runs `cargo metadata --format-version 1 --no-deps --offline` on the workspace and
