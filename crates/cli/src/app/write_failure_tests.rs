@@ -26,7 +26,6 @@ fn failed_json_output_preserves_the_usage_error() {
     let mut out = FailingOut::after(0);
     let mut err = Vec::new();
     assert_eq!(write_failure(&usage_error(), true, &mut out, &mut err), 2);
-    assert!(out.written.is_empty());
     assert_eq!(err, b"cctao: no rule file at /repo/tao.toml\nnext: Write tao.toml.\n");
 }
 

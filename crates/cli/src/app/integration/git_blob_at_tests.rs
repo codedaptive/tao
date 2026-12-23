@@ -1,5 +1,6 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::home::Home;
 use crate::app::{git_blob_at::git_blob_at, git_commit_details::git_commit_details,
     git_commit_signature::git_commit_signature, git_commits_between::git_commits_between, BaselineWorld};
@@ -8,7 +9,7 @@ use std::fs;
 
 #[test]
 fn history_reads() {
-    let world = BaselineWorld::real(real_ports(), real_clock());
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let git = &repo_git::GitRepo::default();
     let repo = Home((world.make_folder)().unwrap());
     let commit = |data: &[u8]| {

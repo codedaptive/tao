@@ -29,8 +29,12 @@ mod engine_fields;
 #[cfg(unix)]
 #[path = "../support/newer_ruff_repo.rs"]
 mod newer_ruff_repo;
+#[path = "../support/real_clock.rs"]
+mod real_clock;
 #[path = "../support/real_ports.rs"]
 mod real_ports;
+#[path = "../support/real_report_ports.rs"]
+mod real_report_ports;
 #[path = "../support/windows_home_env.rs"]
 mod windows_home_env;
 #[path = "../support/windows_session.rs"]

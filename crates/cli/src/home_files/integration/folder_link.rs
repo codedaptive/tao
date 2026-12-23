@@ -17,7 +17,7 @@ pub(super) fn folder_link(target: &Path, link: &Path) {
     let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
     let made = procio::run(
         &procio::Cmd { args, ..procio::Cmd::new("cmd") },
-        &host::SystemClock::new(),
+        super::real_clock::real_clock(),
     )
     .unwrap();
     assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));

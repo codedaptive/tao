@@ -20,7 +20,7 @@ pub(crate) fn move_settings(files: &dyn Files, plan: &ImportPlan) -> io::Result<
         .map_err(|e| file_error_io(&plan.settings, &e))
         .and_then(|info| write_through_temp(files, &plan.settings, cut.kept.as_bytes(), info.mode));
     if kept.is_err() {
-        let _ = files.remove_temp_file(&plan.old);
+        let _ = files.remove_entry(&plan.old);
     }
     kept
 }

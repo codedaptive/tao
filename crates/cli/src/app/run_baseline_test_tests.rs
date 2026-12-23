@@ -165,10 +165,12 @@ fn run(
         let run = if absent { run.with_cause(NotAvailableCause::EngineNotOnPath) } else { run };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
-        repo: &ports_fakes::FakeRepo::new(),
-        files: &ports_fakes::FakeFiles::new(),
-        clock: &ports_fakes::FakeClock::new(0),
+        repo: &repo,
+        files: &files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
         default_sets: &default_sets,
         rules_of: &rules_of,
         make_folder: &make_folder,
@@ -197,9 +199,13 @@ type Sets = &'static [&'static str];
 
 #[test]
 fn baseline_test_reports_output_failure() {
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
-        repo: &ports_fakes::FakeRepo::new(), files: &ports_fakes::FakeFiles::new(),
-        clock: &ports_fakes::FakeClock::new(0), default_sets: &[],
+        repo: &repo,
+        files: &files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
+        default_sets: &[],
         rules_of: &|_| unreachable!(), make_folder: &|| unreachable!(), write_file: &|_, _| unreachable!(),
         commit_all: &|_| unreachable!(), remove_folder: &|_| unreachable!(), run_rules: &|_, _, _, _| unreachable!(),
     };
@@ -525,10 +531,12 @@ fn run_baseline_test_newer_engine_rows() {
                 engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: version.map(str::to_owned) }],
             }
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
         let world = BaselineWorld {
-            repo: &ports_fakes::FakeRepo::new(),
-            files: &ports_fakes::FakeFiles::new(),
-            clock: &ports_fakes::FakeClock::new(0),
+            repo: &repo,
+            files: &files,
+            report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
             default_sets: &[], rules_of: &rules_of, make_folder: &|| Ok(PathBuf::from("/case")),
             write_file: &write_file, commit_all: &|_| Ok("base".to_owned()), remove_folder: &|_| Ok(()),
             run_rules: &run_rules,

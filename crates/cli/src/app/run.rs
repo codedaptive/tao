@@ -31,6 +31,7 @@ pub fn run(
         }
     };
     let ports = ports_of(process.vars.clone(), process.clock);
+    let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: process.clock };
     match command {
         Command::Help => report_to(out, err, |out, _| {
             let _ = out.write_all(USAGE.as_bytes());
@@ -46,9 +47,9 @@ pub fn run(
         }),
         Command::Rules(rules_args) => run_rules(&rules_args, cwd, &RulesWorld::real(ports, process.clock), out, err),
         Command::Check(check_args) => {
-            run_check(&check_args, cwd, &CheckWorld::real(ports, process.home, process.clock), out, err)
+            run_check(&check_args, cwd, &CheckWorld::real(ports, process.home, &report_ports), out, err)
         }
-        Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(ports, process.clock), out, err),
+        Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(ports, &report_ports), out, err),
         Command::Install(install_args) => match real_host(process, cwd, err) {
             Ok(host) => run_install(
                 &install_args,

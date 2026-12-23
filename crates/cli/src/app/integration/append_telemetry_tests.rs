@@ -1,5 +1,6 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::home::Home;
 use crate::{app::{append_telemetry::append_telemetry, CheckWorld}, home_files::TelemetryRun};
 use report::Report;
@@ -22,7 +23,7 @@ fn conditions_failed_ancestor() {
             _ => panic!("{rev}"),
         },
         now: &|| 0,
-        ..CheckWorld::real(real_ports(), None, real_clock())
+        ..CheckWorld::real(real_ports(), None, real_report_ports())
     };
     append_telemetry(&run, &Report::default(), Some(&home.0), &world);
     assert!(asked.get() && !home.0.join(".local").exists());
@@ -34,7 +35,7 @@ fn unavailable_destination_or_repository() {
     let folder = home.0.join("missing");
     let run = TelemetryRun { folder: &folder, base: None, paths: &[], kind: None, exit: 0 };
     for (label, destination) in [("unset", None), ("empty", Some(Path::new(""))), ("no top", Some(home.0.as_path()))] {
-        append_telemetry(&run, &Report::default(), destination, &CheckWorld::real(real_ports(), None, real_clock()));
+        append_telemetry(&run, &Report::default(), destination, &CheckWorld::real(real_ports(), None, real_report_ports()));
         assert!(!home.0.join(".local").exists(), "{label}");
     }
 }

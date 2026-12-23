@@ -1,5 +1,6 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use crate::app::{run_case::run_case, BaselineWorld};
 use crate::output::CaseVerdict;
 use engines::{CheckedRules, RuleRun};
@@ -21,7 +22,7 @@ fn conditions_no_matching_run() {
             runs: vec![RuleRun::new("other".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None)],
             engines: vec![],
         },
-        ..BaselineWorld::real(real_ports(), real_clock())
+        ..BaselineWorld::real(real_ports(), real_report_ports())
     };
     let files = cases();
     let got = run_case(&Rule::new("q", Engine::Ruff, "F401"), false, &files.passing, &files.expected, &world, &mut vec![]);

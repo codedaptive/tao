@@ -92,8 +92,12 @@ mod windows_session;
 #[cfg(unix)]
 #[path = "../support/newer_ruff_repo.rs"]
 mod newer_ruff_repo;
+#[path = "../support/real_clock.rs"]
+mod real_clock;
 #[path = "../support/real_ports.rs"]
 mod real_ports;
+#[path = "../support/real_report_ports.rs"]
+mod real_report_ports;
 
 mod done_1_clippy;
 mod done_1_swiftlint;

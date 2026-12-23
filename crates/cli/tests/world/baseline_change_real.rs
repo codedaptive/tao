@@ -1,6 +1,7 @@
 // codechi:test zit
 
-use crate::real_ports::{real_clock, real_ports};
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use rules::{CaseFile, Engine, ExpectedFinding, Rule, RuleCases};
 
@@ -23,7 +24,7 @@ fn baseline_change_real_holds_test_ratio_against_each_base() {
         expected: ExpectedFinding { rule_id: "test-ratio".into(), path: "tests/a_tests.rs".into(), line: 2 },
     });
     let rules_of = |_: &str| Ok(vec![rule.clone()]);
-    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real(real_ports(), real_clock()) };
+    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let args = BaselineArgs { set: Some("const@1".into()), json: false };
     let mut out = Vec::new();
     let mut err = Vec::new();

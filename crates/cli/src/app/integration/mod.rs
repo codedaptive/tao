@@ -16,8 +16,12 @@ mod import_ruff_tests;
 mod look_tests;
 mod move_settings_tests;
 mod plan_import_tests;
+#[path = "../../../tests/support/real_clock.rs"]
+mod real_clock;
 #[path = "../../../tests/support/real_ports.rs"]
 mod real_ports;
+#[path = "../../../tests/support/real_report_ports.rs"]
+mod real_report_ports;
 mod parse_rule_file_at_tests;
 mod approval_check_of_tests;
 mod loosened_entries_tests;

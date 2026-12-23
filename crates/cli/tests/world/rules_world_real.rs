@@ -1,6 +1,7 @@
 // codechi:test zit
 
-use crate::real_ports::{real_clock, real_ports};
+use crate::real_clock::real_clock;
+use crate::real_ports::real_ports;
 use cli::RulesWorld;
 use std::fs;
 use std::io;

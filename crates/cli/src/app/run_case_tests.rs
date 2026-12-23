@@ -73,10 +73,12 @@ fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
         };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
+    let repo = ports_fakes::FakeRepo::new();
+    let fake_files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
-        repo: &ports_fakes::FakeRepo::new(),
-        files: &ports_fakes::FakeFiles::new(),
-        clock: &ports_fakes::FakeClock::new(0),
+        repo: &repo,
+        files: &fake_files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &fake_files, clock: &ports_fakes::FakeClock::new(0) },
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,

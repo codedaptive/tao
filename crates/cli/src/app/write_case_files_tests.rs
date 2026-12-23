@@ -44,10 +44,12 @@ fn write_case_files_rows() {
             }
             Ok(())
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
         let world = BaselineWorld {
-            repo: &ports_fakes::FakeRepo::new(),
-            files: &ports_fakes::FakeFiles::new(),
-            clock: &ports_fakes::FakeClock::new(0),
+            repo: &repo,
+            files: &files,
+            report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
             default_sets: &[],
             rules_of: &|_| unreachable!("rules_of"),
             make_folder: &|| unreachable!("make_folder"),

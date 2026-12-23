@@ -25,12 +25,12 @@ fn conditions_restore_read_only() {
             written: vec![WrittenFile { path: show("sub/tao-ruff.toml"), hash: import_hash(b"unchanged") }],
         };
         let dir = if case == "remove" { f.project.join("sub") } else { f.project.clone() };
-        if let Some(result) = read_only(&dir, || restore_import(&host::Disk, &record, &f.home, 0, &mut vec![])) {
-            let error = result.unwrap_err();
-            assert!(error.what.contains(token), "{case}: {}", error.what);
-            assert_eq!(f.project.join(&old).exists(), case != "remove", "{case}");
-            assert!(!f.record().exists(), "{case}");
-        }
+        let error = read_only(&dir, || restore_import(&host::Disk, &record, &f.home, 0, &mut vec![]))
+            .expect("restore directory did not become read-only")
+            .unwrap_err();
+        assert!(error.what.contains(token), "{case}: {}", error.what);
+        assert_eq!(f.project.join(&old).exists(), case != "remove", "{case}");
+        assert!(!f.record().exists(), "{case}");
     }
 }
 

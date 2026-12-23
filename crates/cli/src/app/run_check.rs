@@ -105,7 +105,7 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
         write_check_text(&body, &counts, line_on, out)
     };
     let Ok(savings) = savings else { return 2 };
-    if exit == 2 || out.flush().is_err() {
+    if out.flush().is_err() {
         return 2;
     }
     if savings.engine_runs >= 1 {

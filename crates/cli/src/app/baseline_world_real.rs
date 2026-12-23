@@ -11,11 +11,14 @@ use std::sync::LazyLock;
 static SETS: LazyLock<Vec<(String, bool)>> = LazyLock::new(rules::baseline_sets);
 
 impl<'a> BaselineWorld<'a> {
-    pub fn real(ports: engines::EnginePorts<'a>, clock: &'a dyn ports::Clock) -> BaselineWorld<'a> {
+    pub fn real(
+        ports: engines::EnginePorts<'a>,
+        report_ports: &'a report::ReportPorts<'a>,
+    ) -> BaselineWorld<'a> {
         BaselineWorld {
             repo: ports.repo,
             files: ports.files,
-            clock,
+            report_ports,
             default_sets: &SETS,
             rules_of: &rules::baseline_rules,
             make_folder: Box::leak(Box::new(move || make_folder(ports.files, ports.repo))),

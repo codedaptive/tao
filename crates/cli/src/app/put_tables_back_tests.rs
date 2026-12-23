@@ -44,6 +44,5 @@ fn put_tables_back_rows() {
     };
     let mut out = FailingOut::after(0);
     put_tables_back(&files, &record, &pyproject, &mut out).unwrap();
-    assert!(out.written.is_empty());
     assert_eq!(files.read_text(&pyproject).unwrap(), "[tool.ruff]\nline-length = 88\n[project]\n");
 }

@@ -24,7 +24,7 @@ fn blocked_record_reports_config_removal_failure() {
         tao_ruff: Some((config.clone(), "line-length = 99\n".into())),
     };
     let files = FakeFiles::new().with_file(&plan.rules, &plan.original)
-        .with_failing_call(FilesOp::RemoveTempFile, 1, FileError::Other("denied".into()));
+        .with_failing_call(FilesOp::RemoveEntry, 1, FileError::Other("denied".into()));
     let Err(ImportFailure::Failed(why)) = write_import(&files, &plan, &f.home, 0) else { panic!("blocked record") };
     assert!(why.contains("imports.jsonl"), "{why}");
     assert!(why.contains(&format!("; removing {} failed", config.display())), "{why}");

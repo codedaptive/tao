@@ -2,7 +2,8 @@
 
 use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
-use crate::real_ports::{real_clock, real_ports};
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
@@ -32,13 +33,13 @@ fn child() {
         _ => Err(vec![Problem { line: 0, col: 0, what: format!("no test set {set}"), fix: String::new() }]),
     };
     let made = RefCell::new(Vec::new());
-    let real = BaselineWorld::real(real_ports(), real_clock());
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
     let make_folder = || {
         let folder = (real.make_folder)()?;
         made.borrow_mut().push(folder.clone());
         Ok(folder)
     };
-    let world = BaselineWorld { rules_of: &rules_of, make_folder: &make_folder, ..BaselineWorld::real(real_ports(), real_clock()) };
+    let world = BaselineWorld { rules_of: &rules_of, make_folder: &make_folder, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let mut out = Vec::new();
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     let exit = run_baseline_test(&args, &world, &mut out, &mut std::io::stderr());

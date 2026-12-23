@@ -1,5 +1,6 @@
 // codechi:test zit
-use crate::real_ports::{real_clock, real_ports};
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use cli::CheckWorld;
 use report::ApprovalCheck;
 use rules::{Exception, RuleFile};
@@ -53,7 +54,7 @@ fn empty_rules(folder: PathBuf, exceptions: Vec<Exception>) -> RuleFile {
 
 #[test]
 fn exists_is_true_for_a_file_only() {
-    let world = CheckWorld::real(real_ports(), None, real_clock());
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
     let dir = TempFolder::new("exists");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -64,7 +65,7 @@ fn exists_is_true_for_a_file_only() {
 
 #[test]
 fn read_reads_a_rule_file_from_disk() {
-    let world = CheckWorld::real(real_ports(), None, real_clock());
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
     let dir = TempFolder::new("read");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -75,7 +76,7 @@ fn read_reads_a_rule_file_from_disk() {
 
 #[test]
 fn toplevel_and_rev_parse_of_a_missing_folder_are_errors() {
-    let world = CheckWorld::real(real_ports(), None, real_clock());
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
     let dir = TempFolder::new("git-missing");
     let missing = dir.0.join("missing");
     assert!((world.toplevel)(&missing).is_err());
@@ -84,7 +85,7 @@ fn toplevel_and_rev_parse_of_a_missing_folder_are_errors() {
 
 #[test]
 fn run_rules_of_a_rule_file_with_no_rules_is_empty() {
-    let world = CheckWorld::real(real_ports(), None, real_clock());
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
     let dir = TempFolder::new("run");
     let checked = (world.run_rules)(&empty_rules(dir.0.clone(), Vec::new()), &dir.0, &[], None);
     assert!(checked.runs.is_empty());
@@ -93,7 +94,7 @@ fn run_rules_of_a_rule_file_with_no_rules_is_empty() {
 
 #[test]
 fn build_report_with_no_base_counts_the_exception_in_force() {
-    let world = CheckWorld::real(real_ports(), None, real_clock());
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
     let dir = TempFolder::new("report");
     let exception = Exception::new("lint-all", "old.rs", "legacy", "Bob, 2026-11-17");
     let report = (world.build_report)(&empty_rules(dir.0.clone(), vec![exception]), Vec::new(), None, Vec::new(), &ApprovalCheck::default())

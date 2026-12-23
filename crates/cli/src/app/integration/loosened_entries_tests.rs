@@ -1,5 +1,7 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_clock::real_clock;
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::home::Home;
 use crate::app::{loosened_entries::loosened_entries, BaselineWorld, RulesWorld};
 use report::Oid;
@@ -78,7 +80,7 @@ fn conditions_missing_paths() {
 
 #[test]
 fn head_errors() {
-    let repo = Home((BaselineWorld::real(real_ports(), real_clock()).make_folder)().unwrap());
+    let repo = Home((BaselineWorld::real(real_ports(), real_report_ports()).make_folder)().unwrap());
     let base = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     let rules = RuleFile::new(repo.0.clone());
     for (label, file, token) in [("unborn", "tao.toml", "HEAD"), ("missing folder", "missing/tao.toml", "old")] {

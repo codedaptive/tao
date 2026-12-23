@@ -1,11 +1,12 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::home::Home;
 use crate::app::BaselineWorld;
 
 #[test]
 fn conditions_commit_lock() {
-    let world = BaselineWorld::real(real_ports(), real_clock());
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let repo = Home((world.make_folder)().unwrap());
     std::fs::write(repo.0.join(".git/HEAD.lock"), "held").unwrap();
     let error = (world.commit_all)(&repo.0).unwrap_err();
@@ -15,7 +16,7 @@ fn conditions_commit_lock() {
 #[test]
 fn baseline_io_failures() {
     let home = Home::new();
-    let world = BaselineWorld::real(real_ports(), real_clock());
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let file = home.0.join("file");
     std::fs::write(&file, "original").unwrap();
     assert!((world.write_file)(&file.join("child"), "").is_err(), "blocked parent");

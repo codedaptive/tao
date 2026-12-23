@@ -39,7 +39,7 @@ pub(crate) fn write_import(
             why.push_str(&format!("; putting the rule file back failed: {e}"));
         }
         if let Some((file, _)) = plan.tao_ruff.as_ref().filter(|_| tao_ruff) {
-            if let Err(e) = files.remove_temp_file(file) {
+            if let Err(e) = files.remove_entry(file) {
                 why.push_str(&format!("; removing {} failed: {e}", file.display()));
             }
         }

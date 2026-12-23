@@ -21,7 +21,7 @@ impl<'a> CheckWorld<'a> {
     pub fn real(
         ports: engines::EnginePorts<'a>,
         home: Option<PathBuf>,
-        clock: &'a dyn ports::Clock,
+        report_ports: &'a report::ReportPorts<'a>,
     ) -> CheckWorld<'a> {
         CheckWorld {
             files: ports.files,
@@ -55,23 +55,21 @@ impl<'a> CheckWorld<'a> {
                 rules: &RuleFile, outcomes, base: Option<(&Path, &Oid)>, no_files, check: &ApprovalCheck,
             | {
                 report::build_report_with_no_files_checked(
-                    rules, outcomes, base, no_files, check,
-                    &report::ReportPorts { repo: ports.repo, files: ports.files, clock },
+                    rules, outcomes, base, no_files, check, report_ports,
                 )
             })),
             build_report_compared: Box::leak(Box::new(move |
                 rules: &RuleFile, outcomes, base: (&Path, &Oid), base_findings, no_files, check: &ApprovalCheck,
             | {
                 report::build_report_compared_checked(
-                    rules, outcomes, base, base_findings, no_files, check,
-                    &report::ReportPorts { repo: ports.repo, files: ports.files, clock },
+                    rules, outcomes, base, base_findings, no_files, check, report_ports,
                 )
             })),
             approvals: Box::leak(Box::new(move |path: &Path, now: &RuleFile, base: &Oid, rev: &str| {
                 approvals(ports.repo, path, now, base, rev)
             })),
             home: Box::leak(Box::new(move || home.clone())),
-            now: Box::leak(Box::new(move || clock.wall_secs())),
+            now: Box::leak(Box::new(move || report_ports.clock.wall_secs())),
             env: Box::leak(Box::new(move |name: &str| {
                 env_text(ports.vars.get(name).map(OsStr::to_os_string))
             })),

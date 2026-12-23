@@ -6,7 +6,7 @@ use super::put_tables_back::put_tables_back;
 use super::restore_facts_of::restore_facts_of;
 use super::restore_refusal::RestoreRefusal;
 use crate::home_files::{restore_record_line, try_append_under_home, utc_rfc3339, ImportRecord, IMPORTS_FILE};
-use std::fs;
+use ports::{FileError, FileKind};
 use std::io::Write;
 use std::path::Path;
 
@@ -20,17 +20,17 @@ pub(crate) fn restore_import(
     check_restore(record, &restore_facts_of(record))?;
     let settings = Path::new(&record.settings);
     if let Some(old) = &record.renamed {
-        fs::rename(old, settings).map_err(|e| failed(&format!("renaming {old} back to {}: {e}", record.settings)))?;
+        files.rename(Path::new(old), settings).map_err(|e| failed(&format!("{old}: {e}")))?;
         let _ = writeln!(out, "renamed {old} back to {}", record.settings);
     } else if let Some(cut_to) = &record.cut_to {
         put_tables_back(files, record, settings, out).map_err(|e| failed(&e.to_string()))?;
-        fs::remove_file(cut_to).map_err(|e| failed(&format!("removing {cut_to}: {e}")))?;
+        remove_cut_file(files, Path::new(cut_to)).map_err(|e| failed(&format!("{cut_to}: {e}")))?;
     }
     let tao_ruff = Path::new(&record.rules).with_file_name("tao-ruff.toml");
     let recorded = record.written.iter().find(|file| Path::new(&file.path) == tao_ruff);
-    if let (Some(recorded), Ok(bytes)) = (recorded, fs::read(&tao_ruff)) {
+    if let (Some(recorded), Ok(bytes)) = (recorded, files.read_bytes(&tao_ruff)) {
         if import_hash(&bytes) == recorded.hash {
-            fs::remove_file(&tao_ruff).map_err(|e| failed(&format!("removing {}: {e}", tao_ruff.display())))?;
+            files.remove_entry(&tao_ruff).map_err(|e| failed(&format!("{}: {e}", tao_ruff.display())))?;
         } else {
             let _ = writeln!(out, "kept {}: it changed since the import", tao_ruff.display());
         }
@@ -44,6 +44,13 @@ pub(crate) fn restore_import(
             fix: format!("remove that import's line from {} by hand", imports.display()),
         }
     })
+}
+
+fn remove_cut_file(files: &dyn ports::Files, path: &Path) -> Result<(), FileError> {
+    if files.read_info(path)?.kind != FileKind::File {
+        return Err(FileError::NotAFile);
+    }
+    files.remove_entry(path)
 }
 
 fn failed(what: &str) -> RestoreRefusal {

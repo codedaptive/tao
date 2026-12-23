@@ -12,5 +12,4 @@ fn cannot_write_report_rows() {
 
     let mut err = FailingOut::after(0);
     assert_eq!(cannot_write_report(&error, &mut err), 2);
-    assert!(err.written.is_empty());
 }

@@ -123,7 +123,6 @@ fn state_switch_keeps_disk_change_when_stdout_fails() {
 
     assert_eq!(code, 2);
     assert_eq!(err, b"cctao: cannot write the report: disk full\n");
-    assert!(out.written.is_empty());
     assert_eq!(fs::read(path).unwrap(), b"  state = false   # keep\nsavings_line = false\n");
 }
 

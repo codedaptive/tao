@@ -1,5 +1,6 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::{home::Home, run_case_tests::cases};
 use crate::app::{run_change_case::run_change_case, BaselineWorld};
 use crate::output::CaseVerdict;
@@ -40,7 +41,7 @@ fn conditions_change_failures() {
                 CheckedRules { runs: vec![RuleRun::new("q".into(), Engine::Ruff, outcome, None)], engines: vec![] }
             },
             remove_folder: &|_| if case == "cleanup" { Err(io::Error::other("busy")) } else { Ok(()) },
-            ..BaselineWorld::real(real_ports(), real_clock())
+            ..BaselineWorld::real(real_ports(), real_report_ports())
         };
         let mut err = Vec::new();
         let got = run_change_case(&Rule::new("q", Engine::Ruff, "F401"), true, &cases(), &world, &mut err);
@@ -126,10 +127,11 @@ fn run(setup: Setup, failing: bool) -> (CaseVerdict, Vec<String>, String) {
     } else {
         repo.with_copy(PathBuf::from("/case"), ports::Oid("b45e".into()), vec![], vec![], vec![], vec![])
     };
+    let files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
         repo: &repo,
-        files: &ports_fakes::FakeFiles::new(),
-        clock: &ports_fakes::FakeClock::new(0),
+        files: &files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,

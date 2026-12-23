@@ -1,5 +1,7 @@
 // codechi:test zit
-use super::real_ports::{real_clock, real_ports};
+use super::real_clock::real_clock;
+use super::real_ports::real_ports;
+use super::real_report_ports::real_report_ports;
 use super::super::BaselineWorld;
 use super::home::Home;
 use std::fs;
@@ -14,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn loosened_needs_a_rule_file_before_it_reads_the_base() {
-    let repo = Home((BaselineWorld::real(real_ports(), real_clock()).make_folder)().unwrap());
+    let repo = Home((BaselineWorld::real(real_ports(), real_report_ports()).make_folder)().unwrap());
     let world = super::super::RulesWorld::real(real_ports(), real_clock());
     let path = repo.0.join("tao.toml");
     assert_eq!((world.now_bytes)(&path), None);

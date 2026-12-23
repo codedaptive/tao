@@ -81,14 +81,12 @@ fn conditions_application_error_first() {
     let mut err = Vec::new();
     let code = read_only(&paths.state_dir, || {
         run_install(&InstallArgs::default(), &host(&home.0), &host::Disk, &mut |_| Ok(vec![]), &mut vec![], &mut err)
-    });
-    if let Some(code) = code {
-        let error = String::from_utf8(err).unwrap();
-        assert_eq!(code, 1);
-        let exe = home.0.join("missing");
-        let first = format!("cctao: cannot install: {}: no such file or folder\n", exe.display());
-        assert!(error.starts_with(&first), "{error}");
-        assert!(error.contains(paths.bin_dir.to_str().unwrap()), "{error}");
-        assert!(!paths.record.exists());
-    }
+    }).expect("install state directory did not become read-only");
+    let error = String::from_utf8(err).unwrap();
+    assert_eq!(code, 1);
+    let exe = host(&home.0).exe;
+    let first = format!("cctao: cannot install: {}: no such file or folder\n", exe.display());
+    assert!(error.starts_with(&first), "{error}");
+    assert!(error.contains(paths.bin_dir.to_str().unwrap()), "{error}");
+    assert!(!paths.record.exists());
 }
