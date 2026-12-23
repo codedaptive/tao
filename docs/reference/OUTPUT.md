@@ -415,7 +415,7 @@ is refused, and nothing is written through it.
 The line is one JSON object, with its keys in this order:
 
 ```json
-{"format":1,"time":"2026-11-27T10:15:37Z","version":"1.1.2 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4","tested":true}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
+{"format":1,"time":"2026-11-27T10:15:37Z","version":"1.2.0 (<commit>)","folder":"/path/to/repo","head":"<HEAD's commit id>","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[{"engine":"ruff","version":"0.17.4","tested":true}],"rules":[{"rule":"no-print","engine":"ruff","severity":"watch","state":"ran","why":null,"findings":[{"path":"app.py","line":3,"what":"`print` found"}],"silenced":0}]}
 ```
 
 | Key | Value |
