@@ -109,6 +109,13 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     file's folder to the folder of the settings file the run passes, wherever that folder sits: above the rule
     file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s another. A glob
     without a `/`, `*` included, is passed as written: ruff matches it at any depth, and a prefix would narrow it.
+    **Across drives** (ADR 0085): when the rule file's folder and the settings file's folder have different Windows
+    path prefixes, no relative glob can name the file. That means different drive letters, different UNC servers or
+    shares (`\\server\share`), or a drive letter against a UNC share, as when a rule's `config` names a file
+    elsewhere. So a glob with a `/` cannot be rewritten. Then each rule of that run is Failed, with the why `cannot
+    rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on
+    different drives or shares`, and the run is not made. As with a count that cannot be made, a run without Tao's silencer would
+    report findings the rule file turned off. A rule whose globs have no `/` is not affected.
   - **The project's globs in the run:** passed as written. Under `--config`, ruff reads the per-file globs of the
     passed file, and of every file it `extend`s, from the run's working folder.
   - **The merged run:** the run's settings file as it is, with Tao's checks added by `--extend-select` when that

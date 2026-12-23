@@ -490,6 +490,48 @@ SPEC-engines-common.md.
   and three ZITs as for standard@3: only standard@4 gives 63 rules with no Problem and the ten comment rules as
   warnings; only comments@3 gives its ten as warnings; both together give the Problem for each of the ten ids.
 
+## standard@5, standard@6, comments@4 and comments@5: Swift's build directives (ADR 0083)
+- **Why new versions:**
+  - SwiftPM requires `// swift-tools-version:` on the first line of `Package.swift` (and of each
+    `Package@swift-<version>.swift`). A change that adds or touches that line gets a comment finding it cannot fix.
+    Apple's swift-format reads `// swift-format-ignore` and `// swift-format-ignore-file` the same way.
+  - The Swift rule's list of tool directives holds `swiftlint:`, `swiftformat:` and `codechi:test`, and no
+    other. Its `leaves` says an unlisted directive is reported until a later version lists it.
+  - standard@3 and comments@2 are released, and standard@4 and comments@3 ship in 1.2.0. All four are frozen (What
+    the baseline is), so both lines get next versions:
+    - the in-house line, with the comment rules at `error`;
+    - the line for other people's code, with them at `warning`.
+- **The change:** `tm-change-adds-comment-swift` also allows, as a tool directive, a comment whose text begins
+  `swift-tools-version:` or `swift-format-ignore`, with or without space after the `//`. Everything else is as the
+  source version gives it: the 63 rules in their order, ids, engine, kind, severity, `only_with_base`, paths,
+  `enforces`, `leaves`, `what`, `fix`, the `codechi:test` directive and the doc-comment rules with their opt-in.
+  The other nine comment rules do not change.
+- **The four versions:**
+  - **standard@5** is standard@3 with the change. Its comment rules are at `error`.
+  - **standard@6** is standard@4 with the change. Its comment rules are at `warning`.
+  - **comments@4** is comments@2 with the change. Its ten rules are exactly as standard@5 gives them.
+  - **comments@5** is comments@3 with the change. Its ten rules are exactly as standard@6 gives them.
+- **With other sets:** an id two taken sets hold is the Problem, so a rule file takes one of standard@2 to
+  standard@6 and comments@1 to comments@5.
+- **The released versions stay:** standard@2, standard@3, standard@4, comments@1, comments@2 and comments@3 do not
+  change. standard@4's and comments@3's frozen-digest tests are due at their release, as before. The four new
+  versions get theirs when they are released.
+- **Cases:** `tm-change-adds-comment-swift`'s passing case under the four new versions also has a
+  `// swift-tools-version:5.9` first line, in a `Package.swift`, and a `// swift-format-ignore` line. Its failing
+  case does not change. The other rules' cases are their source version's.
+- **Release:** new set versions are a feature, so they ship in the next 1.x.0 after 1.2.0 (global rule 17). Each
+  version is frozen once released.
+- **Who takes it:** in-house rule files move from standard@3 to standard@5, or from comments@2 to comments@4. Rule
+  files for other people's code move from standard@4 to standard@6, or from comments@3 to comments@5. Each move
+  changes one word, and each team's rule file is its own to change.
+- **WO-rules-swift-directives (rules):**
+  - the set files under `crates/rules/baseline/standard/5/`, `standard/6/`, `comments/4/` and `comments/5/`, and
+    their loading by name;
+  - four ZITs:
+    - each new set taken alone gives its rules with no Problem, and the Swift rule allows both directives;
+    - standard@5 or standard@6 taken with comments@4 or comments@5 gives the Problem for each of the ten ids.
+  - Copying or sharing the files is the rules lead's call, as long as the released files and digests do not change.
+
 ## paths@1: hardcoded paths warn (ADR 0069, ADR 0073)
 - **Why:** a string in code that names one machine's home folder, our checkout folder or the team's tools works
   only on that machine and leaks our layout into code others run. Bob (2026-12-21, creator #11077) asked for a
