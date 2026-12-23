@@ -11,6 +11,12 @@ fn folder_of() {
         ("at root", "/tao.toml", "/"),
         ("root itself", "/", "."),
         ("empty", "", "."),
+        #[cfg(windows)]
+        ("drive root file", r"C:\tao.toml", r"C:\"),
+        #[cfg(windows)]
+        ("drive nested", r"C:\a\tao.toml", r"C:\a"),
+        #[cfg(windows)]
+        ("drive itself", r"C:\", "."),
     ];
     for (label, input, expected) in rows {
         assert_eq!(RuleFile::folder_of(Path::new(input)), Path::new(expected), "{label}");
