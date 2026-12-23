@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for parse_check_args.rs: the five flags, paths in order, the kind names, and the usage errors.
+// codechi:test zut
+//! ZUT for parse_check_args.rs: the five flags, paths in order, the kind names, and the usage errors.
 
 use std::path::PathBuf;
 

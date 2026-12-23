@@ -1,0 +1,10 @@
+[package]
+name = "program-path"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[package.metadata.tao]
+kind = "pure"

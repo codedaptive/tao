@@ -1,6 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::yamllint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -22,9 +23,12 @@ fn yamllint_reads_lists_the_base_config() {
     ];
     for (label, config, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Yamllint, "truthy") };
-        let read = |path: &Path| files.iter().any(|at| Path::new(at) == path).then(String::new);
+        let fs = files.into_iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
         let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
-        let at = ReadsAt { files: &[], given: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read, env: &var };
+        let at = ReadsAt {
+            files: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
+            fs: &fs, env: &var,
+        };
         let want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();
         assert_eq!(yamllint_reads(&rule, &at), want, "{label}");
     }

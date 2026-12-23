@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for run_pass.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
+// codechi:test zut
+//! ZUT for run_pass.rs: a fake host and a fake flow, so no engine runs and nothing is read from disk.
 
 use crate::host::Host;
 use crate::check_run::check_run;
@@ -41,7 +41,7 @@ fn markdownlint_replaces_files_after_the_config() {
         log.borrow_mut().push(line(cmd));
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let check = |_: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let args = ["--no-globs", "--config", "one.cjs", ":b.md"].map(OsString::from).to_vec();
         (host.run)(&Cmd { args, ..Cmd::new("markdownlint-cli2") }).unwrap();
@@ -89,7 +89,7 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
             let stdout = cmd.args.iter().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>().join(" ");
             Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr: Vec::new() })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let helpers: Seen = RefCell::new(Vec::new());
         if seeded {
             helpers.borrow_mut().push((Cmd::new("helper"), Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })));
@@ -109,7 +109,7 @@ fn shared_select_counts_both_streams_even_with_watch() {
         stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
         stderr: b"!".to_vec(),
     });
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
         check_run(&cmd, host, rule)?;
@@ -127,13 +127,14 @@ fn shared_select_counts_both_streams_even_with_watch() {
 #[test]
 fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     let run = |cmd: &Cmd| {
-        let stdout: String = ["a", "bb", "other", "watch"].iter().map(|code| {
-            format!("{{\"reason\":\"compiler-message\",\"message\":{{\"code\":{{\"code\":\"{code}\"}}}}}}\n")
+        let mut stdout: String = ["a", "bb", "other", "watch"].iter().map(|code| {
+            format!("{{\"reason\":\"compiler-message\",\"message\":{{\"message\":\"x\",\"level\":\"warning\",\"code\":{{\"code\":\"{code}\"}},\"spans\":[{{\"file_name\":\"a.rs\",\"line_start\":1,\"column_start\":1,\"is_primary\":true}}]}}}}\n")
         }).collect();
+        stdout.push_str("{\"reason\":\"build-finished\",\"success\":true}\n");
         let stderr = if cmd.env.is_empty() { b"!".to_vec() } else { b"!!".to_vec() };
         Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let mut cmd = Cmd { args: vec![format!("--warn={}", rule.check).into()], ..Cmd::new("cargo") };
         if rule.id == "own" {
@@ -146,8 +147,8 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     let mut watch = Rule::new("watch", Engine::Clippy, "watch");
     watch.severity = Severity::Watch;
     for (id, pending, expected) in [
-        ("shared", &[0, 1, 2][..], &[126, 126, 126][..]),
-        ("own", &[0, 1], &[63, 65]),
+        ("shared", &[0, 1, 2][..], &[352, 352, 352][..]),
+        ("own", &[0, 1], &[176, 178]),
     ] {
         let second = Rule::new(id, Engine::Clippy, "bb");
         let rules = [&first, &second, &watch];

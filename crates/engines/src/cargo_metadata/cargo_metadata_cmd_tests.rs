@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for cargo_metadata_cmd.rs: the program, the exact argument list and the working folder, with and without a
+// codechi:test zut
+//! ZUT for cargo_metadata_cmd.rs: the program, the exact argument list and the working folder, with and without a
 //! manifest. Nothing runs.
 
 use super::cargo_metadata_cmd;

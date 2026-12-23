@@ -5,17 +5,14 @@ use std::fs;
 use crate::support::RemovalHook;
 use std::io;
 
-/// Windows refuses to delete a file or folder another handle holds open without delete sharing.
 #[cfg(windows)]
 fn hold(path: &std::path::Path, folder: bool) -> io::Result<fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
 
     let mut options = fs::OpenOptions::new();
-    // FILE_SHARE_READ | FILE_SHARE_WRITE, without FILE_SHARE_DELETE.
     options.read(true).share_mode(0x1 | 0x2);
     if folder {
-        // FILE_FLAG_BACKUP_SEMANTICS permits opening a directory.
-        options.custom_flags(0x0200_0000);
+        options.custom_flags(host::BACKUP_SEMANTICS);
     }
     options.open(path)
 }
@@ -88,20 +85,17 @@ fn a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaini
     assert_eq!(f.install(&InstallArgs { yes: true, ..Default::default() }).0, 0);
     f.host.exe = binary(&f.host.home);
     let parent = f.host.home.join(".claude").join("skills");
-    // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
     #[cfg(windows)]
     let mut _held: Option<fs::File> = None;
     let mut out = RemovalHook {
         trigger: format!("removed {}", f.host.exe.display()),
         pending: Vec::new(),
         action: || {
-            // Unix: a file where a folder should be fails the removal with ENOTDIR.
             #[cfg(unix)]
             {
                 fs::rename(&parent, f.root.join("saved-skills"))?;
                 fs::write(&parent, b"block")
             }
-            // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
             #[cfg(windows)]
             {
                 _held = Some(hold(&parent.join("cctao"), true)?);
@@ -111,7 +105,7 @@ fn a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaini
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
@@ -138,20 +132,17 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
     assert_eq!(f.install(&InstallArgs::default()).0, 0);
     let parent = f.host.home.join(".local").join("state");
     let state = parent.join("cctao");
-    // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
     #[cfg(windows)]
     let mut _held: Option<fs::File> = None;
     let mut out = RemovalHook {
         trigger: format!("removed {}", state.join("installed").display()),
         pending: Vec::new(),
         action: || {
-            // Unix: a file where a folder should be fails the removal with ENOTDIR.
             #[cfg(unix)]
             {
                 fs::rename(&parent, f.root.join("saved-state"))?;
                 fs::write(&parent, b"block")
             }
-            // Windows maps paths through files to NotFound; a handle without delete sharing blocks removal instead.
             #[cfg(windows)]
             {
                 _held = Some(hold(&state, true)?);
@@ -161,7 +152,7 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     let record_exists = state.join("installed").exists();
@@ -176,7 +167,6 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
     assert!(err.lines().any(|line| line == expected), "{err}");
 }
 
-// Unix file mode: a home of mode 0o555 is what fails the last folder removal.
 #[cfg(unix)]
 #[test]
 fn a_failed_local_folder_removal_names_the_remaining_folder() {
@@ -190,12 +180,11 @@ fn a_failed_local_folder_removal_names_the_remaining_folder() {
     let mut out = RemovalHook {
         trigger: format!("removed {}", f.host.home.join(".local").join("state").display()),
         pending: Vec::new(),
-        // ENOTDIR cannot block only the final .local removal; root can bypass this mode and must fail the test.
         action: || fs::set_permissions(&f.host.home, fs::Permissions::from_mode(0o555)),
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     assert_eq!(status, 1);

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_new.rs: the rule file's defaults, and a scope covering every file.
+// codechi:test zut
 
 use crate::{Engine, Kind, RelPath, Rule, Severity};
 

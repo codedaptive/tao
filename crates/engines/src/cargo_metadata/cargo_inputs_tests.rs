@@ -1,6 +1,7 @@
-// codechi:test zit
+// codechi:test zut
 use super::cargo_inputs;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -12,13 +13,13 @@ fn cargo_inputs_cases() {
     ];
     for (text, workspace) in rows {
         let at = ReadsAt {
-            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[], given: &[],
-            read: &|path| match path.to_str()?.replace('\\', "/").as_str() {
-                "/repo/pkg/Cargo.toml" => Some(text.into()),
-                "/repo/Cargo.toml" | "/repo/pkg/other/Cargo.toml" => Some("[workspace]".into()),
-                "/repo/.cargo/config.toml" | "/home/.cargo/config" => Some(String::new()),
-                _ => None,
-            },
+            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+            fs: &FakeFiles::new()
+                .with_file("/repo/pkg/Cargo.toml", text)
+                .with_file("/repo/Cargo.toml", "[workspace]")
+                .with_file("/repo/pkg/other/Cargo.toml", "[workspace]")
+                .with_file("/repo/.cargo/config.toml", "")
+                .with_file("/home/.cargo/config", ""),
             env: &|key| (key == crate::HOME_VAR).then(|| "/home".into()),
         };
         let want = ["/repo/.cargo/config.toml", "/home/.cargo/config", "/repo/pkg/Cargo.toml"]

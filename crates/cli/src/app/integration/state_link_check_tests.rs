@@ -1,12 +1,11 @@
-// codechi:test rit
-//! Checks and state inspection read a linked home config.
+// codechi:test zit
 
-use super::super::run_check_savings_tests::{check, checked, printed_body, run, world};
+use super::run_check_savings_tests::{check, checked, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::app::run_state::run_state;
 use crate::args::StateArgs;
 use crate::CheckArgs;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, RelPath, RuleFile};
 use std::fs;
@@ -34,7 +33,7 @@ impl Drop for Home {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
-fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, RepoError> {
     let hex = match rev { "HEAD" => '1', "HEAD~1" => '2', "HEAD~2" => '3', _ => return Ok(None) };
     Ok(Oid::parse(&hex.to_string().repeat(40)))
 }
@@ -57,9 +56,15 @@ fn linked_config_controls_checks_and_state_show() {
         let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
             checked(vec![run("q", Engine::Ruff, Some(400))])
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
+        let clock = ports_fakes::FakeClock::new(1_795_680_000);
         let w = CheckWorld {
             home: &home_path, run_rules: &runs, rev_parse: &three_commits, now: &|| 1_795_680_000,
-            build_report: &report::build_report_with_no_files_checked, ..world()
+            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+                r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+            ),
+            ..world()
         };
         let (code, json, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
@@ -74,7 +79,7 @@ fn linked_config_controls_checks_and_state_show() {
 
         if !recording {
             let (mut out, mut err) = (Vec::new(), Vec::new());
-            assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &mut out, &mut err), 0);
+            assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &host::Disk, &mut out, &mut err), 0);
             assert!(err.is_empty(), "{err:?}");
             let text = String::from_utf8(out).unwrap();
             assert!(text.contains("recording: off"), "{text}");

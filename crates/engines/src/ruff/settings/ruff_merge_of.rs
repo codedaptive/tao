@@ -1,10 +1,16 @@
 use super::{project_settings_of, ruff_settings_file, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy};
 use crate::ruff::RUFF_PROJECT;
+use ports::Files;
 use rules::{Engine, RuleFile, SettingsWin};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn ruff_merge_of(file: &RuleFile, folder: Option<&Path>, top: &Path) -> RuffMerge {
-    let found = folder.and_then(|folder| ruff_settings_file(folder, top));
+pub(crate) fn ruff_merge_of<'a>(
+    file: &RuleFile,
+    folder: Option<&Path>,
+    top: &Path,
+    files: &'a dyn Files,
+) -> RuffMerge<'a> {
+    let found = folder.and_then(|folder| ruff_settings_file(folder, top, files));
     let mut used: Vec<(PathBuf, bool)> = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         let Some(path) = folder.and_then(|folder| rule_settings_file(rule, folder, found.as_deref())) else { continue };
@@ -15,14 +21,13 @@ pub(crate) fn ruff_merge_of(file: &RuleFile, folder: Option<&Path>, top: &Path) 
         }
     }
     let settings: Vec<_> = used.iter()
-        .map(|(path, _)| (path.clone(), project_settings_of(path, &|p| std::fs::read_to_string(p))))
+        .map(|(path, _)| (path.clone(), project_settings_of(path, &|p| files.read_text(p))))
         .collect();
     let copied = used.iter().zip(&settings).filter(|((_, by_tao), _)| file.settings_win == SettingsWin::Tao && *by_tao);
     let stripped = copied
         .filter_map(|((path, _), (_, settings))| {
             let settings = settings.as_ref().ok().filter(|settings| !settings.silencers.is_empty())?;
-            let copy = StrippedCopy::write(settings, &|p| std::fs::read_to_string(p));
-            Some((path.clone(), copy.map_err(|error| error.to_string())))
+            Some((path.clone(), StrippedCopy::write(settings, files)))
         })
         .collect();
     let tao_checks = file.rules.iter().filter(|rule| rule.engine == Engine::Ruff && rule.id != RUFF_PROJECT);

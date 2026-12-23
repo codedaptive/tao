@@ -5,7 +5,7 @@ use crate::app::run_state::run_state;
 use crate::args::StateArgs;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::fs::{self, OpenOptions};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -76,6 +76,8 @@ fn has(line: &str, tokens: &[&str]) {
 
 #[test]
 fn state_show_reads_home_without_writing() {
+    use program_path::joined_parts;
+
     let cases: Vec<(&str, bool)> = [("populated", false), ("populated", true), ("empty", false), ("empty", true),
         ("off", false), ("off", true)]
         .into_iter()
@@ -85,8 +87,8 @@ fn state_show_reads_home_without_writing() {
         let home = Home::new();
         #[cfg(unix)]
         let outside = Home::new();
-        let state = home.0.join(".local/state/cctao");
-        let config = home.0.join(".config/cctao/config.toml");
+        let state = joined_parts(&home.0, ".local/state/cctao");
+        let config = joined_parts(&home.0, ".config/cctao/config.toml");
         if case == "populated" {
             home.write(".local/state/cctao/savings.jsonl", concat!(
                 "{\"time\":\"2024-01-01\",\"folder\":\"/first\"}\n",
@@ -96,8 +98,8 @@ fn state_show_reads_home_without_writing() {
             home.write(".local/state/cctao/telemetry/beta.jsonl", "{\"time\":\"2024-04-04\",\"folder\":\"/beta\"}\n");
             let first = home.write(".local/state/cctao/sessions/first.keys", "abc\n");
             let second = home.write(".local/state/cctao/sessions/second.keys", "xyzzy\n");
-            File::open(first).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_577_836_800)).unwrap();
-            File::open(second).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_609_459_200)).unwrap();
+            OpenOptions::new().write(true).open(first).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_577_836_800)).unwrap();
+            OpenOptions::new().write(true).open(second).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(1_609_459_200)).unwrap();
             home.write(".local/state/cctao/installed", "ok\n");
         }
         if case == "off" {
@@ -111,7 +113,11 @@ fn state_show_reads_home_without_writing() {
         }
         let before = tree(&home.0);
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        assert_eq!(run_state(&StateArgs::Show { json }, Some(&home.0), &mut out, &mut err), 0, "{case} json={json}");
+        assert_eq!(
+            run_state(&StateArgs::Show { json }, Some(&home.0), &host::Disk, &mut out, &mut err),
+            0,
+            "{case} json={json}"
+        );
         assert!(err.is_empty(), "{case} json={json}: {err:?}");
         assert_eq!(tree(&home.0), before, "{case} json={json} changed HOME");
         let text = String::from_utf8(out).unwrap();
@@ -143,7 +149,7 @@ fn state_show_reads_home_without_writing() {
                     let files = value["telemetry"]["files"].as_array().unwrap();
                     assert_eq!(files.len(), 2);
                     for (index, root, bytes, time, folder) in [(0, "alpha", 40, "2024-03-03", "/alpha"), (1, "beta", 39, "2024-04-04", "/beta")] {
-                        assert_eq!(files[index]["path"], state.join(format!("telemetry/{root}.jsonl")).to_str().unwrap());
+                        assert_eq!(files[index]["path"], joined_parts(&state, &format!("telemetry/{root}.jsonl")).to_str().unwrap());
                         assert_eq!(files[index]["bytes"], bytes);
                         assert_eq!(files[index]["lines"], 1);
                         assert_eq!(files[index]["last"], serde_json::json!({"time":time, "folder":folder}));

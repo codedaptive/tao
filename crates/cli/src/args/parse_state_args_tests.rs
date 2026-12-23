@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for parse_state_args.rs: each form `cctao state` takes, and the usage errors for what it does not.
+// codechi:test zut
+//! ZUT for parse_state_args.rs: each form `cctao state` takes, and the usage errors for what it does not.
 
 use super::parse_state_args::parse_state_args;
 use super::{StateArgs, UsageError};

@@ -1,6 +1,6 @@
-// codechi:test zit
-//! Unit test for flow_check.rs: a `Flow` entry's check is given the rule's check name and its params, and its error
-//! comes back as it is; params that are not a table are `Bad`; an `Args` entry is `Ok` whatever the params.
+// codechi:test zut
+//! ZUT for flow_check.rs: a `Flow` entry's check is given the rule's check name and its params, and its error comes
+//! back as it is; params that are not a table are `Bad`; an `Args` entry is `Ok` whatever the params.
 
 use super::entry_cmd_tests::fake_entry;
 use super::{flow_check, Params, Pick};

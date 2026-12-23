@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for date_new.rs: only real Gregorian days are built.
+// codechi:test zut
 
 use super::Date;
 
@@ -19,6 +18,7 @@ fn a_century_is_a_leap_year_only_when_divisible_by_400() {
 
 #[test]
 fn a_day_past_the_months_length_is_refused() {
+    assert!(Date::new(2026, 1, 32).is_none(), "2026-01-32");
     assert!(Date::new(2026, 2, 30).is_none());
     assert!(Date::new(2026, 4, 31).is_none());
     let d = Date::new(2026, 4, 30).unwrap();

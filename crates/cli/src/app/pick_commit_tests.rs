@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for pick_commit.rs: steps built in code; `made` and `holds` read each step's email as its marks and check
+// codechi:test zut
+//! ZUT for pick_commit.rs: steps built in code; `made` and `holds` read each step's email as its marks and check
 //! that the index they are given is the step's own, which each step carries as its author.
 
 use super::commit_pick::CommitPick;

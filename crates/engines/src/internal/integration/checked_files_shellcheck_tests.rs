@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ShellCheck checked files use the real script listing and each rule's scope.
 
 use crate::host::Host;
@@ -50,7 +50,7 @@ fix = "f"
         calls.set(calls.get() + 1);
         Ok(Output { code: Some(0), stdout: br#"{"comments":[]}"#.to_vec(), stderr: vec![] })
     };
-    let host = Host { run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
 

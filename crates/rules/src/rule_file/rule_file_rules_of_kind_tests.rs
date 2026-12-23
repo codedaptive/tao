@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_file_rules_of_kind.rs. The RuleFile is built by `RuleFile::parse` on in-memory text.
+// codechi:test zut
 
 use crate::{Kind, RuleFile};
 use std::path::Path;
@@ -65,4 +64,13 @@ fn no_rule_of_the_kind_is_empty() {
     let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"a\"\nengine = \"ruff\"\ncheck = \"c\"\nfix = \"f\"\n", Path::new("."))
         .expect("valid");
     assert!(file.rules_of_kind(Kind::Security).is_empty());
+}
+
+#[test]
+fn set_aside_quality_rules_are_skipped() {
+    let mut file = RuleFile::parse(TEXT, Path::new(".")).unwrap();
+    let mut skipped = file.rules.remove(3);
+    skipped.not_applicable = Some("missing parameter".to_string());
+    file.not_applicable_rules.push(skipped);
+    assert_eq!(ids(&file, Kind::Quality), ["a", "b"]);
 }

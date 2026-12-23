@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::ruff::ruff_project_rule;
 use rules::{Engine, Kind, RelPath, RuleFile, Severity};
@@ -6,14 +6,14 @@ use std::path::Path;
 
 #[test]
 fn ruff_project_rule_uses_only_the_discovered_project_selectors() {
-    let root = TempDir::write("ruff-project-rule", "ruff.toml", "[lint]\nselect = ['F']\n").unwrap();
+    let root = TempDir::write(&host::Disk, "ruff-project-rule", "ruff.toml", "[lint]\nselect = ['F']\n").unwrap();
     let own = root.path.join("own.toml");
     std::fs::write(&own, "[lint]\nselect = ['E']\n").unwrap();
     let file = RuleFile::parse(
         "version = 1\n[[rule]]\nid = 'other'\nengine = 'ruff'\ncheck = 'E'\nconfig = 'own.toml'\nfix = 'f'\n",
         Path::new("."),
     ).unwrap();
-    let rule = ruff_project_rule(&file, &root.path).unwrap();
+    let rule = ruff_project_rule(&file, &root.path, crate::disk_ports::disk_ports()).unwrap();
     std::fs::remove_file(own).unwrap();
     assert_eq!(rule.id, "ruff-project");
     assert_eq!(rule.engine, Engine::Ruff);

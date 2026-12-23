@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::GIT;
 use crate::entry::{Params, Pick};
 use procio::Output;

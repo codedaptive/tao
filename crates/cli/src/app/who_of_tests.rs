@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for who_of.rs: two steps built in code, each pick in turn.
+// codechi:test zut
+//! ZUT for who_of.rs: two steps built in code, each pick in turn.
 
 use super::commit_pick::CommitPick;
 use super::commit_step::CommitStep;

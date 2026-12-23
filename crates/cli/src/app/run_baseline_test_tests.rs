@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for run_baseline_test.rs, with closure worlds: no disk, no engine. The test sets list their rules out of sort
+// codechi:test zit
+//! ZUT for run_baseline_test.rs, with closure worlds: no disk, no engine. The test sets list their rules out of sort
 //! order (tm-zeta before tm-alpha) and the table's default sets name standard@1 before house@1, so a sort would show
 //! in the output. Each row measures the whole printed `out` and `err` as literal strings, the sets read, and counts
 //! the case folders made and the rule runs. Which sets cctao itself carries and marks ready is rules' data: the
@@ -136,9 +136,6 @@ fn by_case_params(rule: &Rule, text: &str) -> RuleOutcome {
     RuleOutcome::Findings(vec![Finding::new(&rule.id, place, path, 1, None, "w", "f")])
 }
 
-/// Runs `cctao baseline test` with `args` on the test sets, `default_sets` the world's (name@version, ready), each case
-/// run giving what `outcome` says for the rule it runs and its file's text; (exit, out, err, the sets read, (the case
-/// folders made, the rules run)).
 fn run(
     args: BaselineArgs,
     default_sets: &[(&str, bool)],
@@ -165,11 +162,15 @@ fn run(
         let outcome = outcome(rule, &written.borrow());
         let absent = matches!(outcome, RuleOutcome::NotAvailable { .. });
         let run = RuleRun::new(rule.id.clone(), rule.engine, outcome, None);
-        // The only not-available outcome these rows give is an absent swiftlint: engines gives it EngineNotOnPath.
         let run = if absent { run.with_cause(NotAvailableCause::EngineNotOnPath) } else { run };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
+        repo: &repo,
+        files: &files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
         default_sets: &default_sets,
         rules_of: &rules_of,
         make_folder: &make_folder,
@@ -195,6 +196,28 @@ type Defaults = &'static [(&'static str, bool)];
 
 /// A list of sets, as "name@version".
 type Sets = &'static [&'static str];
+
+#[test]
+fn baseline_test_reports_output_failure() {
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
+    let world = BaselineWorld {
+        repo: &repo,
+        files: &files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
+        default_sets: &[],
+        rules_of: &|_| unreachable!(), make_folder: &|| unreachable!(), write_file: &|_, _| unreachable!(),
+        commit_all: &|_| unreachable!(), remove_folder: &|_| unreachable!(), run_rules: &|_, _, _, _| unreachable!(),
+    };
+    for json in [false, true] {
+        let mut out = super::failing_out::FailingOut::after(5);
+        let mut err = Vec::new();
+        let code = run_baseline_test(&BaselineArgs { json, ..BaselineArgs::default() }, &world, &mut out, &mut err);
+        assert_eq!(code, 2, "json={json}");
+        assert_eq!(err, b"cctao: cannot write the report: disk full\n", "json={json}");
+        assert_eq!(out.written.len(), 5, "json={json}");
+    }
+}
 
 #[test]
 fn run_baseline_test_rows() {
@@ -508,7 +531,12 @@ fn run_baseline_test_newer_engine_rows() {
                 engines: vec![engines::EngineVersion { engine: Engine::Ruff, version: version.map(str::to_owned) }],
             }
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
         let world = BaselineWorld {
+            repo: &repo,
+            files: &files,
+            report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
             default_sets: &[], rules_of: &rules_of, make_folder: &|| Ok(PathBuf::from("/case")),
             write_file: &write_file, commit_all: &|_| Ok("base".to_owned()), remove_folder: &|_| Ok(()),
             run_rules: &run_rules,

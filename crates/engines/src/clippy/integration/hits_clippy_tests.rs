@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Zone integration tests for hits_clippy.rs. These are integration, not unit: the real `cargo_root` reads real folders, a canonical temp
+// codechi:test zit
+//! ZIT for hits_clippy.rs. These are integration, not unit: the real `cargo_root` reads real folders, a canonical temp
 //! folder of empty `Cargo.toml` files (the link test has cargo print its root through a link) or, for the no-`Cargo.toml` test, the real ancestors of a missing path. The others compose `hits_clippy` with `CLIPPY` and the real `param_args`,
 //! `parse_lint_groups`, `lint_group`, `parse_lints`, `known_lint` and `parse_clippy`. The fake host answers clippy-driver help with the captured
 //! `lint_groups_help.txt`, and cargo by its first argument (see clippy/hits_clippy_tests.rs); clippy's output is the captured
@@ -43,8 +43,6 @@ fn manifest(root: &Path) -> Vec<u8> {
     format!("{}\n", root.join("Cargo.toml").display()).into_bytes()
 }
 
-/// `hits_clippy` for `check` over `root`, the fake host answering help and locate-project with non-empty output and
-/// the clippy check run with `clippy`; also the count the host holds after it and the commands it was given.
 fn counted_clippy(
     check: &str,
     root: &Path,
@@ -62,7 +60,7 @@ fn counted_clippy(
             _ => panic!("unexpected command: {cmd:?}"),
         }
     };
-    let host = Host { run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| panic!("unexpected PATH lookup"), raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = hits_clippy(&CLIPPY, &file.rules[0], root, &host);
     (got, raw_chars.get(), seen.into_inner())
 }

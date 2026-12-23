@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Acceptance (pylint): a rule naming the engine reports a known violation, in a file the
+// codechi:test rit
+//! Done 9 (pylint): a rule naming the engine reports a known violation, in a file the
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "pylint"`, `check = "C0121"`
 //! (comparison to None with `==`); example.py breaks it on line 2, clean.py compares with `is`. Only when pylint is

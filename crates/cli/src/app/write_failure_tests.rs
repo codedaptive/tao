@@ -1,6 +1,7 @@
-// codechi:test zit
-//! Unit tests for write_failure.rs: the usage error on stderr, the `--json` object on stdout, and exit 2.
+// codechi:test zut
+//! ZUT for write_failure.rs: the usage error on stderr, the `--json` object on stdout, and exit 2.
 
+use super::failing_out::FailingOut;
 use super::write_failure::write_failure;
 use crate::UsageError;
 
@@ -18,6 +19,14 @@ fn text_writes_the_error_on_stderr_only_and_returns_2() {
         String::from_utf8(err).unwrap(),
         "cctao: no rule file at /repo/tao.toml\nnext: Write tao.toml.\n"
     );
+}
+
+#[test]
+fn failed_json_output_preserves_the_usage_error() {
+    let mut out = FailingOut::after(0);
+    let mut err = Vec::new();
+    assert_eq!(write_failure(&usage_error(), true, &mut out, &mut err), 2);
+    assert_eq!(err, b"cctao: no rule file at /repo/tao.toml\nnext: Write tao.toml.\n");
 }
 
 #[test]

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for accept_head_line.rs: a read version shows its tested line or `untested`; an unread one shows its text.
+// codechi:test zut
+//! ZUT for accept_head_line.rs: a read version shows its tested line or `untested`; an unread one shows its text.
 
 use super::accept_head_line::accept_head_line;
 use rules::Engine;

@@ -1,70 +1,75 @@
-//! procio: the one place that runs another program. Depends on nothing.
-
-mod cmd;
-mod cmd_new;
+#[cfg(any(windows, test))]
+mod checked;
+mod child_child_process;
+mod child_process;
 mod command_from;
-mod effective_path;
 mod first_in_dir;
 mod has_path_separator;
 mod is_executable;
-// Windows has no kill(1) taking a negative group id; a timed run there terminates its job object (tree_kill.rs).
 #[cfg(unix)]
 mod kill_group_cmd;
-mod names_to_try;
-mod output;
-mod pathext;
-mod proc_error;
-mod proc_error_display;
-mod proc_error_source;
+mod joined_outcome;
+mod process_path_env;
+mod procio;
+mod procio_processes;
+#[cfg(any(windows, test))]
+mod resume_outcome;
+#[cfg(any(windows, test))]
+mod resumed;
 mod run;
-mod spawn_error;
+mod run_with;
+mod spawn_failed;
 mod spawn_reader;
 mod spawn_writer;
+mod stop;
+mod stopped;
 mod tree;
 mod tree_kill;
 mod tree_start;
+mod wait_bounded;
+mod wait_child;
 mod wait_deadline;
 mod which;
 mod which_in_dir;
+mod which_in_dir_with;
+mod which_with;
 #[cfg(windows)]
 mod win32;
 
-pub use cmd::Cmd;
-pub use output::Output;
-pub use proc_error::ProcError;
+pub use ports::{Cmd, Output, ProcError};
+pub use procio::Procio;
 pub use run::run;
 pub use which::which;
 pub use which_in_dir::which_in_dir;
 
 #[cfg(test)]
-mod cmd_new_tests;
-#[cfg(test)]
-mod cmd_tests;
+mod checked_tests;
 #[cfg(test)]
 mod command_from_tests;
 #[cfg(test)]
-mod effective_path_tests;
-#[cfg(test)]
 mod has_path_separator_tests;
-// Windows has no kill(1) taking a negative group id; a timed run there terminates its job object (tree_kill.rs).
 #[cfg(all(test, unix))]
 mod kill_group_cmd_tests;
 #[cfg(test)]
-mod names_to_try_tests;
+mod joined_outcome_tests;
 #[cfg(test)]
-mod output_tests;
+mod resume_outcome_tests;
 #[cfg(test)]
-mod proc_error_display_tests;
+mod resumed_tests;
 #[cfg(test)]
-mod proc_error_source_tests;
-#[cfg(test)]
-mod proc_error_tests;
-#[cfg(test)]
-mod spawn_error_tests;
+mod spawn_failed_tests;
 #[cfg(test)]
 mod spawn_reader_tests;
 #[cfg(test)]
 mod spawn_writer_tests;
+#[cfg(test)]
+mod stop_tests;
+#[cfg(test)]
+mod stopped_tests;
+#[cfg(test)]
+mod wait_bounded_tests;
+#[cfg(test)]
+mod wait_child_tests;
 #[cfg(test)]
 mod wait_deadline_tests;
 #[cfg(test)]

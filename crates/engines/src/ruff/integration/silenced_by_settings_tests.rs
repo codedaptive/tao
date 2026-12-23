@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::entry::TempDir;
 use crate::host::Host;
 use crate::ruff::{silenced_by_settings_with, SettingsSilenced, SilencerSource};
@@ -17,7 +17,7 @@ fn silenced_by_settings_counts_only_hits_attributed_to_applicable_settings() {
         ("no silencers", "project", "[lint]\nselect = ['E7']\n", "E7", "", false, vec![]),
     ];
     for (name, preference, settings, check, params, per_file, entries) in rows {
-        let root = TempDir::write("silenced-settings", "ruff.toml", settings).unwrap();
+        let root = TempDir::write(&host::Disk, "silenced-settings", "ruff.toml", settings).unwrap();
         let repo = std::fs::canonicalize(&root.path).unwrap();
         let rule_file = Path::new("tao.toml");
         let text = format!("version = 1\nsettings_win = '{preference}'\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = '{check}'\nfix = 'f'\n{params}");
@@ -38,7 +38,7 @@ fn silenced_by_settings_counts_only_hits_attributed_to_applicable_settings() {
             })).collect();
             Ok(Output { code: Some(1), stdout: serde_json::to_vec(&json).unwrap(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let got = silenced_by_settings_with(&file, rule_file, &repo, &[], &checked, &host).unwrap();
         let expected: Vec<_> = entries.into_iter().map(|(source, setting, entry)| SettingsSilenced {
             source, file: if source == SilencerSource::Project { repo.join("ruff.toml") } else { PathBuf::from("tao.toml") },
@@ -60,7 +60,7 @@ fn silenced_by_settings_reports_failed_or_unreadable_runs() {
         ("spawn error", true, "ruff: could not run: permission denied"),
         ("not json", false, "ruff printed no JSON findings: not JSON"),
     ] {
-        let root = TempDir::write("silenced-settings-error", "ruff.toml", "[lint]\nignore = ['E741']\n").unwrap();
+        let root = TempDir::write(&host::Disk, "silenced-settings-error", "ruff.toml", "[lint]\nignore = ['E741']\n").unwrap();
         let repo = std::fs::canonicalize(&root.path).unwrap();
         let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E7'\nfix = 'f'\n", Path::new(".")).unwrap();
         let checked = CheckedRules { runs: vec![RuleRun::new("r".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), Some(0))], engines: vec![] };
@@ -69,7 +69,7 @@ fn silenced_by_settings_reports_failed_or_unreadable_runs() {
         } else {
             Ok(Output { code: Some(1), stdout: b"not JSON".to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         assert_eq!(silenced_by_settings_with(&file, Path::new("tao.toml"), &repo, &[], &checked, &host).err().as_deref(), Some(expected), "{name}");
     }
 }

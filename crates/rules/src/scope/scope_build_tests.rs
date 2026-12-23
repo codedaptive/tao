@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for scope_build.rs.
+// codechi:test zut
 
 use crate::Scope;
 
@@ -16,6 +15,7 @@ fn good_globs_build() {
 #[test]
 fn no_globs_at_all_build() {
     assert!(Scope::build(&[], &[], None).is_ok());
+    assert!(Scope::build(&[], &[], Some(&[])).is_ok(), "empty kits");
 }
 
 #[test]

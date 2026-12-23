@@ -1,6 +1,6 @@
 //! `eslint_unknown`: ESLint's words saying the loaded config defines no rule named by the check.
 
-use procio::Output;
+use ports::Output;
 
 /// The words ESLint 10 puts in the line saying a rule is not defined: `Could not find "` for a rule its plugin lacks
 /// (`Key "rules": Key "<check>": Could not find "<name>" in plugin "<p>".`, the core rules being plugin `@`);

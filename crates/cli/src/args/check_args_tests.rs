@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for check_args.rs: the default is no flags and no paths.
+// codechi:test zut
+//! ZUT for check_args.rs: the default is no flags and no paths.
 
 use super::CheckArgs;
 

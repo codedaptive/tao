@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for kit_union.rs.
+// codechi:test zut
 
 use super::kit_union::kit_union;
 use crate::Kit;
@@ -53,4 +52,12 @@ fn an_undefined_kit_fix_names_the_key_it_came_from() {
     assert_eq!((out[0].line, out[0].col), (1, 17));
     assert!(out[0].fix.contains("`outside_kits`"), "{}", out[0].fix);
     assert!(!out[0].fix.contains("from `kits`"), "{}", out[0].fix);
+}
+
+#[test]
+fn a_named_kit_without_paths_gives_an_empty_union() {
+    let mut out = Vec::new();
+    let names = [("empty".into(), 0)];
+    assert_eq!(kit_union("empty", &names, &[kit("empty", &[])], "kits", &mut out), Some(vec![]));
+    assert_eq!(out, vec![]);
 }

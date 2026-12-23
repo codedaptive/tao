@@ -1,12 +1,16 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::PathBuf;
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 const YAML: &str = r#"id: root
 language: Rust
@@ -63,8 +67,8 @@ impl Repo {
     }
 
     fn run(&self, base: Option<&str>) -> Vec<RuleOutcome> {
-        let file = RuleFile::read(&self.0.join("tao.toml")).unwrap();
-        run_rules_versioned_at(&file, &self.0, &[], base).runs.into_iter().map(|run| run.outcome).collect()
+        let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
+        run_rules_versioned_at(&file, &self.0, &[], base, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect()
     }
 }
 
@@ -90,30 +94,28 @@ fn assert_finding(outcomes: Vec<RuleOutcome>, path: &str, line: u32, what: &str)
 #[test]
 fn base_reports_only_changed_non_shared_heavy_test_file() {
     let (repo, base) = Repo::new("count-changed");
-    assert_eq!(availability_in(Engine::AstGrep, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(repo.0.join("tests/a_tests.rs"), CHANGED).unwrap();
     fs::write(repo.0.join("tests/common/mod.rs"), format!("{HEAVY}const E: i32 = 5;\n")).unwrap();
     let outcomes = repo.run(Some(&base));
     drop(repo);
-    // The attribute is outside the function match: 3 constants + 1 attribute setup, 3 test lines.
     assert_finding(outcomes, "tests/a_tests.rs", 2, "4 lines of setup, 3 lines of tests");
 }
 
 #[test]
 fn base_reports_untracked_heavy_test_file_at_line_one() {
     let (repo, base) = Repo::new("count-untracked");
-    assert_eq!(availability_in(Engine::AstGrep, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(repo.0.join("tests/new_tests.rs"), HEAVY).unwrap();
     let outcomes = repo.run(Some(&base));
     drop(repo);
-    // Four constants and the attribute are setup; the three function lines are tests.
     assert_finding(outcomes, "tests/new_tests.rs", 1, "5 lines of setup, 3 lines of tests");
 }
 
 #[test]
 fn count_without_base_is_not_available() {
     let (repo, _base) = Repo::new("count-no-base");
-    assert_eq!(availability_in(Engine::AstGrep, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(repo.0.join("tests/a_tests.rs"), CHANGED).unwrap();
     let outcomes = repo.run(None);
     drop(repo);

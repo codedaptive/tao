@@ -1,0 +1,12 @@
+[package]
+name = "ports-fakes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ports = { path = "../ports" }
+program-path = { path = "../program-path" }
+
+[package.metadata.tao]
+kind = "implementation"

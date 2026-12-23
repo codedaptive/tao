@@ -1,22 +1,12 @@
 //! `exclude_arg`: vulture's `--exclude` argument that leaves out given folders and files, and nothing else.
 
-use crate::strip_verbatim_disk::strip_verbatim_disk;
+use program_path::strip_verbatim_disk;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// The longest argument made. Linux takes at most 128 KiB in one argument (MAX_ARG_STRLEN); this keeps well under it.
 const MAX_ARG_BYTES: usize = 98304;
 
-/// `None` for no entries; else `--exclude=` and one pattern per `(path, is_folder)`, joined by `,`. Vulture splits the
-/// value on `,` into fnmatch patterns, matches them against each module's absolute path, and wraps a pattern holding
-/// none of `*?[` in `*…*`. So each `[`, `*` and `?` is escaped as a one-character class (`[[]`, `[*]`, `[?]`); a folder
-/// becomes `<path>/*`, everything below it; and a file has its last character wrapped in a class (`/r/out.p[y]`), so
-/// vulture never wraps it and the pattern matches that one path. A verbatim disk path (`\\?\C:\...`, the form the
-/// canonical folder takes on Windows) loses its `\\?\` first (`strip_verbatim_disk`): vulture matches against
-/// Python's resolved path, which has no such prefix, so the verbatim pattern would match nothing. The strip is text
-/// work and leaves a unix path (it starts with `/`) as it is. On unix it works on the path's bytes, so a non-UTF-8
-/// path survives; off unix, Err naming a path that is not UTF-8. Err, naming the path, for a path holding `,`, which
-/// vulture would split; Err when the argument would pass `MAX_ARG_BYTES`.
 pub(crate) fn exclude_arg(entries: &[(PathBuf, bool)]) -> Result<Option<OsString>, String> {
     if entries.is_empty() {
         return Ok(None);

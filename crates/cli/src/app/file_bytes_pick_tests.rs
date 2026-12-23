@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for file_bytes_pick.rs: steps built in code, the file's bytes at each step and its parent from literal rows.
+// codechi:test zut
+//! ZUT for file_bytes_pick.rs: steps built in code, the file's bytes at each step and its parent from literal rows.
 
 use super::commit_pick::CommitPick;
 use super::commit_step::CommitStep;

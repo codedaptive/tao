@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for engine_listed.rs: a rule of the given engine is `NoFiles` with no listed file in its paths; a file in its
+// codechi:test zut
+//! ZUT for engine_listed.rs: a rule of the given engine is `NoFiles` with no listed file in its paths; a file in its
 //! paths, a listing error, no folder and a rule of another engine give None, the last two without probing.
 
 use crate::engine_listed::engine_listed;

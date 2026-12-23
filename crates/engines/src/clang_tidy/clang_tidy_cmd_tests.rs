@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{clang_tidy_cmd, parse_clang_tidy};
 use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, VersionProbe};
 use rules::Engine;
@@ -34,7 +34,7 @@ fn clang_tidy_cmd_cases() {
         ("a config", Some("tidy.yml"), &["--quiet", "--warnings-as-errors=-*", "--checks=-*,bugprone-branch-clone", "--config-file=tidy.yml"]),
     ];
     for (label, config, expected) in rows {
-        let cmd = clang_tidy_cmd(&ENTRY, "bugprone-branch-clone", config, &files, Path::new("/w"));
+        let cmd = clang_tidy_cmd(&ENTRY, "bugprone-branch-clone", config, &files, Path::new("/w"), crate::fake_ports::fake_ports());
         let mut expected: Vec<OsString> = expected.iter().map(OsString::from).collect();
         expected.push(Path::new("/w").join("a.c").into_os_string());
         expected.push(Path::new("/w").join("-dash/b.cpp").into_os_string());

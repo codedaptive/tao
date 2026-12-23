@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for new_approver.rs: a covered exception's approver is new when no coverer names its email, compared with
-//! ASCII case ignored; free text names no email.
+// codechi:test zut
 
 use super::new_approver::new_approver;
 use crate::Exception;

@@ -19,7 +19,7 @@ fn tree(name: &str) -> PathBuf {
 fn regular_file_returns_true() {
     let root = tree("file");
     fs::write(root.join("file"), "contents").unwrap();
-    let got = is_regular_file(&root, &root.join("file"));
+    let got = is_regular_file(&root, &root.join("file"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(got);
 }
@@ -31,7 +31,7 @@ fn symlink_to_file_returns_false() {
     let root = tree("symlink");
     fs::write(root.join("file"), "contents").unwrap();
     symlink("file", root.join("link")).unwrap();
-    let got = is_regular_file(&root, &root.join("link"));
+    let got = is_regular_file(&root, &root.join("link"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -39,7 +39,7 @@ fn symlink_to_file_returns_false() {
 #[test]
 fn directory_returns_false() {
     let root = tree("directory");
-    let got = is_regular_file(&root, &root);
+    let got = is_regular_file(&root, &root, crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -47,7 +47,7 @@ fn directory_returns_false() {
 #[test]
 fn missing_path_returns_false() {
     let root = tree("missing");
-    let got = is_regular_file(&root, &root.join("missing"));
+    let got = is_regular_file(&root, &root.join("missing"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -58,7 +58,7 @@ fn missing_path_returns_false() {
 fn dangling_symlink_returns_false() {
     let root = tree("dangling");
     symlink("missing", root.join("link")).unwrap();
-    let got = is_regular_file(&root, &root.join("link"));
+    let got = is_regular_file(&root, &root.join("link"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -71,7 +71,7 @@ fn regular_file_below_symlinked_folder_returns_false() {
     fs::write(root.join("outside/file"), "contents").unwrap();
     link_folder(&root.join("outside"), &root.join("top/link"));
     let top = fs::canonicalize(root.join("top")).unwrap();
-    let got = is_regular_file(&top, &top.join("link/file"));
+    let got = is_regular_file(&top, &top.join("link/file"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -82,7 +82,7 @@ fn regular_file_outside_top_returns_false() {
     fs::create_dir(root.join("top")).unwrap();
     fs::write(root.join("outside"), "contents").unwrap();
     let top = fs::canonicalize(root.join("top")).unwrap();
-    let got = is_regular_file(&top, &root.join("outside"));
+    let got = is_regular_file(&top, &root.join("outside"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(!got);
 }
@@ -92,7 +92,7 @@ fn regular_file_in_real_subfolder_returns_true() {
     let root = tree("real-subfolder");
     fs::create_dir(root.join("sub")).unwrap();
     fs::write(root.join("sub/file"), "contents").unwrap();
-    let got = is_regular_file(&root, &root.join("sub/file"));
+    let got = is_regular_file(&root, &root.join("sub/file"), crate::disk_ports::disk_ports().files);
     fs::remove_dir_all(root).unwrap();
     assert!(got);
 }

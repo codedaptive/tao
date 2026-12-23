@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Done 9 (git co_change): a rule naming the
 //! check reports a change that touches a file matching `changed` and none matching `with`, with its rule, its place and
 //! its fix text, and the report lists git's version; the same change touching both is clean; with no `--base` the rule

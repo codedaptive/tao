@@ -10,13 +10,14 @@ prints, and its exit codes, are in [`OUTPUT.md`](OUTPUT.md).
 | `cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality\|security] [--json] [<path>...]` | Runs every rule's engine and prints the report |
 | `cctao rules [--rules <path>] [--json]` | Reads and checks the rule file; lists each rule, whether it is available (its engine, version and the flags it uses), the baseline rules that are not applicable here with why, the exceptions in force and those expired, and whether approvals are checked. Runs no engine |
 | `cctao rules --loosened --base <rev> [--rules <path>] [--json]` | Lists how the rule file was loosened since that commit: a rule gone, a severity lowered, paths narrowed, an exception added or its date moved later, a baseline set dropped, and the rest in [`OUTPUT.md`](OUTPUT.md#cctao-rules---loosened). Runs no engine |
-| `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests the ready sets (`house@1`, `house@2`, then `standard@1`); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
+| `cctao baseline test [--set <name@version>] [--json]` | Tests the rules of the baseline sets built into `cctao` on the cases each set carries, each case in a throwaway git repository. With no `--set` it tests every set it carries, all ready (`comments@1`, `comments@2`, `house@1`, `house@2`, `standard@1`, `standard@2`, then `standard@3`: 274 rules); `--set` tests the one set it names, such as `--set standard@1`. Reads no rule file and checks nothing of yours |
 | `cctao state [--json]` | Shows the state folder and what each file in it holds (see [`STATE.md`](STATE.md)) |
 | `cctao state off\|on` | Turns recording off or on: writes `state = false` or `state = true` in `~/.config/cctao/config.toml` |
 | `cctao stats [--since <period>] [--json]` | Tokens saved, per repository and in total, from the savings log (see [Tokens saved](OUTPUT.md#tokens-saved)) |
+| `cctao import ruff [--rules <path>] [--dry-run \| --restore]` | Moves the project's ruff settings (the first `.ruff.toml`, `ruff.toml` or `pyproject.toml` `[tool.ruff]` from the rule file's folder up to the top of the repository) into the rule file: one rule per selector, the project's ignores as each rule's `ignore` and `per_file_ignores` params, the other settings into `tao-ruff.toml` beside the rule file. `ruff.toml` or `.ruff.toml` is renamed to `<name>.old`; `pyproject.toml`'s `[tool.ruff]` tables are cut into `pyproject.toml.ruff.old`. Records each import in `~/.local/state/cctao/imports.jsonl`. `--dry-run` prints what it would do and changes nothing; `--restore` puts the settings back |
 | `cctao install [--no-place] [--target claude,codex,grok] [--mode skill] [--location local] [-y]` | Wires the harness skill, and copies the binary to `~/.local/bin/cctao` unless `--no-place` is given (see [Wire it into an AI coding harness](../../README.md#wire-it-into-an-ai-coding-harness)) |
-| `cctao uninstall` | Removes what install placed |
-| `cctao help` | The usage text. Also `--help`, `-h`, or no arguments |
+| `cctao uninstall` | Restores every open `cctao import ruff`, then removes what install placed |
+| `cctao help` | The usage text. Also `--help`, `-h`, or no arguments. `cctao <command> --help` (or `-h`) prints that command's usage alone |
 | `cctao --version` | The version and the commit |
 
 | Flag | Meaning |

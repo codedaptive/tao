@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Integration tests for swiftlint_entry.rs's thresholds, through `run_plain(&SWIFTLINT, ..)` on a fake host over a temp folder the
+// codechi:test zit
+//! ZIT for swiftlint_entry.rs's thresholds, through `run_plain(&SWIFTLINT, ..)` on a fake host over a temp folder the
 //! test makes and removes: the threshold's temporary `.yml` is the last `--config`, holds the check's two levels
 //! during the run and is gone after it; it follows the rule's config; and with no rule config the folder's own
 //! `.swiftlint.yml` is passed first, when it is there.
@@ -20,8 +20,6 @@ fn tree(name: &str) -> PathBuf {
     fs::canonicalize(root).unwrap()
 }
 
-/// Runs the one rule (`check`, `extra` lines) over `folder` once; gives the run's arguments, with the last one's
-/// `--config=` path and that file's text as read during the run.
 fn run_threshold(folder: &Path, check: &str, extra: &str) -> (Vec<String>, PathBuf, Option<String>) {
     let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"swiftlint\"\ncheck = \"{check}\"\nfix = \"f\"\n{extra}");
     let file = RuleFile::parse(&text, folder).unwrap();
@@ -33,7 +31,7 @@ fn run_threshold(folder: &Path, check: &str, extra: &str) -> (Vec<String>, PathB
         *seen.borrow_mut() = Some((args, path, during));
         Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(run_plain(&SWIFTLINT, &file.rules[0], folder, &host), Ok(Vec::new()));
     seen.into_inner().unwrap()
 }

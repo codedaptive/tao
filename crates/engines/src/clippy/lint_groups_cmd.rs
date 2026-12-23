@@ -1,6 +1,6 @@
 //! `lint_groups_cmd`: the command that lists the toolchain's lints and lint groups.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::Path;
 

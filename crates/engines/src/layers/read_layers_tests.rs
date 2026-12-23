@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for read_layers.rs.
+// codechi:test zut
+//! ZUT for read_layers.rs.
 
 use super::{read_layers, LayersSpec};
 use crate::ParamError;

@@ -18,3 +18,10 @@ pub(crate) struct BaselineSet {
     /// file's text.
     pub(crate) cases: &'static [(&'static str, &'static str)],
 }
+
+macro_rules! carried {
+    ($folder:literal, $($path:literal),* $(,)?) => {
+        &[$(($path, include_str!(concat!("../../baseline/", $folder, "/", $path)))),*]
+    };
+}
+pub(crate) use carried;

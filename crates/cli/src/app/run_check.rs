@@ -1,5 +1,3 @@
-//! `run_check`: `cctao check`, from finding the rule file to the report and its exit code.
-
 use super::append_telemetry::append_telemetry;
 use super::approval_check_of::approval_check_of;
 use super::check_report::check_report;
@@ -26,10 +24,13 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
 
-/// exit 5's next step when a rule failed on the base: `--added-lines` checks the change without the base run.
 const BASE_FAILED_FIX: &str = "see the engine output above; --added-lines checks the change without running the base";
 
 pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    super::report_to::report_to(out, err, |out, err| check_body(args, cwd, world, out, err))
+}
+
+fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let top = (world.toplevel)(cwd);
     let repo = top.clone().unwrap_or_else(|_| cwd.to_path_buf());
     let path = match discover_rule_file(args.rules.as_deref(), cwd, &|| top.clone(), world.exists) {
@@ -103,12 +104,16 @@ pub fn run_check(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn
         let line_on = savings_line_on(world.env, config.as_ref().ok().and_then(|config| config.savings_line));
         write_check_text(&body, &counts, line_on, out)
     };
+    let Ok(savings) = savings else { return 2 };
+    if out.flush().is_err() {
+        return 2;
+    }
     if savings.engine_runs >= 1 {
         let now = (world.now)();
         let line = savings_log_line(now, &folder, savings.output_tokens, savings.baseline_tokens, session.as_deref());
-        append_savings_log(home.as_deref(), &line, world.bound.log_bytes);
+        append_savings_log(world.files, home.as_deref(), &line, world.bound.log_bytes);
         if let Some(session) = &session {
-            append_session_keys(home.as_deref(), session, &keys, &world.bound, now);
+            append_session_keys(world.files, home.as_deref(), session, &keys, &world.bound, now);
         }
     }
     if recording {

@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for savings_line_on: the switch's order.
+// codechi:test zut
+//! ZUT for savings_line_on: the switch's order.
 
 use super::savings_line_on;
 

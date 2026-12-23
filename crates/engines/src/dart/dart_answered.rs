@@ -1,22 +1,11 @@
-use super::fields_of;
+use super::dart_diagnostics;
+use crate::answered_chars::answered_chars;
+use ports::Output;
 
-pub(crate) fn dart_answered(stdout: &str, checks: &[&str]) -> usize {
-    let mut count = 0;
-    for line in stdout.split_inclusive('\n') {
-        let text = line.trim_end_matches(['\r', '\n']);
-        if text.is_empty() {
-            continue;
-        }
-        let fields = fields_of(text);
-        let [_, _, code, _, number, col, _, _] = &fields[..] else {
-            return 0;
-        };
-        if number.parse::<u32>().is_err() || col.parse::<u32>().is_err() {
-            return 0;
-        }
-        if checks.iter().any(|check| code.eq_ignore_ascii_case(check)) {
-            count += line.chars().count();
-        }
-    }
-    count
+pub(crate) fn dart_answered(out: &Output, checks: &[&str]) -> usize {
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let Ok(diagnostics) = dart_diagnostics(out, &stdout) else { return 0 };
+    answered_chars(diagnostics.into_iter().map(|(line, d)| {
+        (line, Some(checks.iter().any(|check| d.code.eq_ignore_ascii_case(check))))
+    }))
 }

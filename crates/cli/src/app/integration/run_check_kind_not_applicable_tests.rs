@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zit
 //! Kind selection carries through to the printed not-applicable report.
 
-use super::super::run_check_savings_tests::{check, checked, run, world};
+use super::run_check_savings_tests::{check, checked, run, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
 use rules::{Engine, Kind, RelPath, Rule, RuleFile};
@@ -25,7 +25,16 @@ fn run_check_kind_not_applicable_filters_printed_list_and_count() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
         checked(vec![run("security-run", Engine::AstGrep, None)])
     };
-    let w = CheckWorld { read: &read, run_rules: &runs, build_report: &report::build_report_with_no_files_checked, ..world() };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
+    let clock = ports_fakes::FakeClock::new(0);
+    let w = CheckWorld {
+        read: &read, run_rules: &runs,
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+            r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+        ),
+        ..world()
+    };
 
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!((code, err.as_str()), (0, ""));

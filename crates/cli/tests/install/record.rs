@@ -71,7 +71,7 @@ fn install_with_blocked_record(f: &Fixture, args: &InstallArgs) -> (String, Stri
         moved: false,
     };
     let mut err = Vec::new();
-    let status = run_install(args, &f.host, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
+    let status = run_install(args, &f.host, &host::Disk, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
     assert_eq!(status, 1);
     assert!(out.blocked, "the placed line must trigger the record blocker");
     assert_eq!(fs::read(out.record.join("blocker")).unwrap(), b"keep");

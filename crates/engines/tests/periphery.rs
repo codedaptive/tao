@@ -1,16 +1,20 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -40,14 +44,13 @@ fn offline_swift(outer: &TempFolder, saved_path: &PathGuard) {
     let swift = procio::run(&procio::Cmd {
         args: vec!["--find".into(), "swift".into()],
         ..procio::Cmd::new("/usr/bin/xcrun")
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     assert_eq!(swift.code, Some(0));
     let swift = String::from_utf8(swift.stdout).unwrap();
     let bin = outer.0.join("offline-bin");
     fs::create_dir(&bin).unwrap();
     let wrapper = bin.join("swift");
     fs::write(&wrapper, format!("#!/bin/sh\ncommand=\"$1\"; shift\ncase \"$command\" in package|build) set -- --disable-sandbox \"$@\";; esac\nexec /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip))(deny network-outbound (remote unix-socket (path-regex #\"^/private/var/run/mDNSResponder\")))' '{}' \"$command\" \"$@\"\n", swift.trim())).unwrap();
-    // Unix only: Windows has no mode bits (and no `/usr/bin/xcrun`, so the run above has already failed there).
     #[cfg(unix)]
     fs::set_permissions(&wrapper, <fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755)).unwrap();
     let mut paths = vec![bin];
@@ -127,8 +130,8 @@ fn check_case(name: &str, case: Case) {
     if matches!(case, Case::NoEngine) {
         std::env::set_var("PATH", path_without::path_without(saved_path.0.as_ref().unwrap(), "periphery"));
     }
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports()).runs;
     if matches!(case, Case::NestedRemote | Case::LocalOutsideRepo | Case::LocalCycle) { assert_no_build(&outer.0); }
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     let run = &runs[0];

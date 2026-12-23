@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_count.rs: the exact JSON text.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::RuleCount;
 

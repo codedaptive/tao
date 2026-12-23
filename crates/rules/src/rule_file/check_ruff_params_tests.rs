@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use crate::{Problem, RuleFile};
 use std::path::Path;
 

@@ -1,6 +1,4 @@
-//! `VersionProbe`: how an engine's version is read.
-
-use procio::{Cmd, Output};
+use ports::{Cmd, Output};
 
 /// The program `program_for` gives for the rule file's folder (ESLint's executable local `eslint` when
 /// there is one, else the entry's program) with `args`, run in that folder, with `wrap` applied to the command when

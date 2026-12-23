@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for count_change.rs.
+// codechi:test zut
+//! ZUT for count_change.rs.
 
 use super::{count_change, Counts, TestRatio};
 use rules::{Engine, RelPath, Rule, Scope};

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::{test_json::to_json, ApprovalsReport};
 use rules::ApprovalsBy;
 

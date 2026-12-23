@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for workspace_manifests.rs: two real cargo 1.95.0 answers (made as fixtures/commands.txt says) read
+// codechi:test zut
+//! ZUT for workspace_manifests.rs: two real cargo 1.95.0 answers (fixtures/commands.txt says how each was made) read
 //! to their manifests, hand-built answers whose other fields are absent or wrong-typed still read, and each refused
 //! output an error quoting what cargo printed.
 

@@ -24,3 +24,11 @@ fn column_counts_chars_not_bytes() {
     let p = problem_at("é = 1\nxé = 2", 11, String::new(), "");
     assert_eq!((p.line, p.col), (2, 4));
 }
+
+#[test]
+fn invalid_offsets_point_to_the_end_of_the_text() {
+    for (label, offset) in [("beyond end", 9), ("split character", 3)] {
+        let p = problem_at("a\néxy", offset, String::new(), "");
+        assert_eq!((p.line, p.col), (2, 4), "{label}");
+    }
+}

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_sarif.rs: SARIF 2.1 hits, and Windows drive URIs under a verbatim folder.
+// codechi:test zut
+//! ZUT for parse_sarif.rs: SARIF 2.1 hits, and Windows drive URIs under a verbatim folder.
 //!
 //! regions.sarif: two runs. Run 1: R1 in src/a.py at 3:5 ("first", with a second location that is not read); R2 by
 //! `rule.id` in relative src/b.py at line 7, no column ("second"); R1 in `my%20dir/c.py` at 1:2 ("spaced"); R4

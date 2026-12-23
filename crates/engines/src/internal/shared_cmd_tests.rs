@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for shared_cmd.rs: an arg pick replaced by the union (a narrowed clippy run's packages kept, found by `pick_at`),
-//! a file pick run as it is and keyed without its path.
+// codechi:test zut
 
 use crate::ast_grep::AST_GREP;
 use crate::clippy::CLIPPY;
@@ -31,6 +29,12 @@ fn ruff_runs_with_the_union_in_place_of_its_select() {
         assert_eq!(key, want, "{name}: key");
         assert_eq!(run, want, "{name}: command");
     }
+}
+
+#[test]
+fn a_missing_file_slot_leaves_the_key_unchanged() {
+    let own = cmd("ast-grep", &["scan", "--rule"]);
+    assert_eq!(shared_cmd(&AST_GREP, &own, 2, &[]), (own.clone(), own));
 }
 
 #[test]

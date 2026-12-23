@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Tests for app/ruff_config_naming.rs: which ruff rules' `config` names the file the import moves, from rule files
+// codechi:test zut
+//! ZUT for app/ruff_config_naming.rs: which ruff rules' `config` names the file the import moves, from rule files
 //! built in code.
 
 use super::ruff_config_naming::ruff_config_naming;

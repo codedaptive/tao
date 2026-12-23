@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for read_set_cases.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::read_set_cases::read_set_cases;

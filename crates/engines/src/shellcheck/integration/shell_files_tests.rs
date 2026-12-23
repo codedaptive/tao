@@ -30,7 +30,7 @@ fn repo(name: &str) -> PathBuf {
 }
 
 fn assert_files(folder: &Path, expected: &[&str]) {
-    let mut got = shell_files(folder).unwrap();
+    let mut got = shell_files(folder, crate::disk_ports::disk_ports()).unwrap();
     let mut expected: Vec<PathBuf> = expected.iter().map(PathBuf::from).collect();
     got.sort();
     expected.sort();
@@ -48,6 +48,46 @@ fn tracked_and_untracked_scripts_are_listed_but_ignored_and_plain_files_are_not(
     fs::write(root.join("u.sh"), "echo u\n").unwrap();
     fs::write(root.join("i.sh"), "echo ignored\n").unwrap();
     assert_files(&root, &["a.sh", "run", "u.sh"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn extensionless_shebang_without_newline_is_listed_at_256_bytes_but_not_257() {
+    let root = repo("shebang-limit");
+    for (name, width) in [("at-limit", 256), ("over-limit", 257)] {
+        fs::write(root.join(name), format!("{:<width$}", "#!/bin/sh")).unwrap();
+    }
+    assert_files(&root, &["at-limit"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn an_empty_shell_extension_file_is_listed() {
+    let root = repo("empty");
+    fs::write(root.join("empty.sh"), "").unwrap();
+    assert_files(&root, &["empty.sh"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_shell_extension_file_is_listed_only_for_root() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = repo("unreadable");
+    let path = root.join("secret.sh");
+    fs::write(&path, "#!/bin/sh\n").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+    let id = procio::run(
+        &procio::Cmd { args: vec!["-u".into()], ..procio::Cmd::new("id") },
+        &host::SystemClock::default(),
+    ).unwrap();
+    let euid: u32 = String::from_utf8(id.stdout).unwrap().trim().parse().unwrap();
+    if euid == 0 {
+        assert_files(&root, &["secret.sh"]);
+    } else {
+        assert_files(&root, &[]);
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -146,7 +186,7 @@ fn a_tracked_script_under_a_symlinked_folder_is_not_listed() {
 #[test]
 fn non_repository_returns_failed_not_not_available() {
     let root = tree("not-repo");
-    let result = shell_files(&root);
+    let result = shell_files(&root, crate::disk_ports::disk_ports());
     fs::remove_dir_all(root).unwrap();
     assert!(result.is_err());
     assert!(matches!(result, Err(Stop::Failed { .. })), "{result:?}");

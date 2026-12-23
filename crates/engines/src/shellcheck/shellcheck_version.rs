@@ -1,6 +1,4 @@
-//! `shellcheck_version`: the version in `shellcheck --version` output.
-
-use procio::Output;
+use ports::Output;
 
 /// For a probe that exited 0: the text after `version:` on stdout's first line that starts with it (leading space
 /// ignored), trimmed, as in shellcheck's `version: 0.11.0`. `None` for any other exit, or when there is no such line

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for unknown_code.rs: mypy 2.4.1's invalid-code line picked out of its stderr when its list holds the rule's
+// codechi:test zut
+//! ZUT for unknown_code.rs: mypy 2.4.1's invalid-code line picked out of its stderr when its list holds the rule's
 //! check, and left alone otherwise. The stderr texts are mypy's, as printed for `--enable-error-code=nonsense-code`
 //! and for that plus `--enable-error-code=other-bad`.
 

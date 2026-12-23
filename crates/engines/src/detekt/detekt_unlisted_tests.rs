@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for detekt_unlisted.rs: a check whose every part is a listed rule or rule set gives no stop; otherwise the first
+// codechi:test zut
+//! ZUT for detekt_unlisted.rs: a check whose every part is a listed rule or rule set gives no stop; otherwise the first
 //! part that is not is named, with the detekt release the list was taken from.
 
 use super::detekt_unlisted;

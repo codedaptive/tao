@@ -1,7 +1,6 @@
-// codechi:test rit
-//! Unit tests for split_by_exceptions.rs.
+// codechi:test zut
 
-use crate::split_by_exceptions;
+use crate::exceptions::split_by_exceptions;
 use rules::{Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, Severity};
 use std::path::PathBuf;
 

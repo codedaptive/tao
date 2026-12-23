@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for pylint_entry.rs: the command `entry_cmd` builds from `PYLINT`, with and without paths given
+// codechi:test zut
+//! ZUT for pylint_entry.rs: the command `entry_cmd` builds from `PYLINT`, with and without paths given
 //! (`narrow_cmd`), the version read from pylint 4.1.4's real
 //! `--version` text, and a param refused by `run_plain(&PYLINT, ..)` before anything runs. Nothing runs.
 
@@ -36,7 +36,7 @@ fn the_command_runs_one_message_as_json2_over_the_folder() {
         ),
     ];
     for (name, config, want) in rows {
-        let cmd = entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py"));
+        let cmd = entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports());
         assert_eq!(cmd.program, OsString::from("pylint"), "{name}");
         assert_eq!(cmd.args, want.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
         assert_eq!(cmd.cwd, Some(PathBuf::from("/w/py")), "{name}");
@@ -44,8 +44,6 @@ fn the_command_runs_one_message_as_json2_over_the_folder() {
     }
 }
 
-/// The check run with and without paths given: the Python files of `only` replace `.` (`/w/py` does not exist, so no
-/// entry is a folder on disk).
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
     let fixed = ["--persistent=n", "--output-format=json2", "--disable=all", "--enable=unknown-option-value,useless-option-value", "--enable=C0121"];
@@ -57,7 +55,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, config, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&PYLINT, entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py")), Path::new("/w/py"), &only);
+        let cmd = narrow_cmd(&PYLINT, entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
         assert_eq!(cmd.args, [&fixed[..], tail].concat().iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
     }
 }
@@ -81,7 +79,7 @@ fn a_param_is_failed_and_nothing_runs() {
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("pylint's run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_plain(&PYLINT, &file.rules[0], Path::new("/w/py"), &host);
     let stderr = "pylint param foo: a pylint rule takes no params".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr }));

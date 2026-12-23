@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_dart.rs on dart 3.14.1's real machine output (fixtures/machine.txt, made as fixtures/commands.txt
+// codechi:test zut
+//! ZUT for parse_dart.rs on dart 3.14.1's real machine output (fixtures/machine.txt, made as fixtures/commands.txt
 //! says): the rule's code is kept, case aside, with escaped `|` and `\` read back; other exits and malformed lines fail.
 
 use super::parse_dart;

@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for loosened.rs, on rule files built here: tightened and unchanged files, and a new approver, give nothing;
-//! the groups' order, kits and approvals last.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind, loosened};
 use crate::{Approvals, ApprovalsBy, Engine, Exception, Kit, Kind, Rule, RuleFile, Severity};
@@ -24,6 +22,20 @@ fn found(kind: LooseningKind, about: &str, before: Option<&str>, after: Option<&
 
 #[test]
 fn tightened_or_unchanged_files_give_nothing() {
+    let empty = file(vec![], vec![], "standard@1");
+    let mut inactive = empty.clone();
+    inactive.not_applicable_rules.push(Rule { not_applicable: Some("missing limit".into()), ..rule("a", 0) });
+    let scoped = Rule { paths: vec!["src/**".into()], ..rule("a", 0) };
+    let reason = |text| file(vec![], vec![Exception::new("a", "src/x.py", text, "bob")], "standard@1");
+    for (case, before, after) in [
+        ("base not applicable", inactive, empty.clone()),
+        ("paths cleared", file(vec![scoped], vec![], "standard@1"), file(vec![rule("a", 0)], vec![], "standard@1")),
+        ("reason alone", reason("legacy"), reason("generated")),
+        ("missing separator", file(vec![], vec![], "broken"), empty.clone()),
+        ("nonnumeric version", file(vec![], vec![], "standard@latest"), empty),
+    ] {
+        assert_eq!(loosened(&before, &after), vec![], "{case}");
+    }
     let a = Rule {
         severity: Severity::Warning,
         paths: vec!["src/**".to_string()],

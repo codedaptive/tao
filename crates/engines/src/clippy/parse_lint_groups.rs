@@ -3,7 +3,7 @@
 use super::help_names;
 use crate::printed_start::printed_start;
 use crate::types::ParseError;
-use procio::Output;
+use ports::Output;
 
 /// The group names, in order, from every section whose title starts `Lint groups` (rustc's and clippy's), each with
 /// `-` read as `_` (`help_names`). Other sections (the lint checks) are never read, so a lint is never taken for a

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for stylelint_entry.rs: the fields of `STYLELINT` that carry the contract, through the command `entry_cmd`
+// codechi:test zut
+//! ZUT for stylelint_entry.rs: the fields of `STYLELINT` that carry the contract, through the command `entry_cmd`
 //! builds from it (the check is not passed: `run_stylelint_with` appends the suppressions file and the files), its
 //! version probe on stylelint 18.1.0's `--version` stdout (fixtures/fixtures.txt), the refusal and unknown reader wired
 //! in, and a param refused by `param_args` naming the engine.
@@ -20,7 +20,7 @@ const IGNORE_PATH: &str = concat!("--ignore-path=", null_device!());
 fn stylelint_entry_builds_the_command_and_reads_the_version() {
     assert_eq!((STYLELINT.name, STYLELINT.engine, STYLELINT.program), ("stylelint", Engine::Stylelint, "stylelint"));
     assert_eq!((STYLELINT.needs, STYLELINT.never, STYLELINT.pick), (&["stylelint", "node"][..], None, Pick::None));
-    let cmd = entry_cmd(&STYLELINT, OsStr::new("color-named"), &[], Some("cfg/.stylelintrc.json"), Path::new("/w/css"));
+    let cmd = entry_cmd(&STYLELINT, OsStr::new("color-named"), &[], Some("cfg/.stylelintrc.json"), Path::new("/w/css"), crate::fake_ports::fake_ports());
     let want = [
         "--formatter",
         "json",

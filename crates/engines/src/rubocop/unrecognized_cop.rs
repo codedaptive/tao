@@ -1,6 +1,6 @@
 //! `unrecognized_cop`: rubocop's words saying a cop of the rule's check is one it does not know.
 
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr containing `Unrecognized cop or department: <part>.`, where `<part>` is one of
 /// `check`'s comma-separated parts, trimmed; `None` when no line does. rubocop given `--only=Style/NoSuchCop` exits 2

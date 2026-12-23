@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rel_path_new.rs: '\\' becomes '/', every leading "./" goes, nothing else changes.
+// codechi:test zut
 
 use super::RelPath;
 
@@ -12,10 +11,12 @@ fn backslashes_and_leading_dot_slash_are_normalised() {
 #[test]
 fn every_leading_dot_slash_is_removed() {
     assert_eq!(RelPath::new("././src/x.rs").as_str(), "src/x.rs");
+    assert_eq!(RelPath::new("./").as_str(), "", "lone dot slash");
 }
 
 #[test]
 fn a_clean_path_is_unchanged() {
+    assert_eq!(RelPath::new("").as_str(), "", "empty path");
     assert_eq!(RelPath::new("crates/core/src/a.rs").as_str(), "crates/core/src/a.rs");
 }
 

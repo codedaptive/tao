@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for read_required_params.rs.
+// codechi:test zut
 
 use super::param_type::ParamType;
 use super::read_required_params::read_required_params;

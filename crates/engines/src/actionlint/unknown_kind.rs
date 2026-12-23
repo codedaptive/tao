@@ -1,6 +1,6 @@
 //! `unknown_kind`: the run's own list of kinds, when the rule's check is not among them.
 
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 
 /// The part of the template's JSON this reads: the kinds the run defined (`allKinds`).

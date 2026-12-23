@@ -1,9 +1,7 @@
-// codechi:test rit
-//! Zone and cross-crate integration tests for `BaselineWorld::real()` and `run_baseline_test`: real case folders,
-//! writes, cleanup, and case execution, plus built-in set lookup with effect seams replaced. No engine is run; case
-//! outcomes are supplied by test runners. All disk work is in throwaway folders under the system temp folder, removed
-//! on drop.
+// codechi:test zit
 
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use engines::{CheckedRules, RuleRun};
 use rules::{CaseFile, Engine, ExpectedFinding, Finding, Kind, RelPath, Rule, RuleCases, RuleOutcome, Severity};
@@ -39,7 +37,7 @@ fn real_comments_rules_run_both_cases() {
                 engines: vec![],
             }
         };
-        let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real() };
+        let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_report_ports()) };
         let args = BaselineArgs { set: Some("comments@1".into()), json: false };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let exit = run_baseline_test(&args, &world, &mut out, &mut err);
@@ -86,10 +84,9 @@ fn test_rule(failing_path: &str) -> Rule {
     rule
 }
 
-/// Cross-crate integration test: each real case folder is a distinct empty git repository under the system temp folder.
 #[test]
 fn make_folder_creates_distinct_empty_git_folders() {
-    let world = BaselineWorld::real();
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let first = TempFolder((world.make_folder)().unwrap());
     let second = TempFolder((world.make_folder)().unwrap());
     assert_ne!(first.0, second.0);
@@ -102,20 +99,18 @@ fn make_folder_creates_distinct_empty_git_folders() {
     }
 }
 
-/// Zone integration test: the real disk writer creates parents and writes the exact case text.
 #[test]
 fn write_file_creates_parents_and_writes_text() {
-    let world = BaselineWorld::real();
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let folder = TempFolder::new();
     let file = folder.0.join("src/deep/a.py");
     (world.write_file)(&file, "import os\n").unwrap();
     assert_eq!(fs::read_to_string(file).unwrap(), "import os\n");
 }
 
-/// Zone integration test: the real disk remover removes a populated folder recursively.
 #[test]
 fn remove_folder_removes_everything() {
-    let world = BaselineWorld::real();
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     let folder = TempFolder::new();
     fs::create_dir(folder.0.join("nested")).unwrap();
     fs::write(folder.0.join("nested/a.py"), "text").unwrap();
@@ -123,23 +118,20 @@ fn remove_folder_removes_everything() {
     assert!(!folder.0.exists());
 }
 
-/// Cross-crate integration test: the real rules lookup resolves the standard set and rejects an unknown set.
 #[test]
 fn rules_of_resolves_and_rejects_sets() {
-    let world = BaselineWorld::real();
+    let world = BaselineWorld::real(real_ports(), real_report_ports());
     assert!((world.rules_of)("standard@1").is_ok());
     assert_eq!((world.rules_of)("nosuch@1").unwrap_err()[0].what, "unknown baseline set \"nosuch\"");
 }
 
 fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
-    let real = BaselineWorld::real();
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
     let read = RefCell::new(Vec::new());
     let rules_of = |set: &str| {
         read.borrow_mut().push(set.to_string());
         (real.rules_of)(set)
     };
-    // A change rule's case runs twice, on its base and then after its change: the base run gives no finding, so
-    // every case comes to the engine being unavailable.
     let on_base = Cell::new(false);
     let run_rules = |rf: &rules::RuleFile, _: &std::path::Path, _: &[RelPath], _: Option<&str>| {
         let rule = &rf.rules[0];
@@ -153,6 +145,8 @@ fn run_with_real_sets(set: Option<&str>) -> (u8, String, String, Vec<String>) {
     };
     let world = BaselineWorld {
         rules_of: &rules_of,
+        repo: &ports_fakes::FakeRepo::new(),
+        files: &ports_fakes::FakeFiles::new(),
         make_folder: &|| Ok(PathBuf::from("/nonexistent-cctao-baseline-case")),
         write_file: &|_, _| Ok(()),
         commit_all: &|_| Ok("base".to_string()),
@@ -185,8 +179,6 @@ fn real_sets_house_runs() {
     assert!(counts.contains(": 0 hold, 0 broken,"), "{counts}");
 }
 
-/// cross-crate integration test: a required-param house change rule runs both real cases with their own params, each on its base and then
-/// after its change, in real case folders; the finding the failing case's change brings is kept.
 #[test]
 fn real_house_required_params_run_both_cases() {
     let target = "tm-house-unit-test-fakes-own-kit-python";
@@ -203,7 +195,6 @@ fn real_house_required_params_run_both_cases() {
         let rule = &rf.rules[0];
         let mut seen = seen.borrow_mut();
         seen.push(rule.params.clone());
-        // The second run is the failing case's run after its change.
         let findings = if seen.len() == 2 {
             vec![Finding::new(
                 &expected.rule_id, (rule.engine, rule.kind, rule.severity), RelPath::new(&expected.path),
@@ -215,7 +206,7 @@ fn real_house_required_params_run_both_cases() {
         let outcome = RuleOutcome::Findings(findings);
         CheckedRules { runs: vec![RuleRun::new(rule.id.clone(), rule.engine, outcome, None)], engines: vec![] }
     };
-    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real() };
+    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let args = BaselineArgs { set: Some("house@1".into()), json: false };
     let mut out = Vec::new();
     run_baseline_test(&args, &world, &mut out, &mut Vec::new());
@@ -239,7 +230,6 @@ fn real_sets_default_reads_ready_only() {
     assert_eq!(read, ready);
 }
 
-/// Cross-crate integration test: real case files exist when the runner reads them, then both case folders are removed.
 #[test]
 fn run_baseline_test_writes_cases_and_removes_folders() {
     let rule = test_rule("pkg/a.py");
@@ -265,7 +255,7 @@ fn run_baseline_test_writes_cases_and_removes_folders() {
             engines: Vec::new(),
         }
     };
-    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real() };
+    let world = BaselineWorld { rules_of: &rules_of, run_rules: &run_rules, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     assert_eq!(run_baseline_test(&args, &world, &mut Vec::new(), &mut Vec::new()), 0);
     let seen = seen.borrow();
@@ -278,11 +268,10 @@ fn run_baseline_test_writes_cases_and_removes_folders() {
     }
 }
 
-/// Cross-crate integration test: an escaping case is rejected, leaving neither its case folder nor a file beside it.
 #[test]
 fn run_baseline_test_rejects_escape_and_removes_folder() {
     let parent = TempFolder::new();
-    let real = BaselineWorld::real();
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
     let made = RefCell::new(Vec::new());
     let make_folder = || {
         let original = TempFolder((real.make_folder)()?);
@@ -311,9 +300,6 @@ fn run_baseline_test_rejects_escape_and_removes_folder() {
     assert!(!parent.0.join("escape.py").exists());
 }
 
-/// zone integration test: a change-only rule runs on each case's committed base before its change is written, then after; a finding
-/// both runs give (same rule, path, line text and what) is dropped, and the one the change brings is kept, so both
-/// cases hold. Without the comparison, the project-wide finding every run gives would break both.
 #[test]
 fn run_baseline_test_keeps_only_findings_the_change_brings() {
     let mut rule = Rule::new("tm-change-adds-sleep", Engine::AstGrep, "sleep.yml");
@@ -327,7 +313,7 @@ fn run_baseline_test_keeps_only_findings_the_change_brings() {
         assert_eq!(set, "test@1");
         Ok(vec![rule.clone()])
     };
-    let real = BaselineWorld::real();
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
     let folders = RefCell::new(Vec::new());
     let make_folder = || {
         let folder = (real.make_folder)()?;
@@ -370,7 +356,75 @@ fn run_baseline_test_keeps_only_findings_the_change_brings() {
     }));
 }
 
-/// zone integration test: a no-line finding on an added empty or binary file, which the run on the case's base did not give, is kept.
+#[cfg(unix)]
+#[test]
+fn run_baseline_test_keeps_caused_through_a_linked_case_folder() {
+    struct Link(PathBuf);
+    impl Drop for Link {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let mut rule = Rule::new("tm-change-adds-sleep", Engine::AstGrep, "sleep.yml");
+    rule.only_with_base = true;
+    rule.embedded_cases = Some(RuleCases {
+        failing: vec![CaseFile { path: "a.py".into(), text: "sleep(0)\nx = 1\nsleep(1)\n" }],
+        passing: vec![CaseFile { path: "a.py".into(), text: "sleep(0)\nx = 1\n" }],
+        expected: ExpectedFinding { rule_id: "tm-change-adds-sleep".into(), path: "a.py".into(), line: 3 },
+    });
+    let rules_of = |set: &str| {
+        assert_eq!(set, "test@1");
+        Ok(vec![rule.clone()])
+    };
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
+    let folders = RefCell::new(Vec::new());
+    let make_folder = || {
+        let folder = TempFolder((real.make_folder)()?);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let link = std::env::temp_dir().join(format!("cctao-cli-link-{}-{n}", std::process::id()));
+        std::os::unix::fs::symlink(&folder.0, &link)?;
+        folders.borrow_mut().push((Link(link.clone()), folder));
+        Ok(link)
+    };
+    let remove_folder = |link: &std::path::Path| {
+        fs::remove_dir_all(fs::read_link(link)?)?;
+        fs::remove_file(link)
+    };
+    let runs = Cell::new(0);
+    let run_rules = |_: &rules::RuleFile, folder: &std::path::Path, _: &[RelPath], _: Option<&str>| {
+        runs.set(runs.get() + 1);
+        let mut findings = Vec::new();
+        if runs.get() <= 2 {
+            for (n, _) in fs::read_to_string(folder.join("a.py")).unwrap().lines().enumerate()
+                .filter(|(_, line)| line.contains("sleep"))
+            {
+                findings.push(Finding::new(
+                    "tm-change-adds-sleep", (Engine::AstGrep, Kind::Quality, Severity::Error),
+                    RelPath::new("a.py"), u32::try_from(n + 1).unwrap(), None, "sleep", "f",
+                ));
+            }
+        }
+        CheckedRules {
+            runs: vec![RuleRun::new("tm-change-adds-sleep".into(), Engine::AstGrep, RuleOutcome::Findings(findings), None)],
+            engines: Vec::new(),
+        }
+    };
+    let world = BaselineWorld { make_folder: &make_folder, remove_folder: &remove_folder, rules_of: &rules_of, run_rules: &run_rules, ..real };
+    let args = BaselineArgs { set: Some("test@1".into()), json: false };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let exit = run_baseline_test(&args, &world, &mut out, &mut err);
+    assert_eq!(exit, 0, "stdout: {}\nstderr: {}", String::from_utf8_lossy(&out), String::from_utf8_lossy(&err));
+    assert!(String::from_utf8_lossy(&out).lines().any(|line| line == "test@1 tm-change-adds-sleep (ast-grep): holds"));
+    assert_eq!(runs.get(), 4);
+    let folders = folders.borrow();
+    assert_eq!(folders.len(), 2);
+    for (link, folder) in folders.iter() {
+        assert_eq!(fs::symlink_metadata(&link.0).unwrap_err().kind(), ErrorKind::NotFound);
+        assert!(!folder.0.exists(), "case folder remains: {}", folder.0.display());
+    }
+}
+
 #[test]
 fn run_baseline_test_keeps_new_no_line_findings_on_added_files() {
     let mut failures = Vec::new();
@@ -383,7 +437,7 @@ fn run_baseline_test_keeps_new_no_line_findings_on_added_files() {
             expected: ExpectedFinding { rule_id: "tm-change-file".into(), path: path.into(), line: 1 },
         });
         let rules_of = |_: &str| Ok(vec![rule.clone()]);
-        let real = BaselineWorld::real();
+        let real = BaselineWorld::real(real_ports(), real_report_ports());
         let folders = RefCell::new(Vec::new());
         let make_folder = || {
             let folder = (real.make_folder)()?;

@@ -7,7 +7,7 @@ use crate::replayed_run::{replayed_run, Seen};
 use crate::shared_cmd::shared_cmd;
 use crate::types::{HitsFn, Stop};
 use crate::union_args::union_args;
-use procio::Cmd;
+use ports::Cmd;
 use rules::{Rule, Severity};
 use std::cell::RefCell;
 use std::ffi::OsString;
@@ -19,7 +19,7 @@ pub(crate) fn run_pass(
     folder: Result<&Path, &Stop>,
     host: &Host,
     helpers: &Seen,
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
     env: &[(OsString, OsString)],
     operands: Option<&[OsString]>,
 ) -> Vec<Flowed> {

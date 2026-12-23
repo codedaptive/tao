@@ -1,16 +1,20 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/git_only_path.rs"]
 mod git_only_path;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const CORE: &str = "[package]\nname = \"core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nweb = { path = \"../../apps/web\" }\n";
@@ -65,13 +69,12 @@ enum Case {
 /// Set on the child process that runs one PATH-narrowed case: the name of that case's test.
 const GIT_ONLY_CASE: &str = "ENGINES_LAYERS_GIT_ONLY_CASE";
 
-/// Runs the named case's test alone in a child of this test binary, with GIT_ONLY_CASE naming it.
 fn run_in_child(name: &str) {
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), name.into(), "--test-threads=1".into()],
         env: vec![(GIT_ONLY_CASE.into(), name.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{name}: {stdout}");
@@ -123,8 +126,6 @@ fn check_case(name: &str, case: Case) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let narrows_path = matches!(case, Case::CargoAbsent | Case::SwiftAbsent | Case::NoManifest);
     if narrows_path && std::env::var(GIT_ONLY_CASE).as_deref() != Ok(name) {
-        // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is
-        // removed, so it runs in its own process.
         return run_in_child(name);
     }
     let env = EnvGuard { offline: std::env::var_os("CARGO_NET_OFFLINE"), path: std::env::var_os("PATH") };
@@ -143,9 +144,9 @@ fn check_case(name: &str, case: Case) {
     if narrows_path {
         narrow_path(&repo.0);
     }
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0) } else { vec![] };
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0, disk_ports::disk_ports()) } else { vec![] };
     let left = ["Cargo.lock", "target", "libs/Core/.build", "apps/App/.build"]
         .into_iter().filter(|rel| repo.0.join(rel).exists()).collect::<Vec<_>>();
     drop(env);

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for severity_value.rs.
+// codechi:test zut
 
 use super::severity_value::severity_value;
 use crate::{Problem, Severity};
@@ -29,15 +28,24 @@ fn a_named_severity_is_read() {
 
 #[test]
 fn an_unknown_severity_is_none_with_a_problem_at_the_value() {
-    let (severity, out) = read("id = \"r\"\nseverity = \"fatal\"\n");
-    assert_eq!(severity, None);
-    assert_eq!(
-        out,
-        vec![Problem {
-            line: 2,
-            col: 12,
-            what: "unknown severity \"fatal\"".to_string(),
-            fix: "Use \"error\", \"warning\" or \"watch\".".to_string(),
-        }]
-    );
+    for (label, text, line, what, fix) in [
+        (
+            "unknown name",
+            "id = \"r\"\nseverity = \"fatal\"\n",
+            2,
+            "unknown severity \"fatal\"",
+            "Use \"error\", \"warning\" or \"watch\".",
+        ),
+        (
+            "non-string",
+            "severity = 7",
+            1,
+            "`severity` must be a string, not integer",
+            "Write `severity` as a string.",
+        ),
+    ] {
+        let (severity, out) = read(text);
+        assert_eq!(severity, None, "{label}");
+        assert_eq!(out, vec![Problem { line, col: 12, what: what.into(), fix: fix.into() }], "{label}");
+    }
 }

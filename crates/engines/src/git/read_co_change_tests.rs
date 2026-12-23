@@ -1,6 +1,6 @@
-// codechi:test rit
-//! Unit tests for read_co_change.rs: `changed` and `with` read and compiled, `with` kept as written; each missing or
-//! wrong param, in that order, and a bad glob are `Bad`.
+// codechi:test zut
+//! ZUT for read_co_change.rs: `changed` and `with` read and compiled, `with` kept as written; each missing or wrong
+//! param, in that order, and a bad glob are `Bad`.
 
 use super::read_co_change;
 use crate::ParamError;

@@ -1,12 +1,11 @@
-// codechi:test rit
-//! State switching through the app, with a test-owned home.
+// codechi:test zit
 
-use super::super::run_check_savings_tests::{check, checked, printed_body, world};
+use super::run_check_savings_tests::{check, checked, printed_body, world};
 use super::super::CheckWorld;
 use crate::app::run_state::run_state;
 use crate::args::StateArgs;
 use crate::CheckArgs;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 use std::fs;
@@ -28,7 +27,7 @@ impl Home {
         }
     }
     fn config(&self, text: &str) -> PathBuf {
-        let path = self.0.join(".config/cctao/config.toml");
+        let path = self.0.join(".config").join("cctao").join("config.toml");
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, text).unwrap();
         path
@@ -40,11 +39,11 @@ impl Drop for Home {
 
 fn set(home: &Path, on: bool) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = run_state(&StateArgs::Set { on }, Some(home), &mut out, &mut err);
+    let code = run_state(&StateArgs::Set { on }, Some(home), &host::Disk, &mut out, &mut err);
     (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
 }
 
-fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, RepoError> {
     let hex = match rev { "HEAD" => '1', "HEAD~1" => '2', "HEAD~2" => '3', _ => return Ok(None) };
     Ok(Oid::parse(&hex.to_string().repeat(40)))
 }
@@ -55,19 +54,27 @@ fn state_off_suppresses_recording_without_changing_findings_or_exit() {
     let on = Home::new();
     let folder = Home::new();
     fs::write(folder.0.join("a.py"), "import os\n").unwrap();
-    assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local/state/cctao").display()), String::new()));
+    assert_eq!(set(&off.0, false), (0, format!("recording off: cctao check writes nothing under {}\n", off.0.join(".local").join("state").join("cctao").display()), String::new()));
     let read = |_: &Path| Ok(RuleFile::parse("version = 1\n[[rule]]\nid = \"q\"\nengine = \"ruff\"\ncheck = \"F401\"\nfix = \"Remove import.\"\n", &folder.0).unwrap());
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
-        checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding {
-            rule: "q".into(), engine: Engine::Ruff, kind: Kind::Quality, severity: Severity::Error,
-            owner: None, path: RelPath::new("a.py"), line: Some(1), col: None,
-            what: "Unused import".into(), fix: "Remove import.".into(),
-        }]), Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
+        checked(vec![engines::RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![Finding::new(
+            "q", (Engine::Ruff, Kind::Quality, Severity::Error),
+            RelPath::new("a.py"), Some(1), None,
+            "Unused import", "Remove import.",
+        )]), Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
     };
     let off_home = || Some(off.0.clone());
     let on_home = || Some(on.0.clone());
-    let w = CheckWorld { home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits,
-        now: &|| 1_795_680_000, build_report: &report::build_report_with_no_files_checked, ..world() };
+    let repo = ports_fakes::FakeRepo::new();
+    let files = ports_fakes::FakeFiles::new();
+    let clock = ports_fakes::FakeClock::new(1_795_680_000);
+    let w = CheckWorld {
+        home: &off_home, read: &read, run_rules: &runs, rev_parse: &three_commits, now: &|| 1_795_680_000,
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+            r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+        ),
+        ..world()
+    };
     let args = CheckArgs { json: true, ..CheckArgs::default() };
     let (off_code, off_out, off_err) = check(&args, &w);
     assert!(!off.0.join(".local/state/cctao").exists());
@@ -105,6 +112,20 @@ fn state_switch_preserves_config_bytes_except_the_state_value() {
     }
 }
 
+#[test]
+fn state_switch_keeps_disk_change_when_stdout_fails() {
+    let home = Home::new();
+    let path = home.config("  state = true   # keep\nsavings_line = false\n");
+    let mut out = crate::app::failing_out::FailingOut::after(0);
+    let mut err = Vec::new();
+
+    let code = run_state(&StateArgs::Set { on: false }, Some(&home.0), &host::Disk, &mut out, &mut err);
+
+    assert_eq!(code, 2);
+    assert_eq!(err, b"cctao: cannot write the report: disk full\n");
+    assert_eq!(fs::read(path).unwrap(), b"  state = false   # keep\nsavings_line = false\n");
+}
+
 // Windows makes a symbolic link only in Developer Mode or with admin rights.
 #[cfg(unix)]
 #[test]
@@ -127,21 +148,22 @@ fn state_switch_refuses_a_linked_config_without_writing_through_it() {
     assert_eq!(fs::read_link(&path).unwrap(), target);
 }
 
-// Windows makes a symbolic link only in Developer Mode or with admin rights.
 #[cfg(unix)]
 #[test]
 fn state_switch_names_a_linked_folder_without_writing_through_it() {
+    use program_path::joined_parts;
+
     for linked in [".config", ".config/cctao"] {
         let home = Home::new();
         let target = Home::new();
-        let path = home.0.join(linked);
+        let path = joined_parts(&home.0, linked);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::os::unix::fs::symlink(&target.0, &path).unwrap();
 
         let (code, _, err) = set(&home.0, false);
         assert_eq!(code, 2, "{linked}");
         assert!(err.contains(&format!("fix or remove {}", path.display())), "{linked}: {err}");
-        assert!(!err.contains(&format!("fix or remove {}", home.0.join(".config/cctao/config.toml").display())), "{linked}: {err}");
+        assert!(!err.contains(&format!("fix or remove {}", joined_parts(&home.0, ".config/cctao/config.toml").display())), "{linked}: {err}");
         assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0, "{linked}");
     }
 }
@@ -149,15 +171,11 @@ fn state_switch_names_a_linked_folder_without_writing_through_it() {
 #[test]
 fn write_through_temp_keeps_destination_and_removes_temp_when_rename_fails() {
     let home = Home::new();
-    // dest is a folder: renaming the temporary file onto an existing directory fails, so write_through_temp fails at
-    // its rename, after the temporary file is written. The folder holds a file only so the test can check the
-    // original survives.
     let dest = home.0.join("destination");
     fs::create_dir(&dest).unwrap();
     fs::write(dest.join("original"), b"original bytes").unwrap();
-    let mut bytes: &[u8] = b"replacement bytes";
 
-    assert!(crate::write_through_temp::write_through_temp(&dest, &mut bytes, 0o644).is_err());
+    assert!(crate::write_through_temp::write_through_temp(&host::Disk, &dest, b"replacement bytes", Some(0o644)).is_err());
     assert!(dest.is_dir());
     assert_eq!(fs::read(dest.join("original")).unwrap(), b"original bytes");
     assert!(fs::read_dir(&home.0).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().ends_with(".installing")));

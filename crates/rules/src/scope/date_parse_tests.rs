@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for date_parse.rs: exactly "YYYY-MM-DD" naming a real day, and nothing else.
+// codechi:test zut
 
 use super::Date;
 
@@ -12,10 +11,12 @@ fn a_well_formed_real_day_parses_to_that_day() {
 #[test]
 fn an_impossible_day_is_refused() {
     assert_eq!(Date::parse("2026-02-30"), None);
+    assert_eq!(Date::parse("0000-01-01"), None, "year zero");
 }
 
 #[test]
 fn a_short_field_is_refused() {
+    assert_eq!(Date::parse("2026-12-1"), None, "2026-12-1");
     assert_eq!(Date::parse("2026-2-03"), None);
     assert_eq!(Date::parse("26-02-03"), None);
 }

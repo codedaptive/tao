@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{markdownlint_version, MARKDOWNLINT};
 use crate::entry::{entry_cmd, param_args, Pick};
 use crate::ParamError;
@@ -16,7 +16,7 @@ fn markdownlint_entry_drives_the_command_version_and_refusal() {
     assert_eq!(entry.never, None);
     assert_eq!(entry.pick, Pick::File("--config"));
     let module = "/tmp/m/cctao.markdownlint-cli2.cjs";
-    let cmd = entry_cmd(entry, OsStr::new(module), &[], Some("ignored.json"), Path::new("/w/docs"));
+    let cmd = entry_cmd(entry, OsStr::new(module), &[], Some("ignored.json"), Path::new("/w/docs"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("markdownlint-cli2"));
     assert_eq!(cmd.args, ["--no-globs", "--config", module]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/docs")));

@@ -28,9 +28,9 @@ What `cctao` runs for each engine, and what it checks. Each engine's section bel
 | `clippy` | `cargo clippy` in the nearest folder, at or above the rule file's, with a `Cargo.toml` | Rust |
 | `swiftlint` | `swiftlint lint` in the rule file's folder | Swift |
 | `ruff` | `ruff check` in the rule's settings file's folder when it has one, else the rule file's folder | Python |
-| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code |
+| `ast-grep` | `ast-grep scan` with your rule file, its `params` filled in | Any language ast-grep reads; rules about the shape of code. In resolve mode, that each Python call Ting's `ccting.json` declares will resolve |
 | `shellcheck` | `shellcheck` on the shell scripts git lists in the rule file's folder, for a code on `cctao`'s list of ShellCheck 0.11.0's codes | Shell scripts (sh, bash, dash, ksh) |
-| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches | How much test a change adds for its code (`test_ratio`), and whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`). Needs `--base` |
+| `git` | Its own reading of the change since the `--base` commit: the lines it adds, from git's added-line diff and the untracked files git does not ignore (counted whole), and the files it touches; for `line_refs`, the files git lists | How much test a change adds for its code (`test_ratio`), whether a change to one set of files came with a change to another, such as an interface and its document (`co_change`), and whether each changed file of a set added a line of a given shape (`change_adds`): these three need `--base`. And whether each `path:N` reference in the rule's files names a line (`line_refs`), with or without `--base` |
 | `pylint` | `pylint` in the rule file's folder, with only the rule's message on | Python |
 | `clang-tidy` | `clang-tidy` on the C-family sources git lists that the rule covers, with only the rule's check on; each source needs a `compile_commands.json` or `compile_flags.txt` | C, C++, Objective-C, Objective-C++ |
 | `golangci-lint` | `golangci-lint run` in the rule file's folder, with only the rule's linters on, and go kept from downloading anything | Go |
@@ -338,8 +338,8 @@ rule's folder, so a change to one of them gives the run a new savings key:
   and the nearest nested `.swiftlint.yml` for each checked file, none above the folder; when `cctao` passes
   `--config` (a rule `config`, or the folder's own file for a rule with params), that file only: SwiftLint 0.65.1
   applies no nested config under `--config`.
-- ShellCheck (run with `--norc`), detekt, Periphery, PMD, clang-tidy, vulture, swift-package and Tessera read the
-  rule's `config` only.
+- ShellCheck (run with `--norc`), detekt, Periphery, PMD, clang-tidy, vulture, swift-package and Ting (which runs
+  nothing today) read the rule's `config` only.
 
 ## Not available, and failed
 
@@ -397,7 +397,7 @@ not be used:
 - an ast-grep `check` that is not a readable file inside the rule file's folder (a baseline set's ast-grep rule
   apart: its YAML is inside `cctao` and no file is read for it, see [ast-grep](#ast-grep));
 - a ShellCheck `check` that is not one code;
-- a git `check` other than `test_ratio` and `co_change`;
+- a git `check` other than `test_ratio`, `co_change`, `line_refs` and `change_adds`;
 - a pylint `check` that is not one message id, or that is an old id pylint renamed;
 - a clang-tidy `check` that is not one check name;
 - a golangci-lint `check` with a part that is not a linter name, or that is `typecheck`;
@@ -438,7 +438,7 @@ Each rule is settled by the first of these that applies:
 
 1. **Refused.** `cctao` refuses the rule from the rule file alone, reading no other file and running nothing: a clippy
    `rustdoc::` lint, SwiftLint's `custom_rules`, a ruff `check` with a part that is not a code, a ShellCheck `check`
-   that is not one code, a git `check` other than `test_ratio` and `co_change`, a cargo-metadata or swift-package
+   that is not one code, a git `check` other than `test_ratio`, `co_change`, `line_refs` and `change_adds`, a cargo-metadata or swift-package
    `check` other than `layers`, a pylint `check` that is not one message id or is an
    old one, a clang-tidy `check` that is not one check name, a golangci-lint `check` that is not linter names, a
    gitleaks `check` with an empty or `ALL` part, a cargo-audit `check` that is not an advisory id or a kind, a
@@ -542,7 +542,7 @@ These three have no no-file step: a rule whose paths cover files runs, whatever 
 **On a narrowed check,** each engine looks only at the files it checks by default under the paths given: ShellCheck
 its shell scripts (chosen by shebang), SwiftLint and Periphery `.swift`, golangci-lint `.go`, RuboCop `.rb`,
 `.rake`, `.gemspec`, `.ru`, `Gemfile` and `Rakefile`, ESLint `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`
-and `.tsx`, cargo-audit `Cargo.lock`; git, gitleaks and Tessera every file. ast-grep looks at the extensions ast-grep
+and `.tsx`, cargo-audit `Cargo.lock`; git, gitleaks and Ting every file. ast-grep looks at the extensions ast-grep
 gives its rule's language, after the rule's params are filled; a rule with several documents takes the extensions of
 every document's language. When `cctao` cannot tell an ast-grep rule's language (the YAML cannot be read, a document
 names no language, or the language is one `cctao` does not know, such as a custom language), every file under the
@@ -584,7 +584,7 @@ A refused rule is not such a rule: it is settled first and is failed, whatever i
 `only_with_base = true`, run without `--base`, is not applicable for want of `--base` whatever it covers,
 as any such rule is. A check whose only rule is one of its own, not at severity `watch`, and covers no file prints
 `covers nothing: <rule> (<engine>)`, then
-`0 findings (0 error, 0 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified`
+`0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified`
 and `next: fix the paths of each rule that covers nothing above, or remove it from <rule file>`, and exits 6. (The
 example line shows no exceptions in force; a rule file with exceptions shows their count.) That is so whether its
 engine is installed or not. The one difference is the engines line: an engine that is found is still asked its
@@ -723,7 +723,7 @@ list of its files git gives, fails, and the others run as they do when git canno
   `[tool.ruff]` table (an empty `.ruff.toml` or `ruff.toml` counts; a `pyproject.toml` without the table is skipped).
   A settings name holding a file that cannot be read counts (a folder or a dangling link does not), and a settings
   file that cannot be read fails as `cannot read the ruff settings <file>: <why>`.
-  The rules are in `docs/spec/SPEC-engine-settings.md`. Rules with different settings files run apart, one run per
+  Rules with different settings files run apart, one run per
   file. The function is `engines::ruff::ruff_settings_file(folder, top)`.
 - **What runs:** every run starts `ruff check --no-cache --output-format json` and ends with `.`:
 
@@ -901,6 +901,27 @@ ast-grep is for rules about the shape of code that no stock linter states: a hou
   that gets as far as its run is not available, with the why `reports only what a change adds; run with --base`,
   and ast-grep is not run for it. With `only_with_base = true` and no `--base` the rule is not applicable instead,
   as any such rule is.
+- **Resolve mode: `resolve`.** It checks that each call Ting is told how to resolve will resolve: each `resolve`
+  entry of Ting's `ccting.json`, `{"language": "python", "call": "<receiver>.<name>", "to": ["<glob holding
+  <name>>", ...]}`. `resolve`, the path of that file relative to the rule file's folder, turns the mode on; it takes
+  no other param and not `count`, and a value that is not a string fails the rule before anything runs. The YAML
+  matches each module-level Python function and binds its name to `NAME` (below); ast-grep reads the Python files,
+  and `cctao` reads the `resolve` list as JSON.
+
+  The files of an entry are the rule's files from whose path one of the entry's `to` globs captures a name
+  (`<name>` is one non-empty run within a path component), where the name is a Python identifier. Entries are
+  numbered from 1. A file is a finding when:
+  - its module-level functions are not exactly one function of its name: at its first module-level function, or
+    with no line when it has none, `resolve entry <n> (<call>) declares <name> here, but the file defines <the
+    names, in order, or "no module-level function">`;
+  - two or more files of one entry give the same name: each such file, with no line, `resolve entry <n> (<call>)
+    declares <name> in <k> files (<the others' paths>); Ting binds none of them`.
+
+  An entry Ting cannot read is a finding at the config file, with no line: `resolve entry <n>: <why>; Ting skips
+  it`, the why being that its language is not python, its call is not `<word>.<name>`, or its `to` is not a list of
+  globs holding `<name>`. A config that is missing, holds no `resolve` list or an empty one checks nothing: a
+  repository's own rule covers nothing, with the why `<config> declares no resolve entries`. A config that is not
+  JSON, or a `resolve` that is not a list, fails the rule. The rule needs no base.
 - **A YAML that ast-grep rejects** fails the rule. ast-grep has no "not available" case for an unknown `check`: the
   check is your own YAML, which ast-grep either reads or rejects.
 - **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
@@ -967,6 +988,40 @@ message: runs git outside the deploy kit
 severity: error
 rule:
   pattern: Command::new("git")
+```
+
+Each declared resolution in Ting's config holds:
+
+```toml
+[[rule]]
+id = "ting-declared-resolutions-hold"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/python-module-functions.yml"
+paths = ["**/*.py"]
+severity = "error"
+fix = "Give each declared file one module-level function named as the file, and one file per name; or change the resolve entry in ccting.json."
+params = { resolve = "ccting.json" }
+```
+
+`ast-grep/python-module-functions.yml`, as it is:
+
+```yaml
+id: python-module-functions
+language: Python
+message: module-level function
+rule:
+  kind: function_definition
+  has:
+    field: name
+    pattern: $NAME
+  any:
+    - inside:
+        kind: module
+    - inside:
+        kind: decorated_definition
+        inside:
+          kind: module
 ```
 
 ## shellcheck
@@ -1052,21 +1107,25 @@ rule:
 
 ## git
 
-`git` as an engine judges a change since a base commit: how many lines of test it adds for each line of code
-(`test_ratio`), and whether it touched one set of files without another (`co_change`). It is separate from the git
-`cctao` runs for `--base` and to list files, which needs no rule. Both ask git through `ccvcslib`
+`git` as an engine makes four checks. Three judge a change since a base commit: how many lines of test it adds for
+each line of code (`test_ratio`), whether it touched one set of files without another (`co_change`), and whether
+each changed file of a set added a line of a given shape (`change_adds`). The fourth, `line_refs`, needs no base: it
+finds each `path:N` reference in the rule's files that names no line. It is separate from the git `cctao` runs for
+`--base` and to list files, which needs no rule. Both ask git through `ccvcslib`
 ([what holds for every engine](#what-holds-for-every-engine)); only the version question, `git --version`, is run by
 `cctao` itself.
 
 - **Available when** `git` is on `PATH`.
-- **It needs `--base`.** It judges a change against the base commit `cctao check --base <rev>` names. Without
-  `--base`, a git rule that is not refused, covers a file and finds git is not available, with the why
+- **`test_ratio`, `co_change` and `change_adds` need `--base`.** They judge a change against the base commit
+  `cctao check --base <rev>` names. Without
+  `--base`, such a rule that is not refused, covers a file and finds git is not available, with the why
   `reports only what a change adds; run with --base`, and nothing is counted. With `only_with_base = true` and no
   `--base` the rule is not applicable instead, as any such rule is. Under `--base` a git rule's finding is kept
   whatever its line, or with none, since its check judged the change itself
   ([`OUTPUT.md`](OUTPUT.md#new-findings-only---base)).
-- **`check`:** `test_ratio` or `co_change`. Any other fails the rule before anything runs, with the reason
-  ``git check `<check>` is not one git counts: the git entry checks only `test_ratio` and `co_change` ``.
+- **`check`:** `test_ratio`, `co_change`, `line_refs` or `change_adds`. Any other fails the rule before anything
+  runs, with the reason
+  ``git check `<check>` is not one git counts: the git entry checks only `test_ratio`, `co_change`, `line_refs` and `change_adds` ``.
 - **`params` of `test_ratio`,** all three required:
   - `max_ratio`, a number from 0.1 to 100: the most lines of test a change may add for each line of code;
   - `floor`, a whole number from 0 to 100000: a change that adds fewer lines of test than this is not reported;
@@ -1101,9 +1160,68 @@ rule:
     `<n> file(s) matching changed changed since the base (<first path>[ and <n-1> more]), and no file matching with did (<the with globs>)`,
     such as
     `2 file(s) matching changed changed since the base (crates/cli/src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)`.
+- **`params` of `change_adds`,** both required: `changed`, a list of globs with at least one item, read as
+  `co_change`'s are; and `adds`, a list of patterns with at least one item, in the syntax ripgrep reads (Rust's
+  `regex` crate). A missing one, one that is not a list of strings, a pattern that does not compile (`bad pattern:
+  <why>`), and any other param fail the rule before anything runs.
+- **What `change_adds` judges:** each changed file that matches `changed` and that the rule covers must, in that
+  change, add a line matching each pattern of `adds`, such as a governed document and its version line. The changed
+  files are `co_change`'s, less a file with nothing at its path now (a deleted file adds nothing) and a path that is
+  not a regular file now (a symlink, a folder, a nested repository). A file's added lines are the lines the change
+  from the base to the working tree adds to it; every line of an untracked file is added. Each pattern is matched
+  against each added line, its line ending removed.
+  - **A finding:** one per file and pattern that no added line of the file matches, at the file's first added line,
+    or with no line when it has none (only lines removed, binary, or renamed with no edit). Its message reads
+    `changed since the base without adding a line matching <pattern>`.
+  - **What it leaves:** it sees that a line of the shape was added, not what the line says: a version line that
+    lowers or repeats the version passes.
+- **`params` of `line_refs`:** `extensions`, required, a list of file extensions without the dot with at least one
+  item (`["rs", "swift", "md"]`). Each holds only letters, digits, `_`, `+`, `-` and an inner `.`; an empty one,
+  one starting or ending with `.`, any other character, and any other param fail the rule before anything runs.
+- **What `line_refs` judges:** each reference `<path>:<N>` or `<path>:<N>-<M>` on a line of the rule's files, where
+  `<path>` is made of `A-Z a-z 0-9 _ . / + -`, ends in `.<extension>` for one of `extensions`, and is not preceded by
+  one of those characters. So `localhost:8080` or `v1.2:3` is not a reference.
+  - **The files a reference can name** are the files git tracks and the untracked files git does not ignore. A
+    path starting `./` or `../` is relative to the citing file's folder only. Another path holding a `/` is relative
+    to the rule file's folder, else to the citing file's folder, else it is every listed file whose path ends with
+    `/<path>`. A bare file name is every listed file with that name.
+  - **What is read:** `cctao` reads each of the rule's files from the working tree and finds the references with a
+    fixed pattern; it reads no Markdown or code structure, so a reference in a changelog is checked like any other
+    (leave such a file out with `exclude`). A file with a NUL byte in its first 8000 bytes is binary: it is not
+    searched, though a reference can name it. A file's line count is its number of lines, a last line with no line
+    ending counting as one.
+  - **A finding:** one per reference that does not resolve, at the citing file and line, its message
+    `<reference>: <why>`, the why one of `no file matches <path>`, `line 0 names no line`, `the range runs
+    backwards`, `past the end of <file> (<n> lines)`, or, when it can mean more than one file and every one is
+    shorter, `past the end of every file it can mean (<n> files)`.
+  - **With `--base`** and `only_with_base = true`, only the references a change adds are reported. Without
+    `only_with_base`, `line_refs` reads the working tree with or without `--base`.
+- **Kind, severity and fix** of every git finding are the rule's.
 - **`config`:** not taken: a rule that sets one fails before anything runs ([above](#what-holds-for-every-engine)).
 - **Runs alone.** A git rule never shares a run, and no git run is counted in tokens saved: no reader would read
   what git prints for it.
+
+A document and its version line, and references that name a line:
+
+```toml
+[[rule]]
+id = "governed-doc-bumped"
+engine = "git"
+check = "change_adds"
+paths = ["docs/**/*.md"]
+fix = "Raise the version in the front matter and add a changelog entry naming it."
+params = { changed = ["docs/**/*.md"], adds = ["^version: ", "^#+ .*[0-9]+\\.[0-9]+"] }
+
+[[rule]]
+id = "md-line-refs"
+engine = "git"
+check = "line_refs"
+paths = ["**/*.md"]
+exclude = ["**/CHANGELOG.md"]
+only_with_base = true
+fix = "Point the reference at the line it means, or drop the line number."
+params = { extensions = ["rs", "swift", "py", "md", "toml"] }
+```
 
 ## pylint
 

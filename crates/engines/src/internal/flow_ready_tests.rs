@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
 use crate::types::{EngineVersion, Stop};
@@ -10,7 +10,7 @@ use std::path::Path;
 #[test]
 fn flow_ready_returns_the_folder_or_its_stop() {
     let run = |_: &Cmd| panic!("flow_ready must not run the engine");
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stop = Stop::NotAvailable { why: "folder not resolved".into() };
     let repo = Path::new("/repo");
     for (name, engine, check, version, folder, want) in [

@@ -1,4 +1,6 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -54,12 +56,12 @@ impl Drop for Project {
 fn assert_merge(preference: &str, e741_reported: bool) {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let project = Project::new();
-    assert_eq!(availability_in(Engine::Ruff, &project.0), Availability::Available, "{preference}");
+    assert_eq!(availability_in(Engine::Ruff, &project.0, disk_ports::disk_ports()), Availability::Available, "{preference}");
     let mut file = project.rules(preference);
-    let project_rule = ruff_project_rule(&file, &project.0).expect("project selectors create a rule");
+    let project_rule = ruff_project_rule(&file, &project.0, disk_ports::disk_ports()).expect("project selectors create a rule");
     assert_eq!(project_rule.id, "ruff-project");
     file.rules.push(project_rule);
-    let checked = run_rules_versioned_at(&file, &project.0, &[], None);
+    let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.runs.len(), 2, "{preference}: {:?}", checked.runs);
 
     let e7 = checked.runs.iter().find(|run| run.rule == "e7").unwrap();
@@ -79,7 +81,7 @@ fn assert_merge(preference: &str, e741_reported: bool) {
     assert_eq!(findings[0].line(), Some(1));
     assert_eq!(findings[0].fix, "Follow ruff's advice for F401, or turn it off in tao.toml.");
 
-    let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked).unwrap();
+    let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
     let mut actual: Vec<_> = silenced.iter().map(|entry| (
         match &entry.source { SilencerSource::Project => "project", SilencerSource::Tao => "tao" },
         entry.file.as_path(), entry.setting.as_str(), entry.entry.as_str(), entry.rule.as_str(), entry.silenced,
@@ -134,7 +136,7 @@ fn ruff_settings_passed_rows() {
                 fs::remove_file(project.0.join("ruff.toml")).unwrap();
                 fs::remove_file(project.0.join("sub/ruff.toml")).unwrap();
             }
-            let mut checked = run_rules_versioned_at(&file, &project.0, &[], None);
+            let mut checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
             if name == "not available" {
                 checked.runs = vec![RuleRun::new("e7".into(), Engine::Ruff, RuleOutcome::NotAvailable {
                     rule: "e7".into(), engine: Engine::Ruff, why: "ruff not found on PATH".into(),
@@ -145,12 +147,12 @@ fn ruff_settings_passed_rows() {
             match name {
                 "missing folder" => {
                     file.folder = "gone".into();
-                    let err = ruff_settings_passed(&file, &project.0, &checked).unwrap_err();
+                    let err = ruff_settings_passed(&file, &project.0, &checked, disk_ports::disk_ports()).unwrap_err();
                     assert!(err.starts_with("cannot resolve the rule file's folder"), "{name}: {err}");
                 }
-                "isolated" | "not available" | "no files" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(), Vec::<PathBuf>::new(), "{name}"),
-                "ran" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(), vec![project.0.join("ruff.toml")], "{name}"),
-                _ => assert_eq!(ruff_settings_passed(&file, &project.0, &checked).unwrap(),
+                "isolated" | "not available" | "no files" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked, disk_ports::disk_ports()).unwrap(), Vec::<PathBuf>::new(), "{name}"),
+                "ran" => assert_eq!(ruff_settings_passed(&file, &project.0, &checked, disk_ports::disk_ports()).unwrap(), vec![project.0.join("ruff.toml")], "{name}"),
+                _ => assert_eq!(ruff_settings_passed(&file, &project.0, &checked, disk_ports::disk_ports()).unwrap(),
                     vec![project.0.join("sub/ruff.toml"), project.0.join("ruff.toml")], "{name}"),
             }
         });
@@ -171,10 +173,10 @@ fn project_ignore_counts_only_with_project_rule() {
             fs::remove_file(project.0.join("tests/test_a.py")).unwrap();
             let mut file = project.rules("project");
             if include_project {
-                file.rules.push(ruff_project_rule(&file, &project.0).unwrap());
+                file.rules.push(ruff_project_rule(&file, &project.0, disk_ports::disk_ports()).unwrap());
             }
-            let checked = run_rules_versioned_at(&file, &project.0, &[], None);
-            let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked).unwrap();
+            let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
+            let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
             let entries: Vec<_> = silenced.iter().filter(|entry| entry.source == SilencerSource::Project
                 && entry.setting == "lint.ignore" && entry.entry == "F401" && entry.rule == RUFF_PROJECT).collect();
             assert_eq!(entries.len(), expected, "include_project={include_project}: {silenced:?}");
@@ -193,8 +195,8 @@ fn settings_discovery_and_deeper_file_not_read() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let project = Project::new();
     let file = project.rules("project");
-    assert_eq!(ruff_settings_file(&project.0, &project.0), Some(project.0.join("ruff.toml")));
-    assert_eq!(settings_not_read(&file, &project.0).unwrap(), vec![RelPath::new("sub/ruff.toml")]);
+    assert_eq!(ruff_settings_file(&project.0, &project.0, disk_ports::disk_ports().files), Some(project.0.join("ruff.toml")));
+    assert_eq!(settings_not_read(&file, &project.0, disk_ports::disk_ports()).unwrap(), vec![RelPath::new("sub/ruff.toml")]);
 }
 
 #[cfg(unix)]
@@ -208,7 +210,7 @@ fn ruff_settings_file_prefers_an_unreadable_nearer_file() {
     let nearer = folder.join("ruff.toml");
     fs::set_permissions(&nearer, fs::Permissions::from_mode(0o000)).unwrap();
     assert!(fs::read(&nearer).is_err(), "permissions did not hold; running as root cannot prove this test");
-    assert_eq!(ruff_settings_file(&folder, &project.0), Some(nearer));
+    assert_eq!(ruff_settings_file(&folder, &project.0, disk_ports::disk_ports().files), Some(nearer));
 }
 
 #[cfg(unix)]
@@ -234,7 +236,7 @@ fn settings_not_read_names_unreadable_pyproject() {
     let _restore = RestorePermissions(unreadable.clone());
     fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o000)).unwrap();
     assert!(fs::read(&unreadable).is_err(), "permissions did not hold; running as root cannot prove this test");
-    assert_eq!(settings_not_read(&file, &project.0).unwrap(),
+    assert_eq!(settings_not_read(&file, &project.0, disk_ports::disk_ports()).unwrap(),
         vec![RelPath::new("sub/ruff.toml"), RelPath::new("sub2/pyproject.toml")]);
 }
 
@@ -254,12 +256,12 @@ fn isolated_run_ignores_user_settings() {
     }
     let _home = env_guard::EnvGuard::set("HOME", &home);
     let _xdg = env_guard::EnvGuard::set("XDG_CONFIG_HOME", &xdg);
-    assert_eq!(availability_in(Engine::Ruff, &project.0), Availability::Available, "isolated");
+    assert_eq!(availability_in(Engine::Ruff, &project.0, disk_ports::disk_ports()), Availability::Available, "isolated");
     let text = "version = 1\n[[rule]]\nid = 'unused'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'Remove unused import.'\n";
     fs::write(project.0.join("tao.toml"), text).unwrap();
     git_support::git(&project.0, &["add", "main.py", "tao.toml"], b"");
     let file = RuleFile::parse(text, &project.0).unwrap();
-    let checked = run_rules_versioned_at(&file, &project.0, &[], None);
+    let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.runs.len(), 1, "isolated: {:?}", checked.runs);
     let RuleOutcome::Findings(findings) = &checked.runs[0].outcome else { panic!("isolated: {:?}", checked.runs[0].outcome) };
     assert_eq!(findings.len(), 1, "isolated: {findings:?}");
@@ -288,13 +290,13 @@ fn assert_subfolder_glob(preference: &str, root_settings: &str, base_settings: O
     let rule_path = project.0.join("sub/tao.toml");
     fs::write(&rule_path, &text).unwrap();
     git_support::git(&project.0, &["add", "."], b"");
-    assert_eq!(availability_in(Engine::Ruff, &project.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &project.0, disk_ports::disk_ports()), Availability::Available);
     let file = RuleFile::parse(&text, &project.0.join("sub")).unwrap();
-    let checked = run_rules_versioned_at(&file, &project.0, &[], None);
+    let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.runs.len(), 1, "{preference}: {:?}", checked.runs);
     let RuleOutcome::Findings(findings) = &checked.runs[0].outcome else { panic!("{preference}: {:?}", checked.runs[0].outcome) };
     assert_eq!(findings.iter().map(|finding| finding.path.clone()).collect::<Vec<_>>(), vec![RelPath::new("a.py")], "{preference}: {findings:?}");
-    let silenced = silenced_by_settings(&file, &rule_path, &project.0, &[], &checked).unwrap();
+    let silenced = silenced_by_settings(&file, &rule_path, &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
     assert!(silenced.iter().any(|entry| entry.source == SilencerSource::Tao && entry.entry == "tests/*" && entry.setting == "per_file_ignores" && entry.rule == "unused" && entry.silenced == 1), "{preference}: {silenced:?}");
 }
 
@@ -303,7 +305,6 @@ fn extended_project_glob_resolves_from_the_run_folder() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let project = Project::new();
     fs::create_dir(project.0.join("sub/tests")).unwrap();
-    // Ruff resolves --config globs, including extended files' globs, from its run folder.
     fs::write(project.0.join("ruff-base.toml"), "[lint]\nselect = [\"F\"]\n[lint.per-file-ignores]\n\"tests/*\" = [\"F401\"]\n").unwrap();
     fs::write(project.0.join("sub/ruff.toml"), "extend = \"../ruff-base.toml\"\n").unwrap();
     for path in ["sub/tests/x.py", "sub/a.py"] {
@@ -313,13 +314,13 @@ fn extended_project_glob_resolves_from_the_run_folder() {
     let rule_path = project.0.join("sub/tao.toml");
     fs::write(&rule_path, text).unwrap();
     git_support::git(&project.0, &["add", "."], b"");
-    assert_eq!(availability_in(Engine::Ruff, &project.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &project.0, disk_ports::disk_ports()), Availability::Available);
     let file = RuleFile::parse(text, &project.0.join("sub")).unwrap();
-    let checked = run_rules_versioned_at(&file, &project.0, &[], None);
+    let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.runs.len(), 1, "{:?}", checked.runs);
     let RuleOutcome::Findings(findings) = &checked.runs[0].outcome else { panic!("{:?}", checked.runs[0].outcome) };
     assert_eq!(findings.iter().map(|finding| finding.path.clone()).collect::<Vec<_>>(), vec![RelPath::new("a.py")], "{findings:?}");
-    let silenced = silenced_by_settings(&file, &rule_path, &project.0, &[], &checked).unwrap();
+    let silenced = silenced_by_settings(&file, &rule_path, &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
     let actual: Vec<_> = silenced.iter().map(|entry| (entry.source, entry.file.as_path(), entry.setting.as_str(), entry.entry.as_str(), entry.rule.as_str(), entry.silenced)).collect();
     let base = project.0.join("sub/../ruff-base.toml");
     assert_eq!(actual, vec![(SilencerSource::Project, base.as_path(), "lint.per-file-ignores", "tests/*", "unused", 1)]);
@@ -337,9 +338,6 @@ fn subfolder_tao_glob_with_extended_tao_settings() {
     assert_subfolder_glob("tao", "extend = \"config/base.toml\"\n", Some("[lint]\nselect = [\"E\"]\n[lint.per-file-ignores]\n\"nothing/*\" = [\"E501\"]\n"));
 }
 
-/// The settings search runs up to the repo top: with the repo at the top, a rule file at the top or in `pkg/` finds
-/// the top `ruff.toml` and gives the same findings and silenced entries; with the repo at `pkg/` the search stops
-/// there, no settings file is found and E711 is reported.
 #[test]
 fn rule_file_below_top_searches_up_to_repo_top() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -356,17 +354,17 @@ fn rule_file_below_top_searches_up_to_repo_top() {
     let text = "version = 1\nsettings_win = 'project'\n[[rule]]\nid = 'none'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'Use is None.'\n";
     for folder in [top.clone(), top.join("pkg")] { fs::write(folder.join("tao.toml"), text).unwrap(); }
     git_support::git(top, &["add", "."], b"");
-    assert_eq!(availability_in(Engine::Ruff, top), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, top, disk_ports::disk_ports()), Availability::Available);
     let settings = top.join("ruff.toml");
     for (folder, repo, found, project_path, e711) in [
         (top.clone(), top.clone(), Some(settings.clone()), Some("pkg/a.py"), false),
         (top.join("pkg"), top.clone(), Some(settings.clone()), Some("a.py"), false),
         (top.join("pkg"), top.join("pkg"), None, None, true),
     ] {
-        assert_eq!(ruff_settings_file(&folder, &repo), found, "folder {folder:?}, repo {repo:?}");
+        assert_eq!(ruff_settings_file(&folder, &repo, disk_ports::disk_ports().files), found, "folder {folder:?}, repo {repo:?}");
         let mut file = RuleFile::parse(text, &folder).unwrap();
-        if let Some(rule) = ruff_project_rule(&file, &repo) { file.rules.push(rule); }
-        let checked = run_rules_versioned_at(&file, &repo, &[], None);
+        if let Some(rule) = ruff_project_rule(&file, &repo, disk_ports::disk_ports()) { file.rules.push(rule); }
+        let checked = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports());
         assert_eq!(checked.runs.len(), if e711 { 1 } else { 2 }, "{folder:?}: {:?}", checked.runs);
         let run = checked.runs.iter().find(|run| run.rule == "none").unwrap();
         let RuleOutcome::Findings(findings) = &run.outcome else { panic!("{:?}", run.outcome) };
@@ -379,7 +377,7 @@ fn rule_file_below_top_searches_up_to_repo_top() {
             let actual: Vec<_> = findings.iter().map(|f| (f.rule.as_str(), f.path.clone(), f.line(), f.fix.as_str())).collect();
             assert_eq!(actual, vec![("ruff-project", RelPath::new(path), Some(1), "Follow ruff's advice for F401, or turn it off in tao.toml.")]);
         }
-        let silenced = silenced_by_settings(&file, &folder.join("tao.toml"), &repo, &[], &checked).unwrap();
+        let silenced = silenced_by_settings(&file, &folder.join("tao.toml"), &repo, &[], &checked, disk_ports::disk_ports()).unwrap();
         let actual: Vec<_> = silenced.iter().map(|entry| (entry.source, entry.file.as_path(), entry.setting.as_str(), entry.entry.as_str(), entry.rule.as_str(), entry.silenced)).collect();
         let expected = if e711 { vec![] } else { vec![(SilencerSource::Project, settings.as_path(), "lint.ignore", "E711", "none", 1)] };
         assert_eq!(actual, expected, "folder {folder:?}, repo {repo:?}");

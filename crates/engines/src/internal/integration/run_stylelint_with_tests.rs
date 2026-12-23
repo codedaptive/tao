@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Zone integration tests for run_stylelint_with.rs: the flow on a fake host answering with real stylelint 18.1.0 output
+// codechi:test zit
+//! ZIT for run_stylelint_with.rs: the flow on a fake host answering with real stylelint 18.1.0 output
 //! (stylelint/fixtures/; see stylelint/fixtures/fixtures.txt) and a fake listing: no file, the check off, a config
 //! turning on fix, findings with the exact probe and check-run arguments, an ignored file, an unknown check, and a
 //! param. The fake host records every command's arguments, with the suppressions file's path replaced by `<empty file>`
@@ -53,8 +53,6 @@ fn check_run(tail: &[&'static str]) -> Vec<&'static str> {
     FIXED.iter().copied().chain(tail.iter().copied()).collect()
 }
 
-/// The rule's result, each command's args, the count the host holds after, and the suppressions files the check runs
-/// were given, each with what it held at the run.
 fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize>, Vec<(PathBuf, Option<String>)>) {
     let text = format!(
         "version = 1\n[[rule]]\nid = \"s\"\nengine = \"stylelint\"\ncheck = \"{}\"\nfix = \"f\"\n{}",
@@ -85,7 +83,7 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize
     };
     let on_path = |_: &str| -> bool { panic!("run_stylelint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let sources = |at: &Path| {
         assert_eq!(at, folder);
         Ok(row.listed.iter().map(PathBuf::from).collect())

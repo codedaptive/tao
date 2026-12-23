@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zit
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::shellcheck::{parse_shellcheck, run_shellcheck_with, shell_files, shellcheck_refusal, shellcheck_version};
 use crate::types::{Hit, Stop};
 use crate::Skipped;
-use procio::Cmd;
+use ports::Cmd;
 use rules::{Engine, RelPath, RuleFile};
 use std::cell::Cell;
 use std::fs;
@@ -66,8 +66,17 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
     ).unwrap();
     let raw_chars = Cell::new(None);
     let skipped = Cell::new(Vec::new());
-    let host = Host { run: &procio::run, on_path: &|p| procio::which(p).is_some(), raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
-    let result = run_shellcheck_with(LIST, &shell_files, &entry, &file.rules.remove(0), repo, &host);
+    let ports = crate::disk_ports::disk_ports();
+    let host = Host {
+        ports,
+        run: &|cmd| ports.processes.run(cmd, ports.env),
+        on_path: &|p| ports.processes.which(std::ffi::OsStr::new(p), ports.env).is_some(),
+        raw_chars: &raw_chars,
+        skipped: &skipped,
+        base: None,
+        only: &[],
+    };
+    let result = run_shellcheck_with(LIST, &|dir| shell_files(dir, host.ports), &entry, &file.rules.remove(0), repo, &host);
     (result, raw_chars.get(), skipped.take())
 }
 
@@ -80,9 +89,10 @@ fn tracked_clean_script_has_no_hits_and_counts_output() {
     assert_eq!(raw_chars, Some(0));
 }
 
-/// The clean script's count is shellcheck 0.11.0's output; another version fails here first, with a plain message.
 fn assert_installed_version_is_0_11_0() {
-    let out = procio::run(&Cmd { args: vec!["--version".into()], ..Cmd::new("shellcheck") }).unwrap();
+    let ports = crate::disk_ports::disk_ports();
+    let cmd = Cmd { args: vec!["--version".into()], ..Cmd::new("shellcheck") };
+    let out = ports.processes.run(&cmd, ports.env).unwrap();
     assert_eq!(shellcheck_version(&out).as_deref(), Some("0.11.0"), "the expected counts are shellcheck 0.11.0's");
 }
 

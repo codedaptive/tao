@@ -1,11 +1,16 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause, RuleRun};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 mod support {
     pub mod git;
@@ -18,19 +23,16 @@ const FIX: &str = "Pass an argument of the expected type.";
 /// Set on the child process that runs one git-only case: the name of that case's test.
 const GIT_ONLY_CASE: &str = "ENGINES_MYPY_GIT_ONLY_CASE";
 
-/// Runs `case` when this process is the child started for `test`; otherwise starts that child and asserts it passed.
 fn in_own_process(test: &str, case: impl FnOnce()) {
     if std::env::var_os(GIT_ONLY_CASE).is_some_and(|name| name == test) {
         return case();
     }
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is removed,
-    // so it runs in its own process.
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), test.into(), "--test-threads=1".into()],
         env: vec![(GIT_ONLY_CASE.into(), test.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{test}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{test}: {stdout}");
@@ -52,8 +54,8 @@ impl Repo {
     }
 
     fn run(&self) -> Vec<RuleRun> {
-        let file = RuleFile::read(&self.0.join("tao.toml")).unwrap();
-        run_rules_versioned_at(&file, &self.0, &[], None).runs
+        let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
+        run_rules_versioned_at(&file, &self.0, &[], None, disk_ports::disk_ports()).runs
     }
 }
 
@@ -180,9 +182,9 @@ fn no_python_file_case() {
     rule_text.push_str("paths = [\"**\"]\n");
     fs::write(&rule_path, rule_text).unwrap();
     let _path = PathGuard::git_only(&repo);
-    let file = RuleFile::read(&rule_path).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let no_files = no_file_rules(&file, &repo.0);
+    let file = read_rule_file::read_rule_file(&rule_path).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = no_file_rules(&file, &repo.0, disk_ports::disk_ports());
     assert_eq!(runs.len(), 1, "{runs:?}");
     assert_eq!(runs[0].rule, "types");
     assert_eq!(runs[0].engine, Engine::Mypy);

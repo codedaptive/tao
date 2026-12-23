@@ -1,11 +1,13 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, entry_of, Availability};
 use rules::Engine;
 
-const ENGINES: [Engine; 30] = [
+const ENGINES: [Engine; 31] = [
     Engine::Clippy,
     Engine::SwiftLint,
     Engine::Ruff,
@@ -36,6 +38,7 @@ const ENGINES: [Engine; 30] = [
     Engine::Markdownlint,
     Engine::CargoMetadata,
     Engine::SwiftPackage,
+    Engine::Ripgrep,
 ];
 
 struct TempFolder(PathBuf);
@@ -60,20 +63,23 @@ impl Drop for TempFolder {
 }
 
 #[test]
-fn installed_engines_are_available_or_absent() {
+fn every_engine_with_tested_lines_is_available() {
     let folder = TempFolder::new();
     let folder_path = folder.0.canonicalize().unwrap();
     let mut failures = Vec::new();
-    for engine in ENGINES {
+    for engine in ENGINES
+        .into_iter()
+        .filter(|engine| !cfg!(windows) || *engine != Engine::SwiftLint)
+        .filter(|engine| cfg!(target_os = "macos") || *engine != Engine::Periphery)
+    {
         let entry = entry_of(engine);
-        match availability_in(engine, &folder_path) {
+        match availability_in(engine, &folder_path, disk_ports::disk_ports()) {
             Availability::NotAvailable { why } if engine == Engine::Tessera => {
                 if entry.never != Some(why.as_str()) || !entry.lines.is_empty() {
                     failures.push(format!("{}: {why} (lines: {:?})", entry.name, entry.lines));
                 }
             }
             Availability::Available if engine != Engine::Tessera => {}
-            Availability::NotAvailable { why } if why.ends_with(" not found on PATH") => {}
             result => failures.push(format!("{}: {result:?}", entry.name)),
         }
     }

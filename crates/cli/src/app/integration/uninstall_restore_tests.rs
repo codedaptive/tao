@@ -1,6 +1,4 @@
 // codechi:test zit
-//! Uninstall restores imports before removing installed files.
-
 use super::import_restore_tests::{Fixture, PYPROJECT, SETTINGS};
 use crate::args::ImportMode;
 use crate::{run_uninstall, InstallHost};
@@ -28,7 +26,7 @@ fn uninstall_restores_or_reports_each_import() {
             cwd: f.home.clone(), prefixes: vec![], interactive: false,
         };
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = run_uninstall(&host, &mut out, &mut err);
+        let code = run_uninstall(&host, &ports_fakes::FakeClock::new(1_700_000_001), &host::Disk, &mut out, &mut err);
         let out = String::from_utf8(out).unwrap();
         let err = String::from_utf8(err).unwrap();
         match case {
@@ -39,6 +37,9 @@ fn uninstall_restores_or_reports_each_import() {
                     assert_eq!(fs::read(f.project.join("pyproject.toml")).unwrap(), PYPROJECT.as_bytes());
                 }
                 assert!(!f.project.join("ruff.toml.old").exists());
+                let imports = fs::read_to_string(f.record()).unwrap();
+                let close: serde_json::Value = serde_json::from_str(imports.lines().last().unwrap()).unwrap();
+                assert_eq!(close["time"], "2023-11-14T22:13:21Z", "{case}");
             }
             "refused" => {
                 assert_eq!(code, 1, "{out} {err}");

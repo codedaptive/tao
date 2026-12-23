@@ -1,9 +1,10 @@
-// codechi:test rit
-//! Unit tests for narrows.rs: rules written by hand, against the registry's entries; each row's expected value is written by
+// codechi:test zut
+//! ZUT for narrows.rs: rules written by hand, against the registry's entries; each row's expected value is written by
 //! hand: an engine it narrows, a check that runs apart, count mode, an engine that
 //! cannot, gitleaks with no path holding settings of its own (the folder does not exist, so nothing is read).
 
 use crate::narrows::narrows;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile};
 use std::path::Path;
 
@@ -26,6 +27,6 @@ fn narrows_cases() {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\n{extra}\nfix = \"f\"\n");
         let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
         let given = [RelPath::new("sub"), RelPath::new("inside.txt")];
-        assert_eq!(narrows(&rule, Ok(Path::new("/engines-zut-no-such-folder")), &given), expected, "{label}");
+        assert_eq!(narrows(&rule, Ok(Path::new("/engines-zut-no-such-folder")), &given, &FakeFiles::new()), expected, "{label}");
     }
 }

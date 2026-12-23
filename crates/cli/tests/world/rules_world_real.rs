@@ -1,12 +1,7 @@
-// codechi:test rit
-//! Tests of crates/cli/src/app/rules_world_real.rs: the `exists`, `read` and `toplevel` seams of `RulesWorld::real()`
-//! are wired to their real functions. The file mixes kinds, each case marked: cross-crate integration tests
-//! (cli→ccvcslib/rules, kept beside their caller) and a zone integration test. `exists` and `read` are real disk
-//! functions, so the only way to tell them from a stub is to use them on the disk: the tests use a throwaway folder
-//! under the system temp folder and remove it. `toplevel` asks git through ccvcslib (found on PATH); on a folder that
-//! does not exist the spawn fails before git starts, so the answer is Unavailable. One case makes a throwaway git
-//! repository and removes it.
+// codechi:test zit
 
+use crate::real_clock::real_clock;
+use crate::real_ports::real_ports;
 use cli::RulesWorld;
 use std::fs;
 use std::io;
@@ -65,10 +60,9 @@ impl Drop for TempFolder {
     }
 }
 
-/// Zone integration test: the seam is `Path::is_file`, std only (crates/cli/src/app/rules_world_real.rs:15).
 #[test]
 fn exists_is_true_for_a_file_only() {
-    let world = RulesWorld::real();
+    let world = RulesWorld::real(real_ports(), real_clock());
     let dir = TempFolder::new("exists");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -77,10 +71,9 @@ fn exists_is_true_for_a_file_only() {
     assert!(!(world.exists)(&dir.0.join("missing.toml")));
 }
 
-/// Cross-crate integration test: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:11).
 #[test]
 fn read_reads_a_rule_file_from_disk() {
-    let world = RulesWorld::real();
+    let world = RulesWorld::real(real_ports(), real_clock());
     let dir = TempFolder::new("read");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -89,10 +82,9 @@ fn read_reads_a_rule_file_from_disk() {
     assert_eq!(ids, vec!["lint-all"]);
 }
 
-/// Cross-crate integration test: `RuleFile::read` reads the disk (crates/rules/src/rule_file/rule_file_read.rs:11).
 #[test]
 fn read_of_a_missing_file_is_one_problem_at_line_zero() {
-    let world = RulesWorld::real();
+    let world = RulesWorld::real(real_ports(), real_clock());
     let dir = TempFolder::new("read-missing");
     let problems = (world.read)(&dir.0.join("missing.toml")).unwrap_err();
     assert_eq!(problems.len(), 1);
@@ -100,7 +92,6 @@ fn read_of_a_missing_file_is_one_problem_at_line_zero() {
     assert!(problems[0].what.starts_with("cannot read"), "what: {}", problems[0].what);
 }
 
-/// Cross-crate integration test: the real toplevel seam (through ccvcslib) returns git's repository top in native form.
 #[test]
 fn toplevel_of_a_repository_is_native() {
     let dir = TempFolder::new("toplevel-native");
@@ -115,34 +106,30 @@ fn toplevel_of_a_repository_is_native() {
         ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
     ];
     cmd.args = ["init", "-q"].iter().map(|arg| (*arg).into()).collect();
-    let init = procio::run(&cmd).unwrap();
+    let init = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(init.code, Some(0), "git init: {}", String::from_utf8_lossy(&init.stderr));
     cmd.args = ["rev-parse", "--show-toplevel"].iter().map(|arg| (*arg).into()).collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git rev-parse: {}", String::from_utf8_lossy(&output.stderr));
     let git_top = String::from_utf8(output.stdout).unwrap();
     let git_top = git_top.trim();
-    let world = RulesWorld::real();
+    let world = RulesWorld::real(real_ports(), real_clock());
     let result = (world.toplevel)(&dir.0).unwrap();
     assert_eq!(result, PathBuf::from(git_top));
     #[cfg(unix)]
     {
-        // Git's Unix form is already native, so cctao's output is unchanged.
         assert_eq!(result.as_os_str(), std::ffi::OsStr::new(git_top));
     }
     #[cfg(windows)]
     {
-        // Git prints C:/..., while cctao prints native C:\... paths.
         let native = result.to_str().unwrap();
         assert!(!native.contains('/'), "{native}");
         assert!(!native.starts_with(r"\\?\"), "{native}");
     }
 }
 
-/// Cross-crate integration test: git is asked (ccvcslib's git_working_copy_root.rs, through
-/// crates/cli/src/app/git_toplevel.rs).
 #[test]
 fn toplevel_of_a_missing_folder_is_an_error() {
-    let world = RulesWorld::real();
+    let world = RulesWorld::real(real_ports(), real_clock());
     assert!((world.toplevel)(&unique_path("toplevel-missing")).is_err());
 }

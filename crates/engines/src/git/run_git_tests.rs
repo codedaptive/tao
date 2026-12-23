@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{run_git, GIT};
 use crate::host::Host;
 use crate::types::Stop;
@@ -40,7 +40,7 @@ fn run_git_runs_each_check_by_its_own_flow() {
         ),
     ];
     for (name, rule, base, want) in cases {
-        let host = Host { run: &|_| unreachable!(), on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &|_| unreachable!(), on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
         assert_eq!(run_git(&GIT, &rule, Path::new(FOLDER), &host), Err(want), "{name}");
     }
 }

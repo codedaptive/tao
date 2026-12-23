@@ -1,6 +1,6 @@
 //! `unknown_rule`: swiftlint's warning that the `--only-rule` id it was given is not a rule it knows.
 
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr that says "'<check>' is not a valid rule identifier", trimmed; `None` when no line
 /// does. swiftlint quotes the whole `--only-rule` value (`'force_cast,force_try'`), so `check` is matched whole; a line

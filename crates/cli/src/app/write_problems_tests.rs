@@ -1,6 +1,7 @@
-// codechi:test rit
-//! Unit tests for write_problems.rs: one problem as text and as the `--json` object, each with exit 2.
+// codechi:test zut
+//! ZUT for write_problems.rs: one problem as text and as the `--json` object, each with exit 2.
 
+use super::failing_out::FailingOut;
 use super::write_problems::write_problems;
 use rules::Problem;
 use std::path::Path;
@@ -13,6 +14,19 @@ fn written(json: bool) -> (u8, String) {
     let mut out = Vec::new();
     let code = write_problems(Path::new("/repo/tao.toml"), &one_problem(), json, &mut out);
     (code, String::from_utf8(out).unwrap())
+}
+
+#[test]
+fn partial_output_still_returns_2() {
+    for (json, prefix) in [
+        (false, "/repo/tao.toml:1:11  version"),
+        (true, "{\"exit\":2,\"next\":\"fix each"),
+    ] {
+        let mut out = FailingOut::after(prefix.len());
+        let code = write_problems(Path::new("/repo/tao.toml"), &one_problem(), json, &mut out);
+        assert_eq!(code, 2, "json={json}");
+        assert_eq!(out.written, prefix.as_bytes(), "json={json}");
+    }
 }
 
 #[test]

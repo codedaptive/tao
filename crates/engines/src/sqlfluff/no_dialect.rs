@@ -1,6 +1,6 @@
 //! `no_dialect`: sqlfluff refusing to lint because the repository sets no SQL dialect.
 
-use procio::Output;
+use ports::Output;
 
 /// sqlfluff 4.5.0's words, in its "User Error: No dialect was specified. ..." line (exit 2, no JSON).
 const NO_DIALECT: &str = "No dialect was specified";

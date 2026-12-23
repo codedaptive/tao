@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for ast_grep_entry.rs: what `AST_GREP` needs, the scan command `entry_cmd` builds from it with and without paths
+// codechi:test zut
+//! ZUT for ast_grep_entry.rs: what `AST_GREP` needs, the scan command `entry_cmd` builds from it with and without paths
 //! given (`narrow_cmd`), its reader on a fixed match line, and the version read from fixed output. Nothing runs.
 
 use super::AST_GREP;
@@ -19,14 +19,12 @@ fn the_entry_is_ast_grep_needing_ast_grep() {
 
 #[test]
 fn the_command_scans_with_the_rule_file_in_stream_json_from_the_folder() {
-    let cmd = entry_cmd(&AST_GREP, OsStr::new("/tmp/cctao-ast-grep-1-0.yml"), &[], None, Path::new("/w/repo"));
+    let cmd = entry_cmd(&AST_GREP, OsStr::new("/tmp/cctao-ast-grep-1-0.yml"), &[], None, Path::new("/w/repo"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, "ast-grep");
     assert_eq!(cmd.args, ["scan", "--rule", "/tmp/cctao-ast-grep-1-0.yml", "--json=stream"]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/repo")));
 }
 
-/// The scan with and without paths given: the paths follow `--json=stream` (`/w/repo` does not exist, so no entry is a
-/// folder on disk; ast-grep's entry keeps any file).
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
     let rows: [(&str, &[&str], &[&str]); 2] = [
@@ -35,14 +33,14 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, only, want) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&AST_GREP, entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], None, Path::new("/w/repo")), Path::new("/w/repo"), &only);
+        let cmd = narrow_cmd(&AST_GREP, entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], None, Path::new("/w/repo"), crate::fake_ports::fake_ports()), Path::new("/w/repo"), &only, crate::fake_ports::fake_ports().files);
         assert_eq!(cmd.args, want, "{name}");
     }
 }
 
 #[test]
 fn the_command_sets_nothing_else_and_passes_no_config() {
-    let cmd = entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], Some("sgconfig.yml"), Path::new("/w"));
+    let cmd = entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], Some("sgconfig.yml"), Path::new("/w"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.args, ["scan", "--rule", "r.yml", "--json=stream"]);
     assert!(cmd.env.is_empty() && cmd.env_remove.is_empty() && cmd.stdin.is_empty());
     assert_eq!(cmd.timeout, None);

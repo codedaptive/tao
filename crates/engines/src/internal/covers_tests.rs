@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for covers.rs: an entry covers itself and what lies under it, compared by whole path parts.
+// codechi:test zut
+//! ZUT for covers.rs: an entry covers itself and what lies under it, compared by whole path parts.
 
 use crate::covers::covers;
 use rules::RelPath;

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for parse_swiftlint.rs: captured and inline swiftlint JSON read into hits.
+// codechi:test zut
+//! ZUT for parse_swiftlint.rs: captured and inline swiftlint JSON read into hits.
 //!
 //! force_cast_and_others.json: `swiftlint lint --reporter json --quiet --no-cache --config two.yml Example.swift
 //! NoNewline.swift` (two.yml's only_rules: force_cast, trailing_whitespace, trailing_newline), exit 2.

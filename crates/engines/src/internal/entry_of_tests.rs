@@ -1,10 +1,8 @@
-// codechi:test rit
-//! Unit test for entry_of.rs: every engine is in the table once and has its own entry and rule-file name.
-
+// codechi:test zut
 use crate::entry_of::entry_of;
 use rules::Engine;
 
-const ENGINES: [(Engine, &str); 30] = [
+const ENGINES: [(Engine, &str); 31] = [
     (Engine::Clippy, "clippy"),
     (Engine::SwiftLint, "swiftlint"),
     (Engine::Ruff, "ruff"),
@@ -35,6 +33,7 @@ const ENGINES: [(Engine, &str); 30] = [
     (Engine::Markdownlint, "markdownlint"),
     (Engine::CargoMetadata, "cargo-metadata"),
     (Engine::SwiftPackage, "swift-package"),
+    (Engine::Ripgrep, "ripgrep"),
 ];
 
 #[test]

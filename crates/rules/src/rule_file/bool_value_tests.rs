@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for bool_value.rs.
+// codechi:test zut
 
 use super::bool_value::bool_value;
 use crate::Problem;

@@ -1,6 +1,4 @@
-//! `unknown_linters`: golangci-lint's words saying a linter of the rule's check is not one it knows.
-
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr that contains "unknown linters: '<list>'" where some comma item of `<list>` is
 /// one of `check`'s comma parts, trimmed; `None` when no line does. golangci-lint 2.15.0 given an unknown linter in

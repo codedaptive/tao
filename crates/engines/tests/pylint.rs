@@ -1,13 +1,17 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -62,7 +66,7 @@ fn pylint_rule_reports_findings_clean_config_and_absence() {
                 "version = 1\n[[rule]]\nid = \"none-comparison\"\nengine = \"pylint\"\ncheck = \"C0121\"\nfix = \"Use identity for None.\"\n{}",
                 if config { "config = \"pylint.rc\"\n" } else { "" }
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if absent {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "pylint"));
@@ -70,7 +74,7 @@ fn pylint_rule_reports_findings_clean_config_and_absence() {
             } else {
                 None
             };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             if absent {
                 assert_eq!(runs[0].outcome, RuleOutcome::NotAvailable {

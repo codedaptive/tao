@@ -67,14 +67,14 @@ impl Fixture {
     pub fn install(&self, args: &InstallArgs) -> (u8, String, String) {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status = run_install(args, &self.host, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
+        let status = run_install(args, &self.host, &host::Disk, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
         (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 
     pub fn uninstall(&self) -> (u8, String, String) {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status = run_uninstall(&self.host, &mut out, &mut err);
+        let status = run_uninstall(&self.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
         (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 }
@@ -142,16 +142,20 @@ pub fn snapshot(root: &Path) -> BTreeMap<PathBuf, Entry> {
 pub fn folder_link(target: &std::path::Path, link: &std::path::Path) {
     let native = |path: &std::path::Path| path.components().collect::<PathBuf>().into_os_string();
     let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];
-    let made = procio::run(&procio::Cmd { args, ..procio::Cmd::new("cmd") }).unwrap();
+    let made = procio::run(
+        &procio::Cmd { args, ..procio::Cmd::new("cmd") },
+        &host::SystemClock::new(),
+    )
+    .unwrap();
     assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
 }
 
 pub fn interactive_install(
     fixture: &Fixture,
-    pick: &mut dyn FnMut(&[Harness]) -> Vec<Harness>,
+    pick: &mut dyn FnMut(&[Harness]) -> io::Result<Vec<Harness>>,
 ) -> (u8, String) {
     let mut out = Vec::new();
     let mut err = Vec::new();
-    let status = run_install(&InstallArgs::default(), &fixture.host, pick, &mut out, &mut err);
+    let status = run_install(&InstallArgs::default(), &fixture.host, &host::Disk, pick, &mut out, &mut err);
     (status, String::from_utf8(out).unwrap())
 }

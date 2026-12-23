@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for cargo_metadata_entry.rs: the fields of `CARGO_METADATA`, its params' check, its version read from
+// codechi:test zut
+//! ZUT for cargo_metadata_entry.rs: the fields of `CARGO_METADATA`, its params' check, its version read from
 //! cargo 1.95.0's `--version` output, its refusal, and its reader that never reads. Nothing runs.
 
 use super::CARGO_METADATA as E;

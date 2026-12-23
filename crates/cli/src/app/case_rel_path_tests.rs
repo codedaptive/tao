@@ -1,6 +1,4 @@
 // codechi:test zut
-//! Unit tests for case_rel_path.rs: names that could leave the case folder (absolute, a drive, a `..` part, empty) are
-//! refused, and kept names come back as their non-empty, non-`.` parts joined by `/`.
 
 use super::case_rel_path::case_rel_path;
 
@@ -20,6 +18,8 @@ fn case_rel_path_rows() {
         ("a/../../b", refused("a/../../b")),
         ("a\\..\\b", refused("a\\..\\b")),
         ("", refused("")),
+        (".", Ok(String::new())),
+        ("1:x", Ok("1:x".to_string())),
         ("a.py", Ok("a.py".to_string())),
         ("src/a.rs", Ok("src/a.rs".to_string())),
         ("src\\a.rs", Ok("src/a.rs".to_string())),

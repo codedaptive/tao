@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for yamllint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds for a check (the flow then
+// codechi:test zut
+//! ZUT for yamllint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds for a check (the flow then
 //! adds the `-d` data and the files; the check is not an argument), the program it needs, the version read from
 //! yamllint 1.38.0's `--version` stdout as fixtures/fixtures.txt records it, the refusal wired in, and a param `refused`
 //! fails naming the engine. Nothing runs.
@@ -18,7 +18,7 @@ fn yamllint_entry_drives_the_command_version_and_refusal() {
     assert_eq!((YAMLLINT.name, YAMLLINT.engine, YAMLLINT.program), ("yamllint", Engine::Yamllint, "yamllint"));
     assert_eq!(YAMLLINT.needs, ["yamllint"]);
     assert_eq!(YAMLLINT.never, None);
-    let cmd = entry_cmd(&YAMLLINT, OsStr::new("truthy"), &[], Some("ignored.yaml"), Path::new("/w/yaml"));
+    let cmd = entry_cmd(&YAMLLINT, OsStr::new("truthy"), &[], Some("ignored.yaml"), Path::new("/w/yaml"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("yamllint"));
     assert_eq!(cmd.args, ["-f", "parsable"].map(OsString::from));
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/yaml")));

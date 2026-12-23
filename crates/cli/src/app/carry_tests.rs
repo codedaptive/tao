@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for carry: apply the continuation to a read, or carry absence and refusal unchanged.
+// codechi:test zut
+//! ZUT for carry: apply the continuation to a read, or carry absence and refusal unchanged.
 
 use super::carry::carry;
 use crate::output::Seen;

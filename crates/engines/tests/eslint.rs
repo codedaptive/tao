@@ -1,10 +1,12 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -12,6 +14,8 @@ mod git_support;
 mod global_node_modules;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -48,7 +52,6 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
     let violation = "var x = 1;\nconsole.log(x);\n";
     let clean = "const x = 1;\nconsole.log(x);\n";
     let config = "export default [];\n";
-    // Node's `import` refuses a bare `C:\...` specifier, so on Windows the module is named by its file:// URL.
     let typescript_eslint = global_node_modules::global_node_modules().join("typescript-eslint/dist/index.js").display().to_string();
     let typescript_eslint =
         if cfg!(windows) { format!("file:///{}", typescript_eslint.replace('\\', "/")) } else { typescript_eslint };
@@ -92,7 +95,7 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
                     args: ["--suppress-rule", "no-var", "--rule", "no-var:error", "."].into_iter().map(Into::into).collect(),
                     cwd: Some(folder.0.clone()),
                     ..procio::Cmd::new("eslint")
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 assert_eq!(output.code, Some(0), "{name}: {}", String::from_utf8_lossy(&output.stderr));
                 assert!(folder.0.join("eslint-suppressions.json").is_file(), "{name}");
             }
@@ -100,13 +103,13 @@ fn eslint_rule_reports_findings_suppressions_errors_and_absence() {
                 "version = 1\n[[rule]]\nid = \"eslint-test\"\nengine = \"eslint\"\ncheck = \"{check}\"\nfix = \"Use the recommended form.\"\n{}",
                 if name == "param" { "params = { option = 1 }\n" } else if name == "absent-no-js" { "paths = [\"notes.txt\"]\n" } else { "" }
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "absent-no-js" {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "eslint"));
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             match name {
                 "absent" | "absent-no-js" => {

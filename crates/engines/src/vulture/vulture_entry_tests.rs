@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::VULTURE;
 use crate::entry::entry_cmd;
 use crate::null_device::null_device;
@@ -12,7 +12,7 @@ const NO_CONFIG: &str = concat!("--config=", null_device!());
 #[test]
 fn vulture_entry_builds_the_command_and_reads_the_version() {
     let folder = Path::new("/w/py");
-    let cmd = entry_cmd(&VULTURE, OsStr::new("V103"), &[], Some("x.toml"), folder);
+    let cmd = entry_cmd(&VULTURE, OsStr::new("V103"), &[], Some("x.toml"), folder, crate::fake_ports::fake_ports());
     assert_eq!((VULTURE.name, VULTURE.engine, VULTURE.program), ("vulture", Engine::Vulture, "vulture"));
     assert_eq!(VULTURE.needs, ["vulture"]);
     assert_eq!(VULTURE.never, None);

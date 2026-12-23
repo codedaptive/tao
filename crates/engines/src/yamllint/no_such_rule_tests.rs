@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for no_such_rule.rs on yamllint 1.38.0's real stderr for an unknown rule `nosuch` (fixtures/no_such_rule.txt),
+// codechi:test zut
+//! ZUT for no_such_rule.rs on yamllint 1.38.0's real stderr for an unknown rule `nosuch` (fixtures/no_such_rule.txt),
 //! and on stderr that names another rule or says nothing of rules.
 
 use super::no_such_rule;

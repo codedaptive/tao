@@ -1,0 +1,185 @@
+version = 1
+
+[[rule]]
+id = "tm-paths-hardcoded-rust"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-rust.yml"
+paths = ["**/*.rs"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*_tests.rs"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.rs"], path = "paths.rs", line = 1 }
+passing = { files = ["paths.rs", "tests/paths.rs"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-swift"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-swift.yml"
+paths = ["**/*.swift"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*Tests/**"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.swift"], path = "paths.swift", line = 1 }
+passing = { files = ["paths.swift", "tests/paths.swift"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-python"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-python.yml"
+paths = ["**/*.py", "**/*.pyi"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.py"], path = "paths.py", line = 1 }
+passing = { files = ["paths.py", "tests/paths.py"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-javascript"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-javascript.yml"
+paths = ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.js"], path = "paths.js", line = 1 }
+passing = { files = ["paths.js", "tests/paths.js"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-typescript"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-typescript.yml"
+paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.ts"], path = "paths.ts", line = 1 }
+passing = { files = ["paths.ts", "tests/paths.ts"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-go"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-go.yml"
+paths = ["**/*.go"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**", "**/*_test.go"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.go"], path = "paths.go", line = 2 }
+passing = { files = ["paths.go", "tests/paths.go"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-c"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-c.yml"
+paths = ["**/*.c", "**/*.h"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.c"], path = "paths.c", line = 1 }
+passing = { files = ["paths.c", "tests/paths.c"] }
+
+[[rule]]
+id = "tm-paths-hardcoded-cpp"
+engine = "ast-grep"
+kind = "quality"
+check = "ast-grep/tm-paths-hardcoded-cpp.yml"
+paths = ["**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.hh", "**/*.hpp"]
+exclude = ["**/tests/**", "**/test/**", "**/fixtures/**", "**/testdata/**"]
+severity = "warning"
+only_with_base = true
+enforces = """\
+Code runs on any machine. A string literal must not name one machine's home folder, our checkout folder or \
+a team tool."""
+leaves = """\
+Paths built at run time or written in comments, config files or shell scripts; Windows home paths; $HOME or \
+%USERPROFILE% in a string. Tests outside the excluded paths, such as a Rust #[cfg(test)] module inside a code \
+file, are still checked. Strings ast-grep does not read as a literal, such as a Rust concat! of pieces or a C \
+string split across lines by the preprocessor, are not checked."""
+fix = """\
+Take the path from the environment, the configuration or the home folder at run time, and a tool's name from \
+configuration."""
+failing = { files = ["paths.cpp"], path = "paths.cpp", line = 1 }
+passing = { files = ["paths.cpp", "tests/paths.cpp"] }

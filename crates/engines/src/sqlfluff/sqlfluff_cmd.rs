@@ -1,24 +1,12 @@
-//! `sqlfluff_cmd`: the sqlfluff run for one rule, as a command.
-
 use crate::entry::{entry_cmd, Entry};
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-/// Variables removed from the run's environment: `XDG_CONFIG_HOME` would point sqlfluff's user config search
-/// (platformdirs) outside the repository, and `PYTHONPATH` and `PYTHONUSERBASE` would load Python packages (a plugin,
-/// a templater) the repository does not name.
 const REMOVED: [&str; 3] = ["XDG_CONFIG_HOME", "PYTHONPATH", "PYTHONUSERBASE"];
 
-/// Variables set to the repository's top: `HOME`, and on Windows `USERPROFILE` too, where Python finds `~` from
-/// USERPROFILE and not from HOME.
 const HOMES: &[&str] = if cfg!(windows) { &["HOME", "USERPROFILE"] } else { &["HOME"] };
 
-/// `entry_cmd`'s command for `check` and `config` in `cwd` (the program, `entry.args`, `--rules=<check>`,
-/// `--config=<config>` when given), then `--`, then each of `files` as given, relative to `cwd`; the `--` keeps a
-/// file named `-x.sql` from being read as an option. `HOMES` are set to `home`, the repository's top, so `~` is the
-/// top: sqlfluff reads `~`'s configs and walks folder configs from the common path of `~` and each file down to the
-/// file's folder, so it reads no config above the top (measured); `REMOVED` are taken out.
 pub(crate) fn sqlfluff_cmd(
     entry: &Entry,
     check: &str,
@@ -26,8 +14,9 @@ pub(crate) fn sqlfluff_cmd(
     files: &[PathBuf],
     cwd: &Path,
     home: &Path,
+    ports: crate::EnginePorts<'_>,
 ) -> Cmd {
-    let mut cmd = entry_cmd(entry, OsStr::new(check), &[], config, cwd);
+    let mut cmd = entry_cmd(entry, OsStr::new(check), &[], config, cwd, ports);
     cmd.args.push("--".into());
     cmd.args.extend(files.iter().map(|file| file.clone().into_os_string()));
     cmd.env.extend(HOMES.iter().map(|name| (name.into(), home.into())));

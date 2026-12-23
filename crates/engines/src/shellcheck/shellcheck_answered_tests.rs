@@ -11,6 +11,12 @@ fn shellcheck_answered_counts_records() {
         ("unreadable", "not JSON", &["SC2086"], 0),
         ("unicode", r#"{"comments":[{"code":1,"m":"é"}]}"#, &["SC1"], 18),
         ("skip", r#"{"comments":[{"code":1072,"level":"error"}]}"#, &["SC2086"], 29),
+        (
+            "counted then unreadable",
+            r#"{"comments":[{"code":2086},{"code":null},{"code":2086}]}"#,
+            &["SC2086"],
+            13,
+        ),
     ] {
         assert_eq!(shellcheck_answered(stdout, checks), expected, "{label}");
     }

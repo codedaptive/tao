@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for telemetry_bytes.rs: files read, with and without an older file, and files not read.
-
+// codechi:test zut
 use super::{Entry, LogFacts, Seen};
 use super::telemetry_bytes::telemetry_bytes;
 use std::path::PathBuf;

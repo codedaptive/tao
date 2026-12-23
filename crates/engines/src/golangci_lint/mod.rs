@@ -1,7 +1,3 @@
-//! The golangci-lint adapter: the golangci-lint entry (its `golangci-lint run` command, the checks it refuses,
-//! golangci-lint's unknown-linter words), its flow that keeps Go local and narrows to the Go packages holding the paths
-//! a check is given (`go_patterns`, `holds_go`), and the reader of its JSON output.
-
 mod go_patterns;
 mod golangci_lint_entry;
 mod golangci_lint_reads;
@@ -19,6 +15,8 @@ mod golangci_lint_entry_tests;
 mod golangci_lint_reads_tests;
 #[cfg(test)]
 mod golangci_lint_refusal_tests;
+#[cfg(test)]
+mod holds_go_tests;
 #[cfg(test)]
 mod parse_golangci_lint_tests;
 #[cfg(test)]

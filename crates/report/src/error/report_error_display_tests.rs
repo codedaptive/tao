@@ -1,15 +1,15 @@
 // codechi:test zut
-//! Unit tests for report_error_display.rs.
 
 use crate::ReportError;
-use ccvcslib::{VcsError, VcsFailure};
+use ports::RepoError;
 use std::path::PathBuf;
 
 #[test]
 fn vcs_is_prefixed_with_git() {
     let cases = [
-        (VcsError::NotAWorkingCopy, "git: not a working copy"),
-        (VcsError::Failed(VcsFailure { message: "bad".into(), exit_status: Some(128) }), "git: bad"),
+        (RepoError::NotAWorkingCopy, "git: not a working copy"),
+        (RepoError::Failed { message: "bad".into(), exit_status: Some(128) }, "git: bad"),
+        (RepoError::Unavailable, "git: version control unavailable"),
     ];
     for (vcs, want) in cases {
         assert_eq!(ReportError::Vcs(vcs).to_string(), want);

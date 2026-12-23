@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for silenced_by_rule.rs: counts by rule, rule-file order, ids the rule file lacks last, and the sum.
-
+// codechi:test zut
 use super::silenced_by_rule;
 use crate::{RuleCount, Silenced};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, Severity};

@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for baseline_next.rs: the next-step text for each exit code, each expected line a literal.
-
+// codechi:test zut
 use super::baseline_next;
 use super::baseline_rule_result::BaselineRuleResult;
 use super::case_verdict::CaseVerdict;
@@ -17,8 +15,6 @@ fn result(rule: &str, engine: Engine, failing: CaseVerdict) -> BaselineRuleResul
     }
 }
 
-/// A rule whose engine is absent: the why engines give when its program is not on PATH (`<program> not found on
-/// PATH`) with the cause `EngineNotOnPath`; the program is `Engine::name` except for Clippy (`cargo-clippy`).
 fn not_available(rule: &str, engine: Engine) -> BaselineRuleResult {
     let program = match engine {
         Engine::Clippy => "cargo-clippy",
@@ -27,7 +23,6 @@ fn not_available(rule: &str, engine: Engine) -> BaselineRuleResult {
     not_available_why(rule, engine, &format!("{program} not found on PATH"), Some(EngineNotOnPath))
 }
 
-/// A rule whose failing case is not available with `why` and `cause`.
 fn not_available_why(rule: &str, engine: Engine, why: &str, cause: Option<NotAvailableCause>) -> BaselineRuleResult {
     result(rule, engine, CaseVerdict::NotAvailable { why: why.to_string(), cause })
 }
@@ -35,8 +30,6 @@ fn not_available_why(rule: &str, engine: Engine, why: &str, cause: Option<NotAva
 const UNKNOWN_CHECK: &str =
     "ruff 0.4.1 does not know the check `XYZ123`: error: invalid value 'XYZ123' for '--select'";
 
-/// A ruff rule whose installed ruff does not know its check: both cases carry an unknown-check why of the shape
-/// `too_old_why` gives, with the cause `UnknownCheck`.
 fn unknown_check(rule: &str) -> BaselineRuleResult {
     BaselineRuleResult {
         passing: CaseVerdict::NotAvailable { why: UNKNOWN_CHECK.to_string(), cause: Some(UnknownCheck) },
@@ -52,6 +45,20 @@ fn not_applicable(rule: &str) -> BaselineRuleResult {
 #[test]
 fn baseline_next_text() {
     let rows = [
+        ("unrecognized exit", 2, vec![], "see the output above"),
+        ("no skipped results", 3, vec![], ""),
+        (
+            "only unavailable verdicts contribute causes, in case order",
+            3,
+            vec![
+                BaselineRuleResult { passing: not_applicable("a").failing, ..not_available("a", Engine::Ruff) },
+                BaselineRuleResult {
+                    passing: not_available_why("b", Engine::Clippy, "second", None).failing,
+                    ..not_available_why("b", Engine::Clippy, "first", None)
+                },
+            ],
+            "first; second; each not-applicable rule above says why it was not run",
+        ),
         ("nothing to do", 0, vec![result("tm-zeta", Engine::Ruff, CaseVerdict::Holds)], "nothing to do"),
         (
             "broken",
@@ -125,12 +132,6 @@ fn baseline_next_text() {
             3,
             vec![not_available_why("tm-alpha", Engine::Clippy, "cargo not found on PATH", Some(HelperNotOnPath))],
             "cargo not found on PATH",
-        ),
-        (
-            "HelperNotOnPath, shellcheck's helper git missing: the why itself, no install",
-            3,
-            vec![not_available_why("tm-alpha", Engine::ShellCheck, "git not found on PATH", Some(HelperNotOnPath))],
-            "git not found on PATH",
         ),
         (
             "HelperNotOnPath whose why names the engine's program: the why itself, no install",

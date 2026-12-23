@@ -1,9 +1,11 @@
-// codechi:test zit
+// codechi:test zut
 use super::{project_settings_of, ProjectSettings, Silencer, SilencerSource};
+use ports::FileError;
 use std::path::{Path, PathBuf};
 
 #[test]
 fn project_settings_of_reads_chain() {
+    let unreadable = format!("cannot read the ruff settings {}: no such file or folder", Path::new("/p").join("missing.toml").display());
     let rows: &[(&str, &str, &[(&str, &str)], Result<ProjectSettings, &str>)] = &[
         ("plain", "/p/ruff.toml",
             &[("/p/ruff.toml", "[lint]\nselect = ['E', 'F']\nignore = ['E741']")],
@@ -55,7 +57,7 @@ fn project_settings_of_reads_chain() {
             Err("the ruff settings /p/ruff.toml extend themselves")),
         ("unreadable extend", "/p/ruff.toml",
             &[("/p/ruff.toml", "extend = 'missing.toml'")],
-            Err("cannot read the ruff settings /p/missing.toml: file missing")),
+            Err(&unreadable)),
         ("bad extend", "/p/ruff.toml",
             &[("/p/ruff.toml", "extend = 3")],
             Err("the ruff settings /p/ruff.toml have an extend that is not a path")),
@@ -64,7 +66,7 @@ fn project_settings_of_reads_chain() {
         let read = |path: &Path| {
             files.iter().find(|(p, _)| Path::new(p) == path)
                 .map(|(_, text)| text.to_string())
-                .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "file missing"))
+                .ok_or(FileError::NotFound)
         };
         assert_eq!(project_settings_of(Path::new(path), &read), expected.clone().map_err(str::to_string), "{name}");
     }

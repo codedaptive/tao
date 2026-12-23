@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for run_case.rs, with recording closures: no disk, no engine. Every step the case takes on its world is
+// codechi:test zit
+//! ZUT for run_case.rs, with recording closures: no disk, no engine. Every step the case takes on its world is
 //! logged, so each row shows what was written, what ran (with the base it was given) and that the folder was
 //! removed.
 
@@ -34,8 +34,6 @@ fn files(names: &[&str]) -> Vec<CaseFile> {
     names.iter().map(|name| CaseFile { path: name.to_string(), text: "import os\n" }).collect()
 }
 
-/// Runs the failing case `files` of rule tm-zeta (expected at a.py:1) in the world `setup` describes; (verdict, the
-/// steps taken, what was written on err).
 fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
     let log = RefCell::new(Vec::new());
     let make_folder = || {
@@ -75,7 +73,12 @@ fn run(setup: Setup, files: &[CaseFile]) -> (CaseVerdict, Vec<String>, String) {
         };
         CheckedRules { runs: vec![run], engines: vec![] }
     };
+    let repo = ports_fakes::FakeRepo::new();
+    let fake_files = ports_fakes::FakeFiles::new();
     let world = BaselineWorld {
+        repo: &repo,
+        files: &fake_files,
+        report_ports: &report::ReportPorts { repo: &repo, files: &fake_files, clock: &ports_fakes::FakeClock::new(0) },
         default_sets: &[],
         rules_of: &|_| unreachable!("rules_of"),
         make_folder: &make_folder,

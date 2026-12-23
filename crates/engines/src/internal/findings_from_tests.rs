@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for findings_from.rs: every field filled from the rule, the owner and the hit; hits cut by the rule's scope and
+// codechi:test zut
+//! ZUT for findings_from.rs: every field filled from the rule, the owner and the hit; hits cut by the rule's scope and
 //! by `only` (a file or a folder entry); hit order kept. The rule file is built by `RuleFile::parse` on in-memory text.
 
 use crate::findings_from::findings_from;
@@ -81,6 +81,23 @@ fn with_no_only_every_hit_the_rule_applies_to_is_a_filled_finding_in_hit_order()
             finding("py-zone", "py/b.py", 12, Some(4), "second in py"),
         ]
     );
+}
+
+#[test]
+fn each_finding_carries_the_rules_optional_library_and_sample() {
+    let text = format!("{TEXT}library = \"BitmapKit\"\nsample = \"Sources/Core/Order.swift\"\n");
+    for (input, library, sample) in [
+        (text.as_str(), Some("BitmapKit"), Some("Sources/Core/Order.swift")),
+        (TEXT, None, None),
+    ] {
+        let file = RuleFile::parse(input, Path::new("/repo")).unwrap();
+        let got = findings_from(&file, &file.rules[0], hits(), &[]);
+        assert_eq!(got.len(), 3);
+        for finding in got {
+            assert_eq!(finding.library.as_deref(), library);
+            assert_eq!(finding.sample.as_deref(), sample);
+        }
+    }
 }
 
 #[test]

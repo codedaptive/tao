@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for tokens_saved_line: exact wording with no ask and no full stop, comma grouping and no newline.
-
+// codechi:test zut
 use super::{tokens_saved_line, Savings};
 
 #[test]

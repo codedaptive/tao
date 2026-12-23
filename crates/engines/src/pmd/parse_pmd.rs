@@ -1,9 +1,7 @@
-//! `parse_pmd`: PMD's SARIF log, read into the hits of one rule.
-
 use crate::printed_start::printed_start;
 use crate::sarif::parse_sarif;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// Exit 0 (no violation) or 4 (violations): every result of `out`'s SARIF log, read by `parse_sarif` with `ALL` in

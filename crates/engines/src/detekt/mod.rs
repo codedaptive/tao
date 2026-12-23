@@ -63,6 +63,8 @@ mod typed_why_tests;
 mod unknown_rule_tests;
 #[cfg(test)]
 mod detekt_answered_tests;
+#[cfg(test)]
+mod integration;
 
 pub(crate) use detekt_args::detekt_args;
 pub(crate) use detekt_code::detekt_code;

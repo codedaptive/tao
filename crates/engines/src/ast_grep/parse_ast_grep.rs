@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 
 use super::ast_grep_parse_error;

@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for param_why.rs: the stderr text of a bad and of an unknown param.
+// codechi:test zut
+//! ZUT for param_why.rs: the stderr text of a bad and of an unknown param.
 
 use super::param_why;
 use crate::ParamError;

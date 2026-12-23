@@ -1,7 +1,4 @@
-// codechi:test rit
-//! Unit tests for exit_code.rs: every row of the exit-code table alone, and the precedence between them; exit 6 for a
-//! rule that covers nothing, below 1, 5, 3 and 4.
-
+// codechi:test zut
 use super::exit_code::exit_code;
 use report::{CoversNothing, Failed, NotAvailable, Report};
 use rules::{Engine, Finding, Kind, RelPath, Severity};
@@ -19,7 +16,6 @@ fn not_available() -> NotAvailable {
 }
 
 fn report(findings: Vec<Finding>, failed: Vec<Failed>, not_available: Vec<NotAvailable>) -> Report {
-    // Counts left all zero on purpose: exit_code reads the lists, never the counts.
     Report { findings, failed, not_available, ..Default::default() }
 }
 
@@ -45,6 +41,11 @@ fn a_security_error_alone_is_4() {
 
 #[test]
 fn an_empty_report_is_0() {
+    for kind in [Kind::Quality, Kind::Security] {
+        let mut r = report(vec![finding(kind, Severity::Watch)], vec![], vec![]);
+        r.counts.errors = 1;
+        assert_eq!(exit_code(&r), 0, "watch {kind:?} with stale counts");
+    }
     assert_eq!(exit_code(&report(vec![], vec![], vec![])), 0);
 }
 

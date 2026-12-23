@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for parse_rules_args.rs: `--rules <path>`, `--json`, `--loosened` with `--base <rev>`; anything else is a
+// codechi:test zut
+//! ZUT for parse_rules_args.rs: `--rules <path>`, `--json`, `--loosened` with `--base <rev>`; anything else is a
 //! usage error.
 
 use std::path::PathBuf;

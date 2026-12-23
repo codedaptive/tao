@@ -28,18 +28,17 @@ pub(super) fn group_silenced(
     if project.is_empty() && merge.tao.is_empty() {
         return Ok(Vec::new());
     }
-    let read = |file: &Path| std::fs::read_to_string(file);
     let copy = settings.filter(|_| !project.is_empty()).map(|settings| {
         let why = |err| {
             format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display())
         };
-        StrippedCopy::write(settings, &read).map_err(why)
+        StrippedCopy::write(settings, host.ports.files).map_err(why)
     });
     let copy = copy.transpose()?;
     let config = copy.as_ref().map(|copy| copy.path.as_path()).or(path);
     let cwd = path.and_then(Path::parent).unwrap_or(folder);
     let checks: Vec<&str> = rules.iter().map(|(rule, _)| rule.check.as_str()).collect();
-    let cmd = silenced_cmd(&checks, folder, only, config, cwd, &[]);
+    let cmd = silenced_cmd(&checks, folder, only, config, cwd, &[], host.ports.files);
     let out = ran(&cmd, host).map_err(stop_text)?;
     let hits = coded_hits(&out, cwd, folder).map_err(|err| err.why)?;
     let missing: Vec<SilencedHit> =

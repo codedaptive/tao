@@ -1,9 +1,6 @@
-// codechi:test rit
-//! Unit tests for shellcheck_cmd.rs: the program, folder, removed environment and argv built for each config and file
-//! case. Nothing runs.
-
+// codechi:test zut
 use super::shellcheck_cmd;
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 

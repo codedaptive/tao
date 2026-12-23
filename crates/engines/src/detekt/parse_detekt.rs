@@ -4,7 +4,7 @@ use super::picked_rules;
 use crate::printed_start::printed_start;
 use crate::sarif::parse_sarif;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// The hits of `check` in `out`, shaped by `detekt_output` (the report on stdout, detekt's console on stderr). Exit 0

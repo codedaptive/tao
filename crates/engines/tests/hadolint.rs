@@ -1,4 +1,6 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -6,7 +8,7 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
 mod env_guard;
@@ -16,6 +18,8 @@ mod git_support;
 mod git_only_path;
 #[path = "support/old_sarif_program.rs"]
 mod old_sarif_program;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 use env_guard::EnvGuard;
 
@@ -26,19 +30,16 @@ const MESSAGE: &str = "Always tag the version of an image explicitly";
 /// Set on the child process that runs one git-only case: the name of that case's test.
 const GIT_ONLY_CASE: &str = "ENGINES_HADOLINT_GIT_ONLY_CASE";
 
-/// Runs `case` when this process is the child started for `test`; otherwise starts that child and asserts it passed.
 fn in_own_process(test: &str, case: impl FnOnce()) {
     if std::env::var_os(GIT_ONLY_CASE).is_some_and(|name| name == test) {
         return case();
     }
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is removed,
-    // so it runs in its own process.
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), test.into(), "--test-threads=1".into()],
         env: vec![(GIT_ONLY_CASE.into(), test.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{test}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{test}: {stdout}");
@@ -142,8 +143,8 @@ fn check_case(name: &str, case: Case) {
     repo.write("tao.toml", &format!(
         "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"{}\"\npaths = [\"**\"]\nfix = \"{FIX}\"\n", case.check
     ));
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
     let run = &runs[0];
     assert_eq!(run.rule, "docker", "{name}");
@@ -179,7 +180,7 @@ fn check_case(name: &str, case: Case) {
             assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"), "{name}: {run:?}");
             assert_eq!(run.not_available_cause, None, "{name}: {run:?}");
             assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{name}");
-            assert_eq!(no_file_rules(&file, &repo.0), vec![NoFileRule {
+            assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![NoFileRule {
                 rule: "docker".into(), engine: Engine::Hadolint, why: "no file its engine checks".into(),
             }]);
         }
@@ -231,8 +232,8 @@ fn old_hadolint_runs() {
         old_sarif_program::old_sarif_program(&repo.0.join("bin"), "hadolint", "Haskell Dockerfile Linter 2.14.0", false);
         repo.write("Dockerfile", "FROM ubuntu\n");
         repo.write("tao.toml", "version = 1\n[[rule]]\nid = \"docker\"\nengine = \"hadolint\"\ncheck = \"DL3006\"\npaths = [\"**\"]\nfix = \"Tag the image.\"\n");
-        let rules = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
-        let checked = run_rules_versioned_at(&rules, &repo.0, &[], None);
+        let rules = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+        let checked = run_rules_versioned_at(&rules, &repo.0, &[], None, disk_ports::disk_ports());
         assert_eq!(checked.engines.len(), 1, "{:?}", checked.engines);
         assert_eq!(checked.engines[0].engine, Engine::Hadolint);
         assert_eq!(checked.engines[0].version.as_deref(), Some("2.14.0"));

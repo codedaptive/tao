@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for rule_run_with_no_files.rs: the flag is set to the reason given and nothing else changes.
+// codechi:test zut
+//! ZUT for rule_run_with_no_files.rs: the flag is set to the reason given and nothing else changes.
 
 use super::RuleRun;
 use rules::{Engine, RuleOutcome};

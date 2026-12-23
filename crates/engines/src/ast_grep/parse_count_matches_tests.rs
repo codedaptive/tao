@@ -1,7 +1,4 @@
-// codechi:test rit
-//! Unit tests for parse_count_matches.rs, given ast-grep 0.51.1's real output captured once (fixtures/count_rust.jsonl:
-//! `ast-grep scan --rule <yaml> --json=stream src` over four Rust files, exit 0; the YAML is count_file_tests.rs's),
-//! the empty output of a clean run, and the stderr of a rule YAML ast-grep cannot parse (fixtures/).
+// codechi:test zut
 
 use procio::Output;
 
@@ -18,11 +15,8 @@ fn output(code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> Output {
 #[test]
 fn every_match_is_read_in_output_order() {
     let got = parse_count_matches(&output(Some(0), COUNT_RUST, b"")).unwrap();
-    // The fixture's lines name these files in this order (read off the file); a.rs prints its tests before its root.
     let files: Vec<&str> = got.iter().map(|found| found.file.as_str()).collect();
     assert_eq!(files, ["src/c.rs", "src/c.rs", "src/d.rs", "src/d.rs", "src/b.rs", "src/a.rs", "src/a.rs", "src/a.rs"]);
-    // The first two lines, field by field: c.rs's root ("#[test]\nfn t() {}\n", 18 bytes, ending at column 0 of the
-    // line after the last) and its test function (`fn t() {}`, bytes 8..17 on line 1).
     let root = CountMatch {
         file: "src/c.rs".into(),
         text: "#[test]\nfn t() {}\n".into(),
@@ -42,15 +36,17 @@ fn every_match_is_read_in_output_order() {
         end_column: 9,
     };
     assert_eq!(got[..2], [root, test]);
+    let stream = [b" \n".as_slice(), COUNT_RUST].concat();
+    assert_eq!(parse_count_matches(&output(Some(1), &stream, b"")).unwrap().len(), 8);
 }
 
 #[test]
 fn output_that_is_not_an_answer_is_an_error() {
-    // (row, output, whether it is an error, text the error must hold)
-    let rows: [(&str, Output, bool, &str); 5] = [
+    let rows: [(&str, Output, bool, &str); 6] = [
         ("clean run", output(Some(0), CLEAN, b""), false, ""),
         ("rule ast-grep cannot read", output(Some(8), CLEAN, BROKEN_RULE_STDERR), true, "Error: Cannot parse rule"),
         ("killed run", output(None, b"", b""), true, "(exit None)"),
+        ("missing fields", output(Some(0), b"{}", b""), true, "{}"),
         ("line not json", output(Some(0), b"oops, not json\n", b""), true, "oops, not json"),
         ("not utf-8", output(Some(0), b"\xff\xfe\n", b""), true, "(exit Some(0))"),
     ];

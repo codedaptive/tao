@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for golangci_lint_entry.rs: `GOLANGCI_LINT`'s fields, the command `entry_cmd` builds from it with and without
+// codechi:test zut
+//! ZUT for golangci_lint_entry.rs: `GOLANGCI_LINT`'s fields, the command `entry_cmd` builds from it with and without
 //! a config, and the version read from real `golangci-lint --version` output. Nothing runs.
 
 use super::GOLANGCI_LINT;
@@ -42,7 +42,7 @@ fn entry_cmd_runs_the_pinned_flags_with_the_linters_and_any_config_over_every_pa
         ("--fix", Some("--no-config"), &["--enable-only=--fix", "--config=--no-config", "./..."]),
     ];
     for (check, config, tail) in rows {
-        let cmd = entry_cmd(&GOLANGCI_LINT, OsStr::new(check), &[], config, Path::new("/w/go"));
+        let cmd = entry_cmd(&GOLANGCI_LINT, OsStr::new(check), &[], config, Path::new("/w/go"), crate::fake_ports::fake_ports());
         let want: Vec<OsString> = PINNED.iter().chain(tail).map(OsString::from).collect();
         assert_eq!(cmd.program, OsString::from("golangci-lint"), "{check}");
         assert_eq!(cmd.args, want, "{check}");

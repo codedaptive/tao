@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Acceptance (Periphery): a rule naming the engine reports a known violation, in a file the
+// codechi:test rit
+//! Done 9 (Periphery): a rule naming the engine reports a known violation, in a file the
 //! test made, with its rule, its place and its fix text, and the report lists the engine's version; with the engine
 //! off the PATH, the same rule reports "not available" (exit 3). One rule, `engine = "periphery"`, `check = "unused"`,
 //! over a Swift package the test makes at the repository root with no dependencies, so nothing is fetched: target

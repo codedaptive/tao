@@ -1,8 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_file_parse.rs: one case per check of the rule file format (the bad-glob cases are in
-//! rule_file_parse_globs_tests.rs) and the `kind` and `owner` checks, on in-memory text, with the expected line
-//! and column written out; then the `baseline` and `[[override]]` keys, on baseline sets written here and passed to
-//! parse_with_sets.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::rule_file_parse::parse_with_sets;
@@ -101,6 +97,35 @@ fn check_13_version_not_the_integer_1_at_the_value() {
 fn a_value_of_the_wrong_type_is_a_problem_at_the_value() {
     only(&format!("version = 1\n{RULE}paths = \"src/**\"\n"), 7, 9, "paths");
     only("version = 1\nkits = 3\n", 2, 8, "kits");
+    for (section, line, col, what) in [
+        ("[kits]\ncore = 3", 3, 8, "`core` must be a table with `paths`, not integer"),
+        ("rule = 3", 2, 8, "`rule` must be [[rule]] tables, not integer"),
+        ("rule = [3]", 2, 9, "`rule` must be a [[rule]] table, not integer"),
+        ("exception = 3", 2, 13, "`exception` must be [[exception]] tables, not integer"),
+        ("exception = [3]", 2, 14, "`exception` must be an [[exception]] table, not integer"),
+        ("[approvals]\nby = 3", 3, 6, "`by` must be a string, not integer"),
+    ] {
+        only(&format!("version = 1\n{section}\n"), line, col, what);
+    }
+    for (field, replacement, line, col, what) in [
+        ("id = \"r\"", "id = 3", 3, 6, "`id` must be a string, not integer"),
+        ("engine = \"clippy\"", "engine = 3", 4, 10, "`engine` must be a string, not integer"),
+        ("check = \"clippy::all\"", "check = 3", 5, 9, "`check` must be a string, not integer"),
+        ("fix = \"f\"", "fix = 3", 6, 7, "`fix` must be a string, not integer"),
+    ] {
+        let rule = RULE.replace(field, replacement);
+        only(&format!("version = 1\n{rule}"), line, col, what);
+    }
+    for (field, col, what) in [
+        ("config = 3", 10, "`config` must be a string, not integer"),
+        ("severity = 3", 12, "`severity` must be a string, not integer"),
+        ("paths = [3]", 10, "`paths` must be an array of strings, not integer"),
+        ("exclude = 3", 11, "`exclude` must be an array of strings, not integer"),
+        ("kits = 3", 8, "`kits` must be an array of strings, not integer"),
+        ("outside_kits = 3", 16, "`outside_kits` must be an array of strings, not integer"),
+    ] {
+        only(&format!("version = 1\n{RULE}{field}\n"), 7, col, what);
+    }
 }
 
 #[test]
@@ -422,6 +447,13 @@ fn baseline_problem_unknown_version() {
 fn baseline_problem_malformed_entry() {
     let fix = "Write the entry as a set name, '@' and a whole-number version, e.g. \"standard@1\".";
     exactly("version = 1\nbaseline = [\"standard@one\"]\n", 2, 13, "malformed baseline entry \"standard@one\"", fix);
+    exactly(
+        "version = 1\nbaseline = [\"standard@4294967296\"]\n",
+        2,
+        13,
+        "malformed baseline entry \"standard@4294967296\"",
+        fix,
+    );
 }
 
 #[test]
@@ -455,7 +487,7 @@ fn baseline_problem_override_with_no_baseline_key() {
 
 #[test]
 fn baseline_problem_override_with_an_unknown_key() {
-    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params.";
+    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params, library, sample.";
     let text = format!("{TAKES_STANDARD}[[override]]\nrule = \"tm-s1\"\nlevel = 2\n");
     exactly(&text, 5, 1, "unknown key `level` in [[override]]", fix);
 }
@@ -634,12 +666,76 @@ fn baseline_security_copy_dropped_as_a_duplicate_needs_no_owner() {
 fn the_approvals_table_is_read_and_none_without_it() {
     let rows = [
         ("version = 1\n[approvals]\nby = \"signature\"\n", Some(Approvals { by: ApprovalsBy::Signature })),
+        (
+            "version = 1\n[approvals]\nby = 'author'\n[[rule]]\nid = 'r'\nengine = 'clippy'\ncheck = 'c'\nfix = 'f'\n\
+             [[exception]]\nrule = 'r'\npath = 'a.rs'\nreason = 'x'\napproved = 'ana@example.com'\nexpires = '2099-12-31'\n",
+            Some(Approvals { by: ApprovalsBy::Author }),
+        ),
         ("version = 1\n", None),
     ];
     for (text, approvals) in rows {
-        assert_eq!(RuleFile::parse(text, Path::new(".")).expect("valid").approvals, approvals, "{text:?}");
+        let file = RuleFile::parse(text, Path::new(".")).expect("valid");
+        assert_eq!(file.approvals, approvals, "{text:?}");
+        if approvals == Some(Approvals { by: ApprovalsBy::Author }) {
+            assert_eq!(file.exceptions[0].approved, "ana@example.com");
+        }
     }
     let exception = "[[exception]]\nrule = \"r\"\npath = \"a.rs\"\nreason = \"x\"\napproved = \"bob\"\n\
                      expires = \"2099-12-31\"\n";
     only(&format!("version = 1\n[approvals]\nby = \"author\"\n{RULE}{exception}"), 13, 12, "approved names no email");
+}
+
+#[test]
+fn non_string_exception_fields_are_reported_at_their_values() {
+    let text = format!("version = 1\n{RULE}[[exception]]\nrule = 3\npath = 3\nwhat = 3\nreason = 3\napproved = 3\nexpires = 3\n");
+    let found = problems(&text);
+    assert_eq!(
+        found.iter().map(|p| (p.line, p.col, p.what.as_str())).collect::<Vec<_>>(),
+        [
+            (8, 8, "`rule` must be a string, not integer"),
+            (9, 8, "`path` must be a string, not integer"),
+            (10, 8, "`what` must be a string, not integer"),
+            (11, 10, "`reason` must be a string, not integer"),
+            (12, 12, "`approved` must be a string, not integer"),
+            (13, 11, "`expires` must be a string, not integer"),
+        ]
+    );
+}
+
+#[test]
+fn a_retired_id_cannot_be_defined_by_a_later_set() {
+    let retired = BaselineSet {
+        name: "old",
+        version: 1,
+        ready: true,
+        text: "version = 1\nretired = ['tm-s1']\n",
+        yaml: &[],
+        cases: &[],
+    };
+    let text = "version = 1\nbaseline = ['old@1', 'standard@1']\n";
+    let found = parse_with_sets(text, Path::new("."), &[retired, SETS[0]]).unwrap_err();
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].line, found[0].col), (2, 13));
+    assert_eq!(found[0].what, "retired id \"tm-s1\" in old@1 is a rule in standard@1");
+}
+
+#[test]
+fn rule_without_paths_applies_to_every_file() {
+    let text = "version = 1\n[[rule]]\nid = \"lint-all\"\nengine = \"clippy\"\ncheck = \"clippy::all\"\nfix = \"f\"\n";
+    let file = RuleFile::parse(text, Path::new(".")).expect("rule without paths is valid");
+    let rule = &file.rules[0];
+    assert_eq!(rule.id, "lint-all");
+    assert_eq!(rule.engine, Engine::Clippy);
+    for path in ["crates/core/src/a.rs", "README.md", "Sources/App/Main.swift", "x/generated/y.rs"] {
+        assert!(rule.applies(&RelPath::new(path)), "{path}");
+    }
+}
+
+#[test]
+fn baseline_sets_keep_own_rule_and_exception() {
+    let text = "version = 1\nbaseline = [\"standard@1\"]\n\n[[rule]]\nid = \"own-rule\"\nengine = \"clippy\"\ncheck = \"clippy::all\"\nfix = \"Fix it.\"\n\n[[exception]]\nrule = \"own-rule\"\npath = \"a.rs\"\nreason = \"legacy\"\napproved = \"reviewer\"\nexpires = \"2099-12-31\"\n";
+    let file = RuleFile::parse(text, Path::new(".")).expect("standard@1 and an own rule should parse");
+    let ids = ids(&file.rules);
+    assert_eq!((ids.len(), ids.first(), ids.last()), (54, Some(&"tm-rust-dead-code"), Some(&"own-rule")));
+    assert_eq!(file.exceptions.iter().map(|exception| exception.rule.as_str()).collect::<Vec<_>>(), vec!["own-rule"]);
 }

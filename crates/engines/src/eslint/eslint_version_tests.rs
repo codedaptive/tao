@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for eslint_version.rs: the version read from `eslint --version` output. `v10.15.0\n` is what the installed
+// codechi:test zut
+//! ZUT for eslint_version.rs: the version read from `eslint --version` output. `v10.15.0\n` is what the installed
 //! eslint printed (fixtures/fixtures.txt); the other rows are hand-built from the contract.
 
 use super::eslint_version;

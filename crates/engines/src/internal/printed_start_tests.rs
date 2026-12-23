@@ -1,5 +1,4 @@
-// codechi:test rit
-//! Unit test for printed_start.rs: which stream is quoted and where it is cut.
+// codechi:test zut
 
 use crate::printed_start::printed_start;
 use procio::Output;
@@ -21,6 +20,15 @@ fn stdout_is_quoted_when_stderr_is_empty() {
 #[test]
 fn both_empty_quote_nothing() {
     assert_eq!(printed_start(&output(b"", b"")), "");
+}
+
+#[test]
+fn the_byte_limit_can_split_a_character() {
+    let prefix = "a".repeat(199);
+    for (last, want) in [("x", "x"), ("é", "�")] {
+        let bytes = format!("{prefix}{last}");
+        assert_eq!(printed_start(&output(bytes.as_bytes(), b"")), format!("{prefix}{want}"));
+    }
 }
 
 #[test]

@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for unrecordable_path.rs: the first path, in the order record, place, skills, that is not UTF-8 or holds a
+// codechi:test zut
+//! ZUT for unrecordable_path.rs: the first path, in the order record, place, skills, that is not UTF-8 or holds a
 //! newline, a carriage return or a tab; none when every path is clean.
 
 use std::path::{Path, PathBuf};

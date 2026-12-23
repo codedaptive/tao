@@ -1,7 +1,8 @@
 use super::CheckWorld;
 use crate::UsageError;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
+use rules::RuleFile;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn resolve_base(
@@ -12,12 +13,9 @@ pub(crate) fn resolve_base(
     let Some(rev) = base else {
         return Ok(None);
     };
-    let folder = match rule_file.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
+    let folder = RuleFile::folder_of(rule_file);
     let top = (world.toplevel)(folder).map_err(|g| match g {
-        VcsError::NotAWorkingCopy => UsageError {
+        RepoError::NotAWorkingCopy => UsageError {
             what: format!(
                 "the rule file {} is not inside a git repository; --base compares commits of the repository \
                  the rule file is in",

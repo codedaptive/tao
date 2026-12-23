@@ -1,6 +1,6 @@
 //! `eslint_version`: the version `eslint --version` prints.
 
-use procio::Output;
+use ports::Output;
 
 /// For a probe that exited 0: stdout's first non-empty line, trimmed, with a leading `v` stripped (ESLint 10.15.0
 /// prints `v10.15.0`), when it then starts with an ASCII digit. `None` for any other exit or line.

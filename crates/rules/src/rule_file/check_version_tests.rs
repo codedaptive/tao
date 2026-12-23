@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for check_version.rs.
+// codechi:test zut
 
 use super::check_version::check_version;
 use crate::Problem;

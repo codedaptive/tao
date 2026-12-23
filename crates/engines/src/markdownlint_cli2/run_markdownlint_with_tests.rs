@@ -1,16 +1,11 @@
-// codechi:test rit
-//! Unit tests for run_markdownlint_with.rs with a fake listing, filesystem and host: each stop before the run, with and
-//! without the paths a check is given (`only`), with nothing run, nothing counted and nothing written. The steps that
-//! write cctao's options module and run markdownlint-cli2 touch the real temporary folder, so the zone integration
-//! tests tests/markdownlint_cli2.rs and tests/narrow.rs (the files passed, cut to the paths) prove them.
+// codechi:test zut
 
 use super::{run_markdownlint_with, MARKDOWNLINT};
 use crate::host::Host;
 use crate::types::Stop;
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, FileError, Output, ProcError};
 use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
-use std::io;
 use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "/no/such/engines-zut-markdownlint";
@@ -44,7 +39,7 @@ fn run_markdownlint_with_stops_before_the_run() {
         let list = |_: &Path| listed.clone().map(|files| files.into_iter().map(PathBuf::from).collect());
         let is_file = |path: &Path| present.iter().any(|(known, _)| known == path);
         let read = |path: &Path| {
-            present.iter().find(|(known, _)| known == path).map(|(_, text)| text.to_string()).ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
+            present.iter().find(|(known, _)| known == path).map(|(_, text)| text.to_string()).ok_or(FileError::NotFound)
         };
         let ran = RefCell::new(Vec::new());
         let host_run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -53,7 +48,7 @@ fn run_markdownlint_with_stops_before_the_run() {
         };
         let raw_chars = Cell::new(None);
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
         let got = run_markdownlint_with(&list, &is_file, &read, &MARKDOWNLINT, &rule, Path::new(FOLDER), &host);
         let said = match (&got, kind) {
             (Err(Stop::Failed { code: _, stderr }), "failed") => stderr,

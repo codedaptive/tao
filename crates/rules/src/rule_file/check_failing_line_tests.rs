@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for check_failing_line.rs.
+// codechi:test zut
 
 use super::check_failing_line::check_failing_line;
 use crate::{CaseFile, Problem};

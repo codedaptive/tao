@@ -1,4 +1,5 @@
-// codechi:test rit
+// codechi:test zit
+use super::real_ports::real_ports;
 use super::super::ruff_not_read_at::ruff_not_read_at;
 use super::super::RuffNotRead;
 use engines::{CheckedRules, RuleRun};
@@ -16,7 +17,7 @@ fn missing_rule_folder_gives_no_settings_report_even_for_a_completed_run() {
         engines: vec![],
     };
     assert_eq!(
-        ruff_not_read_at(&file, Path::new("/nonexistent-cctao-zut"), &checked),
+        ruff_not_read_at(&file, Path::new("/nonexistent-cctao-zut"), &checked, real_ports()),
         RuffNotRead { completed: false, unread: vec![], passed: vec![] }
     );
 }

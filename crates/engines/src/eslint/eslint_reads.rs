@@ -1,4 +1,5 @@
 use crate::reads_at::ReadsAt;
+use crate::regular_text::regular_text;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -9,7 +10,7 @@ const CONFIG_NAMES: [&str; 6] = [
 ];
 
 pub(crate) fn eslint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let exists = |path: &PathBuf| (at.read)(path).is_some();
+    let exists = |path: &PathBuf| regular_text(path, at.fs).is_some();
     let mut reads = BTreeSet::new();
     reads.extend(Some(at.folder.join("eslint-suppressions.json")).filter(exists));
     if let Some(config) = &rule.config {

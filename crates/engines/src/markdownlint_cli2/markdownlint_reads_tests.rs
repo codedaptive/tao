@@ -1,6 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::markdownlint_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -20,9 +21,9 @@ fn markdownlint_reads_lists_applicable_configs() {
         let mut rule = Rule::new("r", Engine::Markdownlint, "MD013");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/r/app"), top: Path::new("/r"), given: &[],
+            folder: Path::new("/r/app"), top: Path::new("/r"),
             files: &[RelPath::new("a.md"), RelPath::new("sub/b.md")],
-            read: &|path| present.iter().any(|file| Path::new(file) == path).then(String::new),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|_| None,
         };
         assert_eq!(markdownlint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

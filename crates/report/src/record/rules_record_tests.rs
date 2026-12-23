@@ -1,8 +1,35 @@
-// codechi:test rit
+// codechi:test zut
 use super::rules_record;
+use crate::test_json::to_json;
 use crate::{CoversNothing, NotApplicable, RecordFinding, RuleRecord, RuleState, Silenced};
 use rules::{Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, Severity};
 use std::path::PathBuf;
+
+#[test]
+fn record_findings_exclude_library_and_sample() {
+    let mut rules = RuleFile::new(PathBuf::from("."));
+    rules.rules = vec![Rule::new("no-unwrap", Engine::Clippy, "lint")];
+    let mut finding = Finding::new(
+        "no-unwrap",
+        (Engine::Clippy, Kind::Quality, Severity::Error),
+        RelPath::new("src/main.rs"),
+        12,
+        None,
+        "used unwrap",
+        "return an error",
+    );
+    finding.library = Some("serde_json".into());
+    finding.sample = Some("docs/x.rs".into());
+    let outcomes = [("no-unwrap".into(), RuleState::Ran, None)];
+    let records = rules_record(&rules, &outcomes, (&[], &[]), &[], &[finding], &[]);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].findings, vec![
+        RecordFinding { path: RelPath::new("src/main.rs"), line: Some(12), what: "used unwrap".into() },
+    ]);
+    let json = to_json(&records);
+    assert!(!json.contains("\"library\""), "{json}");
+    assert!(!json.contains("\"sample\""), "{json}");
+}
 
 #[test]
 fn records_follow_rule_order_states_and_rule_specific_findings() {

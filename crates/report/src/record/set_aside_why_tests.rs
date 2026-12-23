@@ -1,7 +1,6 @@
-// codechi:test rit
-//! Unit tests for set_aside_why.rs.
+// codechi:test zut
 
-use crate::set_aside_why;
+use crate::record::set_aside_why;
 use rules::{Engine, Rule};
 
 #[test]

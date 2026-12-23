@@ -1,7 +1,7 @@
 //! `no_compile_database`: clang-tidy's words saying it found no compile database, read as why the rule is not
 //! available.
 
-use procio::Output;
+use ports::Output;
 
 /// None unless a line of `out`'s stderr, trimmed, is "Error while trying to load a compilation database:". clang-tidy
 /// then checks the file without flags and still exits 0 with findings, which cctao must not report: Some(why), naming the

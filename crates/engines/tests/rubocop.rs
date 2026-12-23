@@ -1,15 +1,19 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -61,13 +65,13 @@ fn rubocop_rule_reports_findings_clean_todo_and_absence() {
             fs::write(folder.0.join(".rubocop.yml"), "inherit_from: .rubocop_todo.yml\n").unwrap();
             fs::write(folder.0.join(".rubocop_todo.yml"), "Lint/UselessAssignment:\n  Exclude:\n    - 'example.rb'\n").unwrap();
         }
-        let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+        let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
         let _path_guard = if name == "absent" || name == "absent-no-ruby" {
             let guard = PathGuard(std::env::var_os("PATH"));
             std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "rubocop"));
             Some(guard)
         } else { None };
-        let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+        let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{name}: {runs:?}");
         assert_eq!(runs[0].no_files, None, "{name}");
         match name {

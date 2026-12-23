@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for rebase_kept_paths.rs: the kept settings' paths and per-file globs, rebased by literal rows for 0, 1 and 2
+// codechi:test zut
+//! ZUT for rebase_kept_paths.rs: the kept settings' paths and per-file globs, rebased by literal rows for 0, 1 and 2
 //! folders up.
 
 use super::rebase_kept_paths::rebase_kept_paths;

@@ -1,14 +1,18 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::PathBuf;
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/env_guard.rs"]
 mod env_guard;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 use env_guard::EnvGuard;
 
@@ -61,7 +65,7 @@ fn golangci_lint_reports_findings_and_unavailable_or_failed_runs() {
         ("absent", deprecated, "staticcheck", "module example.com/absent\n\ngo 1.27\n"),
     ] {
         let folder = TempFolder::new(case);
-        assert_eq!(availability_in(Engine::GolangciLint, &folder.0), Availability::Available);
+        assert_eq!(availability_in(Engine::GolangciLint, &folder.0, disk_ports::disk_ports()), Availability::Available);
         fs::write(folder.0.join("go.mod"), module).unwrap();
         if case == "proxy" {
             fs::write(folder.0.join("go.sum"), "example.invalid/none v1.0.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nexample.invalid/none v1.0.0/go.mod h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n").unwrap();
@@ -76,20 +80,18 @@ kind = "quality"
 severity = "warning"
 fix = "Use a replacement for the deprecated function."
 "#)).unwrap();
-        let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
-        // Unix only: Windows has no shell PWD to name the link, and a symlink there needs privilege.
+        let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
         #[cfg(unix)]
         let link = (case == "finding").then(|| {
             let path = std::env::temp_dir().join(format!("engines-zit-{}-golangci-finding-link", std::process::id()));
             std::os::unix::fs::symlink(&folder.0, &path).unwrap();
             SymlinkGuard(path)
         });
-        // Unix only: it sets PWD to the link made above; Windows has no shell PWD, and a symlink there needs privilege.
         #[cfg(unix)]
         let _pwd = link.as_ref().map(|link| EnvGuard::set("PWD", &link.0));
         let _path = (case == "absent")
             .then(|| EnvGuard::set("PATH", path_without::path_without(&std::env::var_os("PATH").unwrap(), "golangci-lint")));
-        let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+        let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{case}: {runs:?}");
         match case {
             "finding" => {

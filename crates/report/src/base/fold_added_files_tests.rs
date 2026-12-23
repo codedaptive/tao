@@ -1,8 +1,7 @@
 // codechi:test zut
-//! Unit tests for fold_added_files.rs.
 
-use crate::fold_added_files;
-use ccvcslib::{ChangeKind, ChangedPath};
+use crate::base::fold_added_files;
+use ports::{ChangeKind, ChangedPath};
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::PathBuf;

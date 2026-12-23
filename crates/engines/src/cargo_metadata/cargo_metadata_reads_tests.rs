@@ -1,6 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::cargo_metadata_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile};
 use std::path::{Path, PathBuf};
 
@@ -23,9 +24,8 @@ fn cargo_metadata_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[RelPath::new("Cargo.toml")],
-            given: &[],
-            read: &|path| present.iter().any(|p| path == Path::new(p)).then(|| {
-                if path == Path::new("/repo/Cargo.toml") { "[workspace]".into() } else { String::new() }
+            fs: &present.iter().fold(FakeFiles::new(), |fs, &path| {
+                fs.with_file(path, if path == "/repo/Cargo.toml" { "[workspace]" } else { "" })
             }),
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),

@@ -1,5 +1,4 @@
-// codechi:test rit
-//! Unit test for rule_run_with_files.rs: the files are set sorted and without duplicates, and nothing else changes.
+// codechi:test zut
 
 use super::{NotAvailableCause, RuleRun};
 use rules::{Engine, RelPath, RuleOutcome};
@@ -19,6 +18,7 @@ fn with_files_sets_the_files_sorted_and_deduplicated_and_keeps_every_other_field
         let got = RuleRun::new("r".to_string(), Engine::Ruff, RuleOutcome::Findings(Vec::new()), Some(5))
             .with_no_files("why")
             .with_cause(NotAvailableCause::Other)
+            .with_files(paths(&["old.py"]))
             .with_files(given);
         assert_eq!(got, RuleRun {
             rule: "r".to_string(),

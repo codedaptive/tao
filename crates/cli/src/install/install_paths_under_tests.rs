@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for install_paths_under.rs: every path under one home folder, as the install contract
+// codechi:test zut
+//! ZUT for install_paths_under.rs: every path under one home folder, as the install contract
 //! names them on each platform.
 
 use std::path::{Path, PathBuf};

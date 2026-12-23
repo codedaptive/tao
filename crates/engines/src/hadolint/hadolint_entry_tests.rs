@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for hadolint_entry.rs: the fields of `HADOLINT` a rule file relies on, and its version probe read on hadolint
+// codechi:test zut
+//! ZUT for hadolint_entry.rs: the fields of `HADOLINT` a rule file relies on, and its version probe read on hadolint
 //! 2.15.1's `--version` output. Nothing runs.
 
 use super::HADOLINT;

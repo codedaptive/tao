@@ -25,8 +25,8 @@ use std::path::Path;
 ///   trailing `,` or `)` trimmed, since LLVM's release build puts `LLVM (http://llvm.org/):` first and the version on
 ///   the next line (`  LLVM version 18.1.8`), while Homebrew and Ubuntu builds print it on one line
 ///   (`Homebrew LLVM version 23.1.6`, `Ubuntu LLVM version 18.1.3`);
-/// - any other program (`version_word`): on the first non-empty line, the first word starting with an ASCII digit,
-///   with a trailing `,` or `)` trimmed.
+/// - any other program (`version_word`): on the first non-empty line, the first word starting with an ASCII digit
+///   once one leading `v` is stripped (`v1.7.12` gives `1.7.12`), with a trailing `,` or `)` trimmed.
 ///
 /// None when that reading finds nothing or what it finds does not start with an ASCII digit.
 pub fn read_version(program: &str, printed: &str) -> Option<String> {
@@ -46,7 +46,10 @@ pub fn read_version(program: &str, printed: &str) -> Option<String> {
             .map(|word| word.trim_end_matches([',', ')'])),
         _ => first
             .split_whitespace()
-            .find(|w| w.starts_with(|c: char| c.is_ascii_digit()))
+            .find_map(|w| {
+                let bare = w.strip_prefix('v').unwrap_or(w);
+                bare.starts_with(|c: char| c.is_ascii_digit()).then_some(bare)
+            })
             .map(|w| w.trim_end_matches([',', ')'])),
     };
     version.filter(|v| v.starts_with(|c: char| c.is_ascii_digit())).map(str::to_string)

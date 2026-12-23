@@ -1,22 +1,30 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 
 use engines::{availability_in, ast_grep::{fill_params, parse_ast_grep, AST_GREP}, entry_cmd, run_rules_versioned_at, Availability, TempFile};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 #[test]
 fn ast_grep_runs_a_list_parameterized_rule_and_removes_the_temp_file() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::AstGrep, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.js"), "console.log(foo);\nconsole.log(baz);\n").unwrap();
     let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
     let rule = fill_params(yaml, &serde_json::json!({"names": ["foo", "bar"]})).unwrap();
-    let temp = TempFile::write("ast-grep", "yml", &rule).unwrap();
+    let temp = TempFile::write(&host::Disk, "ast-grep", "yml", &rule).unwrap();
     let rule_path = temp.path.clone();
-    let result = procio::run(&entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder))
-        .map(|out| parse_ast_grep(&out, &folder, &folder));
+    let result = procio::run(
+        &entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_ast_grep(&out, &folder, &folder));
     drop(temp);
     let rule_removed = !rule_path.exists();
     fs::remove_dir_all(&folder).unwrap();
@@ -38,8 +46,8 @@ fn run_rules_rejects_ast_grep_yaml_outside_the_rule_folder() {
     fs::create_dir(&folder).unwrap();
     fs::write(root.join("outside.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n").unwrap();
     fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = \"outside\"\nengine = \"ast-grep\"\ncheck = \"../outside.yml\"\nfix = \"f\"\n").unwrap();
-    let file = RuleFile::read(&folder.join("tao.toml")).unwrap();
-    let outcomes = run_rules_versioned_at(&file, &root, &[], None).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let outcomes = run_rules_versioned_at(&file, &root, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(outcomes, vec![("outside".to_string(), RuleOutcome::Failed {
         rule: "outside".to_string(),
@@ -59,14 +67,14 @@ fn embedded_outcomes(tag: &str, rule: &str, yaml: &'static str, repository_yaml:
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-{tag}", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
-    assert_eq!(availability_in(Engine::AstGrep, &folder), Availability::Available);
+    assert_eq!(availability_in(Engine::AstGrep, &folder, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
     if let Some(text) = repository_yaml {
         fs::write(folder.join("baseline.yml"), text).unwrap();
     }
     let mut file = RuleFile::parse(rule, &folder).unwrap();
     file.rules[0].embedded_text = Some(yaml);
-    let outcomes = run_rules_versioned_at(&file, &folder, &[], None).runs.into_iter().map(|run| run.outcome).collect();
+    let outcomes = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect();
     fs::remove_dir_all(&folder).unwrap();
     outcomes
 }

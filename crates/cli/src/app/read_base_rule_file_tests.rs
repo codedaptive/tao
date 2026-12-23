@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zit
 use super::base_error::BaseError;
 use super::read_base_rule_file::read_base_rule_file;
 use super::RulesWorld;
 use crate::UsageError;
 use engines::Availability;
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, Problem, RuleFile};
 use std::path::{Path, PathBuf};
@@ -21,15 +21,15 @@ fix = "Do what clippy says."
 
 #[test]
 fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
-    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, VcsError> {
+    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, RepoError> {
         assert_eq!((folder, rev), (Path::new("/repo/sub"), "release-1"));
         Ok(Oid::parse(OID))
     };
-    let blob_at = |folder: &Path, oid: &Oid, path: &str| -> Result<Option<Vec<u8>>, VcsError> {
+    let blob_at = |folder: &Path, oid: &Oid, path: &str| -> Result<Option<Vec<u8>>, RepoError> {
         assert_eq!((folder, oid, path), (Path::new("/repo/sub"), &Oid::parse(OID).unwrap(), "rules.toml"));
         Ok(Some(BASE.as_bytes().to_vec()))
     };
-    let unused = |_: &Path| -> Result<PathBuf, VcsError> { panic!("toplevel must not be called") };
+    let unused = |_: &Path| -> Result<PathBuf, RepoError> { panic!("toplevel must not be called") };
     let read = |_: &Path| -> Result<RuleFile, Vec<Problem>> { panic!("read must not be called") };
     let world = RulesWorld {
         toplevel: &unused,
@@ -61,8 +61,8 @@ fn loosened_base_is_asked_of_git_in_the_folder_and_parsed() {
 
 #[test]
 fn a_rule_file_name_starting_with_a_dash_is_refused_before_git_is_asked() {
-    let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, VcsError> { Ok(Oid::parse(OID)) };
-    let blob_at = |_: &Path, _: &Oid, _: &str| -> Result<Option<Vec<u8>>, VcsError> {
+    let rev_parse = |_: &Path, _: &str| -> Result<Option<Oid>, RepoError> { Ok(Oid::parse(OID)) };
+    let blob_at = |_: &Path, _: &Oid, _: &str| -> Result<Option<Vec<u8>>, RepoError> {
         panic!("blob_at must not be called")
     };
     let world = RulesWorld {

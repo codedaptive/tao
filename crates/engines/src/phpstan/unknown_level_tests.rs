@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for unknown_level.rs on PHPStan 2.3.7's real stderr for `--level=11` (fixtures/unknown_level.txt), and on
+// codechi:test zut
+//! ZUT for unknown_level.rs on PHPStan 2.3.7's real stderr for `--level=11` (fixtures/unknown_level.txt), and on
 //! stderr that names another level or says nothing of levels.
 
 use super::unknown_level;

@@ -1,7 +1,5 @@
 mod assemble_report_checked;
-mod build_report_compared;
 mod build_report_compared_checked;
-mod build_report_with_no_files;
 mod build_report_with_no_files_checked;
 mod counts_of;
 mod expired_entry;
@@ -10,6 +8,7 @@ mod out_of_play;
 mod render_text;
 mod report;
 mod report_day;
+mod report_day_at;
 mod report_with_settings_silenced;
 mod report_with_skipped;
 mod stderr_tail;
@@ -26,6 +25,8 @@ mod out_of_play_tests;
 #[cfg(test)]
 mod render_text_tests;
 #[cfg(test)]
+mod report_day_at_tests;
+#[cfg(test)]
 mod report_tests;
 #[cfg(test)]
 mod report_with_settings_silenced_tests;
@@ -36,9 +37,7 @@ mod stderr_tail_tests;
 #[cfg(test)]
 mod watch_ids_tests;
 
-pub use build_report_compared::build_report_compared;
 pub use build_report_compared_checked::build_report_compared_checked;
-pub use build_report_with_no_files::build_report_with_no_files;
 pub use build_report_with_no_files_checked::build_report_with_no_files_checked;
 pub use out_of_play::out_of_play;
 pub use render_text::render_text;

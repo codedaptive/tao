@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for unknown_ruleset.rs: PMD 7.29.0's real stderr for an unknown rule and an unknown category
+// codechi:test zut
+//! ZUT for unknown_ruleset.rs: PMD 7.29.0's real stderr for an unknown rule and an unknown category
 //! (fixtures/, see fixtures.txt), picked out when it names a part of the check.
 
 use super::unknown_ruleset;

@@ -1,13 +1,9 @@
-// codechi:test rit
-//! Unit tests for approval_check_at.rs, with git as closures: the base's rule file missing, not UTF-8, not TOML or a git
-//! error; a rule file name starting with '-'; and a base `[approvals]` governing a change that brings one exception
-//! made by an author who is not its approver. Rule files are literal TOML in /repo, the base `--base v1`.
-
+// codechi:test zut
 use super::approval_check_at::approval_check_at;
 use super::base_error::BaseError;
 use super::commit_reads::CommitReads;
 use crate::UsageError;
-use ccvcslib::{CommitDetails, Person, Revision, VcsError, VcsFailure};
+use ports::{CommitDetails, Person, RepoError};
 use report::{ApprovalCheck, Oid};
 use rules::{ApprovalsBy, Date, Exception, Problem, RuleFile};
 use std::cell::Cell;
@@ -42,16 +38,15 @@ enum Blob<'a> {
     GitError,
 }
 
-fn boom() -> VcsError {
-    VcsError::Failed(VcsFailure { message: "fatal: boom".into(), exit_status: Some(128) })
+fn boom() -> RepoError {
+    RepoError::Failed { message: "fatal: boom".into(), exit_status: Some(128) }
 }
 
-/// HEAD's one commit since the base: by Bob, its only parent the base.
 fn details() -> CommitDetails {
     let person = Person { name: "Bob".into(), email: "bob@example.org".into(), date: "0 +0000".into() };
     CommitDetails {
-        tree: Revision("4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()),
-        parents: vec![Revision(BASE.into())],
+        tree: ports::Oid("4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()),
+        parents: vec![ports::Oid(BASE.into())],
         author: person.clone(),
         committer: person,
         message: "add an exception\n".into(),
@@ -62,16 +57,14 @@ fn usage(what: &str, fix: &str) -> BaseError {
     BaseError::Usage(UsageError { what: what.to_string(), fix: fix.to_string() })
 }
 
-/// The check of `path` against the base `v1`, the base's rule file `blob` and now's (and HEAD's) `now`; with whether
-/// HEAD was asked for. A problem's toml words after `TOML syntax error` are cut off: they are the toml crate's.
 fn check_at(path: &str, blob: Blob, now: &str) -> (Result<ApprovalCheck, BaseError>, bool) {
     let head_asked = Cell::new(false);
-    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, VcsError> {
+    let rev_parse = |folder: &Path, rev: &str| -> Result<Option<Oid>, RepoError> {
         assert_eq!((folder, rev), (Path::new("/repo"), "HEAD"));
         head_asked.set(true);
         Ok(Oid::parse(HEAD))
     };
-    let blob_at = |folder: &Path, oid: &Oid, name: &str| -> Result<Option<Vec<u8>>, VcsError> {
+    let blob_at = |folder: &Path, oid: &Oid, name: &str| -> Result<Option<Vec<u8>>, RepoError> {
         assert_eq!((folder, name), (Path::new("/repo"), "tao.toml"));
         match (oid.as_str(), blob) {
             (HEAD, _) => Ok(Some(now.as_bytes().to_vec())),

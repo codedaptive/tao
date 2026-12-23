@@ -65,13 +65,17 @@ impl Repo {
         for name in ["SystemRoot", "WINDIR", "COMSPEC", "PATHEXT"] {
             if let Some(value) = std::env::var_os(name) { env.push((name.into(), value)); }
         }
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.project.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.project.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 
     fn check(&self, code: i32) -> (Value, String) {
@@ -102,7 +106,7 @@ fn findings(report: &Value) -> Vec<Finding> {
 
 fn ruff_findings(raw: &Value, project: &Path) -> Vec<Finding> {
     let mut found: Vec<_> = raw.as_array().unwrap().iter().map(|f| (
-        Path::new(f["filename"].as_str().unwrap()).strip_prefix(project).unwrap()
+        fs::canonicalize(f["filename"].as_str().unwrap()).unwrap().strip_prefix(project).unwrap()
             .to_string_lossy().replace('\\', "/"),
         f["location"]["row"].as_u64().unwrap(), f["location"]["column"].as_u64().unwrap(),
         f["message"].as_str().unwrap().to_owned(),

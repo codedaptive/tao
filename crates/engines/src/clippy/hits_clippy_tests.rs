@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for hits_clippy.rs. The fake host answers clippy-driver help from a capture and cargo commands by first argument.
+// codechi:test zut
+//! ZUT for hits_clippy.rs. The fake host answers clippy-driver help from a capture and cargo commands by first argument.
 //! The help fixture is stdout from `clippy-driver -W help`, clippy 0.1.95 via rustup in /tmp, exit 0, empty stderr.
 //! These tests reach no real Cargo tree: each stops on invalid params before any command runs.
 //! Shared helpers are `pub(super)` for the real-tree integration tests.
@@ -7,6 +7,9 @@
 use super::{hits_clippy, CLIPPY};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
+use crate::EnginePorts;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use procio::{Cmd, Output, ProcError};
 use rules::RuleFile;
 use std::cell::{Cell, RefCell};
@@ -35,6 +38,10 @@ pub(super) fn run_rules(rules: &str, folder: &Path, located: Output, linted: Out
 }
 
 pub(super) fn run_rules_with_help(rules: &str, folder: &Path, help: Output, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
+    hits_with(crate::disk_ports::disk_ports(), rules, folder, help, located, linted)
+}
+
+fn hits_with(ports: EnginePorts<'static>, rules: &str, folder: &Path, help: Output, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
     let file = RuleFile::parse(rules, folder).unwrap();
     let seen = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -50,14 +57,14 @@ pub(super) fn run_rules_with_help(rules: &str, folder: &Path, help: Output, loca
         }
     };
     let on_path = |_: &str| -> bool { panic!("hits_clippy looks nothing up on PATH") };
-    let got = hits_clippy(&CLIPPY, &file.rules[0], folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
+    let got = hits_clippy(&CLIPPY, &file.rules[0], folder, &Host { ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
     (got, seen.into_inner())
 }
 
 #[test]
 fn a_param_other_than_allow_is_failed_with_the_reason_and_nothing_runs() {
     let rules = rules_with(r#"{ alow = ["clippy::module_inception"] }"#);
-    let (got, seen) = run_rules(&rules, Path::new("/engines-zut-no-such-folder/a"), output(0, b"", b""), output(0, b"", b""));
+    let (got, seen) = stopped(&rules);
     let want = "clippy param alow: a clippy rule reads only the `allow`, `max_nesting` param".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: want }));
     assert!(seen.is_empty());
@@ -66,7 +73,7 @@ fn a_param_other_than_allow_is_failed_with_the_reason_and_nothing_runs() {
 #[test]
 fn an_allow_that_is_not_a_list_is_failed_with_the_reason_and_nothing_runs() {
     let rules = rules_with(r#"{ allow = "clippy::module_inception" }"#);
-    let (got, seen) = run_rules(&rules, Path::new("/engines-zut-no-such-folder/a"), output(0, b"", b""), output(0, b"", b""));
+    let (got, seen) = stopped(&rules);
     let want = "clippy param allow: must be a list of strings".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: want }));
     assert!(seen.is_empty());
@@ -78,9 +85,24 @@ fn rules_for(check: &str, params: &str) -> String {
     rules_with(params).replace("clippy::bool_comparison", check)
 }
 
-/// `hits_clippy` on a folder that does not exist, whose rule must stop before anything runs.
 fn stopped(rules: &str) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
-    run_rules(rules, Path::new("/engines-zut-no-such-folder/a"), output(0, b"", b""), output(0, b"", b""))
+    let help = output(0, include_bytes!("fixtures/lint_groups_help.txt"), b"");
+    hits_with(crate::fake_ports::fake_ports(), rules, Path::new("/engines-zut-no-such-folder/a"), help, output(0, b"", b""), output(0, b"", b""))
+}
+
+#[test]
+fn a_config_write_failure_is_failed_with_the_reason_and_nothing_runs() {
+    let ports = EnginePorts {
+        files: Box::leak(Box::new(FakeFiles::new().with_failing_call(
+            FilesOp::MakeTempDir, 1, FileError::Other("disk full".into()),
+        ))),
+        ..crate::fake_ports::fake_ports()
+    };
+    let rules = rules_for("clippy::excessive_nesting", "{ max_nesting = 3 }");
+    let help = output(0, include_bytes!("fixtures/lint_groups_help.txt"), b"");
+    let (got, seen) = hits_with(ports, &rules, Path::new("/engines-zut-no-such-folder/a"), help, output(0, b"", b""), output(0, b"", b""));
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "cannot write the clippy threshold config: disk full".to_string() }));
+    assert!(seen.is_empty());
 }
 
 #[test]

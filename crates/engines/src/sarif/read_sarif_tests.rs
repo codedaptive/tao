@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for read_sarif.rs: its two failures kept apart. parse_sarif_tests.rs carries the hits themselves.
+// codechi:test zut
+//! ZUT for read_sarif.rs: its two failures kept apart. parse_sarif_tests.rs carries the hits themselves.
 
 use super::read_sarif;
 use super::sarif_failure::SarifFailure;

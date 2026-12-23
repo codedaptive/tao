@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Installed binary, skill and record modes are independent of umask. Child processes isolate the process-wide umask;
 //! their install on a temporary home makes this a zone integration test.
 
@@ -38,19 +38,23 @@ fn installed_modes_do_not_depend_on_umask() {
     }
 
     for mask in ["002", "077"] {
-        let child = procio::run(&procio::Cmd {
-            args: vec![
-                "-c".into(),
-                "umask \"$1\" && shift && exec \"$0\" \"$@\"".into(),
-                std::env::current_exe().unwrap().into_os_string(),
-                mask.into(),
-                "--exact".into(),
-                "end_modes::installed_modes_do_not_depend_on_umask".into(),
-                "--nocapture".into(),
-            ],
-            env: vec![("CCTAO_END_MODES_CHILD".into(), mask.into())],
-            ..procio::Cmd::new("sh")
-        }).unwrap();
+        let child = procio::run(
+            &procio::Cmd {
+                args: vec![
+                    "-c".into(),
+                    "umask \"$1\" && shift && exec \"$0\" \"$@\"".into(),
+                    std::env::current_exe().unwrap().into_os_string(),
+                    mask.into(),
+                    "--exact".into(),
+                    "end_modes::installed_modes_do_not_depend_on_umask".into(),
+                    "--nocapture".into(),
+                ],
+                env: vec![("CCTAO_END_MODES_CHILD".into(), mask.into())],
+                ..procio::Cmd::new("sh")
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap();
         let stdout = String::from_utf8_lossy(&child.stdout);
         let stderr = String::from_utf8_lossy(&child.stderr);
         assert_eq!(child.code, Some(0), "child under umask {mask} failed:\nstdout: {stdout}\nstderr: {stderr}");

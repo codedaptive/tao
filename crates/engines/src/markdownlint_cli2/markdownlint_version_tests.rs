@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for markdownlint_version.rs: the version read from `--help` output. The first row is the line the installed
+// codechi:test zut
+//! ZUT for markdownlint_version.rs: the version read from `--help` output. The first row is the line the installed
 //! markdownlint-cli2 printed with exit 2 (fixtures/fixtures.txt); the others are built by hand from the contract.
 
 use super::markdownlint_version;

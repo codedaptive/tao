@@ -1,4 +1,5 @@
 use super::is_parse_failure;
+use crate::answered_chars::answered_chars;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
@@ -19,14 +20,11 @@ pub(crate) fn shellcheck_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(output) = serde_json::from_str::<Report>(stdout) else {
         return 0;
     };
-    let mut count = 0;
-    for raw in output.comments {
-        let Ok(item) = serde_json::from_str::<Comment>(raw.get()) else {
-            return 0;
-        };
-        if (!checks.is_empty() && is_parse_failure(&item.level, item.code)) || checks.contains(&format!("SC{}", item.code).as_str()) {
-            count += raw.get().chars().count();
-        }
-    }
-    count
+    answered_chars(output.comments.into_iter().map(|raw| {
+        let answered = serde_json::from_str::<Comment>(raw.get()).ok().map(|item| {
+            (!checks.is_empty() && is_parse_failure(&item.level, item.code))
+                || checks.contains(&format!("SC{}", item.code).as_str())
+        });
+        (raw.get(), answered)
+    }))
 }

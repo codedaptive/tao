@@ -5,7 +5,8 @@ command-line program, `cctao`. It runs clippy, SwiftLint, ruff, ast-grep, ShellC
 clang-tidy, golangci-lint, gitleaks, cargo-audit, vulture, Periphery, ESLint, mypy, PMD, detekt, RuboCop, PHPStan,
 dart, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint and markdownlint-cli2 as programs, reads
 their output into one report, and never edits code. It also judges a change through git (test_ratio, co_change) and
-the layers of a workspace through cargo metadata and swift package dump-package. This file routes people and AI agents to the maintained
+the layers of a workspace through cargo metadata and swift package dump-package; with git it also finds path:N
+references that name no line (line_refs) and checks that changed files added a line of a given shape (change_adds). This file routes people and AI agents to the maintained
 sources.
 
 ## Start here
@@ -38,12 +39,15 @@ sources.
 - macOS or Linux with Homebrew: brew install codedaptive/codechi/cctao
 - Windows (PowerShell): download https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1, read it, then
   powershell -ExecutionPolicy Bypass -File .\install.ps1
-- Verify: cctao --version prints "cctao 0.7.4 (ed15d521a440)", the version and the commit it was built from.
+- Verify: cctao --version prints "cctao 1.2.0 (<commit>)", the version and the first 12 characters of the commit it
+  was built from.
 - A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
-  -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt and checksums.txt.minisig, at
-  https://github.com/codedaptive/tao/releases/download/<version>/<file> (<version> as v0.7.4).
+  -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt, checksums.txt.minisig and SLSA
+  build provenance (.intoto.jsonl), at https://github.com/codedaptive/tao/releases/download/<version>/<file>
+  (<version> as v1.2.0).
 - The curl installer verifies the minisign signature on checksums.txt, then the archive's SHA-256 sum, and on macOS
-  the binary's Codedaptive signature; it needs minisign. It puts the binary in ~/.cctao/bin and links it into
+  the binary's Codedaptive signature; with no minisign installed it fetches a pinned minisign 0.12, checked against
+  its SHA-256 sum. It puts the binary in ~/.cctao/bin and links it into
   ~/.local/bin. CCTAO_VERSION names a release; CCTAO_INSTALL_DIR and CCTAO_BIN_DIR name the folders. The Windows
   script makes the same checks, installs into %LOCALAPPDATA%\cctao\bin and adds it to the user PATH.
 - By hand: minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12, then
@@ -56,41 +60,52 @@ sources.
 
 ## First success in five minutes
 
-- Needs git and ruff 0.17 (cctao runs an engine at a version in its tested line; an older one is not available, exit 3;
-  a newer one runs untested, with one warning on stderr, and its engines entry has "tested": false; releases before
-  0.7.4 refuse a newer one, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
+- Needs git and ruff, tested at 0.17 (an engine at another version, newer or older, or one whose version cannot be
+  read, runs untested, with one warning on stderr, and its engines entry has "tested": false; a version too old for a
+  flag or feature a rule uses makes that rule not available, exit 3). In a new repository (git init -q tao-demo), tao.toml holds version = 1, owner =
   "web-team" and one [[rule]]: id = "no-none-compare", engine = "ruff", check = "E711", fix = "Compare with `is None`.".
   app.py holds "def is_missing(x):" and "    return x == None".
 - cctao rules lists "no-none-compare  ruff  quality  error  paths: all files  available" and ends "next: nothing to
   do", exit 0.
 - cctao check exits 1 with the finding "app.py:2:17  error quality no-none-compare  owner web-team", ruff's message,
-  "fix: Compare with `is None`.", "engines: ruff <version>", the counts line "1 findings (1 error, 0 warning; 0
+  "fix: Compare with `is None`.", "engines: ruff <version>", the counts line "1 finding (1 error, 0 warnings; 0
   security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0
   expired, 0 unverified" and "next: fix the findings above, or add an approved [[exception]] with its expires date
   to <rule file>".
 - With "x is None" in app.py, cctao check exits 0: "0 findings ..." and "next: nothing to do".
 - The exception: legacy.py with "return value == None" is reported, exit 1. An [[exception]] with rule =
   "no-none-compare", path = "legacy.py", reason, approved and expires = "2027-06-30" silences it: exit 0, the counts
-  line has "1 silenced, 1 exceptions in force", and cctao rules lists it under "exceptions in force (1):".
+  line has "1 silenced, 1 exception in force", and cctao rules lists it under "exceptions in force (1):".
 - In any repository: a tao.toml of version = 1 and baseline = ["standard@1"] gives 53 built-in rules, all warnings;
   cctao check --base main reports only what the branch caused.
+- A project's own ruff settings (.ruff.toml, ruff.toml or pyproject.toml [tool.ruff], the first from the rule file's
+  folder up to the repository's top) are read for every ruff rule: the rule's check is added to the project's
+  selection, the project's ignore, per-file-ignores and exclude hold (settings_win = "project", the default; "tao"
+  runs the rule file's ruff rules on a copy without the project's ignores), and the codes the project selects that
+  no rule names are reported under the rule ruff-project at severity warning. cctao import ruff [--rules <path>]
+  [--dry-run | --restore] moves those settings into the rule file (one rule per selector, ignores as ignore and
+  per_file_ignores params, other settings in tao-ruff.toml), renames ruff.toml or .ruff.toml to <name>.old or cuts
+  pyproject.toml's [tool.ruff] tables into pyproject.toml.ruff.old, and records it in
+  ~/.local/state/cctao/imports.jsonl; --restore puts it back, and cctao uninstall restores every import first.
 
 ## When it fails
 
 - Every failure cctao reports ends with a next: line that says what to do.
 - "cctao: command not found": ~/.local/bin is not on PATH; export PATH="$HOME/.local/bin:$PATH".
-- The curl installer, "minisign is required": install minisign and run it again. "could not resolve the latest
-  version; set CCTAO_VERSION": pipe to CCTAO_VERSION=v0.7.4 sh.
+- The curl installer, "minisign is needed to check the release signature; it was not found and could not be
+  fetched": install minisign and run it again. "could not resolve the latest version; set CCTAO_VERSION": pipe to
+  CCTAO_VERSION=v1.2.0 sh.
 - Exit 2, "cctao: not in a git repository: <folder>": run inside a git repository, or pass --rules <path>.
 - Exit 2, "cctao: no rule file at <folder>/tao.toml": write tao.toml at the top of the repository.
 - Exit 2, "<file>:<line>:<col>  <what>  <fix>" lines: the rule file has a problem and nothing was checked; fix each
   line, then cctao rules.
 - Exit 3, "not available: <rule> (<engine>): <engine> not found on PATH", next "install <engine> (or run without
   those rules)": install the engine, then cctao rules shows it available.
-- Exit 3, "<engine> <found> is not a version cctao <version> was tested with (<tested>); install one of those, or a
-  cctao tested with <found>": install the tested version (for ruff, 0.17; docs/reference/ENGINES.md lists each).
+- Exit 3, "<engine> <version> lacks <flag or feature>, which cctao uses for this rule; install <engine> <oldest
+  version> or later": install that version or a later one (docs/reference/ENGINES.md lists each engine's flags).
 - stderr "cctao: warning: <engine> <version> is newer than cctao <version> was tested with (<lines>); its findings
-  may differ": the engine ran untested (engines[].tested false); the warning does not change the exit code.
+  may differ", or "is older than", or "cannot read <engine>'s version; its findings may differ": the engine ran
+  untested (engines[].tested false); the warning does not change the exit code.
 - Exit 1: fix each finding as its fix: line says, or record an approved exception; then cctao check.
 - Exit 5, "failed: <rule> (<engine>)": the reason is under "stderr of <rule> (<engine>):"; correct the rule.
 - Exit 6, "covers nothing: <rule> (<engine>)": fix the rule's paths or remove it.
@@ -99,11 +114,12 @@ sources.
 
 ## Why try it
 
-- cctao baseline test, on the 0.7.4 release binary: "128 rules: 128 hold, 0 broken, 0 not available, 0 not
-  applicable". Each rule of the three built-in sets is run on a file that breaks it and a file that does not.
-- The release's acceptance run (make accept, report in target/accept-report.md) passed all 80 checks: the built
-  binary against each of the 29 engines for real, on throwaway repositories.
-- Measured once on the first run's failing check (one ruff 0.17.4 run of E711 on app.py), with
+- cctao baseline test runs the 274 rules of the seven built-in set versions, each on a file that breaks it and a
+  file that does not, and ends "274 rules: <n> hold, <n> broken, <n> not available, <n> not applicable"; a rule
+  whose engine is missing is not available, never holding.
+- The acceptance checks (make accept, report in target/accept-report.md) run the built binary against each of the 29
+  engines for real, on throwaway repositories.
+- Measured once with ruff 0.17.4 on the first run's failing check (one run of E711 on app.py), with
   CCTAO_TOKENS_SAVED=1: "tokens saved ≈ 82 (40%) — this output ≈ 123 tok vs the raw output of 1 engine run(s) ≈
   205 tok", at characters / 4; both outputs hold the repository's path (65 characters there), so the numbers move
   with the folder. cctao check keeps that estimate for every check, and cctao stats adds it up.
@@ -134,8 +150,9 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Facts an agent needs before running it
 
-- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao install,
-  cctao uninstall, cctao help, cctao --version.
+- Commands: cctao check, cctao rules, cctao baseline test, cctao state, cctao stats, cctao import ruff,
+  cctao install, cctao uninstall, cctao help, cctao --version. cctao <command> --help (or -h) prints that command's
+  usage.
 - cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
 - cctao state [--json] shows the state folder and what each file holds; cctao state off|on turns recording off or on.
 - cctao stats [--since <n>d|<n>h|YYYY-MM-DD] [--json] sums the tokens saved per repository and in total (default 7d);
@@ -144,11 +161,13 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 - cctao rules --loosened --base <rev> [--rules <path>] [--json]: compares the rule file as committed at <rev> with the
   working file, baseline sets included, and lists each loosening as {kind, about, before, after}: rule_gone,
   rule_not_applicable, severity_lowered, path_removed, paths_limited, exclude_added, kit_removed, kits_limited,
-  outside_kit_added, exception_added, expiry_later, set_dropped, set_older. Runs no engine. Exits 0
+  outside_kit_added, exception_added, expiry_later, set_dropped, set_older, and the rest in
+  docs/reference/OUTPUT.md (settings_win_changed among them). Runs no engine. Exits 0
   nothing loosened; 1 something did; 2 a usage error, a --base that names no commit or has no such rule file, or a
   problem in either file. --loosened and --base come together.
 - cctao baseline test [--set <name@version>] [--json]: tests each rule of the baseline sets built into cctao (with no
-  --set the ready ones, house@1, house@2, then standard@1; --set names one set, such as standard@1) on its failing case
+  --set all seven, every one ready: comments@1, comments@2, house@1, house@2, standard@1, standard@2, then standard@3,
+  274 rules; --set names one set, such as standard@1) on its failing case
   (exactly the expected finding) and its passing case (no finding), each in a throwaway git repository. A rule
   holds, is broken, not available or not applicable (a rule that requires a param its case does not give). Each
   case runs with the params it gives over the rule's own. Exits 0
@@ -164,8 +183,14 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   an [[override]]; until it does they are not applicable. house@2 is ready: house@1's 36 rules, then three ast-grep
   warnings, tm-house-no-register-citation-rust, -swift and -python, each only_with_base, for a comment (or a string
   in test code) that cites an R-, S- or D-number, a fact id after the word fact, or a (Bob, date) label; fix "Say the
-  reason, or delete the comment." A file may take standard@1 and one version of house; house@1 and house@2 together
-  is the problem baseline set "house" is taken twice.
+  reason, or delete the comment." standard@2 is standard@1's 53 rules, then ten at severity error, each
+  only_with_base, that report a comment a change adds (tm-change-adds-comment-<language> for Rust, Swift, Python,
+  JavaScript, TypeScript, Go, C and C++, and tm-change-adds-doc-comment-rust and -swift); standard@3 is the same 63,
+  with the eight comment rules leaving Jin's level line (# codechi:test <level>, // codechi:test <level>) on a test
+  file's first line alone. comments@1 and comments@2 are those ten rules alone, as in standard@2 and standard@3. A
+  file takes each set once, at one version (house@1 and house@2 together is the problem baseline set "house" is
+  taken twice), and a comments set with a standard set that already holds its ten rules is the problem rule "<id>" is
+  in both <set> and <set>. A released set never changes.
 - A set's rules come first, in baseline order and each set's own order, then the file's own. cctao rules lists them
   that way; nothing names a rule's set. A set rule's id starts with tm-, and an own rule's id may not.
 - [[override]] changes one set rule: rule (its id, required) and any of severity, off = true (the rule is left out:
@@ -232,8 +257,8 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 - Exit 3 and exit 5 are never clean: the code was not fully checked.
 - A rule fails (exit 5) when its engine gives no answer that can be read, or when its check cannot be matched back
   to findings: a clippy lint group, SwiftLint's custom_rules, a ruff rule name in place of a code, an ast-grep rule
-  file outside the rule file's folder, a shellcheck check that is not one code, a git check other than test_ratio
-  and co_change, a cargo-metadata or swift-package check other than layers,
+  file outside the rule file's folder, a shellcheck check that is not one code, a git check other than test_ratio,
+  co_change, line_refs and change_adds, a cargo-metadata or swift-package check other than layers,
   a pylint check that is not one message id or is an old id pylint renamed, a clang-tidy check that is not one
   check name, a golangci-lint check with a part that is not a linter name or is typecheck, a gitleaks check with an
   empty or ALL part, a cargo-audit check that is not an advisory id or a kind, or is yanked, a vulture check that is
@@ -246,10 +271,12 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   It fails too on a param its engine does not take, or a bad value: clippy
   takes allow, and max_nesting (1-1000) with check clippy::excessive_nesting; swiftlint takes max_complexity
   (1-1000) with check cyclomatic_complexity, or max_lines (1-100000) with check file_length; ruff takes
-  max_complexity (1-1000) with check C901; ast-grep takes the names its YAML has as {{name}}, and count
-  ("setup-vs-tests") with shared_setup (a list of globs); git takes max_ratio (0.1-100), floor (0-100000) and
-  test_paths (a list of globs), all three required, with check test_ratio, and changed and with (each a list of
-  globs), both required, with check co_change; cargo-metadata and swift-package take layers (the layer folders,
+  max_complexity (1-1000) with check C901, and ignore and per_file_ignores; ast-grep takes the names its YAML has as
+  {{name}}, count ("setup-vs-tests") with shared_setup (a list of globs), or resolve (the path of Ting's
+  ccting.json) alone; git takes max_ratio (0.1-100), floor (0-100000) and test_paths (a list of globs), all three
+  required, with check test_ratio, changed and with (each a list of globs), both required, with check co_change,
+  changed (a list of globs) and adds (a list of patterns in Rust's regex syntax), both required, with check
+  change_adds, and extensions (a list of file extensions), required, with check line_refs; cargo-metadata and swift-package take layers (the layer folders,
   lowest first, required) and place (a table from a folder to one of the layers items); every other engine takes
   none. A threshold wins
   over the rule's config, and no config file of the repository is changed. The reason is in failed[].stderr_tail.
@@ -267,7 +294,7 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   2.15.1's 71 DL codes (an SC code never is), and a markdownlint rule not among markdownlint 0.42.2's 53 rules.
 - check, by engine: clippy, one lint or warnings; swiftlint, one rule identifier; ruff, a rule code, a code prefix,
   ALL, or several joined by commas; ast-grep, the path of a rule file inside the rule file's folder; shellcheck, one
-  code such as SC2086; git, test_ratio or co_change; cargo-metadata and swift-package, layers; pylint, one message id such as C0121; clang-tidy, one check name such as
+  code such as SC2086; git, test_ratio, co_change, change_adds or line_refs; cargo-metadata and swift-package, layers; pylint, one message id such as C0121; clang-tidy, one check name such as
   bugprone-branch-clone; golangci-lint, linter names such as staticcheck or staticcheck,govet; gitleaks, rule ids
   such as aws-access-token, one or several joined by commas; cargo-audit, an advisory id such as RUSTSEC-2023-0071
   or a kind: vulnerability, unmaintained, unsound, notice or all; vulture, one code V101 to V107 or V201; periphery,
@@ -400,24 +427,30 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   carries it as "saved", and every check that counted an engine run for a rule other than a watch rule logs it,
   line on or off, unless recording is off. With CCTAO_SESSION a plain file name (no /, \, :, NUL or ..) an engine
   run counts once per session; without one every run counts. CCTAO_SESSION never turns the line on.
-- Tessera is now Code Chi Ting (ccting). Rules with engine = "tessera" are accepted and, when they cover a file and
-  have no params, are reported "not available"; cctao does not run Ting yet. A Tessera rule with a param fails
-  (exit 5).
-- The acceptance checks for 0.7.4 ran every engine cctao runs; docs/reference/ENGINES.md names the version each was
-  accepted with.
+- Tessera is now Code Chi Ting (ccting). Rules with engine = "ting" (or "tessera", its old name, still read) are
+  accepted and, when they cover a file and have no params, are reported "not available"
+  ("no adapter for ting in this build"); cctao does not run Ting yet. A ting rule with a param fails (exit 5).
+- The acceptance checks run every engine cctao runs; docs/reference/ENGINES.md names the version each was accepted
+  with for 1.0.0.
 - A cargo-metadata or swift-package rule (check layers) reports a package that depends, by path, on a package in a
   higher layer, on that package's Cargo.toml or Package.swift with no line. cargo-metadata runs cargo metadata
   --no-deps --offline; swift-package runs swift package dump-package, which runs each Package.swift it reads.
   Nothing is fetched or built.
 - Rules with engine = "git" judge the change since the commit cctao check --base names: test_ratio counts the lines
-  it adds, and co_change reports a change that touches a file matching changed and none matching with; ast-grep rules with params.count count each file's setup and test lines whole, reporting the files the
-  change adds lines to. Without --base such a rule is "not available" ("reports only what a change adds; run with
-  --base") when its engine is on PATH.
+  it adds, co_change reports a change that touches a file matching changed and none matching with, and change_adds
+  reports each changed file matching changed that added no line matching a pattern of adds; ast-grep rules with
+  params.count count each file's setup and test lines whole, reporting the files the change adds lines to. Without
+  --base such a rule is "not available" ("reports only what a change adds; run with --base") when its engine is on
+  PATH. A git line_refs rule needs no base: it reports each path:N or path:N-M reference in the rule's files, for
+  the extensions it names, that names no file or no line.
+- An ast-grep rule with params.resolve = "ccting.json" checks Ting's resolve entries: each Python file an entry
+  declares must define exactly one module-level function of its name, and no two files of an entry may give the
+  same name. It needs no base.
 - Any of these with only_with_base = true, run without --base, is listed under not_applicable instead, as any such
   rule is.
 
 ## Version note
 
-This is version 1.1.1. Install it with the curl script, Homebrew or the Windows script, or build it from source (see
-the README). Platforms: macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay on
-the machine.
+This is version 1.2.0. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
+README). It is for macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay
+on the machine.

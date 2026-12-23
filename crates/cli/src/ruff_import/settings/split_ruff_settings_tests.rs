@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for split_ruff_settings.rs: settings as ruff.toml holds them, split into selectors, silencers and the rest.
+// codechi:test zut
+//! ZUT for split_ruff_settings.rs: settings as ruff.toml holds them, split into selectors, silencers and the rest.
 
 use std::collections::BTreeMap;
 

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_file_exceptions_expired.rs.
+// codechi:test zut
 
 use crate::{Date, Exception, RuleFile};
 use std::path::PathBuf;

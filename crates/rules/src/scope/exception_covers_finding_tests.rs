@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for exception_covers_finding.rs: same rule, same path, and `what`, when given, contained in the finding's.
+// codechi:test zut
 
 use crate::{Engine, Exception, Finding, Kind, RelPath, Severity};
 
@@ -15,6 +14,8 @@ fn finding(rule: &str, path: &str, what: &str) -> Finding {
         col: Some(9),
         what: what.to_string(),
         fix: "Return a typed error.".to_string(),
+        library: None,
+        sample: None,
     }
 }
 

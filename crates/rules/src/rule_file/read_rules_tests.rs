@@ -73,3 +73,26 @@ fn an_own_file_is_read_as_an_own_file() {
     assert_eq!((out[0].line, out[0].col), (2, 6));
     assert_eq!(out[0].what, "id \"tm-a\" starts with \"tm-\", which is kept for baseline rules");
 }
+
+#[test]
+fn malformed_rule_sections_keep_only_valid_entries() {
+    let rows = [
+        ("non-array", "rule = 7", 8, "`rule` must be [[rule]] tables, not integer", vec![]),
+        (
+            "non-table",
+            "rule = [7, { id = 'a', engine = 'clippy', check = 'c', fix = 'f' }]",
+            9,
+            "`rule` must be a [[rule]] table, not integer",
+            vec!["a"],
+        ),
+    ];
+    for (name, text, col, what, expected) in rows {
+        let doc = DeTable::parse(text).unwrap();
+        let mut out = Vec::new();
+        let (rules, ids) = read_rules(text, doc.get_ref(), &[], false, &mut out);
+        assert_eq!(rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), expected, "{name}");
+        assert_eq!(ids.iter().map(String::as_str).collect::<Vec<_>>(), expected, "{name}");
+        assert_eq!(out.len(), 1, "{name}");
+        assert_eq!((out[0].line, out[0].col, out[0].what.as_str()), (1, col, what), "{name}");
+    }
+}

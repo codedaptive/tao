@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for expired.rs: the exact JSON text, keys in field order, `what` as its text or null.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::Expired;
 use rules::RelPath;

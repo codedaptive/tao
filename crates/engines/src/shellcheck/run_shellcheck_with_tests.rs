@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zut
 use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellcheck_version};
 use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use crate::Skipped;
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use rules::{Engine, RelPath, Rule, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
@@ -71,7 +71,7 @@ fn run(
     };
     let raw_chars = Cell::new(None);
     let skipped = Cell::new(Vec::new());
-    let host = Host { run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &skipped, base: None, only: &[] };
     let got = flow(entry, rule, Path::new(FOLDER), &host);
     (got, ran.into_inner(), raw_chars.get(), skipped.take())
 }

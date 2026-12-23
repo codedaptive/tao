@@ -41,7 +41,7 @@ pub fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
         env_remove: std::env::vars_os().map(|(key, _)| key)
             .filter(|key| key.to_string_lossy().starts_with("GIT_")).collect(),
         ..procio::Cmd::new("git")
-    }).unwrap();
+    }, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
     output.stdout
 }

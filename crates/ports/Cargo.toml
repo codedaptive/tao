@@ -1,0 +1,10 @@
+[package]
+name = "ports"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[package.metadata.tao]
+kind = "interface"

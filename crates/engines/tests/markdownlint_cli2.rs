@@ -1,11 +1,13 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use engines::{run_rules_versioned_at, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/fake_program.rs"]
 mod fake_program;
@@ -13,6 +15,8 @@ mod fake_program;
 mod git_support;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -54,8 +58,8 @@ fn old_markdownlint_row(name: &str, file: &str, lacks: bool) {
         .chain(std::env::split_paths(guard.0.as_ref().unwrap()))).unwrap());
     fs::write(folder.0.join(file), "example\n").unwrap();
     fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD059\"\npaths = [\"**\"]\nfix = \"Fix the link.\"\n").unwrap();
-    let rules = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
-    let checked = run_rules_versioned_at(&rules, &folder.0, &[], None);
+    let rules = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
+    let checked = run_rules_versioned_at(&rules, &folder.0, &[], None, disk_ports::disk_ports());
     assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
     assert_eq!(checked.engines[0].engine, Engine::Markdownlint, "{name}");
     assert_eq!(checked.engines[0].version.as_deref(), Some("0.17.0"), "{name}");
@@ -107,13 +111,13 @@ fn markdownlint_raw_chars_count_only_answering_records() {
         git_support::git(&folder.0, &["init", "-q"], b"");
         fs::write(folder.0.join("example.md"), source).unwrap();
         fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"MD013\"\nfix = \"Shorten the line.\"\n").unwrap();
-        let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+        let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
         let _path_guard = if name == "savings-absent" {
             let guard = PathGuard(std::env::var_os("PATH"));
             std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
             Some(guard)
         } else { None };
-        let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+        let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{name}: {runs:?}");
         let run = &runs[0];
         if name == "savings-absent" {
@@ -195,13 +199,13 @@ fn markdownlint_rule_reports_findings_configs_and_availability() {
             fs::write(folder.0.join("tao.toml"), format!(
                 "version = 1\n[[rule]]\nid = \"markdown-test\"\nengine = \"markdownlint\"\ncheck = \"{check}\"\nfix = \"Shorten the line.\"\n"
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = if name == "absent" || name == "no-markdown-absent" {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "markdownlint-cli2"));
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             let run = &runs[0];
             if name == "options" || name == "options-below" {

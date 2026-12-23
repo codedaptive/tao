@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for engine_name.rs: each engine's rule-file name.
+// codechi:test zut
 
 use super::Engine;
 
@@ -43,6 +42,7 @@ fn each_engine_has_its_rule_file_name() {
         (Engine::Sqlfluff, "sqlfluff"),
         (Engine::CargoMetadata, "cargo-metadata"),
         (Engine::SwiftPackage, "swift-package"),
+        (Engine::Ripgrep, "ripgrep"),
     ] {
         assert_eq!(engine.name(), name, "{engine:?}, {name:?}");
     }

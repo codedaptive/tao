@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for typed_rule.rs: rules that need type resolution (fixtures/commands.txt, "Type resolution probes") are
+// codechi:test zut
+//! ZUT for typed_rule.rs: rules that need type resolution (fixtures/commands.txt, "Type resolution probes") are
 //! typed, others and set names are not; and each of the 67 entries of detekt_typed_rules.txt is a rule of
 //! detekt_rule_list under the same set.
 

@@ -1,7 +1,4 @@
-// codechi:test rit
-//! Unit tests for setup_heavier_hits.rs, on ast-grep 0.51.1's real matches (fixtures/count_rust.jsonl; its files are
-//! described in count_file_tests.rs). By hand: src/a.rs has 10 lines of setup and 7 of tests, src/c.rs 1 and 1,
-//! src/d.rs 1 and 3, and src/b.rs has no test.
+// codechi:test zut
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -26,7 +23,6 @@ fn hit(path: &str, line: u32, what: &str) -> Hit {
 fn files_the_change_adds_to_with_more_setup_than_tests_are_hits() {
     let out = Output { code: Some(0), stdout: COUNT_RUST.to_vec(), stderr: Vec::new() };
     let fixture = parse_count_matches(&out).unwrap();
-    // The fixture plus a copy of src/a.rs's matches as tests/common/mod.rs, a shared setup file.
     let mut with_shared = fixture.clone();
     with_shared.extend(fixture.iter().filter(|found| found.file == "src/a.rs").map(|found| CountMatch {
         file: "tests/common/mod.rs".into(),
@@ -36,10 +32,9 @@ fn files_the_change_adds_to_with_more_setup_than_tests_are_hits() {
     let every = added(&[("src/a.rs", 5), ("src/b.rs", 1), ("src/c.rs", 2), ("src/d.rs", 3), ("tests/common/mod.rs", 4)]);
     let a_hit = hit("src/a.rs", 5, "10 lines of setup, 7 lines of tests");
     let w = Path::new("/w");
-    // (row, matches, folder, added, shared_setup, expected)
-    let rows: [(&str, &[CountMatch], &Path, BTreeMap<RelPath, u32>, Option<&Scope>, Vec<Hit>); 5] = [
-        // c.rs (equal) and d.rs (under) are not reported; b.rs has no test.
+    let rows: [(&str, &[CountMatch], &Path, BTreeMap<RelPath, u32>, Option<&Scope>, Vec<Hit>); 6] = [
         ("setup over tests, at the first added line", &fixture, w, every.clone(), None, vec![a_hit.clone()]),
+        ("outside folder", &fixture, Path::new("/w/other"), every.clone(), None, vec![]),
         ("a file not in added", &fixture, w, added(&[("src/c.rs", 2), ("src/d.rs", 3)]), None, vec![]),
         ("shared setup exempt", &with_shared, w, every.clone(), Some(&shared), vec![a_hit.clone()]),
         (
@@ -69,7 +64,6 @@ fn count_edges_without_tests_are_not_hits() {
     let out = Output { code: Some(0), stdout: include_bytes!("fixtures/count_edges_rust.jsonl").to_vec(), stderr: Vec::new() };
     let all = parse_count_matches(&out).unwrap();
     let w = Path::new("/w");
-    // Empty: no matches. Whitespace: one empty root, no test; neither has a count to report.
     let rows = [("empty.rs", 0), ("whitespace.rs", 1)];
     let mut failed = Vec::new();
     for (file, match_count) in rows {

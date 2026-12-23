@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for engine_hits_with: ShellCheck's script scope settles first, then a base-marked rule's missing base, both
+// codechi:test zut
+//! ZUT for engine_hits_with: ShellCheck's script scope settles first, then a base-marked rule's missing base, both
 //! before availability; then the probed version's tested lines, then the list floor.
 //! The base-present, no-script, and unmarked rows are regression guards; the off-path row guards that the missing base
 //! settles before the PATH lookup. An ESLint rule with no node on PATH stops naming node, and nothing runs.
@@ -36,7 +36,7 @@ fn base_contract_engine_hits() {
             seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
             Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
         };
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
         let got = engine_hits_with(&rule, Ok(Path::new(".")), &host, &[], &|_| Ok(vec![]));
         let seen = seen.into_inner();
         if got != expected || seen != calls {
@@ -54,7 +54,6 @@ fn scripts_settle_before_shellcheck_availability_and_other_engines_skip_the_list
         ("absent shellcheck", "shellcheck", "SC2086", "", Some(vec!["src/a.sh"]), true, "shellcheck"),
         ("absent ruff", "ruff", "E711", "", None, true, "ruff"),
     ];
-    // The last column is the `NoFiles` why when nothing is looked up, else the program `NotOnPath` names.
     for (name, engine, check, scope, scripts, lookup, why) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n{scope}\n");
         let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
@@ -64,7 +63,7 @@ fn scripts_settle_before_shellcheck_availability_and_other_engines_skip_the_list
             false
         };
         let run = |cmd: &Cmd| panic!("{name}: nothing may run: {cmd:?}");
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let list = |_: &Path| Ok(scripts.as_ref().expect("lister must not run").iter().map(|path| PathBuf::from(*path)).collect());
         let want = if lookup {
             Stop::NotOnPath { program: why.into() }
@@ -80,9 +79,7 @@ fn eslint_without_node_is_not_on_path_naming_node() {
     let text = "version = 1\n[[rule]]\nid = \"r\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"f\"\n";
     let rule = RuleFile::parse(text, Path::new(".")).unwrap().rules.remove(0);
     let run = |cmd: &Cmd| panic!("nothing may run: {cmd:?}");
-    let host = Host { run: &run, on_path: &|program| program != "node", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-    // An unresolved folder gives no local eslint, so eslint is PATH's and node is looked up after it; the lookup's
-    // stop comes before the folder's.
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program != "node", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let unresolved = Stop::NotAvailable { why: "folder not resolved".into() };
     let got = engine_hits_with(&rule, Err(&unresolved), &host, &[], &|_| Ok(vec![]));
     assert_eq!(got, Err(Stop::NotOnPath { program: "node".into() }));
@@ -106,7 +103,7 @@ fn a_probed_version_settles_after_no_file_base_and_lookup() {
         let seen = RefCell::new(Vec::new());
         let on_path = |program: &str| { seen.borrow_mut().push(program.to_string()); found };
         let run = |cmd: &Cmd| panic!("{name}: nothing may run: {cmd:?}");
-        let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
         let list = |_: &Path| Ok(scripts.iter().map(|path| PathBuf::from(*path)).collect());
         let got = engine_hits_with(&rule, Ok(Path::new("/no/such/engines-zut-folder")), &host, &versions, &list);
         let seen = seen.into_inner();

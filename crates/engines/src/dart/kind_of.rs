@@ -1,8 +1,6 @@
-//! `kind_of`: what the probe run says a dart check is.
-
 use super::CheckKind;
 use crate::types::Stop;
-use procio::Output;
+use ports::Output;
 
 /// The kind of `check` from `out`, the probe's run (`probe_files`: options that set `check` as an error code and
 /// enable it as a lint, in a package with no Dart file), read as dart 3.14.1 prints it (fixtures/commands.txt): a

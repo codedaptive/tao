@@ -1,11 +1,13 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use engines::{run_rules_versioned_at, NotAvailableCause, RuleRun};
-use rules::{Engine, Finding, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, Finding, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -13,6 +15,8 @@ mod git_support;
 mod path_without;
 #[path = "support/old_sarif_program.rs"]
 mod old_sarif_program;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static LOCK: Mutex<()> = Mutex::new(());
 const DEMO: &str = "package demo\n\nfun area(r: Double): Double {\n    return r * r * 3.14159\n}\n";
@@ -65,8 +69,8 @@ impl Repo {
     }
 
     fn run(&self) -> RuleRun {
-        let file = RuleFile::read(&self.path.join("tao.toml")).unwrap();
-        let mut runs = run_rules_versioned_at(&file, &self.path, &[], None).runs;
+        let file = read_rule_file::read_rule_file(&self.path.join("tao.toml")).unwrap();
+        let mut runs = run_rules_versioned_at(&file, &self.path, &[], None, disk_ports::disk_ports()).runs;
         assert_eq!(runs.len(), 1, "{runs:?}");
         runs.remove(0)
     }
@@ -224,8 +228,8 @@ fn old_detekt_runs() {
             std::env::set_var("PATH", std::env::join_paths(std::iter::once(repo.path.join("bin"))
                 .chain(std::env::split_paths(&path))).unwrap());
             repo.write(file, "package demo\n");
-            let rules = RuleFile::read(&repo.path.join("tao.toml")).unwrap();
-            let checked = run_rules_versioned_at(&rules, &repo.path, &[], None);
+            let rules = read_rule_file::read_rule_file(&repo.path.join("tao.toml")).unwrap();
+            let checked = run_rules_versioned_at(&rules, &repo.path, &[], None, disk_ports::disk_ports());
             assert_eq!(checked.engines.len(), 1, "{name}: {:?}", checked.engines);
             assert_eq!(checked.engines[0].engine, Engine::Detekt, "{name}");
             assert_eq!(checked.engines[0].version.as_deref(), Some("1.22.0"), "{name}");

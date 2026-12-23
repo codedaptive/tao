@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for unknown_rule.rs: sqlfluff 4.5.0's unknown-reference line picked out of its stderr when its list holds the
+// codechi:test zut
+//! ZUT for unknown_rule.rs: sqlfluff 4.5.0's unknown-reference line picked out of its stderr when its list holds the
 //! rule's check, and left alone otherwise. fixtures/unknown_rule.txt is its stderr for `--rules=NOPE99`
 //! (fixtures/fixtures.txt).
 

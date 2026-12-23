@@ -1,7 +1,4 @@
-// codechi:test rit
-//! Unit tests for judge_case.rs: each outcome of a failing and of a passing case, the whys written out by hand. Every row is
-//! given the cause `EngineNotOnPath`; only the not-available verdict carries it.
-//! A finding with no line (`line()` None) prints its path alone and matches an expected line of 0.
+// codechi:test zut
 
 use super::judge_case::judge_case;
 use crate::output::CaseVerdict;
@@ -96,9 +93,12 @@ fn judge_case_rows() {
     let no_line_expected = ExpectedFinding { rule_id: "tm-zeta".into(), path: "pkg/a.py".into(), line: 0 };
     let no_line_row = ("failing, finding with no line, expected line 0", true,
         found(vec![finding("tm-zeta", "pkg/a.py", None)]), CaseVerdict::Holds, &no_line_expected);
+    let invalid = ExpectedFinding { rule_id: "tm-zeta".into(), path: "../a.py".into(), line: 3 };
+    let invalid_row = ("invalid expected path", true, found(vec![finding("tm-zeta", "a.py", 3)]),
+        broken("gave tm-zeta at a.py:3; expected tm-zeta at ../a.py:3"), &invalid);
     for (name, failing, outcome, want, expected) in rows.into_iter()
         .map(|(name, failing, outcome, want)| (name, failing, outcome, want, &expected))
-        .chain([normalized_row, no_line_row])
+        .chain([normalized_row, no_line_row, invalid_row])
     {
         assert_eq!(judge_case(failing, &outcome, Some(EngineNotOnPath), expected), want, "{name}");
     }

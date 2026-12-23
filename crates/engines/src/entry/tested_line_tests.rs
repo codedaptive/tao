@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for tested_line.rs: the registry's tested lines match whole version parts.
+// codechi:test zut
+//! ZUT for tested_line.rs: the registry's tested lines match whole version parts.
 
 use super::tested_line;
 use rules::Engine;

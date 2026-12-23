@@ -1,12 +1,4 @@
-// codechi:test rit
-//! Unit tests for swiftlint_entry.rs: the command `entry_cmd` builds from `SWIFTLINT`, the version read from fixed output,
-//! and `run_plain(&SWIFTLINT, ..)` on a fake host: the command the host is given, findings read from captured output,
-//! garbage output, an unknown rule, a rule with an unknown param or a refused threshold refused before anything
-//! runs, an absent swiftlint, the characters of the check run counted into the host, and the text each threshold sets.
-//! Nothing runs and nothing is written; a threshold run writes its temporary config, so
-//! it is the zone integration test's (integration/swiftlint_threshold_tests.rs). `DIR` is the folder
-//! path the captured fixture's absolute paths start with (see parse_swiftlint_tests.rs); no folder is read, so it
-//! need not exist.
+// codechi:test zut
 
 use super::SWIFTLINT;
 use crate::entry::{entry_cmd, run_plain, Params, Reach};
@@ -24,8 +16,6 @@ const WITH_CONFIG: &str = "version = 1\n[[rule]]\nid = \"no-force-cast\"\nengine
 const NO_CONFIG: &str = "version = 1\n[[rule]]\nid = \"no-force-cast\"\nengine = \"swiftlint\"\ncheck = \"force_cast\"\nfix = \"f\"\n";
 const UNKNOWN_SAID: &str = "warning: 'no_such_rule' is not a valid rule identifier";
 
-/// `run_plain(&SWIFTLINT, ..)` for the one rule in `text`, over `DIR`, with a host whose run answers `answer`; also
-/// the command the run was given, if it was asked.
 fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Result<Vec<Hit>, Stop>, Option<Cmd>) {
     let file = RuleFile::parse(text, Path::new(DIR)).unwrap();
     let seen = RefCell::new(None);
@@ -34,13 +24,11 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("swiftlint's run looks nothing up on PATH") };
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_plain(&SWIFTLINT, &file.rules[0], Path::new(DIR), &host);
     (got, seen.into_inner())
 }
 
-/// `run_plain(&SWIFTLINT, ..)` for the one rule in `text`, as `run_rule` runs it; also the count the host holds after
-/// it and how many runs the host was asked for.
 fn run_counted(
     text: &str,
     answer: impl Fn() -> Result<Output, ProcError>,
@@ -53,7 +41,7 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("swiftlint's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let got = run_plain(&SWIFTLINT, &file.rules[0], Path::new(DIR), &host);
     (got, raw_chars.get(), runs.get())
 }
@@ -76,7 +64,7 @@ fn the_entry_is_swiftlint_needing_swiftlint() {
 
 #[test]
 fn without_a_config_it_lints_one_rule_as_json_in_the_folder() {
-    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, Path::new("/w/app"));
+    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], None, Path::new("/w/app"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("swiftlint"));
     assert_eq!(cmd.args, os(&["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast"]));
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/app")));
@@ -85,7 +73,7 @@ fn without_a_config_it_lints_one_rule_as_json_in_the_folder() {
 
 #[test]
 fn a_config_is_passed_last_as_written() {
-    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], Some("lint/.swiftlint.yml"), Path::new("/w/app"));
+    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("force_cast"), &[], Some("lint/.swiftlint.yml"), Path::new("/w/app"), crate::fake_ports::fake_ports());
     assert_eq!(
         cmd.args,
         os(&["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast", "--config=lint/.swiftlint.yml"])
@@ -94,7 +82,7 @@ fn a_config_is_passed_last_as_written() {
 
 #[test]
 fn option_like_check_and_config_are_single_value_arguments() {
-    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("--help"), &[], Some("--isolated"), Path::new("/w/app"));
+    let cmd = entry_cmd(&SWIFTLINT, OsStr::new("--help"), &[], Some("--isolated"), Path::new("/w/app"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.args, os(&["lint", "--reporter", "json", "--quiet", "--only-rule=--help", "--config=--isolated"]));
 }
 

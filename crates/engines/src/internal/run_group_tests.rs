@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for run_group.rs: ruff rules of one group sharing one fake check run, a rule marked `only_with_base` with no
+// codechi:test zut
+//! ZUT for run_group.rs: ruff rules of one group sharing one fake check run, a rule marked `only_with_base` with no
 //! base kept out of it. The host is fake, so no engine runs,
 //! and the ruff flow reads no file, so the rule file's folder is a path that need not exist.
 
@@ -90,7 +90,7 @@ fn grouped(ids: &[&str], run: &dyn Fn(&Cmd) -> Result<Output, ProcError>, ruff: 
     let (file, rules) = group(ids);
     let rules: Vec<&Rule> = rules.iter().collect();
     let on_path = move |program: &str| ruff && program == "ruff";
-    let host = Host { run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits_without_settings)
 }
@@ -218,7 +218,7 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     };
     let (file, rules) = group(&["stopped", "none-compare", "unused"]);
     let rules: Vec<&Rule> = rules.iter().collect();
-    let host = Host { run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits);
     let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into() };

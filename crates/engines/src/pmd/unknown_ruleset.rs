@@ -1,6 +1,4 @@
-//! `unknown_ruleset`: PMD's words saying a part of the check is no rule or category it has.
-
-use procio::Output;
+use ports::Output;
 
 /// The first line of `out`'s stderr that is `[WARN] No rules found in ruleset <part>` (a rule PMD's category does not
 /// hold; PMD exits 0) or starts `[ERROR] Cannot load ruleset <part>:` (a category PMD does not have; exit 1), for a

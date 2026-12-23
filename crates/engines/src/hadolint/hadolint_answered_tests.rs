@@ -8,6 +8,12 @@ fn hadolint_answered_records() {
         ("failure and check", log, &["DL3000"][..], 38),
         ("failure only", log, &["DL3001"], 19),
         ("no checks", log, &[], 0),
+        (
+            "counted then unreadable",
+            r#"{"runs":[{"results":[{"ruleId":"DL3000"},{"ruleId":1},{"ruleId":"DL3000"}]}]}"#,
+            &["DL3000"],
+            19,
+        ),
     ] {
         assert_eq!(hadolint_answered(stdout, checks), expected, "{label}");
     }

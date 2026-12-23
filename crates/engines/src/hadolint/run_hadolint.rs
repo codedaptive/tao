@@ -1,6 +1,3 @@
-//! `run_hadolint`: hadolint's flow for one rule. It runs git and the engine and reads and writes config files, so its
-//! test is the zone integration test tests/hadolint.rs and it has no unit-test sibling.
-
 use super::{hadolint_cmd, hadolint_config, hadolint_vars, ignored_listed, is_dockerfile, not_listed};
 use crate::check_run::check_run;
 use crate::entry::{Entry, TempFile};
@@ -14,52 +11,35 @@ use crate::under_only::under_only;
 use rules::{RelPath, Rule};
 use std::path::Path;
 
-/// The hits of `rule` under `folder` (canonical); a `RunFn`, the flow of `HADOLINT`. The central `refused` has already
-/// settled the rule's refusals (`hadolint_refusal`) and params (hadolint takes none). Each step can stop the rule:
-/// 1. the Dockerfiles `source_files` lists under `folder` with `is_dockerfile`, or its `Stop`; when `no_script` finds
-///    none the rule applies to, nothing runs and the rule is its `NoFiles`. `engine_hits_with`'s step 1
-///    (`no_file_listed`) settles that before availability; this guard decides only when that listing failed and
-///    this one succeeds. The files kept are those the rule applies to, cut to the paths the check is given
-///    (`host.only`) by `under_only`: none under them is its `NoFiles`;
-/// 2. a check not in cctao's list of hadolint codes is `not_listed`'s `NotListed`, so nothing runs for it;
-/// 3. the config cctao pins (`hadolint_config`). A pinned config that cannot be read, or whose `ignored` hides findings
-///    (`ignored_listed`), is `Failed` before anything runs; with none, a temporary file holding `{}` is pinned in its
-///    place, and an error writing it is `Failed`;
-/// 4. the check run of `hadolint_cmd` on the files kept in step 1, in `folder`, through `check_run` so it is
-///    counted, with every variable in cctao's environment whose name starts with `HADOLINT_` (`hadolint_vars`) removed
-///    from the run's; the temporary config lives until the run has ended;
-/// 5. the output read by `entry.read`; output it cannot read is `parse_failed`'s `Failed`.
 pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let files = source_files(folder, is_dockerfile)?;
+    let files = source_files(folder, is_dockerfile, host.ports)?;
     if let Some(stop) = no_script(rule, &files) {
         return Err(stop);
     }
     let kept = under_only(
-        files.into_iter().filter(|file| rule.applies(&RelPath::new(&file.to_string_lossy()))).collect(),
+        files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
     not_listed(include_str!("hadolint_codes.txt"), &rule.check)?;
-    // `_empty` keeps the temporary config on disk until the run below has ended; dropping it removes the file.
-    let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &|path| path.is_file()) {
+    let is_file = |path: &Path| host.ports.files.read_info(path).is_ok_and(|info| info.kind == ports::FileKind::File);
+    let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &is_file) {
         Some(config) => {
-            unignored(&config, folder)?;
+            unignored(&config, folder, host.ports.files)?;
             (config, None)
         }
         None => {
-            let temp = TempFile::write("hadolint-config", "yaml", "{}\n").map_err(|err| failed(format!("cannot write the empty hadolint config: {err}")))?;
+            let temp = TempFile::write(host.ports.files, "hadolint-config", "yaml", "{}\n").map_err(|err| failed(format!("cannot write the empty hadolint config: {err}")))?;
             (temp.path.clone(), Some(temp))
         }
     };
-    let removed = hadolint_vars(std::env::vars_os().map(|(name, _)| name));
-    let out = check_run(&hadolint_cmd(entry, &rule.check, &config, &kept, folder, &removed), host, rule)?;
+    let removed = hadolint_vars(host.ports.vars.iter().map(|(name, _)| name.to_os_string()));
+    let out = check_run(&hadolint_cmd(entry, &rule.check, &config, &kept, folder, &removed, host.ports), host, rule)?;
     (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
 }
 
-/// `Failed` when `config` cannot be read or its `ignored` hides findings outside the rule file. The why names the
-/// config relative to `folder` when it is under it, else by its full path.
-fn unignored(config: &Path, folder: &Path) -> Result<(), Stop> {
+fn unignored(config: &Path, folder: &Path, files: &dyn ports::Files) -> Result<(), Stop> {
     let name = config.strip_prefix(folder).unwrap_or(config).display().to_string();
     let text =
-        std::fs::read_to_string(config).map_err(|err| failed(format!("hadolint config {name} cannot be read: {err}")))?;
+        files.read_text(config).map_err(|err| failed(format!("hadolint config {name} cannot be read: {err}")))?;
     ignored_listed(&name, &text).map_or(Ok(()), |why| Err(failed(why)))
 }

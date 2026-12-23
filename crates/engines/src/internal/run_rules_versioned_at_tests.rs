@@ -1,11 +1,4 @@
-// codechi:test rit
-//! Tests for run_rules_versioned_at.rs, a compatibility check only: on a rule that runs nothing and reads no base (a
-//! `Engine::Tessera` rule, never available) in a folder that does not exist, no base and a base give the same check. The base
-//! reaches a rule's run at the `only_with_base` gate (before the folder is read, proved without git by engine_hits_with_tests.rs) or in the git
-//! entry and ast-grep's count mode (after the folder resolves, which needs git and so the zone integration test). The
-//! zone integration test crates/engines/tests/change_counts.rs reads it both ways, through `check_change` with and
-//! without the base, so no copy is written here. The pieces are proved by check_host_tests.rs (the base goes into the
-//! check's host) and git/run_git_with_tests.rs (the git entry reads it).
+// codechi:test zut
 
 use crate::{run_rules_versioned_at, CheckedRules, EngineVersion, NotAvailableCause, RuleRun};
 use rules::{Engine, RuleFile, RuleOutcome};
@@ -44,6 +37,6 @@ fn no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base() {
         ],
     };
     for base in [None, Some("abc123")] {
-        assert_eq!(run_rules_versioned_at(&file, repo, &[], base), want, "base {base:?}");
+        assert_eq!(run_rules_versioned_at(&file, repo, &[], base, crate::fake_ports::fake_ports()), want, "base {base:?}");
     }
 }

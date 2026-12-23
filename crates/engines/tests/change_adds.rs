@@ -1,13 +1,17 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -64,7 +68,7 @@ fn git(repo: &Path, args: &[&str]) -> Vec<u8> {
 
 fn check_change_adds(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     fs::create_dir(repo.0.join("docs")).unwrap();
     fs::write(repo.0.join("tao.toml"), RULE_FILE).unwrap();
@@ -73,13 +77,13 @@ fn check_change_adds(base: Base, expected: Expected, change: impl FnOnce(&Path))
     git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"]);
     let commit = String::from_utf8(git(&repo.0, &["rev-parse", "HEAD"])).unwrap().trim().to_owned();
     change(&repo.0);
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let base = match base {
         Base::Commit => Some(commit.as_str()),
         Base::Absent => None,
         Base::Named(name) => Some(name),
     };
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "governed-doc-bumped");

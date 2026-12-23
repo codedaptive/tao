@@ -2,7 +2,7 @@
 
 use crate::printed_start::printed_start;
 use crate::types::Stop;
-use procio::Output;
+use ports::Output;
 use serde_json::Value;
 
 /// Whether the config stylelint printed for `file` (relative to the rule's folder) turns on `check`, or why the rule

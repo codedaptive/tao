@@ -1,11 +1,12 @@
-// codechi:test zit
-//! Unit tests for record_text.rs: one line per entry, in order, each written once; an entry whose path is not UTF-8 or
+// codechi:test zut
+//! ZUT for record_text.rs: one line per entry, in order, each written once; an entry whose path is not UTF-8 or
 //! holds a newline, return or tab is left out, so parse_record (pure) reads back no injected entry. The round trip's
 //! fixtures are absolute on each platform: on Windows each is under `C:` with `\` between names.
 
 use std::path::PathBuf;
 
 use super::record_text;
+use crate::native_absolute::native_absolute as native;
 use crate::RecordEntry;
 
 fn file(path: &str) -> RecordEntry {
@@ -42,11 +43,6 @@ fn nothing_is_empty_text() {
 fn an_entry_whose_path_holds_a_newline_return_or_tab_is_not_written() {
     let entries = [file("/h/ok"), file("/h/a\nb"), dir("/h/c\rd"), file("/h/e\tf"), dir("/h/d")];
     assert_eq!(record_text(&entries), "file /h/ok\ndir /h/d\n");
-}
-
-/// `path`, written with `/`, as this platform's absolute path text.
-fn native(path: &str) -> String {
-    if cfg!(windows) { format!("C:{}", path.replace('/', "\\")) } else { path.to_string() }
 }
 
 /// A path that is not Unicode: `/h/` then a byte that is not UTF-8 on unix, an unpaired surrogate on Windows.

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for finding_line.rs: the stored optional line reads back unchanged.
+// codechi:test zut
 
 use super::{Engine, Finding, Kind, RelPath, Severity};
 
@@ -15,6 +14,8 @@ fn literal(line: Option<u32>) -> Finding {
         col: None,
         what: "w".to_string(),
         fix: "f".to_string(),
+        library: None,
+        sample: None,
     }
 }
 
@@ -24,18 +25,3 @@ fn line_reads_back_as_stored() {
         assert_eq!(literal(line).line(), expected, "line {line:?}");
     }
 }
-
-#[test]
-fn built_with_none_reads_back_as_none() {
-    let finding = Finding::new(
-        "r",
-        (Engine::Ruff, Kind::Quality, Severity::Error),
-        RelPath::new("a.py"),
-        None,
-        None,
-        "w",
-        "f",
-    );
-    assert_eq!(finding.line(), None);
-}
-

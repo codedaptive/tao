@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for vale_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
+// codechi:test zut
+//! ZUT for vale_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
 //! filter, the wrapper config and the files; the check and the rule's config are not passed), the programs it needs,
 //! the version read from Vale 3.28.1's whole `--version` stdout as fixtures/fixtures.txt records it, the refusal and
 //! the unknown reader wired in, and a param refused by `param_args` naming the engine. Nothing runs.
@@ -18,7 +18,7 @@ fn vale_entry_drives_the_command_version_and_refusal() {
     assert_eq!((VALE.name, VALE.engine, VALE.program), ("vale", Engine::Vale, "vale"));
     assert_eq!(VALE.needs, ["vale"]);
     assert_eq!(VALE.never, None);
-    let cmd = entry_cmd(&VALE, OsStr::new("Vale.Spelling"), &[], Some("ignored.ini"), Path::new("/w/docs"));
+    let cmd = entry_cmd(&VALE, OsStr::new("Vale.Spelling"), &[], Some("ignored.ini"), Path::new("/w/docs"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("vale"));
     assert_eq!(cmd.args, ["--no-global", "--output=JSON"].map(OsString::from));
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/docs")));

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for replayed_run.rs: one real run per key, its output or its error replayed to every later call of that key.
+// codechi:test zut
+//! ZUT for replayed_run.rs: one real run per key, its output or its error replayed to every later call of that key.
 
 use crate::replayed_run::replayed_run;
 use procio::{Cmd, Output, ProcError};

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for rule_params.rs: a rule's params table becomes one JSON object, each value in its JSON form.
+// codechi:test zut
+//! ZUT for rule_params.rs: a rule's params table becomes one JSON object, each value in its JSON form.
 
 use super::{rule_params, GIT};
 use rules::RuleFile;

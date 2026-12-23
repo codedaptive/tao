@@ -1,6 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::ast_grep_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::path::{Path, PathBuf};
 
@@ -8,6 +9,7 @@ use std::path::{Path, PathBuf};
 fn ast_grep_reads_cases() {
     let resolve = r#"params = { resolve = "ccting.json" }"#;
     let rows: &[(&str, &[&str], &[&str])] = &[
+        ("", &["/repo/pkg/sgconfig.yaml", "/repo/sgconfig.yml"], &["/repo/pkg/sgconfig.yaml"]),
         (resolve, &["/repo/pkg/ccting.json"], &["/repo/pkg/ccting.json"]),
         (resolve, &["/repo/ccting.json"], &[]),
         (resolve, &["/sgconfig.yaml", "/repo/pkg/ccting.json"], &["/sgconfig.yaml", "/repo/pkg/ccting.json"]),
@@ -35,8 +37,7 @@ fn ast_grep_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[],
-            given: &[],
-            read: &|path| present.iter().any(|p| path == Path::new(p)).then(String::new),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|_| None,
         };
         assert_eq!(ast_grep_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");

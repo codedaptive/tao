@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for apply_override.rs.
+// codechi:test zut
 
 use super::apply_override::apply_override;
 use super::override_entry::OverrideEntry;
@@ -17,7 +16,17 @@ fn rule() -> Rule {
 }
 
 fn nothing() -> OverrideEntry {
-    OverrideEntry { rule: "tm-a".to_string(), at: 7, severity: None, off: false, paths: None, exclude: None, params: None }
+    OverrideEntry {
+        rule: "tm-a".to_string(),
+        at: 7,
+        severity: None,
+        off: false,
+        paths: None,
+        exclude: None,
+        params: None,
+        library: None,
+        sample: None,
+    }
 }
 
 fn apply(o: &OverrideEntry) -> (Option<Rule>, Vec<Problem>) {
@@ -87,4 +96,36 @@ fn a_bad_glob_is_a_problem_at_the_override_and_no_rule() {
                 character class; missing ']'";
     let expected = Problem { line: 1, col: 8, what: what.to_string(), fix: "Correct the override's globs.".to_string() };
     assert_eq!(out, vec![expected]);
+}
+
+#[test]
+fn changing_only_paths_keeps_the_exclusions() {
+    let mut original = rule();
+    original.exclude = vec!["src/gen/**".to_string()];
+    let o = OverrideEntry { paths: Some(vec!["src/**".to_string()]), ..nothing() };
+    let mut out = Vec::new();
+    let applied = apply_override(TEXT, original, &o, &mut out).unwrap();
+    assert!(out.is_empty());
+    assert_eq!(applied.exclude, ["src/gen/**"]);
+    assert!(applied.applies(&RelPath::new("src/a.py")));
+    assert!(!applied.applies(&RelPath::new("src/gen/a.py")));
+}
+
+#[test]
+fn library_and_sample_replace_set_or_keep_values() {
+    for (base, change, expected) in [
+        (Some("Base"), Some("Local"), "Local"),
+        (None, Some("Local"), "Local"),
+        (Some("Base"), None, "Base"),
+    ] {
+        let mut original = rule();
+        original.library = base.map(String::from);
+        original.sample = base.map(|s| format!("{s}.rs"));
+        let mut o = nothing();
+        o.library = change.map(String::from);
+        o.sample = change.map(|s| format!("{s}.rs"));
+        let applied = apply_override(TEXT, original, &o, &mut vec![]).unwrap();
+        assert_eq!(applied.library.as_deref(), Some(expected), "{base:?} {change:?}");
+        assert_eq!(applied.sample, Some(format!("{expected}.rs")), "{base:?} {change:?}");
+    }
 }

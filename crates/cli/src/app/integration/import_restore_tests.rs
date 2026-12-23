@@ -1,12 +1,13 @@
-// codechi:test rit
+// codechi:test zit
 //! Import and restore against test-owned project and home folders.
 
 use super::home::Home;
 use crate::app::import_world::ImportWorld;
+use crate::app::parse_rule_file_at::parse_rule_file_at;
 use crate::app::run_import::run_import;
 use crate::args::{ImportArgs, ImportMode};
 use engines::ruff::SettingsVerdict;
-use rules::{RuleFile, Severity};
+use rules::Severity;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,14 +42,14 @@ impl Fixture {
 
     pub(super) fn call(&self, mode: ImportMode, rules: Option<&str>) -> (u8, String, String) {
         let toplevel = |_: &Path| Ok(self.project.clone());
-        let world = ImportWorld { toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
-        let args = ImportArgs { rules: rules.map(PathBuf::from), mode };
+        let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: Some(self.home.clone()), now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
+        let args = ImportArgs { rules: rules.map(|rules| program_path::joined_parts(Path::new(""), rules)), mode };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run_import(&args, &self.project, &world, &mut out, &mut err);
         (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 
-    pub(super) fn record(&self) -> PathBuf { self.home.join(".local/state/cctao/imports.jsonl") }
+    pub(super) fn record(&self) -> PathBuf { self.home.join(".local").join("state").join("cctao").join("imports.jsonl") }
 
     fn snapshot(&self) -> BTreeMap<PathBuf, Vec<u8>> {
         fn visit(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
@@ -141,7 +142,7 @@ fn restore_refuses_settings_made_between_the_folders() {
             let (code, _, err) = f.call(ImportMode::Restore, Some("sub/a/tao.toml"));
             assert_eq!(code, expected, "{case}: {err}");
             if expected == 1 {
-                assert!(err.contains(f.project.join(between).to_str().unwrap()), "{case}: {err}");
+                assert!(err.contains(&program_path::joined_parts(&f.project, between).display().to_string()), "{case}: {err}");
                 assert_eq!(f.snapshot(), before, "{case}");
                 assert!(f.project.join("ruff.toml.old").is_file(), "{case}");
             } else {
@@ -259,7 +260,7 @@ fn refusal_for_settings_verdict(mode: ImportMode, verdict: SettingsVerdict, why:
     let before = f.snapshot();
     let toplevel = |_: &Path| Ok(f.project.clone());
     let settings_verdict = |_: &Path| verdict.clone();
-    let world = ImportWorld { toplevel: &toplevel, home: Some(f.home.clone()), now: &|| 1_700_000_000, settings_verdict: &settings_verdict };
+    let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: Some(f.home.clone()), now: &|| 1_700_000_000, settings_verdict: &settings_verdict };
     let args = ImportArgs { rules: None, mode };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_import(&args, &f.project, &world, &mut out, &mut err);
@@ -352,7 +353,7 @@ fn dry_run_without_home() {
     f.write("ruff.toml", SETTINGS);
     let before = f.snapshot();
     let toplevel = |_: &Path| Ok(f.project.clone());
-    let world = ImportWorld { toplevel: &toplevel, home: None, now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
+    let world = ImportWorld { files: &host::Disk, toplevel: &toplevel, home: None, now: &|| 1_700_000_000, settings_verdict: &|_| SettingsVerdict::Accepted };
     let args = ImportArgs { rules: None, mode: ImportMode::DryRun };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = run_import(&args, &f.project, &world, &mut out, &mut err);
@@ -372,7 +373,7 @@ fn import_existing_rule_receives_settings_config() {
     let (code, _, err) = f.call(ImportMode::Import, None);
     assert_eq!(code, 0, "{err}");
     assert!(f.project.join("tao-ruff.toml").is_file());
-    let file = RuleFile::read(&f.project.join("tao.toml")).unwrap();
+    let file = parse_rule_file_at(&host::Disk, &f.project.join("tao.toml")).unwrap();
     let rule = file.rules.iter().find(|rule| rule.id == "own-rule").unwrap();
     assert_eq!(rule.check, "F");
     assert_eq!(rule.severity, Severity::Error);

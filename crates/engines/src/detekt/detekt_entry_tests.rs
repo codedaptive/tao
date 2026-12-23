@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for detekt_entry.rs: `DETEKT`'s fields, the bare command `entry_cmd` builds from it (the flow adds the
+// codechi:test zut
+//! ZUT for detekt_entry.rs: `DETEKT`'s fields, the bare command `entry_cmd` builds from it (the flow adds the
 //! arguments), and the version read from detekt 1.23.8's real `--version` text. Nothing runs.
 
 use super::DETEKT;
@@ -19,7 +19,7 @@ fn the_entry_is_detekt_needing_detekt() {
 
 #[test]
 fn entry_cmd_is_bare_detekt_in_the_folder_whatever_the_config() {
-    let cmd = entry_cmd(&DETEKT, OsStr::new("MagicNumber"), &[], Some("lint/detekt.yml"), Path::new("/w/kt"));
+    let cmd = entry_cmd(&DETEKT, OsStr::new("MagicNumber"), &[], Some("lint/detekt.yml"), Path::new("/w/kt"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("detekt"));
     assert!(cmd.args.is_empty(), "{:?}", cmd.args);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/kt")));

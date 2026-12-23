@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for write_case_files.rs, with a recording writer: no disk. Each row shows the writes made and the why.
+// codechi:test zit
+//! ZUT for write_case_files.rs, with a recording writer: no disk. Each row shows the writes made and the why.
 
 use super::write_case_files::write_case_files;
 use super::BaselineWorld;
@@ -10,7 +10,6 @@ use std::path::Path;
 
 #[test]
 fn write_case_files_rows() {
-    // Each written path is `/case` joined part by part, in the platform's separator (`/case/src/b.py` on unix).
     let case = Path::new("/case");
     let (a, b, full) = (case.join("a.py"), case.join("src").join("b.py"), case.join("full.py"));
     let (a, b, full) = (a.display().to_string(), b.display().to_string(), full.display().to_string());
@@ -45,7 +44,12 @@ fn write_case_files_rows() {
             }
             Ok(())
         };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
         let world = BaselineWorld {
+            repo: &repo,
+            files: &files,
+            report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
             default_sets: &[],
             rules_of: &|_| unreachable!("rules_of"),
             make_folder: &|| unreachable!("make_folder"),

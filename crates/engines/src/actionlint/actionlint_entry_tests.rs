@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for actionlint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
+// codechi:test zut
+//! ZUT for actionlint_entry.rs: what the entry's fields drive. The command `entry_cmd` builds (the flow then adds the
 //! config, the integrations and the files), the program it needs, the version read from actionlint 1.7.12's whole
 //! `-version` stdout as fixtures/fixtures.txt records it, the refusal and the kind reader wired in, and a param refused
 //! by `param_args`. Nothing runs.
@@ -18,7 +18,7 @@ fn actionlint_entry_drives_the_command_version_and_refusal() {
     assert_eq!((ACTIONLINT.name, ACTIONLINT.engine, ACTIONLINT.program), ("actionlint", Engine::Actionlint, "actionlint"));
     assert_eq!(ACTIONLINT.needs, ["actionlint"]);
     assert_eq!(ACTIONLINT.never, None);
-    let cmd = entry_cmd(&ACTIONLINT, OsStr::new("expression"), &[], Some("ignored.yaml"), Path::new("/w/repo"));
+    let cmd = entry_cmd(&ACTIONLINT, OsStr::new("expression"), &[], Some("ignored.yaml"), Path::new("/w/repo"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("actionlint"));
     let args = ["-no-color", "-format", r#"{"kinds":{{json allKinds}},"errors":{{json .}}}"#];
     assert_eq!(cmd.args, args.map(OsString::from));

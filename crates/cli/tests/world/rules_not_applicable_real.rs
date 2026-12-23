@@ -52,12 +52,11 @@ fn git(repo: &Path, home: &Path, temp: &Path, args: &[&str]) -> String {
     let path = std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into());
     let mut cmd = clean_command("git", repo, home, temp, &path);
     cmd.args = args.iter().map(OsString::from).collect();
-    let output = procio::run(&cmd).unwrap();
+    let output = procio::run(&cmd, &host::SystemClock::new()).unwrap();
     assert_eq!(output.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// Zone integration test: the binary reaches cli's run_rules, rules_world_real, rules_json and rules_text, and run_check.
 #[test]
 fn rules_not_applicable_matches_check_and_lists_literal_reasons() {
     let temp = TempFolder::new();
@@ -81,7 +80,6 @@ fix = "Remove the import."
     let base = git(&repo, &home, &temp.0, &["rev-parse", "HEAD"]);
 
     let git = procio::which("git").expect("PATH must contain an executable git");
-    // PATH is meant to hold git alone, so no engine is found, probed, or run.
     #[cfg(unix)]
     let bin = {
         let bin = temp.0.join("bin");
@@ -89,14 +87,13 @@ fix = "Remove the import."
         symlink(fs::canonicalize(git).unwrap(), bin.join("git")).unwrap();
         bin
     };
-    // Off unix a symlink needs admin rights or developer mode, so PATH is git's own folder, assumed to hold no engine.
     #[cfg(not(unix))]
     let bin = git.parent().expect("git's folder").to_path_buf();
 
     let run = |args: &[&str]| {
         let mut cmd = clean_command(env!("CARGO_BIN_EXE_cctao"), &repo, &home, &temp.0, bin.as_os_str());
         cmd.args = args.iter().map(OsString::from).collect();
-        procio::run(&cmd).unwrap()
+        procio::run(&cmd, &host::SystemClock::new()).unwrap()
     };
     let listing = run(&["rules", "--json"]);
     assert_eq!(listing.code, Some(0), "{}", String::from_utf8_lossy(&listing.stderr));

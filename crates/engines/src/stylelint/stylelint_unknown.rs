@@ -1,7 +1,7 @@
 //! `stylelint_unknown`: stylelint's words saying its config names a rule it does not know.
 
 use super::stylelint_report;
-use procio::Output;
+use ports::Output;
 
 /// The text of the first warning in `out`'s report whose `rule` is `check` and whose text starts with
 /// `Unknown rule ` (stylelint 18.1.0, given two files and a config naming a rule it does not know, put one warning

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for select_rules.rs, on a rule file parsed from text with one quality and one security rule and an exception,
+// codechi:test zut
+//! ZUT for select_rules.rs, on a rule file parsed from text with one quality and one security rule and an exception,
 //! plus three not-applicable rules pushed in code: security, quality, security.
 
 use super::select_rules::select_rules;

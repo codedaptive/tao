@@ -1,10 +1,12 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -12,6 +14,8 @@ mod git_support;
 mod link_program;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -40,17 +44,19 @@ impl Drop for PathGuard {
 
 const TEST_NAME: &str = "vulture_rule_reports_findings_clean_config_warnings_and_absence";
 
-/// Set on the child process that runs the git-absent row: the repository it checks.
 const GIT_ABSENT_REPO: &str = "ENGINES_VULTURE_GIT_ABSENT_REPO";
 
-/// The git-absent row's check, run in the child: with PATH holding only vulture, the rule is not available for git.
 fn assert_git_absent(repo: &Path) {
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, repo, &[], None).runs;
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
     let name = "git-absent";
     assert_eq!(runs.len(), 1, "{name}: {runs:?}");
-    assert!(matches!(&runs[0].outcome, RuleOutcome::NotAvailable { why, .. } if why.contains("git")),
-        "{name}: expected git not available, got {:?}", runs[0].outcome);
+    assert_eq!(runs[0].outcome, RuleOutcome::Failed {
+        rule: "dead-function".into(),
+        engine: Engine::Vulture,
+        code: None,
+        stderr: "version control unavailable".into(),
+    }, "{name}");
 }
 
 #[test]
@@ -99,8 +105,6 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
             if warning { fs::write(folder.0.join("warning.py"), "PAT = \"\\d+\"\nprint(PAT)\n").unwrap(); }
             fs::write(folder.0.join("tao.toml"), "version = 1\n[[rule]]\nid = \"dead-function\"\nengine = \"vulture\"\ncheck = \"V103\"\nfix = \"Remove the function or call it.\"\n").unwrap();
             if name == "git-absent" {
-                // ccvcslib finds git once per process and keeps it, and earlier rows have run git here, so the row
-                // runs in a child of this test binary whose PATH holds only vulture.
                 let bin = folder.0.join("bin");
                 fs::create_dir(&bin).unwrap();
                 link_program::link_program(&procio::which("vulture").unwrap(), &bin);
@@ -108,19 +112,19 @@ fn vulture_rule_reports_findings_clean_config_warnings_and_absence() {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![("PATH".into(), bin.into()), (GIT_ABSENT_REPO.into(), folder.0.clone().into())],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");
                 return;
             }
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let _path_guard = absent.then(|| {
                 let guard = PathGuard(std::env::var_os("PATH"));
                 std::env::set_var("PATH", path_without::path_without(guard.0.as_ref().unwrap(), "vulture"));
                 guard
             });
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             if name == "broken-index" {
                 let RuleOutcome::Failed { code, stderr, .. } = &runs[0].outcome else {

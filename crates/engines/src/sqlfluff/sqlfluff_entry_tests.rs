@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for sqlfluff_entry.rs: the fields of `SQLFLUFF`, its version probe read on sqlfluff 4.5.0's `--version` output,
+// codechi:test zut
+//! ZUT for sqlfluff_entry.rs: the fields of `SQLFLUFF`, its version probe read on sqlfluff 4.5.0's `--version` output,
 //! and its refusal, unknown-rule and reader wired to sqlfluff's. Nothing runs.
 
 use super::SQLFLUFF;

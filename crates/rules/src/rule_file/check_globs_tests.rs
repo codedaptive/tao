@@ -13,3 +13,15 @@ fn good_globs_are_kept_and_a_bad_one_is_a_problem_at_its_string() {
     assert_eq!((out[0].line, out[0].col), (2, 1));
     assert!(out[0].what.starts_with("rule \"r\": bad glob \"src/[a.rs\": "), "{}", out[0].what);
 }
+
+#[test]
+fn each_invalid_glob_is_reported_at_its_string() {
+    let globs = [("a[".into(), 0), ("b[".into(), 6)];
+    let mut out = Vec::new();
+    assert!(check_globs("\"a[\"\n \"b[\"", "[[rule]]", &globs, &mut out).is_empty());
+    assert_eq!(out.len(), 2);
+    assert_eq!((out[0].line, out[0].col), (1, 1));
+    assert_eq!((out[1].line, out[1].col), (2, 2));
+    assert!(out[0].what.starts_with("[[rule]]: bad glob \"a[\": "));
+    assert!(out[1].what.starts_with("[[rule]]: bad glob \"b[\": "));
+}

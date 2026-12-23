@@ -1,8 +1,7 @@
-// codechi:test rit
-//! Unit tests for widened_only.rs: `only` kept as given, with the old path of each rename into it added once.
+// codechi:test zut
 
 use crate::widened_only::widened_only;
-use ccvcslib::{ChangeKind, ChangedPath};
+use ports::{ChangeKind, ChangedPath};
 use rules::RelPath;
 
 fn change(path: &str, kind: ChangeKind) -> ChangedPath {
@@ -15,7 +14,8 @@ fn renamed(from: &str, path: &str) -> ChangedPath {
 
 #[test]
 fn only_gains_the_old_path_of_each_rename_into_it() {
-    let cases: [(&str, &[&str], Vec<ChangedPath>, &[&str]); 6] = [
+    let cases: [(&str, &[&str], Vec<ChangedPath>, &[&str]); 7] = [
+        ("no chained widening", &["c"], vec![renamed("b", "c"), renamed("a", "b")], &["c", "b"]),
         ("an empty only stays empty", &[], vec![renamed("old/a.rs", "src/a.rs")], &[]),
         ("a rename under a folder entry", &["src"], vec![renamed("old/a.rs", "src/a.rs")], &["src", "old/a.rs"]),
         ("a rename onto a file entry", &["src/a.rs"], vec![renamed("lib/a.rs", "src/a.rs")], &["src/a.rs", "lib/a.rs"]),

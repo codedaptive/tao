@@ -11,6 +11,7 @@ fn vulture_answered_records() {
         ("both", pair, &["V102", "V104"], 78),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["V102"], 0),
+        ("counted then unreadable", &format!("{one}bad\n{one}"), &["V102"], 39),
     ] {
         assert_eq!(vulture_answered(stdout, checks), expected, "{label}");
     }

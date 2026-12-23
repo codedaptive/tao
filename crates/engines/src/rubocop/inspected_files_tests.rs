@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for inspected_files.rs: the file list of real rubocop reports (see fixtures/fixtures.txt), and output that is
+// codechi:test zut
+//! ZUT for inspected_files.rs: the file list of real rubocop reports (see fixtures/fixtures.txt), and output that is
 //! not a report.
 
 use super::inspected_files;

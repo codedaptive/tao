@@ -1,12 +1,16 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -31,7 +35,7 @@ fn git(repo: &Path, args: &[&str]) {
 #[test]
 fn no_file_flag_counts_untracked_but_not_ignored_files() {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Ruff, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     for dir in ["src", "docs", "lib", "build", "inner"] {
         fs::create_dir(repo.0.join(dir)).unwrap();
@@ -72,8 +76,8 @@ paths = ["inner"]
 fix = "Use is None."
 "#).unwrap();
 
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 4);
     assert_eq!(runs[0].rule, "untracked");
     assert_eq!(runs[0].no_files, None);

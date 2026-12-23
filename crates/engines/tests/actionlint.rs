@@ -1,10 +1,12 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
@@ -14,6 +16,8 @@ mod git_only_path;
 mod link_program;
 #[path = "support/path_without.rs"]
 mod path_without;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 struct TempFolder(PathBuf);
 
@@ -88,13 +92,11 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
         }
         let result = std::panic::catch_unwind(|| {
             if only.is_none() && (name == "shellcheck-absent" || name == "pyflakes-absent") {
-                // ccvcslib finds git once per process and keeps it, and this row's git lives in a temp folder that
-                // is removed, so it runs in its own process.
                 let out = procio::run(&procio::Cmd {
                     args: vec!["--exact".into(), TEST_NAME.into(), "--test-threads=1".into()],
                     env: vec![(TEMP_GIT_CASE.into(), name.into())],
                     ..procio::Cmd::new(std::env::current_exe().unwrap())
-                }).unwrap();
+                }, &host::SystemClock::default()).unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 assert_eq!(out.code, Some(0), "{name}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
                 assert!(stdout.contains("1 passed"), "{name}: {stdout}");
@@ -127,7 +129,7 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
             fs::write(folder.0.join("tao.toml"), format!(
                 "version = 1\n[[rule]]\nid = \"undefined-variable\"\nengine = \"actionlint\"\ncheck = \"{check}\"\nfix = \"Define the variable.\"\n"
             )).unwrap();
-            let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+            let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
             let tools = if name == "shellcheck-absent" || name == "pyflakes-absent" {
                 let tools = TempFolder::new(&format!("{name}-bin"));
                 link_program::link_program(&procio::which("actionlint").unwrap(), &tools.0);
@@ -147,7 +149,7 @@ fn actionlint_rule_reports_workflows_suppressions_and_availability() {
                 std::env::set_var("SHELLCHECK_OPTS", "-e SC2086");
                 Some(guard)
             } else { None };
-            let runs = run_rules_versioned_at(&file, &folder.0, &[], None).runs;
+            let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
             assert_eq!(runs.len(), 1, "{name}: {runs:?}");
             let run = &runs[0];
             if no_workflow {

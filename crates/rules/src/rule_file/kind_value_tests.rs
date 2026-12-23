@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for kind_value.rs.
+// codechi:test zut
 
 use super::kind_value::kind_value;
 use crate::{Kind, Problem};

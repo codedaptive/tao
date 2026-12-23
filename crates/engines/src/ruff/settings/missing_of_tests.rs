@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{missing_of, RuffMerge, SilencedHit};
 use crate::types::Hit;
 use rules::{Finding, RelPath, RuleFile, SettingsWin};

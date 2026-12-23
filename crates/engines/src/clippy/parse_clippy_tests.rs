@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for parse_clippy.rs, on `cargo clippy --message-format=json --quiet -- -W clippy::bool_comparison` output
+// codechi:test zut
+//! ZUT for parse_clippy.rs, on `cargo clippy --message-format=json --quiet -- -W clippy::bool_comparison` output
 //! captured once from tiny crates: `lint_and_other.jsonl` (exit 0; a bool_comparison at src/lib.rs:3:5 and an
 //! unused_variables warning at src/lib.rs:2:9), `clean.jsonl` (exit 0; no messages) and `build_failed.jsonl`
 //! (exit 101; an E0425 error and build-finished success false). The capture crate's folder was `CAPTURED`.

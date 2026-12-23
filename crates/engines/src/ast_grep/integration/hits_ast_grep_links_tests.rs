@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Integration tests for ast-grep rule YAML hard links on real temporary trees, with a fake host.
+// codechi:test zit
+//! ZIT for ast-grep rule YAML hard links on real temporary trees, with a fake host.
 
 use super::super::{hits_ast_grep, AST_GREP};
 use crate::host::Host;
@@ -32,7 +32,7 @@ fn run_case(name: &str, source_inside: bool, hard_link: bool) -> (Result<Vec<Hit
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] });
     fs::remove_dir_all(&root).unwrap();
     (got, seen.into_inner())
 }

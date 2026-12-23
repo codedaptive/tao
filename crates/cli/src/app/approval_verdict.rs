@@ -1,13 +1,6 @@
-//! `approval_verdict`: whether one commit is the approver's, under `[approvals]`'s `by`.
-
-use ccvcslib::{CommitSignature, SignatureVerdict};
+use ports::{CommitSignature, SignatureVerdict};
 use rules::ApprovalsBy;
 
-/// None when the commit is the approver's; else why not.
-/// Emails are compared with ASCII case ignored. Under `Author`, `author_email` must be `approver`. Under `Signature`,
-/// only a `Good` verdict counts (a good signature by a key of unknown validity, expired or revoked does not), and its
-/// signer, taken as the email in `Name <email>` or else as written, must be `approver`; any other verdict, no
-/// signature at all, or a good one with no signer is `no good signature`.
 pub(crate) fn approval_verdict(
     by: ApprovalsBy,
     approver: &str,

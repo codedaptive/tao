@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for brought_exceptions.rs, on rule files built here: an exception added or given a later expiry is brought, with
-//! its loosening; one unchanged, with only `approved` changed, or with an earlier expiry is not.
+// codechi:test zut
 
 use super::{Loosening, LooseningKind, brought_exceptions};
 use crate::{Date, Exception, RuleFile};
@@ -25,7 +23,42 @@ fn added_or_later_exceptions_are_brought() {
     let jan = Date::new(2027, 1, 1);
     let jun = Date::new(2027, 6, 1);
     let held = exception("src/a.py", "Ana <ana@example.com>", jan);
+    let ana = "Ana <ana@example.com>";
+    let filtered = Exception { what: Some("eval".into()), ..held.clone() };
+    let undated = exception("src/a.py", ana, None);
+    let added = || found(LooseningKind::ExceptionAdded, None, "src/a.py");
     let rows = [
+        (
+            "file order",
+            vec![held.clone()],
+            vec![exception("src/z.py", ana, jan), exception("src/a.py", ana, jun)],
+            vec![
+                (0, found(LooseningKind::ExceptionAdded, None, "src/z.py")),
+                (1, found(LooseningKind::ExpiryLater, Some("2027-01-01"), "2027-06-01")),
+            ],
+        ),
+        (
+            "different rule",
+            vec![Exception { rule: "r2".into(), ..held.clone() }],
+            vec![held.clone()],
+            vec![(0, added())],
+        ),
+        ("filter removed", vec![filtered.clone()], vec![held.clone()], vec![(0, added())]),
+        ("filter added", vec![held.clone()], vec![filtered], vec![]),
+        (
+            "reason alone",
+            vec![held.clone()],
+            vec![Exception { reason: "generated".into(), ..held.clone() }],
+            vec![],
+        ),
+        ("undated coverer", vec![undated.clone()], vec![held.clone()], vec![]),
+        ("undated now", vec![held.clone()], vec![undated], vec![]),
+        (
+            "latest covering expiry",
+            vec![held.clone(), exception("src/a.py", ana, jun), exception("src/a.py", ana, Date::new(2027, 3, 1))],
+            vec![exception("src/a.py", ana, Date::new(2027, 9, 1))],
+            vec![(0, found(LooseningKind::ExpiryLater, Some("2027-06-01"), "2027-09-01"))],
+        ),
         (
             "added",
             vec![held.clone()],

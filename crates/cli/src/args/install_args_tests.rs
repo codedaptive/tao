@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for install_args.rs: the default is a plain install: place, no target named, HOME, ask.
+// codechi:test zut
+//! ZUT for install_args.rs: the default is a plain install: place, no target named, HOME, ask.
 
 use super::InstallArgs;
 

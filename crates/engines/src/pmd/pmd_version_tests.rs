@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for pmd_version.rs: the version read from PMD 7.29.0's real `--version` stdout (fixtures/version.txt).
+// codechi:test zut
+//! ZUT for pmd_version.rs: the version read from PMD 7.29.0's real `--version` stdout (fixtures/version.txt).
 
 use super::pmd_version;
 use procio::Output;

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for resolve_baseline.rs, on sets written here.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::override_entry::OverrideEntry;
@@ -69,7 +68,17 @@ fn ids(rules: &[crate::Rule]) -> Vec<&str> {
 }
 
 fn of(rule: &str) -> OverrideEntry {
-    OverrideEntry { rule: rule.to_string(), at: 55, severity: None, off: false, paths: None, exclude: None, params: None }
+    OverrideEntry {
+        rule: rule.to_string(),
+        at: 55,
+        severity: None,
+        off: false,
+        paths: None,
+        exclude: None,
+        params: None,
+        library: None,
+        sample: None,
+    }
 }
 
 fn strings(items: &[&str]) -> Vec<String> {

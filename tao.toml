@@ -1,13 +1,13 @@
 version = 1
 owner = "maintainers"
-baseline = ["standard@2", "house@2"]
+baseline = ["standard@3", "house@2"]
 
 [kits.procio]
 paths = ["crates/procio/**"]
 owner = "procio"
 
 # The baseline sets' cases (crates/rules/baseline/<set>/<version>/cases) are example code that fails on purpose,
-# frozen as released. Each standard@1 rule that finds one of them leaves them out (SPEC-baseline).
+# frozen as released. Each standard@1 rule that finds one of them leaves them out.
 
 [[override]]
 rule = "tm-rust-suppression"

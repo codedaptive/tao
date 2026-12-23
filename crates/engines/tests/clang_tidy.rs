@@ -1,11 +1,16 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause, RuleRun};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 mod support {
     pub mod git;
@@ -46,8 +51,8 @@ impl Repo {
     }
 
     fn run(&self) -> Vec<RuleRun> {
-        let file = RuleFile::read(&self.0.join("tao.toml")).unwrap();
-        run_rules_versioned_at(&file, &self.0, &[], None).runs
+        let file = read_rule_file::read_rule_file(&self.0.join("tao.toml")).unwrap();
+        run_rules_versioned_at(&file, &self.0, &[], None, disk_ports::disk_ports()).runs
     }
 }
 
@@ -71,19 +76,15 @@ impl Drop for PathGuard {
 /// Set on the child process that runs one temp-git test: that test's name.
 const TEMP_GIT_CASE: &str = "ENGINES_CLANG_TIDY_TEMP_GIT_CASE";
 
-/// True in the child that runs `test`; anywhere else, runs `test` in a child of this test binary, asserts it passed
-/// and returns false.
 fn in_own_process(test: &str) -> bool {
     if std::env::var_os(TEMP_GIT_CASE).is_some_and(|case| case == test) {
         return true;
     }
-    // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is removed,
-    // so it runs in its own process.
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), test.into(), "--test-threads=1".into()],
         env: vec![(TEMP_GIT_CASE.into(), test.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{test}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{test}: {stdout}");
@@ -203,9 +204,9 @@ fn no_c_file_precedes_missing_engine() {
     let bin = repo.0.join("bin");
     fs::create_dir(&bin).unwrap();
     std::env::set_var("PATH", support::git_only_path::git_only_path(&bin));
-    let file = RuleFile::read(&rule_path).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
-    let no_files = no_file_rules(&file, &repo.0);
+    let file = read_rule_file::read_rule_file(&rule_path).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = no_file_rules(&file, &repo.0, disk_ports::disk_ports());
     drop(path);
     drop(repo);
 

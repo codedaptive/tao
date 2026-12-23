@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for lock_listed.rs: a cargo-audit rule is `NoFiles` without a Cargo.lock in its folder or in its paths; a
+// codechi:test zut
+//! ZUT for lock_listed.rs: a cargo-audit rule is `NoFiles` without a Cargo.lock in its folder or in its paths; a
 //! present lock in its paths, no folder and another engine give None, the last two without probing.
 
 use super::lock_listed;

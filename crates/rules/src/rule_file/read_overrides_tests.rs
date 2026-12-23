@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for read_overrides.rs.
+// codechi:test zut
 
 use super::override_entry::OverrideEntry;
 use super::read_overrides::read_overrides;
@@ -35,6 +34,8 @@ fn only_rule(rule: &str, at: usize) -> OverrideEntry {
         paths: None,
         exclude: None,
         params: None,
+        library: None,
+        sample: None,
     }
 }
 
@@ -45,9 +46,8 @@ fn no_override_key_is_no_entry_and_no_problem() {
 
 #[test]
 fn every_key_given_is_read_back_exactly() {
-    // "[[override]]\n" is 13 bytes and "rule = " 7 more, so the rule string starts at byte 20.
     let text = "[[override]]\nrule = \"tm-x\"\nseverity = \"warning\"\noff = true\npaths = [\"src/**\"]\n\
-                exclude = [\"src/gen/**\"]\nparams = { types = [\"User\", \"Order\"] }\n";
+                exclude = [\"src/gen/**\"]\nlibrary = 'Kit'\nsample = 'a.rs'\nparams = { types = [\"User\", \"Order\"] }\n";
     let mut params = toml::Table::new();
     params.insert(
         "types".to_string(),
@@ -61,6 +61,8 @@ fn every_key_given_is_read_back_exactly() {
         paths: Some(vec!["src/**".to_string()]),
         exclude: Some(vec!["src/gen/**".to_string()]),
         params: Some(params),
+        library: Some("Kit".into()),
+        sample: Some("a.rs".into()),
     };
     assert_eq!(read(text), (vec![expected], vec![]));
 }
@@ -86,7 +88,7 @@ fn two_overrides_come_back_in_file_order() {
 
 #[test]
 fn an_unknown_key_is_a_problem_at_the_key() {
-    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params.";
+    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params, library, sample.";
     assert_kept_with("level = 2", only_rule("tm-x", 20), problem(3, 1, "unknown key `level` in [[override]]", fix));
 }
 
@@ -218,6 +220,28 @@ fn a_paths_element_that_is_not_a_string_is_a_problem_and_the_strings_are_kept() 
 
 #[test]
 fn leaves_is_not_an_override_key() {
-    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params.";
+    let fix = "Remove it, or use one of: rule, severity, off, paths, exclude, params, library, sample.";
     assert_kept_with("leaves = 3", only_rule("tm-x", 20), problem(3, 1, "unknown key `leaves` in [[override]]", fix));
+}
+
+#[test]
+fn an_invalid_allow_discards_even_unrelated_params() {
+    let what = "params.allow \"-bad\" begins with '-'";
+    let fix = "A check, config or allow value is never an engine option: remove the leading '-'.";
+    assert_kept_with("params = { allow = ['-bad'], n = 3 }", only_rule("tm-x", 20), problem(3, 21, what, fix));
+}
+
+#[test]
+fn override_library_and_sample_require_strings() {
+    for (line, col, key, kind) in [
+        ("library = 1", 11, "library", "integer"),
+        ("library = []", 11, "library", "array"),
+        ("library = {}", 11, "library", "table"),
+        ("sample = 2", 10, "sample", "integer"),
+        ("sample = []", 10, "sample", "array"),
+        ("sample = {}", 10, "sample", "table"),
+    ] {
+        let what = format!("`{key}` must be a string, not {kind}");
+        assert_kept_with(line, only_rule("tm-x", 20), problem(3, col, &what, &format!("Write `{key}` as a string.")));
+    }
 }

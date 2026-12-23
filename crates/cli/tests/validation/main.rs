@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Validation: tests that run the built `cctao` binary, the command of Code Chi Tao.
 //!
 //! `cli_check` and `cli_cctao` run `cctao` with engines stubbed on PATH, except cli_check's `real_ruff_` cases;
@@ -28,6 +29,8 @@
 
 mod baseline_test_cmd;
 mod baseline_test_real_ruff;
+#[cfg(unix)]
+mod baseline_probes_each_engine_once;
 mod check_base_compare;
 mod check_text_na_count_real_engines;
 mod cli_cctao;
@@ -84,9 +87,17 @@ mod write_head_once;
 mod write_head_once_lines;
 mod write_lines_txt;
 #[cfg(test)] mod write_lines_txt_tests;
-// The Windows session variables, shared with the world target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;
+#[cfg(unix)]
+#[path = "../support/newer_ruff_repo.rs"]
+mod newer_ruff_repo;
+#[path = "../support/real_clock.rs"]
+mod real_clock;
+#[path = "../support/real_ports.rs"]
+mod real_ports;
+#[path = "../support/real_report_ports.rs"]
+mod real_report_ports;
 
 mod done_1_clippy;
 mod done_1_swiftlint;
@@ -123,11 +134,18 @@ mod done_9_git;
 mod done_9_cargo_metadata;
 mod done_9_swift_package;
 mod done_9_git_co_change;
+mod done_9_git_line_refs;
+mod done_9_git_change_adds;
+mod done_9_ast_grep_resolve;
+mod done_9_ripgrep;
 mod done_10_shared_run;
 mod done_10_baseline_test;
+mod rule_library_sample;
 
 // The install on the built binary, into a throwaway home folder.
 mod install_temp_home;
 
 // A clippy check line with allowed lints, on the built cctao.
 mod clippy_line_reports_test_code_not_allowed_lints;
+
+use cli::ports_of;

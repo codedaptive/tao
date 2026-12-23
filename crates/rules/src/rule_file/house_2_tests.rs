@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit test for house_2.rs.
+// codechi:test zut
 
 use super::baseline_set_digest::baseline_set_digest;
 use super::house_1_tests::{expected_rows as house_1_rows, Row};

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for engine_version.rs: one probe through a fake host, read by the entry's probe reader; nothing runs.
+// codechi:test zut
+//! ZUT for engine_version.rs: one probe through a fake host, read by the entry's probe reader; nothing runs.
 
 use crate::engine_version::engine_version;
 use crate::host::Host;
@@ -24,7 +24,7 @@ fn the_probe_is_the_program_and_its_args_in_the_folder_and_its_word_is_the_versi
         seen.borrow_mut().push(cmd.clone());
         printed(0, "ruff 0.17.4\n")
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&RUFF, Path::new(FOLDER), &host), Some("0.17.4".to_string()));
     let seen = seen.into_inner();
     assert_eq!(seen.len(), 1);
@@ -52,7 +52,7 @@ fn the_probe_command_is_wrapped_when_the_probe_has_a_wrap() {
         seen.borrow_mut().push(cmd.clone());
         printed(0, "ruff 0.17.4\n")
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&entry, Path::new(FOLDER), &host), Some("0.17.4".to_string()));
     let seen = seen.into_inner();
     assert_eq!(seen.len(), 1);
@@ -66,7 +66,7 @@ fn swiftlint_is_probed_with_its_own_args() {
         seen.borrow_mut().push(cmd.clone());
         printed(0, "0.59.1\n")
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&SWIFTLINT, Path::new(FOLDER), &host), Some("0.59.1".to_string()));
     let seen = seen.into_inner();
     assert_eq!(seen[0].program, "swiftlint");
@@ -76,24 +76,24 @@ fn swiftlint_is_probed_with_its_own_args() {
 #[test]
 fn a_probe_that_cannot_run_gives_none() {
     let not_found = |_: &Cmd| Err(ProcError::NotFound { program: "ruff".into() });
-    let host = Host { run: &not_found, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &not_found, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&RUFF, Path::new(FOLDER), &host), None);
 }
 
 #[test]
 fn a_probe_that_fails_or_prints_no_version_gives_none() {
     let failed = |_: &Cmd| printed(2, "ruff 0.17.4\n");
-    let host = Host { run: &failed, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &failed, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&RUFF, Path::new(FOLDER), &host), None);
     let wordless = |_: &Cmd| printed(0, "ruff unknown\n");
-    let host = Host { run: &wordless, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &wordless, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&RUFF, Path::new(FOLDER), &host), None);
 }
 
 #[test]
 fn an_entry_with_no_probe_gives_none_and_runs_nothing() {
     let run = |cmd: &Cmd| -> Result<Output, ProcError> { panic!("no probe may run: {cmd:?}") };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(engine_version(&TESSERA, Path::new(FOLDER), &host), None);
 }
 
@@ -101,7 +101,7 @@ fn an_entry_with_no_probe_gives_none_and_runs_nothing() {
 fn the_probe_leaves_the_count_as_it_was() {
     let run = |_: &Cmd| printed(0, &"9".repeat(1000));
     let raw_chars = Cell::new(Some(7));
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     engine_version(&RUFF, Path::new(FOLDER), &host);
     assert_eq!(raw_chars.get(), Some(7));
 }

@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit test for rule_host.rs: a rule's host keeps the check's `on_path` and `base` and uses the `run` and `raw_chars` it
-//! is given.
+// codechi:test zut
 
 use crate::host::Host;
 use crate::rule_host::rule_host;
@@ -13,7 +11,8 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         let check_run = |_: &Cmd| -> Result<Output, ProcError> { panic!("the rule's own run is used") };
         let on_path = |name: &str| name == "ruff";
         let check_chars = Cell::new(None);
-        let host = Host { run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), base, only: &[] };
+        let only = [rules::RelPath::new("src")];
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), base, only: &only };
 
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -23,6 +22,12 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         let raw_chars = Cell::new(None);
         let got = rule_host(&host, &run, &raw_chars);
 
+        assert!(std::ptr::eq(got.ports.repo, host.ports.repo));
+        assert!(std::ptr::eq(got.ports.files, host.ports.files));
+        assert!(std::ptr::eq(got.ports.processes, host.ports.processes));
+        assert!(std::ptr::eq(got.ports.env, host.ports.env));
+        assert_eq!(got.only, only);
+        assert!(std::ptr::eq(got.skipped, host.skipped));
         assert_eq!(got.base, base, "base {base:?}");
         assert!((got.on_path)("ruff"), "base {base:?}");
         assert!(!(got.on_path)("swiftlint"), "base {base:?}");

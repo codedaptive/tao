@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for gitleaks_sources.rs: paths written by hand; nothing is read from disk.
+// codechi:test zut
+//! ZUT for gitleaks_sources.rs: paths written by hand; nothing is read from disk.
 
 use super::gitleaks_sources;
 use rules::RelPath;

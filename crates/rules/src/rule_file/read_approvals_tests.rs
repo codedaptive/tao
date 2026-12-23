@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for read_approvals.rs: `[approvals]` read with each `by`, and refused with another word or key.
+// codechi:test zut
 
 use super::read_approvals::read_approvals;
 use crate::{Approvals, ApprovalsBy, Problem};
@@ -46,6 +45,7 @@ fn a_problem_in_the_table_gives_none() {
     let rows = [
         ("[approvals]\nby = \"author\"\nwho = \"x\"\n", 3, 1, "unknown key `who` in [approvals]"),
         ("[approvals]\n", 1, 1, "[approvals] is missing `by`"),
+        ("[approvals]\nby = 7\n", 2, 6, "`by` must be a string, not integer"),
         ("approvals = 1\n", 1, 13, "`approvals` must be a table with `by`, not integer"),
     ];
     for (text, line, col, what) in rows {

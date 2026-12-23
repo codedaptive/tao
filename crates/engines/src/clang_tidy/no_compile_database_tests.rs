@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for no_compile_database.rs: the why read from clang-tidy's stderr (no_database.txt is the real stderr of a run
+// codechi:test zut
+//! ZUT for no_compile_database.rs: the why read from clang-tidy's stderr (no_database.txt is the real stderr of a run
 //! with no database; fixtures/commands.txt), the texts written out in full.
 
 use super::no_compile_database;

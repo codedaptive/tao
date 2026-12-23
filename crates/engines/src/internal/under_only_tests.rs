@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for under_only.rs: file lists and `only` paths written by hand.
+// codechi:test zut
+//! ZUT for under_only.rs: file lists and `only` paths written by hand.
 
 use crate::types::Stop;
 use crate::under_only::under_only;

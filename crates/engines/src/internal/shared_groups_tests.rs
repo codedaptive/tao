@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for shared_groups.rs: group order, joining the earliest group, and a rule that shares with only some members.
+// codechi:test zut
+//! ZUT for shared_groups.rs: group order, joining the earliest group, and a rule that shares with only some members.
 
 use crate::shared_groups::shared_groups;
 use rules::{Rule, RuleFile};

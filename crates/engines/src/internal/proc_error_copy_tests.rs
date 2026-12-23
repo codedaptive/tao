@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for proc_error_copy.rs: each variant copied with its program and what it carries.
+// codechi:test zut
+//! ZUT for proc_error_copy.rs: each variant copied with its program and what it carries.
 
 use crate::proc_error_copy::proc_error_copy;
 use procio::ProcError;

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_cargo_metadata.rs: two real cargo 1.95.0 answers (made as fixtures/commands.txt says) read
+// codechi:test zut
+//! ZUT for parse_cargo_metadata.rs: two real cargo 1.95.0 answers (fixtures/commands.txt says how each was made) read
 //! to their packages, and each refused output an error quoting what cargo printed. `workspace.json` is a virtual
 //! workspace whose two packages, low and high, both default members, depend on each other by path, a dev-dependency
 //! included; `tao_workspace.json` is tao's own workspace, read here to its packages' manifests. The other outputs are

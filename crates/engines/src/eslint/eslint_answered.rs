@@ -1,3 +1,4 @@
+use crate::answered_chars::answered_chars;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
@@ -19,14 +20,14 @@ pub(crate) fn eslint_answered(stdout: &str, checks: &[&str]) -> usize {
     let Ok(files) = serde_json::from_str::<Vec<File>>(stdout) else {
         return 0;
     };
-    let mut count = 0;
-    for raw in files.into_iter().flat_map(|file| file.messages.into_iter().chain(file.suppressed)) {
-        let Ok(record) = serde_json::from_str::<Record>(raw.get()) else {
-            return 0;
-        };
-        if record.id.is_some_and(|id| checks.contains(&id.as_str())) {
-            count += raw.get().chars().count();
-        }
-    }
-    count
+    answered_chars(
+        files.into_iter().flat_map(|file| file.messages.into_iter().chain(file.suppressed)).map(|raw| {
+            (
+                raw.get(),
+                serde_json::from_str::<Record>(raw.get()).ok().map(|item| {
+                    item.id.is_some_and(|id| checks.contains(&id.as_str()))
+                }),
+            )
+        }),
+    )
 }

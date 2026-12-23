@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for open_imports: which import lines stay open, newest first, bad lines skipped, and the round trip from
+// codechi:test zut
+//! ZUT for open_imports: which import lines stay open, newest first, bad lines skipped, and the round trip from
 //! import_record_line.
 
 use super::{ImportRecord, WrittenFile, import_record_line, open_imports};

@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for mypy_cmd.rs: the argument lists built for `MYPY`, with and without a config. Nothing runs.
+// codechi:test zut
+//! ZUT for mypy_cmd.rs: the argument lists built for `MYPY`, with and without a config. Nothing runs.
 
 use super::{mypy_cmd, MYPY};
 use crate::null_device::null_device;
@@ -16,7 +16,7 @@ fn mypy_cmd_cases() {
         ("a config", Some("/w/mypy.ini"), &["--output=json", NO_CACHE, "--enable-error-code=arg-type", "--config-file=/w/mypy.ini", "--", "a.py", "-x.py", "pkg/b.pyi"]),
     ];
     for (label, config, expected) in rows {
-        let cmd = mypy_cmd(&MYPY, "arg-type", config.map(Path::new), &files, Path::new("/w"));
+        let cmd = mypy_cmd(&MYPY, "arg-type", config.map(Path::new), &files, Path::new("/w"), crate::fake_ports::fake_ports());
         assert_eq!(cmd.program, OsString::from("mypy"), "{label}");
         assert_eq!(cmd.cwd, Some(PathBuf::from("/w")), "{label}");
         assert_eq!(cmd.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{label}");

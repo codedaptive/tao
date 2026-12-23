@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for scope_matches.rs.
+// codechi:test zut
 
 use crate::{RelPath, Scope};
 
@@ -51,6 +50,7 @@ fn kits_alone_are_the_scope_when_paths_are_empty() {
     let s = scope(&[], &[], Some(&["kit/**"]));
     assert!(matches(&s, "kit/README"));
     assert!(!matches(&s, "other/README"));
+    assert!(!matches(&scope(&[], &[], Some(&[])), "kit/README"), "empty kits");
 }
 
 #[test]

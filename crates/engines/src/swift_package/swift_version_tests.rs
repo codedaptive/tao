@@ -1,6 +1,6 @@
-// codechi:test rit
-//! Unit test for swift_version.rs: the word after `Swift version`, from macOS's and Linux's `swift --version`, for exit
-//! 0 only.
+// codechi:test zut
+//! ZUT for swift_version.rs: the word after `Swift version`, from macOS's and Linux's `swift --version`, for exit 0
+//! only.
 
 use super::swift_version;
 use procio::Output;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::local_dependencies;
 use procio::Output;
 use std::path::PathBuf;

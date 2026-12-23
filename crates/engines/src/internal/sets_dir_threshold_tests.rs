@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for sets_dir_threshold.rs: only a threshold reaching its engine by `Reach::Dir` counts.
+// codechi:test zut
+//! ZUT for sets_dir_threshold.rs: only a threshold reaching its engine by `Reach::Dir` counts.
 
 use crate::sets_dir_threshold::sets_dir_threshold;
 use rules::RuleFile;

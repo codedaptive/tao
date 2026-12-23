@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::Value;
@@ -11,19 +11,6 @@ use serde_json::Value;
 use crate::windows_home_env::windows_home_env;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
-
-/// `path` with a verbatim disk prefix in its plain form (`\\?\C:\x` is `C:\x`), which Windows OpenSSH and Git's
-/// ssh-keygen take; any other path as given.
-fn plain(path: &Path) -> PathBuf {
-    let mut parts = path.components();
-    match parts.next() {
-        Some(Component::Prefix(prefix)) => match prefix.kind() {
-            Prefix::VerbatimDisk(letter) => Path::new(&format!("{}:", char::from(letter))).join(parts.as_path()),
-            _ => path.into(),
-        },
-        _ => path.into(),
-    }
-}
 
 pub(super) struct TempFolder(pub(super) PathBuf);
 
@@ -33,7 +20,7 @@ impl TempFolder {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!("cctao-approvals-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
-                Ok(()) => return Self(plain(&fs::canonicalize(path).unwrap())),
+                Ok(()) => return Self(program_path::strip_verbatim_disk(&fs::canonicalize(path).unwrap())),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => panic!("cannot make {}: {e}", path.display()),
             }
@@ -63,9 +50,6 @@ impl Repo {
         result
     }
 
-    /// `program` with `args`, run in the repository with only PATH, the test home and temp folder (on Windows also the
-    /// session variables, and the per-user folders under the test home), and no system git config, so neither git nor
-    /// cctao reads the real home.
     fn output(&self, program: impl Into<OsString>, args: &[&str]) -> procio::Output {
         let mut cmd = procio::Cmd::new(program);
         cmd.cwd = Some(self.repo.clone());
@@ -78,7 +62,8 @@ impl Repo {
         ];
         cmd.env.extend(windows_home_env(&self.home));
         cmd.args = args.iter().map(OsString::from).collect();
-        procio::run(&cmd).unwrap_or_else(|e| panic!("{} {args:?}: {e}", cmd.program.to_string_lossy()))
+        procio::run(&cmd, &host::SystemClock::new())
+            .unwrap_or_else(|e| panic!("{} {args:?}: {e}", cmd.program.to_string_lossy()))
     }
 
     pub(super) fn command(&self, program: &str, args: &[&str]) -> String {

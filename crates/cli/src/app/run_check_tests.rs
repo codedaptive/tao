@@ -1,13 +1,10 @@
-// codechi:test rit
-//! Unit test for run_check.rs, with closure worlds: no git, no disk, no PATH. Every run is in /repo with the rule file
-//! /repo/tao.toml parsed from literal TOML; a seam a test must not reach panics.
-
-use super::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
+// codechi:test zit
+use super::integration::run_check_savings_tests::{assert_counts_tail, without_counts_tail};
 use super::{run_check, BaseError, CheckWorld, RuffNotRead};
 use crate::{CheckArgs, UsageError};
 use engines::ruff::{SettingsSilenced, SilencerSource};
 use engines::{CheckedRules, NotAvailableCause, RuleRun};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::{ApprovalCheck, Failed, NotAvailable, Oid, Report, ReportError};
 use rules::{ApprovalsBy, Engine, Exception, Finding, Kind, Problem, RelPath, RuleFile, RuleOutcome, Severity};
 use serde_json::json;
@@ -34,7 +31,7 @@ const HEX: &str = "0123456789abcdef0123456789abcdef01234567";
 type Outcomes = Vec<(String, RuleOutcome)>;
 type NoFiles = Vec<(String, String)>;
 
-fn top(_: &Path) -> Result<PathBuf, VcsError> {
+fn top(_: &Path) -> Result<PathBuf, RepoError> {
     Ok(PathBuf::from("/repo"))
 }
 
@@ -63,6 +60,7 @@ fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &Ap
 
 fn world() -> CheckWorld<'static> {
     CheckWorld {
+        files: Box::leak(Box::new(ports_fakes::FakeFiles::new())),
         toplevel: &top,
         exists: &there,
         read: &read,
@@ -122,6 +120,19 @@ fn assert_usage_error(args: CheckArgs, world: &CheckWorld, stderr: &str, object:
 }
 
 #[test]
+fn json_usage_error_reports_output_failure_after_usage() {
+    let w = CheckWorld { exists: &|_| false, ..world() };
+    let mut out = super::failing_out::FailingOut::after(5);
+    let mut err = Vec::new();
+    let code = run_check(&CheckArgs { json: true, ..CheckArgs::default() }, Path::new("/repo"), &w, &mut out, &mut err);
+    assert_eq!(code, 2);
+    let err = String::from_utf8(err).unwrap();
+    assert!(err.contains("tao.toml"), "{err}");
+    assert!(err.ends_with("cctao: cannot write the report: disk full\n"), "{err}");
+    assert_eq!(out.written.len(), 5);
+}
+
+#[test]
 fn run_check_newer_engine_rows() {
     let warning = concat!("cctao: warning: ruff 0.18.0 is newer than cctao ", env!("CARGO_PKG_VERSION"),
         " was tested with (0.17); its findings may differ\n");
@@ -153,7 +164,7 @@ fn run_check_newer_engine_rows() {
 #[test]
 fn outside_a_repository_is_a_usage_error() {
     let w = CheckWorld {
-        toplevel: &|_| Err(VcsError::NotAWorkingCopy),
+        toplevel: &|_| Err(RepoError::NotAWorkingCopy),
         read: &|_| unreachable!("read"),
         run_rules: &|_, _, _, _| unreachable!("run_rules"),
         ..world()

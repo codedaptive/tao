@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for write_usage_error.rs: the two lines cctao prints for a usage error.
+// codechi:test zut
+//! ZUT for write_usage_error.rs: the two lines cctao prints for a usage error.
 
 use super::write_usage_error::write_usage_error;
 use crate::UsageError;

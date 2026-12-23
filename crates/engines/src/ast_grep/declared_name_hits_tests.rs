@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{declared_name_hits, NamedMatch, ResolveEntry};
 use crate::Hit;
 use rules::RelPath;
@@ -25,6 +25,9 @@ fn declared_name_cases() {
             vec![hit(&a, Some(7), "resolve entry 2 (host.<name>) declares die here, but the file defines other")]),
         (vec![a.clone()], vec![], vec![missing.clone()]),
         (vec![RelPath::new("a/not-valid.py")], vec![], vec![]),
+        (vec![RelPath::new("a/die.txt")], vec![function(&a, 1, "other")], vec![]),
+        (vec![a.clone()], vec![function(&a, 1, "die"), function(&a, 2, "die")],
+            vec![hit(&a, Some(1), "resolve entry 2 (host.<name>) declares die here, but the file defines die, die")]),
         (vec![b.clone(), a.clone()], vec![function(&a, 1, "die"), function(&b, 2, "die")],
             vec![duplicate_b.clone(), duplicate_a.clone()]),
         (vec![a.clone(), b.clone()], vec![function(&b, 2, "die")], vec![missing, duplicate_a, duplicate_b]),

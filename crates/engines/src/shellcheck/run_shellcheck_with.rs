@@ -55,7 +55,7 @@ fn record_skips(
     host.skipped.set(skipped);
 
     let scoped: HashSet<_> = files.iter()
-        .map(|script| RelPath::new(&script.to_string_lossy()))
+        .map(|script| RelPath::from_path(script))
         .filter(|path| in_scope(rule, path, host.only))
         .collect();
     let broken: Vec<_> = unparsed.into_iter().filter(|(path, _)| scoped.contains(path)).collect();

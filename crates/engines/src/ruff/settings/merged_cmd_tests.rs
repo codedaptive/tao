@@ -1,5 +1,7 @@
-// codechi:test rit
-use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource, StrippedCopy};
+// codechi:test zut
+use super::{merged_cmd, ProjectSettings, RuffMerge, Silencer, SilencerSource};
+use crate::ruff::StrippedCopy;
+use ports_fakes::FakeFiles;
 use rules::{RelPath, RuleFile, SettingsWin};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -10,17 +12,22 @@ fn silencer(source: SilencerSource, selector: &str) -> Silencer {
 
 #[test]
 fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
+    let folder = Path::new("/repo/sub");
+    let up = Path::new(".").join("..").display().to_string();
+    let sub = Path::new(".").join("sub");
+    let down = sub.display().to_string();
+    let first = format!("--config={}", folder.join("cfg/one.toml").display());
     let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 10] = [
         ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", "."]),
-        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
-        ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "/repo/sub"]),
-        ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", "/repo/sub"]),
-        ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", "/repo/sub"]),
+        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", &up]),
+        ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", &down]),
+        ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", &down]),
+        ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", &down]),
         ("settings error", None, Some("/repo/ruff.toml"), false, false, false, true, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=/repo/ruff.toml", "."]),
-        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", "/repo/sub/./src"]),
-        ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", "/repo/sub"]),
-        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/cfg/one.toml", "--select=E711", "/repo/sub"]),
-        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", "--config=/repo/sub/other/two.toml", "--select=E711", "/repo/sub"]),
+        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", &sub.join("./src").display().to_string()]),
+        ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", &down]),
+        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", &up]),
+        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", &format!("--config={}", folder.join("other/two.toml").display()), "--select=E711", &up]),
     ];
     for (name, config, found, selectors, ignores, tao, error, only, threshold, cwd, args) in rows {
         let extra = config.map(|p| format!("config = '{p}'\n")).unwrap_or_default();
@@ -28,11 +35,12 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
         let selected = config.map(|p| Path::new("/repo/sub").join(p)).or_else(|| found.map(PathBuf::from));
         let settings = selected.as_ref().map(|p| (p.clone(), if error { Err("unreadable".into()) } else { Ok(ProjectSettings { path: p.clone(), chain: vec![p.clone()], selectors: if selectors { vec!["F".into()] } else { vec![] }, silencers: if ignores { vec![silencer(SilencerSource::Project, "F401")] } else { vec![] } }) })).into_iter().collect();
-        let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] };
+        let files = FakeFiles::new();
+        let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: &files }))] } else { vec![] };
         let merge = RuffMerge { settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
         let only: Vec<RelPath> = only.iter().map(|p| RelPath::new(p)).collect();
         let threshold: Vec<OsString> = threshold.iter().map(OsString::from).collect();
-        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold).unwrap();
+        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold, &ports_fakes::FakeFiles::new()).unwrap();
         assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
         assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
         assert_eq!(cmd.args, args.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
@@ -49,13 +57,13 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         stripped: vec![(path, Err("disk full".into()))],
     };
     assert_eq!(
-        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new()).err().as_deref(),
         Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full"),
         "stripped copy error"
     );
     merge.stripped.clear();
     assert_eq!(
-        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]).err().as_deref(),
+        merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new()).err().as_deref(),
         Some("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not made"),
         "missing stripped copy"
     );
@@ -63,15 +71,17 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
 
 #[test]
 fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
+    let own_config = Path::new("/repo/sub").join("cfg/one.toml").display().to_string();
+    let unreadable_own = format!("cannot make the stripped copy of the ruff settings {own_config}: unreadable");
     let rows = [
         ("tao relative", "r", None, true, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao slashless", "r", None, true, false, false, "*.pyi", Ok(("/repo", "/repo/ruff.toml", "*.pyi"))),
         ("tao star", "r", None, true, false, false, "*", Ok(("/repo", "/repo/ruff.toml", "*"))),
         ("project relative", "r", None, false, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao stripped", "r", None, true, true, false, "tests/*", Ok(("/repo", "/temp/copy.toml", "sub/tests/*"))),
-        ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", "/repo/sub/cfg/one.toml", "../tests/*"))),
+        ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", own_config.as_str(), "../tests/*"))),
         ("unreadable found", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
-        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/sub/cfg/one.toml: unreadable")),
+        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err(unreadable_own.as_str())),
         ("not read", "r", None, true, false, false, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not read")),
         ("ruff-project unreadable", "ruff-project", None, true, false, true, "tests/*", Ok(("/repo/sub", "/repo/ruff.toml", "tests/*"))),
     ];
@@ -83,14 +93,15 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
             let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
             let path = own.map(|p| Path::new("/repo/sub").join(p)).unwrap_or_else(|| PathBuf::from("/repo/ruff.toml"));
             let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: if project_silencer { vec![silencer(SilencerSource::Project, "E501")] } else { vec![] } };
+            let files = FakeFiles::new();
             let merge = RuffMerge {
                 settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project },
                 tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
                 tao_checks: vec![], found: Some("/repo/ruff.toml".into()),
                 settings: if name == "not read" { vec![] } else { vec![(path.clone(), if unreadable { Err("unreadable".into()) } else { Ok(settings) })] },
-                stripped: if project_silencer { vec![(path, Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: vec![] }))] } else { vec![] },
+                stripped: if project_silencer { vec![(path, Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: &files }))] } else { vec![] },
             };
-            let result = merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[]);
+            let result = merged_cmd(&rule, Path::new("/repo/sub"), &[], &merge, &[], &ports_fakes::FakeFiles::new());
             match expected {
                 Err(error) => assert_eq!(result.err().as_deref(), Some(error), "{name}"),
                 Ok((cwd, config, rewritten)) => {

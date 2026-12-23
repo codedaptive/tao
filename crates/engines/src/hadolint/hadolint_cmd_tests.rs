@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for hadolint_cmd.rs: the argument list built for `HADOLINT` and the variables it is given to
+// codechi:test zut
+//! ZUT for hadolint_cmd.rs: the argument list built for `HADOLINT` and the variables it is given to
 //! remove from its environment. Nothing runs.
 
 use super::{hadolint_cmd, HADOLINT};
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 fn hadolint_cmd_args_and_env() {
     let files = [PathBuf::from("Dockerfile"), PathBuf::from("-x.Dockerfile"), PathBuf::from("sub dir/Containerfile")];
     let removed = ["HADOLINT_IGNORE", "HADOLINT_FOO", "HADOLINT_NOFAIL"].map(OsString::from);
-    let cmd = hadolint_cmd(&HADOLINT, "DL3006", Path::new("/w/.hadolint.yaml"), &files, Path::new("/w"), &removed);
+    let cmd = hadolint_cmd(&HADOLINT, "DL3006", Path::new("/w/.hadolint.yaml"), &files, Path::new("/w"), &removed, crate::fake_ports::fake_ports());
     let args = [
         "--no-color",
         "-f",

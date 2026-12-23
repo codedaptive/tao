@@ -1,3 +1,4 @@
+// codechi:test zit
 #![cfg(windows)]
 // These tests look up Windows programs and test-written stubs.
 
@@ -31,8 +32,6 @@ fn which_in_dir_cases() {
     fs::create_dir(&rel).unwrap();
     fs::write(rel.join("stub.cmd"), "@echo off\r\n").unwrap();
     let expected = fs::canonicalize(dir.join("stub.cmd")).unwrap();
-    // No colon row: names_to_try's "colon with extension rules" case gives no names for a name holding `:` under
-    // PATHEXT, and which_in_dir tries only those names (src/names_to_try_tests.rs).
     let cases = [
         (dir.as_path(), "stub", Some(expected.clone())),
         (dir.as_path(), "absent", None),

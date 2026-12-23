@@ -1,6 +1,6 @@
 //! `swift_version`: the Swift version `swift --version` names.
 
-use procio::Output;
+use ports::Output;
 
 /// For a run that exited 0, the whitespace-delimited word right after `Swift version` in stdout, else in stderr; None
 /// when neither holds it. The marker, not the first version word: on macOS `swift --version` prints the driver's

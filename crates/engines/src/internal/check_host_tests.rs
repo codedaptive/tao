@@ -1,19 +1,34 @@
 // codechi:test zut
-//! Unit test for check_host.rs: the production host carries the base it is given and counts into the cell it is given.
-//! Nothing is run or looked up.
-
 use crate::check_host::check_host;
-use std::cell::Cell;
+use crate::fake_ports::fake_ports;
+use crate::EnginePorts;
+use ports::{Cmd, Output, PathEnv};
+use ports_fakes::FakeProcesses;
+use std::path::Path;
 
 #[test]
-fn check_host_carries_the_base_and_the_raw_chars_cell_it_is_given() {
-    for (base, want) in [(Some("abc123"), Some("abc123")), (None, None)] {
-        let cell = Cell::new(None);
-        let skipped = Cell::new(Vec::new());
-        let host = check_host(base, &cell, &skipped);
-        assert!(std::ptr::eq(host.skipped, &skipped));
-        assert_eq!(host.base, want, "base {base:?}");
-        host.raw_chars.set(Some(7));
-        assert_eq!(cell.get(), Some(7), "base {base:?}");
+fn check_host_uses_supplied_processes_and_environment() {
+    let bin = Path::new(if cfg!(windows) { r"C:\tools" } else { "/tools" });
+    let env = PathEnv { path: Some(bin.into()), pathext: None };
+    let processes = FakeProcesses::new()
+        .with_file(bin.join("plain"))
+        .with_program(bin.join("probe.exe"), |cmd| {
+            assert_eq!(cmd.stdin, b"payload");
+            Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+        });
+    let ports = EnginePorts { processes: &processes, env: &env, ..fake_ports() };
+    for base in [Some("abc123"), None] {
+        check_host(ports, base, |host| {
+            assert_eq!(host.base, base);
+            assert!(host.only.is_empty());
+            assert_eq!(host.raw_chars.replace(Some(7)), None);
+            assert!(host.skipped.take().is_empty());
+            assert!((host.on_path)("probe.exe"));
+            assert!(!(host.on_path)("plain"));
+            assert!(!(host.on_path)("absent.exe"));
+            let mut cmd = Cmd::new("probe.exe");
+            cmd.stdin = b"payload".to_vec();
+            (host.run)(&cmd).unwrap();
+        });
     }
 }

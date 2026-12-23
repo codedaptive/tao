@@ -1,6 +1,4 @@
-//! `unknown_message`: pylint's words saying the rule's check is no message it knows.
-
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 
 /// The ids of pylint's messages about an option value: `unknown-option-value` (W0012, "Unknown option value for

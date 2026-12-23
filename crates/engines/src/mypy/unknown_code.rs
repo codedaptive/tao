@@ -1,6 +1,4 @@
-//! `unknown_code`: mypy's words saying it does not know the rule's error code.
-
-use procio::Output;
+use ports::Output;
 
 /// The marker mypy 2.4.1 puts before the codes it does not know, as in
 /// "mypy: error: Invalid error code(s): nonsense-code, other-bad" (it then exits 2 and checks nothing).

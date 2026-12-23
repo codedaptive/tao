@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick};
 use procio::Output;
 use rules::Engine;
@@ -30,7 +30,7 @@ pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str
 
 fn argv(entry: &Entry, pick: &str, params: &[&str], config: Option<&str>) -> Vec<OsString> {
     let params: Vec<OsString> = params.iter().map(OsString::from).collect();
-    let cmd = entry_cmd(entry, pick.as_ref(), &params, config, Path::new("/no/such/folder"));
+    let cmd = entry_cmd(entry, pick.as_ref(), &params, config, Path::new("/no/such/folder"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("lint"));
     assert_eq!(cmd.cwd, Some(PathBuf::from("/no/such/folder")));
     cmd.args
@@ -76,4 +76,15 @@ fn a_file_pick_passes_the_option_then_the_path_as_two_arguments() {
 fn a_none_pick_passes_no_check() {
     let entry = fake_entry(Pick::None, Params::Args(&[]), None);
     assert_eq!(argv(&entry, "slop", &[], None), os(&["check", "."]));
+}
+
+#[test]
+fn entry_cmd_local_eslint() {
+    let folder = std::path::Path::new(crate::fake_top::FAKE_TOP);
+    let local = folder.join("node_modules").join(".bin").join(if cfg!(windows) { "eslint.CMD" } else { "eslint" });
+    let processes = ports_fakes::FakeProcesses::new().with_program(&local, |_| unreachable!());
+    let ports = crate::EnginePorts { processes: &processes, ..crate::fake_ports::fake_ports() };
+    let cmd = entry_cmd(&crate::eslint::ESLINT, "".as_ref(), &[], None, folder, ports);
+    assert_eq!(cmd.program, local.as_os_str());
+    assert_eq!(cmd.cwd.as_deref(), Some(folder));
 }

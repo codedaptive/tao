@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for with_rubocop_env.rs: the variables added, after the command's own, and nothing else changed.
+// codechi:test zut
+//! ZUT for with_rubocop_env.rs: the variables added, after the command's own, and nothing else changed.
 
 use super::with_rubocop_env;
 use procio::Cmd;

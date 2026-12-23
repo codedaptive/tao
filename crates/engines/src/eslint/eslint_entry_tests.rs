@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for eslint_entry.rs: the fields of `ESLINT` that carry the contract, through the command `entry_cmd` builds
+// codechi:test zut
+//! ZUT for eslint_entry.rs: the fields of `ESLINT` that carry the contract, through the command `entry_cmd` builds
 //! from it (the check is not passed there: `run_eslint_with` adds the `--rule` pair) and its version probe.
 
 use super::ESLINT;
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 fn eslint_entry_builds_the_command_and_reads_the_version() {
     assert_eq!((ESLINT.name, ESLINT.engine, ESLINT.program), ("eslint", Engine::Eslint, "eslint"));
     assert_eq!((ESLINT.needs, ESLINT.never, ESLINT.pick), (&["eslint", "node"][..], None, Pick::None));
-    let cmd = entry_cmd(&ESLINT, OsStr::new("no-var"), &[], Some("cfg/eslint.config.mjs"), Path::new("/w/js"));
+    let cmd = entry_cmd(&ESLINT, OsStr::new("no-var"), &[], Some("cfg/eslint.config.mjs"), Path::new("/w/js"), crate::fake_ports::fake_ports());
     let want = [
         "--format",
         "json",

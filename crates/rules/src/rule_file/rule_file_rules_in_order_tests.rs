@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_file_rules_in_order.rs, on a rule file built here.
+// codechi:test zut
 
 use crate::{Engine, Rule, RuleFile};
 use std::path::PathBuf;

@@ -1,13 +1,17 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -31,6 +35,12 @@ impl Drop for TempFolder {
     }
 }
 
+enum Base {
+    Commit,
+    Absent,
+    Named(&'static str),
+}
+
 enum Expected {
     Finding,
     Clean,
@@ -38,9 +48,9 @@ enum Expected {
     Failed(&'static str),
 }
 
-fn check_change(code_lines: usize, tracked_test_lines: usize, untracked_test_lines: usize, params: &str, with_base: bool, expected: Expected, setup: impl FnOnce(&Path) -> Option<(PathBuf, fs::Permissions)>) {
+fn check_change(code_lines: usize, tracked_test_lines: usize, untracked_test_lines: usize, params: &str, base: Base, expected: Expected, setup: impl FnOnce(&Path) -> Option<(PathBuf, fs::Permissions)>) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git_support::git(&repo.0, &["init", "-q"], b"");
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join("tests")).unwrap();
@@ -48,7 +58,7 @@ fn check_change(code_lines: usize, tracked_test_lines: usize, untracked_test_lin
     fs::write(repo.0.join("tests/a_tests.rs"), "base test\n").unwrap();
     git_support::git(&repo.0, &["add", "src/lib.rs", "tests/a_tests.rs"], b"");
     git_support::git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"], b"");
-    let base = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap().trim().to_owned();
+    let commit = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap().trim().to_owned();
     fs::write(repo.0.join("src/lib.rs"), format!("base code\n{}", "added code\n".repeat(code_lines))).unwrap();
     fs::write(repo.0.join("tests/a_tests.rs"), format!("base test\n{}", "added test\n".repeat(tracked_test_lines))).unwrap();
     if untracked_test_lines > 0 {
@@ -68,9 +78,14 @@ fix = "Balance the change."
 [rule.params]
 {params}
 "#)).unwrap();
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let restore = setup(&repo.0);
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], if with_base { Some(&base) } else { None }).runs;
+    let base = match base {
+        Base::Commit => Some(commit.as_str()),
+        Base::Absent => None,
+        Base::Named(name) => Some(name),
+    };
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     if let Some((path, permissions)) = restore {
         fs::set_permissions(path, permissions).unwrap();
     }
@@ -111,29 +126,28 @@ macro_rules! change_case {
     };
 }
 
-change_case!(over_ratio_counts_untracked, 10, 30, 50, PARAMS, true, Expected::Finding);
-change_case!(under_floor_is_clean, 2, 20, 0, PARAMS, true, Expected::Clean);
-change_case!(without_base_is_not_available, 10, 30, 50, PARAMS, false, Expected::NoBase);
-change_case!(zero_ratio_fails, 10, 30, 50, "max_ratio = 0\nfloor = 40\ntest_paths = [\"tests/**\"]", true, Expected::Failed("max_ratio"));
-change_case!(unknown_param_fails, 10, 30, 50, "max_ratio = 1.5\nfloor = 40\ntest_paths = [\"tests/**\"]\nfoo = 1", true, Expected::Failed("foo"));
+change_case!(over_ratio_counts_untracked, 10, 30, 50, PARAMS, Base::Commit, Expected::Finding);
+change_case!(under_floor_is_clean, 2, 20, 0, PARAMS, Base::Commit, Expected::Clean);
+change_case!(without_base_is_not_available, 10, 30, 50, PARAMS, Base::Absent, Expected::NoBase);
+change_case!(a_base_that_names_no_revision_fails, 10, 30, 50, PARAMS, Base::Named("no-such-rev"), Expected::Failed("no-such-rev: not a revision in this repository"));
+change_case!(zero_ratio_fails, 10, 30, 50, "max_ratio = 0\nfloor = 40\ntest_paths = [\"tests/**\"]", Base::Commit, Expected::Failed("max_ratio"));
+change_case!(unknown_param_fails, 10, 30, 50, "max_ratio = 1.5\nfloor = 40\ntest_paths = [\"tests/**\"]\nfoo = 1", Base::Commit, Expected::Failed("foo"));
 
-// Unix only: a symlink needs privilege on Windows.
 #[cfg(unix)]
 #[test]
 fn dangling_untracked_symlink_is_skipped() {
-    check_change(10, 30, 50, PARAMS, true, Expected::Finding, |repo| {
+    check_change(10, 30, 50, PARAMS, Base::Commit, Expected::Finding, |repo| {
         std::os::unix::fs::symlink("nowhere", repo.join("tests/gone.rs")).unwrap();
         None
     });
 }
 
-// Unix only: it takes away read permission through the mode bits, which Windows does not have.
 #[cfg(unix)]
 #[test]
 fn unreadable_untracked_file_outside_scope_is_skipped() {
     use std::os::unix::fs::PermissionsExt;
 
-    check_change(2, 20, 0, PARAMS, true, Expected::Clean, |repo| {
+    check_change(2, 20, 0, PARAMS, Base::Commit, Expected::Clean, |repo| {
         fs::create_dir(repo.join("other")).unwrap();
         let path = repo.join("other/secret.txt");
         fs::write(&path, "secret\n").unwrap();

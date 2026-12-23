@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test rit
 //! Done 9 (swift-package): a rule naming the
 //! engine reports a known violation, in packages the test made, with its rule, its place and its fix text, and the
 //! report lists the engine's version; with swift off the PATH, the same rule reports "not available" (exit 3). One
@@ -12,13 +12,12 @@
 //! When that install is not found on Linux or Windows, the case fails naming what is missing. When /usr/bin/swift is
 //! absent on macOS (`on_cctao_path`, which runs nothing), the reported case is NOT RUN with `cctao`'s reason, never
 //! PASS.
-//! The off-PATH case runs everywhere with PATH a folder holding no swift, and names the rule file with
-//! `--rules`, since without it cctao finds the rule file through git, a usage error with no git (exit 2).
 
 use serde_json::{json, Value};
 
 use crate::absent_engine_reason::absent_engine_reason;
 use crate::check::Check;
+use crate::engine_free_path::engine_free_path;
 use crate::not_available_pairs::not_available_pairs;
 use crate::probed_version_with::probed_version_with;
 use crate::repo::Repo;
@@ -98,13 +97,13 @@ fn swift_package_off_path_is_not_available() {
     let mut check = Check::new(
         "swift_package_off_path_is_not_available",
         "rule layers-swift (swift-package, layers) over the same packages; `--rules <the rule file>`; cctao runs with \
-         PATH a folder the test made, which holds no swift",
+         PATH holding git alone (`engine_free_path`), no swift",
     );
     let repo = layers_repo();
-    let no_swift = TempHome::new();
+    let bin = TempHome::new();
     let rules = repo.path().join("tao.toml").display().to_string();
     let args = ["check", "--rules", rules.as_str(), "--json"];
-    let a = cctao_with_path(&repo, &args, Some(&no_swift.path().display().to_string()));
+    let a = cctao_with_path(&repo, &args, Some(&engine_free_path(bin.path())));
     check.saw_cctao(&args, a.code, &a.json);
     assert_eq!(a.code, 3, "not available has its own code: {:#}\n{}", a.json, a.stderr);
     assert!(a.findings().is_empty(), "nothing is reported as found: {:#}", a.json);

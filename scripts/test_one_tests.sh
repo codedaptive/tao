@@ -5,11 +5,20 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 fails=0
 
-expect() { # expect <wanted cargo arguments> <DIR> [CARGO_TEST_ARGS]
-    want=$1; dir=$2; args=${3:-}
-    got=$(cd "$here/.." && CARGO=echo CARGO_TEST_ARGS=$args sh "$here/test_one.sh" "$dir" integration)
-    if [ "$got" = "$want" ]; then echo "ok    $dir ${args:+[$args]}"
-    else echo "FAIL  $dir ${args:+[$args]}: got '$got', want '$want'"; fails=1; fi
+expect() {
+    want=$1; dir=$2; args=${3:-}; group=${4:-integration}
+    got=$(cd "$here/.." && CARGO=echo CARGO_TEST_ARGS=$args sh "$here/test_one.sh" "$dir" "$group")
+    if [ "$got" = "$want" ]; then echo "ok    $dir $group ${args:+[$args]}"
+    else echo "FAIL  $dir $group ${args:+[$args]}: got '$got', want '$want'"; fails=1; fi
+}
+
+refused() {
+    dir=$1; group=$2; says=$3
+    got=$(cd "$here/.." && CARGO=echo CARGO_TEST_ARGS= sh "$here/test_one.sh" "$dir" "$group"); rc=$?
+    case "$rc:$got" in
+        2:*"$says"*) echo "ok    refused $dir $group" ;;
+        *) echo "FAIL  refused $dir $group: exit $rc, got '$got', want exit 2 saying '$says'"; fails=1 ;;
+    esac
 }
 
 # A file inside a target's folder runs that target, filtered to the file's module.
@@ -26,5 +35,20 @@ expect "test -p cli --release --test validation done_9_gitleaks::" crates/cli/te
 expect "test -p engines --test narrow" crates/engines/tests/narrow.rs
 # A target folder still runs that target, as before.
 expect "test -p cli --test world" crates/cli/tests/world
+
+expect "test -p cli --lib app::integration::" crates/cli/src/app/integration
+expect "test -p cli --lib app::integration::" crates/cli/src/app/integration/mod.rs
+expect "test -p cli --lib app::integration::run_install_tests::" crates/cli/src/app/integration/run_install_tests.rs
+expect "test -p cli --lib app::integration::run_install_tests::conditions_application_error_first" \
+    crates/cli/src/app/integration/run_install_tests.rs conditions_application_error_first
+expect "test -p cli --lib app::integration::run_install_tests:: --release" \
+    crates/cli/src/app/integration/run_install_tests.rs --release
+expect "test -p cli --lib app::integration::run_install_tests::conditions_application_error_first -- --nocapture" \
+    crates/cli/src/app/integration/run_install_tests.rs "conditions_application_error_first -- --nocapture"
+expect "test -p cli --lib app::output:: -- --skip integration::" crates/cli/src/app/output "" unit
+
+refused crates/cli/src/app integration "under an integration folder"
+refused crates/cli/src/integration_like integration "under an integration folder"
+refused crates/cli/src/app/integration validation "runs its unit tests only"
 
 exit $fails

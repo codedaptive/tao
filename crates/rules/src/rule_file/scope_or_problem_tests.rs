@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for scope_or_problem.rs. The Err case is a plain Err: no test builds a glob set big enough to hit
-//! globset's size limit.
+// codechi:test zut
 
 use super::scope_or_problem::scope_or_problem;
 use crate::{Problem, RelPath, Scope};

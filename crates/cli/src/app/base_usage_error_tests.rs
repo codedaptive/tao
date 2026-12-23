@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit tests for base_usage_error.rs: the what and fix given come back inside `BaseError::Usage` as written.
+// codechi:test zut
+//! ZUT for base_usage_error.rs: the what and fix given come back inside `BaseError::Usage` as written.
 
 use super::base_error::BaseError;
 use super::base_usage_error::base_usage_error;

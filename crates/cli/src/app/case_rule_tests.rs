@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for case_rule.rs: the params each case runs with, and the why when the case lacks a required param, written
+// codechi:test zut
+//! ZUT for case_rule.rs: the params each case runs with, and the why when the case lacks a required param, written
 //! out by hand.
 
 use super::case_rule::case_rule;

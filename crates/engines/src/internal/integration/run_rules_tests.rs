@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Zone integration tests for `run_rules_counted_with`, with each of its rule runs read as (rule, outcome):
+// codechi:test zit
+//! ZIT for `run_rules_counted_with`, with each of its rule runs read as (rule, outcome):
 //! outcomes in rule-file order over mixed engines, findings filled and cut, absent and Tessera rules not available,
 //! garbage output failed, a rule marked `only_with_base` not available without a base, and an unresolvable folder.
 //! Integration, not unit: each test makes and removes a real canonical temp folder for the rule file's repository. The
@@ -81,7 +81,7 @@ fn run(name: &str, only: &[&str]) -> Vec<(String, RuleOutcome)> {
     let file = RuleFile::parse(TEXT, Path::new("lint")).unwrap();
     let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
     let on_path = |program: &str| program == "ruff";
-    let host = Host { run: &fake_run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &fake_run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = outcomes(run_rules_counted_with(&file, &repo, &only, &host, &[]));
     fs::remove_dir_all(&repo).unwrap();
     got
@@ -154,7 +154,6 @@ fn only_cuts_the_findings_to_the_listed_paths() {
 
 #[test]
 fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing() {
-    // `base-only` still needs a base first: not available with that why, not failed with the folder's message.
     let repo = tree("missing");
     let file = RuleFile::parse(TEXT, Path::new("gone")).unwrap();
     let runs = Cell::new(0);
@@ -163,7 +162,7 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
         Err(ProcError::NotFound { program: "x".into() })
     };
     let on_path = |program: &str| program == "ruff";
-    let host = Host { run: &count, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &count, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let ran = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
     assert_eq!(runs.get(), 0);
@@ -191,4 +190,22 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
         assert_eq!(rule, id);
         assert!(stderr.starts_with(&start), "{id}: {stderr}");
     }
+}
+
+#[test]
+fn unresolved_top_keeps_the_absolute_rule_folder_usable() {
+    let repo = tree("unresolved-top");
+    fs::write(repo.join("ruff.toml"), "[invalid").unwrap();
+    let file = RuleFile::parse(TEXT, &repo.join("lint")).unwrap();
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &fake_run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), base: None, only: &[],
+    };
+    let runs = run_rules_counted_with(&file, &repo.join("missing"), &[], &host, &[]);
+    fs::remove_dir_all(repo).unwrap();
+    assert_eq!(runs[0].outcome, RuleOutcome::Findings(vec![
+        finding("repo", "tools/t.py", 4, 9, "to None (t)"),
+        finding("py-zone", "py/a.py", 3, 13, "to None (a)"),
+    ]));
 }

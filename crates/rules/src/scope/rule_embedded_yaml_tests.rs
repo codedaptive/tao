@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_embedded_yaml.rs.
+// codechi:test zut
 
 use crate::{Engine, Rule};
 

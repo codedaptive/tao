@@ -4,9 +4,12 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[package.metadata.tao]
+kind = "logic"
+
 [dependencies]
-ccvcslib.workspace = true
-procio = { path = "../procio" }
+ports = { path = "../ports" }
+program-path = { path = "../program-path" }
 rules = { path = "../rules" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -15,5 +18,9 @@ regex = "=1.13.1"
 saphyr-parser = { version = "0.4", default-features = false }
 toml = "1"
 
-[target.'cfg(unix)'.dependencies]
-libc = "0.2"
+[dev-dependencies]
+ccvcslib.workspace = true
+ports-fakes = { path = "../ports-fakes" }
+procio = { path = "../procio" }
+host = { path = "../host" }
+repo-git = { path = "../repo-git" }

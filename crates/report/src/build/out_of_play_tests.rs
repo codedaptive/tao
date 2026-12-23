@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! Unit tests for out_of_play.rs: set-aside rules with their reason or "no reason given", base-only rules with and
 //! without a base, flagged baseline and own rules including no file under the paths given, unflagged and unknown ids,
 //! the first flag for an id, and the walk's rule-file order with the set-aside rules left out of the third list.
@@ -57,6 +57,11 @@ fn a_base_only_rule_is_listed_and_dropped_with_no_base_and_nowhere_with_one() {
     let rules = file(vec![base_only(0, "diff-only")], vec![]);
     assert_eq!(out_of_play(&rules, true, &[]), (vec![], vec![na("diff-only", NEEDS_BASE)], vec!["diff-only"]));
     assert_eq!(out_of_play(&rules, false, &[]), (vec![], vec![], vec![]));
+    let flagged = flags(&[("diff-only", "no match")]);
+    assert_eq!(out_of_play(&rules, true, &flagged), (vec![], vec![na("diff-only", NEEDS_BASE)], vec!["diff-only"]));
+    assert_eq!(out_of_play(&rules, false, &flagged), (vec![cn("diff-only")], vec![], vec!["diff-only"]));
+    let aside = file(vec![], vec![base_only(0, "diff-only")]);
+    assert_eq!(out_of_play(&aside, true, &flagged), (vec![], vec![na("diff-only", "no reason given")], vec![]));
 }
 
 #[test]
@@ -91,6 +96,7 @@ flagged_rule_cases! {
 
 #[test]
 fn an_unflagged_rule_is_in_no_list() {
+    assert_eq!(out_of_play(&file(vec![], vec![]), false, &[]), (vec![], vec![], vec![]), "empty");
     let rules = file(vec![at(0, "house-x")], vec![]);
     assert_eq!(out_of_play(&rules, true, &[]), (vec![], vec![], vec![]));
 }
@@ -107,6 +113,10 @@ fn the_first_flag_for_an_id_gives_the_why() {
     let rules = file(vec![at(0, "tm-a")], vec![]);
     let flagged = flags(&[("tm-a", "first why"), ("tm-a", "second why")]);
     assert_eq!(out_of_play(&rules, false, &flagged), (vec![], vec![na("tm-a", "first why")], vec!["tm-a"]));
+    let watch = Rule { severity: rules::Severity::Watch, ..at(0, "tmx") };
+    let rules = file(vec![at(1, "a"), watch], vec![]);
+    let flagged = flags(&[("a", "no match"), ("tmx", "first"), ("tmx", NO_FILE_UNDER_PATHS_WHY)]);
+    assert_eq!(out_of_play(&rules, false, &flagged), (vec![cn("tmx"), cn("a")], vec![], vec!["tmx", "a"]), "watch");
 }
 
 #[test]

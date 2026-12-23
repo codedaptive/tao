@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for check_run.rs: the characters a check run printed, counted into the host, and runs that gave no output
+// codechi:test zut
+//! ZUT for check_run.rs: the characters a check run printed, counted into the host, and runs that gave no output
 //! leaving the count alone. The host is a fake; nothing runs.
 
 use crate::check_run::check_run;
@@ -17,7 +17,7 @@ fn counted(
     let run = |_: &Cmd| answer();
     let on_path = |_: &str| -> bool { panic!("check_run looks nothing up on PATH") };
     let raw_chars = Cell::new(start);
-    let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
     let rule = Rule::new("line", Engine::Markdownlint, "MD013");
     let got = check_run(&Cmd::new("markdownlint-cli2"), &host, &rule);
     (got, raw_chars.get())

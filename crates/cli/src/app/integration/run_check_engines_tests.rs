@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Cross-crate integration tests for run_check.rs with engines' real entries: the engines the check seam names that the availability seam finds
+// codechi:test zit
+//! RIT for run_check.rs with engines' real entries: the engines the check seam names that the availability seam finds
 //! here, each with its version probe, reach the printed report whatever their rules' outcomes, as text and as JSON, in
 //! the order given, and leave the savings baseline alone. run_check maps the engines through report_engines, which
 //! reads each version probe from `engines::entry_of`, so these cases test engines' adapter list as well as cli.
@@ -7,7 +7,7 @@
 //! run_check.
 
 use super::engine_fields::engine_fields;
-use super::super::run_check_savings_tests::{assert_clean_body, check, printed_body, run, world};
+use super::run_check_savings_tests::{assert_clean_body, check, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::CheckArgs;
 use engines::{Availability, CheckedRules, EngineVersion, RuleRun};

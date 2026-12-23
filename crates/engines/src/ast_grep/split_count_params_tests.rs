@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for split_count_params.rs: each refusal's text in the order the checks run, count mode with and without
+// codechi:test zut
+//! ZUT for split_count_params.rs: each refusal's text in the order the checks run, count mode with and without
 //! shared_setup, and the params left for the fill.
 
 use serde_json::{json, Map, Value};
@@ -16,6 +16,8 @@ fn object(value: Value) -> Map<String, Value> {
 
 #[test]
 fn bad_params_are_refused_with_the_first_check_that_fails() {
+    let bad_keys = std::collections::BTreeMap::from([((1, 2), "value")]);
+    assert_eq!(split_count_params(&bad_keys, "r.yml").unwrap_err(), "param params in r.yml: not a table of named params");
     let rows = [
         (json!("names"), "param params in r.yml: not a table of named params"),
         (json!({"count": "lines"}), "param count in r.yml: takes only \"setup-vs-tests\""),

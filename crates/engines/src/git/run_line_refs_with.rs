@@ -1,16 +1,20 @@
 use super::{line_refs_hit, line_refs_in, line_refs_pattern, line_refs_resolve, read_line_refs, rule_params, LineRefsFiles};
+use crate::availability_with::availability_with;
 use crate::entry::{param_why, Entry};
 use crate::failed::failed;
 use crate::host::Host;
-use crate::types::{Hit, Stop};
-use rules::{RelPath, Rule, ONLY_WITH_BASE_WHY};
+use crate::ripgrep::RipgrepMatch;
+use crate::types::{Availability, Hit, Stop};
+use rules::{Engine, RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
 pub(crate) fn run_line_refs_with(
-    read: &dyn Fn(&Path, &dyn Fn(&RelPath) -> bool, &[String]) -> Result<LineRefsFiles, Stop>,
+    list: &dyn Fn(&Path) -> Result<Vec<RelPath>, Stop>,
+    read: &dyn Fn(&Path, Vec<RelPath>, &dyn Fn(&RelPath) -> bool, &[String], &str, &Host) -> Result<LineRefsFiles, Stop>,
     change: &dyn Fn(&Path, &str, &dyn Fn(&RelPath) -> bool) -> Result<Vec<(RelPath, Vec<Range<u32>>)>, Stop>,
+    probe: fn(&Entry, &Path, &Host) -> Option<String>,
     entry: &Entry,
     rule: &Rule,
     folder: &Path,
@@ -23,26 +27,27 @@ pub(crate) fn run_line_refs_with(
     } else {
         None
     };
-    let keep = |path: &RelPath| rule.applies(path);
-    let files = read(folder, &keep, &extensions)?;
-    let added = base.map(|base| change(folder, base, &keep)).transpose()?;
+    let paths = list(folder)?;
+    if let Availability::NotAvailable { why } = availability_with(Engine::Ripgrep, None, folder, host, probe) {
+        return Err(Stop::NotAvailable { why });
+    }
     let pattern = line_refs_pattern(&extensions);
+    let keep = |path: &RelPath| rule.applies(path);
+    let files = read(folder, paths, &keep, &extensions, pattern.as_str(), host)?;
+    let added = base.map(|base| change(folder, base, &keep)).transpose()?;
     let counts: BTreeMap<_, _> = files.counts.into_iter().collect();
     let listed: Vec<_> = counts.keys().cloned().collect();
     let mut hits = Vec::new();
-    for (citing, text) in files.cited {
-        let ranges = added.as_ref().map(|changes| {
-            changes.iter().filter(|(path, _)| path == &citing).flat_map(|(_, lines)| lines).collect::<Vec<_>>()
-        });
-        for (index, text) in text.split_terminator('\n').enumerate() {
-            let line = u32::try_from(index + 1)
-                .map_err(|_| failed(format!("{} has more lines than cctao counts", folder.join(citing.as_str()).display())))?;
-            if ranges.as_ref().is_some_and(|lines| !lines.iter().any(|range| range.contains(&line))) {
-                continue;
-            }
-            for reference in line_refs_in(text, &pattern) {
-                let candidates: Vec<_> = line_refs_resolve(&reference.path, &citing, &listed)
-                    .into_iter().map(|path| (path.clone(), counts[&path])).collect();
+    for RipgrepMatch { path: citing, line, submatches, .. } in files.cited {
+        if added.as_ref().is_some_and(|changes| !changes.iter().any(|(path, ranges)| {
+            path == &citing && ranges.iter().any(|range| range.contains(&line))
+        })) {
+            continue;
+        }
+        for reference in submatches.iter().flat_map(|text| line_refs_in(text, &pattern)) {
+            let candidates: Option<Vec<_>> = line_refs_resolve(&reference.path, &citing, &listed)
+                .into_iter().map(|path| counts[&path].map(|count| (path, count))).collect();
+            if let Some(candidates) = candidates {
                 hits.extend(line_refs_hit(&citing, line, &reference, &candidates));
             }
         }

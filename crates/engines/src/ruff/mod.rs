@@ -2,6 +2,7 @@ mod ruff_reads;
 mod coded_hits;
 mod is_ruff_file;
 mod parse_ruff;
+mod path_from;
 mod ruff_entry;
 mod ruff_folders;
 mod ruff_project;
@@ -29,6 +30,8 @@ mod coded_hits_tests;
 mod is_ruff_file_tests;
 #[cfg(test)]
 mod parse_ruff_tests;
+#[cfg(test)]
+mod path_from_tests;
 #[cfg(test)]
 mod ruff_entry_tests;
 #[cfg(test)]
@@ -58,6 +61,7 @@ pub(crate) use ruff_reads::ruff_reads;
 pub(crate) use coded_hits::coded_hits;
 pub(crate) use is_ruff_file::is_ruff_file;
 pub use parse_ruff::parse_ruff;
+pub(crate) use path_from::path_from;
 pub use ruff_entry::RUFF;
 pub(crate) use ruff_folders::ruff_folders;
 pub use ruff_project::RUFF_PROJECT;

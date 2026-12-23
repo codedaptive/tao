@@ -2,7 +2,7 @@ use crate::counted_chars::counted_chars;
 use crate::host::Host;
 use crate::ran::ran;
 use crate::types::Stop;
-use procio::{Cmd, Output};
+use ports::{Cmd, Output};
 use rules::Rule;
 
 pub(crate) fn check_run(cmd: &Cmd, host: &Host, rule: &Rule) -> Result<Output, Stop> {

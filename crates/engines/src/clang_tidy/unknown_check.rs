@@ -1,6 +1,6 @@
 //! `unknown_check`: clang-tidy's words saying the rule's check enabled no check it knows.
 
-use procio::Output;
+use ports::Output;
 
 /// Some("Error: no checks enabled.") when a line of `out`'s stderr, trimmed, is exactly that; else None. The run
 /// enables only `-*,<check>`, so clang-tidy enabling nothing means it does not know the rule's check. `_check` is not

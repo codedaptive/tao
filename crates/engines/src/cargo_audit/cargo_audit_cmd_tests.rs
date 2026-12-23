@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for cargo_audit_cmd.rs: the program, the exact argument list and the working folder. Nothing runs.
+// codechi:test zut
+//! ZUT for cargo_audit_cmd.rs: the program, the exact argument list and the working folder. Nothing runs.
 
 use super::cargo_audit_cmd;
 use procio::Cmd;

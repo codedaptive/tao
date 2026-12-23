@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for swift_package_entry.rs: the fields of `SWIFT_PACKAGE`, its params' check, its version read from
+// codechi:test zut
+//! ZUT for swift_package_entry.rs: the fields of `SWIFT_PACKAGE`, its params' check, its version read from
 //! Swift 6.4.2's `swift --version` output on macOS, its refusal, and its reader that never reads. Nothing runs.
 
 use super::SWIFT_PACKAGE as E;

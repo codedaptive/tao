@@ -1,8 +1,3 @@
-//! `loosened_entries`: each loosening since the base, with who made it and its approval, read from git.
-//!
-//! No sibling unit test: it is git and disk wiring over the pickers and listers it names, covered by
-//! `run_loosened_tests.rs` and the integration tests `tests/world/approvals_real.rs` and `tests/world/rules_loosened_real.rs`.
-
 use super::commit_reads::CommitReads;
 use super::commit_step::CommitStep;
 use super::exception_pick::exception_pick;
@@ -17,28 +12,15 @@ use super::rule_file_pick::rule_file_pick;
 use super::who_of::who_of;
 use super::RulesWorld;
 use crate::{LooseningEntry, UsageError};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{ApprovalsBy, Engine, RuleFile};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// A file's bytes as git reads them at one commit; None when the commit holds no such path.
-type Bytes = Result<Option<Vec<u8>>, VcsError>;
+type Bytes = Result<Option<Vec<u8>>, RepoError>;
 
-/// What `now`, the rule file at `path`, loosened since `base` as committed at `base_oid`, the commit the `--base`
-/// revision `rev` names, git and the disk read through `world`:
-/// `rules::loosened`'s list, the files a rule names whose bytes changed (`file_bytes_loosenings`), then the project's
-/// ruff settings changed, once per ruff rule (`ruff_settings_loosenings`, read at the top `world.toplevel` gives,
-/// asked only when `now` has a ruff rule), each with the commit that made it among those from `base_oid` to HEAD, or
-/// why none is named (`who_of`). An exception the change brings is picked by `exception_pick`, under a governing
-/// `[approvals]` with `verified` or `not verified: <why>` (`exception_verdict`); a file's change by
-/// `file_bytes_at_pick` (over the bytes `ruff_settings_bytes` counts, for the project's ruff settings); any other by
-/// `rule_file_pick`. git is asked in the rule file's folder (an empty parent is "."; the top for the project's ruff
-/// settings), each file once per commit, at the path it was read as, a rooted one as `folder_relative` makes it from
-/// the canonical top. Err is a usage error: `file_bytes_loosenings`' own, else "git could not read the commits since
-/// base '<rev>'" with `HEAD names no commit` or git's words.
 pub(crate) fn loosened_entries(
     world: &RulesWorld,
     path: &Path,
@@ -51,11 +33,7 @@ pub(crate) fn loosened_entries(
         commit_signature: world.commit_signature,
         blob_at: world.blob_at,
     };
-    let folder = match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    };
-    // read_base_rule_file has already refused a name that is not UTF-8.
+    let folder = RuleFile::folder_of(path);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let git = |g: &dyn std::fmt::Display| UsageError {
         what: format!("git could not read the commits since base '{rev}': {g}"),
@@ -77,7 +55,7 @@ pub(crate) fn loosened_entries(
         Ok(bytes)
     };
     let at_now = |file: &str| (world.now_bytes)(&folder.join(file));
-    let inside = |file: &str| -> Result<Option<String>, VcsError> {
+    let inside = |file: &str| -> Result<Option<String>, RepoError> {
         let top = (world.toplevel)(folder)?;
         Ok(folder_relative(&canonical_near(&top), &canonical_near(folder), &canonical_near(Path::new(file))))
     };
@@ -113,15 +91,13 @@ fn canonical_near(path: &Path) -> PathBuf {
         .unwrap_or_else(|| path.to_path_buf())
 }
 
-/// One entry for each of `rules::loosened(base, now)`, in its order. Walking it with a cursor into the exceptions the
-/// change brings, an element equal to the next one's loosening is that exception's entry.
 fn rule_file_entries(
     base: &RuleFile,
     now: &RuleFile,
     steps: &[CommitStep],
     by: Option<ApprovalsBy>,
-    signature: &dyn Fn(&Oid) -> Result<ccvcslib::CommitSignature, VcsError>,
-) -> Result<Vec<LooseningEntry>, VcsError> {
+    signature: &dyn Fn(&Oid) -> Result<ports::CommitSignature, RepoError>,
+) -> Result<Vec<LooseningEntry>, RepoError> {
     let brought = rules::brought_exceptions(base, now);
     let mut next = brought.iter().peekable();
     let mut entries = Vec::new();

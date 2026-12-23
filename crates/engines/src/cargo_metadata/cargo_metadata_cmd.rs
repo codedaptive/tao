@@ -1,6 +1,6 @@
 //! `cargo_metadata_cmd`: the `cargo metadata` read of a workspace's packages, as a command.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `cargo metadata --no-deps --format-version 1 --offline`, then `--manifest-path <manifest>` when one is given, run in

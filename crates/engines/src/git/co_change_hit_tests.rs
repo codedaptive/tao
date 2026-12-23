@@ -1,6 +1,6 @@
-// codechi:test rit
-//! Unit test for co_change_hit.rs: the finding when files matching `changed` in the rule's scope changed and none
-//! matching `with` did, and none otherwise. Every expected text is written out from the contract.
+// codechi:test zut
+//! ZUT for co_change_hit.rs: the finding when files matching `changed` in the rule's scope changed and none matching
+//! `with` did, and none otherwise. Every expected text is written out from the contract.
 
 use super::{co_change_hit, read_co_change};
 use crate::types::Hit;

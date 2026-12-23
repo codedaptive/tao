@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for unknown_rule.rs: swiftlint's unknown-id warning picked out of its stderr when it names the rule's check,
+// codechi:test zut
+//! ZUT for unknown_rule.rs: swiftlint's unknown-id warning picked out of its stderr when it names the rule's check,
 //! and left alone when it names another id.
 
 use super::unknown_rule::unknown_rule;

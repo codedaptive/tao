@@ -4,10 +4,41 @@ use std::path::Path;
 
 #[test]
 fn ast_grep_keeps_cases() {
+    for language in [
+        "bash", "c", "c++", "cs", "css", "ex", "hs", "hcl", "html", "java", "json", "kt", "lua", "nix",
+        "php", "rb", "scala", "sol", "swift", "yml", "go", "python", "typescript", "tsx", "rs",
+    ] {
+        assert!(!ast_grep_keeps(&format!("language: {language}"), Path::new("a.txt")), "{language}");
+    }
     let pair = "language: rust\n---\nlanguage: python";
     let leading = "---\nlanguage: rust\n--- # second rule\nlanguage: python";
     for (label, yaml, path, expected) in [
         ("rust source", "language: rust", "a.rs", true),
+        ("case sensitive extension", "language: rust", "a.RS", false),
+        ("no extension", "language: rust", "README", false),
+        ("list language", "language: [rust]", "README", true),
+        ("comments only", " # comment\n---\n# end", "README", true),
+        ("not a marker", "language: rust\n---extra: value", "README", false),
+        ("bash script", "language: bash", "a.sh", true),
+        ("C header", "language: c", "a.h", true),
+        ("C++ header", "language: c++", "a.hpp", true),
+        ("C sharp", "language: cs", "a.cs", true),
+        ("stylesheet", "language: css", "a.scss", true),
+        ("elixir", "language: ex", "a.exs", true),
+        ("haskell", "language: hs", "a.hs", true),
+        ("hcl", "language: hcl", "a.hcl", true),
+        ("html", "language: html", "a.xhtml", true),
+        ("java", "language: java", "a.java", true),
+        ("json", "language: json", "a.json", true),
+        ("kotlin", "language: kt", "a.kts", true),
+        ("lua", "language: lua", "a.lua", true),
+        ("nix", "language: nix", "a.nix", true),
+        ("php", "language: php", "a.php", true),
+        ("ruby", "language: rb", "a.gemspec", true),
+        ("scala", "language: scala", "a.sbt", true),
+        ("solidity", "language: sol", "a.sol", true),
+        ("swift", "language: swift", "a.swift", true),
+        ("yaml", "language: yml", "a.yaml", true),
         ("rust readme", "language: rust", "README.md", false),
         ("mixed case", "language: \"Rust\"", "a.rs", true),
         ("rust alias", "language: rs", "a.rs", true),

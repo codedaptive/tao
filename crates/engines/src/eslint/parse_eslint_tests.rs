@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_eslint.rs: real ESLint 10.15.0 output (fixtures/*.json; commands, files and exit codes in
+// codechi:test zut
+//! ZUT for parse_eslint.rs: real ESLint 10.15.0 output (fixtures/*.json; commands, files and exit codes in
 //! fixtures/fixtures.txt) read into hits. Each capture keeps its folder under `/private/tmp/tm-eslint-fixtures`, which
 //! the rows pass as `cwd` and `folder`; no folder is read. The not-JSON row is hand-built.
 

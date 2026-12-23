@@ -1,8 +1,6 @@
-//! `parse_hadolint`: hadolint's SARIF log, read into the hits of one rule, or why it is no answer.
-
 use crate::sarif::parse_sarif;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use std::path::Path;
 
 /// What hadolint 2.15.1 prints to stderr when it cannot read its config (measured). It then runs on its defaults and

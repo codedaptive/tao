@@ -11,6 +11,12 @@ fn periphery_answered_counts_records() {
         ("two checks", pair, &["unused", "other"], 43),
         ("unreadable", "not JSON", &["unused"], 0),
         ("unicode", r#"[{"hints":["é"]}]"#, &["é"], 15),
+        (
+            "counted then unreadable",
+            r#"[{"hints":["unused"]},{"hints":1},{"hints":["unused"]}]"#,
+            &["unused"],
+            20,
+        ),
     ] {
         assert_eq!(periphery_answered(stdout, checks), expected, "{label}");
     }

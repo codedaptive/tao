@@ -20,6 +20,10 @@ fn engine_ran(runs: &[engines::RuleRun], engine: rules::Engine) -> bool {
 }
 
 pub fn run_baseline_test(args: &BaselineArgs, world: &BaselineWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    super::report_to::report_to(out, err, |out, err| baseline_test_body(args, world, out, err))
+}
+
+fn baseline_test_body(args: &BaselineArgs, world: &BaselineWorld, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let sets: Vec<&str> = match &args.set {
         Some(set) => vec![set.as_str()],
         None => world.default_sets.iter().filter(|(_, ready)| *ready).map(|(set, _)| set.as_str()).collect(),

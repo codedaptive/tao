@@ -1,9 +1,3 @@
-//! The cargo-audit adapter: its entry (`CARGO_AUDIT`) and the flow it runs for one rule, the refusal of a check that
-//! is not an advisory id or kind, the reader of its JSON report, its command, where its advisory database is (under
-//! the home folder the crate's `HOME_VAR` names when CARGO_HOME is not set), whether that database holds an id, the
-//! no-file outcome of a folder without a Cargo.lock in the rule's paths, and the name of the one file it reads
-//! (`CARGO_LOCK`).
-
 mod advisory_db;
 mod cargo_audit_cmd;
 mod cargo_audit_entry;
@@ -28,9 +22,15 @@ mod cargo_audit_reads_tests;
 #[cfg(test)]
 mod cargo_audit_refusal_tests;
 #[cfg(test)]
+mod has_lock_tests;
+#[cfg(test)]
+mod known_advisory_tests;
+#[cfg(test)]
 mod lock_listed_tests;
 #[cfg(test)]
 mod parse_cargo_audit_tests;
+#[cfg(test)]
+mod run_cargo_audit_tests;
 #[cfg(test)]
 mod cargo_audit_answered_tests;
 

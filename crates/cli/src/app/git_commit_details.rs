@@ -1,12 +1,7 @@
-//! `git_commit_details`: what one commit stores, asked of git through ccvcslib.
-//!
-//! No sibling unit test: it is git wiring, covered by the zone integration test `tests/world/approvals_real.rs`.
-
-use ccvcslib::{CommitDetails, GitEnvPolicy, GitVcs, Revision, Vcs, VcsError};
+use ports::{CommitDetails, Repo, RepoError};
 use report::Oid;
 use std::path::Path;
 
-/// Commit `oid`'s parents, author, committer and message, in the repository holding `dir`.
-pub(crate) fn git_commit_details(dir: &Path, oid: &Oid) -> Result<CommitDetails, VcsError> {
-    GitVcs { policy: GitEnvPolicy::Lifecycle }.commit_details(dir, &Revision(oid.as_str().to_string()))
+pub(crate) fn git_commit_details(repo: &dyn Repo, dir: &Path, oid: &Oid) -> Result<CommitDetails, RepoError> {
+    repo.commit_details(dir, &ports::Oid(oid.as_str().to_string()))
 }

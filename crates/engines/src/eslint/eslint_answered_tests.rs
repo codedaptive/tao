@@ -11,6 +11,12 @@ fn eslint_answered_records() {
         ("both", pair, &["a", "é"], 29),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["a"], 0),
+        (
+            "counted then unreadable",
+            r#"[{"messages":[{"ruleId":"a"},{"ruleId":1},{"ruleId":"a"}]}]"#,
+            &["a"],
+            14,
+        ),
     ] {
         assert_eq!(eslint_answered(stdout, checks), expected, "{label}");
     }

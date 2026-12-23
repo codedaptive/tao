@@ -1,11 +1,9 @@
-// codechi:test rit
-//! `run_baseline_test` with the real world and real ruff on a const set `test@1`, in a child of this test binary:
-//! `engines::run_rules_versioned_at` inherits the process environment, so the child is started through `run_clean`
-//! with only `cctao_env`'s variables (HOME a folder the test made) and a marker; the parent reads the exit, the printed
-//! text and the case folders the child made from the child's stdout, between markers.
+// codechi:test zit
 
 use crate::cctao_env::cctao_env;
 use crate::on_cctao_path::on_cctao_path;
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
@@ -29,21 +27,19 @@ fn f401(id: &str, line: usize) -> Rule {
     rule
 }
 
-/// The child: runs `cctao baseline test --set test@1` on tm-zeta (holds: ruff reports line 1) and tm-alpha (expects
-/// line 2, so its failing case is broken), out of sort order, and prints the exit, the text and each case folder.
 fn child() {
     let rules_of = |set: &str| match set {
         "test@1" => Ok(vec![f401("tm-zeta", 1), f401("tm-alpha", 2)]),
         _ => Err(vec![Problem { line: 0, col: 0, what: format!("no test set {set}"), fix: String::new() }]),
     };
     let made = RefCell::new(Vec::new());
-    let real = BaselineWorld::real();
+    let real = BaselineWorld::real(real_ports(), real_report_ports());
     let make_folder = || {
         let folder = (real.make_folder)()?;
         made.borrow_mut().push(folder.clone());
         Ok(folder)
     };
-    let world = BaselineWorld { rules_of: &rules_of, make_folder: &make_folder, ..BaselineWorld::real() };
+    let world = BaselineWorld { rules_of: &rules_of, make_folder: &make_folder, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let mut out = Vec::new();
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     let exit = run_baseline_test(&args, &world, &mut out, &mut std::io::stderr());

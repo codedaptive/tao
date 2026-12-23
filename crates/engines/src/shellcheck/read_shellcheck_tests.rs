@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::read_shellcheck;
 use crate::types::Hit;
-use procio::Output;
+use ports::Output;
 use rules::RelPath;
 use std::path::Path;
 
@@ -23,6 +23,15 @@ fn unparsed_scripts_keep_their_first_error_and_only_matching_parser_hits() {
             include_str!("fixtures/unparsed_script.json"),
             vec![],
             vec![(RelPath::new("broken.sh"), "SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into())],
+        ),
+        (
+            "parse-family warning on an unparsed file is dropped", "SC1090",
+            r#"{"comments":[
+                {"file":"broken.sh","line":3,"column":8,"level":"error","code":1073,"message":"Couldn't parse this."},
+                {"file":"broken.sh","line":5,"column":1,"level":"warning","code":1090,"message":"Can't follow non-constant source."}
+            ]}"#,
+            vec![],
+            vec![(RelPath::new("broken.sh"), "SC1073 Couldn't parse this.".into())],
         ),
         (
             "matching parser check", "SC1073",

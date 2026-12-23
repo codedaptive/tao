@@ -5,7 +5,7 @@ use super::sarif_path::sarif_path;
 use crate::printed_start::printed_start;
 use crate::rel_to_folder::rel_to_folder;
 use crate::types::{Hit, ParseError};
-use procio::Output;
+use ports::Output;
 use serde::Deserialize;
 use std::path::Path;
 

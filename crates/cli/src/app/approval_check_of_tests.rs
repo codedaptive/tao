@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Tests for approval_check_of.rs, with the approvals seam as a closure: no base checks nothing; a base asks the seam.
+// codechi:test zit
+//! ZUT for approval_check_of.rs, with the approvals seam as a closure: no base checks nothing; a base asks the seam.
 
 use super::approval_check_of::approval_check_of;
 use super::{BaseError, CheckWorld};
@@ -19,9 +19,7 @@ fn approval_check_of_rows() {
         asked.borrow_mut().push((path.to_path_buf(), oid.as_str().to_string(), rev.to_string()));
         Ok(ApprovalCheck { by: Some(ApprovalsBy::Author), checked: true, unverified: vec![] })
     };
-    // The seam's answer differs from the rule file's (`by = "signature"`, not checked), so a base that skipped the
-    // seam would fail its row.
-    let world = CheckWorld { approvals: &approvals, ..super::run_check_savings_tests::world() };
+    let world = CheckWorld { approvals: &approvals, ..super::integration::run_check_savings_tests::world() };
     let oid = Oid::parse(HEX).unwrap();
     let not_checked = ApprovalCheck { by: Some(ApprovalsBy::Signature), checked: false, unverified: vec![] };
     let rows: [(&str, Option<&str>, Option<&Oid>, ApprovalCheck, Vec<(PathBuf, String, String)>); 2] = [

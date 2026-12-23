@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for import_record_line: the exact line for an import that renamed a file and one that cut pyproject tables.
+// codechi:test zut
+//! ZUT for import_record_line: the exact line for an import that renamed a file and one that cut pyproject tables.
 
 use super::{ImportRecord, WrittenFile, import_record_line};
 use crate::ruff_import::pyproject::CutPiece;

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for check_security_owner.rs, with the expected line and column written out.
+// codechi:test zut
 
 use super::check_security_owner::check_security_owner;
 use crate::Problem;

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for parse_ast_grep.rs, given ast-grep 0.51.1's real output captured once (fixtures/): a two-document rule
+// codechi:test zut
+//! ZUT for parse_ast_grep.rs, given ast-grep 0.51.1's real output captured once (fixtures/): a two-document rule
 //! (JavaScript `js-names` with a message, Python `py-names` without one) over `a.js` and `b.py`, exit 0; a rule
 //! matching nothing, exit 0 with empty stdout; and a rule YAML ast-grep cannot parse, exit 8 with only stderr.
 
@@ -78,6 +78,23 @@ fn empty_stdout_from_a_killed_run_is_a_parse_error() {
 fn a_line_that_is_not_json_is_a_parse_error_quoting_stdout() {
     let why = parse_ast_grep(&output(Some(0), b"oops, not json\n", b""), Path::new("/w"), Path::new("/w")).unwrap_err().why;
     assert!(why.starts_with("ast-grep ") && why.contains("oops, not json"), "{why}");
+}
+
+#[test]
+fn stream_boundaries_and_message_fallbacks() {
+    let folder = Path::new("/w");
+    let stream = br#"
+{"file":"a","range":{"start":{"line":0,"column":0}},"message":"","ruleId":"id"}
+
+{"file":"b","range":{"start":{"line":1,"column":1}}}"#;
+    for (stdout, expected) in [
+        (stream.as_slice(), Some(vec![hit("a", 1, 1, "id"), hit("b", 2, 2, "")])),
+        (b"\xff".as_slice(), None),
+        (b"{}".as_slice(), None),
+        (b" \n".as_slice(), Some(vec![])),
+    ] {
+        assert_eq!(parse_ast_grep(&output(Some(0), stdout, b""), folder, folder).ok(), expected, "{stdout:?}");
+    }
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! `periphery_cmd`: the Periphery scan of a built package, as a command.
 
 use super::PERIPHERY;
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `periphery <PERIPHERY.args> --index-store-path <store> --json-package-manifest-path <manifest> --config <config>`,

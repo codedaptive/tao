@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for engine_version.rs: the exact JSON text, with a version and with none, tested and untested.
-
+// codechi:test zut
 use crate::test_json::to_json;
 use crate::EngineVersion;
 use rules::Engine;

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for date_value.rs.
+// codechi:test zut
 
 use super::date_value::date_value;
 use crate::Date;

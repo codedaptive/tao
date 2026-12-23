@@ -30,8 +30,6 @@ impl Repo {
             match fs::create_dir(&path) {
                 #[cfg(unix)]
                 Ok(()) => break fs::canonicalize(path).unwrap(),
-                // Off unix canonicalize gives a `\\?\` verbatim path, which cmd.exe may refuse as its cwd; temp_dir is
-                // absolute already.
                 #[cfg(not(unix))]
                 Ok(()) => break path,
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -59,13 +57,15 @@ fix = "Declare with let or const."
             let node = repo.0.join("stubs/node");
             fs::write(&node, "#!/bin/sh\nexit 0\n").unwrap();
             fs::set_permissions(node, fs::Permissions::from_mode(0o755)).unwrap();
-            let output = procio::run(&Cmd { args: vec!["--exec-path".into()], ..Cmd::new("git") }).unwrap();
+            let output = procio::run(
+                &Cmd { args: vec!["--exec-path".into()], ..Cmd::new("git") },
+                &host::SystemClock::new(),
+            )
+            .unwrap();
             assert_eq!(output.code, Some(0), "git --exec-path: {}", String::from_utf8_lossy(&output.stderr));
             let git = PathBuf::from(String::from_utf8(output.stdout).unwrap().trim()).join("git");
             symlink(git, repo.0.join("stubs/git")).unwrap();
         }
-        // Off unix the stubs are batch files: engines find npm's `eslint.cmd` by procio's extension list (the default
-        // `.COM;.EXE;.BAT;.CMD` here, since the child has no PATHEXT).
         #[cfg(not(unix))]
         {
             fs::write(
@@ -91,13 +91,17 @@ fix = "Declare with let or const."
             ("GIT_CEILING_DIRECTORIES".into(), self.0.parent().unwrap().into()),
         ];
         env.extend(KEPT.iter().filter_map(|name| Some(((*name).into(), std::env::var_os(name)?))));
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.0.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.0.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 
     /// The child's PATH: the stubs first. On unix, then /usr/bin and /bin.

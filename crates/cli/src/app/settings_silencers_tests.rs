@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Tests for settings_silencers.rs: every field of every entry carried, both sources, a watch rule's entry kept.
+// codechi:test zut
+//! ZUT for settings_silencers.rs: every field of every entry carried, both sources, a watch rule's entry kept.
 
 use super::settings_silencers::settings_silencers;
 use engines::ruff::{SettingsSilenced, SilencerSource};

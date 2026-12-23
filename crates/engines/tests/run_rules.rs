@@ -1,4 +1,6 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -6,9 +8,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use engines::{availability_in, run_rules_versioned_at, Availability};
 use rules::{Engine, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 
-/// Each of `run_rules_versioned_at`'s `runs` with no base, read as (rule, outcome).
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
+
 fn outcomes_of(file: &RuleFile, repo: &Path, only: &[RelPath]) -> Vec<(String, RuleOutcome)> {
-    run_rules_versioned_at(file, repo, only, None).runs.into_iter().map(|run| (run.rule, run.outcome)).collect()
+    run_rules_versioned_at(file, repo, only, None, disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect()
 }
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
@@ -114,7 +118,7 @@ fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
     let folder = TempFolder::new("all");
     let engines = [Engine::Clippy, Engine::SwiftLint, Engine::Ruff, Engine::AstGrep];
     for engine in engines.into_iter().filter(|engine| !cfg!(windows) || *engine != Engine::SwiftLint) {
-        assert_eq!(availability_in(engine, &folder.0), Availability::Available, "{engine:?}");
+        assert_eq!(availability_in(engine, &folder.0, disk_ports::disk_ports()), Availability::Available, "{engine:?}");
     }
     fs::create_dir(folder.0.join("src")).unwrap();
     fs::write(folder.0.join("Cargo.toml"), "[package]\nname = \"run_rules_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n").unwrap();
@@ -124,7 +128,7 @@ fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
     fs::write(folder.0.join("example.js"), "console.log(foo);\nconsole.log(baz);\n").unwrap();
     fs::write(folder.0.join("names.yml"), "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n").unwrap();
     fs::write(folder.0.join("tao.toml"), rules_text()).unwrap();
-    let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     let filtered = outcomes_of(&file, &folder.0, &[RelPath::new("example.py")]);
     let cache_exists = folder.0.join(".ruff_cache").exists();
@@ -171,7 +175,7 @@ fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
 #[test]
 fn clippy_workspace_member_finding_is_relative_to_rule_folder() {
     let folder = TempFolder::new("member");
-    assert_eq!(availability_in(Engine::Clippy, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &folder.0, disk_ports::disk_ports()), Availability::Available);
     let member = folder.0.join("member");
     fs::create_dir(&member).unwrap();
     fs::create_dir(member.join("src")).unwrap();
@@ -179,7 +183,7 @@ fn clippy_workspace_member_finding_is_relative_to_rule_folder() {
     fs::write(member.join("Cargo.toml"), "[package]\nname = \"member_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
     fs::write(member.join("src/lib.rs"), "pub fn compare(value: bool) -> bool {\n    value == true\n}\n").unwrap();
     fs::write(member.join("tao.toml"), "version = 1\n[[rule]]\nid = \"member-bool\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"Simplify.\"\n").unwrap();
-    let file = RuleFile::read(&member.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&member.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     drop(folder);
     assert_eq!(outcomes.len(), 1);
@@ -194,7 +198,7 @@ fn clippy_workspace_member_finding_is_relative_to_rule_folder() {
 #[test]
 fn clippy_warnings_cover_all_targets_deduplicate_and_honor_allows() {
     let folder = TempFolder::new("warnings");
-    assert_eq!(availability_in(Engine::Clippy, &folder.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Clippy, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::create_dir(folder.0.join("src")).unwrap();
     fs::write(folder.0.join("Cargo.toml"), "[package]\nname = \"warnings_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n").unwrap();
     fs::write(folder.0.join("src/lib.rs"), concat!(
@@ -226,7 +230,7 @@ check = "warnings"
 severity = "error"
 fix = "Fix warning."
 "#).unwrap();
-    let file = RuleFile::read(&folder.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
     let outcomes = outcomes_of(&file, &folder.0, &[]);
     assert_eq!(outcomes.len(), 2);
     assert_eq!(outcomes[0].0, "allowed");

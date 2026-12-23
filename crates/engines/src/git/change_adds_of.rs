@@ -1,3 +1,4 @@
+use crate::EnginePorts;
 use super::co_change_of;
 use crate::change_of::change_of;
 use crate::failed::failed;
@@ -13,21 +14,22 @@ pub(crate) fn change_adds_of(
     folder: &Path,
     base: &str,
     keep: &dyn Fn(&RelPath) -> bool,
+    ports: EnginePorts<'_>,
 ) -> Result<Vec<(RelPath, Vec<(u32, String)>)>, Stop> {
-    let changed = co_change_of(folder, base, keep)?;
-    let mut added: BTreeMap<_, _> = change_of(folder, base, keep)?.into_iter().collect();
-    let top = repo_top(folder)?;
+    let changed = co_change_of(folder, base, keep, ports)?;
+    let mut added: BTreeMap<_, _> = change_of(folder, base, keep, ports)?.into_iter().collect();
+    let top = repo_top(folder, ports)?;
     let mut files = Vec::new();
     for (rel, _) in changed {
         if !keep(&rel) {
             continue;
         }
         let path = folder.join(rel.as_str());
-        if !is_regular_file(&top, &path) {
+        if !is_regular_file(&top, &path, ports.files) {
             continue;
         }
         let lines = match added.remove(&rel) {
-            Some(ranges) if !ranges.is_empty() => added_lines(&path, ranges)?,
+            Some(ranges) if !ranges.is_empty() => added_lines(&top, &path, ranges, ports.files)?,
             _ => Vec::new(),
         };
         files.push((rel, lines));
@@ -35,8 +37,8 @@ pub(crate) fn change_adds_of(
     Ok(files)
 }
 
-fn added_lines(path: &Path, ranges: Vec<Range<u32>>) -> Result<Vec<(u32, String)>, Stop> {
-    let bytes = std::fs::read(path).map_err(|err| failed(format!("cannot read {}: {err}", path.display())))?;
+fn added_lines(top: &Path, path: &Path, ranges: Vec<Range<u32>>, files: &dyn ports::Files) -> Result<Vec<(u32, String)>, Stop> {
+    let bytes = files.read_no_follow(top, path).map_err(|err| failed(format!("cannot read {}: {err}", path.display())))?;
     let text = String::from_utf8_lossy(&bytes);
     let lines: Vec<_> = text.split_terminator('\n').collect();
     Ok(ranges.into_iter().flatten().filter_map(|n| {

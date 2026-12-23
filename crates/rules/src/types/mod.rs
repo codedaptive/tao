@@ -19,6 +19,7 @@ mod only_with_base_why;
 mod problem;
 mod rel_path;
 mod rel_path_as_str;
+mod rel_path_from_path;
 mod rel_path_new;
 mod rule_cases;
 mod rule_outcome;
@@ -29,8 +30,6 @@ mod severity_from_name;
 mod severity_name;
 
 #[cfg(test)]
-mod case_file_tests;
-#[cfg(test)]
 mod engine_all_tests;
 #[cfg(test)]
 mod engine_from_name_tests;
@@ -38,8 +37,6 @@ mod engine_from_name_tests;
 mod engine_name_tests;
 #[cfg(test)]
 mod engine_tests;
-#[cfg(test)]
-mod expected_finding_tests;
 #[cfg(test)]
 mod finding_line_tests;
 #[cfg(test)]
@@ -55,15 +52,13 @@ mod no_file_under_paths_why_tests;
 #[cfg(test)]
 mod only_with_base_why_tests;
 #[cfg(test)]
-mod problem_tests;
-#[cfg(test)]
 mod rel_path_as_str_tests;
+#[cfg(test)]
+mod rel_path_from_path_tests;
 #[cfg(test)]
 mod rel_path_new_tests;
 #[cfg(test)]
 mod rel_path_tests;
-#[cfg(test)]
-mod rule_cases_tests;
 #[cfg(test)]
 mod rule_outcome_tests;
 #[cfg(test)]
@@ -74,6 +69,8 @@ mod severity_from_name_tests;
 mod severity_name_tests;
 #[cfg(test)]
 mod severity_tests;
+#[cfg(test)]
+mod test_json;
 
 pub use case_file::CaseFile;
 pub use engine::Engine;

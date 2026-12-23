@@ -1,5 +1,3 @@
-//! `run_group`: the rules of one shared group run through one check run, each rule read as if it had run alone.
-
 use crate::entry_of::entry_of;
 use crate::flowed::{flowed, Flowed};
 use crate::group_threshold::group_threshold;
@@ -10,7 +8,7 @@ use crate::rule_run_of::rule_run_of;
 use crate::run_pass::run_pass;
 use crate::types::{EngineVersion, Hit, HitsFn, RuleRun, Stop};
 use crate::union_operands;
-use procio::{Cmd, ProcError};
+use ports::{Cmd, ProcError};
 use rules::{RelPath, Rule, RuleFile, Severity};
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -23,7 +21,7 @@ pub(crate) fn run_group(
     only: &[RelPath],
     host: &Host,
     versions: &[EngineVersion],
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
 ) -> Vec<RuleRun> {
     let helpers: Seen = RefCell::new(Vec::new());
     let run_of = |at: usize, got: Result<Vec<Hit>, Stop>, raw_chars: Option<usize>| {
@@ -42,7 +40,7 @@ pub(crate) fn run_group(
         }
     }
     while !pending.is_empty() {
-        let conf = group_threshold(rules, &pending, folder);
+        let conf = group_threshold(rules, &pending, folder, host.ports.files);
         let env = conf.as_ref().map_or(&[][..], |conf| conf.env.as_slice());
         let operands = union_operands(entry_of(rules[pending[0]].engine), &runs);
         let ran = run_pass(rules, &pending, folder, host, &helpers, hits, env, operands.as_deref());
@@ -67,7 +65,7 @@ fn probed(
     folder: Result<&Path, &Stop>,
     host: &Host,
     helpers: &Seen,
-    hits: &HitsFn,
+    hits: &HitsFn<'_>,
 ) -> (Result<Vec<Hit>, Stop>, Option<(Cmd, usize)>) {
     let entry = entry_of(rule.engine);
     let reached = Cell::new(None);

@@ -80,7 +80,7 @@ fn interactive_picker_receives_detected_harnesses_and_wires_only_selection() {
     let (status, _) = interactive_install(&f, &mut |choices| {
         calls += 1;
         assert_eq!(choices, &[Harness::Claude, Harness::Grok]);
-        vec![Harness::Grok]
+        Ok(vec![Harness::Grok])
     });
     assert_eq!(status, 0);
     assert_eq!(calls, 1);

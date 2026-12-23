@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use crate::{
     render_text, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable, NotAvailable, Report, Silenced,
 };
@@ -76,15 +76,6 @@ fn a_finding_with_col_and_owner_shows_both() {
 }
 
 #[test]
-fn a_finding_without_col_or_owner_leaves_both_out() {
-    let report = Report { findings: vec![finding(Severity::Warning, Kind::Quality, None, None)], ..empty() };
-    let expected = "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\n"
-        .to_string()
-        + ZERO_COUNTS;
-    assert_eq!(render_text(&report), expected);
-}
-
-#[test]
 fn a_finding_with_no_line_prints_its_path_alone() {
     let report = Report {
         findings: vec![
@@ -98,6 +89,27 @@ src/main.rs  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\
         .to_string()
         + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
+}
+
+#[test]
+fn finding_library_and_sample_references_render_in_each_combination() {
+    let cases = [
+        ("library and sample", Some("serde_json"), Some("docs/x.rs"),
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  use: serde_json; see docs/x.rs\n\n"),
+        ("library only", Some("serde_json"), None,
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  use: serde_json\n\n"),
+        ("sample only", None, Some("docs/x.rs"),
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n  see: docs/x.rs\n\n"),
+        ("neither", None, None,
+         "src/main.rs:12  warning quality no-unwrap\n  used unwrap\n  fix: return an error\n\n"),
+    ];
+    for (label, library, sample, expected) in cases {
+        let mut finding = finding(Severity::Warning, Kind::Quality, None, None);
+        finding.library = library.map(str::to_string);
+        finding.sample = sample.map(str::to_string);
+        let report = Report { findings: vec![finding], ..empty() };
+        assert_eq!(render_text(&report), expected.to_string() + ZERO_COUNTS, "{label}");
+    }
 }
 
 #[test]
@@ -148,6 +160,13 @@ fn not_available_lines_come_before_failed_lines() {
     let expected =
         "not available: r1 (ruff): not installed\nfailed: r2 (ruff), no exit code\n".to_string() + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
+    let mixed = Report {
+        findings: vec![finding(Severity::Watch, Kind::Quality, Some("cli"), None)],
+        failed: vec![failed(Some(2)), failed(Some(1))],
+        ..report
+    };
+    assert_eq!(render_text(&mixed), "src/main.rs:12  watch quality no-unwrap  owner cli\n  used unwrap\n  fix: return an error\n\n\
+        not available: r1 (ruff): not installed\nfailed: r2 (ruff), exit 2\nfailed: r2 (ruff), exit 1\n".to_string() + ZERO_COUNTS);
 }
 
 #[test]
@@ -190,14 +209,11 @@ fn each_engine_has_its_rule_file_name() {
         ],
         ..empty()
     };
-    let expected = format!(
-        "not available: r1 (clippy): not installed\n\
+    let expected = "not available: r1 (clippy): not installed\n\
 not available: r1 (swiftlint): not installed\n\
 not available: r1 (ruff): not installed\n\
 not available: r1 (ast-grep): not installed\n\
-not available: r1 ({}): not installed\n",
-        Engine::Tessera.name()
-    ) + ZERO_COUNTS;
+not available: r1 (ting): not installed\n".to_string() + ZERO_COUNTS;
     assert_eq!(render_text(&report), expected);
 }
 
@@ -235,12 +251,6 @@ fn an_untested_engine_says_untested_after_its_version_text() {
     let report = Report { engines, ..empty() };
     let expected = "engines: ast-grep 0.39.1, ruff 0.7.0 (untested), clippy (version unknown) (untested)\n";
     assert_eq!(render_text(&report), expected.to_string() + ZERO_COUNTS);
-}
-
-#[test]
-fn an_empty_engine_list_prints_no_engines_line() {
-    let report = Report { engines: Vec::new(), ..empty() };
-    assert_eq!(render_text(&report), ZERO_COUNTS);
 }
 
 #[test]
@@ -407,17 +417,11 @@ fn counts_line_nouns_agree_with_each_count() {
         ("errors 0", [2, 0, 1, 2],
          "2 findings (0 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
           0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
-        ("errors 1", [2, 1, 1, 2],
-         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
         ("errors 2", [2, 2, 1, 2],
          "2 findings (2 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
           0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
         ("warnings 0", [2, 1, 0, 2],
          "2 findings (1 error, 0 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
-        ("warnings 1", [2, 1, 1, 2],
-         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
           0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
         ("warnings 2", [2, 1, 2, 2],
          "2 findings (1 error, 2 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
@@ -427,9 +431,6 @@ fn counts_line_nouns_agree_with_each_count() {
           0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
         ("exceptions 1", [2, 1, 1, 1],
          "2 findings (1 error, 1 warning; 0 security), 0 silenced, 1 exception in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
-        ("exceptions 2", [2, 1, 1, 2],
-         "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
           0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
     ];
     let mut failures = Vec::new();

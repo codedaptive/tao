@@ -29,20 +29,81 @@ dependencies = [
 
 [[package]]
 name = "ccvcslib"
-version = "0.6.2"
-source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.6.2#3b33dfd25be56ae18ed57bdc45e7c9426e26231a"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
 dependencies = [
+ "ccvcslib-api",
+ "ccvcslib-data",
+ "ccvcslib-git-run",
+ "ccvcslib-questions",
+ "ccvcslib-run-api",
+ "ccvcslib-text",
  "libc",
 ]
 
 [[package]]
+name = "ccvcslib-api"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+dependencies = [
+ "ccvcslib-data",
+]
+
+[[package]]
+name = "ccvcslib-data"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+
+[[package]]
+name = "ccvcslib-git-run"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+dependencies = [
+ "ccvcslib-data",
+ "ccvcslib-run-api",
+ "ccvcslib-text",
+ "libc",
+]
+
+[[package]]
+name = "ccvcslib-questions"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+dependencies = [
+ "ccvcslib-data",
+ "ccvcslib-run-api",
+ "ccvcslib-text",
+]
+
+[[package]]
+name = "ccvcslib-run-api"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+dependencies = [
+ "ccvcslib-data",
+]
+
+[[package]]
+name = "ccvcslib-text"
+version = "1.3.1"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.3.1#7b7250de6349e807e5dfb6be304f1cd51154384d"
+dependencies = [
+ "ccvcslib-data",
+]
+
+[[package]]
 name = "cli"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccvcslib",
  "engines",
+ "host",
  "libc",
+ "ports",
+ "ports-fakes",
  "procio",
+ "program-path",
+ "repo-git",
  "report",
  "rules",
  "serde_json",
@@ -51,13 +112,17 @@ dependencies = [
 
 [[package]]
 name = "engines"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccvcslib",
- "libc",
+ "host",
+ "ports",
+ "ports-fakes",
  "procio",
+ "program-path",
  "regex",
  "regex-syntax",
+ "repo-git",
  "rules",
  "saphyr-parser",
  "serde",
@@ -89,6 +154,16 @@ name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+
+[[package]]
+name = "host"
+version = "1.2.0"
+dependencies = [
+ "libc",
+ "ports",
+ "ports-fakes",
+ "program-path",
+]
 
 [[package]]
 name = "indexmap"
@@ -125,6 +200,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "ports"
+version = "1.2.0"
+
+[[package]]
+name = "ports-fakes"
+version = "1.2.0"
+dependencies = [
+ "ports",
+ "program-path",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -135,7 +222,17 @@ dependencies = [
 
 [[package]]
 name = "procio"
-version = "1.1.2"
+version = "1.2.0"
+dependencies = [
+ "host",
+ "ports",
+ "ports-fakes",
+ "program-path",
+]
+
+[[package]]
+name = "program-path"
+version = "1.2.0"
 
 [[package]]
 name = "quote"
@@ -176,20 +273,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
-name = "report"
-version = "1.1.2"
+name = "repo-git"
+version = "1.2.0"
 dependencies = [
  "ccvcslib",
+ "ccvcslib-text",
+ "host",
+ "ports",
+ "ports-fakes",
  "procio",
+ "program-path",
+]
+
+[[package]]
+name = "report"
+version = "1.2.0"
+dependencies = [
+ "ccvcslib-text",
+ "host",
+ "ports",
+ "ports-fakes",
+ "procio",
+ "repo-git",
  "rules",
  "serde",
 ]
 
 [[package]]
 name = "rules"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "globset",
+ "host",
+ "procio",
  "serde",
  "toml",
 ]

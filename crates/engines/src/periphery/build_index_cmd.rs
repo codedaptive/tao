@@ -1,6 +1,6 @@
 //! `build_index_cmd`: the build that writes a package's index store for Periphery, as a command.
 
-use procio::Cmd;
+use ports::Cmd;
 use std::path::Path;
 
 /// `swift build --build-tests --build-system swiftbuild --scratch-path <build> --disable-automatic-resolution`, run in

@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit test for no_file_rules_listed: refused rules left out; paths-match-no-file and no-script rules settled in cctao check's
-//! order over given listings; `only_with_base` plays no part.
+// codechi:test zut
 
 use crate::no_file_rules_listed::no_file_rules_listed;
 use crate::types::Stop;
@@ -8,6 +6,23 @@ use crate::NoFileRule;
 use rules::{Engine, RelPath, RuleFile};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+
+#[test]
+fn outside_kit_excluding_every_path_needs_no_listing() {
+    let text = "version = 1\n[kits.all]\npaths = [\"**\"]\n[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"clippy::bool_comparison\"\nfix = \"f\"\noutside_kits = [\"all\"]\n";
+    let file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let called = Cell::new(false);
+    let scripts = |_: &Path| {
+        called.set(true);
+        Ok(Vec::new())
+    };
+    let got = no_file_rules_listed(&file, Some(Path::new("/repo")), Ok(None), &scripts, crate::fake_ports::fake_ports());
+    assert_eq!(got, vec![NoFileRule {
+        rule: "r".into(), engine: Engine::Clippy,
+        why: "its paths match no file in the rule file's folder".into(),
+    }]);
+    assert!(!called.get());
+}
 
 #[test]
 fn no_file_rules_listed_cases() {
@@ -18,7 +33,7 @@ fn no_file_rules_listed_cases() {
     struct Case {
         name: &'static str,
         rules: Vec<RuleSpec>,
-        files: Option<Vec<&'static str>>,
+        files: Result<Option<Vec<&'static str>>, ()>,
         folder: bool,
         scripts: Option<Result<Vec<&'static str>, ()>>,
         expected: Vec<Expected>,
@@ -30,20 +45,25 @@ fn no_file_rules_listed_cases() {
     let base_ruff = ("base-ruff", "ruff", "E711", "paths = [\"src/**\"]\nonly_with_base = true");
     let base_shell = ("base-shell", "shellcheck", "SC2086", "paths = [\"docs/**\"]\nonly_with_base = true");
     let cases = vec![
-        Case { name: "kind 1", rules: vec![ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![("ruff-rule", Engine::Ruff, NO_MATCH)] },
-        Case { name: "kind 2", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec!["elsewhere/a.sh"])), expected: vec![("shell-rule", Engine::ShellCheck, NO_SCRIPT)] },
-        Case { name: "refused kind 1", rules: vec![refused_ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
-        Case { name: "config refused before no file", rules: vec![("pmd-rule", "pmd", "category/java/bestpractices.xml", "paths = [\"src/**\"]\nconfig = \"x\"")], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
-        Case { name: "refused kind 2", rules: vec![refused_shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![] },
-        Case { name: "base kind 1", rules: vec![base_ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: None, expected: vec![("base-ruff", Engine::Ruff, NO_MATCH)] },
-        Case { name: "base kind 2", rules: vec![base_shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec![])), expected: vec![("base-shell", Engine::ShellCheck, NO_SCRIPT)] },
-        Case { name: "no files listing", rules: vec![ruff], files: None, folder: true, scripts: None, expected: vec![] },
-        Case { name: "scripts listing failed", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Err(())), expected: vec![] },
-        Case { name: "no folder", rules: vec![shell], files: Some(vec!["docs/readme.md"]), folder: false, scripts: None, expected: vec![] },
-        Case { name: "matching file", rules: vec![ruff], files: Some(vec!["src/a.py"]), folder: true, scripts: None, expected: vec![] },
-        Case { name: "matching script", rules: vec![shell], files: Some(vec!["docs/a.sh"]), folder: true, scripts: Some(Ok(vec!["docs/a.sh"])), expected: vec![] },
-        Case { name: "kind 1 before kind 2", rules: vec![shell], files: Some(vec!["elsewhere/a.txt"]), folder: true, scripts: Some(Ok(vec![])), expected: vec![("shell-rule", Engine::ShellCheck, NO_MATCH)] },
-        Case { name: "rule-file order", rules: vec![shell, refused_ruff, base_ruff, ruff], files: Some(vec!["docs/readme.md"]), folder: true, scripts: Some(Ok(vec![])), expected: vec![("shell-rule", Engine::ShellCheck, NO_SCRIPT), ("base-ruff", Engine::Ruff, NO_MATCH), ("ruff-rule", Engine::Ruff, NO_MATCH)] },
+        Case { name: "failed excluded", rules: vec![("r", "ruff", "E711", "exclude = [\"**\"]")], files: Err(()), folder: true, scripts: None, expected: vec![("r", Engine::Ruff, NO_MATCH)] },
+        Case { name: "failed ruff", rules: vec![ruff], files: Err(()), folder: true, scripts: None, expected: vec![] },
+        Case { name: "failed refused", rules: vec![refused_ruff], files: Err(()), folder: true, scripts: None, expected: vec![] },
+        Case { name: "failed shell", rules: vec![shell], files: Err(()), folder: true, scripts: Some(Ok(vec![])), expected: vec![] },
+        Case { name: "kind 1", rules: vec![ruff], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: None, expected: vec![("ruff-rule", Engine::Ruff, NO_MATCH)] },
+        Case { name: "kind 2", rules: vec![shell], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: Some(Ok(vec!["elsewhere/a.sh"])), expected: vec![("shell-rule", Engine::ShellCheck, NO_SCRIPT)] },
+        Case { name: "refused kind 1", rules: vec![refused_ruff], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: None, expected: vec![] },
+        Case { name: "config refused before no file", rules: vec![("pmd-rule", "pmd", "category/java/bestpractices.xml", "paths = [\"src/**\"]\nconfig = \"x\"")], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: None, expected: vec![] },
+        Case { name: "refused kind 2", rules: vec![refused_shell], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: None, expected: vec![] },
+        Case { name: "base kind 1", rules: vec![base_ruff], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: None, expected: vec![("base-ruff", Engine::Ruff, NO_MATCH)] },
+        Case { name: "base kind 2", rules: vec![base_shell], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: Some(Ok(vec![])), expected: vec![("base-shell", Engine::ShellCheck, NO_SCRIPT)] },
+        Case { name: "no files listing", rules: vec![ruff], files: Ok(None), folder: true, scripts: None, expected: vec![] },
+        Case { name: "exclude all without listing", rules: vec![("r", "clippy", "clippy::bool_comparison", "exclude = [\"**\"]")], files: Ok(None), folder: true, scripts: None, expected: vec![("r", Engine::Clippy, NO_MATCH)] },
+        Case { name: "scripts listing failed", rules: vec![shell], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: Some(Err(())), expected: vec![] },
+        Case { name: "no folder", rules: vec![shell], files: Ok(Some(vec!["docs/readme.md"])), folder: false, scripts: None, expected: vec![] },
+        Case { name: "matching file", rules: vec![ruff], files: Ok(Some(vec!["src/a.py"])), folder: true, scripts: None, expected: vec![] },
+        Case { name: "matching script", rules: vec![shell], files: Ok(Some(vec!["docs/a.sh"])), folder: true, scripts: Some(Ok(vec!["docs/a.sh"])), expected: vec![] },
+        Case { name: "kind 1 before kind 2", rules: vec![shell], files: Ok(Some(vec!["elsewhere/a.txt"])), folder: true, scripts: Some(Ok(vec![])), expected: vec![("shell-rule", Engine::ShellCheck, NO_MATCH)] },
+        Case { name: "rule-file order", rules: vec![shell, refused_ruff, base_ruff, ruff], files: Ok(Some(vec!["docs/readme.md"])), folder: true, scripts: Some(Ok(vec![])), expected: vec![("shell-rule", Engine::ShellCheck, NO_SCRIPT), ("base-ruff", Engine::Ruff, NO_MATCH), ("ruff-rule", Engine::Ruff, NO_MATCH)] },
     ];
     let mut wrong = Vec::new();
     for case in cases {
@@ -52,10 +72,12 @@ fn no_file_rules_listed_cases() {
             text.push_str(&format!("[[rule]]\nid = \"{id}\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n{extra}\n"));
         }
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();
-        let files = case.files.map(|paths| paths.into_iter().map(RelPath::new).collect::<Vec<_>>());
+        let files = case.files
+            .map(|listing| listing.map(|paths| paths.into_iter().map(RelPath::new).collect::<Vec<_>>()))
+            .map_err(|()| Stop::Failed { code: Some(128), stderr: "fatal: index file corrupt".into() });
         let unexpected_call = Cell::new(false);
         let scripts = |folder: &Path| {
-            if folder != Path::new("/repo") || case.scripts.is_none() {
+            if folder != Path::new("/repo") || files.is_err() || case.scripts.is_none() {
                 unexpected_call.set(true);
             }
             match case.scripts.as_ref() {
@@ -66,7 +88,7 @@ fn no_file_rules_listed_cases() {
         let expected: Vec<_> = case.expected.into_iter().map(|(rule, engine, why)| NoFileRule {
             rule: rule.into(), engine, why: why.into(),
         }).collect();
-        let got = no_file_rules_listed(&file, case.folder.then_some(Path::new("/repo")), files.as_deref(), &scripts);
+        let got = no_file_rules_listed(&file, case.folder.then_some(Path::new("/repo")), files.as_ref().map(|paths| paths.as_deref()), &scripts, crate::fake_ports::fake_ports());
         if got != expected || unexpected_call.get() {
             wrong.push(format!("{}: got {got:?}, expected {expected:?}, unexpected lister call: {}", case.name, unexpected_call.get()));
         }

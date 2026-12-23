@@ -1,11 +1,8 @@
-// codechi:test rit
-//! Unit tests for exception_verdict.rs: steps built in code with rule files holding exceptions, and a closure for the
-//! signature that records which commits it was asked of. Which step is picked is exception_pick_tests.rs's.
-
+// codechi:test zut
 use super::commit_pick::CommitPick;
 use super::commit_step::CommitStep;
 use super::exception_verdict::exception_verdict;
-use ccvcslib::{CommitSignature, SignatureVerdict, VcsError};
+use ports::{CommitSignature, RepoError, SignatureVerdict};
 use report::Oid;
 use rules::{ApprovalsBy, Exception, RuleFile};
 use std::cell::RefCell;
@@ -32,11 +29,11 @@ fn step(id: &str, email: &str, merge: bool, at: Option<Exception>, parent: Optio
     CommitStep { id, email: email.to_string(), author, merge, parent: None, file: file(at), parent_file: file(parent) }
 }
 
-fn good(signer: &str) -> Result<CommitSignature, VcsError> {
+fn good(signer: &str) -> Result<CommitSignature, RepoError> {
     Ok(CommitSignature { verdict: SignatureVerdict::Good, signer: Some(signer.to_string()), key: None })
 }
 
-type Row = (&'static str, ApprovalsBy, Exception, Vec<CommitStep>, Result<CommitSignature, VcsError>);
+type Row = (&'static str, ApprovalsBy, Exception, Vec<CommitStep>, Result<CommitSignature, RepoError>);
 
 #[test]
 fn exception_verdict_picks_the_commit_that_made_it_and_judges_its_approver() {
@@ -86,7 +83,7 @@ fn exception_verdict_picks_the_commit_that_made_it_and_judges_its_approver() {
             vec![],
         ),
         (
-            ("the signature cannot be read", Signature, ann(), vec![step(A, "ann@example.org", false, Some(ann()), None)], Err(VcsError::Unavailable)),
+            ("the signature cannot be read", Signature, ann(), vec![step(A, "ann@example.org", false, Some(ann()), None)], Err(RepoError::Unavailable)),
             Err("Unavailable"),
             vec![A],
         ),
@@ -96,7 +93,7 @@ fn exception_verdict_picks_the_commit_that_made_it_and_judges_its_approver() {
         let answer = RefCell::new(Some(answer));
         let signature = |id: &Oid| {
             seen.borrow_mut().push(id.as_str().to_string());
-            answer.borrow_mut().take().unwrap_or(Err(VcsError::Unavailable))
+            answer.borrow_mut().take().unwrap_or(Err(RepoError::Unavailable))
         };
         let got = exception_verdict(by, &exception, &steps, &signature);
         let got = match &got {

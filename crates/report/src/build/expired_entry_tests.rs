@@ -1,7 +1,4 @@
-// codechi:test rit
-//! Unit tests for expired_entry.rs: an exception with `expires` gives its Expired with each field carried; one without
-//! gives None.
-
+// codechi:test zut
 use super::expired_entry;
 use crate::Expired;
 use rules::{Date, Exception, RelPath};

@@ -1,17 +1,9 @@
-//! `replayed_run`: a command run once for the rules that share it, its result replayed to the rest.
-
 use crate::proc_error_copy::proc_error_copy;
-use procio::{Cmd, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use std::cell::RefCell;
 
-/// The commands already run, each with its result, replayed to every later rule that runs the same one.
 pub(crate) type Seen = RefCell<Vec<(Cmd, Result<Output, ProcError>)>>;
 
-/// The result of `cmd` under `key`: when `seen` already holds `key`, a copy of the result stored with it, and nothing
-/// runs; else `cmd` run through `run` once, its result stored under `key` and a copy returned. The copy is the
-/// `Output` cloned, or the `ProcError` copied by `proc_error_copy`, so every rule replaying one failed run reads the
-/// same failure. `key` and `cmd` differ only where a rule's own run carries something no other rule's has (an
-/// ast-grep rule's filled YAML copy, whose temporary path is different for each rule).
 pub(crate) fn replayed_run(
     seen: &Seen,
     key: &Cmd,

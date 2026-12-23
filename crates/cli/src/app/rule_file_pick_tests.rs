@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for rule_file_pick.rs: steps built in code with rule files parsed from literal TOML, one rule whose severity
+// codechi:test zut
+//! ZUT for rule_file_pick.rs: steps built in code with rule files parsed from literal TOML, one rule whose severity
 //! moves.
 
 use super::commit_pick::CommitPick;

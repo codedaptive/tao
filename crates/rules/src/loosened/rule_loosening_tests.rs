@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for rule_loosening.rs: the rule's id becomes `about`; kind, before and after are kept.
+// codechi:test zut
 
 use super::rule_loosening::rule_loosening;
 use super::{Loosening, LooseningKind};

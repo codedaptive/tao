@@ -1,6 +1,4 @@
-// codechi:test rit
-//! Unit tests for engine_version_new.rs: the engine and the version land in their fields as given, and `tested` is true.
-
+// codechi:test zut
 use super::EngineVersion;
 use rules::Engine;
 

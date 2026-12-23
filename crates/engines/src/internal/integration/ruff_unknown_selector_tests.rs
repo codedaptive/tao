@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Zone integration test for an unknown ruff selector: real ruff runs on files the test made.
+// codechi:test zit
+//! ZIT for an unknown ruff selector: real ruff runs on files the test made.
 
 use procio::Cmd;
 use rules::{Engine, RuleFile, RuleOutcome};
@@ -26,12 +26,14 @@ fix = "f"
     fs::write(repo.join("a.py"), "value = 1\n").unwrap();
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
     let ruff_present = procio::which("ruff").is_some();
-    // The version is machine-specific, so read the engine for this expected value only.
     let version_output = ruff_present.then(|| {
-        procio::run(&Cmd { args: vec!["--version".into()], cwd: Some(repo.clone()), ..Cmd::new("ruff") })
-            .unwrap()
+        procio::run(
+            &Cmd { args: vec!["--version".into()], cwd: Some(repo.clone()), ..Cmd::new("ruff") },
+            &host::SystemClock::default(),
+        )
+        .unwrap()
     });
-    let got = crate::run_rules_versioned_at(&file, &repo, &[], None).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
+    let got = crate::run_rules_versioned_at(&file, &repo, &[], None, crate::disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect::<Vec<_>>();
     fs::remove_dir_all(&repo).unwrap();
 
     assert_eq!(got.len(), 1, "{got:?}");

@@ -1,15 +1,21 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 use engines::run_rules_versioned_at;
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static PATH_LOCK: Mutex<()> = Mutex::new(());
 const PUBSPEC: &str = "name: probe\nenvironment:\n  sdk: ^3.0.0\n";
@@ -32,6 +38,16 @@ impl Drop for TempFolder {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
+#[cfg(unix)]
+struct PermissionsGuard(PathBuf);
+
+#[cfg(unix)]
+impl Drop for PermissionsGuard {
+    fn drop(&mut self) {
+        fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
 struct PathGuard(Option<OsString>);
 
 impl Drop for PathGuard {
@@ -49,9 +65,10 @@ enum Case {
     UnresolvedInclude, UnfetchedPackage, NoFilesAbsent, Absent,
     ErrorsIgnore, Exclude, OptionsAboveRepo, GitignoredNestedOptions, IncludeOutsideRepo,
     EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors, PackageConfigUnchanged,
-    // Unix only: a symlink needs privilege on Windows (see `dart_symlinked_folder_outside`).
     #[cfg(unix)]
     SymlinkedFolderOutside,
+    #[cfg(unix)]
+    UnlistableFolder,
 }
 
 fn snapshot(folder: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
@@ -73,7 +90,6 @@ fn check_case(case: Case) {
     let outer = TempFolder::new(&format!("{case:?}"));
     let nested = match case {
         Case::OptionsAboveRepo | Case::IncludeOutsideRepo => true,
-        // Unix only: a symlink needs privilege on Windows.
         #[cfg(unix)]
         Case::SymlinkedFolderOutside => true,
         _ => false,
@@ -107,6 +123,15 @@ fn check_case(case: Case) {
         };
         fs::write(repo.join("lib/a.dart"), source).unwrap();
     }
+    #[cfg(unix)]
+    let _permissions = if matches!(case, Case::UnlistableFolder) {
+        let locked = repo.join("lib/locked");
+        fs::create_dir(&locked).unwrap();
+        let guard = PermissionsGuard(locked);
+        fs::set_permissions(&guard.0, fs::Permissions::from_mode(0o100)).unwrap();
+        assert!(fs::read_dir(&guard.0).is_err(), "folder remains listable: {}", guard.0.display());
+        Some(guard)
+    } else { None };
     if matches!(case, Case::GitignoredNestedOptions) {
         fs::write(repo.join(".gitignore"), "gen/\n").unwrap();
         fs::create_dir(repo.join("gen")).unwrap();
@@ -116,7 +141,6 @@ fn check_case(case: Case) {
     if matches!(case, Case::IncludeOutsideRepo) {
         fs::write(outer.0.join("shared.yaml"), "linter:\n  rules:\n    - prefer_single_quotes\n").unwrap();
     }
-    // Unix only: a symlink needs privilege on Windows.
     #[cfg(unix)]
     if matches!(case, Case::SymlinkedFolderOutside) {
         let outside = outer.0.join("outside");
@@ -152,10 +176,9 @@ fn check_case(case: Case) {
     fs::write(repo.join("tao.toml"), format!(
         "version = 1\n[[rule]]\nid = \"dart-rule\"\nengine = \"dart\"\ncheck = \"{check}\"\nfix = \"{FIX}\"\n"
     )).unwrap();
-    let file = RuleFile::read(&repo.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     let _absent_path = if matches!(case, Case::NoFilesAbsent | Case::Absent) {
         let guard = PathGuard(std::env::var_os("PATH"));
-        // Hides the entries where procio would find dart; procio never resolves a program against a relative entry.
         let paths = std::env::split_paths(guard.0.as_ref().unwrap()).filter(|dir| {
             procio::which_in_dir(dir, OsStr::new("dart")).is_none()
         });
@@ -170,7 +193,7 @@ fn check_case(case: Case) {
                 r#""packageUri":"lib/","languageVersion":"3.0"}]}"#)).unwrap();
         Some(snapshot(&tool))
     } else { None };
-    let runs = run_rules_versioned_at(&file, &repo, &[], None).runs;
+    let runs = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{case:?}: {runs:?}");
     let run = &runs[0];
     match case {
@@ -231,7 +254,6 @@ fn check_case(case: Case) {
                     assert!(stderr.contains("ign.yaml"), "{case:?}: {stderr}");
                     assert!(stderr.contains("dart hides findings"), "{case:?}: {stderr}");
                 }
-                // Unix only: a symlink needs privilege on Windows.
                 #[cfg(unix)]
                 Case::SymlinkedFolderOutside => assert!(stderr.contains(fs::canonicalize(outer.0.join("outside/analysis_options.yaml")).unwrap().to_str().unwrap()), "{case:?}: {stderr}"),
                 _ => unreachable!(),
@@ -251,6 +273,11 @@ fn check_case(case: Case) {
                 Case::NoPubspec => assert!(why.contains("pubspec.yaml"), "{case:?}: {why}"),
                 Case::UnresolvedInclude | Case::UnfetchedPackage => assert!(why.contains("dart pub get"), "{case:?}: {why}"),
                 Case::Absent => assert_eq!(why, "dart not found on PATH"),
+                #[cfg(unix)]
+                Case::UnlistableFolder => {
+                    assert!(why.contains("cannot list the folder"), "{case:?}: {why}");
+                    assert!(why.contains(repo.join("lib/locked").to_str().unwrap()), "{case:?}: {why}");
+                }
                 _ => unreachable!(),
             }
         }
@@ -316,9 +343,14 @@ fn dart_suppressions() {
     ]);
 }
 
-// A symlink needs privilege on Windows, so this case runs on unix only.
 #[cfg(unix)]
 #[test]
 fn dart_symlinked_folder_outside() {
     run_cases(&[Case::SymlinkedFolderOutside]);
+}
+
+#[cfg(unix)]
+#[test]
+fn dart_unlistable_folder() {
+    run_cases(&[Case::UnlistableFolder]);
 }

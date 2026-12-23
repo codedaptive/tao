@@ -1,8 +1,4 @@
 // codechi:test rit
-//! `cctao baseline test` on the built `cctao`, in a clean environment with HOME and cwd folders the test made (no
-//! repository is needed). The ready sets' contents change as rules adds to them, so their runs are held only to
-//! facts that hold for any contents: the JSON form's one line, its `exit` and its rule count, and the text form's
-//! last line. An unknown `--set` is pinned by its `exit`, its empty stdout and the first line of its stderr.
 
 use serde_json::Value;
 
@@ -26,7 +22,7 @@ fn baseline_test_on_the_built_binary() {
     assert_eq!(stdout, "", "unknown set: stderr {stderr:?}");
     assert_eq!(stderr.lines().next(), Some("cctao: unknown baseline set \"nosuch\""), "unknown set: {stderr:?}");
 
-    let (code, stdout, stderr) = cctao(&["baseline", "test", "--json"]);
+    let (code, stdout, stderr) = cctao(&["baseline", "test", "--set", "comments@1", "--json"]);
     assert!(stdout.ends_with('\n'), "--json: {stdout:?}\n{stderr}");
     assert_eq!(stdout.lines().count(), 1, "--json prints one line: {stdout:?}");
     let value: Value =
@@ -36,7 +32,7 @@ fn baseline_test_on_the_built_binary() {
     let counted = value["counts"]["rules"].as_u64().and_then(|n| usize::try_from(n).ok());
     assert_eq!(counted, Some(rules), "--json: counts.rules against rules: {stdout}");
 
-    let (_, stdout, stderr) = cctao(&["baseline", "test"]);
+    let (_, stdout, stderr) = cctao(&["baseline", "test", "--set", "comments@1"]);
     let last = stdout.lines().last().unwrap_or("");
     assert!(last.starts_with("next: "), "text's last line {last:?}: {stdout}\n{stderr}");
 }

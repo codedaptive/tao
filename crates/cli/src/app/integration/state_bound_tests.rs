@@ -1,10 +1,9 @@
-// codechi:test rit
-//! Bounded state through checks against a test-owned home.
+// codechi:test zit
 
-use super::super::run_check_savings_tests::{check, checked, printed_body, run, world};
+use super::run_check_savings_tests::{check, checked, printed_body, run, world};
 use super::super::CheckWorld;
 use crate::{CheckArgs, StateBound};
-use ccvcslib::VcsError;
+use ports::RepoError;
 use report::Oid;
 use rules::{Engine, RelPath, RuleFile};
 use std::fs;
@@ -32,7 +31,7 @@ impl Drop for Home {
     fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
 }
 
-fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, VcsError> {
+fn three_commits(_: &Path, rev: &str) -> Result<Option<Oid>, RepoError> {
     let hex = match rev { "HEAD" => '1', "HEAD~1" => '2', "HEAD~2" => '3', _ => return Ok(None) };
     Ok(Oid::parse(&hex.to_string().repeat(40)))
 }

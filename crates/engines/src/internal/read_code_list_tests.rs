@@ -1,5 +1,4 @@
 // codechi:test zut
-//! Unit test for read_code_list.rs: a full list, a missing source or version line, comments and blanks ignored, no codes.
 
 use crate::code_list::CodeList;
 use crate::read_code_list::read_code_list;
@@ -11,6 +10,12 @@ fn a_full_list_gives_its_source_version_and_codes_in_order() {
         read_code_list(text),
         Ok(CodeList { source: "ShellCheck src", version: "0.11.0", codes: vec!["SC2250", "SC2086", "SC1000"] })
     );
+}
+
+#[test]
+fn the_first_headers_win_even_when_empty() {
+    let text = "# source:  \n# source: other\n# version: 1\n# version: 2\n";
+    assert_eq!(read_code_list(text), Ok(CodeList { source: "", version: "1", codes: vec![] }));
 }
 
 #[test]

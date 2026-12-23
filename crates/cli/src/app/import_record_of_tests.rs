@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Tests for import_record_of.rs: the record of a rename import and of a cut import, the hashes taken from FNV-1a 64's
+// codechi:test zut
+//! ZUT for import_record_of.rs: the record of a rename import and of a cut import, the hashes taken from FNV-1a 64's
 //! published vectors ("" cbf29ce484222325, "a" af63dc4c8601ec8c, "foobar" 85944171f73967e8).
 
 use super::import_plan::ImportPlan;

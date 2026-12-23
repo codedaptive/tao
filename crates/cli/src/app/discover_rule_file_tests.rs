@@ -1,12 +1,10 @@
-// codechi:test zit
-//! Unit tests for discover_rule_file.rs: each way to the rule file and each error, with git and the disk as closures.
-
+// codechi:test zut
 use super::discover_rule_file;
 use crate::UsageError;
-use ccvcslib::{VcsError, VcsFailure};
+use ports::RepoError;
 use std::path::{Path, PathBuf};
 
-fn no_git() -> Result<PathBuf, VcsError> {
+fn no_git() -> Result<PathBuf, RepoError> {
     panic!("toplevel must not be called")
 }
 
@@ -14,7 +12,7 @@ fn no_disk(_: &Path) -> bool {
     panic!("exists must not be called")
 }
 
-fn repo_top() -> Result<PathBuf, VcsError> {
+fn repo_top() -> Result<PathBuf, RepoError> {
     Ok(PathBuf::from("/repo"))
 }
 
@@ -53,7 +51,7 @@ fn no_tao_file_at_the_repository_top_though_temperare_toml_is_there() {
 
 #[test]
 fn outside_a_repository_names_cwd() {
-    let toplevel = || Err(VcsError::NotAWorkingCopy);
+    let toplevel = || Err(RepoError::NotAWorkingCopy);
     let found = discover_rule_file(None, Path::new("/work"), &toplevel, &no_disk);
     assert_eq!(
         found,
@@ -67,9 +65,9 @@ fn outside_a_repository_names_cwd() {
 #[test]
 fn any_other_git_error_is_quoted() {
     for (error, what) in [
-        (VcsError::Unavailable, "git could not find the repository top: version control unavailable"),
+        (RepoError::Unavailable, "git could not find the repository top: version control unavailable"),
         (
-            VcsError::Failed(VcsFailure { message: "fatal: bad object".to_string(), exit_status: Some(128) }),
+            RepoError::Failed { message: "fatal: bad object".into(), exit_status: Some(128) },
             "git could not find the repository top: fatal: bad object",
         ),
     ] {

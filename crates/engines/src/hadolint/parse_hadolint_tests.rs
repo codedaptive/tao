@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_hadolint.rs: real hadolint 2.15.1 output (fixtures/, see commands.txt) read into the hits of one
+// codechi:test zut
+//! ZUT for parse_hadolint.rs: real hadolint 2.15.1 output (fixtures/, see commands.txt) read into the hits of one
 //! check; a config hadolint could not read, a Dockerfile it could not parse, and stdout that is not one SARIF log are
 //! no answer. `DIR` stands for the folder hadolint ran in; no folder is read.
 

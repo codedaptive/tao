@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for no_script: only scripts in the rule's scope count.
+// codechi:test zut
+//! ZUT for no_script: only scripts in the rule's scope count.
 
 use crate::no_script::no_script;
 use crate::types::Stop;

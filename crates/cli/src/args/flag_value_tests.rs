@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for flag_value.rs: the next argument is the value unless it is missing or starts with '-'.
+// codechi:test zut
+//! ZUT for flag_value.rs: the next argument is the value unless it is missing or starts with '-'.
 
 use super::flag_value::flag_value;
 use super::UsageError;

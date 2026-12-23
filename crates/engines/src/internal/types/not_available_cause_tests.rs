@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for not_available_cause.rs: a not-available `RuleRun` keeps each of the five causes it is given, so a caller
+// codechi:test zut
+//! ZUT for not_available_cause.rs: a not-available `RuleRun` keeps each of the five causes it is given, so a caller
 //! can tell `EngineNotOnPath`, `HelperNotOnPath`, `UnknownCheck`, `NoCargoProject` and `Other` apart on the run.
 
 use super::{NotAvailableCause, RuleRun};

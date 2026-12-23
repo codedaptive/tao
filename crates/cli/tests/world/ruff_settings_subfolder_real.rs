@@ -48,19 +48,23 @@ impl Repo {
     }
 
     fn run(&self, cwd: &Path, program: &str, args: &[&str]) -> Output {
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(cwd.to_path_buf()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env: vec![
-                ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
-                ("HOME".into(), self.home.as_os_str().into()),
-                ("TMPDIR".into(), self.root.as_os_str().into()),
-                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-                ("GIT_CONFIG_GLOBAL".into(), self.home.join("no-gitconfig").into_os_string()),
-            ],
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(cwd.to_path_buf()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env: vec![
+                    ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
+                    ("HOME".into(), self.home.as_os_str().into()),
+                    ("TMPDIR".into(), self.root.as_os_str().into()),
+                    ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+                    ("GIT_CONFIG_GLOBAL".into(), self.home.join("no-gitconfig").into_os_string()),
+                ],
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 
     fn cctao_json(&self, cwd: &Path, args: &[&str]) -> Value {

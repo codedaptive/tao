@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for unknown_rule_run.rs: a Failed run on Tessera naming the id, with no count and no files.
+// codechi:test zut
+//! ZUT for unknown_rule_run.rs: a Failed run on Tessera naming the id, with no count and no files.
 
 use crate::types::RuleRun;
 use crate::unknown_rule_run::unknown_rule_run;

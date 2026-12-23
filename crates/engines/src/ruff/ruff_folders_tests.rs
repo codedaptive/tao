@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for ruff_folders.rs: paths written by hand, with the folders among them named by a predicate given by hand.
+// codechi:test zut
+//! ZUT for ruff_folders.rs: paths written by hand, with the folders among them named by a predicate given by hand.
 
 use super::ruff_folders;
 use rules::RelPath;

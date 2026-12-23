@@ -6,11 +6,7 @@ use rules::Engine;
 /// Linux and Windows the swift the workflow installs, found on the PATH.
 const SWIFT: &str = if cfg!(target_os = "macos") { "/usr/bin/swift" } else { "swift" };
 
-/// For each engine `write_head_into`'s RULES names, by its rule-file name: the program it runs as (engines' `program`,
-/// swift-package's `SWIFT`) and the arguments that print its version. `cctao rules` lists only RULES' engines, so an
-/// engine it lists must be here; one added to RULES is added here too. Ting's is asked only once `cctao` says
-/// Ting is available, which it does not yet.
-pub const VERSIONS: [(&str, &str, &[&str]); 30] = [
+pub const VERSIONS: [(&str, &str, &[&str]); 31] = [
     ("clippy", "cargo", &["clippy", "--version"]),
     ("swiftlint", "swiftlint", &["version"]),
     ("ruff", "ruff", &["--version"]),
@@ -37,6 +33,7 @@ pub const VERSIONS: [(&str, &str, &[&str]); 30] = [
     ("stylelint", "stylelint", &["--version"]),
     ("sqlfluff", "sqlfluff", &["--version"]),
     ("shellcheck", "shellcheck", &["--version"]),
+    ("ripgrep", "rg", &["--version"]),
     ("git", "git", &["--version"]),
     ("cargo-metadata", "cargo", &["--version"]),
     ("swift-package", SWIFT, &["--version"]),

@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for unknown_kind.rs on actionlint 1.7.12's real JSON (fixtures/fixtures.txt records each capture): a kind the
+// codechi:test zut
+//! ZUT for unknown_kind.rs on actionlint 1.7.12's real JSON (fixtures/fixtures.txt records each capture): a kind the
 //! run defined is None; one it did not, `shellcheck` included when the run had ShellCheck off, names the kinds it did;
 //! stdout that is not the JSON is None.
 

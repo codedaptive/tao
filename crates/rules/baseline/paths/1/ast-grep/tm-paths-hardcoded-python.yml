@@ -1,0 +1,10 @@
+id: tm-paths-hardcoded-python
+language: python
+message: "this string names a path on one machine or a team tool"
+severity: warning
+rule:
+  kind: string
+  regex: '/(?:Users|home)/[^/"''`\s{$\\(%]+|~/devlop/|codeteam-jj'
+  not:
+    inside:
+      kind: expression_statement

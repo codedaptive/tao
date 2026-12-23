@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for run_rubocop_with.rs: each step's stop, the commands run (their arguments and environment) and the check
+// codechi:test zut
+//! ZUT for run_rubocop_with.rs: each step's stop, the commands run (their arguments and environment) and the check
 //! run's count, with and without paths given, on a fake host and a fake reader answering each row of the table in
 //! rows.rs.
 
@@ -45,7 +45,7 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
             let on_path = |_: &str| -> bool { panic!("run_rubocop_with looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
             let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+            let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
             let read = |path: &Path| match path.to_str() {
                 _ if path == options => row.dot_rubocop.map(str::to_string),
                 Some(TODO) => Some(TODO_TEXT.to_string()),

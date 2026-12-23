@@ -33,6 +33,14 @@ mod parse_clippy;
 mod parse_lint_groups;
 mod parse_lints;
 mod parse_locate_workspace;
+mod clippy_records;
+mod code;
+mod message;
+mod read_record;
+mod record;
+mod record_answers;
+mod rejection;
+mod span;
 
 #[cfg(test)]
 mod cargo_root_with_tests;
@@ -70,6 +78,12 @@ mod parse_lint_groups_tests;
 mod parse_lints_tests;
 #[cfg(test)]
 mod parse_locate_workspace_tests;
+#[cfg(test)]
+mod clippy_records_tests;
+#[cfg(test)]
+mod read_record_tests;
+#[cfg(test)]
+mod record_answers_tests;
 
 pub use cargo_root::cargo_root;
 use cargo_root_with::cargo_root_with;
@@ -92,3 +106,10 @@ pub use parse_clippy::parse_clippy;
 pub(crate) use parse_lint_groups::parse_lint_groups;
 pub(crate) use parse_lints::parse_lints;
 pub use parse_locate_workspace::parse_locate_workspace;
+pub(crate) use clippy_records::clippy_records;
+pub(crate) use code::Code;
+pub(crate) use message::Message;
+pub(crate) use read_record::read_record;
+pub(crate) use record::Record;
+pub(crate) use rejection::Rejection;
+pub(crate) use span::Span;

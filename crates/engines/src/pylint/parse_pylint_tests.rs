@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for parse_pylint.rs: real pylint 4.1.4 json2 output (fixtures/, see fixtures.txt) read into hits. The
+// codechi:test zut
+//! ZUT for parse_pylint.rs: real pylint 4.1.4 json2 output (fixtures/, see fixtures.txt) read into hits. The
 //! captured paths are relative to the folder pylint ran in, so `DIR` stands for it; no folder is read.
 
 use super::parse_pylint;

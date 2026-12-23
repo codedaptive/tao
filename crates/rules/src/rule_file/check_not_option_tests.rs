@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for check_not_option.rs, with the expected line and column written out.
+// codechi:test zut
 
 use super::check_not_option::check_not_option;
 use crate::Problem;

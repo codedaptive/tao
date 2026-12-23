@@ -1,13 +1,17 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use engines::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
@@ -64,11 +68,9 @@ fn git(repo: &Path, args: &[&str]) -> Vec<u8> {
     git_support::git(repo, args, b"")
 }
 
-/// Commits tao.toml, src/lib.rs, src/util.rs and docs/INTERFACE.md as the base, applies `change` to the working
-/// tree, runs the rule against `base` and checks its one run.
 fn check_co_change(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     let repo = TempFolder::new();
-    assert_eq!(availability_in(Engine::Git, &repo.0), Availability::Available);
+    assert_eq!(availability_in(Engine::Git, &repo.0, disk_ports::disk_ports()), Availability::Available);
     git(&repo.0, &["init", "-q"]);
     fs::create_dir(repo.0.join("src")).unwrap();
     fs::create_dir(repo.0.join("docs")).unwrap();
@@ -80,13 +82,13 @@ fn check_co_change(base: Base, expected: Expected, change: impl FnOnce(&Path)) {
     git(&repo.0, &["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"]);
     let commit = String::from_utf8(git(&repo.0, &["rev-parse", "HEAD"])).unwrap().trim().to_owned();
     change(&repo.0);
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
     let base = match base {
         Base::Commit => Some(commit.as_str()),
         Base::Absent => None,
         Base::Named(name) => Some(name),
     };
-    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base).runs;
+    let mut runs = run_rules_versioned_at(&file, &repo.0, &[], base, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let run = runs.remove(0);
     assert_eq!(run.rule, "interface-doc");
@@ -119,13 +121,39 @@ fn change_a(repo: &Path) {
     fs::write(repo.join("src/new.rs"), "new\n").unwrap();
 }
 
+const A_WITHOUT_B: Expected = Expected::Finding {
+    path: "src/lib.rs",
+    line: Some(2),
+    what: "2 file(s) matching changed changed since the base (src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)",
+};
+
 #[test]
 fn a_without_b_is_reported_on_the_first_file() {
+    check_co_change(Base::Commit, A_WITHOUT_B, change_a);
+}
+
+#[test]
+fn an_untracked_file_the_rule_keeps_is_judged_at_line_one() {
     check_co_change(Base::Commit, Expected::Finding {
-        path: "src/lib.rs",
-        line: Some(2),
-        what: "2 file(s) matching changed changed since the base (src/lib.rs and 1 more), and no file matching with did (docs/INTERFACE.md)",
-    }, change_a);
+        path: "src/new.rs",
+        line: Some(1),
+        what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+    }, |repo| fs::write(repo.join("src/new.rs"), "new\n").unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_untracked_files_the_rule_does_not_keep_are_skipped() {
+    use std::os::unix::fs::PermissionsExt;
+
+    check_co_change(Base::Commit, A_WITHOUT_B, |repo| {
+        change_a(repo);
+        fs::create_dir(repo.join("other")).unwrap();
+        for path in [repo.join("other/secret.rs"), repo.join("src/notes.md")] {
+            fs::write(&path, "secret\n").unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        }
+    });
 }
 
 #[test]
@@ -148,6 +176,17 @@ fn a_deleted_file_counts_with_no_line() {
         line: None,
         what: "1 file(s) matching changed changed since the base (src/lib.rs), and no file matching with did (docs/INTERFACE.md)",
     }, |repo| fs::remove_file(repo.join("src/lib.rs")).unwrap());
+}
+
+#[test]
+fn untracked_empty_and_binary_files_count_with_no_line() {
+    for bytes in [b"".as_slice(), b"a\0b"] {
+        check_co_change(Base::Commit, Expected::Finding {
+            path: "src/new.rs",
+            line: None,
+            what: "1 file(s) matching changed changed since the base (src/new.rs), and no file matching with did (docs/INTERFACE.md)",
+        }, |repo| fs::write(repo.join("src/new.rs"), bytes).unwrap());
+    }
 }
 
 #[test]

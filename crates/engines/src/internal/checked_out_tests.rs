@@ -2,7 +2,7 @@
 //! Unit test for checked_out: only checked-out tracked paths, in their original order.
 
 use crate::checked_out::checked_out;
-use ccvcslib::{RevisionEntryKind, TrackedEntry, WorkTreeState};
+use ports::{RevisionEntryKind, TrackedEntry, WorkTreeState};
 use std::path::PathBuf;
 
 #[test]

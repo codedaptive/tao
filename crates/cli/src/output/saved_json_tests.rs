@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for saved_json: the counted rules in order and integer savings fields.
-
+// codechi:test zut
 use super::{saved_json, RuleCount, Savings};
 use serde_json::json;
 

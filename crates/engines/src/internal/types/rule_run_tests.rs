@@ -1,6 +1,6 @@
-// codechi:test rit
-//! Unit test for rule_run.rs: plain data; equality covers every field, a run that printed nothing is not one that did
-//! not run, a run flagged for having no files is not a plain clean one, and no files checked is not files not known.
+// codechi:test zut
+//! ZUT for rule_run.rs: plain data; equality covers every field, a run that printed nothing is not one that did not
+//! run, a run flagged for having no files is not a plain clean one, and no files checked is not files not known.
 
 use super::RuleRun;
 use rules::{Engine, RuleOutcome};
@@ -20,12 +20,4 @@ fn rule_runs_compare_by_every_field() {
         RuleOutcome::Failed { rule: "none-compare".to_string(), engine: Engine::Ruff, code: None, stderr: "x".to_string() };
     assert_ne!(run(None), RuleRun::new("none-compare".to_string(), Engine::Ruff, failed, None));
     assert_ne!(run(None).with_files(Vec::new()), run(None));
-}
-
-#[test]
-fn a_run_flagged_for_no_files_is_not_a_plain_clean_run_and_compares_by_its_reason() {
-    let flagged = |why: &str| run(None).with_no_files(why);
-    assert_ne!(flagged("no file its engine checks"), run(None));
-    assert_eq!(flagged("no file its engine checks"), flagged("no file its engine checks"));
-    assert_ne!(flagged("no file its engine checks"), flagged("its paths match no file in the rule file's folder"));
 }

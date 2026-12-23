@@ -10,6 +10,12 @@ fn markdownlint_answered_counts_records() {
         ("two checks", pair, &["first", "md013"], 54),
         ("unreadable", "not JSON", &["MD041"], 0),
         ("unicode", r#"[{"ruleNames":["é"]}]"#, &["é"], 19),
+        (
+            "counted then unreadable",
+            r#"[{"ruleNames":["MD041"]},{"ruleNames":1},{"ruleNames":["MD041"]}]"#,
+            &["MD041"],
+            23,
+        ),
     ] {
         assert_eq!(markdownlint_answered(stdout, checks), expected, "{label}");
     }

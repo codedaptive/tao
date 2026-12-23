@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for governing_approvals.rs: the base's `[approvals]` when it has one, else now's.
+// codechi:test zut
 
 use super::governing_approvals;
 use crate::{Approvals, ApprovalsBy, RuleFile};

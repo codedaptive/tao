@@ -1,6 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::sqlfluff_reads;
 use crate::reads_at::ReadsAt;
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -38,9 +39,12 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
     ];
     for (label, config, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Sqlfluff, "LT01") };
-        let read = |path: &Path| files.iter().any(|at| Path::new(at) == path).then(String::new);
+        let fs = files.into_iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
         let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
-        let at = ReadsAt { files: &[rules::RelPath::new("sub/a.sql")], given: &[], folder: Path::new("/w/r/a"), top: Path::new("/w/r"), read: &read, env: &var };
+        let at = ReadsAt {
+            files: &[rules::RelPath::new("sub/a.sql")], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
+            fs: &fs, env: &var,
+        };
         let mut got = sqlfluff_reads(&rule, &at);
         got.sort();
         let mut want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();

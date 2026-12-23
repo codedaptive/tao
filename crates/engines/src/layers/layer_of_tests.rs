@@ -1,5 +1,5 @@
-// codechi:test zit
-//! Unit test for layer_of.rs.
+// codechi:test zut
+//! ZUT for layer_of.rs.
 
 use super::{layer_of, LayersSpec};
 

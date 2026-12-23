@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for folder_files.rs: listings shaped as ccvcslib gives them (top-relative) made by hand, cut to the rule file's
+// codechi:test zut
+//! ZUT for folder_files.rs: listings shaped as ccvcslib gives them (top-relative) made by hand, cut to the rule file's
 //! folder.
 
 use crate::folder_files::folder_files;

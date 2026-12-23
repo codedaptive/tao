@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for ratio_hit.rs.
+// codechi:test zut
+//! ZUT for ratio_hit.rs.
 
 use super::{ratio_hit, Counts, TestRatio};
 use crate::Hit;

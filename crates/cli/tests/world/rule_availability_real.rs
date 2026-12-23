@@ -1,6 +1,8 @@
-#![cfg(unix)]
 // codechi:test rit
+#![cfg(unix)]
 
+use crate::real_ports::real_ports;
+use crate::real_report_ports::real_report_ports;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use procio::{Cmd, Output};
 use rules::{CaseFile, Engine, ExpectedFinding, Rule, RuleCases};
@@ -67,13 +69,17 @@ fix = "Remove the redundant protocol."
         if child {
             env.push(("CCTAO_RULE_AVAILABILITY_CHILD".into(), "1".into()));
         }
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.0.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.0.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 }
 
@@ -139,7 +145,7 @@ fn baseline_child() {
         expected: ExpectedFinding { rule_id: "superfluous-ignore".into(), path: "a.swift".into(), line: 1 },
     });
     let rules_of = |_: &str| Ok(vec![rule.clone()]);
-    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real() };
+    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real(real_ports(), real_report_ports()) };
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     let exit = run_baseline_test(&args, &world, &mut std::io::stdout(), &mut std::io::stderr());
     std::process::exit(i32::from(exit));

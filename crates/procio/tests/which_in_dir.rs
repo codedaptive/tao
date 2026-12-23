@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! Unix-only: its fixtures set file mode bits, which Windows lacks. Its Windows rows are in
 //! `tests/which_windows.rs`.
 #![cfg(unix)]

@@ -1,5 +1,5 @@
 use crate::entry::Entry;
-use procio::Cmd;
+use ports::Cmd;
 use rules::Engine;
 use std::ffi::OsString;
 

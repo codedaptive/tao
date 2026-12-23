@@ -10,17 +10,15 @@ mod count_mode;
 mod file_count;
 mod fill_params;
 mod hits_ast_grep;
-mod open_in_folder;
-#[cfg(windows)]
-mod open_in_folder_windows;
 mod parse_ast_grep;
 mod parse_count_matches;
 mod read_rule_yaml;
 mod rule_yaml_path;
-mod rule_yaml_text;
+mod rule_yaml_why;
 mod setup_heavier_hits;
 mod split_count_params;
 mod declared_name_hits;
+mod declared_name_of;
 mod glob_capture;
 mod is_python_identifier;
 mod named_match;
@@ -41,6 +39,13 @@ mod ast_grep_parse_error_tests;
 #[cfg(test)]
 mod count_file_tests;
 #[cfg(test)]
+mod hits_ast_grep_tests;
+#[cfg(test)]
+mod read_rule_yaml_tests;
+#[cfg(test)]
+mod rule_yaml_path_tests;
+#[cfg(test)] mod rule_yaml_why_tests;
+#[cfg(test)]
 mod fill_params_tests;
 #[cfg(test)]
 mod integration;
@@ -54,6 +59,8 @@ mod setup_heavier_hits_tests;
 mod split_count_params_tests;
 #[cfg(test)]
 mod declared_name_hits_tests;
+#[cfg(test)]
+mod declared_name_of_tests;
 #[cfg(test)]
 mod glob_capture_tests;
 #[cfg(test)]
@@ -77,18 +84,15 @@ pub(crate) use count_mode::CountMode;
 pub(crate) use file_count::FileCount;
 pub use fill_params::fill_params;
 pub(crate) use hits_ast_grep::hits_ast_grep;
-#[cfg(unix)]
-pub(crate) use open_in_folder::open_in_folder;
-#[cfg(windows)]
-pub(crate) use open_in_folder_windows::open_in_folder;
 pub use parse_ast_grep::parse_ast_grep;
 pub(crate) use parse_count_matches::parse_count_matches;
 pub(crate) use read_rule_yaml::read_rule_yaml;
 pub(crate) use rule_yaml_path::rule_yaml_path;
-pub(crate) use rule_yaml_text::rule_yaml_text;
+pub(crate) use rule_yaml_why::rule_yaml_why;
 pub(crate) use setup_heavier_hits::setup_heavier_hits;
 pub(crate) use split_count_params::split_count_params;
 pub(crate) use declared_name_hits::declared_name_hits;
+pub(crate) use declared_name_of::declared_name_of;
 pub(crate) use glob_capture::glob_capture;
 pub(crate) use is_python_identifier::is_python_identifier;
 pub(crate) use named_match::NamedMatch;

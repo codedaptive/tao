@@ -78,19 +78,27 @@ Start with the smallest test that proves your change, then widen.
 
 ### The layout
 
-One binary, built from a Cargo workspace of five crates. A crate depends only on the crates below it.
+One binary, built from a Cargo workspace of nine crates. A crate depends only on the crates below it.
 
 ```
 cli       the binary: the commands, the output, the exit codes
- ├── report   the report and its counts; new findings only, against a base commit
- ├── engines  one adapter per engine: run it, read its output into findings
- ├── rules    the rule file: read it, check it, scope, exceptions; the rule and finding types
- └── procio   starts the programs Tao runs; git questions go through ccvcslib
+ ├── report       the report and its counts; new findings only, against a base commit
+ ├── engines      one adapter per engine: run it, read its output into findings
+ ├── rules        the rule file: read it, check it, scope, exceptions; the rule and finding types
+ └── procio       starts the programs Tao runs
+      └── ports   the interfaces to the outside: processes, git, files, the clock
+host         files and the clock, behind ports: temporary paths, opening a file without following a link
+repo-git     the git interface of ports, answered by ccvcslib
+ports-fakes  a stand-in for each interface of ports, and the contract tests every implementation passes
 ```
 
-`procio` and `rules` depend on no other crate here. `engines` depends on both. `report` depends on `rules`, and on
-`procio` only in its tests. `cli` depends on all four. `engines`, `report` and `cli` also depend on `ccvcslib`, the
-Code Chi version-control library, from outside the workspace and pinned at its tag v0.2.1: every question
+A crate states its kind in its `Cargo.toml` (`[package.metadata.tao] kind`): `rules` is pure, `report` is logic,
+`ports` is an interface, and `procio`, `host`, `repo-git` and `ports-fakes` are implementations.
+`ports` and `rules` depend on no other crate here. `procio`, `host` and `repo-git` depend on `ports`, and use
+`ports-fakes` only in their tests. `engines` depends on `procio` and `rules`. `report` depends on `rules`, and on
+`procio` only in its tests. `cli` depends on `report`, `engines`, `rules` and `procio`; it does not use `host` or
+`repo-git` yet. `engines`, `report`, `cli` and `repo-git` also depend on `ccvcslib`, the Code Chi version-control
+library, from outside the workspace and pinned at its tag v0.6.2 in the workspace's `Cargo.toml`: every question
 Tao asks git about a repository goes through it, `cctao baseline test`'s case repositories included.
 
 ### What a change must keep
@@ -121,7 +129,9 @@ These hold today, and a pull request that breaks one will be asked to change.
 ### How the code is written
 
 - **Small files.** One public item per file, named for it, with its tests in a sibling `<name>_tests.rs`.
-- **Comments say what the code does now** and why, not what it used to do.
+- **No new comments.** The repository's own `tao.toml` takes `standard@3` and `house@2`, and `standard@3`'s comment
+  rules report a comment a change adds (`cctao check --base develop` shows them). Say what a reader needs in a
+  test, the pull request or the page that documents the behaviour.
 - **Pure where it can be.** A command line is built by a function that runs nothing; an engine's output is read by a
   function that is given the bytes. The functions that touch the disk or start a program are few and thin.
 
@@ -142,9 +152,9 @@ An engine adapter is a folder in `crates/engines/src/` that holds its entry: one
 engine as data (its program, how a rule's check reaches it, how its version is read, its reader and its flow;
 `crates/engines/src/entry/entry.rs` says what each field holds). To add one:
 
-1. Add the engine to `Engine` in `crates/rules/src/types/engine.rs` and to `Engine::from_name` beside it
-   (`engine_from_name.rs`), and its name to the "unknown engine" fix text in
-   `crates/rules/src/rule_file/read_rule.rs` and to `Engine::name` in `crates/rules/src/types/engine_name.rs`.
+1. Add the engine to `Engine` in `crates/rules/src/types/engine.rs`, to `Engine::from_name` beside it
+   (`engine_from_name.rs`), to `Engine::name` (`engine_name.rs`), and to `Engine::ALL` (`engine_all.rs`), from
+   which the "unknown engine" problem builds its list of the engines a rule file may name.
 2. Write the adapter folder: the entry, its reader of the engine's output, captured output of the real engine as
    fixtures, and unit tests for the entry and the reader. The entry's `program` is what the check runs, and its
    `needs` lists every program it must find to be available, checked in order (clippy needs `cargo-clippy` and

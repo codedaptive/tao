@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for rubocop_probe.rs: the command a probe runs, its stdout on exit 0, and how it stops otherwise, on a fake
+// codechi:test zut
+//! ZUT for rubocop_probe.rs: the command a probe runs, its stdout on exit 0, and how it stops otherwise, on a fake
 //! host. list_stock.txt is real rubocop output (see fixtures/fixtures.txt).
 
 use super::rubocop_probe;
@@ -32,7 +32,7 @@ fn rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout() {
             };
             let on_path = |_: &str| -> bool { panic!("rubocop_probe looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
-            let host = Host { run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+            let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
             let got = rubocop_probe(&["--list-target-files", "--force-default-config", "."], Path::new("/w/rb"), &host);
             assert_eq!(got, want, "{name}");
             assert_eq!(raw_chars.get(), None, "{name}: a probe is not the counted check run");

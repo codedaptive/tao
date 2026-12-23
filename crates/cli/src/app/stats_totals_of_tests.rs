@@ -1,11 +1,8 @@
-// codechi:test zit
-//! Unit tests for stats_totals_of.rs: given log text, the sums per folder, the floor at 0, the period's edge, lines skipped
-//! and counted, blank lines ignored, and the order of the repositories.
+// codechi:test zut
 
 use super::stats_totals_of::stats_totals_of;
 use crate::output::{RepositoryTotal, StatsTotals};
 
-/// 2026-11-26T08:00:00Z.
 const EDGE: u64 = 1_795_680_000;
 
 fn line(time: &str, folder: &str, output: u64, baseline: u64) -> String {
@@ -32,6 +29,11 @@ fn stats_totals_of_sums_the_period_per_folder() {
     let tie = line("2026-11-26T10:00:00Z", "/a", 10, 110);
     let text_b = format!("{at_edge}\n{second_before}\n\n   \n{later_b}\n");
     let rows: Vec<(&str, Vec<String>, (StatsTotals, usize))> = vec![
+        (
+            "folder and overall totals saturate",
+            vec![line("2026-11-26T08:00:00Z", "/b", 0, u64::MAX), at_edge.clone(), tie.clone()],
+            (totals(vec![repository("/b", 2, u64::MAX), repository("/a", 1, 100)], 3, u64::MAX), 0),
+        ),
         ("nothing", vec![], (totals(vec![], 0, 0), 0)),
         ("the edge counts, a second before does not", vec![format!("{at_edge}\n{second_before}\n")], (totals(vec![repository("/b", 1, 100)], 1, 100), 0)),
         ("blank lines ignored, one folder summed", vec![text_b.clone()], (totals(vec![repository("/b", 2, 1100)], 2, 1100), 0)),

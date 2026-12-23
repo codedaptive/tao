@@ -48,8 +48,6 @@ impl Repo {
         fs::write(path, contents).unwrap();
     }
 
-    /// Runs with only PATH, the test home, temp folder and git config switches (on Windows also the session and
-    /// per-user home variables).
     fn run(&self, program: &str, args: &[&str]) -> Output {
         let mut env: Vec<(OsString, OsString)> = vec![
             ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
@@ -59,13 +57,17 @@ impl Repo {
             ("GIT_CONFIG_GLOBAL".into(), self.home.join("no-gitconfig").into_os_string()),
         ];
         env.extend(windows_home_env(&self.home));
-        procio::run(&Cmd {
-            args: args.iter().map(OsString::from).collect(),
-            cwd: Some(self.project.clone()),
-            env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
-            env,
-            ..Cmd::new(program)
-        }).unwrap()
+        procio::run(
+            &Cmd {
+                args: args.iter().map(OsString::from).collect(),
+                cwd: Some(self.project.clone()),
+                env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
+                env,
+                ..Cmd::new(program)
+            },
+            &host::SystemClock::new(),
+        )
+        .unwrap()
     }
 
     fn check(&self, args: &[&str]) -> Output { self.run(env!("CARGO_BIN_EXE_cctao"), args) }
@@ -129,6 +131,20 @@ macro_rules! not_read_case {
 
 not_read_case!(ruff_settings_proof_warns_with_config, true, "ruff reads only ruff.toml under --config");
 not_read_case!(ruff_settings_proof_warns_when_isolated, false, "ruff runs with --isolated");
+
+#[test]
+fn ruff_settings_proof_warns_nested_rule_folder() {
+    let repo = Repo::new();
+    repo.write("a/b/tao.toml", &fs::read_to_string(repo.project.join("tao.toml")).unwrap());
+    repo.write("a/b/m.py", "import os\n");
+    let add = repo.run("git", &["add", "a/b/tao.toml", "a/b/m.py"]);
+    assert_eq!(add.code, Some(0), "{}", String::from_utf8_lossy(&add.stderr));
+    repo.write("a/b/sub/ruff.toml", "[lint]\nselect = [\"F401\"]\n");
+    let output = repo.check(&["check", "--rules", "a/b/tao.toml"]);
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let warnings: Vec<_> = stderr.lines().filter(|line| line.contains("ruff settings not read:")).collect();
+    assert_eq!(warnings, ["cctao: warning: ruff settings not read: a/b/sub/ruff.toml (ruff runs with --isolated)"], "{stderr}");
+}
 
 #[test]
 fn ruff_settings_proof_no_line_when_no_run_completed() {

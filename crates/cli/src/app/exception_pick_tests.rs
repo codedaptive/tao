@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for exception_pick.rs: steps built in code with rule files holding exceptions.
+// codechi:test zut
+//! ZUT for exception_pick.rs: steps built in code with rule files holding exceptions.
 
 use super::commit_pick::CommitPick;
 use super::commit_step::CommitStep;

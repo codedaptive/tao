@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for parse_pmd.rs: PMD 7.29.0's real SARIF logs (fixtures/, see fixtures.txt) read by exit code. `DIR` is the
+// codechi:test zut
+//! ZUT for parse_pmd.rs: PMD 7.29.0's real SARIF logs (fixtures/, see fixtures.txt) read by exit code. `DIR` is the
 //! folder the violation was captured in; no folder is read.
 
 use super::parse_pmd;

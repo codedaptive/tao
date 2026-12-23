@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit tests for read_test_ratio.rs.
+// codechi:test zut
+//! ZUT for read_test_ratio.rs.
 
 use super::read_test_ratio;
 use crate::ParamError;

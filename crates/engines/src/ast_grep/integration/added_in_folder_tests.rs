@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Zone integration tests for added_in_folder.rs: a throwaway git repository with a base commit and a change in the working tree.
+// codechi:test zit
+//! ZIT for added_in_folder.rs: a throwaway git repository with a base commit and a change in the working tree.
 //! Symlinks, the paths `keep` rejects and a base git cannot read are change_of's, tested in
 //! src/internal/integration/change_of_tests.rs.
 
@@ -49,7 +49,7 @@ fn the_change_gives_each_file_its_first_added_line() {
     write(&root, "fresh.rs", "fn f() {}\n");
     // empty.rs: untracked with no lines, so nothing is added.
     write(&root, "empty.rs", "");
-    let got = added_in_folder(&root, "HEAD", &|_| true);
+    let got = added_in_folder(&root, "HEAD", &|_| true, crate::disk_ports::disk_ports());
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(rel(&[("a.rs", 3), ("fresh.rs", 1)])));
 }
@@ -61,7 +61,22 @@ fn a_subfolder_keys_its_files_relative_to_itself_and_drops_the_rest() {
     write(&root, "other.rs", "1\n2\n");
     write(&root, "rules/new.rs", "x\n");
     write(&root, "outside_new.rs", "x\n");
-    let got = added_in_folder(&root.join("rules"), "HEAD", &|_| true);
+    let got = added_in_folder(&root.join("rules"), "HEAD", &|_| true, crate::disk_ports::disk_ports());
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(rel(&[("new.rs", 1), ("src/a.rs", 3)])));
+}
+
+#[test]
+fn added_lines_respect_the_filter_and_require_a_valid_base() {
+    let root = repo_with_base("filter", &[("kept.rs", "one\n")]);
+    write(&root, "kept.rs", "one\ntwo\n");
+    write(&root, "skip.rs", "new\n");
+    let keep = |path: &RelPath| path.as_str() != "skip.rs";
+    let filtered = added_in_folder(&root, "HEAD", &keep, crate::disk_ports::disk_ports());
+    let failed = added_in_folder(&root, "no-such-base", &keep, crate::disk_ports::disk_ports());
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(filtered, Ok(rel(&[("kept.rs", 2)])));
+    assert_eq!(failed, Err(crate::types::Stop::Failed {
+        code: None, stderr: "no-such-base: not a revision in this repository".into(),
+    }));
 }

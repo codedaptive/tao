@@ -1,6 +1,4 @@
-// codechi:test zit
-//! Unit tests for stats_json.rs: the exact JSON for two repositories (one folder needing escapes) and for no repository.
-
+// codechi:test zut
 use super::stats_json::stats_json;
 use super::{RepositoryTotal, StatsTotals};
 

@@ -2,7 +2,7 @@ use super::SettingsVerdict;
 use crate::ruff::stop_text;
 use crate::host::Host;
 use crate::ran::ran;
-use procio::Cmd;
+use ports::Cmd;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 #![cfg(windows)]
 //! Windows checks of the shared test helpers in `support/`: what `git_only_path` takes from `git --exec-path`, and
 //! that `fake_program`'s batch file prints its lines as given. Both are about how Windows and cmd.exe behave, so off
@@ -32,7 +33,10 @@ impl Drop for Scratch {
 fn git_only_path_puts_the_folder_holding_git_exe_second() {
     let scratch = Scratch::new("git-only-path");
     let git = procio::which("git").unwrap();
-    let out = procio::run(&procio::Cmd { args: vec!["--exec-path".into()], ..procio::Cmd::new(git) }).unwrap();
+    let out = procio::run(
+        &procio::Cmd { args: vec!["--exec-path".into()], ..procio::Cmd::new(git) },
+        &host::SystemClock::default(),
+    ).unwrap();
     assert_eq!(out.code, Some(0), "git --exec-path: {}", String::from_utf8_lossy(&out.stderr));
     let exec_path = String::from_utf8(out.stdout).unwrap();
     let exec_path = Path::new(exec_path.trim());
@@ -46,7 +50,7 @@ fn fake_program_prints_each_line_as_given() {
     let scratch = Scratch::new("fake-program");
     let lines = ["a^b", "x & y | z < w > v (u)", "\"a^b & c\"", "say \"x & y\" then & z", "100%"];
     fake_program::fake_program(&scratch.0, "fake", &lines, 3);
-    let out = procio::run(&procio::Cmd::new(scratch.0.join("fake.cmd"))).unwrap();
+    let out = procio::run(&procio::Cmd::new(scratch.0.join("fake.cmd")), &host::SystemClock::default()).unwrap();
     assert_eq!(
         (out.code, String::from_utf8(out.stdout).unwrap()),
         (Some(3), "a^b\r\nx & y | z < w > v (u)\r\n\"a^b & c\"\r\nsay \"x & y\" then & z\r\n100%\r\n".to_string())

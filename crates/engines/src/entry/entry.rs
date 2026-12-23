@@ -1,5 +1,5 @@
 use super::{Narrow, Params, Pick, ReadFn, RunFn, Since, VersionProbe};
-use procio::Output;
+use ports::Output;
 use rules::Engine;
 
 #[derive(Debug)]

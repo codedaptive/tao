@@ -1,11 +1,16 @@
-// codechi:test rit
+// codechi:test zit
+#[path = "support/disk_ports.rs"]
+mod disk_ports;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
 use engines::{no_file_rules, run_rules_versioned_at, NoFileRule, NotAvailableCause};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleOutcome};
+
+#[path = "support/read_rule_file.rs"]
+mod read_rule_file;
 
 mod support {
     pub mod git;
@@ -21,19 +26,16 @@ static LARGE: LazyLock<String> = LazyLock::new(|| "SELECT a FROM t;\n".repeat(15
 /// Set on the child process that runs one git-only case: the name of that case's test.
 const GIT_ONLY_CASE: &str = "ENGINES_SQLFLUFF_GIT_ONLY_CASE";
 
-/// Runs `case` when this process is the child started for `test`; otherwise starts that child and asserts it passed.
 fn in_own_process(test: &str, case: impl FnOnce()) {
     if std::env::var_os(GIT_ONLY_CASE).is_some_and(|name| name == test) {
         return case();
     }
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    // ccvcslib finds git once per process and keeps it, and this case's git lives in a temp folder that is removed,
-    // so it runs in its own process.
     let out = procio::run(&procio::Cmd {
         args: vec!["--exact".into(), test.into(), "--test-threads=1".into()],
         env: vec![(GIT_ONLY_CASE.into(), test.into())],
         ..procio::Cmd::new(std::env::current_exe().unwrap())
-    }).unwrap();
+    }, &host::SystemClock::default()).unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(out.code, Some(0), "{test}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert!(stdout.contains("1 passed"), "{test}: {stdout}");
@@ -142,8 +144,8 @@ fn check_case(case: Case) {
         support::git::git(&repo.0, &["add", "README.txt"], b"");
     }
     let _path = if case.absent { PathGuard::git_only(&repo) } else { PathGuard::with_sqlfluff() };
-    let file = RuleFile::read(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None).runs;
+    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
     assert_eq!(runs.len(), 1, "{}: {runs:?}", case.name);
     let run = &runs[0];
     assert_eq!(run.rule, "spacing", "{}", case.name);
@@ -194,7 +196,7 @@ fn check_case(case: Case) {
             assert_eq!(run.outcome, RuleOutcome::Findings(vec![]));
             assert_eq!(run.not_available_cause, None);
             assert_eq!(run.no_files.as_deref(), Some("no file its engine checks"));
-            assert_eq!(no_file_rules(&file, &repo.0), vec![NoFileRule {
+            assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![NoFileRule {
                 rule: "spacing".into(), engine: Engine::Sqlfluff, why: "no file its engine checks".into(),
             }]);
         }

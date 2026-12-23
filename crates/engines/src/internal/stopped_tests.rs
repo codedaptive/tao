@@ -1,5 +1,5 @@
-// codechi:test rit
-//! Unit test for stopped.rs: a check the engine said it does not know becomes `NotAvailable`
+// codechi:test zut
+//! ZUT for stopped.rs: a check the engine said it does not know becomes `NotAvailable`
 //! with a why naming the engine, its version from the versions given (`(version unknown)` without one) and the check;
 //! a check not in cctao's list of its engine's codes becomes `NotAvailable` with the engine and its version before
 //! what it said; `NotOnPath`, `NotAvailable` and `NoCargoProject` become `NotAvailable` with their why; `NoFiles` is no
@@ -34,7 +34,7 @@ fn a_swiftlint_rule_swiftlint_does_not_know_is_not_available_naming_engine_and_c
             stderr: b"warning: 'no_such_rule' is not a valid rule identifier\nValid rule identifiers:\nforce_cast\n".to_vec(),
         })
     };
-    let host = Host { run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stop = engine_hits(&rule, Ok(Path::new(FOLDER)), &host, &[]).unwrap_err();
     assert_eq!(stopped(&rule, stop, &[]), RuleOutcome::NotAvailable {
         rule: "r".to_string(),

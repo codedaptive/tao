@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for exception_new.rs: the fields come out as given, the path normalised, no `what` and no `expires`.
+// codechi:test zut
 
 use crate::{Exception, RelPath};
 

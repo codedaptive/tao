@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Unit tests for check_set_carried.rs.
+// codechi:test zut
 
 use super::baseline_set::BaselineSet;
 use super::check_set_carried::check_set_carried;
