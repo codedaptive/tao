@@ -1,8 +1,8 @@
 // codechi:test zut
-use crate::reopen_followed::reopen_followed;
+use crate::is_reparse_point::is_reparse_point;
 
 #[test]
-fn reopen_followed_cases() {
+fn is_reparse_point_cases() {
     let mut failed = Vec::new();
     for (name, attributes, expected) in [
         ("zero", 0, false),
@@ -13,7 +13,7 @@ fn reopen_followed_cases() {
         ("all bits", u32::MAX, true),
         ("all but reparse", !0x400, false),
     ] {
-        if reopen_followed(attributes) != expected {
+        if is_reparse_point(attributes) != expected {
             failed.push(name);
         }
     }

@@ -345,17 +345,17 @@ No test; the Windows compile runs on gammaAI.
 - A file link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
 - A folder link is recognized without following it. (test: `files_contract::disk_obeys_contract`)
 - A missing entry reports a missing path. (test: `files_contract::disk_obeys_contract`)
-- On Windows a non-link reparse point is reopened for reading while the first handle stays open: the reparse attribute decides it. (test: `reopen_followed_tests::reopen_followed_cases`)
+- On Windows a non-link reparse point is reopened for reading while the first handle stays open: the reparse attribute decides it. (test: `is_reparse_point_tests::is_reparse_point_cases`)
 
-## reopen_followed
+## is_reparse_point
 
-- Zero attributes do not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- A reparse point triggers a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- A folder with the reparse attribute triggers a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- The folder attribute alone does not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- The archive attribute alone does not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- All bits set trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
-- All bits except the reparse bit do not trigger a reopen. (test: `reopen_followed_tests::reopen_followed_cases`)
+- Zero attributes are not a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- The reparse attribute alone is a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- A folder with the reparse attribute is a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- The folder attribute alone is not a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- The archive attribute alone is not a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- All bits set are a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
+- All bits except the reparse bit are not a reparse point. (test: `is_reparse_point_tests::is_reparse_point_cases`)
 
 ## open_regular
 

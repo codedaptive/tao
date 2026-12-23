@@ -13,6 +13,7 @@ mod file_info_of;
 mod file_kind_of;
 mod folder_error;
 mod is_plain_name;
+mod is_reparse_point;
 #[cfg(unix)]
 mod link_count;
 #[cfg(windows)]
@@ -66,8 +67,6 @@ mod remove_entry_itself;
 mod remove_temp_dir_itself;
 mod remove_temp_file_itself;
 mod rename_file;
-#[cfg(any(windows, test))]
-mod reopen_followed;
 mod require_folder_if_marked;
 mod single_link_bytes;
 mod system_clock;
@@ -89,6 +88,7 @@ mod write_new_through;
 #[cfg(windows)]
 pub use backup_semantics::BACKUP_SEMANTICS;
 pub use disk::Disk;
+pub use is_reparse_point::is_reparse_point;
 #[cfg(windows)]
 pub use open_reparse_point::OPEN_REPARSE_POINT;
 pub use system_clock::SystemClock;
@@ -104,11 +104,11 @@ mod folder_error_tests;
 #[cfg(test)]
 mod is_plain_name_tests;
 #[cfg(test)]
+mod is_reparse_point_tests;
+#[cfg(test)]
 mod require_folder_if_marked_tests;
 #[cfg(test)]
 mod must_remove_tests;
-#[cfg(test)]
-mod reopen_followed_tests;
 #[cfg(test)]
 mod single_link_bytes_tests;
 #[cfg(test)]

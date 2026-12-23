@@ -4,6 +4,7 @@ mod folder_marked;
 mod found;
 mod joined_parts;
 mod names_to_try;
+mod parent_or_dot;
 mod pathext;
 mod program_at;
 mod separator_program;
@@ -15,6 +16,7 @@ pub use folder_marked::folder_marked;
 pub use found::found;
 pub use joined_parts::joined_parts;
 pub use names_to_try::names_to_try;
+pub use parent_or_dot::parent_or_dot;
 pub use pathext::pathext;
 pub use program_at::program_at;
 pub use separator_program::separator_program;
@@ -32,6 +34,8 @@ mod found_tests;
 mod joined_parts_tests;
 #[cfg(test)]
 mod names_to_try_tests;
+#[cfg(test)]
+mod parent_or_dot_tests;
 #[cfg(test)]
 mod pathext_tests;
 #[cfg(test)]

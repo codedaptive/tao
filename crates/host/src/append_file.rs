@@ -50,7 +50,7 @@ pub(crate) fn append_file(path: &Path, bytes: &[u8]) -> Result<(), FileError> {
 
 fn refuse_link(meta: &Metadata) -> Result<(), FileError> {
     #[cfg(windows)]
-    if crate::reopen_followed::reopen_followed(meta.file_attributes()) {
+    if crate::is_reparse_point(meta.file_attributes()) {
         return Err(FileError::Link);
     }
     if meta.is_symlink() {

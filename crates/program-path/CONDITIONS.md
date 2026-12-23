@@ -78,6 +78,10 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - A single part with no '/' joins onto `base` as one component. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
 - An empty `slashed`, or one made only of '/', gives `base` unchanged. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
 
+## parent_or_dot
+
+- `parent_or_dot(path)` gives the path's parent, or `.` when the path has no parent or its parent is empty (`b`, the empty path, `/`, `a/`, `..` and `./a` all give `.`); pure path text, no file system. (test: `parent_or_dot_tests::the_parent_unless_it_is_missing_or_empty_else_dot`)
+
 ## Choices
 
 Chose: On Windows no PATHEXT value uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)

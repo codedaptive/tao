@@ -1,6 +1,6 @@
 use crate::device_io_control::DeviceIoControl;
+use crate::is_reparse_point;
 use crate::open_entry_itself::SHARE_READ_WRITE;
-use crate::reopen_followed::reopen_followed;
 use crate::wof_seen::WofSeen;
 use crate::{BACKUP_SEMANTICS, OPEN_REPARSE_POINT};
 use std::ffi::c_void;
@@ -130,7 +130,7 @@ pub(crate) fn wof_probe(path: &Path) -> Result<WofSeen, String> {
     );
     Ok(match (tag_result != 0, tag.reparse_tag) {
         (true, IO_REPARSE_TAG_WOF) if backing.is_ok() => WofSeen::Tagged(line),
-        (true, 0) if backing.is_ok() && !reopen_followed(tag.attributes) => WofSeen::Untagged(line),
+        (true, 0) if backing.is_ok() && !is_reparse_point(tag.attributes) => WofSeen::Untagged(line),
         _ => WofSeen::Unproven(line),
     })
 }

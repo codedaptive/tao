@@ -409,6 +409,10 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - The reading exceeds 1,600,000,000 Unix seconds. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
 - The reading does not decrease after a 20 ms sleep. (test: `clock::clock_contract_tests::fake_clock_obeys_contract`)
 
+## Clock for &C
+
+- `&C` is a Clock for any Clock C, sized or not (`&dyn Clock` included): `now`, `sleep` and `wall_secs` give the referent's answers. (test: `clock::clock_for_ref_tests::clock_for_ref_forwards_to_referent`)
+
 ## LineRange
 
 - `start` is the first line of the run, counted from 1; `end` is the line after the last, so the run is end-exclusive (`{ start: 2, end: 4 }` is lines 2 and 3). (test: `repo::repo_contract_tests::fake_repo_contract`)

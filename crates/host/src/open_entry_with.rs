@@ -1,5 +1,5 @@
+use crate::is_reparse_point;
 use crate::opened::Opened;
-use crate::reopen_followed::reopen_followed;
 use std::fs::File;
 use std::io;
 
@@ -12,7 +12,7 @@ pub(crate) fn open_entry_with(
     if is_symlink {
         return Ok(Opened::Link);
     }
-    if reopen_followed(attributes) {
+    if is_reparse_point(attributes) {
         let read = reopen()?;
         return Ok(Opened::Entry { read, held: Some(first) });
     }
