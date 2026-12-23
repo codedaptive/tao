@@ -354,6 +354,9 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     `.claude/skills` with `--location local`. The skill text is compiled into the binary; it says cctao does not
     run Ting yet, so a ting rule always reports not available. `-y`: everything detected,
     no prompts.
+  - **The picker** (ADR 0081). It writes its prompt to stderr and reads one answer line from stdin. When the prompt
+    cannot be written or flushed, install writes WO-cli-2's line `cctao: cannot write the report: <error>` and exits 2
+    before any disk step, so nothing is placed. An answer that cannot be read wires no harness, as Enter does.
   - **The harnesses offered** (ADR 0039; accepted 2026-12-11, built after the stop lifts): `claude`, `codex` and
     `grok`, in that order, so the usage line reads `[--target claude,codex,grok]`. Each is detected when its folder
     (`.claude`, `.codex`, `.grok`) is a folder in the home folder, and its skill is

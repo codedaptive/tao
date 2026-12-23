@@ -11,6 +11,7 @@
     be written, every command".
   - SPEC-cli WO-cli-3: a new item, "A report that cannot be written".
   - SPEC-cli WO-cli-5: the exit-2 list adds the same case.
+  - SPEC-cli WO-cli-4: a new item, "The picker". cli-report-write-error built it (zone/cli 726ec2c7; Orc #12905).
 
 ## Why
 - **What happened:** `write_check_json` and `write_check_text` dropped the write's error
@@ -29,6 +30,10 @@
   - One rule lets cli keep one place that writes stdout and maps its failure (house rule 1).
   - Exit 2 stays apart from a command's own failure codes, such as install's 1, because it says only that the output
     was lost. What the command already changed on disk stays changed.
+- **Install's prompt is output too.** The picker writes its prompt to stderr before install touches the disk. If
+  the prompt cannot be written, the user was never asked. Install stops there with exit 2, so nothing is placed on
+  an answer nobody gave. An answer that cannot be read is no answer, and wires nothing, as Enter does. Wiring is
+  offered, never required.
 - **Not chosen:**
   - A new exit code. Exit 2 already means that cctao could not answer, and callers treat 2 that way.
   - Keeping the report's code and only warning on stderr. A caller that checks the exit alone would still take a

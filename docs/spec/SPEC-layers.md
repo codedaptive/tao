@@ -37,7 +37,10 @@ kind = "logic"
   it implements. The dependency graph cannot tell implementing a trait from using one, and an implementation that
   needs another interface takes it as a parameter. It never depends on logic or on another workspace implementation.
   It may depend on the external implementation it adapts: repo-git on ccvcslib. So in the layer check an
-  implementation's dependency on ccvcslib is allowed, while logic's dependency on it is still a breach.
+  implementation's dependency on ccvcslib is allowed, while logic's dependency on it is still a breach. repo-git
+  also depends on ccvcslib-text, at ccvcslib's tag: pure text helpers such as `is_full_revision_id`, which repo-git
+  calls instead of keeping a copy (house rule 1). It is an external crate other than ccvcslib, so the check does not
+  judge it.
 - **The environment is data:** logic and pure code read no environment variable. The program reads them and passes
   what logic needs as plain values.
 
