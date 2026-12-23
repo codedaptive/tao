@@ -18,7 +18,7 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 1.1.2, for macOS, Linux and Windows. Every archive is covered by a minisign-signed
+> **Status:** version 1.2.0, for macOS, Linux and Windows. Every archive is covered by a minisign-signed
 > `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
 
 ## First run
@@ -175,7 +175,7 @@ Then check it, on any of the three (on Windows, in a new terminal):
 
 ```
 $ cctao --version
-cctao 1.1.2 (<commit>)
+cctao 1.2.0 (<commit>)
 ```
 
 That is the version and the commit it was built from, its first 12 characters. Now go to [First run](#first-run), step 2.
@@ -187,7 +187,7 @@ That is the version and the commit it was built from, its first 12 characters. N
   archive's SHA-256 sum against that file, and on macOS that the binary is signed by Codedaptive and that Gatekeeper
   accepts it. Then it puts the binary in `~/.cctao/bin` and links it into `~/.local/bin`. When `minisign` is not
   installed it fetches a pinned copy, minisign 0.12, checked against its SHA-256 sum; only when that fails does it
-  stop and say how to install `minisign`. `CCTAO_VERSION=v1.1.2` installs a given release, and `CCTAO_INSTALL_DIR`
+  stop and say how to install `minisign`. `CCTAO_VERSION=v1.2.0` installs a given release, and `CCTAO_INSTALL_DIR`
   and `CCTAO_BIN_DIR` choose the folders. It warns when another `cctao` earlier on your `PATH` would shadow the one
   it installed, and tells you how to put `~/.local/bin` on your `PATH` when it is not there. Run the command again
   to upgrade.
@@ -195,21 +195,21 @@ That is the version and the commit it was built from, its first 12 characters. N
 - **The Windows installer** downloads `cctao-<version>-windows-x64.zip` (or `-windows-arm64.zip`) and makes the same
   signature and sum checks, fetching a pinned copy of `minisign` when you have none. It installs `cctao.exe` into
   `%LOCALAPPDATA%\cctao\bin` and adds that folder to your user PATH. `-ExecutionPolicy Bypass` applies to that one
-  run and changes no system setting. `CCTAO_VERSION`, or `-Version v1.1.2`, installs a given release, and
+  run and changes no system setting. `CCTAO_VERSION`, or `-Version v1.2.0`, installs a given release, and
   `CCTAO_INSTALL_DIR` chooses the folder.
 
 The curl installer prints this (macOS on Apple silicon, with `minisign` installed; your home folder in place of
 `/Users/you`, and the release's own time and commit):
 
 ```
-Installing cctao v1.1.2 (macos-arm64)...
+Installing cctao v1.2.0 (macos-arm64)...
 Signature and comment signature verified
 Trusted comment: timestamp:<time>	file:checksums.txt	hashed
 Installed  /Users/you/.cctao/bin/cctao
 Linked     /Users/you/.local/bin/cctao
 Quarantine attribute set on /Users/you/.cctao/bin/cctao (Gatekeeper will assess it on first run)
 
-cctao 1.1.2 (<commit>)
+cctao 1.2.0 (<commit>)
 
 Next, optionally: wire the cctao skill into your AI coding harnesses (Claude Code, Codex, Grok Build):
   cctao install --no-place
@@ -221,7 +221,7 @@ Each release holds six archives, `checksums.txt`, its signature `checksums.txt.m
 for every file (an `.intoto.jsonl` file). To check one by hand:
 
 ```
-V=v1.1.2
+V=v1.2.0
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/cctao-$V-macos-arm64.tar.gz
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/checksums.txt
 curl -fsSLO https://github.com/codedaptive/tao/releases/download/$V/checksums.txt.minisig
@@ -232,12 +232,12 @@ shasum -a 256 --ignore-missing -c checksums.txt
 ```
 Signature and comment signature verified
 Trusted comment: timestamp:<time>	file:checksums.txt	hashed
-cctao-v1.1.2-macos-arm64.tar.gz: OK
+cctao-v1.2.0-macos-arm64.tar.gz: OK
 ```
 
 The key is the one in [`distribution/minisign.pub`](distribution/minisign.pub). On Linux,
 `sha256sum --ignore-missing -c checksums.txt` checks the sum. On Windows, compare
-`(Get-FileHash .\cctao-v1.1.2-windows-x64.zip -Algorithm SHA256).Hash` with the zip's line in `checksums.txt`. Each
+`(Get-FileHash .\cctao-v1.2.0-windows-x64.zip -Algorithm SHA256).Hash` with the zip's line in `checksums.txt`. Each
 archive holds the program (`cctao`, or `cctao.exe` in the two Windows zips), `LICENSE` and `README.md`: put the
 program in a folder on your PATH.
 
@@ -463,7 +463,7 @@ ones a newcomer meets:
 |---|---|---|
 | `cctao: command not found` | `~/.local/bin` is not on your PATH | `export PATH="$HOME/.local/bin:$PATH"`, then `cctao --version` |
 | `cctao: minisign is needed to check the release signature; it was not found and could not be fetched.` | The curl installer checks the release's signature with `minisign`. None was installed, and its pinned copy could not be downloaded or did not match its sum | `brew install minisign` or `apt-get install minisign` (the message lists more), then run the installer again |
-| `cctao: could not resolve the latest version; set CCTAO_VERSION` | The installer could not ask GitHub for the newest release | `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh \| CCTAO_VERSION=v1.1.2 sh` |
+| `cctao: could not resolve the latest version; set CCTAO_VERSION` | The installer could not ask GitHub for the newest release | `curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh \| CCTAO_VERSION=v1.2.0 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | `cctao` finds the rule file at the top of a git repository | `cd` into the repository, or `git init`; then `cctao rules` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | The repository has no rule file yet | Write `tao.toml` at the top of the repository ([First run](#first-run)); then `cctao rules` |
 | Exit 2, a line such as ``<file>:10:1  [[exception]] is missing `expires` `` | The rule file has a problem, at that line and column. Nothing was checked | Fix each line listed; `cctao rules` reads the file again without running an engine |
@@ -713,7 +713,7 @@ Tao runs other programs with your privileges, and the rule file decides what the
 
 ## Status and license
 
-- **Version:** 1.1.2, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
+- **Version:** 1.2.0, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
 - **Proven:** the acceptance checks (`make accept`) run the built binary against every engine `cctao` runs, each
   real: clippy, SwiftLint, ruff, ast-grep, ShellCheck, git, golangci-lint, pylint, clang-tidy, vulture, Periphery,
   gitleaks, cargo-audit, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint,

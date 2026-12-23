@@ -65,7 +65,7 @@ a first rule file with the user; do not invent a repository's rules for it.
 
 Promise these. They are released:
 
-- version 1.1.2 installs with the curl installer, with Homebrew, or with the Windows installer script;
+- version 1.2.0 installs with the curl installer, with Homebrew, or with the Windows installer script;
 - every release archive is covered by a `checksums.txt` signed with minisign, and the installers check it;
 - `cctao uninstall` and the installer's own uninstall remove what they placed.
 
@@ -119,7 +119,7 @@ Then verify, on any of the three:
 
 ```
 $ cctao --version
-cctao 1.1.2 (<commit>)
+cctao 1.2.0 (<commit>)
 ```
 
 - None of the three needs root. Never use `sudo`.
@@ -238,7 +238,7 @@ Every failure `cctao` reports ends with a `next:` line. Read `exit` first (the p
 |---|---|
 | `cctao: command not found` | `~/.local/bin` is not on PATH. Run `~/.local/bin/cctao` by its path, or ask before you add the folder to a shell startup file |
 | The installer says `minisign is needed to check the release signature; it was not found and could not be fetched` | Its pinned copy of `minisign` could not be fetched. Ask the user before you install `minisign`; then run the installer again |
-| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v1.1.2 sh` |
+| The installer says `could not resolve the latest version; set CCTAO_VERSION` | Run it again as `... \| CCTAO_VERSION=v1.2.0 sh` |
 | Exit 2, `cctao: not in a git repository: <folder>` | Run it inside the repository, or name the rule file with `--rules <path>` |
 | Exit 2, `cctao: no rule file at <folder>/tao.toml` | There is no rule file. Offer to write one with the user, or pass `--rules <path>` |
 | Exit 2, lines of `<file>:<line>:<col>  <what>  <fix>` | The rule file has a problem and nothing was checked. Fix each line; `cctao rules` reads the file again |

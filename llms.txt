@@ -40,12 +40,12 @@ sources.
 - macOS or Linux with Homebrew: brew install codedaptive/codechi/cctao
 - Windows (PowerShell): download https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1, read it, then
   powershell -ExecutionPolicy Bypass -File .\install.ps1
-- Verify: cctao --version prints "cctao 1.1.2 (<commit>)", the version and the first 12 characters of the commit it
+- Verify: cctao --version prints "cctao 1.2.0 (<commit>)", the version and the first 12 characters of the commit it
   was built from.
 - A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
   -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt, checksums.txt.minisig and SLSA
   build provenance (.intoto.jsonl), at https://github.com/codedaptive/tao/releases/download/<version>/<file>
-  (<version> as v1.1.2).
+  (<version> as v1.2.0).
 - The curl installer verifies the minisign signature on checksums.txt, then the archive's SHA-256 sum, and on macOS
   the binary's Codedaptive signature; with no minisign installed it fetches a pinned minisign 0.12, checked against
   its SHA-256 sum. It puts the binary in ~/.cctao/bin and links it into
@@ -95,7 +95,7 @@ sources.
 - "cctao: command not found": ~/.local/bin is not on PATH; export PATH="$HOME/.local/bin:$PATH".
 - The curl installer, "minisign is needed to check the release signature; it was not found and could not be
   fetched": install minisign and run it again. "could not resolve the latest version; set CCTAO_VERSION": pipe to
-  CCTAO_VERSION=v1.1.2 sh.
+  CCTAO_VERSION=v1.2.0 sh.
 - Exit 2, "cctao: not in a git repository: <folder>": run inside a git repository, or pass --rules <path>.
 - Exit 2, "cctao: no rule file at <folder>/tao.toml": write tao.toml at the top of the repository.
 - Exit 2, "<file>:<line>:<col>  <what>  <fix>" lines: the rule file has a problem and nothing was checked; fix each
@@ -453,6 +453,6 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Version note
 
-This is version 1.1.2. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
+This is version 1.2.0. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
 README). It is for macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay
 on the machine.
