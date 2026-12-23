@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 pub struct BaselineWorld<'a> {
     pub repo: &'a dyn ports::Repo,
     pub files: &'a dyn ports::Files,
+    pub clock: &'a dyn ports::Clock,
     pub default_sets: &'a [(String, bool)],
     pub rules_of: &'a dyn Fn(&str) -> Result<Vec<Rule>, Vec<Problem>>,
     pub make_folder: &'a dyn Fn() -> std::io::Result<PathBuf>,

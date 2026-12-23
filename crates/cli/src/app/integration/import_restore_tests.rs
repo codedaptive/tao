@@ -49,7 +49,7 @@ impl Fixture {
         (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 
-    pub(super) fn record(&self) -> PathBuf { self.home.join(".local/state/cctao/imports.jsonl") }
+    pub(super) fn record(&self) -> PathBuf { self.home.join(".local").join("state").join("cctao").join("imports.jsonl") }
 
     fn snapshot(&self) -> BTreeMap<PathBuf, Vec<u8>> {
         fn visit(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {

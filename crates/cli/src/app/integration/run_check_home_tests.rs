@@ -446,7 +446,9 @@ fn watch_finding_reaches_telemetry_but_not_output_or_savings() {
     let clock = ports_fakes::FakeClock::new(1_795_680_000);
     let w = CheckWorld {
         read: &read, run_rules: &runs,
-        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+            r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+        ),
         ..world()
     };
     let (code, text, err) = check(&CheckArgs::default(), &w);
@@ -515,7 +517,9 @@ fn shared_watch_runs_are_excluded_from_savings() {
             home: &home_path, now: &|| 1795680000, rev_parse: &three_commits, read: &read,
             env: &|name| (name == "CODETEAM_SESSION").then(|| "test-session".to_string()),
             run_rules: &runs,
-            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+            build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+                r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+            ),
             ..world()
         };
         let (code, out, err) = check(&CheckArgs::default(), &w);

@@ -1,6 +1,6 @@
 // codechi:test zit
 
-use crate::real_ports::real_ports;
+use crate::real_ports::{real_clock, real_ports};
 use cli::BaselineWorld;
 use std::ffi::OsString;
 use std::fs;
@@ -71,7 +71,7 @@ fn child(root: &Path, name: &str, extra: Vec<(OsString, OsString)>) {
 #[test]
 fn case_git_steps_leave_an_inherited_git_dir_alone() {
     if std::env::var_os(CHILD).is_some() {
-        let world = BaselineWorld::real(real_ports());
+        let world = BaselineWorld::real(real_ports(), real_clock());
         let folder = (world.make_folder)().expect("make case folder");
         let file = folder.join("a.py");
         (world.write_file)(&file, "x = 1\n").expect("write base file");
@@ -100,7 +100,7 @@ fn case_git_steps_leave_an_inherited_git_dir_alone() {
 #[test]
 fn global_hooks_never_run_in_case_repositories() {
     if std::env::var_os(CHILD).is_some() {
-        let world = BaselineWorld::real(real_ports());
+        let world = BaselineWorld::real(real_ports(), real_clock());
         let folder = (world.make_folder)().expect("make case folder");
         let file = folder.join("a.py");
         (world.write_file)(&file, "x = 1\n").expect("write base file");

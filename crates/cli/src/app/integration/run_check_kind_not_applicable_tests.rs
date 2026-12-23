@@ -30,7 +30,9 @@ fn run_check_kind_not_applicable_filters_printed_list_and_count() {
     let clock = ports_fakes::FakeClock::new(0);
     let w = CheckWorld {
         read: &read, run_rules: &runs,
-        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &repo, &files, &clock),
+        build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
+            r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
+        ),
         ..world()
     };
 

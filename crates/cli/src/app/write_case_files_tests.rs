@@ -10,7 +10,6 @@ use std::path::Path;
 
 #[test]
 fn write_case_files_rows() {
-    // Each written path is `/case` joined part by part, in the platform's separator (`/case/src/b.py` on unix).
     let case = Path::new("/case");
     let (a, b, full) = (case.join("a.py"), case.join("src").join("b.py"), case.join("full.py"));
     let (a, b, full) = (a.display().to_string(), b.display().to_string(), full.display().to_string());
@@ -48,6 +47,7 @@ fn write_case_files_rows() {
         let world = BaselineWorld {
             repo: &ports_fakes::FakeRepo::new(),
             files: &ports_fakes::FakeFiles::new(),
+            clock: &ports_fakes::FakeClock::new(0),
             default_sets: &[],
             rules_of: &|_| unreachable!("rules_of"),
             make_folder: &|| unreachable!("make_folder"),

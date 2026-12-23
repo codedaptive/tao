@@ -66,7 +66,8 @@ fn change_outcome(
             let top = world.repo.top(folder).map_err(|e| format!("cannot find the case's repository top: {e}"))?;
             let oid = report::Oid::parse(&base).ok_or_else(|| format!("the case's base {base:?} is not a commit id"))?;
             let kept = report::keep_caused(
-                findings, &base_findings, &rf, &top, &oid, Path::new(""), world.repo, world.files,
+                findings, &base_findings, &rf, &top, &oid, Path::new(""),
+                &report::ReportPorts { repo: world.repo, files: world.files, clock: world.clock },
             ).map_err(|e| format!("cannot compare the case with its base: {e}"))?;
             Ok((RuleOutcome::Findings(kept), run.not_available_cause))
         }
