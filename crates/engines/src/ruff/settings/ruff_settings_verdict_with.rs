@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 pub(crate) fn ruff_settings_verdict_with(settings: &Path, host: &Host) -> SettingsVerdict {
     let mut config = OsString::from("--config=");
     config.push(settings);
-    let folder = settings.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let folder = rules::RuleFile::folder_of(settings);
     let cmd = Cmd {
         args: vec!["check".into(), "--show-settings".into(), "--no-cache".into(), config, ".".into()],
         cwd: Some(PathBuf::from(folder)),

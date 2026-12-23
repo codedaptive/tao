@@ -15,3 +15,19 @@ fn path_from_rebases_normalized_folders() {
         assert_eq!(path_from(Path::new(cwd), Path::new(folder)), expected, "{folder} from {cwd}");
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn path_from_across_drives_is_the_folder_itself() {
+    for (cwd, folder, expected) in [
+        (r"C:\repo", r"D:\repo\sub", PathBuf::from(r"D:\repo\sub")),
+        (r"\\?\C:\repo", r"D:\x", PathBuf::from(r"D:\x")),
+        (r"C:\repo", r"\\?\c:\repo\sub", PathBuf::from("sub")),
+        (r"c:\repo\b", r"C:\repo\a", Path::new("..").join("a")),
+        (r"C:\repo", r"\\server\share\x", PathBuf::from(r"\\server\share\x")),
+        (r"\\server\one\repo", r"\\server\two\x", PathBuf::from(r"\\server\two\x")),
+        (r"\\SERVER\share\repo", r"\\?\UNC\server\share\x", Path::new("..").join("x")),
+    ] {
+        assert_eq!(path_from(Path::new(cwd), Path::new(folder)), expected, "{folder} from {cwd}");
+    }
+}

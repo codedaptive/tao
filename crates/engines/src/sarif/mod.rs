@@ -1,11 +1,6 @@
-//! The SARIF reader: one SARIF 2.1 log on stdout, read into hits. Of the log it reads `runs[].results[]`, and of each
-//! result `ruleId` (else `rule.id`), `message.text` and its first location's `physicalLocation.artifactLocation.uri`
-//! and `region.startLine`/`startColumn`. A checked result whose file is not under the rule folder fails the rule. An
-//! entry whose engine prints SARIF sets its reader to `parse_sarif`, or to a reader built on `read_sarif`
-//! (`parse_gitleaks` is).
-
 mod parse_sarif;
 mod read_sarif;
+mod rule_matches;
 mod sarif_failure;
 mod sarif_path;
 mod sarif_answered;
@@ -15,11 +10,14 @@ mod parse_sarif_tests;
 #[cfg(test)]
 mod read_sarif_tests;
 #[cfg(test)]
+mod rule_matches_tests;
+#[cfg(test)]
 mod sarif_path_tests;
 #[cfg(test)]
 mod sarif_answered_tests;
 
 pub use parse_sarif::parse_sarif;
 pub(crate) use read_sarif::read_sarif;
+pub(crate) use rule_matches::rule_matches;
 pub(crate) use sarif_failure::SarifFailure;
 pub(crate) use sarif_answered::sarif_answered;

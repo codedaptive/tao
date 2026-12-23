@@ -2,15 +2,14 @@ use crate::EnginePorts;
 use super::ruff_merge_of;
 use crate::ruff::ruff_table;
 use crate::listed_in_folder::listed_in_folder;
-use crate::rule_folder::rule_folder;
+use crate::rule_folder_or_why::rule_folder_or_why;
 use crate::types::Stop;
 use ports::{FileKind, Files};
 use rules::{RelPath, RuleFile};
 use std::path::{Path, PathBuf};
 
 pub fn settings_not_read(file: &RuleFile, repo: &Path, ports: EnginePorts<'_>) -> Result<Vec<RelPath>, String> {
-    let folder = rule_folder(file, repo, ports.files)
-        .map_err(|err| format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()))?;
+    let folder = rule_folder_or_why(file, repo, ports.files)?;
     let listed = match listed_in_folder(&folder, ports) {
         Ok(Some((_, listed))) => listed,
         Err(Stop::Failed { stderr, .. }) => {

@@ -33,12 +33,18 @@ impl Drop for TempFolder {
 
 struct PathGuard(Option<OsString>);
 
-impl Drop for PathGuard {
-    fn drop(&mut self) {
+impl PathGuard {
+    fn restore(&self) {
         match &self.0 {
             Some(path) => std::env::set_var("PATH", path),
             None => std::env::remove_var("PATH"),
         }
+    }
+}
+
+impl Drop for PathGuard {
+    fn drop(&mut self) {
+        self.restore();
     }
 }
 
@@ -82,10 +88,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
     let mut failed = Vec::new();
     for (name, in_repository, git_missing) in cases {
         let result = std::panic::catch_unwind(|| {
-            match &path_guard.0 {
-                Some(path) => std::env::set_var("PATH", path),
-                None => std::env::remove_var("PATH"),
-            }
+            path_guard.restore();
             let folder = TempFolder::new(name);
             let bin = folder.0.join("bin");
             fs::create_dir(&bin).unwrap();

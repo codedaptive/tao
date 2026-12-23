@@ -84,6 +84,12 @@ Each function or method visible outside its own file, with one line per conditio
 - The first capture supplies the identifier after any misses — `declared_name_of_cases`.
 - An invalid first capture prevents a later match — `declared_name_of_cases`.
 
+## fill_count_rule
+
+- The count param is split off before the YAML is filled; any other param fills it — `splits_count_before_filling_yaml`.
+- A count value other than setup-vs-tests fails with the param and rule name — `splits_count_before_filling_yaml`.
+- An unknown placeholder, or a param the YAML has no placeholder for, fails with the rule name — `splits_count_before_filling_yaml`.
+
 ## fill_params
 
 - Non-table or unserializable params fail — `params_that_are_not_an_object_are_bad`.
@@ -143,6 +149,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty words and leading digits fail — `python_identifier_cases`.
 - An underscore or Unicode letter can start a name — `python_identifier_cases`.
 - Letters, digits and underscores can follow but punctuation cannot — `python_identifier_cases`.
+
+## param_why
+
+- An unknown param names its placeholder and the rule — `formats_rule_param_errors`.
+- A bad param names the param, the rule and why — `formats_rule_param_errors`.
 
 ## parse_ast_grep
 
@@ -578,6 +589,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Command failures preserve the message and optional status without lookup — `git_stop_reads_each_error_as_its_stop`.
 - A non-working copy fails without a code — `git_stop_reads_each_error_as_its_stop`.
 - RepoError::Stopped is Failed with no exit code and its message — `git_stop_reads_each_error_as_its_stop`.
+- Failed's stderr is RepoError's message whole, signal text included; nothing is cut or reworded — `git_stop_reads_each_error_as_its_stop`.
 
 ## group_threshold
 
@@ -1043,6 +1055,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Relative folders resolve canonically against the repository — `a_relative_folder_is_joined_to_the_repo_and_made_canonical`
 - An absolute folder overrides the repository — `an_absolute_folder_ignores_the_repo`
 - A missing folder fails — `a_folder_that_does_not_exist_is_an_error`
+
+## rule_folder_or_why
+
+- A folder that resolves comes back as rule_folder gives it — `rule_folder_or_why_cases`.
+- A file or a missing folder fails with "cannot resolve the rule file's folder", the joined path and the error — `rule_folder_or_why_cases`.
 
 ## rule_host
 
@@ -1537,3 +1554,20 @@ Each function or method visible outside its own file, with one line per conditio
 ## process_stop
 
 - A missing executable names the unavailable program — `line_refs_of_missing_program`.
+
+## shebang_line
+
+- The first line comes back without its newline, or the whole head when it has none — `first_line_up_to_256_bytes`.
+- A first line of up to 256 bytes is kept; a longer one gives none — `first_line_up_to_256_bytes`.
+
+## rule_matches
+
+- ALL as the whole check matches any rule; ALL as one part matches nothing — `matches_whole_check_all_or_exact_part`.
+- Otherwise a rule matches when it equals one comma-separated part exactly — `matches_whole_check_all_or_exact_part`.
+
+## path_from
+
+- The folder comes back relative to cwd after both are folded, with '..' for each part cwd goes past it — `path_from_rebases_normalized_folders`.
+- The same folder gives an empty path — `path_from_rebases_normalized_folders`.
+- When both carry a path prefix and the prefixes differ (drive letter, or UNC server and share; plain or verbatim; case-blind), no relative path exists and the folder comes back as given — `path_from_across_drives_is_the_folder_itself` (Windows).
+- Prefixes that differ only in case or form count as the same — `path_from_across_drives_is_the_folder_itself` (Windows).

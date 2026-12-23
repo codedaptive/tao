@@ -1,5 +1,4 @@
-//! `read_sarif`: a SARIF 2.1 log, read into the hits of one rule, or the way it failed.
-
+use super::rule_matches;
 use super::sarif_failure::SarifFailure;
 use super::sarif_path::sarif_path;
 use crate::printed_start::printed_start;
@@ -70,17 +69,6 @@ struct Region {
     start_column: Option<u32>,
 }
 
-/// The hits of rule `check` in `out`, runs in order and each run's results in order. stdout is one SARIF 2.1 log;
-/// the fields read are `runs[].results[]`, and of each result `ruleId` (else `rule.id`), `message.text` (empty when
-/// absent) and its first location's `physicalLocation.artifactLocation.uri` and `region.startLine`/`startColumn`
-/// (line and column None when there is no region). A result is kept when its rule id equals one comma-separated part
-/// of `check`, or `check` is `ALL`; one with no rule id never is, and a result not kept is never read for its path.
-/// The URI is read by `sarif_path` (on Windows, as a Windows path) and placed by `rel_to_folder` under `folder`, with
-/// `cwd` as the engine's working directory. A kept result with no
-/// location is not a hit; the first kept result whose file is not under `folder` makes the answer
-/// `SarifFailure::Unplaced`, its why quoting the URI as printed and `folder` as given. Any exit code with a SARIF log
-/// on stdout is an answer; stdout that is not one (not JSON, or no `runs` array) is `SarifFailure::NotALog`, quoting
-/// the start of what the engine printed.
 pub(crate) fn read_sarif(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Result<Vec<Hit>, SarifFailure> {
     let log: Log = serde_json::from_slice(&out.stdout).map_err(|_| {
         SarifFailure::NotALog(ParseError { why: format!("SARIF output is not a SARIF log: {}", printed_start(out)) })
@@ -89,12 +77,11 @@ pub(crate) fn read_sarif(out: &Output, check: &str, cwd: &Path, folder: &Path) -
     log.runs
         .into_iter()
         .flat_map(|run| run.results)
-        .filter(|result| rule_id(result).is_some_and(|id| check == "ALL" || check.split(',').any(|part| part == id)))
+        .filter(|result| rule_id(result).is_some_and(|id| rule_matches(check, id)))
         .filter_map(|result| hit(result, cwd, folder, windows))
         .collect()
 }
 
-/// The result's rule id: `ruleId`, else `rule.id`.
 fn rule_id(result: &SarifResult) -> Option<&str> {
     result.rule_id.as_deref().or_else(|| result.rule.as_ref()?.id.as_deref())
 }

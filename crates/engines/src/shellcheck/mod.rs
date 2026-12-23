@@ -3,6 +3,7 @@ mod parse_shellcheck;
 mod read_shellcheck;
 mod run_shellcheck;
 mod run_shellcheck_with;
+mod shebang_line;
 mod shell_files;
 mod shell_files_with;
 mod shellcheck_cmd;
@@ -31,6 +32,8 @@ mod run_shellcheck_tests;
 #[cfg(test)]
 mod run_shellcheck_with_tests;
 #[cfg(test)]
+mod shebang_line_tests;
+#[cfg(test)]
 mod shell_files_with_tests;
 #[cfg(test)]
 mod shellcheck_cmd_tests;
@@ -48,6 +51,7 @@ pub use parse_shellcheck::parse_shellcheck;
 pub(crate) use read_shellcheck::read_shellcheck;
 pub(crate) use run_shellcheck::run_shellcheck;
 pub(crate) use run_shellcheck_with::run_shellcheck_with;
+pub(crate) use shebang_line::shebang_line;
 pub(crate) use shell_files::shell_files;
 pub(crate) use shell_files_with::shell_files_with;
 pub use shellcheck_cmd::shellcheck_cmd;

@@ -3,7 +3,7 @@ use crate::files_in_folder::files_in_folder;
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
 use crate::reads_at::ReadsAt;
-use crate::rule_folder::rule_folder;
+use crate::rule_folder_or_why::rule_folder_or_why;
 use crate::rule_reads::rule_reads;
 use crate::ruff::{ruff_merge_of, ruff_project_fixed, run_ruff_merged};
 use crate::run_rules_listed::run_rules_listed;
@@ -19,10 +19,8 @@ pub(crate) fn run_rules_counted_with(
     host: &Host,
     versions: &[EngineVersion],
 ) -> Vec<RuleRun> {
-    let folder = rule_folder(file, repo, host.ports.files).map_err(|err| Stop::Failed {
-        code: None,
-        stderr: format!("cannot resolve the rule file's folder {}: {err}", repo.join(&file.folder).display()),
-    });
+    let folder = rule_folder_or_why(file, repo, host.ports.files)
+        .map_err(|stderr| Stop::Failed { code: None, stderr });
     let files = folder.as_deref().ok().map_or(Ok(None), |dir| files_in_folder(dir, host.ports));
     let scripts = folder.as_deref().ok().filter(|_| file.rules.iter().any(|rule| rule.engine == Engine::ShellCheck))
         .map(|dir| crate::script_paths::script_paths(dir, host.ports)).transpose();

@@ -96,6 +96,7 @@ pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
 pub(crate) mod rule_availability_in;
 pub(crate) mod rule_folder;
+pub(crate) mod rule_folder_or_why;
 pub(crate) mod rule_host;
 pub(crate) mod rule_reads;
 pub(crate) mod rule_run_of;
@@ -366,6 +367,8 @@ pub(crate) mod regular_text_tests;
 pub(crate) mod repo_top_tests;
 #[cfg(test)]
 pub(crate) mod rule_folder_tests;
+#[cfg(test)]
+pub(crate) mod rule_folder_or_why_tests;
 #[cfg(test)]
 pub(crate) mod source_files_tests;
 #[cfg(test)]

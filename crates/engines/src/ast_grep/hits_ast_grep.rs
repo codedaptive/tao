@@ -1,4 +1,4 @@
-use super::{ast_grep_keeps, count_ast_grep, fill_params, read_rule_yaml, split_count_params};
+use super::{ast_grep_keeps, count_ast_grep, fill_count_rule, fill_params, param_why, read_rule_yaml};
 use super::{resolve_ast_grep, split_resolve_param};
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
@@ -6,7 +6,6 @@ use crate::failed::failed;
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
-use crate::ParamError;
 use ports::FileKind;
 use rules::Rule;
 use std::borrow::Cow;
@@ -22,8 +21,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         let filled = fill_params(&text, &serde_json::Map::new()).map_err(|err| failed(param_why(err, check)))?;
         return resolve_ast_grep(entry, rule, folder, host, &filled, &config);
     }
-    let (mode, rest) = split_count_params(&rule.params, check).map_err(failed)?;
-    let filled = fill_params(&text, &rest).map_err(|err| failed(param_why(err, check)))?;
+    let (mode, filled) = fill_count_rule(&text, &rule.params, check).map_err(failed)?;
     if let Some(mode) = mode {
         return count_ast_grep(entry, rule, folder, host, &filled, &mode);
     }
@@ -42,11 +40,4 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     let out = check_run(&cmd, host, rule)?;
     drop(temp);
     (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))
-}
-
-fn param_why(err: ParamError, check: &str) -> String {
-    match err {
-        ParamError::Unknown { name } => format!("unknown param {{{{{name}}}}} in {check}"),
-        ParamError::Bad { name, why } => format!("param {name} in {check}: {why}"),
-    }
 }

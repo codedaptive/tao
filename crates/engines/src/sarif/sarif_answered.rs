@@ -1,3 +1,4 @@
+use super::rule_matches;
 use crate::answered_chars::answered_chars;
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -33,9 +34,7 @@ pub(crate) fn sarif_answered(stdout: &str, checks: &[&str]) -> usize {
     answered_chars(log.runs.into_iter().flat_map(|run| run.results).map(|raw| {
         let answered = serde_json::from_str::<ResultRule>(raw.get()).ok().map(|result| {
             let id = result.rule_id.or_else(|| result.rule?.id);
-            id.is_some_and(|id| {
-                checks.iter().any(|check| *check == "ALL" || check.split(',').any(|part| part == id))
-            })
+            id.is_some_and(|id| checks.iter().any(|check| rule_matches(check, &id)))
         });
         (raw.get(), answered)
     }))

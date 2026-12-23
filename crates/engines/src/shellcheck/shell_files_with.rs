@@ -1,5 +1,4 @@
-use super::is_shell_shebang;
-use super::is_shell_shebang::MAX_LINE;
+use super::{is_shell_shebang, shebang_line};
 use std::path::{Path, PathBuf};
 
 const SHELL_EXTENSIONS: [&str; 4] = ["sh", "bash", "ksh", "dash"];
@@ -32,6 +31,5 @@ pub(crate) fn shell_files_with(
 }
 
 fn names_another_interpreter(head: &[u8]) -> bool {
-    let line = head.split(|&b| b == b'\n').next().unwrap_or(head);
-    line.starts_with(b"#!") && line.len() <= MAX_LINE && !is_shell_shebang(head)
+    shebang_line(head).is_some_and(|line| line.starts_with(b"#!")) && !is_shell_shebang(head)
 }

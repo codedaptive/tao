@@ -8,8 +8,10 @@ mod count_file;
 mod count_match;
 mod count_mode;
 mod file_count;
+mod fill_count_rule;
 mod fill_params;
 mod hits_ast_grep;
+mod param_why;
 mod parse_ast_grep;
 mod parse_count_matches;
 mod read_rule_yaml;
@@ -46,9 +48,13 @@ mod read_rule_yaml_tests;
 mod rule_yaml_path_tests;
 #[cfg(test)] mod rule_yaml_why_tests;
 #[cfg(test)]
+mod fill_count_rule_tests;
+#[cfg(test)]
 mod fill_params_tests;
 #[cfg(test)]
 mod integration;
+#[cfg(test)]
+mod param_why_tests;
 #[cfg(test)]
 mod parse_ast_grep_tests;
 #[cfg(test)]
@@ -82,8 +88,10 @@ pub(crate) use count_file::count_file;
 pub(crate) use count_match::CountMatch;
 pub(crate) use count_mode::CountMode;
 pub(crate) use file_count::FileCount;
+pub(crate) use fill_count_rule::fill_count_rule;
 pub use fill_params::fill_params;
 pub(crate) use hits_ast_grep::hits_ast_grep;
+pub(crate) use param_why::param_why;
 pub use parse_ast_grep::parse_ast_grep;
 pub(crate) use parse_count_matches::parse_count_matches;
 pub(crate) use read_rule_yaml::read_rule_yaml;
