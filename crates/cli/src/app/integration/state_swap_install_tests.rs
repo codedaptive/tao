@@ -28,7 +28,7 @@ fn conditions_state_changes_before_directory_creation() {
     };
     let mut err = Vec::new();
     let code = run_install_with(
-        &InstallArgs::default(), &host(&home.0), &mut |_| panic!("unexpected picker"),
+        &InstallArgs::default(), &host(&home.0), &host::Disk, &mut |_| panic!("unexpected picker"),
         &look, &mut Vec::new(), &mut err,
     );
     let error = String::from_utf8(err).unwrap();
@@ -70,7 +70,7 @@ fn conditions_state_changes_immediately_after_directory_creation() {
     };
     let mut err = Vec::new();
     let code = run_install_with(
-        &InstallArgs::default(), &host(&home.0), &mut |_| panic!("unexpected picker"),
+        &InstallArgs::default(), &host(&home.0), &host::Disk, &mut |_| panic!("unexpected picker"),
         &look, &mut Vec::new(), &mut err,
     );
     let error = String::from_utf8(err).unwrap();

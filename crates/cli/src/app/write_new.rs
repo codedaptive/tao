@@ -1,17 +1,10 @@
-//! `write_new`: a file the import makes, never one already there.
-//! No sibling ZUT: it writes to the disk (rule 11); the ZITs in integration/import_restore_tests.rs cover it.
-
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use crate::file_error_io::file_error_io;
+use ports::{FileError, Files};
+use std::io;
 use std::path::Path;
 
-/// Creates `file` (`create_new`, so nothing there, a symbolic link included, is followed or overwritten) holding
-/// `text`. When the write fails after the create, the file is removed. The error names `file`.
-pub(crate) fn write_new(file: &Path, text: &str) -> io::Result<()> {
-    let naming = |e: io::Error| io::Error::new(e.kind(), format!("{}: {e}", file.display()));
-    let mut handle = OpenOptions::new().write(true).create_new(true).open(file).map_err(naming)?;
-    handle.write_all(text.as_bytes()).map_err(|e| {
-        let _ = fs::remove_file(file);
-        naming(e)
-    })
+pub(crate) fn write_new(files: &dyn Files, file: &Path, text: &str) -> io::Result<()> {
+    let dir = file.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let name = file.file_name().and_then(|s| s.to_str()).ok_or_else(|| file_error_io(file, &FileError::Outside))?;
+    files.write_new_file(dir, name, text.as_bytes(), None).map(|_| ()).map_err(|e| file_error_io(file, &e))
 }

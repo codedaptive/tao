@@ -1,6 +1,7 @@
 // codechi:test rit
 #![cfg(unix)]
 
+use crate::real_ports::real_ports;
 use cli::{run_baseline_test, BaselineArgs, BaselineWorld};
 use procio::{Cmd, Output};
 use rules::{CaseFile, Engine, ExpectedFinding, Rule, RuleCases};
@@ -143,7 +144,7 @@ fn baseline_child() {
         expected: ExpectedFinding { rule_id: "superfluous-ignore".into(), path: "a.swift".into(), line: 1 },
     });
     let rules_of = |_: &str| Ok(vec![rule.clone()]);
-    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real() };
+    let world = BaselineWorld { rules_of: &rules_of, ..BaselineWorld::real(real_ports()) };
     let args = BaselineArgs { set: Some("test@1".into()), json: false };
     let exit = run_baseline_test(&args, &world, &mut std::io::stdout(), &mut std::io::stderr());
     std::process::exit(i32::from(exit));

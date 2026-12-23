@@ -15,6 +15,16 @@ pub(crate) fn run_state(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
+    super::report_to::report_to(out, err, |out, err| state_body(args, home, files, out, err))
+}
+
+fn state_body(
+    args: &StateArgs,
+    home: Option<&Path>,
+    files: &dyn ports::Files,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     let home = home.filter(|home| !home.as_os_str().is_empty());
     match *args {
         StateArgs::Show { json: false } => {
@@ -26,7 +36,7 @@ pub(crate) fn run_state(
             0
         }
         StateArgs::Set { on } => match home {
-            Some(home) => set_recording(home, on, out, err),
+            Some(home) => set_recording(files, home, on, out, err),
             None => usage_error(
                 err,
                 format!("{HOME_VAR} is not set"),
@@ -36,10 +46,8 @@ pub(crate) fn run_state(
     }
 }
 
-/// Sets recording in `home`'s config and says what it set; when it cannot, a usage error naming the config and, in
-/// its fix, the path `write_state_switch` stopped at.
-fn set_recording(home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    if let Err((stopped_at, why)) = write_state_switch(home, on) {
+fn set_recording(files: &dyn ports::Files, home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    if let Err((stopped_at, why)) = write_state_switch(files, home, on) {
         return usage_error(
             err,
             format!("cannot set state in {}: {why}", config_path(home).display()),
@@ -55,7 +63,6 @@ fn set_recording(home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write
     0
 }
 
-/// `write_usage_error` of `what` and `fix`; 2.
 fn usage_error(err: &mut dyn Write, what: String, fix: String) -> u8 {
     write_usage_error(err, &UsageError { what, fix });
     2

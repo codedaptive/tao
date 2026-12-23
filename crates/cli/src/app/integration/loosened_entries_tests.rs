@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::real_ports::{real_clock, real_ports};
 use super::home::Home;
 use crate::app::{loosened_entries::loosened_entries, BaselineWorld, RulesWorld};
 use report::Oid;
@@ -77,11 +78,11 @@ fn conditions_missing_paths() {
 
 #[test]
 fn head_errors() {
-    let repo = Home((BaselineWorld::real().make_folder)().unwrap());
+    let repo = Home((BaselineWorld::real(real_ports()).make_folder)().unwrap());
     let base = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     let rules = RuleFile::new(repo.0.clone());
     for (label, file, token) in [("unborn", "tao.toml", "HEAD"), ("missing folder", "missing/tao.toml", "old")] {
-        let got = loosened_entries(&RulesWorld::real(), &repo.0.join(file), (&base, "old"), (&rules, &rules));
+        let got = loosened_entries(&RulesWorld::real(real_ports(), real_clock()), &repo.0.join(file), (&base, "old"), (&rules, &rules));
         let Err(error) = got else { panic!("{label}") };
         assert!(error.what.contains(token) && error.fix.contains("--base"), "{label}");
     }

@@ -12,7 +12,7 @@ fn state_dispatch_writes_config_under_the_passed_home() {
         let clock = FakeClock::new(1_795_680_000);
         let process = ProcessValues {
             home: Some(home.0.clone()),
-            path_var: None,
+            vars: engines::EnvVars::default(),
             exe: Err(io::Error::other("no exe")),
             interactive: false,
             clock: &clock,

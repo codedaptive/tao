@@ -1,11 +1,8 @@
 // codechi:test zut
-//! ZUT for home_folder.rs: `home_from`, the home folder from a given value of the platform's variable (set, unset,
-//! empty, relative; SPEC-platforms, Tests).
-
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use super::home_folder::home_from;
+use super::home_from::home_from;
 
 #[cfg(windows)]
 const ABSOLUTE: &str = r"C:\Users\ann";

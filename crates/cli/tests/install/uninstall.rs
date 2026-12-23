@@ -5,17 +5,14 @@ use std::fs;
 use crate::support::RemovalHook;
 use std::io;
 
-/// Windows refuses to delete a file or folder another handle holds open without delete sharing.
 #[cfg(windows)]
 fn hold(path: &std::path::Path, folder: bool) -> io::Result<fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
 
     let mut options = fs::OpenOptions::new();
-    // FILE_SHARE_READ | FILE_SHARE_WRITE, without FILE_SHARE_DELETE.
     options.read(true).share_mode(0x1 | 0x2);
     if folder {
-        // FILE_FLAG_BACKUP_SEMANTICS permits opening a directory.
-        options.custom_flags(0x0200_0000);
+        options.custom_flags(host::BACKUP_SEMANTICS);
     }
     options.open(path)
 }
@@ -108,7 +105,7 @@ fn a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaini
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
@@ -155,7 +152,7 @@ fn a_failed_state_folder_removal_names_the_state_folder() {
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     let record_exists = state.join("installed").exists();
@@ -187,7 +184,7 @@ fn a_failed_local_folder_removal_names_the_remaining_folder() {
         result: None,
     };
     let mut err = Vec::new();
-    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err);
+    let status = run_uninstall(&f.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
     assert!(matches!(out.result, Some(Ok(()))), "hook did not succeed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
     assert_eq!(status, 1);

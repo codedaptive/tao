@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::real_ports::real_ports;
 use super::{home::Home, run_case_tests::cases};
 use crate::app::{run_change_case::run_change_case, BaselineWorld};
 use crate::output::CaseVerdict;
@@ -39,7 +40,7 @@ fn conditions_change_failures() {
                 CheckedRules { runs: vec![RuleRun::new("q".into(), Engine::Ruff, outcome, None)], engines: vec![] }
             },
             remove_folder: &|_| if case == "cleanup" { Err(io::Error::other("busy")) } else { Ok(()) },
-            ..BaselineWorld::real()
+            ..BaselineWorld::real(real_ports())
         };
         let mut err = Vec::new();
         let got = run_change_case(&Rule::new("q", Engine::Ruff, "F401"), true, &cases(), &world, &mut err);

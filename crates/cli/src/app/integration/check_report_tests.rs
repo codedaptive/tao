@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::real_ports::{real_clock, real_ports};
 use super::read_history_tests::id;
 use crate::app::{check_report::check_report, CheckWorld};
 use report::{ApprovalCheck, ReportError};
@@ -13,7 +14,7 @@ fn conditions_compared_error() {
             assert_eq!((folder, oid), (top, &id("a")));
             Err(ReportError::Folder { folder: folder.into(), why: "outside".into() })
         },
-        ..CheckWorld::real()
+        ..CheckWorld::real(real_ports(), None, real_clock())
     };
     let result = check_report(&world, &RuleFile::new(top.into()), (top, &[]), Some((top, &id("a"))), false,
         vec![], &ApprovalCheck::default());

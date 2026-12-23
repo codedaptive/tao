@@ -83,6 +83,7 @@ fn compared(
 
 pub(in crate::app) fn world() -> CheckWorld<'static> {
     CheckWorld {
+        files: &host::Disk,
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
         run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),

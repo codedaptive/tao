@@ -13,13 +13,22 @@ use super::outside_copy_next::outside_copy_next;
 use super::record_by_hand_next::record_by_hand_next;
 use super::restore_open_imports::restore_open_imports;
 
-pub fn run_uninstall(host: &InstallHost, clock: &dyn ports::Clock, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    run_uninstall_with(host, clock, &look_folder, out, err)
+pub fn run_uninstall(
+    host: &InstallHost,
+    clock: &dyn ports::Clock,
+    files: &dyn ports::Files,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
+    super::report_to::report_to(out, err, |out, err| {
+        run_uninstall_with(host, clock, files, &look_folder, out, err)
+    })
 }
 
 pub(crate) fn run_uninstall_with(
     host: &InstallHost,
     clock: &dyn ports::Clock,
+    files: &dyn ports::Files,
     look: &dyn Fn(&Path) -> io::Result<FolderLook>,
     out: &mut dyn Write,
     err: &mut dyn Write,
@@ -29,8 +38,7 @@ pub(crate) fn run_uninstall_with(
         Ok(looked) => looked,
         Err(e) => return failed(&e.to_string(), AGAIN, err),
     };
-    let files = host::Disk;
-    if let Err(e) = restore_open_imports(&files, &host.home, clock.wall_secs(), out) {
+    if let Err(e) = restore_open_imports(files, &host.home, clock.wall_secs(), out) {
         return failed(&e, AGAIN, err);
     }
     let text = match read_record_text(&paths.record) {
@@ -51,7 +59,7 @@ pub(crate) fn run_uninstall_with(
         return failed(&e.to_string(), AGAIN, err);
     }
     let by_hand = |rest: &[RecordEntry]| {
-        record_by_hand_next(&paths.record, &left_folders(&files, rest.iter().chain(&second), None))
+        record_by_hand_next(&paths.record, &left_folders(files, rest.iter().chain(&second), None))
     };
     if let Some(at) = running {
         if let Err(e) = remove_running_binary(&host.exe, out) {
@@ -69,7 +77,7 @@ pub(crate) fn run_uninstall_with(
     match apply_uninstall(&second, out) {
         Ok(()) => 0,
         Err(e) => {
-            let left = left_folders(&files, &second, Some(paths.state_dir.as_path()));
+            let left = left_folders(files, &second, Some(paths.state_dir.as_path()));
             failed(&e.to_string(), &leftover_folders_next(&left), err)
         }
     }

@@ -8,6 +8,7 @@ use rules::{Engine, Finding, Problem, RelPath, Rule, RuleFile, RuleOutcome};
 use std::path::{Path, PathBuf};
 
 pub struct CheckWorld<'a> {
+    pub files: &'a dyn ports::Files,
     pub toplevel: &'a dyn Fn(&Path) -> Result<PathBuf, RepoError>,
     /// Whether a rule file is there.
     pub exists: &'a dyn Fn(&Path) -> bool,

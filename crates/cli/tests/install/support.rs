@@ -67,14 +67,14 @@ impl Fixture {
     pub fn install(&self, args: &InstallArgs) -> (u8, String, String) {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status = run_install(args, &self.host, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
+        let status = run_install(args, &self.host, &host::Disk, &mut |_| panic!("unexpected picker"), &mut out, &mut err);
         (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 
     pub fn uninstall(&self) -> (u8, String, String) {
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let status = run_uninstall(&self.host, &ports_fakes::FakeClock::new(0), &mut out, &mut err);
+        let status = run_uninstall(&self.host, &ports_fakes::FakeClock::new(0), &host::Disk, &mut out, &mut err);
         (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
     }
 }
@@ -153,10 +153,10 @@ pub fn folder_link(target: &std::path::Path, link: &std::path::Path) {
 
 pub fn interactive_install(
     fixture: &Fixture,
-    pick: &mut dyn FnMut(&[Harness]) -> Vec<Harness>,
+    pick: &mut dyn FnMut(&[Harness]) -> io::Result<Vec<Harness>>,
 ) -> (u8, String) {
     let mut out = Vec::new();
     let mut err = Vec::new();
-    let status = run_install(&InstallArgs::default(), &fixture.host, pick, &mut out, &mut err);
+    let status = run_install(&InstallArgs::default(), &fixture.host, &host::Disk, pick, &mut out, &mut err);
     (status, String::from_utf8(out).unwrap())
 }

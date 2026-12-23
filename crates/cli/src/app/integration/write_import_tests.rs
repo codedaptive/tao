@@ -5,7 +5,49 @@ use super::super::read_imports::read_imports;
 use super::super::write_import::write_import;
 use super::import_restore_tests::Fixture;
 use crate::ruff_import::settings::{ImportRules, RuleFileEdit};
+use ports::{FileError, Files};
+use ports_fakes::{FakeFiles, FilesOp};
 use std::fs;
+
+#[test]
+fn blocked_record_reports_config_removal_failure() {
+    let f = Fixture::new();
+    let record = f.record();
+    let folder = record.parent().unwrap();
+    fs::create_dir_all(folder.parent().unwrap()).unwrap();
+    fs::write(folder, "blocked").unwrap();
+    let config = f.project.join("tao-ruff.toml");
+    let plan = ImportPlan {
+        rules: f.project.join("tao.toml"), top: f.project.clone(), original: "version = 1\n# original\n".into(),
+        edit: RuleFileEdit { text: "version = 1\n".into(), added: vec![] }, planned: ImportRules::default(),
+        settings: f.project.join("ruff.toml"), old: f.project.join("ruff.toml.old"), cut: None,
+        tao_ruff: Some((config.clone(), "line-length = 99\n".into())),
+    };
+    let files = FakeFiles::new().with_file(&plan.rules, &plan.original)
+        .with_failing_call(FilesOp::RemoveTempFile, 1, FileError::Other("denied".into()));
+    let Err(ImportFailure::Failed(why)) = write_import(&files, &plan, &f.home, 0) else { panic!("blocked record") };
+    assert!(why.contains("imports.jsonl"), "{why}");
+    assert!(why.contains(&format!("; removing {} failed", config.display())), "{why}");
+    assert_eq!(files.read_text(&plan.rules).unwrap(), "version = 1\n# original\n");
+    assert_eq!(files.read_text(&config).unwrap(), "line-length = 99\n");
+}
+
+#[test]
+fn failed_move_and_close_names_record() {
+    let f = Fixture::new();
+    let record = f.record();
+    let plan = ImportPlan {
+        rules: f.project.join("tao.toml"), top: f.project.clone(), original: "version = 1\n# original\n".into(),
+        edit: RuleFileEdit { text: "version = 1\n".into(), added: vec![] }, planned: ImportRules::default(),
+        settings: f.project.join("ruff.toml"), old: f.project.join("ruff.toml.old"), cut: None, tao_ruff: None,
+    };
+    let files = FakeFiles::new().with_file(&plan.rules, &plan.original)
+        .with_folder(record.parent().unwrap())
+        .with_failing_call(FilesOp::Append, 2, FileError::Other("injected".into()));
+    let Err(ImportFailure::Failed(why)) = write_import(&files, &plan, &f.home, 0) else { panic!("expected failure") };
+    assert_eq!(files.read_text(&plan.rules).unwrap(), plan.original);
+    assert!(why.contains(&format!("; closing its line in {}", record.display())), "{why}");
+}
 
 #[test]
 fn conditions_initial_rule_errors() {
@@ -21,7 +63,7 @@ fn conditions_initial_rule_errors() {
             settings: f.project.join("ruff.toml"), old: f.project.join("ruff.toml.old"), cut: None, tao_ruff: None,
         };
         let Err(ImportFailure::Failed(why)) = write_import(&host::Disk, &plan, &f.home, 0) else { panic!("{case}") };
-        assert_eq!(why.contains("tao.toml"), case == "directory", "{case}: {why}");
+        assert!(why.contains("tao.toml"), "{case}: {why}");
         assert_eq!(rules.exists(), case == "directory", "{case}");
         assert_eq!(fs::read(&plan.settings).unwrap(), b"keep");
         assert!(!f.record().exists());

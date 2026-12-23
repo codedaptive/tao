@@ -22,6 +22,31 @@ fn config(home: &Home, text: &str) {
 fn log(home: &Home) -> PathBuf { home.0.join(".local/state/cctao/savings.jsonl") }
 
 #[test]
+fn failed_report_appends_neither_savings_nor_telemetry() {
+    for json in [false, true] {
+        let home = Home::new();
+        let folder = Home::new();
+        fs::write(folder.0.join("a.py"), "first").unwrap();
+        let home_path = || Some(home.0.clone());
+        let session = |name: &str| (name == "CCTAO_SESSION").then(|| "s1".to_string());
+        let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &folder.0).unwrap());
+        let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            checked(vec![run("q", Engine::Ruff, Some(400)).with_files(vec![RelPath::new("a.py")]).with_reads(vec![])])
+        };
+        let w = CheckWorld { home: &home_path, env: &session, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
+        let mut out = super::super::failing_out::FailingOut::after(5);
+        let mut err = Vec::new();
+        let code = crate::app::run_check(&CheckArgs { json, ..CheckArgs::default() }, Path::new("/repo"), &w, &mut out, &mut err);
+        assert_eq!(code, 2, "json={json}");
+        assert_eq!(err, b"cctao: cannot write the report: disk full\n", "json={json}");
+        assert_eq!(out.written.len(), 5, "json={json}");
+        assert!(!log(&home).exists(), "json={json}");
+        assert!(!home.0.join(".local/state/cctao/sessions/s1.keys").exists(), "json={json}");
+        assert!(!home.0.join(".local/state/cctao/telemetry").exists(), "json={json}");
+    }
+}
+
+#[test]
 fn session_keys_count_each_readable_run_once() {
     for (name, session, listed, file_exists, blocked, expected, store_lines) in [
         ("unset", None, true, true, false, 1, 0),

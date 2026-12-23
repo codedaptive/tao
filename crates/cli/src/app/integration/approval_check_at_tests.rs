@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::real_ports::{real_clock, real_ports};
 use super::read_history_tests::{details, id};
 use crate::app::{approval_check_at::approval_check_at, commit_reads::CommitReads, BaseError, RulesWorld};
 use ports::RepoError;
@@ -32,7 +33,7 @@ pub(super) fn signed_world() -> RulesWorld<'static> {
             let text = if *oid == id("a") { POLICY } else { CHANGE };
             Ok(Some(text.as_bytes().to_vec()))
         },
-        ..RulesWorld::real()
+        ..RulesWorld::real(real_ports(), real_clock())
     }
 }
 

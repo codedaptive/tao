@@ -10,8 +10,37 @@ const PROMPT: &str = "Wire the cctao skill into which harnesses?\n  1. claude\n 
 
 fn answer(detected: &[Harness], input: &str) -> (Vec<Harness>, String) {
     let mut out = Vec::new();
-    let chosen = pick_harnesses(detected, &mut input.as_bytes(), &mut out);
+    let chosen = pick_harnesses(detected, &mut input.as_bytes(), &mut out).unwrap();
     (chosen, String::from_utf8(out).unwrap())
+}
+
+struct PromptOut {
+    fail_write: bool,
+    written: Vec<u8>,
+}
+
+impl std::io::Write for PromptOut {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if self.fail_write {
+            return Err(std::io::Error::other("disk full"));
+        }
+        self.written.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        if self.fail_write { Ok(()) } else { Err(std::io::Error::other("disk full")) }
+    }
+}
+
+#[test]
+fn prompt_write_or_flush_failure_is_returned() {
+    for fail_write in [true, false] {
+        let mut out = PromptOut { fail_write, written: Vec::new() };
+        let error = pick_harnesses(&BOTH, &mut &b"all\n"[..], &mut out).unwrap_err();
+        assert_eq!(error.to_string(), "disk full", "fail_write={fail_write}");
+        assert_eq!(out.written, if fail_write { &b""[..] } else { PROMPT.as_bytes() }, "fail_write={fail_write}");
+    }
 }
 
 #[test]

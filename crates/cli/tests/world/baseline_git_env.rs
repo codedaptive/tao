@@ -1,10 +1,9 @@
 // codechi:test zit
-//! ZITs: case repositories do not inherit another repository or any global hook.
 
+use crate::real_ports::real_ports;
 use cli::BaselineWorld;
 use std::ffi::OsString;
 use std::fs;
-// Unix only: the hook needs its execute bit there; Windows has none to set.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -72,7 +71,7 @@ fn child(root: &Path, name: &str, extra: Vec<(OsString, OsString)>) {
 #[test]
 fn case_git_steps_leave_an_inherited_git_dir_alone() {
     if std::env::var_os(CHILD).is_some() {
-        let world = BaselineWorld::real();
+        let world = BaselineWorld::real(real_ports());
         let folder = (world.make_folder)().expect("make case folder");
         let file = folder.join("a.py");
         (world.write_file)(&file, "x = 1\n").expect("write base file");
@@ -101,7 +100,7 @@ fn case_git_steps_leave_an_inherited_git_dir_alone() {
 #[test]
 fn global_hooks_never_run_in_case_repositories() {
     if std::env::var_os(CHILD).is_some() {
-        let world = BaselineWorld::real();
+        let world = BaselineWorld::real(real_ports());
         let folder = (world.make_folder)().expect("make case folder");
         let file = folder.join("a.py");
         (world.write_file)(&file, "x = 1\n").expect("write base file");

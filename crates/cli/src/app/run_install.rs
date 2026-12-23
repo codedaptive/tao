@@ -10,29 +10,37 @@ use crate::install::{
 use crate::write_through_temp::write_through_temp;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
 
+use super::cannot_write_report::cannot_write_report;
 use super::unrecorded_next::unrecorded_next;
 
 pub fn run_install(
     args: &InstallArgs,
     host: &InstallHost,
-    pick: &mut dyn FnMut(&[Harness]) -> Vec<Harness>,
+    files: &dyn ports::Files,
+    pick: &mut dyn FnMut(&[Harness]) -> io::Result<Vec<Harness>>,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    run_install_with(args, host, pick, &look_folder, out, err)
+    super::report_to::report_to(out, err, |out, err| {
+        run_install_with(args, host, files, pick, &look_folder, out, err)
+    })
 }
 
 pub(crate) fn run_install_with(
     args: &InstallArgs,
     host: &InstallHost,
-    pick: &mut dyn FnMut(&[Harness]) -> Vec<Harness>,
+    files: &dyn ports::Files,
+    pick: &mut dyn FnMut(&[Harness]) -> io::Result<Vec<Harness>>,
     look: &dyn Fn(&Path) -> io::Result<FolderLook>,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
     let paths = InstallPaths::under(&host.home);
     let detected = detect_harnesses(&host.home);
-    let (targets, mut notes) = choose_targets(args, &detected, host.interactive, pick);
+    let (targets, mut notes) = match choose_targets(args, &detected, host.interactive, pick) {
+        Ok(selection) => selection,
+        Err(e) => return cannot_write_report(&e, err),
+    };
     let plan = plan_install(args, host, &targets);
     if let Some(path) = unrecordable_path(&plan, &paths.record) {
         return failed(
@@ -67,11 +75,11 @@ pub(crate) fn run_install_with(
     if let Err(e) = recheck_state_folders(&mut looked, look) {
         return failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
-    let applied = made.and_then(|()| apply_install(&plan, &host.exe, &mut placed, out));
+    let applied = made.and_then(|()| apply_install(files, &plan, &host.exe, &mut placed, out));
     if let Err(e) = recheck_state_folders(&mut looked, look) {
         return failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
-    let written = write_through_temp(&paths.record, &mut record_text(&placed).as_bytes(), RECORD_MODE);
+    let written = write_through_temp(files, &paths.record, record_text(&placed).as_bytes(), Some(RECORD_MODE));
     match (applied, written) {
         (Ok(()), Ok(())) => 0,
         (Err(e), Ok(())) => failed(&e.to_string(), AGAIN, err),

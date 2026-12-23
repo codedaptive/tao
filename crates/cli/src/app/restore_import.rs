@@ -37,7 +37,7 @@ pub(crate) fn restore_import(
     }
     let _ = writeln!(out, "the rule file's rules are left as they are: {}", record.rules);
     let close = restore_record_line(&utc_rfc3339(now), &record.folder, &record.time);
-    try_append_under_home(home, &IMPORTS_FOLDERS, IMPORTS_FILE, &close).map_err(|e| {
+    try_append_under_home(files, home, &IMPORTS_FOLDERS, IMPORTS_FILE, &close).map_err(|e| {
         let imports = imports_path(home);
         RestoreRefusal {
             what: format!("restored, but {} could not be closed: {e}", imports.display()),

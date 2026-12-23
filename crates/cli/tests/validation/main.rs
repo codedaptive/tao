@@ -87,12 +87,13 @@ mod write_head_once;
 mod write_head_once_lines;
 mod write_lines_txt;
 #[cfg(test)] mod write_lines_txt_tests;
-// The Windows session variables, shared with the world target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;
 #[cfg(unix)]
 #[path = "../support/newer_ruff_repo.rs"]
 mod newer_ruff_repo;
+#[path = "../support/real_ports.rs"]
+mod real_ports;
 
 mod done_1_clippy;
 mod done_1_swiftlint;
@@ -142,3 +143,5 @@ mod install_temp_home;
 
 // A clippy check line with allowed lints, on the built cctao.
 mod clippy_line_reports_test_code_not_allowed_lints;
+
+use cli::ports_of;

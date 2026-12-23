@@ -31,7 +31,7 @@ fn conditions_state_changes_between_reading_record_and_first_removal() {
         look_folder(folder)
     };
     let mut err = Vec::new();
-    let code = run_uninstall_with(&host(&home.0), &ports_fakes::FakeClock::new(0), &look,&mut Vec::new(), &mut err);
+    let code = run_uninstall_with(&host(&home.0), &ports_fakes::FakeClock::new(0), &host::Disk, &look,&mut Vec::new(), &mut err);
     let error = String::from_utf8(err).unwrap();
     assert!(fired.get());
     assert_eq!(code, 1, "{error}");

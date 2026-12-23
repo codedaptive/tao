@@ -37,6 +37,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         Ok(Report { not_available: entries.iter().map(|(na, _)| na.clone()).collect(), ..Default::default() })
     };
     let world = CheckWorld {
+        files: &ports_fakes::FakeFiles::new(),
         toplevel: &|_| Ok(PathBuf::from("/repo")),
         exists: &|_| true,
         read: &|path| {

@@ -10,9 +10,10 @@ fn main() {
         }
     };
     let clock = host::SystemClock::new();
+    let vars = engines::EnvVars(std::env::vars_os().collect());
     let process = cli::ProcessValues {
-        home: cli::home_folder(),
-        path_var: std::env::var_os("PATH"),
+        home: cli::home_from(vars.get(engines::HOME_VAR).map(Into::into)),
+        vars,
         exe: std::env::current_exe().and_then(std::fs::canonicalize),
         interactive: io::stdin().is_terminal() && io::stderr().is_terminal(),
         clock: &clock,

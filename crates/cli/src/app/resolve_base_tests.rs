@@ -16,6 +16,7 @@ fn world<'a>(
     rev_parse: &'a dyn Fn(&Path, &str) -> Result<Option<Oid>, RepoError>,
 ) -> CheckWorld<'a> {
     CheckWorld {
+        files: Box::leak(Box::new(ports_fakes::FakeFiles::new())),
         toplevel,
         exists: &|_| unreachable!("exists"),
         read: &|_| unreachable!("read"),

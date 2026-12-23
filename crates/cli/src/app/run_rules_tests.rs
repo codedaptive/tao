@@ -150,6 +150,26 @@ fn json_args() -> RulesArgs {
 }
 
 #[test]
+fn rules_reports_output_failure() {
+    let world = RulesWorld {
+        toplevel: &repo_top, exists: &there, read: &good, availability: &all_available,
+        installed: &all_installed, version: &tested_clippy, now: &pinned_now,
+        rev_parse: &|_, _| unreachable!(), blob_at: &|_, _, _| unreachable!(),
+        commits_between: &|_, _, _| unreachable!(), commit_details: &|_, _| unreachable!(),
+        commit_signature: &|_, _| unreachable!(), now_bytes: &|_| unreachable!(),
+        no_file_rules: &none_no_file, ruff_project_rule: &no_project,
+    };
+    for json in [false, true] {
+        let mut out = super::failing_out::FailingOut::after(5);
+        let mut err = Vec::new();
+        let code = run_rules(&RulesArgs { json, ..RulesArgs::default() }, Path::new("/repo/src"), &world, &mut out, &mut err);
+        assert_eq!(code, 2, "json={json}");
+        assert_eq!(err, b"cctao: cannot write the report: disk full\n", "json={json}");
+        assert_eq!(out.written.len(), 5, "json={json}");
+    }
+}
+
+#[test]
 fn text_lists_the_rules_then_nothing_to_do() {
     let (code, out, err) = rules_in_repo(RulesArgs::default(), &repo_top, &there, &good);
     assert_eq!(code, 0);

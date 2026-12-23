@@ -24,15 +24,16 @@ mod rules_world_real;
 #[cfg(unix)]
 mod shellcheck_skipped_real;
 mod telemetry_real;
-// The report's engines cut to `engine` and `version`, shared with the validation target.
 #[path = "../validation/engine_fields.rs"]
 mod engine_fields;
 #[cfg(unix)]
 #[path = "../support/newer_ruff_repo.rs"]
 mod newer_ruff_repo;
-// The Windows session and home variables of a child's env.
+#[path = "../support/real_ports.rs"]
+mod real_ports;
 #[path = "../support/windows_home_env.rs"]
 mod windows_home_env;
-// The Windows session variables, shared with the validation target.
 #[path = "../support/windows_session.rs"]
 mod windows_session;
+
+use cli::ports_of;

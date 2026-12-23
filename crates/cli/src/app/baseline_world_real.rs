@@ -1,5 +1,4 @@
 use super::make_folder::make_folder;
-use super::real_ports::real_ports;
 use super::BaselineWorld;
 use ccvcslib::{GitEnvPolicy, GitVcs, Vcs};
 use std::fs;
@@ -11,9 +10,8 @@ use std::sync::LazyLock;
 /// for the whole process.
 static SETS: LazyLock<Vec<(String, bool)>> = LazyLock::new(rules::baseline_sets);
 
-impl BaselineWorld<'static> {
-    pub fn real() -> BaselineWorld<'static> {
-        let ports = real_ports();
+impl<'a> BaselineWorld<'a> {
+    pub fn real(ports: engines::EnginePorts<'a>) -> BaselineWorld<'a> {
         BaselineWorld {
             repo: ports.repo,
             files: ports.files,

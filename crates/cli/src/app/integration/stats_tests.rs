@@ -55,7 +55,7 @@ fn stats_dispatch_reads_the_passed_home_and_clock() {
     fs::write(logs.join("savings.jsonl"), format!("{line}\n")).unwrap();
     for passed_home in [Some(home.0.clone()), None] {
         let clock = FakeClock::new(1_795_680_000);
-        let process = ProcessValues { home: passed_home.clone(), path_var: None, exe: Err(io::Error::other("no exe")), interactive: false, clock: &clock };
+        let process = ProcessValues { home: passed_home.clone(), vars: engines::EnvVars::default(), exe: Err(io::Error::other("no exe")), interactive: false, clock: &clock };
         let args = vec!["stats".to_string(), "--json".to_string()];
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = crate::run(&args, &folder.0, process, &mut out, &mut err);

@@ -365,11 +365,6 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Unchanged from base not committed: `src/app/file_bytes_pick_tests.rs::file_bytes_pick_finds_the_newest_plain_commit_that_changed_the_file` (`untouched by every step`)
 - Reversion counts: `src/app/file_bytes_pick_tests.rs::file_bytes_pick_finds_the_newest_plain_commit_that_changed_the_file` (`changed and changed back: the newest change`)
 
-## file_mode
-- Propagate metadata error: `src/app/integration/file_mode_tests.rs::permission_bits` (`missing`)
-- Keep only low nine permission bits: `src/app/integration/file_mode_tests.rs::permission_bits` (`unix bits`)
-- Non-Unix returns 0644 after metadata succeeds: `src/app/integration/file_mode_tests.rs::permission_bits` (`portable mode`)
-
 ## find_ruff_settings
 - Do not search outside repository: `src/app/find_ruff_settings_tests.rs::find_ruff_settings_reads_the_settings_file_the_search_finds` (`a folder outside the top finds nothing`)
 - Absent candidates give none: `src/app/find_ruff_settings_tests.rs::find_ruff_settings_reads_the_settings_file_the_search_finds` (`empty tree`)
@@ -727,6 +722,9 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Invalid edited TOML refused: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`edit rules`)
 - Uncuttable inline settings refused: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`inline`)
 
+## ports_of
+- Ports read the supplied environment per command: `src/app/ports_of_tests.rs::ports_of_uses_the_supplied_environment_per_command`
+
 ## problem_line
 - Path, line, column, problem and fix with two-space separators and no newline: `src/output/problem_line_tests.rs::file_line_col_then_what_and_fix_two_spaces_apart`
 - Absent position prints 0:0: `src/output/problem_line_tests.rs::a_problem_with_no_position_prints_zero_zero`
@@ -736,6 +734,7 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - No problems give empty array: `src/output/problems_json_tests.rs::no_problems_is_an_empty_list`
 
 ## put_tables_back
+- Cut file gone after preflight names path with NotFound: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`gone`)
 - Cut file reread fails after preflight: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`unreadable`)
 
 ## read_base_rule_file
@@ -1589,15 +1588,15 @@ Each function or method in `src/app/` and `src/output/` visible outside its own 
 - Move failure restores rules, removes config and closes record: `src/app/integration/write_import_tests.rs::failed_import_undoes_only_its_own_writes` (`missing settings`)
 - Mode lookup fails before rule write: `src/app/integration/write_import_tests.rs::conditions_initial_rule_errors` (`missing`)
 - Initial rule replacement fails: `src/app/integration/write_import_tests.rs::conditions_initial_rule_errors` (`directory`)
-- Invalid edit rollback fails and names rule file (no test: refactor candidate, Files)
-- Rollback error appended when original cannot be rewritten (no test: refactor candidate, Files)
-- Rollback error appended when generated config cannot be removed (no test: refactor candidate, Files)
-- Failed move followed by failed close names record (no test: refactor candidate, Files)
+- Invalid edit rollback fails and names rule file: `src/app/write_import_tests.rs::write_import_rows` (`rollback fails`)
+- Rollback error appended when original cannot be rewritten: `src/app/write_import_tests.rs::write_import_rows` (`put back fails after config write fails`)
+- Rollback error appended when generated config cannot be removed: `src/app/integration/write_import_tests.rs::blocked_record_reports_config_removal_failure`
+- Failed move followed by failed close names record: `src/app/integration/write_import_tests.rs::failed_move_and_close_names_record`
 
 ## write_new
 - Fresh backup contains complete cut text: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`pyproject.toml`)
 - Existing path causes named error without truncation: `src/app/integration/write_import_tests.rs::failed_import_undoes_only_its_own_writes` (`occupied config`)
-- Partial write failure removes new file and names path (no test: refactor candidate, Files)
+- Partial write failure leaves no file and names path: `src/app/write_new_tests.rs::write_new_rows` (`short write`)
 
 ## write_newer_warnings
 - Duplicate engine warns once: `src/app/write_newer_warnings_tests.rs::write_newer_warnings_rows` (`duplicate`)

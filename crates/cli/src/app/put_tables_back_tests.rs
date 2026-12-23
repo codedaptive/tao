@@ -18,21 +18,19 @@ fn put_tables_back_rows() {
         cut: vec![],
         written: vec![],
     };
-    for (case, files, cause) in [
-        ("gone", FakeFiles::new(), None),
+    for (case, files, kind) in [
+        ("gone", FakeFiles::new(), std::io::ErrorKind::NotFound),
         (
             "unreadable",
             FakeFiles::new().with_file(&pyproject, "[project]\n")
-                .with_failing_call(FilesOp::ReadText, 1, FileError::Other("denied".into())),
-            Some("denied"),
+                .with_failing_call(FilesOp::ReadText, 1, FileError::NotFound),
+            std::io::ErrorKind::NotFound,
         ),
     ] {
         let mut out = Vec::new();
-        let error = put_tables_back(&files, &record, &pyproject, &mut out).expect_err(case).to_string();
-        assert!(error.contains(&record.settings), "{case}: {error}");
-        if let Some(cause) = cause {
-            assert!(error.contains(cause), "{case}: {error}");
-        }
+        let error = put_tables_back(&files, &record, &pyproject, &mut out).expect_err(case);
+        assert!(error.to_string().contains(&record.settings), "{case}: {error}");
+        assert_eq!(error.kind(), kind, "{case}: {error}");
         assert!(out.is_empty(), "{case}");
     }
 }

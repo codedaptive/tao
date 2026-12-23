@@ -5,18 +5,15 @@ use super::git_commit_signature::git_commit_signature;
 use super::git_commits_between::git_commits_between;
 use super::git_rev_parse::git_rev_parse;
 use super::git_toplevel::git_toplevel;
-use super::real_ports::real_ports;
 use super::rule_availability_at::rule_availability_at;
 use super::rule_file_on_disk::rule_file_on_disk;
 use super::version_at::version_at;
 use super::RulesWorld;
-use ports::Clock;
 use report::Oid;
 use std::path::Path;
 
-impl RulesWorld<'static> {
-    pub fn real() -> RulesWorld<'static> {
-        let ports = real_ports();
+impl<'a> RulesWorld<'a> {
+    pub fn real(ports: engines::EnginePorts<'a>, clock: &'a dyn ports::Clock) -> RulesWorld<'a> {
         RulesWorld {
             toplevel: Box::leak(Box::new(move |dir: &Path| git_toplevel(ports.repo, dir))),
             exists: &Path::is_file,
@@ -30,7 +27,7 @@ impl RulesWorld<'static> {
             version: Box::leak(Box::new(move |engine, folder: &Path| {
                 version_at(engine, folder, ports)
             })),
-            now: &|| host::SystemClock::new().wall_secs(),
+            now: Box::leak(Box::new(move || clock.wall_secs())),
             rev_parse: Box::leak(Box::new(move |dir: &Path, name: &str| {
                 git_rev_parse(ports.repo, dir, name)
             })),

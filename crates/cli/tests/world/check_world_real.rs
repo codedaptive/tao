@@ -1,4 +1,5 @@
 // codechi:test zit
+use crate::real_ports::{real_clock, real_ports};
 use cli::CheckWorld;
 use report::ApprovalCheck;
 use rules::{Exception, RuleFile};
@@ -50,11 +51,9 @@ fn empty_rules(folder: PathBuf, exceptions: Vec<Exception>) -> RuleFile {
     rf
 }
 
-/// Std disk seam, not a zone test: the seam is the standard library's `Path::is_file`, reached through the disk
-/// (crates/cli/src/app/check_world_real.rs:28).
 #[test]
 fn exists_is_true_for_a_file_only() {
-    let world = CheckWorld::real();
+    let world = CheckWorld::real(real_ports(), None, real_clock());
     let dir = TempFolder::new("exists");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -65,7 +64,7 @@ fn exists_is_true_for_a_file_only() {
 
 #[test]
 fn read_reads_a_rule_file_from_disk() {
-    let world = CheckWorld::real();
+    let world = CheckWorld::real(real_ports(), None, real_clock());
     let dir = TempFolder::new("read");
     let file = dir.0.join("tao.toml");
     fs::write(&file, RULE_FILE).unwrap();
@@ -74,34 +73,27 @@ fn read_reads_a_rule_file_from_disk() {
     assert_eq!(ids, vec!["lint-all"]);
 }
 
-/// RIT: git is asked (ccvcslib's git_working_copy_root.rs and git_resolve_revision.rs, through git_toplevel.rs and
-/// git_rev_parse.rs); the folder is missing, so the spawn fails before git starts and both answer Err.
 #[test]
 fn toplevel_and_rev_parse_of_a_missing_folder_are_errors() {
-    let world = CheckWorld::real();
+    let world = CheckWorld::real(real_ports(), None, real_clock());
     let dir = TempFolder::new("git-missing");
     let missing = dir.0.join("missing");
     assert!((world.toplevel)(&missing).is_err());
     assert!((world.rev_parse)(&missing, "HEAD").is_err());
 }
 
-/// RIT: `engines::run_rules_versioned_at` (which wires procio in) and `rule_folder` (`fs::canonicalize` of the rule
-/// file's folder): a rule file with no rules runs nothing and names no engine.
 #[test]
 fn run_rules_of_a_rule_file_with_no_rules_is_empty() {
-    let world = CheckWorld::real();
+    let world = CheckWorld::real(real_ports(), None, real_clock());
     let dir = TempFolder::new("run");
     let checked = (world.run_rules)(&empty_rules(dir.0.clone(), Vec::new()), &dir.0, &[], None);
     assert!(checked.runs.is_empty());
     assert!(checked.engines.is_empty());
 }
 
-/// RIT: with no base, no rule flagged as having no file and an empty approval check, report's
-/// `build_report_with_no_files_checked` returns the pure report `assemble_report_checked` builds; the setup touches
-/// disk.
 #[test]
 fn build_report_with_no_base_counts_the_exception_in_force() {
-    let world = CheckWorld::real();
+    let world = CheckWorld::real(real_ports(), None, real_clock());
     let dir = TempFolder::new("report");
     let exception = Exception::new("lint-all", "old.rs", "legacy", "Bob, 2026-11-17");
     let report = (world.build_report)(&empty_rules(dir.0.clone(), vec![exception]), Vec::new(), None, Vec::new(), &ApprovalCheck::default())

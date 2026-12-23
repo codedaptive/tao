@@ -1,4 +1,5 @@
 // codechi:test zit
+use super::real_ports::{real_clock, real_ports};
 use super::read_history_tests::id;
 use crate::app::{read_base_rule_file::read_base_rule_file, RulesWorld};
 use std::path::Path;
@@ -14,7 +15,7 @@ fn conditions_bare_base_path() {
             assert_eq!((folder, name), (Path::new("."), "tao.toml"));
             Ok(Some(b"version = 1\n".to_vec()))
         },
-        ..RulesWorld::real()
+        ..RulesWorld::real(real_ports(), real_clock())
     };
     let (_, file) = read_base_rule_file(Path::new("tao.toml"), "main", &world).unwrap();
     assert_eq!(file.folder, Path::new("."));

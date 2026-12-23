@@ -19,6 +19,16 @@ pub(crate) fn run_import(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
+    super::report_to::report_to(out, err, |out, err| import_body(args, cwd, world, out, err))
+}
+
+fn import_body(
+    args: &ImportArgs,
+    cwd: &Path,
+    world: &ImportWorld,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     let (folder, rules) = match args.mode {
         ImportMode::Restore => (
             args.rules

@@ -9,7 +9,6 @@ mod home;
 mod home_drop;
 mod home_new;
 mod baseline_world_real_tests;
-mod file_mode_tests;
 mod gather_log_facts_tests;
 mod gather_state_tests;
 mod git_blob_at_tests;
@@ -17,7 +16,8 @@ mod import_ruff_tests;
 mod look_tests;
 mod move_settings_tests;
 mod plan_import_tests;
-mod real_ports_tests;
+#[path = "../../../tests/support/real_ports.rs"]
+mod real_ports;
 mod parse_rule_file_at_tests;
 mod approval_check_of_tests;
 mod loosened_entries_tests;

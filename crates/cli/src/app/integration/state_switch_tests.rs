@@ -155,15 +155,11 @@ fn state_switch_names_a_linked_folder_without_writing_through_it() {
 #[test]
 fn write_through_temp_keeps_destination_and_removes_temp_when_rename_fails() {
     let home = Home::new();
-    // dest is a folder: renaming the temporary file onto an existing directory fails, so write_through_temp fails at
-    // its rename, after the temporary file is written. The folder holds a file only so the test can check the
-    // original survives.
     let dest = home.0.join("destination");
     fs::create_dir(&dest).unwrap();
     fs::write(dest.join("original"), b"original bytes").unwrap();
-    let mut bytes: &[u8] = b"replacement bytes";
 
-    assert!(crate::write_through_temp::write_through_temp(&dest, &mut bytes, 0o644).is_err());
+    assert!(crate::write_through_temp::write_through_temp(&host::Disk, &dest, b"replacement bytes", Some(0o644)).is_err());
     assert!(dest.is_dir());
     assert_eq!(fs::read(dest.join("original")).unwrap(), b"original bytes");
     assert!(fs::read_dir(&home.0).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().ends_with(".installing")));

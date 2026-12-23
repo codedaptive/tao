@@ -198,6 +198,23 @@ type Defaults = &'static [(&'static str, bool)];
 type Sets = &'static [&'static str];
 
 #[test]
+fn baseline_test_reports_output_failure() {
+    let world = BaselineWorld {
+        repo: &ports_fakes::FakeRepo::new(), files: &ports_fakes::FakeFiles::new(), default_sets: &[],
+        rules_of: &|_| unreachable!(), make_folder: &|| unreachable!(), write_file: &|_, _| unreachable!(),
+        commit_all: &|_| unreachable!(), remove_folder: &|_| unreachable!(), run_rules: &|_, _, _, _| unreachable!(),
+    };
+    for json in [false, true] {
+        let mut out = super::failing_out::FailingOut::after(5);
+        let mut err = Vec::new();
+        let code = run_baseline_test(&BaselineArgs { json, ..BaselineArgs::default() }, &world, &mut out, &mut err);
+        assert_eq!(code, 2, "json={json}");
+        assert_eq!(err, b"cctao: cannot write the report: disk full\n", "json={json}");
+        assert_eq!(out.written.len(), 5, "json={json}");
+    }
+}
+
+#[test]
 fn run_baseline_test_rows() {
     let text = BaselineArgs::default();
     let json = BaselineArgs { json: true, ..BaselineArgs::default() };

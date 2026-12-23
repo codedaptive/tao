@@ -17,6 +17,16 @@ pub fn run_rules(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
+    super::report_to::report_to(out, err, |out, err| rules_body(args, cwd, world, out, err))
+}
+
+fn rules_body(
+    args: &RulesArgs,
+    cwd: &Path,
+    world: &RulesWorld,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     if let Some(rev) = args.base.as_deref() {
         return run_loosened(args, rev, cwd, world, out, err);
     }

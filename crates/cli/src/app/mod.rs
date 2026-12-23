@@ -3,6 +3,7 @@ mod approval_check_at;
 mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
+mod cannot_write_report;
 mod canonical_folder;
 mod rule_availability_at;
 mod base_compared;
@@ -33,7 +34,6 @@ mod file_bytes_at_pick;
 mod file_bytes_loosenings;
 mod file_bytes_pick;
 mod file_error_why;
-mod file_mode;
 mod find_ruff_settings;
 mod first_parent_root;
 mod fnv1a_64;
@@ -76,10 +76,10 @@ mod put_tables_back;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
-mod real_ports;
 mod record_by_hand_next;
 mod regular_file_refusal;
 mod report_engines;
+mod report_to;
 mod resolve_base;
 mod restore_between_files;
 mod restore_facts;
@@ -140,6 +140,14 @@ mod write_newer_warnings;
 mod write_problems;
 mod write_usage_error;
 
+#[cfg(test)]
+mod failing_out;
+#[cfg(test)]
+mod report_to_tests;
+#[cfg(test)]
+mod run_stats_tests;
+#[cfg(test)]
+mod write_check_text_tests;
 #[cfg(test)]
 mod carry_tests;
 #[cfg(test)]
@@ -307,6 +315,10 @@ mod write_check_json_tests;
 #[cfg(test)]
 mod write_failure_tests;
 #[cfg(test)]
+mod write_import_tests;
+#[cfg(test)]
+mod write_new_tests;
+#[cfg(test)]
 mod write_newer_warnings_tests;
 #[cfg(test)]
 mod write_problems_tests;
@@ -317,6 +329,7 @@ pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
+pub use ports_of::ports_of;
 pub use process_values::ProcessValues;
 pub use ruff_not_read::RuffNotRead;
 pub use rules_world::RulesWorld;

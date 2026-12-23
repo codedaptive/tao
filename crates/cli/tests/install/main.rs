@@ -7,7 +7,4 @@ mod placement;
 mod record;
 mod state_folders;
 mod support;
-// Unix file mode: it checks the mode of the binary's temporary file and of the placed binary.
-#[cfg(unix)]
-mod temp_mode;
 mod uninstall;

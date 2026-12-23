@@ -7,10 +7,9 @@ mod accept_head_line;
 mod accept_row;
 mod app;
 mod args;
-#[cfg(windows)]
-mod file_flag_open_reparse_point;
+mod file_error_io;
 mod home_files;
-mod home_folder;
+mod home_from;
 mod install;
 // Unix has no FILE_ATTRIBUTE_REPARSE_POINT, so only Windows code calls it (metadata_refusal at the look, and the
 // handle checks); test builds compile it so its ZUT runs on every platform.
@@ -28,7 +27,9 @@ mod accept_head_line_tests;
 #[cfg(test)]
 mod accept_row_tests;
 #[cfg(test)]
-mod home_folder_tests;
+mod file_error_io_tests;
+#[cfg(test)]
+mod home_from_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
 #[cfg(test)]
@@ -39,11 +40,13 @@ mod native_absolute;
 mod native_absolute_tests;
 #[cfg(test)]
 mod rfc3339_secs_tests;
+#[cfg(test)]
+mod write_through_temp_tests;
 
 pub use accept_head_line::accept_head_line;
 pub use accept_row::accept_row;
 pub use app::{
-    discover_rule_file, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
+    discover_rule_file, ports_of, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
     BaselineWorld, CheckWorld, ProcessValues, RuffNotRead, RulesWorld,
 };
 pub use args::{
@@ -51,7 +54,7 @@ pub use args::{
     StatsArgs, UsageError, USAGE,
 };
 pub use home_files::{append_savings_log, savings_log_line, StateBound};
-pub use home_folder::home_folder;
+pub use home_from::home_from;
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
 pub use output::{
     check_json, exit_code, failed_tails, loosened_json, loosened_text, next_step, problem_line, problems_json,

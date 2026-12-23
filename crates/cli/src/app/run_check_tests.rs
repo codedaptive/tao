@@ -60,6 +60,7 @@ fn clean(_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &Ap
 
 fn world() -> CheckWorld<'static> {
     CheckWorld {
+        files: Box::leak(Box::new(ports_fakes::FakeFiles::new())),
         toplevel: &top,
         exists: &there,
         read: &read,
@@ -116,6 +117,19 @@ fn assert_usage_error(args: CheckArgs, world: &CheckWorld, stderr: &str, object:
     assert_eq!((code, err.as_str()), (2, stderr));
     assert!(out.ends_with("}\n"), "{out}");
     assert_eq!(serde_json::from_str::<serde_json::Value>(&out).unwrap(), object);
+}
+
+#[test]
+fn json_usage_error_reports_output_failure_after_usage() {
+    let w = CheckWorld { exists: &|_| false, ..world() };
+    let mut out = super::failing_out::FailingOut::after(5);
+    let mut err = Vec::new();
+    let code = run_check(&CheckArgs { json: true, ..CheckArgs::default() }, Path::new("/repo"), &w, &mut out, &mut err);
+    assert_eq!(code, 2);
+    let err = String::from_utf8(err).unwrap();
+    assert!(err.contains("tao.toml"), "{err}");
+    assert!(err.ends_with("cctao: cannot write the report: disk full\n"), "{err}");
+    assert_eq!(out.written.len(), 5);
 }
 
 #[test]
