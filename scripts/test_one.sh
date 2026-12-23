@@ -6,8 +6,6 @@
 #                group leads and the landing check run.
 #   integration  the library's `integration::` modules, then every test target in tests/ except `validation`.
 #   validation   the crate's `validation` test target (tests/validation/main.rs), in release.
-# DIR=crates/<crate>/src/<a>/<b> filters library tests to a::b:: (unit only: libtest ORs its name filters, so one
-# call cannot select a module's `integration::` tests; run those with DIR=crates/<crate> GROUP=integration).
 # DIR=crates/<crate>/tests runs the integration targets (GROUP=validation: the validation target);
 # DIR=crates/<crate>/tests/<target> runs that target, and tests/validation runs in release like GROUP=validation.
 # DIR=crates/<crate>/tests/<target>/<file>.rs runs target <target> filtered to <file>:: (a bare CARGO_TEST_ARGS name
@@ -60,6 +58,18 @@ run_validation() {
 case "$rest" in
     "") "run_$group" ;;
     /src/*)
+        if [ "$group" = integration ]; then
+            s=${rest#/src/}; s=${s%.rs}; s=${s%/mod}
+            case "/$s/" in */integration/*) ;; *)
+                echo "test-one: GROUP=integration takes a source module under an integration folder; use DIR=$root GROUP=integration"; exit 2 ;;
+            esac
+            m=$(echo "$s" | sed 's|/|::|g')
+            case "$args" in
+                ""|-*) $cargo test -p "$p" --lib "$m::" $args ;;
+                *) set -- $args; name=$1; shift; $cargo test -p "$p" --lib "$m::$name" "$@" ;;
+            esac
+            exit
+        fi
         [ "$group" = unit ] || { echo "test-one: a source module runs its unit tests only; use DIR=$root GROUP=$group"; exit 2; }
         m=$(echo "${rest#/src/}" | sed 's|/|::|g')
         case "$args" in
