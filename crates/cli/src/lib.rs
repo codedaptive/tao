@@ -11,10 +11,6 @@ mod file_error_io;
 mod home_files;
 mod home_from;
 mod install;
-// Unix has no FILE_ATTRIBUTE_REPARSE_POINT, so only Windows code calls it (metadata_refusal at the look, and the
-// handle checks); test builds compile it so its ZUT runs on every platform.
-#[cfg(any(windows, test))]
-mod is_reparse_point;
 mod look_refusal;
 mod metadata_refusal;
 mod output;
@@ -30,8 +26,6 @@ mod accept_row_tests;
 mod file_error_io_tests;
 #[cfg(test)]
 mod home_from_tests;
-#[cfg(test)]
-mod is_reparse_point_tests;
 #[cfg(test)]
 mod look_refusal_tests;
 #[cfg(test)]

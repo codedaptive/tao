@@ -7,11 +7,9 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Read};
 use std::path::Path;
 
-#[cfg(windows)]
-use crate::is_reparse_point::is_reparse_point;
 use crate::metadata_refusal::metadata_refusal;
 #[cfg(windows)]
-use host::OPEN_REPARSE_POINT;
+use host::{is_reparse_point, OPEN_REPARSE_POINT};
 
 pub(crate) fn read_record_text(record: &Path) -> io::Result<Option<String>> {
     let looked = match fs::symlink_metadata(record) {

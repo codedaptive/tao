@@ -4,7 +4,7 @@ use std::io;
 use std::path::Path;
 
 pub(crate) fn write_through_temp(files: &dyn Files, dest: &Path, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
-    let dir = dest.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let dir = rules::RuleFile::folder_of(dest);
     let name = dest.file_name().unwrap_or_default().to_string_lossy();
     let pid = std::process::id();
     let mut n = 0u64;

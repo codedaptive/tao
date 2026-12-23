@@ -7,11 +7,9 @@ use std::io::{self, Read};
 use std::path::Path;
 
 use super::{folder_under_home, same_file};
-#[cfg(windows)]
-use crate::is_reparse_point::is_reparse_point;
 use crate::metadata_refusal::metadata_refusal;
 #[cfg(windows)]
-use host::OPEN_REPARSE_POINT;
+use host::{is_reparse_point, OPEN_REPARSE_POINT};
 #[cfg(windows)]
 use std::os::windows::fs::MetadataExt;
 
