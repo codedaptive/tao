@@ -8,25 +8,27 @@ Each public function, one line per condition, with the test that checks it.
 - a non-string count is not count mode: same test, row "numeric"
 - not-applicable rules are listed too, all in rule-file order by position: same test, row "merged order"
 
-## keep_caused(head, base, rules, top, base_commit, folder, repo, files)
+## keep_caused(head, base, rules, top, base_commit, folder, ports)
 - a head finding whose key the base lacks is new; a base finding on a line moved by an insertion is not; LF, CRLF and CRLF-base/LF-head line text compare equal: tests/compare.rs::compares_base_commit_and_working_tree_lines
 - key, count, added-lines-first and change-rule rules (count-mode and git findings kept as they come): base/pick_caused_tests.rs::compares_findings_and_keeps_change_rules
 - a rename whose old path is gone (Files::read_no_follow answers NotFound) keys the base finding by the new path: tests/compare.rs::new_report_compared_renames, row old_path_gone
 - a rename or copy whose old path is still there keeps the base finding's own path: same test, row old_path_restored
 - a rename whose old path is a link, dangling included, or any read error but NotFound, is left out and its findings count as new: tests/no_follow.rs::keep_caused_does_not_follow_links, row "dangling link at a rename's old path"
 - a head file is read through Files::read_no_follow at the repository top; a symlinked file, or one that cannot be read, gives empty line text: tests/no_follow.rs::keep_caused_does_not_follow_links, row "symlinked file reads empty"
+- a base file is read through Repo::read_no_follow_at_revision at the repository top; a link, a folder, a nested repository, a path under a link or nothing there gives empty text, so a finding in a link unchanged since the base is not new; neither side follows a link at any part of the path below the top (SPEC-report, A finding's key): base/keep_caused_tests.rs::keep_caused_reads_base_without_following_links, row "link at the base reads empty"; tests/no_follow.rs::keep_caused_does_not_follow_links, row "link committed at the base and unchanged"
+- on Windows a plain file keeps its line text, and a file under a junction reads as empty text at head (rule 18, run on gammaAI): tests/no_follow_windows.rs::keep_caused_reads_windows_files_without_following_junctions, rows "plain file keeps its line text" and "file under a junction reads empty"
 - a line past a file's end gives empty text: base/line_text_tests.rs::extracts_line_text
 - a failed Repo question is ReportError::Vcs: tests/compare.rs::new_report_compared_errors, row missing_commit
-- a failed changes question with a base is ReportError::Vcs with the RepoError, reached through added_since: base/added_since_tests.rs::added_since, row "changes fails alone"
+- a failed changes or added_lines question: see added_since(...)
 - a rename with a path outside folder is left out: tests/compare.rs::rename_out_of_rule_folder_does_not_match_an_unrelated_file_inside
 
-## build_report_compared_checked(rules, outcomes, base, base_findings, no_files, check, repo, files, clock)
+## build_report_compared_checked(rules, outcomes, base, base_findings, no_files, check, ports)
 - base_mode is Compare and only caused findings are kept: tests/compare.rs::compares_base_commit_and_working_tree_lines
 - approvals and unverified come from check: tests/compare.rs::compared_report_carries_the_given_approval_check
 - a folder outside the repository is ReportError::Folder; a base naming no commit is ReportError::Vcs: tests/compare.rs::new_report_compared_errors
 - exceptions, ordering, counts, expired, record and watch rules: as for build_report_with_no_files_checked (assemble_report_checked_tests.rs)
 
-## build_report_with_no_files_checked(rules, outcomes, base, no_files, check, repo, files, clock)
+## build_report_with_no_files_checked(rules, outcomes, base, no_files, check, ports)
 - no base: every finding kept, base_mode None, neither repo nor files asked: tests/no_base.rs::no_base_keeps_every_finding_without_touching_the_folder
 - date is the UTC day of clock.wall_secs() as YYYY-MM-DD: tests/no_base.rs::no_base_report_has_a_parseable_date
 - approvals and unverified come from check: tests/no_base.rs::no_base_carries_the_given_approval_check
@@ -38,7 +40,7 @@ Each public function, one line per condition, with the test that checks it.
 - a subfolder rule folder re-roots paths for filtering and keeps them as given: tests/new_only.rs::subfolder_findings_are_rerooted_for_filtering_but_keep_their_paths
 - the base filter runs before exceptions: tests/new_only.rs::base_filter_precedes_exception_matching
 - a folder outside the repository, or one Files::resolve_dir refuses, is ReportError::Folder with the FileError's text; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors
-- with a base, a failed added_lines or changes question is ReportError::Vcs with the RepoError, reached through added_since: base/added_since_tests.rs::added_since, rows "added_lines fails" and "changes fails alone"
+- a failed changes or added_lines question: see added_since(...)
 - findings sorted by path, line, col, rule; no line before line 1: build/assemble_report_checked_tests.rs::findings_come_out_sorted_by_path_line_col_rule, ::a_finding_with_no_line_sorts_before_line_one_of_its_path
 - same input gives equal reports: ::the_same_input_gives_equal_reports
 - counts by severity and kind: ::counts_are_by_severity_and_kind
@@ -49,11 +51,15 @@ Each public function, one line per condition, with the test that checks it.
 - record states and added-line-only findings with a base: ::record_carries_outcome_and_out_of_play_states, ::record_with_base_contains_only_added_line_findings
 - watch outcomes reach only the record; their exceptions stay counted: the watch_outcome rows, ::watch_exceptions_stay_counted, ::watch_record_with_base_keeps_only_added_lines
 
+## added_since(repo, top, base)
+- a failed changes question with a base is ReportError::Vcs with the RepoError: base/added_since_tests.rs::added_since, row "changes fails alone"
+- a failed added_lines question is ReportError::Vcs with the RepoError: same test, row "added_lines fails"
+
 ## ReportDay::at(wall_secs)
 - the YYYY-MM-DD text at the epoch: build/report_day_at_tests.rs; the day holding the second: exceptions/utc_date_tests.rs
 
 ## ReportError (Display, source)
-- Vcs is "git: " and the RepoError's text (not a working copy, a failure's message, version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
+- Vcs is "git: " and the RepoError's full Display text (not a working copy; a failure's message, signal text included; version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
 - Folder names the folder and why: error/report_error_display_tests.rs::folder_names_the_folder_and_why
 - Vcs has the RepoError as source; Folder has none: error/report_error_source_tests.rs
 

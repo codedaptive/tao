@@ -1,6 +1,6 @@
 use super::{added_since, change_rule_ids, in_folder, line_text, path_from_top, pick_caused, slash_joined};
-use crate::{Oid, ReportError};
-use ports::{ChangeKind, ChangedPath, FileError, Files, Repo};
+use crate::{Oid, ReportError, ReportPorts};
+use ports::{ChangeKind, ChangedPath, FileError, Files};
 use rules::{Finding, RuleFile};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -12,12 +12,11 @@ pub fn keep_caused(
     top: &Path,
     base_commit: &Oid,
     folder: &Path,
-    repo: &dyn Repo,
-    files: &dyn Files,
+    ports: &ReportPorts,
 ) -> Result<Vec<Finding>, ReportError> {
     let revision = ports::Oid(base_commit.as_str().to_string());
-    let (lines, changes) = added_since(repo, top, &revision)?;
-    let renamed = renamed(changes, top, folder, files);
+    let (lines, changes) = added_since(ports.repo, top, &revision)?;
+    let renamed = renamed(changes, top, folder, ports.files);
     let added = lines
         .into_iter()
         .filter_map(|(path, ranges)| Some((in_folder(folder, &path)?, ranges)))
@@ -28,7 +27,7 @@ pub fn keep_caused(
         let text = finding.line().map_or_else(Vec::new, |line| {
             let path = finding.path.as_str();
             let bytes = head_files.entry(path.to_string()).or_insert_with(|| {
-                files.read_no_follow(top, &top.join(path_from_top(folder, path))).unwrap_or_default()
+                ports.files.read_no_follow(top, &top.join(path_from_top(folder, path))).unwrap_or_default()
             });
             line_text(bytes, line)
         });
@@ -43,7 +42,9 @@ pub fn keep_caused(
                 let path = finding.path.as_str();
                 if !base_files.contains_key(path) {
                     let at_top = slash_joined(&path_from_top(folder, path)).unwrap_or_default();
-                    let bytes = repo.file_bytes_at_revision(top, &revision, &at_top).map_err(ReportError::Vcs)?;
+                    let bytes = ports.repo
+                        .read_no_follow_at_revision(top, &revision, &at_top)
+                        .map_err(ReportError::Vcs)?;
                     base_files.insert(path, bytes.unwrap_or_default());
                 }
                 base_files.get(path).map_or_else(Vec::new, |bytes| line_text(bytes, line))

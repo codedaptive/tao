@@ -28,6 +28,8 @@ mod in_folder_tests;
 #[cfg(test)]
 mod keep_added_tests;
 #[cfg(test)]
+mod keep_caused_tests;
+#[cfg(test)]
 mod line_text_tests;
 #[cfg(test)]
 mod path_from_top_tests;

@@ -1,7 +1,6 @@
 use super::{assemble_report_checked, ReportDay};
 use crate::base::top_and_folder;
-use crate::{keep_caused, ApprovalCheck, BaseMode, Oid, Report, ReportError};
-use ports::{Clock, Files, Repo};
+use crate::{keep_caused, ApprovalCheck, BaseMode, Oid, Report, ReportError, ReportPorts};
 use rules::{Finding, RuleFile, RuleOutcome};
 use std::path::Path;
 
@@ -12,16 +11,14 @@ pub fn build_report_compared_checked(
     base_findings: Vec<Finding>,
     no_files: Vec<(String, String)>,
     check: &ApprovalCheck,
-    repo: &dyn Repo,
-    files: &dyn Files,
-    clock: &dyn Clock,
+    ports: &ReportPorts,
 ) -> Result<Report, ReportError> {
-    let today = ReportDay::at(clock.wall_secs());
+    let today = ReportDay::at(ports.clock.wall_secs());
     let (repo_dir, oid) = base;
-    let (top, folder) = top_and_folder(rules, repo_dir, repo, files)?;
+    let (top, folder) = top_and_folder(rules, repo_dir, ports.repo, ports.files)?;
     let mut failure = None;
     let keep_new = |findings| {
-        keep_caused(findings, &base_findings, rules, &top, oid, &folder, repo, files).unwrap_or_else(|err| {
+        keep_caused(findings, &base_findings, rules, &top, oid, &folder, ports).unwrap_or_else(|err| {
             failure = Some(err);
             Vec::new()
         })

@@ -4,7 +4,7 @@ mod common;
 use common::git_repo::{git, write, GitRepo};
 use ports_fakes::FakeClock;
 use report::{
-    build_report_compared_checked, ApprovalCheck, ApprovalsReport, BaseMode, ReportError, Unverified,
+    build_report_compared_checked, ApprovalCheck, ApprovalsReport, BaseMode, ReportError, ReportPorts, Unverified,
 };
 use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 
@@ -35,9 +35,11 @@ fn new_report_compared_errors() {
             vec![finding("a.rs", 1)],
             vec![],
             &ApprovalCheck::default(),
-            &repo_git::GitRepo::default(),
-            &host::Disk,
-            &FakeClock::new(0),
+            &ReportPorts {
+                repo: &repo_git::GitRepo::default(),
+                files: &host::Disk,
+                clock: &FakeClock::new(0),
+            },
         );
         assert!(
             if outside {
@@ -69,9 +71,11 @@ fn new_report_compared_renames() {
             vec![finding("a.rs", 1)],
             vec![],
             &ApprovalCheck::default(),
-            &repo_git::GitRepo::default(),
-            &host::Disk,
-            &FakeClock::new(0),
+            &ReportPorts {
+                repo: &repo_git::GitRepo::default(),
+                files: &host::Disk,
+                clock: &FakeClock::new(0),
+            },
         ).unwrap();
         let paths: Vec<_> = report.findings.iter().map(|finding| finding.path.as_str()).collect();
         assert_eq!(paths, expected, "{name}");
@@ -96,9 +100,11 @@ fn rename_out_of_rule_folder_does_not_match_an_unrelated_file_inside() {
         vec![finding("a.rs", 1)],
         vec![],
         &ApprovalCheck::default(),
-        &repo_git::GitRepo::default(),
-        &host::Disk,
-        &FakeClock::new(0),
+        &ReportPorts {
+            repo: &repo_git::GitRepo::default(),
+            files: &host::Disk,
+            clock: &FakeClock::new(0),
+        },
     ).unwrap();
     assert_eq!(report.findings, vec![finding("b.rs", 1)]);
 }
@@ -122,9 +128,11 @@ fn compared_report_carries_the_given_approval_check() {
         vec![],
         vec![],
         &check,
-        &repo_git::GitRepo::default(),
-        &host::Disk,
-        &FakeClock::new(0),
+        &ReportPorts {
+            repo: &repo_git::GitRepo::default(),
+            files: &host::Disk,
+            clock: &FakeClock::new(0),
+        },
     ).unwrap();
     assert_eq!(report.approvals, ApprovalsReport { by: Some(ApprovalsBy::Author), checked: true });
     assert_eq!(report.unverified, vec![Unverified {
@@ -150,9 +158,11 @@ fn compares_base_commit_and_working_tree_lines() {
             vec![finding("a.rs", 2)],
             vec![],
             &ApprovalCheck::default(),
-            &repo_git::GitRepo::default(),
-            &host::Disk,
-            &FakeClock::new(0),
+            &ReportPorts {
+                repo: &repo_git::GitRepo::default(),
+                files: &host::Disk,
+                clock: &FakeClock::new(0),
+            },
         ).unwrap();
         assert_eq!(report.base_mode, Some(BaseMode::Compare), "{name}");
         assert_eq!(report.findings, vec![finding("a.rs", 2)], "{name}");

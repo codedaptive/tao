@@ -4,7 +4,7 @@ use ports_fakes::{FakeClock, FakeFiles, FakeRepo};
 
 use report::{
     build_report_with_no_files_checked, ApprovalCheck, ApprovalsReport, CoversNothing,
-    NotApplicable, Silenced, Unverified,
+    NotApplicable, ReportPorts, Silenced, Unverified,
 };
 use rules::{ApprovalsBy, Date, Engine, Exception, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
 use std::path::PathBuf;
@@ -22,9 +22,11 @@ fn no_base_report_has_a_parseable_date() {
         None,
         Vec::new(),
         &ApprovalCheck::default(),
-        &FakeRepo::new(),
-        &FakeFiles::new(),
-        &FakeClock::new(951_782_400),
+        &ReportPorts {
+            repo: &FakeRepo::new(),
+            files: &FakeFiles::new(),
+            clock: &FakeClock::new(951_782_400),
+        },
     ).unwrap();
     assert_eq!(report.date, "2000-02-29");
 }
@@ -39,9 +41,11 @@ fn no_base_keeps_every_finding_without_touching_the_folder() {
         None,
         Vec::new(),
         &ApprovalCheck::default(),
-        &FakeRepo::new(),
-        &FakeFiles::new(),
-        &FakeClock::new(0),
+        &ReportPorts {
+            repo: &FakeRepo::new(),
+            files: &FakeFiles::new(),
+            clock: &FakeClock::new(0),
+        },
     ).unwrap();
     let places: Vec<_> = report.findings.iter().map(|f| (f.path.as_str(), f.line())).collect();
     assert_eq!(places, vec![("a.rs", Some(5)), ("b.rs", Some(1))]);
@@ -68,9 +72,11 @@ fn no_base_carries_the_given_approval_check() {
         None,
         vec![],
         &check,
-        &FakeRepo::new(),
-        &FakeFiles::new(),
-        &FakeClock::new(0),
+        &ReportPorts {
+            repo: &FakeRepo::new(),
+            files: &FakeFiles::new(),
+            clock: &FakeClock::new(0),
+        },
     ).unwrap();
 
     assert_eq!(report.findings, vec![finding("a.rs", 1)]);
@@ -117,9 +123,11 @@ fn a_flagged_rule_is_listed_by_whose_it_is() {
             None,
             no_files,
             &ApprovalCheck::default(),
-            &FakeRepo::new(),
-            &FakeFiles::new(),
-            &FakeClock::new(0),
+            &ReportPorts {
+                repo: &FakeRepo::new(),
+                files: &FakeFiles::new(),
+                clock: &FakeClock::new(0),
+            },
         ).unwrap();
         assert_eq!(report.covers_nothing, covers_nothing, "{id}");
         assert_eq!(report.not_applicable, not_applicable, "{id}");
