@@ -206,6 +206,30 @@ fn timeout_kills_a_grandchild_holding_stdout() {
 }
 
 #[test]
+fn a_batch_argument_std_refuses_is_spawn() {
+    let dir = scratch("batch-argument");
+    fs::write(dir.join("stub.cmd"), STUB).unwrap();
+    let result = run(
+        &Cmd {
+            cwd: Some(dir.clone()),
+            args: vec!["a\nb".into()],
+            ..Cmd::new(dir.join("stub.cmd"))
+        },
+        &SystemClock::default(),
+    );
+    let marker_exists = dir.join("marker.txt").exists();
+    fs::remove_dir_all(&dir).unwrap();
+    match result {
+        Err(ProcError::Spawn { program, io }) => {
+            assert_eq!(program, dir.join("stub.cmd").into_os_string());
+            assert_eq!(io.kind(), std::io::ErrorKind::InvalidInput);
+        }
+        other => panic!("expected Spawn, got {other:?}"),
+    }
+    assert!(!marker_exists);
+}
+
+#[test]
 fn pathext_resolves_a_stub_through_run() {
     let dir = scratch("pathext-run");
     fs::write(dir.join("stub.cmd"), STUB).unwrap();

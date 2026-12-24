@@ -12,6 +12,7 @@
 - Returns git's working-copy root unchanged for the source and the copy. (`git_repo_contract`)
 - Outside a repository returns NotAWorkingCopy. (`git_repo_contract`)
 - A folder that does not exist returns NotAWorkingCopy. (`repo_contract`, both makers)
+- A repository whose .git/HEAD holds garbage gives NotAWorkingCopy. (`git_repo_broken_head_is_not_a_working_copy`)
 
 ## GitRepo::resolve_revision
 - A branch and HEAD resolve to their commit IDs. (`git_repo_contract`)
@@ -34,6 +35,7 @@
 ## GitRepo::file_bytes_at_revision
 - An unknown full id gives None. (`git_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)
 - Returns the requested revision's bytes. (`git_repo_contract`)
+- With a textconv driver set in the repository, this and read_no_follow_at_revision give the stored bytes. (`git_repo_reads_stored_bytes_under_textconv`)
 - A missing path gives None. (`git_repo_contract`)
 
 ## GitRepo::read_no_follow_at_revision

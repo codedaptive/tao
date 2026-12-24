@@ -5,7 +5,10 @@ Each contract suite is a public generic fn run on each implementation; here it r
 ## processes_contract
 
 - `run`: Running `echo-back` by name echoes `hello\n` from stdin to stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
-- `run`: Stderr is empty. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: Stderr is empty for `echo-back`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: A program that does not end within `cmd.timeout` gives `TimedOut` naming the program, with `after` equal to the timeout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: On unix a child killed by a signal gives `Ok` with `code: None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run`: Stderr is captured in full: a program copying stdin to stderr returns those bytes on stderr with empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: Exit code 3 is returned as output, not an error. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: A missing program gives `NotFound` naming that program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -55,6 +58,10 @@ Each contract suite is a public generic fn run on each implementation; here it r
 
 - Registers a file without a program answer. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 
+## FakeProcesses::with_hang
+
+- A registered hang gives `TimedOut` naming `cmd.program` with `after` equal to `cmd.timeout`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+
 ## FakeProcesses::with_unreadable_folder
 
 - On unix an unregistered program below the marked folder gives `Spawn` with `PermissionDenied` rather than `NotFound`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -93,6 +100,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `read_text`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: A removed temporary file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_text` (unix): The FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `read_text`, `read_bytes`, `read_info`, `read_link_info`, `resolve_file`, `resolve_dir`, `list`: A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: `notes.txt/` and `notes.txt/.` give `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: Inside the supplied root, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -102,6 +110,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `read_head`: A final link gives `None`; a link in a folder on the way is followed and gives the file's bytes. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_head`: A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_head` (unix): The FIFO `hard/pipe` gives `None`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `read_no_follow`: A direct file returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A nested file returns the bytes of `inner\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_no_follow`: A link with a trailing separator is not followed: `link/` (a link to a file) gives `NotAFolder`; `sub-link/` (a link to a folder) gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -128,6 +137,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `list`: A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list`: A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `list` (unix): Listing `hard/locked` gives `Other` even though `resolve_dir` succeeds on the folder itself. The contract does not pin the message. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `list` (unix): Listing `hard` gives the FIFO `pipe` kind `Other`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `resolve_dir`: The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_dir`: A file gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -173,6 +183,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `read_bytes`: `bin.dat` returns `[0xff, 0xfe, 0x00]` without UTF-8 decoding. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_bytes`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_bytes`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_bytes` (unix): The FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `read_info`: `notes.txt` and its link both give kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_info`: `sub` and its link both give kind `Folder` and length 0. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_info`: `sub/` and `sub/.` give kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -186,10 +197,12 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `read_link_info`: An intermediate link is followed: `sub-link/inner.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_link_info`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_info`, `read_link_info` (unix): The FIFO `hard/pipe` gives kind `Other` and length 0. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `read_info` (unix): The FIFO `hard/pipe` gives mode `Some(0o600)`; the host maker sets that mode after `mkfifo` so the umask cannot change it. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `resolve_file`: `notes.txt` and its link both resolve to the canonical path of `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_file`: `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_file`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_file`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `resolve_file` (unix): The FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `make_dir`: `new/` creates the folder. (test: `files::files_contract_tests::fake_files_contract`)
 - `make_dir`: A new name ending in a `.` component (`new/.`, `new/./`) gives `NotFound` and creates nothing, on every OS. (test: `files::files_contract_tests::fake_files_contract`)
 - `make_dir`: `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -229,6 +242,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `copy_file`: A folder at `from` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - `copy_file`: A missing source gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - `copy_file`: A missing destination parent gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `copy_file` (unix): The FIFO `hard/pipe` as the source gives `NotAFile` and makes no copy. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `remove_entry`: Removing a file link leaves the target’s bytes intact. (test: `files::files_contract_tests::fake_files_contract`)
 - `remove_entry`: Removing a folder link leaves the target and its contents intact. (test: `files::files_contract_tests::fake_files_contract`)
 - `remove_entry`: Removing a file leaves no entry at its path. (test: `files::files_contract_tests::fake_files_contract`)
@@ -347,7 +361,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 
 ## FakeFiles::with_fifo
 
-- Adds a FIFO from `FilesScenario::fifos`. (test: `files::files_contract_tests::fake_files_contract`)
+- Adds a FIFO from `FilesScenario::fifos`, with mode `0o600`. (test: `files::files_contract_tests::fake_files_contract`)
 
 ## FakeFiles::read_single_link
 
@@ -434,11 +448,11 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 #### FakeFiles::file_path
 
-- Carries the conditions of `resolve_file`: follow links to files, reject folders and report missing paths. (test: `files::files_contract_tests::fake_files_contract`)
+- Carries the conditions of `resolve_file`: follow links to files, reject folders and FIFOs and report missing paths. (test: `files::files_contract_tests::fake_files_contract`)
 
 #### FakeFiles::bytes_at
 
-- Carries the conditions of `read_bytes`: return the stored bytes or reject a folder. (test: `files::files_contract_tests::fake_files_contract`)
+- Carries the conditions of `read_bytes`: return the stored bytes or reject a folder or a FIFO. (test: `files::files_contract_tests::fake_files_contract`)
 
 #### FakeFiles::identity_of
 
@@ -478,7 +492,7 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 #### FakeFiles::read_head_in
 
-- Carries the conditions of `read_head`: limit the byte prefix and return `None` for final links, folders, marked or inaccessible paths. (test: `files::files_contract_tests::fake_files_contract`)
+- Carries the conditions of `read_head`: limit the byte prefix and return `None` for final links, folders, FIFOs, marked or inaccessible paths. (test: `files::files_contract_tests::fake_files_contract`)
 
 #### FakeFiles::read_no_follow_in
 
@@ -510,7 +524,7 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 #### FakeFiles::list_in
 
-- Carries the conditions of `list`: list immediate children in name order with their own kinds and reject inaccessible folders. (test: `files::files_contract_tests::fake_files_contract`)
+- Carries the conditions of `list`: list immediate children in name order with their own kinds (a FIFO is `Other`) and reject inaccessible folders. (test: `files::files_contract_tests::fake_files_contract`)
 
 #### FakeFiles::link
 

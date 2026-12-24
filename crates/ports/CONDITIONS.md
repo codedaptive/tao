@@ -1,11 +1,14 @@
 # ports: conditions
 
-Each test named below runs a trait’s contract suite on the fake in `ports-fakes`. Each real implementation runs the same suite in its own tests.
+Each test named below runs a trait’s contract suite: on the fake in `ports-fakes`, or, where a line names `processes_contract::procio_obeys_processes_contract`, on procio. Each real implementation runs the same suite in its own tests.
 
 ## Processes::run
 
 - Running `echo-back` by name echoes `hello\n` from stdin to stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
-- Stderr is empty. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- Stderr is empty for `echo-back`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A program that does not end within `cmd.timeout` gives `TimedOut` naming the program, with `after` equal to the timeout. (tests: `processes::processes_contract_tests::fake_processes_obey_contract`, `processes_contract::procio_obeys_processes_contract`)
+- On unix a child killed by a signal gives `Ok` with `code: None`. (tests: `processes::processes_contract_tests::fake_processes_obey_contract`, `processes_contract::procio_obeys_processes_contract`)
+- Stderr is captured in full: a program copying stdin to stderr returns those bytes on stderr with empty stdout. (tests: `processes::processes_contract_tests::fake_processes_obey_contract`, `processes_contract::procio_obeys_processes_contract`)
 - Exit code 3 is returned as output, not an error. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A missing program gives `NotFound` naming that program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -148,6 +151,7 @@ Every maker a contract suite is given hands back an absolute folder; the repo su
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A removed temporary file gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A file path ending in a separator or `.` (`notes.txt/`, `notes.txt/.`) gives `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, the FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_head
 
@@ -158,6 +162,7 @@ Every maker a contract suite is given hands back an absolute folder; the repo su
 - A folder gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `None`. (test: `files::files_contract_tests::fake_files_contract`)
 - On unix, a path under a folder that cannot be read gives `None`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, the FIFO `hard/pipe` gives `None` without blocking. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_no_follow
 
@@ -199,6 +204,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - A removed temporary folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder that exists but cannot be read gives `Other`. (test: `files::files_contract_tests::fake_files_contract`)
 - On unix, listing a folder under one that cannot be read gives `Other`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, the FIFO `hard/pipe` is listed in `hard` with kind `Other`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::resolve_dir
 
@@ -270,6 +276,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `bin.dat` returns `[0xff, 0xfe, 0x00]` without UTF-8 decoding. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, the FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_info
 
@@ -279,6 +286,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - On unix, the FIFO `hard/pipe` gives kind `Other` and length 0, and `read_link_info` gives the same. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- On unix, the FIFO `hard/pipe`, which both contract makers give mode `0o600`, gives mode `Some(0o600)`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_link_info
 
@@ -298,6 +306,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, the FIFO `hard/pipe` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::make_dir
 
@@ -349,6 +358,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - A folder at `from` gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing source gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing destination parent gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, the FIFO `hard/pipe` at `from` gives `NotAFile` and makes no copy. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::rename
 

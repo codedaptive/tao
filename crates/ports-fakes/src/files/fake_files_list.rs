@@ -12,6 +12,7 @@ impl FakeFiles {
         for (path, entry) in self.tree.borrow().iter() {
             if path.parent() == Some(&dir) {
                 let kind = match entry {
+                    _ if self.fifos.borrow().contains(path) => FileKind::Other,
                     ScenarioEntry::File(_) => FileKind::File,
                     ScenarioEntry::Folder => FileKind::Folder,
                     ScenarioEntry::Link(_) => FileKind::Link,

@@ -6,6 +6,10 @@ use std::path::{Path, PathBuf};
 pub fn processes_contract<P: Processes>(make: impl FnOnce(&ProcessesScenario) -> (P, PathBuf)) {
     let scenario = ProcessesScenario {
         program: "echo-back".into(),
+        hang: "hang".into(),
+        #[cfg(unix)]
+        killed: "killed".into(),
+        to_stderr: "to-stderr".into(),
         #[cfg(windows)]
         extension: ".CMD".into(),
         #[cfg(windows)]
@@ -77,6 +81,7 @@ pub fn processes_contract<P: Processes>(make: impl FnOnce(&ProcessesScenario) ->
 
     path_rows(&processes, &scenario, &folder, &env);
     super::processes_contract_separator_rows::separator_rows(&processes, &scenario, &folder);
+    super::processes_contract_outcome_rows::outcome_rows(&processes, &scenario, &env);
 
     #[cfg(windows)]
     {

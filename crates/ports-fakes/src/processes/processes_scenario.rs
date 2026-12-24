@@ -1,6 +1,10 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProcessesScenario {
     pub program: String,
+    pub hang: String,
+    #[cfg(unix)]
+    pub killed: String,
+    pub to_stderr: String,
     #[cfg(windows)]
     pub extension: String,
     #[cfg(windows)]

@@ -8,6 +8,9 @@ impl FakeFiles {
         }
         let name = path.file_name()?;
         let path = self.walk(path.parent()?, true).ok()?.join(name);
+        if self.fifos.borrow().contains(&path) {
+            return None;
+        }
         let tree = self.tree.borrow();
         let ScenarioEntry::File(bytes) = tree.get(&path)? else {
             return None;

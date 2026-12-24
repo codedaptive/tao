@@ -44,4 +44,21 @@ fn taken_temp_names_are_skipped_on_disk() {
             assert_eq!(fs::read(&created.0).unwrap(), b"new");
         }
     }
+    #[cfg(unix)]
+    for (kind, taken_number, created_number) in [("folder", 4, 5), ("file", 6, 7)] {
+        let stem = format!("host-collision-{nonce}-link-{kind}");
+        let suffix = if kind == "file" { ".txt" } else { "" };
+        let target = temp_dir.join(format!("cctao-{stem}-target"));
+        let taken_path = temp_dir.join(format!("cctao-{stem}-{pid}-{taken_number}{suffix}"));
+        std::os::unix::fs::symlink(&target, &taken_path).unwrap();
+        let taken = Place(taken_path);
+        let created = Place(if kind == "folder" {
+            Disk.make_temp_dir(&stem).unwrap()
+        } else {
+            Disk.make_temp_file(&stem, "txt", b"new").unwrap()
+        });
+        assert_eq!(created.0, temp_dir.join(format!("cctao-{stem}-{pid}-{created_number}{suffix}")), "link {kind}");
+        assert_eq!(fs::read_link(&taken.0).unwrap(), target, "link {kind} target");
+        assert!(!target.exists(), "link {kind} target still missing");
+    }
 }

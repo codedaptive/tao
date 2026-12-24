@@ -4,9 +4,7 @@ use std::path::Path;
 
 impl FakeFiles {
     pub(super) fn rename_in(&self, from: &Path, to: &Path) -> Result<(), FileError> {
-        if self.fifos.borrow().contains(&self.file_path(from)?) {
-            return Err(FileError::NotAFile);
-        }
+        self.file_path(from)?;
         let from = self.entry_path(from)?;
         self.refuse_marked_new(to)?;
         let to = self.entry_path(to)?;

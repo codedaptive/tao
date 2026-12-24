@@ -24,19 +24,32 @@ impl Drop for Folder {
 fn populate(folder: &Path, scenario: &ProcessesScenario) {
     use std::os::unix::fs::PermissionsExt;
 
-    let program = folder.join(&scenario.program);
-    fs::write(&program, format!("#!/bin/sh\n/bin/cat\nexit {}\n", scenario.exit_code)).unwrap();
-    fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+    let script = |name: &str, body: &str| {
+        let program = folder.join(name);
+        fs::write(&program, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    script(&scenario.program, &format!("/bin/cat\nexit {}", scenario.exit_code));
+    script(&scenario.hang, "exec /bin/sleep 30");
+    script(&scenario.killed, "kill -KILL $$");
+    script(&scenario.to_stderr, "/bin/cat 1>&2");
     fs::set_permissions(folder.join(&scenario.plain_file), fs::Permissions::from_mode(0o644)).unwrap();
 }
 
 #[cfg(windows)]
 fn populate(folder: &Path, scenario: &ProcessesScenario) {
-    let script = format!(
-        "@\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())\"\r\n@exit /b {}\r\n",
-        scenario.exit_code
-    );
-    fs::write(folder.join(format!("{}{}", scenario.program, scenario.extension)), script).unwrap();
+    let shell = r#"@"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command"#;
+    let file = |name: &str| folder.join(format!("{name}{}", scenario.extension));
+    for (name, stream, code) in [
+        (&scenario.program, "Output", scenario.exit_code),
+        (&scenario.to_stderr, "Error", 0),
+    ] {
+        let script = format!(
+            "{shell} \"[Console]::OpenStandardInput().CopyTo([Console]::OpenStandard{stream}())\"\r\n@exit /b {code}\r\n"
+        );
+        fs::write(file(name), script).unwrap();
+    }
+    fs::write(file(&scenario.hang), format!("{shell} \"Start-Sleep -Seconds 30\"\r\n")).unwrap();
     fs::write(folder.join(format!("{}.exe", scenario.exe_only)), b"").unwrap();
 }
 

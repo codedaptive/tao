@@ -74,6 +74,7 @@ fn disk_obeys_contract() {
                 let path = CString::new(root.join(name).as_os_str().as_bytes()).unwrap();
                 // SAFETY: path owns a NUL-terminated string for the duration of mkfifo.
                 assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+                fs::set_permissions(root.join(name), fs::Permissions::from_mode(0o600)).unwrap();
             }
             fixture.locked = scenario.unreadable_folders.iter().map(|name| root.join(name)).collect();
             fixture.locked.sort();

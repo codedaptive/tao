@@ -253,7 +253,8 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 ## Disk::append
 
 - Append never follows a final link and creates a file only when missing. On unix it refuses a FIFO with `NotAFile` without blocking. (test: `files_contract::disk_obeys_contract`)
-- It refuses the opened handle if it is a reparse point (Windows), not a regular file, or (unix) its (dev, ino) differs from the look. (test: `opened_append_refusal_tests::opened_append_refusal_cases`, `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, the `link` row: on Windows the junction is refused as a reparse point)
+- It refuses the opened handle if it is not a regular file, or (unix) if its (dev, ino) differs from the look. (test: `opened_append_refusal_tests::opened_append_refusal_cases`)
+- On Windows it refuses the opened handle if it is a reparse point: the junction swapped in after the look is refused. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, the `link` row)
 - A failed write_all can leave a prefix of the bytes in the file. (test: `write_through_tests::write_through_leaves_the_accepted_prefix`)
 - In a fresh folder, `notes.txt` starts as `NotFound`. The first append creates it with `one`; the next produces `onetwo`. (test: `files_contract::disk_obeys_contract`)
 - Path is a folder: NotAFile. (test: `files_contract::disk_obeys_contract`)
@@ -415,8 +416,8 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## TempEntry::create
 
-- `TempFolder::create` reports a taken name as `AlreadyExists`: `make_temp_dir` skips to the next number and leaves the taken folder empty. (test: `temp_collision::taken_temp_names_are_skipped_on_disk`)
-- `TempFile::create` reports a taken name as `AlreadyExists`: `make_temp_file` skips to the next number and leaves the taken file’s bytes intact. (test: `temp_collision::taken_temp_names_are_skipped_on_disk`)
+- `TempFolder::create` reports a taken name as `AlreadyExists`: `make_temp_dir` skips to the next number and leaves the taken folder empty. On unix a dangling link at the name is skipped the same way: the link keeps its target and the target is not created. (test: `temp_collision::taken_temp_names_are_skipped_on_disk`)
+- `TempFile::create` reports a taken name as `AlreadyExists`: `make_temp_file` skips to the next number and leaves the taken file’s bytes intact. On unix a dangling link at the name is skipped the same way: the link keeps its target and the target is not created. (test: `temp_collision::taken_temp_names_are_skipped_on_disk`)
 
 ## TempFolder::create
 

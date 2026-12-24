@@ -2,6 +2,8 @@
 
 use std::ffi::OsString;
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 #[cfg(unix)]
 use std::process::{Command, Stdio};
@@ -29,6 +31,48 @@ fn sh(script: &str) -> Cmd {
 fn a_bare_name_keeps_the_callers_name_as_argument_zero() {
     let out = run(&sh("printf %s \"$0\""), &SystemClock::default()).unwrap();
     assert_eq!(out.stdout, b"sh");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_untimed_child_stays_in_the_callers_process_group() {
+    let expected = Command::new("ps")
+        .args(["-o", "pgid=", "-p", &std::process::id().to_string()])
+        .output()
+        .unwrap();
+    let expected = String::from_utf8(expected.stdout).unwrap();
+    let out = run(&sh("ps -o pgid= -p $$"), &SystemClock::default()).unwrap();
+    assert_eq!(out.code, Some(0));
+    assert!(!expected.trim().is_empty());
+    assert_eq!(String::from_utf8(out.stdout).unwrap().trim(), expected.trim());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_untimed_run_waits_while_a_pipe_stays_open() {
+    let out = run(&sh("(sleep 1; echo late) & exit 0"), &SystemClock::default()).unwrap();
+    assert_eq!(out.code, Some(0));
+    assert_eq!(out.stdout, b"late\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn arguments_reach_the_child_unchanged() {
+    const ARGUMENT: &str = "a b;c|d&e$(f)`g`'h\"i*j?k<l>m\\n\nlast $HOME";
+    let mut cmd = sh("printf %s \"$1\"");
+    cmd.args.extend(["x".into(), ARGUMENT.into()]);
+    let out = run(&cmd, &SystemClock::default()).unwrap();
+    assert_eq!(out.code, Some(0));
+    assert_eq!(out.stdout, ARGUMENT.as_bytes());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_untouched_path_is_inherited() {
+    let expected = std::env::var_os("PATH").unwrap();
+    let out = run(&sh("printf %s \"$PATH\""), &SystemClock::default()).unwrap();
+    assert_eq!(out.code, Some(0));
+    assert_eq!(out.stdout, expected.as_os_str().as_bytes());
 }
 
 #[cfg(unix)]

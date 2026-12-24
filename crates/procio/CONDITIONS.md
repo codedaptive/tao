@@ -10,6 +10,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## Procio::run (Procio(clock) waits on the clock it holds)
 
+- A program that does not end within `cmd.timeout` gives `TimedOut` naming the program, with `after` equal to the timeout — `procio_obeys_processes_contract`.
+- On unix a child killed by a signal gives `Ok` with `code: None` — `procio_obeys_processes_contract`.
+- Stderr is captured in full: a program copying stdin to stderr returns those bytes on stderr with empty stdout — `procio_obeys_processes_contract`.
 - The supplied PATH resolves a bare program — `procio_obeys_processes_contract`.
 - A full path runs without PATH — `procio_obeys_processes_contract`.
 - With empty stdin the echo program returns empty stdout — `procio_obeys_processes_contract`.
@@ -33,8 +36,10 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Nonzero exit is an answer — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 - The chosen program receives arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
+- On unix arguments holding shell metacharacters, quotes, spaces and a newline reach the child unchanged — `arguments_reach_the_child_unchanged`.
+- On Windows a `.cmd` program given an argument holding a line feed gives `Spawn` naming the program with `InvalidInput`, and runs nothing — `a_batch_argument_std_refuses_is_spawn`.
 - Only a supplied working directory overrides the default — `cwd_is_set_only_when_given`.
-- Without changes the child inherits its environment — `no_environment_changes_by_default`.
+- Without changes no environment change is recorded, and the child sees PATH as the caller has it — `no_environment_changes_by_default`, `an_untouched_path_is_inherited`.
 - Additions win over removals — `removed_names_are_none_and_added_names_have_their_value`.
 - The child observes the requested working directory and environment changes — `cwd_env_add_and_env_remove_apply`.
 - The last PATH assignment overrides removal and the inherited search path — `program_path::effective_path_tests::the_path_the_child_would_see`.
@@ -53,6 +58,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Output retains all bytes — `reads_everything`.
 - Empty streams stay empty — `an_empty_reader_gives_no_bytes`.
 - Both pipes drain beyond buffer capacity — `reads_past_a_pipe_buffer`, `large_output_on_both_pipes_does_not_deadlock`.
+- Without a timeout the run waits as long as a pipe stays open and returns what was written to it — `an_untimed_run_waits_while_a_pipe_stays_open`.
 - Read errors propagate — `a_read_error_is_returned`.
 - Deadline polling waits on the caller's Clock, and each sleep advances its elapsed time — `an_answer_on_the_third_poll_is_returned_after_three_polls`, `a_zero_timeout_polls_once_then_gives_none`; the system clock's contract is host's `system_clock_obeys_contract`.
 - Pending polls sleep between attempts until the first answer — `an_answer_on_the_third_poll_is_returned_after_three_polls`.
@@ -193,12 +199,13 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - The command uses the supplied program path and keeps the arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
 - An omitted cwd leaves the working directory unset — `cwd_is_set_only_when_given`.
 - A supplied cwd selects the working directory — `cwd_is_set_only_when_given`.
-- Without changes the child inherits its environment — `no_environment_changes_by_default`.
+- Without changes no environment change is recorded, and the child sees PATH as the caller has it — `no_environment_changes_by_default`, `an_untouched_path_is_inherited`.
 - Removed variables have no value — `removed_names_are_none_and_added_names_have_their_value`.
 - Added variables retain their values — `removed_names_are_none_and_added_names_have_their_value`.
 - Additions win over removals — `removed_names_are_none_and_added_names_have_their_value`.
 - The child receives piped stdin and returns separate stdout and stderr — `procio_obeys_processes_contract`, `large_output_on_both_pipes_does_not_deadlock`.
 - A timed Unix child starts a separately killable group — `timeout_kills_a_grandchild_holding_stdout`.
+- An untimed Unix child stays in the caller's process group — `an_untimed_child_stays_in_the_callers_process_group`.
 - On unix the child's argument zero is the name the caller gave, not the resolved path — `a_bare_name_keeps_the_callers_name_as_argument_zero`.
 
 ## spawn_reader

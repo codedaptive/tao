@@ -49,5 +49,30 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         let other = Ok((FileKind::Other, 0));
         assert_eq!(files.read_info(&pipe).map(|info| (info.kind, info.len)), other, "read_info hard/pipe");
         assert_eq!(files.read_link_info(&pipe).map(|info| (info.kind, info.len)), other, "read_link_info hard/pipe");
+        let copy = root.join("hard/pipe-copy");
+        let listed = files.list(&root.join("hard")).map(|list| list.into_iter().find(|e| e.name == "pipe").map(|e| e.kind));
+        assert_eq!(
+            (
+                listed,
+                files.read_bytes(&pipe),
+                files.read_text(&pipe),
+                files.resolve_file(&pipe),
+                files.read_head(&pipe, 100),
+                files.copy_file(&pipe, &copy),
+                files.read_link_info(&copy).map(drop),
+                files.read_info(&pipe).map(|info| info.mode),
+            ),
+            (
+                Ok(Some(FileKind::Other)),
+                Err(NotAFile),
+                Err(NotAFile),
+                Err(NotAFile),
+                None,
+                Err(NotAFile),
+                Err(NotFound),
+                Ok(Some(0o600)),
+            ),
+            "list kind, read_bytes, read_text, resolve_file, read_head, copy_file, copy made, mode at hard/pipe"
+        );
     }
 }
