@@ -66,6 +66,7 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - Leading `..` components in a relative path are kept. (test: `folded_tests::folds_dot_components_by_text`)
 - At a root, `..` stays at the root. (test: `folded_tests::folds_dot_components_by_text`)
 - On Windows, `..` after a bare drive prefix such as `C:` is kept. (test: `folded_tests::folds_dot_components_by_text`)
+- Every name after the result's first component stays a name, never a drive prefix, unless the result starts with a bare drive-shaped name such as `a:`: `dir\a:b.swift` keeps `dir` on Windows. (test: `folded_tests::folds_dot_components_by_text`)
 
 ## folder_marked
 

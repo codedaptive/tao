@@ -43,4 +43,11 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
     ] {
         assert_eq!(files.resolve_file(&root.join(name)), expected, "resolve_file {name}");
     }
+    #[cfg(unix)]
+    {
+        let pipe = root.join("hard/pipe");
+        let other = Ok((FileKind::Other, 0));
+        assert_eq!(files.read_info(&pipe).map(|info| (info.kind, info.len)), other, "read_info hard/pipe");
+        assert_eq!(files.read_link_info(&pipe).map(|info| (info.kind, info.len)), other, "read_link_info hard/pipe");
+    }
 }

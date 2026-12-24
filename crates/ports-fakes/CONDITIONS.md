@@ -185,6 +185,7 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 - `read_link_info`: The trailing separator in `sub-link/` follows the link and gives kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_link_info`: An intermediate link is followed: `sub-link/inner.txt` gives kind `File` and length 6. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_link_info`: A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- `read_info`, `read_link_info` (unix): The FIFO `hard/pipe` gives kind `Other` and length 0. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `resolve_file`: `notes.txt` and its link both resolve to the canonical path of `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_file`: `sub-link/inner.txt` resolves to `sub/inner.txt` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - `resolve_file`: A folder gives `NotAFile`. (test: `files::files_contract_tests::fake_files_contract`)

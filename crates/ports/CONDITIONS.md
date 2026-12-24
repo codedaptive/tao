@@ -278,6 +278,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `sub/` and `sub/.` give kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
+- On unix, the FIFO `hard/pipe` gives kind `Other` and length 0, and `read_link_info` gives the same. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_link_info
 
