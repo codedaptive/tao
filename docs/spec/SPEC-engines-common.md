@@ -168,7 +168,25 @@ repositories hold them, and prose last.
   settles. Why: SPEC-savings K leaves a watch rule's run out of the count, so a count on a watch rule first in a
   group would drop the whole run.
 
-## The adapters (one work order each, engines; named WO-engines-<engine>)
+## Links in what cctao reads from the repository (ADR 0098)
+A repository may hold links that point anywhere. Each read engines makes of a repository file is one of two kinds,
+and the kind decides whether it follows a link.
+- **A file cctao reads for itself is read without following a link.** cctao uses its content for its own purpose,
+  and no engine reads it as that file. Examples: the first line of an extensionless script ("ShellCheck's files",
+  below), and an ast-grep rule's YAML (SPEC-engines, ast-grep check path). Such a read goes through
+  `Files::read_no_follow` or an open that follows no link. A link there is left out or Failed, as each line says.
+- **A file cctao reads because an engine will read it is read as that engine reads it.** That is an engine's
+  settings, which cctao vets, merges or looks for:
+  - vets: gitleaks' config chain and `.gitleaksignore`, ast-grep's sgconfig;
+  - merges: ruff's project settings and extend chain (ADR 0091);
+  - looks for: the config names an adapter checks to tell whether the engine has a config, or where its project
+    is.
+
+  cctao follows a link there exactly where the engine follows one (ADR 0089). Refusing it would vet or merge
+  something other than what the engine reads; following where the engine does not would vet the wrong file.
+- A read that fits neither is a design question for the designer before it is built.
+- On Windows a link is what each line already says: a symbolic link or a junction, unless the line names every
+  reparse point.
 Each order: the entry, its reader (SARIF where the engine prints it), and tests: ZUT on the engine's real output saved
 as a fixture; a ZIT running the real engine on a file the test made (a known violation found with its rule, place and
 fix text; a clean file passes) that is NotAvailable, not skipped, where the engine is absent; and one Done 9 case in

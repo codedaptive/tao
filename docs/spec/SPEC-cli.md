@@ -126,6 +126,21 @@ its stdout and flushes it too. When a write or the flush fails, it writes the sa
 codes (install's exit 1, say) are for its own failures; this one says only that its output was lost. What the
 command already changed on disk stays changed. When stderr cannot be written either, the exit is still 2.
 
+**Control characters are shown escaped, every command** (ADR 0099). Much of what cctao prints comes from outside
+it: finding text, paths, rule ids, reasons and approvers from a rule file, engine stderr and version words, the git
+author and signer. Any of it can hold a terminal control sequence.
+- Everything cctao writes to stdout and stderr goes through one escape at the point it is written.
+- What is escaped: every control character other than tab and line feed. That is U+0000 to U+001F except U+0009 and
+  U+000A, then U+007F, then U+0080 to U+009F. Each is written as `\u{<hex>}`, the code in lowercase hex with no
+  leading zeros (an escape character is `\u{1b}`, a carriage return `\u{d}`). Every other character is written as
+  it is.
+- cctao's own text holds no other control characters, so only outside text changes. `--json` output holds none
+  either, since JSON escapes them inside strings, so the escape leaves it as it is.
+- Files cctao writes (the telemetry file, the savings log, the install record, imported settings) are not
+  terminal output and are not escaped this way.
+- Tests: a finding `what`, an engine's stderr and a rule-file reason, each holding ESC, CR, BEL and U+009B, print
+  escaped in text and leave `--json` unchanged.
+
 ## WO-cli-3: the agent surface (mission 7)
 - Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`;
   1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (Tao
