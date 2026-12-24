@@ -237,7 +237,28 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
 
 **The settings honoured unseen when this rule was written.** Each takes the first of 1 to 3 that applies:
 - golangci-lint: `exclusions`, `issues.exclude`, `issues.exclude-rules`, `issues.exclude-use-default`,
-  `exclude-rules`, `run.skip-dirs` and `run.skip-files` in the config it reads.
+  `exclude-rules`, `run.skip-dirs` and `run.skip-files` in the config it reads. Also the settings under
+  `linters.settings.<linter>` that leave out files or findings, for the linter a rule checks. No run flag reaches
+  them, so each is refused (2) by this line (ADR 0115):
+  - **The line is the linter's own default.** A written value is refused when it leaves out files or findings that
+    the default would report. A value equal to the default is not refused. A default that already leaves something
+    out is the check as the linter defines it, and ENGINES.md states it.
+  - **An enum or level setting** (a confidence, a severity, a scope, a mode) is refused only at the values that leave
+    findings out.
+  - **A selection list that replaces the linter's default set** of checks is refused; one that only adds to it is not.
+    In a setting that holds both, only the keys that leave out are refused.
+  - **A policy the check enforces is not a silencer:** an allow or deny list such as depguard's rules or gomodguard's
+    allowed modules says what the check reports, as a rule's YAML does for ast-grep.
+  - **What a key does is read from golangci-lint's schema,** from its description, not from the key's name. The
+    default is what the tested golangci-lint does with the key unset: read from the schema, else from the linter's
+    documentation, and where a real run of that version shows otherwise, the run wins (ADR 0119).
+  - **A key cctao cannot classify is refused,** because cctao cannot tell what it leaves out (ADR 0117). That covers
+    a key the schema does not describe, and a key whose effect depends on other keys in a way cctao does not judge,
+    such as revive's `rules` list.
+  - **An empty list** is read as the linter reads it: where the linter takes it as its default, it is the default and
+    is not refused; where it takes it as no checks, it leaves out every check and is refused.
+
+  The keys, classified from the schema of the tested golangci-lint, are listed in ENGINES.md.
 - pylint: `ignore`, `ignore-paths` and `ignore-patterns` in the config it finds, where pylint applies them to the
   files it is given.
 - SwiftLint: `disabled_rules` and `only_rules` that leave out the check, and `excluded` and `included` that leave

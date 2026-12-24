@@ -134,6 +134,8 @@ author and signer. Any of it can hold a terminal control sequence.
   U+000A, then U+007F, then U+0080 to U+009F. Each is written as `\u{<hex>}`, the code in lowercase hex with no
   leading zeros (an escape character is `\u{1b}`, a carriage return `\u{d}`). Every other character is written as
   it is.
+- Bytes that are not valid UTF-8 are shown as U+FFFD, the replacement character, in plain output. `--json` output
+  passes the writer byte for byte.
 - cctao's own text holds no other control characters, so only outside text changes.
 - `--json` output does not go through that escape (ADR 0105): `\u{<hex>}` is not JSON. It holds no raw control character
   either. Inside a JSON string, U+0000 to U+001F are written as JSON writes them, and U+007F and U+0080 to U+009F as
@@ -461,7 +463,9 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     (`write_new_file` with the mode the file ends with, owner-only while written) and renamed over the path;
   - a file it makes new, such as import's `tao-ruff.toml` and the `.old` backup, is `write_new_file` with no mode.
 
-  A rewritten file keeps its mode, read with `read_info`. The rename replaces a file or a link to a file at the path,
+  A rewritten file keeps its mode, read with `read_info`. A file cli read through a looked open, checked against
+  the look (`cctao state`'s config), keeps instead the mode of the handle that open returned: the file the look
+  checked, permission bits only, on unix, and no mode elsewhere (ADR 0118). The rename replaces a file or a link to a file at the path,
   and never writes through it. A folder, or a link to a folder, at the path refuses the write, naming the path, and
   the temporary file is removed. cli's link looks at the home folder's folders (WO-cli-5's state-folder look and
   its rechecks), and its reads under that folder (the install record's included), stay on std. There WO-cli-5

@@ -58,7 +58,7 @@ exit code: that is report's and cli's.
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
 | Engine | Program and arguments | `check` means | Finding from |
 |---|---|---|---|
-| clippy | `clippy-driver -W help` in the Cargo root (the toolchain's lints and lint groups), then `cargo clippy --all-targets --message-format=json --quiet -- --warn=<check> [--allow=<allow>...]` in the Cargo root holding the rule file folder | a lint the running toolchain lists in `clippy-driver -W help` (`-` and `_` alike), e.g. `clippy::bool_comparison`, or `warnings` for every lint warning. A lint group is Failed before `cargo clippy` runs; so is a name the help does not list (unknown, renamed, a bare deprecated alias) and a `rustdoc::` lint, which clippy never runs. Help that cannot be read, or lists no group or no lint, is Failed. `clippy-driver` absent is NotAvailable | `compiler-message` records whose `code.code` equals `check` with `-` read as `_`, or for `warnings` every `level == warning` record with a `code`; primary span. An `E0602` or `renamed_and_removed_lints` message naming `check` as written or with `-` read as `_` is Failed |
+| clippy | `clippy-driver -W help` in the Cargo root (the toolchain's lints and lint groups), then `cargo clippy --all-targets --message-format=json --quiet -- --force-warn=<check> [--allow=<allow>...]` (`--warn=warnings` for `warnings`) in the Cargo root holding the rule file folder | a lint the running toolchain lists in `clippy-driver -W help` (`-` and `_` alike), e.g. `clippy::bool_comparison`, or `warnings` for every lint warning. A lint group is Failed before `cargo clippy` runs; so is a name the help does not list (unknown, renamed, a bare deprecated alias) and a `rustdoc::` lint, which clippy never runs. Help that cannot be read, or lists no group or no lint, is Failed. `clippy-driver` absent is NotAvailable | `compiler-message` records whose `code.code` equals `check` with `-` read as `_`, or for `warnings` every `level == warning` record with a `code`; primary span. An `E0602` or `renamed_and_removed_lints` message naming `check` as written or with `-` read as `_` is Failed |
 | swiftlint | `swiftlint lint --reporter json --quiet --only-rule=<check> [--config=<config>]` | rule identifier; `custom_rules` is Failed before running: `--only-rule=custom_rules` runs no custom rule, so the rule must name the custom rule's own identifier | each JSON object; `rule_id == check`. stderr "is not a valid rule identifier" is Failed, never clean. A file printed without the folder's leading `/private` (macOS) is placed in that form; a checked violation under the folder in neither form is Failed |
 | ruff | `ruff check --no-cache --output-format json --select=<check> [--config=<config>] .` | ruff selector: a rule code or code prefix (`E711`, `E7`, `F`), `ALL`, or a comma list of these; any other part (a rule name or category) is Failed before running | each JSON object whose `code` some part selects: `ALL`, or a non-empty part that is a prefix of `code`; `code: null` matches nothing. A stderr "has been remapped to" for a code `check` selects is Failed |
 | ast-grep | `ast-grep scan --custom-languages ignore --rule <file> --json=stream` | rule YAML file, relative to the rule file folder; may hold several `---` documents (one per language) | each JSON line |
@@ -120,7 +120,10 @@ exit code: that is report's and cli's.
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's silencers, merged with the project's ruff settings
   as SPEC-engine-settings says. Any other ruff param is Failed.
 - **params.allow into clippy (WO-engines-8):** `params = { allow = ["<lint>", ...] }`, each passed as
-  `--allow=<lint>` after `--warn=<check>`, so it wins.
+  `--allow=<lint>`. A `warnings` rule is passed `--warn=warnings` with the allows after it, so they win and the rule
+  leaves those lints out. A rule of one lint is passed `--force-warn=<check>` (ADR 0107), which no allow undoes, so an
+  `allow` that names the rule's own check, as written or with `-` read as `_`, is Failed before clippy runs. The why
+  names the param: the rule file's way to except a finding is an exception, which every report counts (ADR 0114).
 - **One clippy pass (SPEC-scripted-checks, WO-engines-clippy-one-pass):** the clippy rules of a rule file share one
   `cargo clippy`, one `--warn=<check>` per rule, each rule reading back only its own code. A rule with `max_nesting`
   shares it, the pass run with its `CLIPPY_CONF_DIR`, when every sharer that sets it sets the same value, no
@@ -314,7 +317,7 @@ signature in its hand-back. The function runs nothing on the working tree and fi
   be read or rewritten makes every given rule `Failed` with no code and that why. An outcome that is not findings is returned as it is. cli reads it (SPEC-cli WO-cli-1).
 - **Removed every time:** when the run ends, whatever it came to, each link is removed as a link, never followed,
   and then the folder engines made, from its creation; a folder engines did not make is never removed. A link must
-  never lead the removal into the head's folders. A copy that cannot be removed is a line on stderr, `cctao: cannot remove the base copy <folder>: <e>`; the output and the exit code are unchanged.
+  never lead the removal into the head's folders. A copy that cannot be removed is a line, `cctao: cannot remove the base copy <folder>: <e>`, written to the writer the caller passes (cli passes its stderr, through the escape of SPEC-cli; ADR 0116); the output and the exit code are unchanged.
 - **Cost:** under `--base`, each rule with a finding at head runs a second time, except the change rules (the `git`
   entry and ast-grep's count mode), which never run on the base. clippy builds the base's changed packages, and
   Periphery builds the base. ENGINES.md gains this cost with the reference update that follows the base run's landing.

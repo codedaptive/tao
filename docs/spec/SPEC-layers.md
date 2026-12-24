@@ -43,8 +43,10 @@ kind = "logic"
   judge it.
 - **The environment is data:** logic and pure code read no environment variable. The program reads them and passes
   what logic needs as plain values. engines takes the variables its engines need as one plain value: a list of
-  (name, value) pairs. cli fills it from each name engines lists, and from each variable whose name starts with a
-  prefix engines lists (`HADOLINT_`). No port reads the environment (ADR 0092).
+  (name, value) pairs. cli fills it from each name engines lists (`READ_NAMES`), and from each variable whose name
+  starts with a prefix engines lists (`READ_PREFIXES`, such as `HADOLINT_`). No port reads the environment (ADR
+  0092). cli itself reads `PATH`, `PATHEXT`, `CCTAO_SESSION`, `CODETEAM_SESSION` and `CCTAO_TOKENS_SAVED`, each name
+  matched without regard to case on Windows, as Windows matches variable names.
 
 ## Tao's crates
 | Crate | Kind | Lane |
