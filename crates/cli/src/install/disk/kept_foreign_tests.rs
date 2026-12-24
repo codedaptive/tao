@@ -29,7 +29,11 @@ fn kept_foreign_reports_only_unrecorded_files() {
         ),
     ] {
         let mut out = Vec::new();
-        assert_eq!(kept_foreign(&files, path, &placed, &mut out).map_err(|e| e.kind()), expected, "{case}");
+        let result = kept_foreign(&files, path, &placed, &mut out);
+        if case == "link info failed" {
+            assert!(result.as_ref().unwrap_err().to_string().contains("bin/cctao"), "{case}");
+        }
+        assert_eq!(result.map_err(|e| e.kind()), expected, "{case}");
         assert_eq!(out, output.as_bytes(), "{case}");
     }
 }

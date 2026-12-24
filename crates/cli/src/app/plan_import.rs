@@ -1,7 +1,3 @@
-//! `plan_import`: the import's checks (SPEC-engine-settings, 2), each before anything is written.
-//! No sibling ZUT: it reads the project's files from the disk (rule 11); the ZITs in
-//! integration/import_restore_tests.rs cover it.
-
 use super::find_ruff_settings::find_ruff_settings;
 use super::import_plan::ImportPlan;
 use super::regular_file_refusal::regular_file_refusal;

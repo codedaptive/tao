@@ -954,7 +954,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - An absent file is not kept and produces no output: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`absent`)
 - A recorded file is not kept and produces no output: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`recorded`)
 - Keep an unrecorded file and report its path and the instruction to move it away and reinstall: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`unrecorded`)
-- Return a link-information error other than NotFound without writing a kept notice: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`link info failed`)
+- Return a link-information error other than NotFound, naming the path, without writing a kept notice: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`link info failed`)
 
 ## key_line_of
 - Read a string id for the rule gaining params: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`own rule with no params: lines after its last key`)
@@ -1220,6 +1220,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Opening the regular file seen at lookup preserves its bytes: `src/home_files/integration/open_looked_tests.rs::open_looked_reads_the_regular_file`
 - Replacement regular file is refused even with identical contents: `src/home_files/integration/open_looked_tests.rs::open_looked_refuses_a_replacement_regular_file` (cfg(unix))
 - Junction substituted after lookup is refused: `src/home_files/integration/open_looked_tests.rs::open_looked_refuses_a_replacement_junction` (cfg(windows))
+
+## open_record
+- Open the record path for reading and return its text through read_record_text: `src/app/integration/read_record_text_tests.rs::an_unchanged_open_returns_the_text`
 
 ## outside_copy_next
 - Name bin folder to run external uninstaller from: `src/app/outside_copy_next_tests.rs::it_names_the_bin_folder_to_copy_cctao_exe_out_of`
@@ -1524,7 +1527,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Conflicting rule id refused: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`id conflict`)
 - Rule read failure identifies path: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`read rules`)
 - Invalid edited TOML refused: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`edit rules`)
-- Uncuttable inline settings refused: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`inline`)
+- An inline table given by the dotted key tool.ruff refused as given outside [tool.ruff] tables: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`inline`)
+- Settings by dotted keys with no [tool.ruff] header refused as given outside [tool.ruff] tables: `src/app/integration/plan_import_tests.rs::plan_boundaries` (`dotted`)
+- Kept datetimes of every form, NaN, infinity and a quoted key write back as TOML: `src/app/integration/plan_import_tests.rs::kept_values_write_back_as_toml`
 
 ## plan_import_rules
 - Create lowercase ruff- ids in selector order and attach the supplied config: `src/ruff_import/settings/plan_import_rules_tests.rs::plan_import_rules_rows` (`new rules take the entries they cover; the rest is not carried`)
@@ -1647,11 +1652,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## read_record_text
 - Missing record leaves nothing to remove: `tests/install/uninstall.rs::uninstall_without_record_succeeds_without_removing_anything`
+- An open of the file looked at returns its text: `src/app/integration/read_record_text_tests.rs::an_unchanged_open_returns_the_text`
 - Read an existing record including a manually appended file: `tests/install/uninstall.rs::uninstall_removes_recorded_legacy_cursor_skill`
 - Refuse a symlink without acting on the target record: `tests/install/record.rs::a_symlink_at_the_record_path_is_refused_and_its_target_untouched` (cfg(unix))
 - Refuse a junction by path as a reparse point on install and uninstall: `tests/install/record.rs::reparse_record_junction_is_refused_by_install_and_uninstall` (cfg(windows))
-- Unix refuses a device or inode change between inspection and open: (no test: refactor candidate, inject the opened file identity separately from the initial metadata)
-- Windows refuses an opened nonfile or reparse point after a plain initial inspection: (no test: refactor candidate, inject the opened handle metadata separately from the initial metadata)
+- Unix refuses a device or inode change between inspection and open: `src/app/integration/read_record_text_tests.rs::a_file_swapped_in_before_the_open_is_refused` (cfg(unix))
+- Windows refuses an opened nonfile or reparse point after a plain initial inspection: `src/app/integration/read_record_text_tests.rs::a_directory_swapped_in_before_the_open_is_refused` (cfg(windows))
 - A directory at the record path is refused as not a file and left untouched by both install and uninstall: `tests/install/record.rs::a_directory_at_the_record_path_is_refused_by_install_and_uninstall`
 - Invalid UTF-8 record bytes make uninstall fail without removing anything: `tests/install/record.rs::non_utf8_record_stops_uninstall_without_removing_anything`
 - Permission denied opening the record makes uninstall fail without removing anything: `tests/install/record.rs::record_open_denied_stops_uninstall_without_removing_anything` (cfg(unix))
@@ -1756,7 +1762,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Failed deletion propagates the permission error and leaves the binary and record: `tests/install/uninstall.rs::uninstall_reports_permission_errors_and_keeps_the_record` (`running binary`) (cfg(unix))
 - A running image moves to temporary name zero and reports the destination and deletion instruction: `tests/install/uninstall.rs::uninstall_moves_the_running_image_to_the_first_free_temp_name` (`free`) (cfg(windows))
 - An occupied temporary name zero is preserved and the running image moves to name one: `tests/install/uninstall.rs::uninstall_moves_the_running_image_to_the_first_free_temp_name` (`occupied`) (cfg(windows))
-- A failed lookup of a temporary name is returned: (no test: refactor candidate, the temporary folder passed in) (cfg(windows))
+- A failed lookup of a temporary name is returned, the binary kept and no line written: `src/app/integration/remove_running_binary_tests.rs::a_failed_temp_name_lookup_is_returned` (cfg(windows))
 
 ## report_engines
 - Empty input produces no entries: `src/app/report_engines_tests.rs::report_engines_tested_rows`

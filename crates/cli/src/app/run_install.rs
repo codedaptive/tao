@@ -4,8 +4,8 @@ use std::path::Path;
 use engines::HOME_VAR;
 
 use crate::install::{
-    apply_install, check_state_folders, choose_targets, detect_harnesses, look_folder, make_dirs, parse_record,
-    plan_install, read_record_text, recheck_state_folders, record_text, unrecordable_path, FolderLook,
+    apply_install, check_state_folders, choose_targets, detect_harnesses, look_folder, make_dirs, open_record,
+    parse_record, plan_install, read_record_text, recheck_state_folders, record_text, unrecordable_path, FolderLook,
 };
 use crate::write_through_temp::write_through_temp;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
@@ -87,9 +87,8 @@ pub(crate) fn run_install_with(
     }
 }
 
-/// The entries of the record at `record`; none when there is no record yet.
 fn read_record(record: &Path) -> io::Result<Vec<RecordEntry>> {
-    Ok(read_record_text(record)?.map_or_else(Vec::new, |text| parse_record(&text)))
+    Ok(read_record_text(record, open_record)?.map_or_else(Vec::new, |text| parse_record(&text)))
 }
 
 /// The mode the install record ends with: it is only read, so 0o644.
