@@ -1,5 +1,6 @@
 // codechi:test zut
 use super::load_set::load_set;
+use super::standard_1_tests::Row;
 use super::standard_2_tests::{assert_ast_grep_yaml, assert_both_cases, expected_rows, rule_rows};
 use super::standard_4::STANDARD_4;
 use crate::{Rule, Severity};
@@ -23,7 +24,11 @@ fn rules() -> Vec<Rule> {
 
 #[test]
 fn standard_4_rules_come_back_in_set_order_as_written() {
-    let expected: Vec<_> = expected_rows()
+    assert_eq!(rule_rows(&rules()), warning_rows());
+}
+
+pub(super) fn warning_rows() -> Vec<Row<'static>> {
+    expected_rows()
         .into_iter()
         .map(|mut row| {
             if COMMENT_IDS.contains(&row.0) {
@@ -31,8 +36,7 @@ fn standard_4_rules_come_back_in_set_order_as_written() {
             }
             row
         })
-        .collect();
-    assert_eq!(rule_rows(&rules()), expected);
+        .collect()
 }
 
 #[test]
@@ -47,7 +51,10 @@ fn every_standard_4_ast_grep_rule_and_only_those_carry_yaml() {
 
 #[test]
 fn standard_4_ast_grep_yaml_gives_the_comment_rules_as_warnings() {
-    let rules = rules();
+    assert_comment_yaml_warnings(&rules());
+}
+
+pub(super) fn assert_comment_yaml_warnings(rules: &[Rule]) {
     for id in COMMENT_IDS {
         let rule = rules.iter().find(|rule| rule.id == id).expect(id);
         let yaml = rule.embedded_yaml().expect(id);

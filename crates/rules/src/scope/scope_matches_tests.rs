@@ -46,6 +46,14 @@ fn kits_limit_the_paths() {
 }
 
 #[test]
+fn exclude_and_kits_limit_the_paths_together() {
+    let s = scope(&["**/*.rs"], &["src/gen/**"], Some(&["src/**"]));
+    assert!(matches(&s, "src/lib.rs"));
+    assert!(!matches(&s, "src/gen/out.rs"));
+    assert!(!matches(&s, "other/x.rs"));
+}
+
+#[test]
 fn kits_alone_are_the_scope_when_paths_are_empty() {
     let s = scope(&[], &[], Some(&["kit/**"]));
     assert!(matches(&s, "kit/README"));

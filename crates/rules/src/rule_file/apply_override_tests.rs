@@ -2,7 +2,7 @@
 
 use super::apply_override::apply_override;
 use super::override_entry::OverrideEntry;
-use crate::{Engine, Problem, RelPath, Rule, Severity};
+use crate::{Engine, Problem, RelPath, Rule, Scope, Severity};
 
 /// The override's `rule` string starts at byte 7 of this text: line 1, column 8.
 const TEXT: &str = "rule = \"tm-a\"\n";
@@ -44,11 +44,17 @@ fn off_gives_no_rule_and_no_problem() {
 
 #[test]
 fn an_override_with_no_change_keeps_the_rule_as_it_is() {
-    let (applied, out) = apply(&nothing());
-    let applied = applied.expect("not off");
+    let mut original = rule();
+    original.exclude = vec!["src/gen/**".to_string()];
+    original.scope = Scope::build(&original.paths, &original.exclude, None).unwrap();
+    let mut out = Vec::new();
+    let applied = apply_override(TEXT, original, &nothing(), &mut out).expect("not off");
     assert_eq!(out, vec![]);
     assert_eq!(applied.severity, Severity::Error);
     assert_eq!(applied.paths, vec!["**/*.rs".to_string()]);
+    assert_eq!(applied.exclude, ["src/gen/**"]);
+    assert!(applied.applies(&RelPath::new("src/a.rs")));
+    assert!(!applied.applies(&RelPath::new("src/gen/a.rs")));
     assert_eq!(applied.params, rule().params);
 }
 
@@ -99,16 +105,35 @@ fn a_bad_glob_is_a_problem_at_the_override_and_no_rule() {
 }
 
 #[test]
-fn changing_only_paths_keeps_the_exclusions() {
-    let mut original = rule();
-    original.exclude = vec!["src/gen/**".to_string()];
-    let o = OverrideEntry { paths: Some(vec!["src/**".to_string()]), ..nothing() };
-    let mut out = Vec::new();
-    let applied = apply_override(TEXT, original, &o, &mut out).unwrap();
-    assert!(out.is_empty());
-    assert_eq!(applied.exclude, ["src/gen/**"]);
-    assert!(applied.applies(&RelPath::new("src/a.py")));
-    assert!(!applied.applies(&RelPath::new("src/gen/a.py")));
+fn changing_only_paths_or_only_exclude_keeps_the_other() {
+    let mut with_exclusion = rule();
+    with_exclusion.exclude = vec!["src/gen/**".to_string()];
+    let rows = [
+        (
+            "only paths",
+            with_exclusion,
+            OverrideEntry { paths: Some(vec!["src/**".to_string()]), ..nothing() },
+            vec!["src/**"],
+            vec![("src/a.py", true), ("src/gen/a.py", false)],
+        ),
+        (
+            "only exclude",
+            rule(),
+            OverrideEntry { exclude: Some(vec!["src/gen/**".to_string()]), ..nothing() },
+            vec!["**/*.rs"],
+            vec![("src/a.rs", true), ("src/a.py", false), ("src/gen/a.rs", false)],
+        ),
+    ];
+    for (label, original, override_entry, paths, cases) in rows {
+        let mut out = Vec::new();
+        let applied = apply_override(TEXT, original, &override_entry, &mut out).unwrap();
+        assert!(out.is_empty(), "{label}: {out:?}");
+        assert_eq!(applied.paths, paths, "{label}");
+        assert_eq!(applied.exclude, ["src/gen/**"], "{label}");
+        for (path, expected) in cases {
+            assert_eq!(applied.applies(&RelPath::new(path)), expected, "{label}: {path}");
+        }
+    }
 }
 
 #[test]

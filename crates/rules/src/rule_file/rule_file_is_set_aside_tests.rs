@@ -8,11 +8,14 @@ fn is_set_aside() {
     file.rules.push(Rule::new("a", Engine::Ruff, "x"));
     file.not_applicable_rules.push(Rule::new("b", Engine::Ruff, "y"));
     let cloned = file.not_applicable_rules[0].clone();
-    for (label, rule, expected) in [
-        ("set aside", &file.not_applicable_rules[0], true),
-        ("applicable", &file.rules[0], false),
-        ("clone", &cloned, false),
+    let mut none = RuleFile::new(".".into());
+    none.rules.push(Rule::new("c", Engine::Ruff, "z"));
+    for (label, owner, rule, expected) in [
+        ("set aside", &file, &file.not_applicable_rules[0], true),
+        ("applicable", &file, &file.rules[0], false),
+        ("clone", &file, &cloned, false),
+        ("none set aside", &none, &none.rules[0], false),
     ] {
-        assert_eq!(file.is_set_aside(rule), expected, "{label}");
+        assert_eq!(owner.is_set_aside(rule), expected, "{label}");
     }
 }

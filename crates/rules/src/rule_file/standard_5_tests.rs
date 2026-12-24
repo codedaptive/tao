@@ -3,6 +3,7 @@ use super::baseline_set::BaselineSet;
 use super::load_set::load_set;
 use super::standard_2_tests::{assert_ast_grep_yaml, assert_both_cases, expected_rows, rule_rows};
 use super::standard_3::STANDARD_3;
+use super::standard_3_tests::assert_level_lines;
 use super::standard_5::STANDARD_5;
 use crate::Rule;
 
@@ -27,21 +28,7 @@ fn every_standard_5_ast_grep_rule_and_only_those_carry_yaml() {
 
 #[test]
 fn standard_5_comment_rules_pass_their_level_lines() {
-    let rules = rules();
-    for (id, path, line) in [
-        ("tm-change-adds-comment-rust", "level.rs", "// codechi:test zut"),
-        ("tm-change-adds-comment-swift", "Level.swift", "// codechi:test zut"),
-        ("tm-change-adds-comment-python", "level.py", "# codechi:test zut"),
-        ("tm-change-adds-comment-javascript", "level.js", "// codechi:test zut"),
-        ("tm-change-adds-comment-typescript", "level.ts", "// codechi:test zut"),
-        ("tm-change-adds-comment-go", "level.go", "// codechi:test zut"),
-        ("tm-change-adds-comment-c", "level.c", "// codechi:test zut"),
-        ("tm-change-adds-comment-cpp", "level.cpp", "// codechi:test zut"),
-    ] {
-        let rule = rules.iter().find(|rule| rule.id == id).expect(id);
-        let file = rule.cases().unwrap().passing.iter().find(|file| file.path == path).expect(path);
-        assert_eq!(file.text.lines().next(), Some(line), "{id}: {path}");
-    }
+    assert_level_lines(&rules());
 }
 
 #[test]

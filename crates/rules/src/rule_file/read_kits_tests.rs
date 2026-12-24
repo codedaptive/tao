@@ -65,11 +65,11 @@ fn a_kit_owner_that_is_not_a_string_is_a_problem_at_the_value() {
 }
 
 #[test]
-fn a_kit_with_no_paths_holds_nothing() {
+fn a_kit_with_no_paths_has_no_scope() {
     let (kits, out) = read("[kits.core]\nowner = \"core\"\n");
     assert_eq!(out, vec![]);
     assert!(kits[0].paths.is_empty());
-    assert!(!kits[0].holds(&RelPath::new("any/file.rs")));
+    assert!(kits[0].scope.is_none());
 }
 
 #[test]

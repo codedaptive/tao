@@ -2,7 +2,20 @@
 //! ZUT for syntax_problem.rs.
 
 use super::syntax_problem::syntax_problem;
+use crate::Problem;
 use toml::de::DeTable;
+
+#[test]
+fn a_toml_error_with_no_span_is_a_problem_at_1_1() {
+    let error = <toml::de::Error as serde::de::Error>::custom("boom");
+    let expected = Problem {
+        line: 1,
+        col: 1,
+        what: "TOML syntax error: boom".to_string(),
+        fix: "Correct the TOML syntax at this position.".to_string(),
+    };
+    assert_eq!(syntax_problem("", &error), expected);
+}
 
 #[test]
 fn a_syntax_error_is_a_problem_at_its_span_with_the_toml_message() {

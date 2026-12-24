@@ -55,6 +55,7 @@ fn exceptions_no_base_exception_covers_are_found() {
         ("earlier", vec![dated(None, jan27)], vec![dated(None, jan26)], vec![]),
         ("same date", vec![dated(None, jan26)], vec![dated(None, jan26)], vec![]),
         ("base undated (no end), now dated", vec![dated(None, None)], vec![dated(None, jan26)], vec![]),
+        ("one coverer undated", vec![dated(None, jan26), dated(None, None)], vec![dated(None, jun26)], vec![]),
         ("within the latest coverer", vec![dated(None, jan26), dated(None, jun26)], vec![dated(None, mar26)], vec![]),
         (
             "past the latest coverer",

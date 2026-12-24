@@ -682,7 +682,13 @@ fn the_approvals_table_is_read_and_none_without_it() {
     }
     let exception = "[[exception]]\nrule = \"r\"\npath = \"a.rs\"\nreason = \"x\"\napproved = \"bob\"\n\
                      expires = \"2099-12-31\"\n";
-    only(&format!("version = 1\n[approvals]\nby = \"author\"\n{RULE}{exception}"), 13, 12, "approved names no email");
+    for by in ["author", "signature"] {
+        let found = problems(&format!("version = 1\n[approvals]\nby = \"{by}\"\n{RULE}{exception}"));
+        assert_eq!(found.len(), 1, "{by}: {found:?}");
+        assert_eq!((found[0].line, found[0].col), (13, 12), "{by}: {found:?}");
+        assert!(found[0].what.contains("approved names no email"), "{by}: {found:?}");
+        assert!(!found[0].fix.is_empty(), "{by}: {found:?}");
+    }
 }
 
 #[test]

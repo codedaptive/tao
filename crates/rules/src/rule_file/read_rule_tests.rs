@@ -381,6 +381,7 @@ fn an_undefined_outside_kit_leaves_the_rule_out_with_a_problem_at_its_string() {
 fn invalid_local_rule_fields_are_rejected() {
     let rows = [
         ("leaves", "leaves = 7", 10, "`leaves` must be a string, not integer"),
+        ("config", "config = 7", 10, "`config` must be a string, not integer"),
         ("passing", "passing = { files = ['a.rs'] }", 1, "unknown key `passing` in [[rule]]"),
     ];
     for (name, field, col, what) in rows {

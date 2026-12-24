@@ -47,6 +47,23 @@ fn a_failing_case_gives_its_carried_files_in_order_and_its_finding() {
 }
 
 #[test]
+fn a_line_in_another_toml_integer_form_is_that_number() {
+    for raw in ["0x3", "0o3", "0b11", "1_0"] {
+        let text = format!("failing = {{ files = [\"src/lib.rs\"], path = \"src/lib.rs\", line = {raw} }}");
+        let expected = if raw == "1_0" {
+            (None, vec![problem(
+                65,
+                "failing line 10 of baseline rule \"tm-a\" is past the end of \"src/lib.rs\", which has 3 lines",
+                "Set line to the line of the finding in that file, or correct the case file.",
+            )])
+        } else {
+            (Some((vec![file("src/lib.rs", "failing\nlib\nthree\n")], Some(("src/lib.rs".to_string(), 3)))), vec![])
+        };
+        assert_eq!(read(&text, "failing"), expected, "{raw}");
+    }
+}
+
+#[test]
 fn a_passing_case_gives_the_files_carried_under_passing_and_no_finding() {
     let text = "passing = { files = [\"src/lib.rs\"] }";
     assert_eq!(read(text, "passing"), (Some((vec![file("src/lib.rs", "passing lib\n")], None)), vec![]));

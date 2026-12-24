@@ -6,7 +6,8 @@ use super::approver_email::approver_email;
 
 #[test]
 fn the_approver_email_of_each_approved_text() {
-    let rows: [(&str, Option<&str>); 13] = [
+    let rows: [(&str, Option<&str>); 14] = [
+        ("ana@example.com>", Some("ana@example.com>")),
         ("Ana Lima <ana@example.com>", Some("ana@example.com")),
         ("ana@example.com", Some("ana@example.com")),
         ("Ana Lima", None),

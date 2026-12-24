@@ -19,7 +19,8 @@ fn the_exceptions_past_their_date_are_listed_in_file_order() {
     let b = dated("b-rule", None);
     let c = dated("c-rule", Date::new(2026, 11, 21));
     let d = dated("d-rule", Date::new(2026, 1, 1));
-    let full = file(vec![a.clone(), b, c, d.clone()]);
+    let e = dated("e-rule", Date::new(2026, 12, 1));
+    let full = file(vec![a.clone(), b, c, d.clone(), e]);
     let empty = file(Vec::new());
     let rows: [(&str, &RuleFile, Vec<&Exception>); 2] =
         [("mixed file", &full, vec![&a, &d]), ("empty file", &empty, Vec::new())];

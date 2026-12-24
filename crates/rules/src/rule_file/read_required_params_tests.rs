@@ -15,7 +15,6 @@ fn required_params_are_read_with_their_types_and_each_bad_one_is_its_problem() {
     let expected_fix = "Write `required_params` as an array of param names or { name, type } tables.";
     let untyped = |name: &str| (name.to_string(), None);
     let typed = |name: &str, ty| (name.to_string(), Some(ty));
-    // `required_params = [` is 19 chars, so the first item starts at column 20.
     let rows: Vec<(&str, Vec<(String, Option<ParamType>)>, Vec<Problem>)> = vec![
         ("required_params = [\"a\", \"b\"]\n", vec![untyped("a"), untyped("b")], vec![]),
         (
@@ -23,7 +22,6 @@ fn required_params_are_read_with_their_types_and_each_bad_one_is_its_problem() {
             vec![typed("own_package", ParamType::Strings), typed("x", ParamType::String)],
             vec![],
         ),
-        // `{ name = "p", type = ` is 21 chars from column 20: "int" starts at column 41.
         (
             "required_params = [{ name = \"p\", type = \"int\" }]\n",
             vec![],
@@ -33,7 +31,6 @@ fn required_params_are_read_with_their_types_and_each_bad_one_is_its_problem() {
                 "Write type = \"string\" or type = \"strings\".",
             )],
         ),
-        // `"a", ` is 5 chars from column 20: 3 starts at column 25.
         (
             "required_params = [\"a\", 3]\n",
             vec![untyped("a")],
@@ -43,7 +40,6 @@ fn required_params_are_read_with_their_types_and_each_bad_one_is_its_problem() {
                 expected_fix,
             )],
         ),
-        // `required_params = ` is 18 chars: the value starts at column 19.
         (
             "required_params = \"a\"\n",
             vec![],
@@ -52,6 +48,31 @@ fn required_params_are_read_with_their_types_and_each_bad_one_is_its_problem() {
                 "`required_params` must be an array of param names or { name, type } tables, not string",
                 expected_fix,
             )],
+        ),
+        (
+            "required_params = [{ type = \"strings\" }]",
+            vec![],
+            vec![at(20, "required_params is missing `name`", "Add `name = \"...\"` to this required_params.")],
+        ),
+        (
+            "required_params = [{ name = \"p\" }]",
+            vec![],
+            vec![at(20, "required_params is missing `type`", "Add `type = \"...\"` to this required_params.")],
+        ),
+        (
+            "required_params = [{ name = \"p\", type = \"strings\", zz = 1 }]",
+            vec![],
+            vec![at(52, "unknown key `zz` in required_params", "Remove it, or use one of: name, type.")],
+        ),
+        (
+            "required_params = [{ name = 1, type = \"strings\" }]",
+            vec![],
+            vec![at(29, "`name` must be a string, not integer", "Write `name` as a string.")],
+        ),
+        (
+            "required_params = [{ name = \"p\", type = 1 }]",
+            vec![],
+            vec![at(41, "`type` must be a string, not integer", "Write `type` as a string.")],
         ),
         ("x = 1\n", vec![], vec![]),
     ];

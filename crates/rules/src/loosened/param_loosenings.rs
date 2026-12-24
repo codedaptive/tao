@@ -28,7 +28,7 @@ pub(super) fn param_loosenings(base: &Rule, now: &Rule, found: &mut Vec<Loosenin
     let keys: BTreeSet<&String> = base.params.keys().chain(now.params.keys()).collect();
     for key in keys {
         let (before, after) = (base.params.get(key), now.params.get(key));
-        if before == after {
+        if before == after || written(key, before) == written(key, after) {
             continue;
         }
         match ranked(key, before, after, now.engine == Engine::Clippy) {
@@ -53,11 +53,10 @@ fn ranked(key: &str, before: Option<&Value>, after: Option<&Value>, clippy: bool
     None
 }
 
-/// The value as a number when it is a TOML integer or float.
 fn number(value: Option<&Value>) -> Option<f64> {
     match value? {
         Value::Integer(n) => Some(*n as f64),
-        Value::Float(n) => Some(*n),
+        Value::Float(n) if !n.is_nan() => Some(*n),
         _ => None,
     }
 }

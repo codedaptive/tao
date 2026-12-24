@@ -30,6 +30,7 @@ fn approvals_removed_or_softened_are_found() {
         ("author to signature", Some(Author), Some(Signature), vec![]),
         ("added", None, Some(Author), vec![]),
         ("both absent", None, None, vec![]),
+        ("author kept", Some(Author), Some(Author), vec![]),
         ("unchanged", Some(Signature), Some(Signature), vec![]),
     ];
     for (case, base, now, expected) in rows {

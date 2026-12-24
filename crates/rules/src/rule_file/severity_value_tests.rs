@@ -20,7 +20,11 @@ fn an_absent_severity_is_error() {
 
 #[test]
 fn a_named_severity_is_read() {
-    let rows = [("severity = \"warning\"\n", Severity::Warning), ("severity = \"watch\"\n", Severity::Watch)];
+    let rows = [
+        ("severity = \"error\"\n", Severity::Error),
+        ("severity = \"warning\"\n", Severity::Warning),
+        ("severity = \"watch\"\n", Severity::Watch),
+    ];
     for (text, expected) in rows {
         assert_eq!(read(text), (Some(expected), vec![]), "{text:?}");
     }

@@ -48,6 +48,13 @@ fn params_loosened_or_changed_are_found() {
         ("allow removed on clippy", Clippy, "allow = [\"a\", \"b\"]", "allow = [\"a\"]", vec![]),
         ("clippy allow not a list", Clippy, "", "allow = \"x\"", vec![changed(None, Some("allow = \"x\""))]),
         ("allow added on ruff", Ruff, "allow = [\"a\"]", "allow = [\"a\", \"b\"]", vec![changed(Some("allow = [\"a\"]"), Some("allow = [\"a\", \"b\"]"))]),
+        ("identical value kept", Ruff, "style = \"strict\"", "style = \"strict\"", vec![]),
+        ("allow removed entirely", Clippy, "allow = [\"a\"]", "", vec![]),
+        ("malformed clippy allow before", Clippy, "allow = \"x\"", "allow = [\"a\"]", vec![changed(Some("allow = \"x\""), Some("allow = [\"a\"]"))]),
+        ("threshold raised to inf", Ruff, "max_lines = 100", "max_lines = inf", vec![raised("max_lines = 100", "max_lines = inf")]),
+        ("threshold NaN before", Ruff, "max_lines = nan", "max_lines = 100", vec![changed(Some("max_lines = nan"), Some("max_lines = 100"))]),
+        ("threshold NaN after", Ruff, "max_lines = 100", "max_lines = nan", vec![changed(Some("max_lines = 100"), Some("max_lines = nan"))]),
+        ("threshold NaN kept", Ruff, "max_lines = nan", "max_lines = nan", vec![]),
         ("no params", Ruff, "", "", vec![]),
         (
             "keys in name order",

@@ -26,7 +26,10 @@ fn every_standard_3_ast_grep_rule_and_only_those_carry_yaml() {
 
 #[test]
 fn each_comment_rule_passes_its_level_line_on_line_one() {
-    let rules = standard_3_rules();
+    assert_level_lines(&standard_3_rules());
+}
+
+pub(super) fn assert_level_lines(rules: &[Rule]) {
     for (id, path, line) in [
         ("tm-change-adds-comment-rust", "level.rs", "// codechi:test zut"),
         ("tm-change-adds-comment-swift", "Level.swift", "// codechi:test zut"),

@@ -112,6 +112,8 @@ mod approvals_by_name_tests;
 #[cfg(test)]
 mod approver_email_tests;
 #[cfg(test)]
+mod baseline_rules_tests;
+#[cfg(test)]
 mod baseline_sets_tests;
 #[cfg(test)]
 mod baseline_set_case_for_tests;

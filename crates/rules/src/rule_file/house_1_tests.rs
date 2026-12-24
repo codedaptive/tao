@@ -3,7 +3,8 @@
 use super::baseline_set_digest::baseline_set_digest;
 use super::house_1::HOUSE_1;
 use super::load_set::load_set;
-use crate::{Engine, Kind, Rule, Severity};
+use super::standard_2_tests::{assert_ast_grep_yaml, assert_both_cases, rule_rows};
+use crate::{Kind, Rule, Severity};
 
 const Q: Kind = Kind::Quality;
 const E: Severity = Severity::Error;
@@ -98,48 +99,27 @@ pub(super) fn expected_rows() -> Vec<Row<'static>> {
 
 #[test]
 fn house_1_rules_come_back_in_set_order_as_written() {
-    let rules = rules();
-    let found: Vec<Row> = rules
-        .iter()
-        .map(|rule| {
-            let expected = &rule.cases().unwrap_or_else(|| panic!("{} has no cases", rule.id)).expected;
-            (
-                rule.id.as_str(),
-                rule.engine.name(),
-                rule.check.as_str(),
-                rule.kind,
-                rule.severity,
-                rule.params.clone(),
-                rule.required_params.clone(),
-                rule.only_with_base,
-                expected.path.as_str(),
-                expected.line,
-            )
+    assert_eq!(house_rows(&rules()), expected_rows());
+}
+
+pub(super) fn house_rows(rules: &[Rule]) -> Vec<Row<'_>> {
+    rule_rows(rules)
+        .into_iter()
+        .zip(rules)
+        .map(|((id, engine, check, kind, severity, params, base, path, line), rule)| {
+            (id, engine, check, kind, severity, params, rule.required_params.clone(), base, path, line)
         })
-        .collect();
-    assert_eq!(found, expected_rows());
+        .collect()
 }
 
 #[test]
 fn every_house_1_rule_carries_both_cases_for_itself() {
-    let rules = rules();
-    let found: Vec<_> = rules
-        .iter()
-        .map(|rule| {
-            let cases = rule.cases().map(|c| (!c.failing.is_empty(), !c.passing.is_empty(), c.expected.rule_id.as_str()));
-            (rule.id.as_str(), cases)
-        })
-        .collect();
-    let expected: Vec<_> = rules.iter().map(|rule| (rule.id.as_str(), Some((true, true, rule.id.as_str())))).collect();
-    assert_eq!(found, expected);
+    assert_both_cases(&rules());
 }
 
 #[test]
 fn every_house_1_ast_grep_rule_and_only_those_carry_yaml() {
-    let rules = rules();
-    let found: Vec<_> = rules.iter().map(|rule| (rule.id.as_str(), rule.embedded_yaml().is_some())).collect();
-    let expected: Vec<_> = rules.iter().map(|rule| (rule.id.as_str(), rule.engine == Engine::AstGrep)).collect();
-    assert_eq!(found, expected);
+    assert_ast_grep_yaml(&rules());
 }
 
 #[test]

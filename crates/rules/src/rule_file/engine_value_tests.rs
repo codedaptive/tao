@@ -30,6 +30,7 @@ fn an_absent_engine_is_none_with_a_problem_at_the_header() {
 fn a_known_engine_is_read() {
     for (name, expected) in [
         ("ast-grep", Engine::AstGrep),
+        ("tessera", Engine::Tessera),
         ("shellcheck", Engine::ShellCheck),
         ("sqlfluff", Engine::Sqlfluff),
         ("cargo-metadata", Engine::CargoMetadata),
