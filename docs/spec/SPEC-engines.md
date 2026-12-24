@@ -61,7 +61,7 @@ exit code: that is report's and cli's.
 | clippy | `clippy-driver -W help` in the Cargo root (the toolchain's lints and lint groups), then `cargo clippy --all-targets --message-format=json --quiet -- --warn=<check> [--allow=<allow>...]` in the Cargo root holding the rule file folder | a lint the running toolchain lists in `clippy-driver -W help` (`-` and `_` alike), e.g. `clippy::bool_comparison`, or `warnings` for every lint warning. A lint group is Failed before `cargo clippy` runs; so is a name the help does not list (unknown, renamed, a bare deprecated alias) and a `rustdoc::` lint, which clippy never runs. Help that cannot be read, or lists no group or no lint, is Failed. `clippy-driver` absent is NotAvailable | `compiler-message` records whose `code.code` equals `check` with `-` read as `_`, or for `warnings` every `level == warning` record with a `code`; primary span. An `E0602` or `renamed_and_removed_lints` message naming `check` as written or with `-` read as `_` is Failed |
 | swiftlint | `swiftlint lint --reporter json --quiet --only-rule=<check> [--config=<config>]` | rule identifier; `custom_rules` is Failed before running: `--only-rule=custom_rules` runs no custom rule, so the rule must name the custom rule's own identifier | each JSON object; `rule_id == check`. stderr "is not a valid rule identifier" is Failed, never clean. A file printed without the folder's leading `/private` (macOS) is placed in that form; a checked violation under the folder in neither form is Failed |
 | ruff | `ruff check --no-cache --output-format json --select=<check> [--config=<config>] .` | ruff selector: a rule code or code prefix (`E711`, `E7`, `F`), `ALL`, or a comma list of these; any other part (a rule name or category) is Failed before running | each JSON object whose `code` some part selects: `ALL`, or a non-empty part that is a prefix of `code`; `code: null` matches nothing. A stderr "has been remapped to" for a code `check` selects is Failed |
-| ast-grep | `ast-grep scan --rule <file> --json=stream` | rule YAML file, relative to the rule file folder; may hold several `---` documents (one per language) | each JSON line |
+| ast-grep | `ast-grep scan --custom-languages ignore --rule <file> --json=stream` | rule YAML file, relative to the rule file folder; may hold several `---` documents (one per language) | each JSON line |
 | ting | none yet | slop measure name | none yet: NotAvailable |
 - Non-zero exit with parseable output is an answer (linters exit 1 on findings). Exit with no parseable output is
   `Failed`.
@@ -70,6 +70,19 @@ exit code: that is report's and cli's.
   argument) is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config
   from rule <id>`. It is never silently ignored, as a param the engine does not take is never ignored
   (SPEC-baseline, Which outcome wins).
+- **ast-grep loads no native code from the repository** (ADR 0093). ast-grep reads an sgconfig by itself, even with
+  `--rule`: the first `sgconfig.yml` or `sgconfig.yaml` in its working folder or a folder above it. For cctao, that
+  working folder is the rule file's folder. Its `customLanguages` can name a native parser library, and loading it
+  runs the repository's code.
+  - Every ast-grep run passes `--custom-languages ignore`, so neither a user's setting nor a project ast-grep
+    remembers as trusted can make it load one.
+  - Where that sgconfig declares `customLanguages`, every ast-grep rule of the rule file is refused: Failed before
+    anything runs, with the why `<sgconfig> declares customLanguages, which can load native code; cctao does not
+    run ast-grep there`.
+  - Running anyway is not chosen. ast-grep would skip those languages without an error, so a rule in one of them
+    would read clean when it checked nothing.
+  - An sgconfig cctao cannot read, or that does not parse as YAML, is refused the same way, because cctao cannot
+    tell whether it declares any. The why is `cannot read <sgconfig>: <error>; cctao does not run ast-grep there`.
 - **params into ruff (SPEC-engine-settings, ADR 0034):** `ignore = ["<selector>", ...]` and
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's silencers, merged with the project's ruff settings
   as SPEC-engine-settings says. Any other ruff param is Failed.
