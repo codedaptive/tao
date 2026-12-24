@@ -5,7 +5,7 @@ Each public function, one line per condition, with the test that checks it.
 ## change_rule_ids(rules)
 - an ast-grep rule with count = setup-vs-tests is listed; another count, no count, another engine, or the git engine is not: base/change_rule_ids_tests.rs::only_ast_grep_setup_vs_tests_count_rules_are_change_rules
 - an empty rule file gives an empty list: same test, row "empty"
-- a non-string count is not count mode: same test, row "numeric"
+- a non-string count is not count mode: same test, row "merged order" (its rule "numeric", count 1, is not listed)
 - not-applicable rules are listed too, all in rule-file order by position: same test, row "merged order"
 
 ## keep_caused(head, base, rules, top, base_commit, folder, ports)
@@ -124,9 +124,9 @@ Each public function, one line per condition, with the test that checks it.
 - the ids of watch rules, set-aside rules included, in rule-file order: build/watch_ids_tests.rs::watch_ids_include_set_aside_rules_in_rule_file_order
 
 ## ReportError (Display, source)
-- Vcs is "git: " and the RepoError's full Display text (not a working copy; a failure's message, signal text included; version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
+- Vcs is "git: " and the RepoError's Display text (a stopped or failed message as carried; not a working copy; version control unavailable): error/report_error_display_tests.rs::vcs_is_prefixed_with_git
 - Folder names the folder and why: error/report_error_display_tests.rs::folder_names_the_folder_and_why
-- Vcs has the RepoError as source; Folder has none: error/report_error_source_tests.rs
+- Vcs has the RepoError as source; Folder has none: error/report_error_source_tests.rs::vcs_has_the_vcs_error_as_source, ::folder_has_no_source
 
 ## out_of_play(rules, no_base, no_files)
 - a set-aside rule is not applicable with its reason ("no reason given" when None) and is not dropped: build/out_of_play_tests.rs::a_set_aside_rule_is_not_applicable_with_its_reason_and_not_dropped; the no-reason text: see set_aside_why(...)
@@ -146,7 +146,7 @@ Each public function, one line per condition, with the test that checks it.
 - the engines line: report order, not sorted, version unknown, untested, after failed and before counts: ::the_engines_line_is_not_sorted, ::an_untested_engine_says_untested_after_its_version_text, ::the_engines_line_comes_after_failed_lines_and_before_counts
 - not applicable is only counted: ::a_not_applicable_rule_is_only_counted
 - skipped, covers-nothing, expired and unverified lines in their places: ::skipped_lines_follow_failures_and_precede_coverage_without_changing_the_summary, ::covers_nothing_lines_keep_report_order, ::covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line, ::expired_lines_come_after_covers_nothing_lines_and_before_the_engines_line, ::unverified_lines_follow_expired_and_precede_engines
-- each count in its place: ::the_counts_line_carries_each_count_in_its_place; settings silencers counted: see Report::with_settings_silenced(...)
+- each count in its place: ::the_counts_line_carries_each_count_in_its_place, and the unverified count: ::unverified_lines_follow_expired_and_precede_engines; settings silencers counted: see Report::with_settings_silenced(...)
 - the four nouns agree with 0, 1 and 2: ::counts_line_nouns_agree_with_each_count
 
 ## silenced_by_rule(rules, silenced, settings)
@@ -176,7 +176,7 @@ Each public function, one line per condition, with the test that checks it.
 - the rule's own not-applicable reason, or "no reason given": record/set_aside_why_tests.rs::a_set_aside_rule_gives_its_own_reason_or_no_reason_given
 
 ## Oid::parse(text)
-- accepts what ccvcslib_text::is_full_revision_id accepts and refuses what it refuses (lengths, hex digits, whitespace and non-ASCII are ccvcslib-text's, proven there): oids/oid_parse_tests.rs::a_string_that_is_not_a_full_revision_id_is_refused
+- accepts what ccvcslib_text::is_full_revision_id accepts and refuses what it refuses (lengths, hex digits, whitespace and non-ASCII are ccvcslib-text's, proven there): oids/oid_parse_tests.rs::a_string_that_is_not_a_full_revision_id_is_refused; 40 and 64 digits accepted: ::uppercase_is_accepted_and_stored_lowercase, oids/oid_as_str_tests.rs::as_str_is_the_lowercase_text
 - uppercase accepted and stored lowercase; mixed case equals lowercase: ::uppercase_is_accepted_and_stored_lowercase, ::mixed_case_equals_lowercase
 - equal ids in either case are one set member; ids order by text: oids/oid_tests.rs::the_same_id_in_either_case_is_one_set_member, ::ids_order_by_their_text
 
