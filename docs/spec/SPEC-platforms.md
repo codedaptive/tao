@@ -51,7 +51,8 @@ whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
 
 ## Gates
 - A test or a code path kept off a platform carries its `cfg(unix)`, `cfg(windows)`, `cfg(not(..))` or
-  `cfg(target_os = ..)` with one comment line giving the reason. The squash that keeps one lists it, file:line and
+  `cfg(target_os = ..)`, with no comment (global rule 15). The reason is in the crate's CONDITIONS.md line for that
+  test or function, which names the platform it is kept off. The squash that keeps one lists it, file:line and
   reason, and Kong reads that list (PLAN-finish-tao step 3).
 - An acceptance case (a case `checks.txt` lists) kept off a platform is still built there. The gate holds its body,
   and on that platform the case writes only its part, `Result: OFF <platform> (<why>)`, with the same reason as the

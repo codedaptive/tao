@@ -83,7 +83,7 @@ exit code: that is report's and cli's.
     would read clean when it checked nothing.
   - An sgconfig cctao cannot read, or that does not parse as YAML, is refused the same way, because cctao cannot
     tell whether it declares any. The why is `cannot read <sgconfig>: <error>; cctao does not run ast-grep there`.
-- **A gitleaks exception outside the rule file fails the rule** (ADR 0094). The rule file is the only home for an
+- **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095). The rule file is the only home for an
   exception, so a gitleaks rule is Failed before gitleaks runs, and none of its findings is read, in these cases:
   - **The config declares an allowlist.** The config is the rule's `config`, else `.gitleaks.toml` in the rule's
     folder. The check covers that config and every file it `extend`s, at any depth: each `[extend] path` is joined to
@@ -96,6 +96,11 @@ exit code: that is report's and cli's.
     an allowlist and reads no findings under it`. A config that is not there declares nothing, and what gitleaks
     does with it is gitleaks' answer.
   - **`.gitleaksignore` in the rule's folder lists a finding,** meaning a line that is neither empty nor a `#` comment.
+  - **`.gitleaksignore` in the rule's folder is a file, or a link to one, that cannot be read,** because cctao cannot
+    tell whether it lists a finding. The why names the file and the read error: `.gitleaksignore <file> cannot be
+    read (<error>), so cctao cannot tell whether it lists findings to ignore and reads no findings under it`. One that
+    is not there, or that gitleaks skips (a folder, a link to one, a dangling link: the gitleaks row of
+    WO-engines-narrow's table), lists nothing.
 - **params into ruff (SPEC-engine-settings, ADR 0034):** `ignore = ["<selector>", ...]` and
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's silencers, merged with the project's ruff settings
   as SPEC-engine-settings says. Any other ruff param is Failed.

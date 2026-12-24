@@ -90,4 +90,5 @@ procio's git operations (`toplevel`, `rev_parse`, `added_lines`, `tracked_files`
 - ZUT (coders): Cmd and argument building, on data given. The pure lookup helpers (`names_to_try`, `pathext`,
   `effective_path`) are program-path's and its ZUTs prove them (SPEC-layers). No process in a ZUT.
 - ZIT (zone test-writer): the runner on `true`, `false`, a missing program (NotFound), stdin echo through `cat`, a
-  timeout on `sleep` (asserts TimedOut and that the child is gone, never a duration).
+  timeout on `sleep` (asserts TimedOut with the configured duration it echoes back, and that the child is gone;
+  never a measured duration).
