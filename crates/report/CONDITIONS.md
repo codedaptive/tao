@@ -50,7 +50,7 @@ Each public function, one line per condition, with the test that checks it.
 - the report takes its counts from Counts::of: ::the_report_takes_its_counts_from_counts_of; counting by severity and kind: see Counts::of(...)
 - checked approvals decide silencing: ::checked_approvals_control_silencing_and_are_reported
 - an exception holds through its expires day and is expired the day after; none never expires: ::an_exception_holds_through_its_expires_day_and_is_expired_the_day_after, ::an_exception_with_no_expires_is_never_expired_and_always_in_force
-- the report carries silenced_by_rule: ::silenced_findings_are_counted_by_rule_in_rule_file_order; its order and sum: see silenced_by_rule(...)
+- the report carries silenced_by_rule, counted from the findings still silenced after keep_new: ::checked_approvals_control_silencing_and_are_reported, ::a_silenced_finding_keep_new_drops_is_not_counted_by_rule; its order and sum: see silenced_by_rule(...)
 - not-available and failed sorted, the stderr tail passed through: ::not_available_and_failed_are_carried_sorted_with_their_tail; the twenty-line tail: see stderr_tail(...)
 - record states and added-line-only findings with a base: ::record_carries_outcome_and_out_of_play_states, ::record_with_base_contains_only_added_line_findings
 - watch outcomes reach only the record (they are in no report list or count); their exceptions stay counted: ::watch_finding, ::watch_silenced, ::watch_not_available, ::watch_failed, ::watch_covers_nothing, ::watch_not_applicable, ::watch_exceptions_stay_counted, ::watch_record_with_base_keeps_only_added_lines

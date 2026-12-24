@@ -1,9 +1,5 @@
-//! Test-only compact JSON writer for the report's types: serde_json is not a dependency, so this pins the
-//! JSON text. It covers structs, sequences, booleans, strings (escaping only `"`, `\` and newline), u32, usize
-//! (as u64), i32, None as null, Some, newtype structs and unit variants; any other serde call is an error.
-
 use serde::ser::{self, Impossible, Serialize, Serializer};
-use std::fmt;
+use std::fmt::{self, Write};
 
 #[derive(Debug)]
 pub(crate) struct Unsupported(String);
@@ -29,11 +25,12 @@ impl Json {
         self.0.push('"');
         for c in text.chars() {
             match c {
-                '"' | '\\' => {
-                    self.0.push('\\');
-                    self.0.push(c);
-                }
+                '"' => self.0.push_str("\\\""),
+                '\\' => self.0.push_str("\\\\"),
                 '\n' => self.0.push_str("\\n"),
+                '\r' => self.0.push_str("\\r"),
+                '\t' => self.0.push_str("\\t"),
+                '\0'..='\x1f' => write!(self.0, "\\u{:04x}", u32::from(c)).unwrap(),
                 _ => self.0.push(c),
             }
         }

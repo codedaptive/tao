@@ -288,15 +288,6 @@ fn the_date_is_carried_exactly() {
 }
 
 #[test]
-fn silenced_findings_are_counted_by_rule_in_rule_file_order() {
-    let rules = with_rules(&["zeta", "alpha"], vec![exception("alpha", "a.rs"), exception("zeta", "a.rs")]);
-    let findings =
-        vec![finding("alpha", "a.rs", 1, None), finding("zeta", "a.rs", 2, None), finding("alpha", "a.rs", 3, None)];
-    let report = assemble_report(&rules, of(findings), None, day(), date(), &[], |f| f);
-    assert_eq!(report.silenced_by_rule, vec![rule_count("zeta", 1), rule_count("alpha", 2)]);
-}
-
-#[test]
 fn a_silenced_finding_keep_new_drops_is_not_counted_by_rule() {
     let rules = with_rules(&["old", "new"], vec![exception("old", "a.rs"), exception("new", "a.rs")]);
     let findings =

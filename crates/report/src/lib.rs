@@ -8,6 +8,8 @@ mod types;
 
 #[cfg(test)]
 mod test_json;
+#[cfg(test)]
+mod test_json_tests;
 
 pub use base::{change_rule_ids, keep_caused};
 pub use build::{
