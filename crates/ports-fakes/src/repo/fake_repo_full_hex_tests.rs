@@ -22,6 +22,9 @@ fn full_hex_cases() {
             Some("abcdef0123abcdef0123abcdef0123abcdef0123"),
         ),
         ("39 hex", "abcdef0123abcdef0123abcdef0123abcdef012", None),
+        ("41 hex", "abcdef0123abcdef0123abcdef0123abcdef01234", None),
+        ("63 hex", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde", None),
+        ("65 hex", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0", None),
         ("40 non-hex", "abcdef0123abcdef0123abcdef0123abcdef012g", None),
         ("named revision", "base", None),
     ] {

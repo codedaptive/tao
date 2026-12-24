@@ -135,7 +135,7 @@ fn is_gone(pid: &str) -> bool {
 fn timeout_kills_a_grandchild_holding_stdout() {
     let dir = scratch("timeout_kills_a_grandchild");
     let pid_file = dir.join("pid");
-    let script = format!("sleep 300 & echo $! > '{}'; exit 0", pid_file.display());
+    let script = format!("(trap '' TERM; exec sleep 300) & echo $! > '{}'; exit 0", pid_file.display());
     let cmd = Cmd { timeout: Some(Duration::from_secs(3)), ..sh(&script) };
     let result = run(&cmd, &SystemClock::default());
     let pid = fs::read_to_string(&pid_file).unwrap().trim().to_string();
@@ -161,6 +161,47 @@ fn timeout_kills_a_grandchild_holding_stdout() {
         other => panic!("expected TimedOut, got {other:?}"),
     }
     assert!(gone, "grandchild {pid} still running after TimedOut");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_group_kill_still_times_out() {
+    let dir = scratch("failed_group_kill");
+    let sleep_file = dir.join("sleep_pid");
+    let sh_file = dir.join("sh_pid");
+    let script = format!(
+        "if command -v setsid >/dev/null 2>&1; then setsid sleep 300 & else set -m; sleep 300 & fi; \
+         echo $! > '{}'; echo $$ > '{}'; exit 0",
+        sleep_file.display(),
+        sh_file.display()
+    );
+    let cmd = Cmd { timeout: Some(Duration::from_secs(3)), ..sh(&script) };
+    let result = run(&cmd, &SystemClock::default());
+    let sh_pid = fs::read_to_string(sh_file);
+    let observations = fs::read_to_string(sleep_file).map(|pid| {
+        let pid = pid.trim();
+        let group = Command::new("ps").args(["-o", "pgid=", "-p", pid]).output();
+        let running = !is_gone(pid);
+        let killed = Command::new("kill").args(["-KILL", pid]).status();
+        (group, running, killed)
+    });
+    let removed = fs::remove_dir_all(&dir);
+    let (group, running, killed) = observations.unwrap();
+    let pgid = String::from_utf8(group.unwrap().stdout).unwrap();
+    assert!(
+        !pgid.trim().is_empty() && pgid.trim() != sh_pid.unwrap().trim(),
+        "the sleep must be in a group of its own"
+    );
+    match result {
+        Err(ProcError::TimedOut { program, after }) => {
+            assert_eq!(program, OsString::from("sh"));
+            assert_eq!(after, Duration::from_secs(3));
+        }
+        other => panic!("expected TimedOut, got {other:?}"),
+    }
+    assert!(running, "the group kill must have missed the sleep");
+    assert!(killed.unwrap().success(), "failed to kill the sleep during cleanup");
+    removed.unwrap();
 }
 
 #[cfg(unix)]

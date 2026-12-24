@@ -25,7 +25,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
     });
     assert!(
         root.is_absolute(),
-        "the maker must hand back an absolute, resolved (canonical) folder"
+        "the maker must hand back an absolute folder"
     );
     for (name, expected) in [
         ("notes.txt", Ok("hello\n".into())),

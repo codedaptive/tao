@@ -18,6 +18,8 @@ fn fake_processes_obey_contract() {
             })
             .with_file(folder.join(&scenario.plain_file))
             .with_unreadable_folder(folder.join(&scenario.locked_folder));
+        #[cfg(windows)]
+        let processes = processes.with_file(folder.join(format!("{}.exe", scenario.exe_only)));
         (processes, folder)
     });
 }

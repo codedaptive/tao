@@ -1,8 +1,8 @@
 # host: conditions
 
-Disk checks a folder marker (a trailing separator, or a separator then `.`) itself on every OS, Windows `\\?\` paths included. A path built with `Path::join` onto a `\\?\` path has lost its marker before Disk sees it; the contract rows build marked paths as text. (test: `unmarked_tests::strips_folder_markers_without_changing_roots_or_unmarked_paths`)
+Disk checks a folder marker (a trailing separator, or a separator then `.`) itself on every OS, Windows `\\?\` paths included. A path built with `Path::join` onto a `\\?\` path has lost its marker before Disk sees it; the contract rows build marked paths as text. (test: `files_contract::disk_obeys_contract`, whose root on Windows is `canonicalize`'s `\\?\` form)
 
-A marked path also loses its interior `.` parts after the first component (`dir/./sub/.` names `dir/sub`); a Windows prefix (`\\?\`, `\\.\`, UNC) is kept as it is. (test: `unmarked_tests::strips_folder_markers_without_changing_roots_or_unmarked_paths`)
+A marked path also loses its interior `.` parts after the first component (`dir/./sub/.` names `dir/sub`); a Windows prefix (`\\?\`, `\\.\`, UNC) is kept as it is. (test: `unmarked_tests::strips_folder_markers_without_changing_roots_or_unmarked_paths`; the UNC row is Windows-only)
 
 Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow`, `read_single_link` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more through the look it is given, which Disk fills with `read_info`, only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success. (test: `integration::open_no_follow_tests::open_no_follow_looks_again_only_to_name_a_marked_refusal`, `integration::make_dir_itself_tests::make_dir_itself_looks_again_only_to_name_a_refusal`, `integration::make_folders_tests::make_folders_looks_at_ancestors_only_to_name_not_found`)
 
@@ -94,7 +94,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## Disk::write_new_file
 
-- On unix, `write_new_file(dir, name, bytes, Some(m))` creates the file at `0o600`, sets `0o600` through the handle before the first byte and sets exactly `m` after the last byte. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
+- On unix, `write_new_file(dir, name, bytes, Some(m))` creates the file at `0o600`, sets `0o600` through the handle before the first byte and sets exactly `m` after the last byte. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`, `integration::write_new_create_mode_tests::write_new_through_creates_private_before_the_first_byte`)
 - A failed write or mode set removes the file the call created, never an existing file. (test: `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
 - On unix, with `None`, the mode matches that of a file made by `File::create` in the same folder. (test: `files_contract::disk_default_mode_matches_file_create`)
 - Off unix, `Some(m)` creates the file as `None` does and `mode` reads back as `None`. (test: `files_contract::disk_ignores_mode`)
@@ -253,7 +253,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 ## Disk::append
 
 - Append never follows a final link and creates a file only when missing. On unix it refuses a FIFO with `NotAFile` without blocking. (test: `files_contract::disk_obeys_contract`)
-- It refuses the opened handle if it is a reparse point (Windows), not a regular file, or (unix) its (dev, ino) differs from the look. (test: `opened_append_refusal_tests::opened_append_refusal_cases`)
+- It refuses the opened handle if it is a reparse point (Windows), not a regular file, or (unix) its (dev, ino) differs from the look. (test: `opened_append_refusal_tests::opened_append_refusal_cases`, `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, the `link` row: on Windows the junction is refused as a reparse point)
 - A failed write_all can leave a prefix of the bytes in the file. (test: `write_through_tests::write_through_leaves_the_accepted_prefix`)
 - In a fresh folder, `notes.txt` starts as `NotFound`. The first append creates it with `one`; the next produces `onetwo`. (test: `files_contract::disk_obeys_contract`)
 - Path is a folder: NotAFile. (test: `files_contract::disk_obeys_contract`)
@@ -340,6 +340,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## open_entry_itself
 
+- On Windows the first handle shares read and write, not delete: `SHARE_READ_WRITE` is `0x3`. (test: `integration::open_entry_itself_share_tests::open_entry_itself_shares_read_and_write_not_delete`)
 - On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
 - On Windows, if WOF staging fails and the WOF probe reports `Unproven` or `Untagged`, the plain file opens with one handle (`held` is `None`) and its contents read back. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`)
 - On Windows, if WOF staging succeeds and the probe reports `Unproven`, the file opens as an entry. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`) It holds a second handle only when its first handle shows the reparse attribute. (test: `open_entry_with_tests::open_entry_with_decides_by_the_reparse_attribute`)
@@ -449,7 +450,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## append_file
 
-- The look is a parameter; Disk::append passes Path::symlink_metadata. A path swapped into a link between the look and the open gives Link; one swapped for a folder gives NotAFile on unix and Windows; on unix one swapped for another file gives Changed. Nothing is appended in any of these cases. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`)
+- The look is a parameter; Disk::append passes Path::symlink_metadata. A path swapped into a link between the look and the open gives Link; one swapped for a folder gives NotAFile on unix and Windows; on unix one swapped for another file gives Changed. A path removed after the look gives NotFound; an entry appearing where the look saw nothing gives Exists. Nothing is appended in any of these cases. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`)
 - Carries `Disk::append` conditions: create only a missing file, extend an existing file and reject live and dangling links, folders, unix FIFOs, marked paths and invalid parents. (test: `files_contract::disk_obeys_contract`)
 - Carries the opened-file checks for `Disk::append`: reject non-files and mismatched identities. (test: `opened_append_refusal_tests::opened_append_refusal_cases`)
 
@@ -596,6 +597,4 @@ This `cfg(test)` cleanup removes the fixture tree and has no product conditions.
 
 Chose: Unix uses libc 0.2.191, the version already locked for engines, for handle-relative no-follow opens.
 
-Chose: SystemClock owns its starting Instant, so now measures time since construction.
-
-Chose: Both temporary makers validate the complete generated name before joining it to the temporary folder. A separator that would introduce a path component gives Outside. (test: `temp_name_tests::names_stay_in_the_temp_folder`)
+Chose: Both temporary makers validate the complete generated name before joining it to the temporary folder. A separator that would introduce a path component gives Outside. (test: `temp_name_tests::names_stay_in_the_temp_folder`, `integration::create_temp_names_tests::create_temp_refuses_a_separator_before_creating`)

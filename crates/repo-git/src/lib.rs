@@ -37,6 +37,8 @@ mod commit_details_tests;
 #[cfg(test)]
 mod commit_signature_tests;
 #[cfg(test)]
+mod git_repo_default_tests;
+#[cfg(test)]
 mod line_range_tests;
 #[cfg(test)]
 mod nested_pin_tests;

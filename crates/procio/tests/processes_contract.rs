@@ -37,6 +37,7 @@ fn populate(folder: &Path, scenario: &ProcessesScenario) {
         scenario.exit_code
     );
     fs::write(folder.join(format!("{}{}", scenario.program, scenario.extension)), script).unwrap();
+    fs::write(folder.join(format!("{}.exe", scenario.exe_only)), b"").unwrap();
 }
 
 #[test]

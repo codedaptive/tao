@@ -110,8 +110,11 @@ fn a_path_with_a_separator_is_checked_as_given_without_path() {
     let (a, b) = dirs("separator_path");
     let in_a = file(&a, TOOL);
     file(&b, TOOL);
+    fs::create_dir_all(b.join("sub")).unwrap();
+    file(&b.join("sub"), TOOL);
     let rows = [
         ("an existing program", in_a.clone(), Some(in_a.clone())),
+        ("a relative path is not searched on PATH", PathBuf::from("sub").join(TOOL), None),
         ("an absent file", a.join("absent"), None),
         #[cfg(unix)]
         ("a non-executable file", set_mode(file(&a, "plain"), 0o644), None),

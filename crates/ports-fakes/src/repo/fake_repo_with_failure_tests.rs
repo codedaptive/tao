@@ -28,6 +28,7 @@ fn with_failure() {
         (RepoCall::CommitDetails, &|r| r.commit_details(top, &base).map(|_| ())),
         (RepoCall::CommitSignature, &|r| r.commit_signature(top, &base).map(|_| ())),
         (RepoCall::FileBytesAtRevision, &|r| r.file_bytes_at_revision(top, &base, "a").map(|_| ())),
+        (RepoCall::ReadNoFollowAtRevision, &|r| r.read_no_follow_at_revision(top, &base, "a").map(|_| ())),
         (RepoCall::Changes, &|r| {
             r.changes(top, &ChangesSince::LastRevision).map(|changes| assert_eq!(changes, None))
         }),

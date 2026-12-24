@@ -123,21 +123,32 @@ fn cwd_env_add_and_env_remove_apply() {
 
 #[test]
 fn timeout_kills_cmd() {
+    let dir = scratch("timeout-cmd");
+    let image = format!("procio-loop-{}.exe", std::process::id());
+    fs::copy(std::env::var_os("ComSpec").unwrap(), dir.join(&image)).unwrap();
     let after = Duration::from_secs(3);
     let result = run(
         &Cmd {
+            args: cmd("for /L %i in (1,1,2147483647) do @rem").args,
             timeout: Some(after),
-            ..cmd("for /L %i in (1,1,2147483647) do @rem")
+            ..Cmd::new(dir.join(&image))
         },
         &SystemClock::default(),
     );
+    let gone = wait_gone(&image);
+    if gone != Ok(true) {
+        Command::new("taskkill").args(["/F", "/T", "/IM", &image]).output().unwrap();
+        let _ = wait_gone(&image);
+    }
+    fs::remove_dir_all(&dir).unwrap();
     match result {
         Err(ProcError::TimedOut { program, after: actual }) => {
-            assert_eq!(program, OsString::from("cmd"));
+            assert_eq!(program, dir.join(&image).into_os_string());
             assert_eq!(actual, after);
         }
         other => panic!("expected TimedOut, got {other:?}"),
     }
+    assert_eq!(gone, Ok(true), "child {image} still running after TimedOut");
 }
 
 fn is_gone(image: &str) -> Result<bool, String> {
@@ -217,23 +228,30 @@ fn pathext_resolves_a_stub_through_run() {
 
 #[test]
 fn bare_name_never_runs_a_stub_from_cwd() {
-    let dir = scratch("cwd-stub");
-    let path = scratch("empty-path");
-    fs::write(dir.join("stub.cmd"), STUB).unwrap();
-    let result = run(
-        &Cmd {
-            cwd: Some(dir.clone()),
-            env: vec![("PATH".into(), path.clone().into_os_string())],
-            ..Cmd::new("stub")
-        },
-        &SystemClock::default(),
-    );
-    let marker_exists = dir.join("marker.txt").exists();
-    fs::remove_dir_all(&dir).unwrap();
-    fs::remove_dir_all(&path).unwrap();
-    match result {
-        Err(ProcError::NotFound { program }) => assert_eq!(program, OsString::from("stub")),
-        other => panic!("expected NotFound, got {other:?}"),
+    let empty = scratch("empty-path");
+    let mut results = Vec::new();
+    for (name, prefix) in [("empty-folder", ""), ("empty-entry-first", ";")] {
+        let dir = scratch(name);
+        fs::write(dir.join("stub.cmd"), STUB).unwrap();
+        let mut path = OsString::from(prefix);
+        path.push(&empty);
+        let result = run(
+            &Cmd {
+                cwd: Some(dir.clone()),
+                env: vec![("PATH".into(), path)],
+                ..Cmd::new("stub")
+            },
+            &SystemClock::default(),
+        );
+        results.push((name, result, dir.join("marker.txt").exists()));
+        fs::remove_dir_all(dir).unwrap();
     }
-    assert!(!marker_exists);
+    fs::remove_dir(empty).unwrap();
+    for (name, result, marker_exists) in results {
+        match result {
+            Err(ProcError::NotFound { program }) => assert_eq!(program, OsString::from("stub"), "{name}"),
+            other => panic!("{name}: expected NotFound, got {other:?}"),
+        }
+        assert!(!marker_exists, "{name}: stub wrote marker.txt");
+    }
 }

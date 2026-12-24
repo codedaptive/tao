@@ -55,5 +55,11 @@ pub(super) fn separator_rows(processes: &impl Processes, scenario: &ProcessesSce
                 Err(ProcError::NotFound { program }) if program == bare.as_os_str()),
             "run: a full path without its extension is NotFound: {bare:?}"
         );
+        let exe = folder.join(&scenario.exe_only);
+        assert!(
+            matches!(processes.run(&Cmd::new(&exe), &env),
+                Err(ProcError::NotFound { program }) if program == exe.as_os_str()),
+            "run: a full path without .exe is NotFound: {exe:?}"
+        );
     }
 }

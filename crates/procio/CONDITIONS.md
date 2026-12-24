@@ -40,7 +40,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - The last PATH assignment overrides removal and the inherited search path — `program_path::effective_path_tests::the_path_the_child_would_see`.
 - Removing PATH without replacement disables bare lookup — `program_path::effective_path_tests::the_path_the_child_would_see`.
 - PATH keys ignore case only on Windows — `program_path::effective_path_tests::the_path_the_child_would_see`.
-- Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
+- Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`, `bare_name_never_runs_a_stub_from_cwd`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
 - Missing bare program gives NotFound with its name — `procio_obeys_processes_contract`.
 - Missing explicit path gives NotFound with that path — `procio_obeys_processes_contract`.
@@ -59,7 +59,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - At zero timeout one pending poll expires immediately — `a_zero_timeout_polls_once_then_gives_none`.
 - At zero timeout a ready answer wins — `a_zero_timeout_still_takes_an_answer_from_the_first_poll`.
 - Poll failure ends the wait immediately — `a_poll_error_is_returned_at_once`.
-- Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child`, `timeout_kills_cmd`.
+- Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child` (unix), `timeout_kills_cmd` (Windows).
 - Timeout ends descendants holding a pipe after child exit — `timeout_kills_a_grandchild_holding_stdout`.
 - Unix cleanup targets the process group with SIGKILL — `runs_kill_with_sigkill_to_the_negative_group_id`.
 - Group identifiers retain all digits at both bounds — `group_id_one_and_the_largest_are_written_whole`.
@@ -90,14 +90,14 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Skip missing folders — `a_missing_dir_on_path_is_passed_over`.
 - Skip relative, empty and drive-less entries — `entries_that_are_not_absolute_are_skipped`, `which_in_pathext_cases`.
 - No PATH gives no bare match — `no_path_gives_none`.
-- A separator anywhere makes an explicit path — `a_separator_anywhere_makes_a_path`.
+- A separator anywhere makes an explicit path — `a_separator_anywhere_makes_a_path`, `a_path_with_a_separator_is_checked_as_given_without_path`.
 - Check explicit paths as given without PATH or suffix expansion — `a_path_with_a_separator_is_checked_as_given_without_path`, `which_in_pathext_cases`.
 
 ## which_in_dir
 
 - Finds an executable in the given folder — `found`, `which_in_dir_cases`.
 - Missing name gives None — `not_found`, `which_in_dir_cases`.
-- Missing folder gives None — `missing_dir`.
+- Missing folder gives None — `missing_dir`, `which_in_dir_cases`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
 - Empty name gives None — `which_in_dir_cases` (Windows): its folder holds `.EXE`, so only the empty-name guard gives None.
@@ -111,9 +111,9 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Empty name gives None — `procio_obeys_processes_contract`.
 - A separator in the name gives None — `procio_obeys_processes_contract`, `name_with_separator`.
 - A plain file gives None — `procio_obeys_processes_contract`.
-- Missing folder gives None — `missing_dir`.
-- Missing name gives None — `not_found`.
-- A directory is not a program — `directory_named_tool`.
+- Missing folder gives None — `procio_obeys_processes_contract`, `missing_dir`.
+- Missing name gives None — `not_found`, `which_in_dir_cases`.
+- A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 
 ## which, Procio::which, which_in_dir and Procio::which_in_dir
 
@@ -148,10 +148,10 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## first_in_dir
 
-- A matching executable gives its joined path — `found`.
+- A matching executable gives its joined path — `found`, `which_in_dir_cases`.
 - Windows lookup continues to a matching suffix — `which_in_pathext_cases`.
 - No matching candidate gives None — `which_misses_an_absent_program`.
-- Missing folder gives None — `missing_dir`.
+- Missing folder gives None — `missing_dir`, `a_missing_dir_on_path_is_passed_over`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
 
@@ -159,7 +159,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - Finds an executable in the given folder — `found`, `which_in_dir_cases`.
 - Missing name gives None — `not_found`, `which_in_dir_cases`.
-- Missing folder gives None — `missing_dir`.
+- Missing folder gives None — `missing_dir`, `procio_obeys_processes_contract`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
 - Empty name gives None — `which_in_dir_cases` (Windows): its folder holds `.EXE`, so only the empty-name guard gives None.
@@ -197,7 +197,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Removed variables have no value — `removed_names_are_none_and_added_names_have_their_value`.
 - Added variables retain their values — `removed_names_are_none_and_added_names_have_their_value`.
 - Additions win over removals — `removed_names_are_none_and_added_names_have_their_value`.
-- The child receives piped stdin and returns separate stdout and stderr — `procio_obeys_processes_contract`.
+- The child receives piped stdin and returns separate stdout and stderr — `procio_obeys_processes_contract`, `large_output_on_both_pipes_does_not_deadlock`.
 - A timed Unix child starts a separately killable group — `timeout_kills_a_grandchild_holding_stdout`.
 - On unix the child's argument zero is the name the caller gave, not the resolved path — `a_bare_name_keeps_the_callers_name_as_argument_zero`.
 
@@ -236,22 +236,24 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 ## Tree::start
 
 - Unix tracks the group even after the direct child exits — `timeout_kills_a_grandchild_holding_stdout`.
-- Windows starts a timed command in a job — `timeout_kills_cmd`.
+- Windows starts a timed command in a job — `timeout_kills_a_grandchild_holding_stdout`.
 - The Windows child can run to completion after job setup — `large_output_on_both_pipes_does_not_deadlock`.
 
 ## Tree::kill
 
 - On unix the group kill runs on the caller's clock; on Windows the clock goes unused and the job is terminated — `tree_kill_cases`.
+- A tree started for pid 0 has no group, and killing it does nothing — `tree_kill_cases` (unix).
 - A Unix timeout leaves no running grandchild holding stdout — `timeout_kills_a_grandchild_holding_stdout`.
 - A Windows timeout ends descendants in the job — `timeout_kills_a_grandchild_holding_stdout`.
 
 ## Real::kill_group
 
 - On unix the group of a timed child is sent SIGKILL through `run_with` — `timeout_kills_a_grandchild_holding_stdout`.
+- On unix a group kill that finds no process is dropped, and the run still ends `ProcError::TimedOut` — `a_failed_group_kill_still_times_out`.
 
 ## Real::create_job
 
-- Windows gives a timed command a new job object — `timeout_kills_cmd`.
+- Windows gives a timed command a new job object — `timeout_kills_a_grandchild_holding_stdout`.
 
 ## Real::assign
 
@@ -275,18 +277,18 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## create_job
 
-- Windows creates a job for a timed command — `timeout_kills_cmd`.
+- Windows creates a job for a timed command — `timeout_kills_a_grandchild_holding_stdout`.
 - A null handle from `CreateJobObjectW` is an error — `job_from_cases`.
 
 ## assign_to_job
 
 - The assigned Windows child and its descendants share the job — `timeout_kills_a_grandchild_holding_stdout`.
-- A zero BOOL is the thread's last OS error — `checked_cases`.
+- A zero BOOL is the thread's last OS error — `assign_to_job_cases`, `checked_cases`.
 
 ## terminate_job
 
 - Terminating the job stops a grandchild holding stdout — `timeout_kills_a_grandchild_holding_stdout`.
-- A zero BOOL from TerminateJobObject is the thread's last OS error — `checked_cases`; `Tree::kill` drops it, so a timeout still ends as `ProcError::TimedOut` — `a_failed_terminate_still_times_out`.
+- A zero BOOL from TerminateJobObject is the thread's last OS error — `terminate_job_cases`, `checked_cases`; `Tree::kill` drops it, so a timeout still ends as `ProcError::TimedOut` — `a_failed_terminate_still_times_out`.
 
 ## resume_threads_of
 
@@ -308,7 +310,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Nonzero exit is an answer — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 - The child observes the requested working directory and environment changes — `cwd_env_add_and_env_remove_apply`.
-- Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
+- Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`, `bare_name_never_runs_a_stub_from_cwd`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
 - Missing bare program gives NotFound with its name — `procio_obeys_processes_contract`.
 - Missing explicit path gives NotFound with that path — `procio_obeys_processes_contract`.
@@ -316,7 +318,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Both pipes drain beyond buffer capacity — `reads_past_a_pipe_buffer`, `large_output_on_both_pipes_does_not_deadlock`.
 - A failed `wait` or `try_wait` triggers child cleanup and returns `ProcError::Spawn` — `wait_child_cases`, `wait_bounded_cases`.
 - Joining a pipe reader or writer that panicked gives `ProcError::Spawn` — `run_with_pipe_panic_cases`.
-- Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child`, `timeout_kills_cmd`.
+- Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child` (unix), `timeout_kills_cmd` (Windows).
 - Timeout ends descendants holding a pipe after child exit — `timeout_kills_a_grandchild_holding_stdout`.
 
 ## run_child
@@ -342,7 +344,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - Without a timeout no tree starts and the child is left alone — `timed_tree_cases`.
 - A started tree is returned and the child is left alone — `timed_tree_cases`.
-- When starting the tree fails, the child is killed and waited and the error is `ProcError::Spawn` — `timed_tree_cases`.
+- On Windows, when starting the tree fails, the child is killed and waited and the error is `ProcError::Spawn` — `timed_tree_cases`.
 
 ## resumed
 
@@ -372,7 +374,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## ChildProcess::kill
 
-- Cleanup requests termination of the child — `timeout_kills_and_reaps_the_child`.
+- Cleanup requests termination of the child — `child_kill_ends_the_child`.
 
 ## spawn_failed
 
@@ -380,7 +382,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## stop
 
-- A supplied tree is killed before reaping the child — `timeout_kills_a_grandchild_holding_stdout`.
+- A supplied tree is killed before the child is killed and reaped — `stop_kills_the_tree_before_the_child`, `timeout_kills_a_grandchild_holding_stdout`.
 - The child is killed and waited on even when killing fails — `stop_cases`.
 
 ## stopped
@@ -404,7 +406,3 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - A successful join returns the pipe value — `joined_outcome_cases`.
 - A pipe I/O error is preserved — `joined_outcome_cases`.
 - A thread panic becomes an I/O error — `joined_outcome_cases`.
-
-## Choices
-
-Chose: procio owns no clock; every run takes a ports::Clock, and programs and real-process tests pass host's SystemClock. (test: host `system_clock_obeys_contract`)

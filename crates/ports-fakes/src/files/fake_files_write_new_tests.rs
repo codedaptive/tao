@@ -8,6 +8,7 @@ fn write_new_file_modes() {
     let dir = files.make_temp_dir("modes").unwrap();
     let files = files.with_file(dir.join("seed"), b"seed");
     files.write_new_file(&dir, "default", b"x", None).unwrap();
+    files.write_new_file(&dir, "masked", b"x", Some(0o1754)).unwrap();
     for name in ["removed", "replaced", "original"] {
         files.write_new_file(&dir, name, b"x", Some(0o600)).unwrap();
     }
@@ -18,6 +19,7 @@ fn write_new_file_modes() {
     let files = files.with_hard_link(dir.join("alias"), dir.join("original"));
     for (row, name, expected) in [
         ("no explicit mode", "default", 0o644),
+        ("masked mode", "masked", 0o754),
         ("with_file", "seed", 0o644),
         ("remove and recreate", "removed", 0o644),
         ("replace by rename", "replaced", 0o644),

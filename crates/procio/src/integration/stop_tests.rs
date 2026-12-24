@@ -65,3 +65,60 @@ fn stop_cases() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[test]
+fn stop_kills_the_tree_before_the_child() {
+    use super::stand_in_os::StandInOs;
+    use crate::tree::Tree;
+    use std::cell::RefCell;
+
+    struct Child<'a>(&'a RefCell<Vec<String>>);
+
+    impl ChildProcess for Child<'_> {
+        type Stdin = io::Sink;
+        type Stdout = io::Empty;
+        type Stderr = io::Empty;
+
+        fn id(&self) -> u32 {
+            123
+        }
+
+        #[cfg(windows)]
+        fn raw_handle(&self) -> usize {
+            0
+        }
+
+        fn take_pipes(&mut self) -> Option<(Self::Stdin, Self::Stdout, Self::Stderr)> {
+            None
+        }
+
+        fn kill(&mut self) -> io::Result<()> {
+            self.0.borrow_mut().push("kill".to_owned());
+            Ok(())
+        }
+
+        fn wait(&mut self) -> io::Result<ExitStatus> {
+            self.0.borrow_mut().push("wait".to_owned());
+            Ok(ExitStatus::default())
+        }
+
+        fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+            panic!("unexpected try_wait")
+        }
+    }
+
+    let os = StandInOs::default();
+    let mut child = Child(&os.calls);
+    #[cfg(unix)]
+    let tree = Tree::start(&os, 123).unwrap();
+    #[cfg(windows)]
+    let tree = Tree::start(&os, 1, crate::os_process::OsProcess(0)).unwrap();
+    stop(&mut child, Some(&tree), &FakeClock::new(0));
+    #[cfg(unix)]
+    assert_eq!(os.calls.borrow().as_slice(), ["kill_group 123 0ns", "kill", "wait"]);
+    #[cfg(windows)]
+    assert_eq!(
+        os.calls.borrow().as_slice(),
+        ["create_job", "assign", "resume_threads_of", "terminate", "kill", "wait"]
+    );
+}

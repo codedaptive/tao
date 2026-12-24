@@ -8,6 +8,8 @@ pub fn processes_contract<P: Processes>(make: impl FnOnce(&ProcessesScenario) ->
         program: "echo-back".into(),
         #[cfg(windows)]
         extension: ".CMD".into(),
+        #[cfg(windows)]
+        exe_only: "exe-only".into(),
         exit_code: 3,
         plain_file: "plain.txt".into(),
         locked_folder: "locked".into(),
@@ -29,6 +31,7 @@ pub fn processes_contract<P: Processes>(make: impl FnOnce(&ProcessesScenario) ->
 
     assert_eq!(processes.which_in_dir(&folder, name, &env).as_ref(), Some(&path), "which_in_dir: {name:?}");
     assert_eq!(processes.which_in_dir(Path::new("relative"), name, &env), None, "which_in_dir: relative folder");
+    assert_eq!(processes.which_in_dir(&folder.join("missing"), name, &env), None, "which_in_dir: missing folder");
     for invalid in ["", "a/b", scenario.plain_file.as_str()] {
         assert_eq!(processes.which_in_dir(&folder, OsStr::new(invalid), &env), None, "which_in_dir: {invalid:?}");
     }

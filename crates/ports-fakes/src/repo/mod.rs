@@ -23,6 +23,7 @@ mod fake_repo_with_name;
 mod fake_repo_with_signature;
 mod fake_repo_working_copy;
 mod repo_contract;
+mod repo_contract_init;
 mod repo_contract_read_no_follow;
 mod repo_contract_upper_case;
 mod repo_scenario;

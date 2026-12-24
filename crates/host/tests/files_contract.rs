@@ -93,6 +93,9 @@ fn disk_obeys_contract() {
         names.sort();
         assert_eq!(names, ["deep", "in.txt"]);
         assert_eq!(fs::read(locked.join("in.txt")).unwrap(), b"in\n");
+        use std::os::unix::fs::MetadataExt;
+        let meta = fs::metadata(locked.join("in.txt")).unwrap();
+        assert_eq!(Disk.read_info(&locked.join("in.txt")).unwrap().identity, Some((meta.dev(), meta.ino())));
     }
 }
 

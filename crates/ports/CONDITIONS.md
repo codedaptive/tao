@@ -35,13 +35,14 @@ Each test named below runs a trait’s contract suite on the fake in `ports-fake
 
 - The absolute folder yields the same executable path as `which`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A relative folder gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- A missing folder gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A name containing `/` gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 
 ## Repo
 
-Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
+Every maker a contract suite is given hands back an absolute folder; the repo suite asserts `top` and the files suite `resolve_dir` against it as given. (test: `repo::repo_contract_tests::fake_repo_contract`, `files::files_contract_tests::fake_files_contract`)
 
 - The repository maker returns an absolute `place`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - The file maker returns an absolute `root`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -118,11 +119,11 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Repo::untracked_entries
 
-- The result lists the scenario's untracked paths in order (`u.txt` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
+- The result lists the scenario's untracked paths in order (`u.txt` then `v.txt` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
 
 ## Repo::ignored_folders
 
-- The result lists each ignored file's top folder with a trailing `/`, deduplicated in first-seen order (`build/` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
+- The result lists each ignored file's top folder with a trailing `/`, deduplicated in first-seen order (`build/` then `out/` from `build/x.o`, `out/tmp/x.o` and `out/y.o` in this fixture). (test: `repo::repo_contract_tests::fake_repo_contract`)
 
 ## Repo::nested_repository_pins
 
@@ -175,7 +176,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files::read_single_link
 
-Like `read_no_follow`, this walks the path part by part from the supplied root without following links. A link or a part replaced by a non-folder on the walk gives `Link`; the caller treats `Link`, `Changed`, `HardLinked`, `FolderUnreadable` and `NotAFile` alike as a refusal.
+Like `read_no_follow`, this walks the path part by part from the supplied root without following links. A link or a part replaced by a non-folder on the walk gives `Link`.
 
 - A link count above one gives `HardLinked` even when both names are inside the supplied folder. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - Disk checks the opened handle before and after reading. A count of zero gives `Changed`; the fake has no open handle. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
@@ -392,7 +393,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## FileInfo
 
-- FileInfo.identity is Some((dev, ino)) where the platform gives one, else None. (test: `files::files_contract_tests::fake_files_contract`)
+- FileInfo.identity is Some((dev, ino)) where the platform gives one, else None. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract` on unix, `files_contract::disk_ignores_mode` off unix)
 - `len` is the byte length of a `File` and 0 for a `Folder` or a `Link`. (test: `files::files_contract_tests::fake_files_contract`)
 - `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)>, mode: Option<u32> }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - On disk, `mode` is `Some(st_mode & 0o777)` on unix and `None` elsewhere. (test: `files_contract::disk_obeys_contract`; `files_contract::disk_ignores_mode`)
@@ -486,8 +487,6 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Choices
 
-Chose: Clock is `now() -> Duration`, monotonic since the clock's own origin, `sleep(Duration)` and `wall_secs() -> u64` (Unix seconds). `now` alone cannot serve procio's wait_deadline, which waits between polls, nor report's today, which needs a calendar day; these three are the least that serve both. A fake's sleep advances its own time and never sleeps.
-
-Repo::top returns the working copy's top as git gives it (ccvcslib's working_copy_root, GitVcs::default(), whose policy is Lifecycle); a caller that wants another path form (canonical, components rebuilt) makes it itself.
+Chose: Clock is `now() -> Duration`, monotonic since the clock's own origin, `sleep(Duration)` and `wall_secs() -> u64` (Unix seconds). `now` alone cannot serve procio's wait_deadline, which waits between polls, nor report's today, which needs a calendar day; these three are the least that serve both. A fake's sleep advances its own time. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
 
 The plain types with no function (PathEnv, Oid and the other Repo types, DirEntry, FileKind) have no conditions and no tests.

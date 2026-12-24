@@ -4,8 +4,6 @@ Each contract suite is a public generic fn run on each implementation; here it r
 
 ## processes_contract
 
-The fake resolves programs with program-path's `effective_path`, `names_to_try` and `pathext`, as procio does.
-
 - `run`: Running `echo-back` by name echoes `hello\n` from stdin to stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: Stderr is empty. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: Exit code 3 is returned as output, not an error. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -30,6 +28,7 @@ The fake resolves programs with program-path's `effective_path`, `names_to_try` 
 - `run`: A registered file without an answer or a folder containing a registered path gives `Spawn` naming the path, with `PermissionDenied` on unix. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: The absolute folder yields the same executable path as `which`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: A relative folder gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `which_in_dir`: A missing folder gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: An empty name gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: A name containing `/` gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `which_in_dir`: A non-executable file gives `None`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -39,7 +38,7 @@ The fake resolves programs with program-path's `effective_path`, `names_to_try` 
 
 ## separator_rows
 
-- `run` (Windows): A full path without its extension gives `NotFound` naming that path when only `echo-back.CMD` exists; Windows never adds suffixes to explicit paths. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
+- `run` (Windows): A full path without its extension gives `NotFound` naming that path when only `echo-back.CMD` exists, and when only `exe-only.exe` exists; Windows never adds suffixes to explicit paths. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: A program below a plain file (`plain.txt/x`) gives `NotFound` naming the program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run`: `../<dir>/x` from the child’s `cwd` and an absolute `<folder>/../<dir>/x` both find the registered program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `run` (unix): A program below `ProcessesScenario::locked_folder` gives `Spawn` naming that program with `PermissionDenied`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -84,7 +83,7 @@ The fake resolves programs with program-path's `effective_path`, `names_to_try` 
 
 ## files_contract
 
-Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
+Every maker the files suite is given hands back an absolute folder; the suite asserts `resolve_dir` against it as given. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 - The same scenario checks `FakeFiles` and `Disk`, including rename and append on both and identity and modes on unix. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - The suite asserts that `root` is absolute. (test: `files::files_contract_tests::fake_files_contract`)
@@ -150,7 +149,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `remove_temp_file`: Removing the same file twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
 - `write_new_file`: Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `write_new_file`: The new file reads back as `abc`. (test: `files::files_contract_tests::fake_files_contract`)
-- `write_new_file`: With `None` as the fourth argument, `mode` reads back as `Some(0o644)` on every platform. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
+- A file made without a mode (`with_file`, or `write_new_file` with `None`) reads back mode `Some(0o644)`. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
 - `write_new_file`: With `Some(m)`, `mode` reads back as `Some(m & 0o777)`. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
 - `write_new_file`: Removing or replacing an entry drops its mode. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
 - `write_new_file`: A hard link shares the file's mode. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
@@ -396,7 +395,11 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 - Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
 - Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
 - Existing file: bytes added, Ok. (test: `files::files_contract_tests::fake_files_contract`)
-- A change scripted on Append lands between the look and the append. The fake gives Disk's Unix answers: replacing a file with another file gives Changed, a link gives Link, a folder gives NotAFile, and removal gives NotFound. If the path was absent, any entry appearing gives Exists. No bytes are appended on refusal. A FIFO cannot be scripted with ScenarioEntry. (test: `files::fake_files_append_tests::append_checks_the_entry_after_the_look`; Disk's case: `opened_append_refusal_tests::opened_append_refusal_cases`)
+- A change scripted on Append lands between the look and the append. The fake gives Disk's Unix answers: replacing a file with another file gives Changed, a link gives Link, a folder gives NotAFile, and removal gives NotFound. If the path was absent, any entry appearing (a file, a link or a folder) gives Exists. No bytes are appended on refusal. A FIFO cannot be scripted with ScenarioEntry. (test: `files::fake_files_append_tests::append_checks_the_entry_after_the_look`; Disk's case: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, `opened_append_refusal_tests::opened_append_refusal_cases`)
+
+## FakeFiles::append_to_links
+
+- An append through one hard-link name reaches every name of that file. (test: `files::fake_files_append_to_links_tests::append_through_a_hard_link_updates_both_names`)
 
 ## FakeFiles::insert
 
@@ -548,8 +551,6 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 ## repo_contract
 
-Every maker a contract suite is given hands back an absolute, resolved (canonical) folder; the suites assert `top` and `resolve_dir` against it as given.
-
 - init(repo) Ok, top and HEAD unchanged; init(missing) NotAWorkingCopy, top(missing) NotAWorkingCopy, missing absent after; init(afile) NotAWorkingCopy; top(plain) NotAWorkingCopy before, after init(plain) top(plain) is plain; top(repo/sub) is repo before, after init(repo/sub) top is repo/sub. (test: `repo::repo_contract_tests::fake_repo_contract`, `git_repo_contract`)
 - The suite asserts that `place` is absolute. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `top`: The original working copy returns its own root. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -567,7 +568,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `commit_details`: The base has no parents. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `commit_details`: The base message is `base\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `commit_signature`: The tip is `Unsigned` with neither signer nor key. (test: `repo::repo_contract_tests::fake_repo_contract`)
-- The fake lowercases full hex IDs for every commit lookup. `commit_details` and `commit_signature` return the same results for the full tip ID in upper- and lower-case hex. (test: `repo::repo_contract_tests::fake_repo_contract`, `repo_contract::git_repo_contract`)
+- The fake lowercases a full hex ID before it looks up a commit. `commit_details`, `commit_signature`, `commits_between` and `file_bytes_at_revision` return the same results for the full tip ID in upper- and lower-case hex. (test: `repo::repo_contract_tests::fake_repo_contract`, `repo_contract::git_repo_contract`)
 - `file_bytes_at_revision`: At base, `a.txt` contains `one\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision` and `read_no_follow_at_revision`: With the full tip id in lower- or upper-case hex, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -613,7 +614,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `file_bytes_at_revision` still gives any recorded entry's bytes, a link's target included. (test: `repo::fake_repo_with_entries_tests::with_entries`)
 - `make_working_copy_at` carries each entry's recorded kind into `tracked_entries`. (test: `repo::fake_repo_with_entries_tests::with_entries`)
 - `RepoCall::ReadNoFollowAtRevision` injects a failure into `read_no_follow_at_revision`. (test: `repo::fake_repo_with_entries_tests::with_entries`)
-- An id that is not 4 to 64 hex digits gives `Failed` from `read_no_follow_at_revision` and `file_bytes_at_revision`. (test: `repo::fake_repo_repo_tests::repository_errors`; the bad revision row of `repo::repo_contract_tests::fake_repo_contract`)
+- An id that is not 40 or 64 hex digits is looked up as a commit name; an unknown one, such as `abc` or 65 hex digits, gives `Failed` (`unknown commit`, exit 128) from `read_no_follow_at_revision` and `file_bytes_at_revision`. (test: `repo::fake_repo_repo_tests::repository_errors`; the bad revision row of `repo::repo_contract_tests::fake_repo_contract`)
 
 ## FakeRepo::with_name
 
@@ -654,7 +655,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FakeRepo::init
 
-- init answers Ok(()) for a working-copy top already set with with_copy, or one it made earlier. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- init answers Ok(()) for a working-copy top already set with with_copy, or one it made earlier. (test: `repo::repo_contract_tests::fake_repo_contract`, `repo::fake_repo_repo_tests::repository_errors`)
 - For a path recorded with with_folder (and not with_file), init makes an unborn repository there and answers Ok(()). Any other path answers NotAWorkingCopy. (test: `repo::repo_contract_tests::fake_repo_contract`)
 
 ## FakeRepo::top
@@ -706,6 +707,10 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - Equal endpoints yield no commits. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - A merge excludes shared ancestry and lists the remaining parent before the merge. (test: `repo::fake_repo_repo_tests::history_and_checkout`)
 - A missing starting commit gives `Failed`. (test: `repo::fake_repo_repo_tests::repository_errors`)
+
+## full_hex
+
+- Only an id of 40 or 64 hex digits is full, and it is lower-cased; any other id is not. (test: `repo::fake_repo_full_hex_tests::full_hex_cases`)
 
 ## FakeRepo::commit
 

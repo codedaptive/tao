@@ -9,15 +9,19 @@ fn short_write_on_write_new_file_make_temp_file_copy_file_not_append() {
     let temp = PathBuf::from(r"C:\fake-temp");
     #[cfg(not(windows))]
     let temp = PathBuf::from("/fake-temp");
-    for (name, op) in [
-        ("write_new_file", FilesOp::WriteNewFile),
-        ("make_temp_file", FilesOp::MakeTempFile),
-        ("copy_file", FilesOp::CopyFile),
+    for (name, op, n) in [
+        ("write_new_file", FilesOp::WriteNewFile, 1),
+        ("second write_new_file", FilesOp::WriteNewFile, 2),
+        ("make_temp_file", FilesOp::MakeTempFile, 1),
+        ("copy_file", FilesOp::CopyFile, 1),
     ] {
         let source = temp.join("source");
         let dest = temp.join("dest");
         let files = FakeFiles::new().with_file(&source, b"hello")
-            .with_short_write(op, 1, 2);
+            .with_short_write(op, n, 2);
+        if n == 2 {
+            assert_eq!(files.write_new_file(&temp, "first", b"hello", None), Ok(temp.join("first")), "{name}");
+        }
         let before = files.list(&temp).unwrap();
         let error = FileError::Other("short write after 2 bytes".into());
         match op {

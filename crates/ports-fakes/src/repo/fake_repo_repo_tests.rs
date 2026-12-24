@@ -72,6 +72,11 @@ fn repository_errors() {
         assert_eq!(repo.added_lines(dir, &missing, &[]), Err(error.clone()));
         assert_eq!(repo.make_working_copy_at(dir, &missing, Path::new("copy")), Err(error));
     }
+    for id in [Oid("abc".into()), Oid("a".repeat(65))] {
+        let error = RepoError::Failed { message: "unknown commit".into(), exit_status: Some(128) };
+        assert_eq!(repo.read_no_follow_at_revision(top, &id, "a"), Err(error.clone()), "read {id:?}");
+        assert_eq!(repo.file_bytes_at_revision(top, &id, "a"), Err(error), "bytes {id:?}");
+    }
     let outside = Path::new("repo2");
     assert_eq!(repo.resolve_revision(outside, "HEAD"), Err(RepoError::NotAWorkingCopy));
     assert_eq!(repo.tracked_entries(outside), Err(RepoError::NotAWorkingCopy));
@@ -80,6 +85,7 @@ fn repository_errors() {
     assert_eq!(repo.nested_repository_pins(outside), Err(RepoError::NotAWorkingCopy));
     let fresh = Path::new("fresh");
     assert_eq!(repo.init(fresh), Ok(()));
+    assert_eq!(repo.init(fresh), Ok(()), "reinit fresh folder");
     let error = RepoError::Failed { message: "unborn repository".into(), exit_status: Some(128) };
     assert_eq!(repo.resolve_revision(fresh, "HEAD"), Err(error.clone()));
     assert_eq!(repo.tracked_entries(fresh), Err(error.clone()));

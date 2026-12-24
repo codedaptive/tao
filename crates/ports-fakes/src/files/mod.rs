@@ -59,6 +59,8 @@ mod files_contract_single_link;
 #[cfg(test)]
 mod fake_files_append_tests;
 #[cfg(test)]
+mod fake_files_append_to_links_tests;
+#[cfg(test)]
 mod fake_files_create_tests;
 #[cfg(test)]
 mod fake_files_forget_entry_tests;

@@ -33,12 +33,18 @@ fn fake_repo_contract() {
             committer: s.person.clone(),
             message,
         };
-        let changes = Changes {
+        let committed = Changes {
             paths: vec![
                 ChangedPath { path: "b.txt".into(), kind: ChangeKind::Added },
                 ChangedPath { path: "a.txt".into(), kind: ChangeKind::Changed },
             ],
-            patch: Some("+two\n+three\n+new\n".into()),
+            patch: Some("+two\n+new\n".into()),
+        };
+        let mut paths = committed.paths.clone();
+        paths.push(ChangedPath { path: "keep.txt".into(), kind: ChangeKind::Changed });
+        let working = Changes {
+            paths,
+            patch: Some("+two\n+three\n+new\n+more\n".into()),
         };
         let tracked = [".gitignore", "a.txt", "b.txt", "keep.txt"].into_iter().map(|name| TrackedEntry {
             path: name.into(),
@@ -55,14 +61,15 @@ fn fake_repo_contract() {
             .with_name("kinds", kinds)
             .with_name("base", base.clone())
             .with_copy(repo.clone(), tip.clone(), tracked, s.untracked_paths(), s.ignored_folders(), vec![])
-            .with_changes(&repo, ChangesSince::Revision(base.clone()), changes.clone())
-            .with_changes(&repo, ChangesSince::LastRevision, changes)
+            .with_changes(&repo, ChangesSince::Revision(base.clone()), working)
+            .with_changes(&repo, ChangesSince::LastRevision, committed)
             .with_added_lines(&repo, base, vec![
                 AddedLines { path: "a.txt".into(), lines: vec![LineRange { start: 2, end: 4 }] },
                 AddedLines { path: "b.txt".into(), lines: vec![LineRange { start: 1, end: 2 }] },
             ])
             .with_added_lines(&repo, tip, vec![
                 AddedLines { path: "a.txt".into(), lines: vec![LineRange { start: 3, end: 4 }] },
+                AddedLines { path: "keep.txt".into(), lines: vec![LineRange { start: 2, end: 3 }] },
             ]);
         (fake, place)
     });

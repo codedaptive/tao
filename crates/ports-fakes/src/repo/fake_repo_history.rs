@@ -1,10 +1,11 @@
-use super::FakeRepo;
+use super::{fake_repo_full_hex::full_hex, FakeRepo};
 use ports::{Oid, RepoError};
 use std::collections::BTreeSet;
 
 impl FakeRepo {
     pub(super) fn history(&self, start: &Oid, seen: &mut BTreeSet<Oid>) -> Result<Vec<Oid>, RepoError> {
-        let mut stack = vec![(start, false)];
+        let normalized = full_hex(start);
+        let mut stack = vec![(normalized.as_ref().unwrap_or(start), false)];
         let mut order = Vec::new();
         while let Some((id, expanded)) = stack.pop() {
             if expanded {

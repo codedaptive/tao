@@ -6,7 +6,7 @@ use std::path::Path;
 #[test]
 fn strips_folder_markers_without_changing_roots_or_unmarked_paths() {
     #[cfg(unix)]
-    let rows = [
+    let rows: [(&str, &str); 11] = [
         ("/r/notes.txt/.", "/r/notes.txt"),
         ("/r/notes.txt/", "/r/notes.txt"),
         ("/r/new/./", "/r/new"),
@@ -27,6 +27,7 @@ fn strips_folder_markers_without_changing_roots_or_unmarked_paths() {
         (r"C:\", r"C:\"),
         (r"\\?\C:\r\dir\.\sub\.", r"\\?\C:\r\dir\sub"),
         (r"\\.\C:\r\dir\.\sub\.", r"\\.\C:\r\dir\sub"),
+        (r"\\server\share\r\dir\.\sub\.", r"\\server\share\r\dir\sub"),
     ];
     for (input, expected) in rows {
         assert_eq!(unmarked(Path::new(input)).as_os_str(), OsStr::new(expected), "{input}");

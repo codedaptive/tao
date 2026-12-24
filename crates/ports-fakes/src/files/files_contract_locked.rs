@@ -30,7 +30,11 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
     for (case, result) in [
         ("read_text", files.read_text(&missing).map(drop)),
         ("read_bytes", files.read_bytes(&missing).map(drop)),
+        ("read_info", files.read_info(&missing).map(drop)),
+        ("read_link_info", files.read_link_info(&missing).map(drop)),
+        ("resolve_file", files.resolve_file(&missing).map(drop)),
         ("resolve_dir", files.resolve_dir(&missing).map(drop)),
+        ("remove_entry", files.remove_entry(&missing)),
         ("remove_temp_file", files.remove_temp_file(&missing).map(drop)),
     ] {
         assert!(matches!(result, Err(Other(_))), "{case} locked/missing.txt: {result:?}");
@@ -42,6 +46,10 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
         ("make_link into locked", files.make_link(&notes, &target)),
         ("copy_file from locked", files.copy_file(&inside, &root.join("copy.txt"))),
         ("copy_file into locked", files.copy_file(&notes, &target)),
+        ("make_dir locked/deep", files.make_dir(&locked.join("deep"))),
+        ("make_dir_all locked/deep", files.make_dir_all(&locked.join("deep"))),
+        ("make_link locked/in.txt", files.make_link(&notes, &inside)),
+        ("copy_file locked/in.txt", files.copy_file(&notes, &inside)),
     ] {
         assert!(matches!(result, Err(Other(_))), "{case}: {result:?}");
     }

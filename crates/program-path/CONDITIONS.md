@@ -62,6 +62,7 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 
 - Skip `.` components. (test: `folded_tests::folds_dot_components_by_text`)
 - `..` cancels the preceding name. (test: `folded_tests::folds_dot_components_by_text`)
+- A trailing `..` cancels the last name (`a/b/..` gives `a`, `/a/b/..` gives `/a`, `C:\a\b\..` gives `C:\a` on Windows). (test: `folded_tests::folds_dot_components_by_text`)
 - Leading `..` components in a relative path are kept. (test: `folded_tests::folds_dot_components_by_text`)
 - At a root, `..` stays at the root. (test: `folded_tests::folds_dot_components_by_text`)
 - On Windows, `..` after a bare drive prefix such as `C:` is kept. (test: `folded_tests::folds_dot_components_by_text`)
@@ -85,7 +86,3 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - A trailing '/' adds no empty part. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
 - A single part with no '/' joins onto `base` as one component. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
 - An empty `slashed`, or one made only of '/', gives `base` unchanged. (test: `joined_parts_tests::joins_non_empty_parts_onto_the_base`)
-
-## Choices
-
-Chose: On Windows no PATHEXT value uses the default list .COM, .EXE, .BAT, .CMD. (test: `pathext_tests::platform_extensions`)

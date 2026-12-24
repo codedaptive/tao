@@ -9,8 +9,18 @@ fn change_after_replaces_removes_or_inserts_entries() {
     let root = PathBuf::from(r"C:\fake\root");
     #[cfg(not(windows))]
     let root = PathBuf::from("/fake/root");
+    let file = root.join("file");
+    let files = FakeFiles::new().with_file(&file, b"old")
+        .with_change_after(FilesOp::ReadBytes, 2, &file, Some(ScenarioEntry::File(b"new".to_vec())));
+    for (call, expected) in [(1, b"old"), (2, b"old"), (3, b"new")] {
+        assert_eq!(files.read_bytes(&file), Ok(expected.to_vec()), "read_bytes call {call}");
+    }
+    let dir = root.join("dir");
+    let files = FakeFiles::new().with_folder(&dir).with_change_after(FilesOp::ResolveDir, 1, &dir, None);
+    for (call, expected) in [(1, Ok(dir.clone())), (2, Err(FileError::NotFound))] {
+        assert_eq!(files.resolve_dir(&dir), expected, "resolve_dir call {call}");
+    }
     for name in ["replace file", "remove subtree", "insert with parents"] {
-        let file = root.join("file");
         let subtree = root.join("subtree");
         let child = subtree.join("child");
         let added = root.join("new/parent/entry");

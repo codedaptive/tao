@@ -7,6 +7,11 @@ fn folds_dot_components_by_text() {
     for (input, expected) in [
         ("./a/./b", "a/b"),
         ("a/b/../c", "a/c"),
+        ("a/b/..", "a"),
+        #[cfg(unix)]
+        ("/a/b/..", "/a"),
+        #[cfg(windows)]
+        (r"C:\a\b\..", r"C:\a"),
         ("../../a", "../../a"),
         ("a/../../b", "../b"),
         #[cfg(unix)]

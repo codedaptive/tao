@@ -141,7 +141,7 @@ fn check_short_ids(r: &GitRepo, repo: &Path, kinds: &Oid) {
     let expected = r.file_bytes_at_revision(repo, &unknown, ".");
     assert!(matches!(expected, Err(RepoError::Failed { .. })), "unknown short id: {expected:?}");
     assert_eq!(r.read_no_follow_at_revision(repo, &unknown, "f.txt"), expected, "unknown short id");
-    for (label, path) in [("empty path", ""), ("/-ending path", "dir/")] {
+    for (label, path) in [("empty path", ""), ("/-ending path", "dir/"), ("/-ending file", "f.txt/")] {
         assert_eq!(r.read_no_follow_at_revision(repo, kinds, path), Ok(None), "{label}");
     }
 }
@@ -190,7 +190,7 @@ fn check_replace_and_graft(r: &GitRepo, root: &Path, repo: &Path, base: &Oid, ti
         assert_eq!(r.file_bytes_at_revision(repo, tip, "a.txt"), bytes, "{mode}: file_bytes_at_revision");
         assert_eq!(r.read_no_follow_at_revision(repo, tip, "a.txt"), bytes, "{mode}: read_no_follow_at_revision");
         assert_eq!(
-            r.added_lines(repo, tip, &[]),
+            r.added_lines(repo, tip, &["a.txt".into()]),
             Ok(vec![AddedLines { path: "a.txt".into(), lines: vec![LineRange { start: 3, end: 4 }] }]),
             "{mode}: added_lines"
         );

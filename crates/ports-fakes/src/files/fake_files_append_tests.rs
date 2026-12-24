@@ -22,6 +22,7 @@ fn append_checks_the_entry_after_the_look() {
         ("file removed", file.clone(), Some(None), Err(FileError::NotFound), Err(FileError::NotFound)),
         ("file appeared", None, replacement, Err(FileError::Exists), Ok(b"new".to_vec())),
         ("link appeared", None, link, Err(FileError::Exists), Ok(b"target".to_vec())),
+        ("folder appeared", None, Some(Some(ScenarioEntry::Folder)), Err(FileError::Exists), Err(FileError::NotAFile)),
         ("unchanged", file, None, Ok(()), Ok(b"old+".to_vec())),
     ] {
         let files = FakeFiles::new().with_file(root.join("target"), b"target");

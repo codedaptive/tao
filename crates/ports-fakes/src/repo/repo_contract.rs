@@ -1,3 +1,4 @@
+use super::repo_contract_init::check_init;
 use super::{repo_contract_read_no_follow::check_read_no_follow, repo_contract_upper_case::check_upper_case, RepoScenario};
 use ports::RevisionEntryKind::{ExecutableFile, File, Link, NestedRepository};
 use ports::{
@@ -13,10 +14,10 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
             email: "contract@example.invalid".into(),
             date: "1700000000 +0000".into(),
         },
-        base_files: vec![file(".gitignore", b"build/\n"), file("a.txt", b"one\n"), file("keep.txt", b"same\n")],
+        base_files: vec![file(".gitignore", b"build/\nout/\n"), file("a.txt", b"one\n"), file("keep.txt", b"same\n")],
         base_message: "base\n".into(),
         tip_files: vec![
-            file(".gitignore", b"build/\n"), file("a.txt", b"one\ntwo\n"),
+            file(".gitignore", b"build/\nout/\n"), file("a.txt", b"one\ntwo\n"),
             file("b.txt", b"new\n"), file("keep.txt", b"same\n"),
         ],
         tip_message: "tip\n".into(),
@@ -29,14 +30,14 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
             ("sub".into(), NestedRepository, b"1234567890123456789012345678901234567890".to_vec()),
         ],
         kinds_message: "kinds\n".into(),
-        work_files: vec![file("a.txt", b"one\ntwo\nthree\n")],
-        untracked: vec![file("u.txt", b"u\n")],
-        ignored: vec![file("build/x.o", b"x\n")],
+        work_files: vec![file("a.txt", b"one\ntwo\nthree\n"), file("keep.txt", b"same\nmore\n")],
+        untracked: vec![file("u.txt", b"u\n"), file("v.txt", b"v\n")],
+        ignored: vec![file("build/x.o", b"x\n"), file("out/tmp/x.o", b"x\n"), file("out/y.o", b"y\n")],
     };
     let (r, place) = make(&scenario);
     assert!(
         place.is_absolute(),
-        "the maker must hand back an absolute, resolved (canonical) folder"
+        "the maker must hand back an absolute folder"
     );
     let repo = place.join("repo");
     let copy = place.join("copy");
@@ -71,7 +72,7 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
     assert_eq!(r.file_bytes_at_revision(&repo, &base, "b.txt"), Ok(None), "base lacks b.txt");
     let kinds = resolve("kinds");
     check_read_no_follow(&r, &place, &repo, &tip, &kinds);
-    check_upper_case(&r, &repo, &tip);
+    check_upper_case(&r, &repo, &base, &tip);
     check_changes(&r, &repo, &base, &tip);
     let entries = r.tracked_entries(&repo).unwrap_or_else(|e| panic!("repo tracked: {e}"));
     let mut paths = Vec::new();
@@ -95,43 +96,26 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
     check_init(&r, &place, &repo, &tip);
 }
 
-fn check_init(r: &impl Repo, place: &Path, repo: &Path, tip: &Oid) {
-    assert_eq!(r.init(repo), Ok(()), "init existing repo");
-    assert_eq!(r.top(repo), Ok(repo.to_owned()), "existing top unchanged");
-    assert_eq!(r.resolve_revision(repo, "HEAD"), Ok(Some(tip.clone())), "existing HEAD unchanged");
-
-    let missing = place.join("missing");
-    assert_eq!(r.init(&missing), Err(RepoError::NotAWorkingCopy), "init missing folder");
-    assert_eq!(r.top(&missing), Err(RepoError::NotAWorkingCopy), "missing folder has no top");
-    assert!(!missing.exists(), "init did not create missing folder");
-    assert_eq!(r.init(&place.join("afile")), Err(RepoError::NotAWorkingCopy), "init file");
-
-    let plain = place.join("plain");
-    assert_eq!(r.top(&plain), Err(RepoError::NotAWorkingCopy), "plain folder before init");
-    assert_eq!(r.init(&plain), Ok(()), "init plain folder");
-    assert_eq!(r.top(&plain), Ok(plain), "plain folder becomes repo top");
-
-    let sub = repo.join("sub");
-    assert_eq!(r.top(&sub), Ok(repo.to_owned()), "subfolder starts in parent repo");
-    assert_eq!(r.init(&sub), Ok(()), "init nested repo");
-    assert_eq!(r.top(&sub), Ok(sub), "subfolder becomes nested repo top");
-}
-
 fn file(path: &str, bytes: &[u8]) -> (String, Vec<u8>) {
     (path.into(), bytes.to_vec())
 }
 
 fn check_changes(r: &impl Repo, repo: &Path, base: &Oid, tip: &Oid) {
-    for since in [ChangesSince::Revision(base.clone()), ChangesSince::LastRevision] {
+    let expected = [
+        ChangedPath { path: "a.txt".into(), kind: ChangeKind::Changed },
+        ChangedPath { path: "b.txt".into(), kind: ChangeKind::Added },
+        ChangedPath { path: "keep.txt".into(), kind: ChangeKind::Changed },
+    ];
+    for (since, paths) in [
+        (ChangesSince::Revision(base.clone()), &expected[..]),
+        (ChangesSince::LastRevision, &expected[..2]),
+    ] {
         let mut changes = match r.changes(repo, &since) {
             Ok(Some(changes)) => changes,
             other => panic!("changes since {since:?}: {other:?}"),
         };
         changes.paths.sort_by(|a, b| a.path.cmp(&b.path));
-        assert_eq!(changes.paths, [
-            ChangedPath { path: "a.txt".into(), kind: ChangeKind::Changed },
-            ChangedPath { path: "b.txt".into(), kind: ChangeKind::Added },
-        ], "paths since {since:?}");
+        assert_eq!(changes.paths, paths, "paths since {since:?}");
         assert!(changes.patch.is_some(), "patch since {since:?}");
     }
     assert_eq!(
@@ -141,7 +125,10 @@ fn check_changes(r: &impl Repo, repo: &Path, base: &Oid, tip: &Oid) {
     );
     assert_eq!(
         r.added_lines(repo, tip, &[]),
-        Ok(vec![AddedLines { path: "a.txt".into(), lines: vec![LineRange { start: 3, end: 4 }] }]),
+        Ok(vec![
+            AddedLines { path: "a.txt".into(), lines: vec![LineRange { start: 3, end: 4 }] },
+            AddedLines { path: "keep.txt".into(), lines: vec![LineRange { start: 2, end: 3 }] },
+        ]),
         "all additions from tip"
     );
 }

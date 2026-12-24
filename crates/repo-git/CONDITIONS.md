@@ -1,7 +1,7 @@
 # GitRepo conditions
 
 ## GitRepo::default
-- Provides a Lifecycle git adapter for the repository selected by the caller. (`git_repo_contract`)
+- Provides a Lifecycle git adapter for the repository selected by the caller. (`git_repo_default_uses_the_lifecycle_policy`)
 - ccvcslib v1.3.1 runs its stored-object reads with `GIT_NO_REPLACE_OBJECTS=1` and `GIT_GRAFT_FILE=/dev/null`, so a replace ref or a graft does not change what `resolve_revision`, `commits_between`, `commit_details`, `file_bytes_at_revision`, `read_no_follow_at_revision` and `added_lines` answer. (`git_repo_contract`, the replace and graft rows)
 
 ## GitRepo::init
@@ -42,7 +42,7 @@
 - A short id that git shows but that names no commit, such as a tree's, gives None; an unknown short id gives `file_bytes_at_revision(dir, id, ".")`'s error before it is resolved. (`git_repo_contract`, the short tree id row and the unknown short id row)
 - The entry comes from ccvcslib's `tree_entry`, read from the top of the working copy, so a subfolder `dir` and a path starting with `-` are read as given. (`git_repo_contract`)
 - A file or an executable file gives its bytes from `stored_contents` with the entry's id; any other kind, or nothing there, gives None. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
-- An empty or `/`-ending path gives None. (`git_repo_contract`, the empty path and /-ending path rows)
+- An empty or `/`-ending path gives None. (`git_repo_contract`, the empty path, /-ending path and /-ending file rows)
 - When `tree_entry` fails, the answer is `file_bytes_at_revision(dir, revision, path)`'s error, or None when it gives none; a path holding a NUL byte is the real-git row. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
 - The real-git rows build the kinds commit with plumbing on branch `kinds`, with no link on disk, so they run on every OS. (`git_repo_contract`)
 
@@ -51,7 +51,7 @@
 
 ## GitRepo::added_lines
 - A path selection limits the answer. (`git_repo_contract`)
-- An empty selection includes all additions. (`git_repo_contract`)
+- An empty selection includes all additions. (`git_repo_contract`, the all-additions row: a.txt and keep.txt)
 
 ## GitRepo::tracked_entries
 - Lists tracked paths for the selected copy. (`git_repo_contract`)
