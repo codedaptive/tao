@@ -39,6 +39,8 @@ mod pick_caused_tests;
 mod ranges_by_path_tests;
 #[cfg(test)]
 mod slash_joined_tests;
+#[cfg(test)]
+mod top_and_folder_tests;
 
 pub use change_rule_ids::change_rule_ids;
 pub use keep_caused::keep_caused;

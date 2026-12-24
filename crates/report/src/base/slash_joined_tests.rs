@@ -11,3 +11,14 @@ fn joins_path_components_with_slashes() {
         assert_eq!(slash_joined(Path::new(path)).as_deref(), expected, "{name}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn rejects_non_utf8_components() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    for bytes in [b"bad\xff.rs".as_slice(), b"bad\xff/a.rs"] {
+        assert_eq!(slash_joined(Path::new(OsStr::from_bytes(bytes))), None, "{bytes:?}");
+    }
+}

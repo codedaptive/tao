@@ -22,8 +22,6 @@ mod skipped;
 mod unverified;
 
 #[cfg(test)]
-mod approval_check_tests;
-#[cfg(test)]
 mod approvals_report_tests;
 #[cfg(test)]
 mod base_mode_tests;

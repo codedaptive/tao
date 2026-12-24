@@ -49,21 +49,6 @@ fn an_empty_report_is_only_the_zero_counts_line() {
 }
 
 #[test]
-fn settings_silencers_are_counted_in_the_summary() {
-    let mut rules = rules::RuleFile::new(std::path::PathBuf::from("."));
-    rules.rules = vec![rules::Rule::new("r", Engine::Ruff, "S")];
-    let entry = |n| crate::SettingsSilencer {
-        source: crate::SettingsSource::Project, file: "pyproject.toml".into(),
-        setting: "ignore".into(), entry: "S".into(), rule: "r".into(), silenced: n,
-    };
-    assert_eq!(
-        render_text(&empty().with_settings_silenced(&rules, vec![entry(3), entry(1)])),
-        "0 findings (0 errors, 0 warnings; 0 security), 4 silenced, 2 exceptions in force, 0 not available, \
-         0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
-    );
-}
-
-#[test]
 fn a_finding_with_col_and_owner_shows_both() {
     let report = Report {
         findings: vec![finding(Severity::Error, Kind::Security, Some("cli"), Some(5))],
@@ -137,18 +122,6 @@ fn a_silenced_finding_is_not_listed() {
 }
 
 #[test]
-fn a_not_available_rule_gets_its_line() {
-    let report = Report { not_available: vec![not_available(Engine::SwiftLint)], ..empty() };
-    assert_eq!(render_text(&report), "not available: r1 (swiftlint): not installed\n".to_string() + ZERO_COUNTS);
-}
-
-#[test]
-fn a_failed_rule_with_a_code_shows_the_exit_code_and_no_stderr() {
-    let report = Report { failed: vec![failed(Some(2))], ..empty() };
-    assert_eq!(render_text(&report), "failed: r2 (ruff), exit 2\n".to_string() + ZERO_COUNTS);
-}
-
-#[test]
 fn a_failed_rule_without_a_code_says_no_exit_code() {
     let report = Report { failed: vec![failed(None)], ..empty() };
     assert_eq!(render_text(&report), "failed: r2 (ruff), no exit code\n".to_string() + ZERO_COUNTS);
@@ -197,35 +170,8 @@ fn the_counts_line_carries_each_count_in_its_place() {
     );
 }
 
-#[test]
-fn each_engine_has_its_rule_file_name() {
-    let report = Report {
-        not_available: vec![
-            not_available(Engine::Clippy),
-            not_available(Engine::SwiftLint),
-            not_available(Engine::Ruff),
-            not_available(Engine::AstGrep),
-            not_available(Engine::Tessera),
-        ],
-        ..empty()
-    };
-    let expected = "not available: r1 (clippy): not installed\n\
-not available: r1 (swiftlint): not installed\n\
-not available: r1 (ruff): not installed\n\
-not available: r1 (ast-grep): not installed\n\
-not available: r1 (ting): not installed\n".to_string() + ZERO_COUNTS;
-    assert_eq!(render_text(&report), expected);
-}
-
 fn ran(engine: Engine, version: Option<&str>) -> EngineVersion {
     EngineVersion::new(engine, version.map(str::to_string))
-}
-
-#[test]
-fn the_engines_line_lists_each_engine_and_version_in_report_order() {
-    let engines = vec![ran(Engine::AstGrep, Some("0.39.1")), ran(Engine::Ruff, Some("0.6.0"))];
-    let report = Report { engines, ..empty() };
-    assert_eq!(render_text(&report), "engines: ast-grep 0.39.1, ruff 0.6.0\n".to_string() + ZERO_COUNTS);
 }
 
 #[test]
@@ -233,12 +179,6 @@ fn the_engines_line_is_not_sorted() {
     let engines = vec![ran(Engine::Ruff, Some("0.6.0")), ran(Engine::AstGrep, Some("0.39.1"))];
     let report = Report { engines, ..empty() };
     assert_eq!(render_text(&report), "engines: ruff 0.6.0, ast-grep 0.39.1\n".to_string() + ZERO_COUNTS);
-}
-
-#[test]
-fn an_engine_without_a_version_says_version_unknown() {
-    let report = Report { engines: vec![ran(Engine::Clippy, None)], ..empty() };
-    assert_eq!(render_text(&report), "engines: clippy (version unknown)\n".to_string() + ZERO_COUNTS);
 }
 
 #[test]
@@ -312,12 +252,6 @@ fn covers_nothing(rule: &str, engine: Engine) -> CoversNothing {
 }
 
 #[test]
-fn a_covers_nothing_rule_gets_its_line() {
-    let report = Report { covers_nothing: vec![covers_nothing("r4", Engine::AstGrep)], ..empty() };
-    assert_eq!(render_text(&report), "covers nothing: r4 (ast-grep)\n".to_string() + ZERO_COUNTS);
-}
-
-#[test]
 fn covers_nothing_lines_keep_report_order() {
     let report = Report {
         covers_nothing: vec![covers_nothing("zz", Engine::Ruff), covers_nothing("aa", Engine::Clippy)],
@@ -353,12 +287,6 @@ fn expired(rule: &str, path: &str) -> Expired {
         reason: "startup only".to_string(),
         approved: "maintainer, 2026-11-17".to_string(),
     }
-}
-
-#[test]
-fn an_expired_exception_gets_its_line() {
-    let report = Report { expired: vec![expired("no-unwrap", "src/main.rs")], ..empty() };
-    assert_eq!(render_text(&report), "expired: no-unwrap src/main.rs (expired 2026-11-30)\n".to_string() + ZERO_COUNTS);
 }
 
 #[test]

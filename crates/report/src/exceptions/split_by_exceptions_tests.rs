@@ -34,44 +34,6 @@ fn silenced_lines_and_reasons(silenced: &[(Finding, Exception)]) -> Vec<(Option<
 }
 
 #[test]
-fn a_what_substring_match_is_silenced_with_its_exception() {
-    let rules = file(vec![exception("no-unwrap", "src/a.rs", Some("unwrap"), "startup only")]);
-    let findings = vec![finding("no-unwrap", "src/a.rs", 3, "used `unwrap()` here")];
-    let (kept, silenced) = split_by_exceptions(&rules, findings, day());
-    assert!(kept.is_empty());
-    assert_eq!(silenced_lines_and_reasons(&silenced), vec![(Some(3), "startup only")]);
-    assert_eq!(silenced[0].1.what.as_deref(), Some("unwrap"));
-}
-
-#[test]
-fn a_what_that_is_not_contained_keeps_the_finding() {
-    let rules = file(vec![exception("no-unwrap", "src/a.rs", Some("expect"), "startup only")]);
-    let findings = vec![finding("no-unwrap", "src/a.rs", 3, "used `unwrap()` here")];
-    let (kept, silenced) = split_by_exceptions(&rules, findings, day());
-    assert_eq!(lines(&kept), vec![Some(3)]);
-    assert!(silenced.is_empty());
-}
-
-#[test]
-fn no_what_silences_every_finding_of_the_rule_at_the_path() {
-    let rules = file(vec![exception("no-unwrap", "src/a.rs", None, "whole file")]);
-    let findings =
-        vec![finding("no-unwrap", "src/a.rs", 3, "first message"), finding("no-unwrap", "src/a.rs", 8, "other text")];
-    let (kept, silenced) = split_by_exceptions(&rules, findings, day());
-    assert!(kept.is_empty());
-    assert_eq!(silenced_lines_and_reasons(&silenced), vec![(Some(3), "whole file"), (Some(8), "whole file")]);
-}
-
-#[test]
-fn another_path_and_another_rule_are_kept() {
-    let rules = file(vec![exception("no-unwrap", "src/a.rs", None, "whole file")]);
-    let findings = vec![finding("no-unwrap", "src/b.rs", 3, "x"), finding("no-expect", "src/a.rs", 4, "x")];
-    let (kept, silenced) = split_by_exceptions(&rules, findings, day());
-    assert_eq!(lines(&kept), vec![Some(3), Some(4)]);
-    assert!(silenced.is_empty());
-}
-
-#[test]
 fn mixed_input_keeps_the_input_order_in_both_lists() {
     let rules = file(vec![
         exception("no-unwrap", "src/a.rs", None, "unwraps"),

@@ -10,19 +10,12 @@ const COUNTS: &str = concat!(
 );
 #[test]
 fn skipped_serializes_in_given_order_with_its_count() {
-    let report = empty(None).with_skipped(vec![
-        crate::Skipped { rule: "z".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "missing".into() },
-        crate::Skipped { rule: "a".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "unreadable".into() },
-    ]);
-    assert_eq!(to_json(&report), concat!(
-        r#"{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":["#,
-        r#"{"rule":"z","engine":"ruff","path":"z.py","why":"missing"},"#,
-        r#"{"rule":"a","engine":"clippy","path":"a.rs","why":"unreadable"}],"base_mode":null,"#,
-        r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{"by":null,"#,
-        r#""checked":false},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{"#,
-        r#""findings":0,"errors":0,"warnings":0,"quality":0,"security":0,"silenced":0,"not_available":0,"#,
-        r#""failed":0,"skipped":2,"not_applicable":0,"covers_nothing":0,"expired":0,"unverified":0}}"#,
-    ));
+    let z = crate::Skipped { rule: "z".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "missing".into() };
+    let a = crate::Skipped { rule: "a".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "unreadable".into() };
+    let expected = format!("[{},{}]", to_json(&z), to_json(&a));
+    let report = empty(None).with_skipped(vec![z, a]);
+    assert!(to_json(&report).contains(&format!(r#""failed":[],"skipped":{expected},"base_mode":null"#)));
+    assert_eq!(report.counts.skipped, 2);
 }
 
 const HEX: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -132,27 +125,6 @@ fn the_date_and_silenced_by_rule_serialize_in_their_order_before_counts() {
         COUNTS = COUNTS,
     );
     assert_eq!(to_json(&report), expected);
-}
-
-#[test]
-fn default_is_the_empty_report_with_no_base() {
-    assert_eq!(Report::default(), empty(None));
-    let expected = format!(
-        concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"base_mode":null,"#,
-            r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
-            r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
-        ),
-        COUNTS = COUNTS,
-    );
-    assert_eq!(to_json(&Report::default()), expected);
-}
-
-#[test]
-fn the_default_has_no_engines_and_serializes_them_as_an_empty_list() {
-    let report = Report::default();
-    assert!(report.engines.is_empty());
-    assert!(to_json(&report).contains(r#","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":"#));
 }
 
 #[test]

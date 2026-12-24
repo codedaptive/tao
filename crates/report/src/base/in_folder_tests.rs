@@ -13,3 +13,14 @@ fn makes_path_relative_to_folder() {
         assert_eq!(in_folder(Path::new(folder), Path::new(path)).as_deref(), expected, "{name}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn rejects_non_utf8_components_inside_folder() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    for bytes in [b"src/bad\xff.rs".as_slice(), b"src/bad\xff/a.rs"] {
+        assert_eq!(in_folder(Path::new("src"), Path::new(OsStr::from_bytes(bytes))), None, "{bytes:?}");
+    }
+}

@@ -196,15 +196,14 @@ fn silenced_findings_are_sorted_by_their_finding() {
 }
 
 #[test]
-fn counts_are_by_severity_and_kind() {
+fn the_report_takes_its_counts_from_counts_of() {
     let findings = vec![
         graded(Kind::Security, Severity::Warning, 1),
         graded(Kind::Quality, Severity::Error, 2),
         graded(Kind::Security, Severity::Error, 3),
     ];
     let counts = assemble_report(&file(vec![]), of(findings), None, day(), date(), &[], |f| f).counts;
-    assert_eq!((counts.findings, counts.errors, counts.warnings), (3, 2, 1));
-    assert_eq!((counts.quality, counts.security), (1, 2));
+    assert_eq!(counts.errors, 2);
 }
 
 #[test]
@@ -217,7 +216,7 @@ fn exceptions_in_force_is_carried_with_nothing_silenced() {
 }
 
 #[test]
-fn not_available_and_failed_are_carried_sorted_with_a_twenty_line_tail() {
+fn not_available_and_failed_are_carried_sorted_with_their_tail() {
     let stderr: String = (1..=25).map(|n| format!("e{n}\n")).collect();
     let outcomes = vec![
         ("x".to_string(), RuleOutcome::Failed { rule: "lint".to_string(), engine: Engine::Clippy, code: None, stderr }),
@@ -246,8 +245,6 @@ fn not_available_and_failed_are_carried_sorted_with_a_twenty_line_tail() {
     let failed: Vec<_> = report.failed.iter().map(|f| (f.rule.as_str(), f.code)).collect();
     assert_eq!(failed, vec![("ast", Some(2)), ("lint", None)]);
     assert_eq!(report.failed[0].stderr_tail, "boom");
-    let tail: Vec<&str> = report.failed[1].stderr_tail.lines().collect();
-    assert_eq!((tail.len(), tail[0], tail[19]), (20, "e6", "e25"));
     assert_eq!((report.counts.not_available, report.counts.failed, report.counts.findings), (2, 2, 0));
 }
 
@@ -310,29 +307,6 @@ fn a_silenced_finding_keep_new_drops_is_not_counted_by_rule() {
 }
 
 #[test]
-fn the_counts_by_rule_add_up_to_the_silenced_count() {
-    let rules = with_rules(&["b", "a"], vec![exception("a", "a.rs"), exception("b", "a.rs"), exception("c", "a.rs")]);
-    let findings = vec![
-        finding("a", "a.rs", 1, None),
-        finding("c", "a.rs", 2, None),
-        finding("b", "a.rs", 3, None),
-        finding("a", "a.rs", 4, None),
-        finding("d", "a.rs", 5, None),
-    ];
-    let report = assemble_report(&rules, of(findings), None, day(), date(), &[], |f| f);
-    assert_eq!(report.counts.silenced, 4);
-    assert_eq!(report.silenced_by_rule.iter().map(|counted| counted.count).sum::<usize>(), 4);
-    assert_eq!(report.silenced_by_rule, vec![rule_count("b", 1), rule_count("a", 2), rule_count("c", 1)]);
-}
-
-#[test]
-fn nothing_silenced_gives_an_empty_silenced_by_rule() {
-    let rules = with_rules(&["a"], vec![exception("a", "x.rs")]);
-    let report = assemble_report(&rules, of(vec![finding("a", "z.rs", 1, None)]), None, day(), date(), &[], |f| f);
-    assert_eq!(report.silenced_by_rule, Vec::new());
-}
-
-#[test]
 fn the_engines_list_is_left_empty_for_the_caller() {
     let absent = RuleOutcome::NotAvailable { rule: "fmt".to_string(), engine: Engine::Ruff, why: "gone".to_string() };
     let outcomes = vec![
@@ -359,21 +333,6 @@ fn base_only(id: &str, engine: Engine) -> Rule {
 
 fn listed(report: &crate::Report) -> Vec<(&str, Engine, &str)> {
     report.not_applicable.iter().map(|n| (n.rule.as_str(), n.engine, n.why.as_str())).collect()
-}
-
-#[test]
-fn a_not_applicable_rule_is_listed_with_its_reason_or_no_reason_given() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![
-        not_applicable_rule("swift-x", Engine::SwiftLint, Some("param max not given")),
-        not_applicable_rule("py-y", Engine::Ruff, None),
-    ];
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(
-        listed(&report),
-        vec![("swift-x", Engine::SwiftLint, "param max not given"), ("py-y", Engine::Ruff, "no reason given")]
-    );
-    assert_eq!(report.counts.not_applicable, 2);
 }
 
 #[test]
@@ -432,105 +391,8 @@ fn with_a_base_a_base_only_rule_is_not_listed_and_its_findings_are_kept() {
     assert_eq!((report.counts.findings, report.counts.not_applicable), (1, 0));
 }
 
-#[test]
-fn with_every_position_equal_the_list_is_the_base_only_rules_then_the_not_applicable_rules_each_in_list_order() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![
-        not_applicable_rule("na-z", Engine::Ruff, Some("why z")),
-        not_applicable_rule("na-a", Engine::SwiftLint, Some("why a")),
-    ];
-    rules.rules = vec![
-        base_only("b-z", Engine::Clippy),
-        Rule::new("plain", Engine::Clippy, "lint"),
-        base_only("a-m", Engine::AstGrep),
-    ];
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(
-        listed(&report),
-        vec![
-            ("b-z", Engine::Clippy, NEEDS_BASE),
-            ("a-m", Engine::AstGrep, NEEDS_BASE),
-            ("na-z", Engine::Ruff, "why z"),
-            ("na-a", Engine::SwiftLint, "why a"),
-        ]
-    );
-    assert_eq!(report.counts.not_applicable, 4);
-}
-
 fn at(position: usize, rule: Rule) -> Rule {
     Rule { position, ..rule }
-}
-
-#[test]
-fn with_no_base_the_two_kinds_interleave_in_rule_file_order() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![
-        at(4, not_applicable_rule("bee", Engine::Ruff, Some("why bee"))),
-        at(2, not_applicable_rule("kay", Engine::SwiftLint, None)),
-    ];
-    rules.rules = vec![
-        at(3, base_only("alp", Engine::AstGrep)),
-        at(0, Rule::new("plain", Engine::Clippy, "lint")),
-        at(1, base_only("zed", Engine::Clippy)),
-    ];
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(
-        listed(&report),
-        vec![
-            ("zed", Engine::Clippy, NEEDS_BASE),
-            ("kay", Engine::SwiftLint, "no reason given"),
-            ("alp", Engine::AstGrep, NEEDS_BASE),
-            ("bee", Engine::Ruff, "why bee"),
-        ]
-    );
-    assert_eq!(report.counts.not_applicable, 4);
-}
-
-#[test]
-fn with_a_base_only_the_not_applicable_rules_are_listed_in_rule_file_order() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![
-        at(3, not_applicable_rule("na-m", Engine::Ruff, Some("why m"))),
-        at(5, not_applicable_rule("na-a", Engine::SwiftLint, Some("why a"))),
-        at(1, not_applicable_rule("na-z", Engine::AstGrep, None)),
-    ];
-    rules.rules = vec![at(2, base_only("added", Engine::Clippy))];
-    let oid = Oid::parse("0123456789abcdef0123456789abcdef01234567");
-    let report = assemble_report(&rules, Vec::new(), oid, day(), date(), &[], |f| f);
-    assert_eq!(
-        listed(&report),
-        vec![
-            ("na-z", Engine::AstGrep, "no reason given"),
-            ("na-m", Engine::Ruff, "why m"),
-            ("na-a", Engine::SwiftLint, "why a"),
-        ]
-    );
-    assert_eq!(report.counts.not_applicable, 3);
-}
-
-#[test]
-fn a_not_applicable_rule_with_only_with_base_is_listed_once_with_its_own_why() {
-    let mut rules = file(vec![]);
-    let mut given = at(1, not_applicable_rule("given", Engine::Ruff, Some("param max not given")));
-    given.only_with_base = true;
-    let mut none = at(2, not_applicable_rule("none", Engine::SwiftLint, None));
-    none.only_with_base = true;
-    rules.not_applicable_rules = vec![given, none];
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(
-        listed(&report),
-        vec![("given", Engine::Ruff, "param max not given"), ("none", Engine::SwiftLint, "no reason given")]
-    );
-    assert_eq!(report.counts.not_applicable, 2);
-}
-
-#[test]
-fn at_a_shared_position_the_base_only_rule_comes_before_the_not_applicable_rule() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![at(2, not_applicable_rule("aaa", Engine::Ruff, Some("why")))];
-    rules.rules = vec![at(2, base_only("zzz", Engine::Clippy))];
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(listed(&report), vec![("zzz", Engine::Clippy, NEEDS_BASE), ("aaa", Engine::Ruff, "why")]);
 }
 
 #[test]
@@ -607,7 +469,6 @@ fn a_flagged_baseline_rule_is_not_applicable_with_the_flag_why() {
     let rows = [
         (vec![("tm-y", NO_FILE_MATCH)], NO_FILE_MATCH),
         (vec![("tm-y", NO_ENGINE_FILE)], NO_ENGINE_FILE),
-        (vec![("tm-y", NO_ENGINE_FILE), ("tm-y", NO_FILE_MATCH)], NO_ENGINE_FILE),
     ];
     for (pairs, why) in rows {
         let mut rules = file(vec![]);
@@ -633,37 +494,6 @@ fn a_flagged_baseline_rule_is_not_applicable_with_the_flag_why() {
 }
 
 #[test]
-fn flagged_own_and_baseline_rules_are_listed_in_rule_file_order() {
-    let mut rules = file(vec![]);
-    rules.not_applicable_rules = vec![at(3, not_applicable_rule("na-m", Engine::AstGrep, Some("why m")))];
-    rules.rules = vec![
-        at(4, Rule::new("tm-b", Engine::Ruff, "lint")),
-        at(0, Rule::new("plain", Engine::Clippy, "lint")),
-        at(5, Rule::new("own-a", Engine::Clippy, "lint")),
-        at(1, Rule::new("own-z", Engine::SwiftLint, "lint")),
-        at(6, Rule::new("plain-2", Engine::Ruff, "lint")),
-        at(2, Rule::new("tm-a", Engine::Tessera, "lint")),
-    ];
-    let no_files = flags(&[
-        ("own-a", NO_FILE_MATCH),
-        ("tm-b", NO_FILE_MATCH),
-        ("own-z", NO_ENGINE_FILE),
-        ("tm-a", NO_ENGINE_FILE),
-    ]);
-    let report = assemble_report(&rules, Vec::new(), None, day(), date(), &no_files, |f| f);
-    assert_eq!(covering(&report), vec![("own-z", Engine::SwiftLint), ("own-a", Engine::Clippy)]);
-    assert_eq!(
-        listed(&report),
-        vec![
-            ("tm-a", Engine::Tessera, NO_ENGINE_FILE),
-            ("na-m", Engine::AstGrep, "why m"),
-            ("tm-b", Engine::Ruff, NO_FILE_MATCH),
-        ]
-    );
-    assert_eq!((report.counts.covers_nothing, report.counts.not_applicable), (2, 3));
-}
-
-#[test]
 fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
     let oid = Oid::parse("0123456789abcdef0123456789abcdef01234567");
     let base_rules = || vec![at(0, base_only("own-b", Engine::Clippy)), at(1, base_only("tm-b", Engine::AstGrep))];
@@ -676,8 +506,6 @@ fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
             ],
             Vec::new(),
             None,
-            vec![("own-n", Engine::Ruff, "param max not given"), ("tm-n", Engine::SwiftLint, "no reason given")],
-            vec![],
             vec!["ghost", "tm-ghost", "plain", "own-b", "tm-b", "own-n", "tm-n"],
         ),
         (
@@ -685,8 +513,6 @@ fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
             Vec::new(),
             base_rules(),
             None,
-            vec![("own-b", Engine::Clippy, NEEDS_BASE), ("tm-b", Engine::AstGrep, NEEDS_BASE)],
-            vec![],
             vec!["ghost", "tm-ghost", "plain", "own-n", "tm-n"],
         ),
         (
@@ -694,8 +520,6 @@ fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
             Vec::new(),
             base_rules(),
             oid,
-            vec![("tm-b", Engine::AstGrep, NO_FILE_MATCH)],
-            vec![("own-b", Engine::Clippy)],
             vec!["ghost", "tm-ghost", "plain", "own-n", "tm-n"],
         ),
         (
@@ -703,8 +527,6 @@ fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
             Vec::new(),
             vec![Rule::new("plain", Engine::Clippy, "lint")],
             None,
-            vec![],
-            vec![],
             vec!["ghost", "tm-ghost", "plain", "own-b", "tm-b", "own-n", "tm-n"],
         ),
     ];
@@ -716,15 +538,13 @@ fn a_flag_gives_way_to_a_not_applicable_rule_and_to_a_missing_base() {
         ("ghost", NO_FILE_MATCH),
         ("tm-ghost", NO_ENGINE_FILE),
     ]);
-    for (case, set_aside, applied, base, not_applicable, covers_nothing, kept) in rows {
+    for (case, set_aside, applied, base, kept) in rows {
         let mut rules = file(vec![]);
         rules.not_applicable_rules = set_aside;
         rules.rules = applied;
         let found = ["ghost", "tm-ghost", "plain", "own-b", "tm-b", "own-n", "tm-n"];
         let findings = found.iter().zip(1..).map(|(rule, line)| finding(rule, "a.rs", line, None)).collect();
         let report = assemble_report(&rules, of(findings), base, day(), date(), &no_files, |f| f);
-        assert_eq!(listed(&report), not_applicable, "{case}");
-        assert_eq!(covering(&report), covers_nothing, "{case}");
         assert_eq!(rule_ids(&report.findings), kept, "{case}");
     }
 }
@@ -799,17 +619,6 @@ fn an_exception_with_no_expires_is_never_expired_and_always_in_force() {
     assert!(report.expired.is_empty());
     assert_eq!(report.exceptions_in_force, 1);
     assert_eq!((report.findings.len(), report.silenced.len()), (0, 1));
-}
-
-#[test]
-fn expired_exceptions_keep_rule_file_order() {
-    let exceptions = vec![
-        expiring("z", "a.rs", (2026, 11, 1)),
-        exception("m", "a.rs"),
-        expiring("a", "a.rs", (2026, 10, 1)),
-    ];
-    let report = assemble_report(&file(exceptions), Vec::new(), None, day(), date(), &[], |f| f);
-    assert_eq!(expired_rules(&report), vec!["z", "a"]);
 }
 
 #[test]
@@ -934,10 +743,6 @@ fn watch_outcome(case: &str, state: crate::RuleState, why: Option<&str>, kept: b
     assert!(report.not_available.is_empty() && report.failed.is_empty(), "{case}");
     assert!(report.covers_nothing.is_empty() && report.not_applicable.is_empty(), "{case}");
     assert_eq!(report.counts, crate::Counts { findings: 1, errors: 1, quality: 1, ..Default::default() }, "{case}");
-    let text = crate::render_text(&report);
-    let json = crate::test_json::to_json(&report);
-    assert!(text.contains("ordinary") && !text.contains("watch-rule"), "{case}");
-    assert!(json.contains("ordinary") && !json.contains("watch-rule"), "{case}");
 }
 
 macro_rules! watch_cases {

@@ -25,6 +25,7 @@ struct Case {
 #[test]
 fn compares_findings_and_keeps_change_rules() {
     let f = |path, line, what| finding("r", path, line, what);
+    let at_col = |col| Finding { col, ..f("a", Some(1), "old") };
     let git = Finding::new(
         "git-rule",
         (Engine::Git, Kind::Quality, Severity::Error),
@@ -73,6 +74,16 @@ fn compares_findings_and_keeps_change_rules() {
             base: vec![with_text(f("a", Some(1), "old"), "line")],
             renamed: BTreeMap::new(), added: BTreeMap::from([("a".into(), vec![1..2])]),
             change_rules: vec![], expected: vec![f("a", Some(3), "old"), f("a", Some(1), "old")] },
+        Case { name: "missing column precedes a numbered column",
+            head: vec![with_text(at_col(Some(5)), "line"), with_text(at_col(None), "line")],
+            base: vec![with_text(at_col(Some(5)), "line")],
+            renamed: BTreeMap::new(), added: BTreeMap::new(), change_rules: vec![],
+            expected: vec![at_col(Some(5))] },
+        Case { name: "numbered columns ascend",
+            head: vec![with_text(at_col(Some(7)), "line"), with_text(at_col(Some(3)), "line")],
+            base: vec![with_text(at_col(Some(7)), "line")],
+            renamed: BTreeMap::new(), added: BTreeMap::new(), change_rules: vec![],
+            expected: vec![at_col(Some(7))] },
         Case { name: "change rules",
             head: vec![with_text(git.clone(), ""), with_text(finding("count", "a", Some(1), "same"), "line")],
             base: vec![with_text(finding("count", "a", Some(1), "same"), "line")],
