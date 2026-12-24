@@ -10,6 +10,7 @@ mod rubocop_reads;
 mod rubocop_refusal;
 mod run_rubocop;
 mod run_rubocop_with;
+mod subfolder_configs;
 mod todo_why;
 mod unrecognized_cop;
 mod with_rubocop_env;
@@ -43,6 +44,8 @@ mod rubocop_refusal_tests;
 #[cfg(test)]
 mod run_rubocop_with_tests;
 #[cfg(test)]
+mod subfolder_configs_tests;
+#[cfg(test)]
 mod todo_why_tests;
 #[cfg(test)]
 mod unrecognized_cop_tests;
@@ -61,6 +64,7 @@ pub(crate) use rubocop_reads::rubocop_reads;
 pub(crate) use rubocop_refusal::rubocop_refusal;
 pub(crate) use run_rubocop::run_rubocop;
 pub(crate) use run_rubocop_with::run_rubocop_with;
+pub(crate) use subfolder_configs::subfolder_configs;
 pub(crate) use todo_why::todo_why;
 pub(crate) use unrecognized_cop::unrecognized_cop;
 pub(crate) use with_rubocop_env::with_rubocop_env;

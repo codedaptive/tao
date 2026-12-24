@@ -38,8 +38,10 @@ fn a_helper_command_has_no_pick() {
 
 #[test]
 fn clippy_picks_its_warn_argument() {
-    let run = cmd("cargo", &["clippy", "--all-targets", "--", "--warn=needless_return", "--allow=dead_code"]);
-    assert_eq!(pick_at(&CLIPPY, "needless_return", &run), Some(3));
+    for (check, picked) in [("needless_return", "--force-warn=needless_return"), ("warnings", "--warn=warnings")] {
+        let run = cmd("cargo", &["clippy", "--all-targets", "--", picked, "--allow=dead_code"]);
+        assert_eq!(pick_at(&CLIPPY, check, &run), Some(3), "{check}");
+    }
 }
 
 #[test]

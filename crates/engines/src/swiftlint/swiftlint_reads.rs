@@ -19,7 +19,7 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         }).collect();
         for dir in dirs {
             paths.extend(dir.ancestors().take_while(|dir| *dir != at.folder)
-                .map(|dir| dir.join(".swiftlint.yml")).find(|path| regular_text(path, at.fs).is_some()));
+                .map(|dir| dir.join(".swiftlint.yml")).filter(|path| regular_text(path, at.fs).is_some()));
         }
     }
     paths.into_iter().collect()

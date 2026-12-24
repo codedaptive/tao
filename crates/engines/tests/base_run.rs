@@ -66,7 +66,7 @@ impl Fixture {
             "version = 1\n[[rule]]\nid = \"lint\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n",
             &self.repo,
         ).unwrap();
-        run_rules_at_base(&file, &self.repo, only, &self.base, &["lint".into()], disk_ports::disk_ports())
+        run_rules_at_base(&file, &self.repo, only, &self.base, &["lint".into()], disk_ports::disk_ports(), &mut std::io::sink())
     }
 }
 
@@ -222,7 +222,7 @@ mod compile_db_tests {
         fn run(&self) -> engines::CheckedRules {
             let repo = fs::canonicalize(&self.root).unwrap();
             let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
-            run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()], disk_ports::disk_ports())
+            run_rules_at_base(&file, &repo, &[], &self.base, &["braces".into()], disk_ports::disk_ports(), &mut std::io::sink())
         }
     }
 
@@ -328,7 +328,7 @@ engine = "eslint"
 check = "eqeqeq"
 fix = "Use strict equality."
 "#, folder).unwrap();
-        let checked = run_rules_at_base(&file, checkout, &[], "unknown-base", &ids, disk_ports::disk_ports());
+        let checked = run_rules_at_base(&file, checkout, &[], "unknown-base", &ids, disk_ports::disk_ports(), &mut std::io::sink());
         assert_eq!(checked.runs.len(), 2, "{token}");
         for (run, id) in checked.runs.iter().zip(&ids) {
             assert!(matches!(&run.outcome, RuleOutcome::Failed { rule, code: None, stderr, .. }
@@ -349,7 +349,7 @@ engine = "eslint"
 check = "no-var"
 fix = "Use let."
 "#, &folder).unwrap();
-    let result = run_rules_at_base(&file, &fixture.repo, &[], &fixture.base, &["unknown".into(), "known".into()], disk_ports::disk_ports());
+    let result = run_rules_at_base(&file, &fixture.repo, &[], &fixture.base, &["unknown".into(), "known".into()], disk_ports::disk_ports(), &mut std::io::sink());
     let [known, unknown] = result.runs.as_slice() else { panic!("{:?}", result.runs) };
     assert_eq!(known.rule, "known");
     assert_eq!(known.outcome, RuleOutcome::Findings(vec![]));

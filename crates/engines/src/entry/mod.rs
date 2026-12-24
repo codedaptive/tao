@@ -15,6 +15,7 @@ mod param_args;
 mod param_why;
 mod params;
 mod pick;
+mod pick_flag;
 mod plain;
 mod reach;
 mod read_fn;
@@ -66,6 +67,8 @@ mod no_alias_tests;
 mod param_args_tests;
 #[cfg(test)]
 mod param_why_tests;
+#[cfg(test)]
+mod pick_flag_tests;
 #[cfg(test)]
 mod run_plain_tests;
 #[cfg(test)]

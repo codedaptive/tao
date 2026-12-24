@@ -356,6 +356,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A pre-existing copy folder survives a failed check — `base_copy_checkout_failure_and_existing_folder`.
 - A successful run uses the base contents and removes the copy — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - A narrowed run includes the old name of a renamed file — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`.
+- The caller's sink is the last parameter; a failed cleanup of the base copy goes to it — `failed_base_copy_cleanup_writes_to_the_supplied_sink`.
 
 ## BaseCopyGuard::new
 
@@ -366,7 +367,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An unarmed guard leaves the folder alone — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Return and unwind remove the owned copy without following links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Inaccessible copy metadata skips cleanup — `a_missing_copy_leaves_the_registered_link_alone`.
-- A failed cleanup writes one line to the guard's sink (stderr in a run) — `guard_writes_a_failed_cleanup_as_one_line`.
+- A failed cleanup writes one line to the guard's sink — `guard_writes_a_failed_cleanup_as_one_line`.
 - The guard ignores a failed write to its sink — `guard_ignores_a_refused_write_of_a_failed_cleanup`.
 
 ## base_only
@@ -715,6 +716,9 @@ Each function or method visible outside its own file, with one line per conditio
 - A workspace member runs in its own folder with findings rebased from the workspace root — `a_member_crate_is_linted_alone_and_its_paths_are_read_from_the_workspace_root`.
 - Only the check output counts, not help or workspace discovery — `counted_clippy_excludes_help_and_locate_and_counts_check_streams`.
 - A failed build preserves Cargo's exit code and error — `a_failed_build_is_failed_with_code_101_and_cargos_stderr`.
+- A Cargo.toml `[lints]` allow of the check, by lint or by group, and of `warnings` for the check `warnings`, does not hide it — `a_cargo_lints_allow_does_not_hide_the_check`.
+- A `#[allow]` or `#![allow]` of a lint check in the code does not hide it — `a_source_allow_does_not_hide_the_check`.
+- A lint rule whose own `allow` param names its check, as written or with `-` read as `_`, is Failed naming the param before anything runs (SPEC-engines, params.allow into clippy) — `an_allow_naming_the_rules_own_check_is_failed_with_the_reason_and_nothing_runs`, `an_allow_param_naming_the_check_is_failed`.
 
 ## holds_go
 
@@ -1024,12 +1028,18 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing files and prefix lookalikes drop out — `paths_given_cases`
 - Empty selections or empty known listings give no paths — `paths_given_cases`
 
+## Pick::flag
+
+- `Arg` gives its flag whatever the check — `pick_flag_rows`.
+- `ArgBut` gives `but_flag` for the check equal to `but` and its flag for any other — `pick_flag_rows`.
+- `File` and `None` give no flag — `pick_flag_rows`.
+
 ## pick_at
 
 - The first exact selector wins including Ruff extend-select — `an_arg_pick_is_the_first_argument_joining_flag_and_check`
 - Other checks and partial selectors do not match — `an_arg_pick_does_not_match_another_check_or_a_prefix_of_it`
 - A helper command has no selector — `a_helper_command_has_no_pick`
-- Clippy selects its warning even after package options — `clippy_picks_its_warn_argument`, `a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union`
+- Clippy selects `--force-warn=<lint>` for a lint and `--warn=warnings` for `warnings`, even after package options — `clippy_picks_its_warn_argument`, `a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union`
 - A file selector points just after its option — `a_file_pick_is_the_argument_after_the_option_whatever_the_check`
 - A missing or trailing file option gives no index — `a_file_pick_without_the_option_is_none`, `a_file_pick_with_nothing_after_the_option_is_none`
 - Engines without a selector never pick — `no_pick_never_has_an_index`
@@ -1352,6 +1362,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Selection follows renamed files back to their old paths — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`
 - Checkout failure reaches every selected rule — `base_copy_checkout_failure_and_existing_folder`
 - Unknown failures follow known results — `absent_base_folder_settles_known_rules_before_unknown_failures`
+- The sink is the last parameter; a failed cleanup of the base copy goes to it — `failed_base_copy_cleanup_writes_to_the_supplied_sink`
 
 ## run_rules_counted_with
 
@@ -1475,7 +1486,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## shared_cmd
 
 - Ruff keeps select or extend-select spelling in command and key — `ruff_runs_with_the_union_in_place_of_its_select`
-- Clippy replaces one warning with the union — `clippy_runs_with_each_warn_of_the_union_where_its_own_was`
+- Clippy replaces its picked argument with the union, `--force-warn=<lint>` for each lint and `--warn=warnings` for `warnings` — `clippy_runs_with_each_warn_of_the_union_where_its_own_was`, `clippy_gives_one_warn_per_check`, `clippy_picks_its_warn_argument`
 - Narrowed package options precede the warning union — `a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union`
 - File picks blank the key slot but run the original command — `ast_grep_runs_its_own_command_keyed_without_the_copy_path`
 - Distinct temporary paths share a key — `two_ast_grep_copies_share_one_key`
@@ -1543,7 +1554,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## fits_or_stop
 
-- A command line that fits in 32,767 characters gives `Ok` — `fits_or_stop_refuses_only_commands_over_the_limit`.
+- A command line that fits in 32,767 characters gives `Ok` — `too_long_refuses_only_commands_over_the_limit`.
 - A command line over 32,767 characters fails the rule with the limit's why and no exit code — `fits_or_stop_refuses_only_commands_over_the_limit`.
 
 ## too_long
@@ -1572,14 +1583,14 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Ruff joins checks in one selector — `ruff_joins_the_checks_into_one_select`
 - Repeated selectors occur once — `ruff_drops_a_repeated_check`
-- Clippy gives each check a warning argument — `clippy_gives_one_warn_per_check`
+- Clippy gives each lint `--force-warn=<lint>` and the check `warnings` `--warn=warnings` — `clippy_gives_one_warn_per_check`
 - SwiftLint flags follow first occurrence order — `swiftlint_gives_one_only_rule_per_distinct_check_in_order`
 - File picks and absent picks produce no flags — `a_file_pick_gives_no_arguments`, `no_pick_gives_no_arguments`
 
 ## union_operands
 
-- Markdownlint combines only trailing operands in sorted distinct order — `only_markdownlint_combines_files_after_the_pick`
-- Other engines get no operand replacement — `only_markdownlint_combines_files_after_the_pick`
+- Markdownlint and SwiftLint combine the arguments after the pick, sorted and distinct — `markdownlint_and_swiftlint_combine_files_after_the_pick`
+- Other engines get no operand replacement — `markdownlint_and_swiftlint_combine_files_after_the_pick`
 
 ## unknown_rule_run
 
@@ -2241,6 +2252,11 @@ Each function or method visible outside its own file, with one line per conditio
 - A manifest in the starting folder selects that folder — `cargo_root_with_cases`.
 - Otherwise selects the nearest ancestor reported to contain `Cargo.toml` — `cargo_root_with_cases`.
 - No reported manifest gives no root — `cargo_root_with_cases`.
+
+## allow_names_check
+
+- An `allow` item equal to a lint check, as written or with `-` read as `_` on either side, gives the why naming the param, the check and the item (SPEC-engines, params.allow into clippy) — `an_allow_naming_the_rules_own_check_is_the_why_and_any_other_is_none`.
+- Another lint, no `allow`, an `allow` that is not a list, and the check `warnings` give none — `an_allow_naming_the_rules_own_check_is_the_why_and_any_other_is_none`.
 
 ## clippy_answered
 
@@ -3202,7 +3218,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid configs, allowlists and ignore entries fail instead of hiding findings — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - No selected paths scans the folder — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Nested ignore settings force a folder scan — `settings_held_cases`.
-- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file or a link to one, but not when it is absent or a dangling link; a folder there, or a failed read of it, fails the rule before gitleaks runs — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`, `suppression_why_refuses_an_unreadable_chain_member`.
+- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file or a link to one, but not when it is absent or a dangling link; a folder there, or a failed read of it, fails the rule before gitleaks runs — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`, `suppression_why_refuses_an_unreadable_folder_config`.
 - An explicit config takes precedence over the folder config when narrowing — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Scans each selected source as an operand even when its name starts with a dash — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Removes both GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML — `run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw`.
@@ -4101,6 +4117,13 @@ Each function or method visible outside its own file, with one line per conditio
 - A stock target omitted inside the requested scope fails; omissions elsewhere do not — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
 - No applicable inspected file gives distinct no-files reasons with and without requested paths — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
 - Passing probes preserve the check's hits or clean result — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`, `rubocop_rule_reports_findings_clean_todo_and_absence`.
+- For a rule with no config, a subfolder `.rubocop.yml` whose Exclude goes beyond stock, or whose todo file names the cop, fails the rule naming that `.rubocop.yml` (SPEC-engines-common, No silencer is honoured unseen: RuboCop) — `rubocop_rule_reports_findings_clean_todo_and_absence`.
+
+## subfolder_configs
+
+- Each inspected file the rule covers, within the given paths, gives its nearest `.rubocop.yml` folder strictly below the rule folder — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
+- The folders are sorted and given once each — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
+- The rule folder's own config is not one — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
 
 ## todo_why
 
@@ -4870,11 +4893,29 @@ Each function or method visible outside its own file, with one line per conditio
 - An invalid-identifier warning for the check fails even beside an empty array — `d1_swiftlint_invalid_identifier_warning_is_an_error`.
 - Invalid JSON quotes stderr or, when empty, the first 200 bytes of stdout — `stdout_that_is_not_json_quotes_stderr`, `with_stderr_empty_the_error_quotes_the_first_200_bytes_of_stdout`.
 
+## nested_off_why
+
+- A `.swiftlint.yml` in any folder above a covered file and below the rule's folder whose top-level `disabled_rules` names the check, as a list item, flow item, quoted item or scalar, gives the why naming the file, the item's line and `disabled_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, refused) — `nested_off_why_cases`.
+- A nested `child_config` or `parent_config` that is not null gives the why naming the file, the line and the key; within one file the first such entry in document order decides — `nested_off_why_cases`.
+- A nested config whose text the YAML reader rejects gives the why naming the file and the reader's line; one whose read fails other than not found, not a folder or not a file gives the why naming the file and the read error — `nested_off_why_cases`.
+- The folder's own config, a `disabled_rules` naming other rules, a nested `only_rules`, a `.swiftlint.yml` that is not a file, a config above no covered file, a covered path with a non-plain part and no config give none; of several nested configs the first by folder order decides — `nested_off_why_cases`.
+
+## run_swiftlint
+
+- The check run names every covered Swift file, sorted, after the pick and config arguments; a Swift file outside the rule's paths and a non-Swift file are not named; other commands get no operands — `run_swiftlint_appends_only_covered_swift_files_to_the_check`.
+- A check command past the 32,767-character limit is Failed with the command-line why before SwiftLint runs (SPEC-engines, batching) — `run_swiftlint_fails_before_launch_when_the_check_command_is_too_long`.
+- A folder with no working copy stops with the listing's Failed before anything runs (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `run_swiftlint_fails_before_launch_without_a_working_copy`.
+- `excluded` and `included` in the folder's `.swiftlint.yml` hide no covered file; `--only-rule` overrides the folder's `disabled_rules` and `only_rules` and a nested `only_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `swiftlint_config_silencers_are_turned_off`.
+- With no rule config and no params, a nested `.swiftlint.yml` whose `disabled_rules` names the check fails the rule before SwiftLint runs, with the why naming the file, the line and the setting (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, refused) — `swiftlint_config_silencers_are_turned_off`.
+- A rule config or a threshold run passes `--config`, and SwiftLint then reads no nested config: a nested `disabled_rules` naming the check hides no finding (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, turned off) — `swiftlint_config_silencers_are_turned_off`.
+- A repository reached through a link (a symlink, or /tmp on macOS) reports the finding at its repository-relative place — `swiftlint_finding_in_a_repository_reached_through_a_link_is_placed`.
+- A threshold run keeps the repository config and checks a file under `excluded` — `swiftlint_complexity_threshold_keeps_the_repository_config_and_checks_excluded_files`.
+
 ## swiftlint_reads
 
 - An explicit config leaves no discovered paths with or without parameters — `swiftlint_reads_cases`.
 - With parameters only the rule folder's own .swiftlint.yml counts when present — `swiftlint_reads_cases`.
-- Without parameters the rule folder's config and nearest nested config for each source count, never one above the folder — `swiftlint_reads_cases`.
+- Without parameters the rule folder's config and every nested config between each source and the rule folder count, never one above the folder — `swiftlint_reads_cases`.
 
 ## swiftlint_refusal
 

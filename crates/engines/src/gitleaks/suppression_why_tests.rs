@@ -43,6 +43,17 @@ fn suppression_why_refuses_an_unreadable_chain_member() {
 }
 
 #[test]
+fn suppression_why_refuses_an_unreadable_folder_config() {
+    let files = FakeFiles::new()
+        .with_file("/r/f/.gitleaks.toml", "title = \"f\"\n")
+        .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into()));
+    assert_eq!(
+        suppression_why(Path::new("/r/f"), None, &files),
+        Some("gitleaks config `.gitleaks.toml` cannot be read (permission denied), so cctao cannot tell whether it declares an allowlist and reads no findings under it".to_string())
+    );
+}
+
+#[test]
 fn suppression_why_refuses_a_non_utf8_chain_member() {
     let files = FakeFiles::new()
         .with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"b.toml\"\n")

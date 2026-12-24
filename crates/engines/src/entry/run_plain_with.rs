@@ -19,7 +19,7 @@ pub(crate) fn run_plain_with(
     let mut args = param_args(entry, &rule.params).map_err(|err| failed(param_why(entry.name, err)))?;
     let threshold = threshold_run(entry, rule, folder, host.ports.files).map_err(failed)?;
     let pick = match entry.pick {
-        Pick::Arg(_) | Pick::None => OsStr::new(&rule.check),
+        Pick::Arg(_) | Pick::ArgBut { .. } | Pick::None => OsStr::new(&rule.check),
         Pick::File(_) => return Err(failed(format!("{} has no standard run for a check file", entry.name))),
     };
     let rule_config = match &threshold {

@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn no_rules_need_no_base_copy() {
     let file = RuleFile::new(PathBuf::new());
-    assert_eq!(base_checked(&file, Path::new(""), &[], "", fake_ports()), CheckedRules { runs: vec![], engines: vec![] });
+    assert_eq!(base_checked(&file, Path::new(""), &[], "", fake_ports(), &mut std::io::sink()), CheckedRules { runs: vec![], engines: vec![] });
 }
 
 #[test]
@@ -38,7 +38,7 @@ fn base_place_failures_stop_each_rule() {
         });
         let files = FakeFiles::new().with_folder(top.join("kit"));
         let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
-        let checked = base_checked(&file, &root, &[RelPath::new("src")], "HEAD", ports);
+        let checked = base_checked(&file, &root, &[RelPath::new("src")], "HEAD", ports, &mut std::io::sink());
         assert_eq!(checked.runs.len(), 2, "{call:?}");
         for (run, id) in checked.runs.iter().zip(["first", "second"]) {
             assert_eq!(run.outcome, RuleOutcome::Failed {
@@ -47,6 +47,25 @@ fn base_place_failures_stop_each_rule() {
             }, "{call:?}");
         }
     }
+}
+
+#[test]
+fn failed_base_copy_cleanup_writes_to_the_supplied_sink() {
+    let top = Path::new(FAKE_TOP);
+    let mut file = RuleFile::new(top.to_owned());
+    file.rules.push(Rule::new("first", Engine::Ruff, "E711"));
+    let repo = fake_copy(&[]);
+    let files = FakeFiles::new().with_folder(top.join("kit"))
+        .with_failing_call(ports_fakes::FilesOp::RemoveTempDir, 1, ports::FileError::Other("busy".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let mut sink: Vec<u8> = Vec::new();
+    base_checked(&file, top, &[], "HEAD", ports, &mut sink);
+    let expected = if cfg!(windows) {
+        &b"cctao: cannot remove the base copy C:\\fake-temp\\cctao-base-0: busy\n"[..]
+    } else {
+        &b"cctao: cannot remove the base copy /fake-temp/cctao-base-0: busy\n"[..]
+    };
+    assert_eq!(sink, expected);
 }
 
 #[test]
@@ -68,7 +87,7 @@ fn git_absent_fails_each_non_git_rule_and_leaves_git_rules_not_available() {
         let repo = fake_copy(&[]).with_failure(call, RepoError::Unavailable);
         let files = FakeFiles::new().with_folder(top.join("kit"));
         let ports = EnginePorts { repo: &repo, files: &files, processes, env: &env, ..fake_ports() };
-        let checked = base_checked(&file, top, &[], "HEAD", ports);
+        let checked = base_checked(&file, top, &[], "HEAD", ports, &mut std::io::sink());
         let got: Vec<&RuleOutcome> = checked.runs.iter().map(|run| &run.outcome).collect();
         assert_eq!(got, [&unavailable("ruff", Engine::Ruff), &git_rule], "{name}");
     }

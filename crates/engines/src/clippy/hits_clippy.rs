@@ -1,6 +1,6 @@
 use super::{
-    cargo_root, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd, package_cmd, parse_lint_groups,
-    parse_lints, parse_locate_workspace,
+    allow_names_check, cargo_root, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd, package_cmd,
+    parse_lint_groups, parse_lints, parse_locate_workspace,
 };
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, param_args, param_why, threshold_run, Entry};
@@ -15,6 +15,9 @@ use std::path::Path;
 pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let mut args = param_args(entry, &rule.params)
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
+    if let Some(stderr) = allow_names_check(&rule.check, &rule.params) {
+        return Err(Stop::Failed { code: None, stderr });
+    }
     let threshold = threshold_run(entry, rule, folder, host.ports.files)
         .map_err(|stderr| Stop::Failed { code: None, stderr })?;
     let root = cargo_root(folder, host.ports.files)

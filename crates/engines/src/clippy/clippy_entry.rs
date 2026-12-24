@@ -9,7 +9,7 @@ pub static CLIPPY: Entry = Entry {
     needs: &["cargo-clippy", "clippy-driver"],
     never: None,
     args: &["clippy", "--all-targets", "--message-format=json", "--quiet", "--"],
-    pick: Pick::Arg("--warn="),
+    pick: Pick::ArgBut { flag: "--force-warn=", but: "warnings", but_flag: "--warn=" },
     params: Params::Thresholds {
         args: &[ParamArg { name: "allow", flag: "--allow=" }],
         thresholds: &[Threshold {

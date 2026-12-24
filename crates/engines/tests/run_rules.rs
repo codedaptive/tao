@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/git.rs"]
+mod git;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -116,6 +118,7 @@ fn outcome<'a>(outcomes: &'a [(String, RuleOutcome)], id: &str) -> &'a RuleOutco
 #[test]
 fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
     let folder = TempFolder::new("all");
+    git::git(&folder.0, &["init", "-q"], b"");
     let engines = [Engine::Clippy, Engine::SwiftLint, Engine::Ruff, Engine::AstGrep];
     for engine in engines.into_iter().filter(|engine| !cfg!(windows) || *engine != Engine::SwiftLint) {
         assert_eq!(availability_in(engine, &folder.0, disk_ports::disk_ports()), Availability::Available, "{engine:?}");

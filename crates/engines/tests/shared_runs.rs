@@ -125,6 +125,7 @@ fn ruff_shared_runs_match_separate_rules() {
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
 fn swiftlint_shared_runs_match_separate_rules() {
     let repo = TempFolder::new("swiftlint");
+    assert!(std::process::Command::new("git").args(["init", "-q"]).current_dir(&repo.0).status().unwrap().success());
     assert_eq!(availability_in(Engine::SwiftLint, &repo.0, disk_ports::disk_ports()), Availability::Available);
     let source = "func example(_ value: Any) throws {\n    let text = value as! String\n    let result = try! throwing()\n    print(text, result)\n}\nfunc throwing() throws -> Int { 1 }\n";
     fs::write(repo.0.join("Keep.swift"), source).unwrap();

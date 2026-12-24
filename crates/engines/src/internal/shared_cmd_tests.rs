@@ -39,20 +39,20 @@ fn a_missing_file_slot_leaves_the_key_unchanged() {
 
 #[test]
 fn clippy_runs_with_each_warn_of_the_union_where_its_own_was() {
-    let own = cmd("cargo", &["clippy", "--", "--warn=dead_code", "--allow=x"]);
-    let (key, run) = shared_cmd(&CLIPPY, &own, 2, &args(&["--warn=needless_return", "--warn=dead_code"]));
-    let want = cmd("cargo", &["clippy", "--", "--warn=needless_return", "--warn=dead_code", "--allow=x"]);
+    let own = cmd("cargo", &["clippy", "--", "--force-warn=dead_code", "--allow=x"]);
+    let (key, run) = shared_cmd(&CLIPPY, &own, 2, &args(&["--force-warn=needless_return", "--force-warn=dead_code"]));
+    let want = cmd("cargo", &["clippy", "--", "--force-warn=needless_return", "--force-warn=dead_code", "--allow=x"]);
     assert_eq!((key, run), (want.clone(), want));
 }
 
 #[test]
 fn a_narrowed_clippy_run_keeps_its_packages_ahead_of_the_union() {
-    let own = cmd("cargo", &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--warn=dead_code", "--allow=x"]);
+    let own = cmd("cargo", &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--force-warn=dead_code", "--allow=x"]);
     assert_eq!(pick_at(&CLIPPY, "dead_code", &own), Some(7));
-    let (key, run) = shared_cmd(&CLIPPY, &own, 7, &args(&["--warn=needless_return", "--warn=dead_code"]));
+    let (key, run) = shared_cmd(&CLIPPY, &own, 7, &args(&["--force-warn=needless_return", "--force-warn=dead_code"]));
     let want = cmd(
         "cargo",
-        &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--warn=needless_return", "--warn=dead_code", "--allow=x"],
+        &["clippy", "--all-targets", "-p", "one", "-p", "two", "--", "--force-warn=needless_return", "--force-warn=dead_code", "--allow=x"],
     );
     assert_eq!((key, run), (want.clone(), want));
 }

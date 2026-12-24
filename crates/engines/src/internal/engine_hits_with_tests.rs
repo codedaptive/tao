@@ -26,7 +26,11 @@ fn base_contract_engine_hits() {
     let mut wrong = Vec::new();
     for (name, engine, check, mark, base, found, expected, calls) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n{mark}\n");
-        let rule = RuleFile::parse(&text, Path::new(".")).unwrap().rules.remove(0);
+        let folder = Path::new(crate::fake_top::FAKE_TOP);
+        let repo = crate::fake_copy::fake_copy(&[]);
+        let files = ports_fakes::FakeFiles::new().with_folder(folder);
+        let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
+        let rule = RuleFile::parse(&text, folder).unwrap().rules.remove(0);
         let seen = RefCell::new(Vec::new());
         let on_path = |program: &str| {
             seen.borrow_mut().push(format!("lookup {program}"));
@@ -36,8 +40,8 @@ fn base_contract_engine_hits() {
             seen.borrow_mut().push(format!("run {}", cmd.program.to_string_lossy()));
             Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
-        let got = engine_hits_with(&rule, Ok(Path::new(".")), &host, &[], &|_| Ok(vec![]));
+        let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[] };
+        let got = engine_hits_with(&rule, Ok(folder), &host, &[], &|_| Ok(vec![]));
         let seen = seen.into_inner();
         if got != expected || seen != calls {
             wrong.push(format!("{name}: got {got:?} after {seen:?}"));

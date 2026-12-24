@@ -46,6 +46,7 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
             let read = |path: &Path| match path.to_str() {
                 _ if path == options => row.dot_rubocop.map(str::to_string),
                 Some(TODO) => Some(TODO_TEXT.to_string()),
+                _ if path.file_name() == Some(std::ffi::OsStr::new(".rubocop.yml")) => None,
                 other => panic!("read {other:?}"),
             };
             assert_eq!(run_rubocop_with(&read, &RUBOCOP, &file.rules[0], folder, &host), row.want, "{}", row.name);

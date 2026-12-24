@@ -7,7 +7,9 @@ use std::path::Path;
 pub fn entry_cmd(entry: &Entry, pick: &OsStr, params: &[OsString], config: Option<&str>, cwd: &Path, ports: crate::EnginePorts<'_>) -> Cmd {
     let mut args: Vec<OsString> = entry.args.iter().map(OsString::from).collect();
     match entry.pick {
-        Pick::Arg(flag) => args.push(joined(flag, pick)),
+        Pick::Arg(_) | Pick::ArgBut { .. } => {
+            args.extend(entry.pick.flag(&pick.to_string_lossy()).map(|flag| joined(flag, pick)));
+        }
         Pick::File(option) => args.extend([OsString::from(option), pick.to_os_string()]),
         Pick::None => {}
     }

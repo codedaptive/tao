@@ -1,5 +1,5 @@
-use super::{parse_swiftlint, swiftlint_refusal, unknown_rule};
-use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
+use super::{parse_swiftlint, run_swiftlint, swiftlint_refusal, unknown_rule};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
 use rules::Engine;
 
 pub static SWIFTLINT: Entry = Entry {
@@ -46,5 +46,5 @@ pub static SWIFTLINT: Entry = Entry {
     rule_alias: crate::entry::no_alias,
     unknown: unknown_rule,
     read: parse_swiftlint,
-    run: run_plain,
+    run: run_swiftlint,
 };

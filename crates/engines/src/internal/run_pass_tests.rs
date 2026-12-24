@@ -157,7 +157,7 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
     };
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
-        let mut cmd = Cmd { args: vec![format!("--warn={}", rule.check).into()], ..Cmd::new("cargo") };
+        let mut cmd = Cmd { args: vec![format!("--force-warn={}", rule.check).into()], ..Cmd::new("cargo") };
         if rule.id == "own" {
             cmd.env.push(("CLIPPY_CONF_DIR".into(), "/own".into()));
         }

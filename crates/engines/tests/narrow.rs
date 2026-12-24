@@ -131,7 +131,7 @@ case!(pylint_narrow, Pylint, "pylint", "C0121", "py", "value = None\nif value ==
 fn swiftlint_cannot_runs_over_the_folder() {
     let source = "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n";
     if !cfg!(windows) {
-        return engine_case(Case { engine: Engine::SwiftLint, name: "swiftlint", check: "force_cast", ext: "swift", source, config: Some((".swiftlint.yml", "excluded:\n  - excluded.swift\n")), excluded: true });
+        return engine_case(Case { engine: Engine::SwiftLint, name: "swiftlint", check: "force_cast", ext: "swift", source, config: None, excluded: false });
     }
     let repo = Repo::new("swiftlint");
     assert!(matches!(availability_in(Engine::SwiftLint, &repo.0, disk_ports::disk_ports()), Availability::NotAvailable { .. }));
@@ -394,7 +394,7 @@ fn base_run_lists_only_base_files_under_the_path() {
     git::git(&repo.0, &["add", "."], b"");
     git::git(&repo.0, &["commit", "-qm", "head"], b"");
     let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
-    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside/a.py")], base.trim(), &["test".into()], disk_ports::disk_ports());
+    let result = run_rules_at_base(&file, &repo.0, &[RelPath::new("inside/a.py")], base.trim(), &["test".into()], disk_ports::disk_ports(), &mut std::io::sink());
     assert_eq!(result.runs.len(), 1);
     let hits = findings(&result.runs[0]);
     assert_eq!(hits.len(), 1);

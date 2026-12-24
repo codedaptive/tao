@@ -8,6 +8,7 @@
 //! root), never from a list kept here, so a group a newer toolchain adds is still refused and a lint it adds is still
 //! taken.
 
+mod allow_names_check;
 mod cargo_root;
 mod cargo_root_with;
 mod clippy_conf_free;
@@ -42,6 +43,8 @@ mod record_answers;
 mod rejection;
 mod span;
 
+#[cfg(test)]
+mod allow_names_check_tests;
 #[cfg(test)]
 mod cargo_root_tests;
 #[cfg(test)]
@@ -87,6 +90,7 @@ mod read_record_tests;
 #[cfg(test)]
 mod record_answers_tests;
 
+pub(crate) use allow_names_check::allow_names_check;
 pub use cargo_root::cargo_root;
 use cargo_root_with::cargo_root_with;
 pub(crate) use clippy_conf_free::clippy_conf_free;

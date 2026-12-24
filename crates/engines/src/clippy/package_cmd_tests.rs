@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 
-const CHECK: [&str; 6] = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--warn=clippy::bool_comparison"];
+const CHECK: [&str; 6] = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
 
 fn os(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()

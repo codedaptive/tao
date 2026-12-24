@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/git.rs"]
+mod git;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -80,8 +82,9 @@ fn ruff_complexity_threshold_is_per_run_and_preserves_repository_config() {
 
 #[test]
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
-fn swiftlint_complexity_threshold_preserves_exclusions_and_repository_config() {
+fn swiftlint_complexity_threshold_keeps_the_repository_config_and_checks_excluded_files() {
     let folder = TempFolder::new("swift-complexity");
+    git::git(&folder.0, &["init", "-q"], b"");
     assert_eq!(availability_in(Engine::SwiftLint, &folder.0, disk_ports::disk_ports()), Availability::Available);
     let source = "func f(_ a: Int) -> Int {\n    if a == 1 { return 1 }\n    if a == 2 { return 2 }\n    if a == 3 { return 3 }\n    if a == 4 { return 4 }\n    return 0\n}\n";
     fs::write(folder.0.join("Example.swift"), source).unwrap();
@@ -93,7 +96,10 @@ fn swiftlint_complexity_threshold_preserves_exclusions_and_repository_config() {
     let low = run(&folder.0, "swiftlint", "cyclomatic_complexity", Some("max_complexity = 2"));
     let high = run(&folder.0, "swiftlint", "cyclomatic_complexity", Some("max_complexity = 10"));
     assert_eq!(fs::read(&config).unwrap(), original);
-    assert_one_at(&low, "Example.swift", None);
+    let RuleOutcome::Findings(findings) = &low else { panic!("expected findings, got {low:?}") };
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert!(findings.iter().any(|finding| finding.path == RelPath::new("Example.swift")), "{findings:?}");
+    assert!(findings.iter().any(|finding| finding.path == RelPath::new("skipme/b.swift")), "{findings:?}");
     assert_clean(&high);
 }
 
@@ -101,6 +107,7 @@ fn swiftlint_complexity_threshold_preserves_exclusions_and_repository_config() {
 #[cfg_attr(windows, ignore = "SwiftLint publishes no Windows build")]
 fn swiftlint_file_length_threshold_changes_findings() {
     let folder = TempFolder::new("swift-length");
+    git::git(&folder.0, &["init", "-q"], b"");
     assert_eq!(availability_in(Engine::SwiftLint, &folder.0, disk_ports::disk_ports()), Availability::Available);
     fs::write(folder.0.join("Example.swift"), "let a = 1\nlet b = 2\nlet c = 3\nlet d = 4\nlet e = 5\nlet f = 6\nlet g = 7\n").unwrap();
     let low = run(&folder.0, "swiftlint", "file_length", Some("max_lines = 5"));

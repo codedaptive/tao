@@ -74,6 +74,14 @@ fn an_allow_that_is_not_a_list_is_failed_with_the_reason_and_nothing_runs() {
     assert!(seen.is_empty());
 }
 
+#[test]
+fn an_allow_naming_the_rules_own_check_is_failed_with_the_reason_and_nothing_runs() {
+    let (got, seen) = stopped(&rules_with(r#"{ allow = ["clippy::bool-comparison"] }"#));
+    let want = "clippy param `allow` names the rule's own check `clippy::bool_comparison` (as `clippy::bool-comparison`): cctao runs the check with --force-warn, which no allow undoes; except a finding with an exception in the rule file, which every report counts".to_string();
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: want }));
+    assert!(seen.is_empty());
+}
+
 
 /// `RULES` with check `check` and a `params` line.
 fn rules_for(check: &str, params: &str) -> String {

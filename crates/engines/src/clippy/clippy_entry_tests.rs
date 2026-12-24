@@ -38,7 +38,7 @@ fn clippy_refuses_no_clippy_lint_and_reads_no_unknown_words() {
 fn runs_cargo_clippy_json_over_all_targets_with_the_lint_warned_in_the_cargo_root() {
     let cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool_comparison"), &[], None, Path::new("/w/crate"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("cargo"));
-    let want = os(&["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--warn=clippy::bool_comparison"]);
+    let want = os(&["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"]);
     assert_eq!(cmd.args, want);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/crate")));
     assert!(cmd.env.is_empty());
@@ -67,14 +67,14 @@ fn each_allow_follows_the_check_as_an_allow_value_in_order() {
 #[test]
 fn a_rule_config_is_not_passed() {
     let cmd = entry_cmd(&CLIPPY, OsStr::new("unused_variables"), &[], Some("clippy.toml"), Path::new("/w/crate"), crate::fake_ports::fake_ports());
-    assert_eq!(cmd.args.last(), Some(&OsString::from("--warn=unused_variables")));
+    assert_eq!(cmd.args.last(), Some(&OsString::from("--force-warn=unused_variables")));
 }
 
 #[test]
 fn option_like_check_and_allow_are_single_value_arguments() {
     let allows = param_args(&CLIPPY, &json!({"allow": ["--cap-lints"]})).unwrap();
     let cmd = entry_cmd(&CLIPPY, OsStr::new("--help"), &allows, None, Path::new("/w/crate"), crate::fake_ports::fake_ports());
-    assert_eq!(cmd.args, os(&["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--warn=--help", "--allow=--cap-lints"]));
+    assert_eq!(cmd.args, os(&["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=--help", "--allow=--cap-lints"]));
 }
 
 #[test]

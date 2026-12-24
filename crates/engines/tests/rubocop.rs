@@ -52,7 +52,7 @@ fn rubocop_rule_reports_findings_clean_todo_and_absence() {
         let folder = TempFolder::new(name);
         git_support::git(&folder.0, &["init", "-q"], b"");
         let source = match name {
-            "clean" => "# frozen_string_literal: true\n\ndef sample\n  nil\nend\n",
+            "clean" | "subfolder-exclude" | "subfolder-todo" => "# frozen_string_literal: true\n\ndef sample\n  nil\nend\n",
             _ => "# frozen_string_literal: true\n\ndef sample\n  first = 1\n  second = 2 # rubocop:disable Lint/UselessAssignment\n  nil\nend\n",
         };
         if name == "absent-no-ruby" {
@@ -64,6 +64,17 @@ fn rubocop_rule_reports_findings_clean_todo_and_absence() {
         if name == "todo" {
             fs::write(folder.0.join(".rubocop.yml"), "inherit_from: .rubocop_todo.yml\n").unwrap();
             fs::write(folder.0.join(".rubocop_todo.yml"), "Lint/UselessAssignment:\n  Exclude:\n    - 'example.rb'\n").unwrap();
+        }
+        if name == "subfolder-exclude" || name == "subfolder-todo" {
+            fs::create_dir(folder.0.join("lib")).unwrap();
+            fs::write(folder.0.join("lib/other.rb"), "# frozen_string_literal: true\n\ndef sample\n  first = 1\n  nil\nend\n").unwrap();
+            let exclude = "Lint/UselessAssignment:\n  Exclude:\n    - 'other.rb'\n";
+            if name == "subfolder-exclude" {
+                fs::write(folder.0.join("lib/.rubocop.yml"), exclude).unwrap();
+            } else {
+                fs::write(folder.0.join("lib/.rubocop.yml"), "inherit_from: .rubocop_todo.yml\n").unwrap();
+                fs::write(folder.0.join("lib/.rubocop_todo.yml"), exclude).unwrap();
+            }
         }
         let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
         let _path_guard = if name == "absent" || name == "absent-no-ruby" {
@@ -83,6 +94,14 @@ fn rubocop_rule_reports_findings_clean_todo_and_absence() {
                     panic!("{name}: expected failure, got {:?}", runs[0].outcome);
                 };
                 assert!(stderr.contains(".rubocop_todo.yml"), "{name}: {stderr}");
+            }
+            "subfolder-exclude" | "subfolder-todo" => {
+                let RuleOutcome::Failed { stderr, .. } = &runs[0].outcome else {
+                    panic!("{name}: expected failure, got {:?}", runs[0].outcome);
+                };
+                assert!(stderr.contains(&Path::new("lib").join(".rubocop.yml").display().to_string()), "{name}: {stderr}");
+                let token = if name == "subfolder-exclude" { "other.rb" } else { ".rubocop_todo.yml" };
+                assert!(stderr.contains(token), "{name}: {stderr}");
             }
             _ => {
                 let RuleOutcome::Findings(findings) = &runs[0].outcome else {
@@ -106,7 +125,7 @@ fn rubocop_rule_reports_findings_clean_todo_and_absence() {
     };
 
     let mut failed = std::thread::scope(|scope| {
-        let rows: Vec<_> = ["violation", "clean", "todo"].into_iter().map(|name| {
+        let rows: Vec<_> = ["violation", "clean", "todo", "subfolder-exclude", "subfolder-todo"].into_iter().map(|name| {
             let run_case = &run_case;
             (name, scope.spawn(move || std::panic::catch_unwind(|| run_case(name))))
         }).collect();

@@ -25,10 +25,13 @@ fn ruff_drops_a_repeated_check() {
 
 #[test]
 fn clippy_gives_one_warn_per_check() {
-    assert_eq!(
-        union_args(&CLIPPY, &["needless_return", "dead_code"]),
-        args(&["--warn=needless_return", "--warn=dead_code"])
-    );
+    let rows: [(&str, &[&str], &[&str]); 2] = [
+        ("lints", &["needless_return", "dead_code"], &["--force-warn=needless_return", "--force-warn=dead_code"]),
+        ("warnings", &["warnings", "dead_code"], &["--warn=warnings", "--force-warn=dead_code"]),
+    ];
+    for (name, checks, want) in rows {
+        assert_eq!(union_args(&CLIPPY, checks), args(want), "{name}");
+    }
 }
 
 #[test]

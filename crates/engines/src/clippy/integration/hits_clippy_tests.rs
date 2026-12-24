@@ -135,7 +135,7 @@ fn a_single_crate_is_linted_in_its_own_folder_with_paths_from_there() {
     assert_eq!(args, ["-W", "locate-project", "clippy"]);
     assert_eq!(seen[0].program, "clippy-driver");
     assert_eq!(seen[0].args, ["-W", "help"]);
-    let want = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--warn=clippy::bool_comparison"];
+    let want = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
     assert_eq!(seen[2].args, want.map(std::ffi::OsString::from));
     assert!(seen.iter().all(|cmd| cmd.cwd.as_deref() == Some(root.as_path())));
     assert!(seen[2].env.is_empty(), "no CARGO_TARGET_DIR or other env is set");
@@ -223,7 +223,7 @@ fn the_allowed_lints_reach_clippy_as_allow_values_after_the_check() {
     assert_eq!(got, Ok(vec![Hit { path: RelPath::new("src/lib.rs"), line: Some(3), col: Some(5), what: FOUND.to_string() }]));
     assert_eq!(seen.len(), 3);
     let tail: Vec<_> = seen[2].args.iter().skip(5).filter_map(|arg| arg.to_str()).collect();
-    assert_eq!(tail, ["--warn=clippy::bool_comparison", "--allow=clippy::result_large_err", "--allow=clippy::module_inception"]);
+    assert_eq!(tail, ["--force-warn=clippy::bool_comparison", "--allow=clippy::result_large_err", "--allow=clippy::module_inception"]);
 }
 
 #[test]
