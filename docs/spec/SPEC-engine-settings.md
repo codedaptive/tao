@@ -216,7 +216,8 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   the `.old` file back, or puts the cut tables back into `pyproject.toml` at their offset, byte for byte. Where
   `pyproject.toml` has changed since, they go back after the table that preceded them, or at the end when that table
   is gone, and the command says where. It removes `tao-ruff.toml` when its hash is still the recorded one, else
-  keeps it and names it. It leaves the rule file's rules as they are and says so. The record line is closed.
+  keeps it and names it. A `tao-ruff.toml` that is gone leaves nothing to remove, and nothing is said. One that is
+  there but cannot be read has no hash to compare, so it is kept and named, with why it could not be read. It leaves the rule file's rules as they are and says so. The record line is closed.
 - Refused, changing nothing, exit 1 naming the file and the fix, only when:
   - a renamed import: its `.old` file is gone, or a file is back at the name it goes back to (`ruff.toml` or
     `.ruff.toml`);
