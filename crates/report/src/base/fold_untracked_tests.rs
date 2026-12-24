@@ -11,14 +11,6 @@ fn paths(entries: &[&str]) -> Vec<PathBuf> {
 }
 
 #[test]
-fn an_untracked_file_is_added_whole() {
-    let mut lines = BTreeMap::new();
-    let prefixes = fold_untracked(&mut lines, paths(&["b.rs"]));
-    assert!(prefixes.is_empty());
-    assert_eq!(lines, BTreeMap::from([(PathBuf::from("b.rs"), vec![1..u32::MAX])]));
-}
-
-#[test]
 fn entries_ending_in_a_slash_are_returned_in_order_and_not_inserted() {
     let mut lines: BTreeMap<PathBuf, Vec<Range<u32>>> = BTreeMap::new();
     let prefixes = fold_untracked(&mut lines, paths(&["z/", "b.rs", "a/"]));

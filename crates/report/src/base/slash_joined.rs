@@ -1,6 +1,13 @@
-use std::path::Path;
+use std::path::{Component, Path};
 
 pub(crate) fn slash_joined(path: &Path) -> Option<String> {
-    let parts: Option<Vec<&str>> = path.components().map(|component| component.as_os_str().to_str()).collect();
-    parts.map(|parts| parts.join("/"))
+    let mut parts = Vec::new();
+    for component in path.components() {
+        match component {
+            Component::Normal(part) => parts.push(part.to_str()?),
+            Component::CurDir => {}
+            Component::RootDir | Component::ParentDir | Component::Prefix(_) => return None,
+        }
+    }
+    Some(parts.join("/"))
 }

@@ -1,4 +1,3 @@
-use super::folder_from_top;
 use crate::ReportError;
 use ports::{Files, Repo};
 use rules::RuleFile;
@@ -17,9 +16,9 @@ pub(crate) fn top_and_folder(
         folder: rules.folder.clone(),
         why: format!("cannot resolve the repository top {}: {err}", top.display()),
     })?;
-    let folder = folder_from_top(&top_abs, &folder_abs).ok_or_else(|| ReportError::Folder {
+    let folder = folder_abs.strip_prefix(&top_abs).map_err(|_| ReportError::Folder {
         folder: rules.folder.clone(),
         why: format!("not inside the repository at {}", top.display()),
     })?;
-    Ok((top, folder))
+    Ok((top, folder.to_path_buf()))
 }
