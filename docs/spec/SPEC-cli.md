@@ -201,6 +201,13 @@ command already changed on disk stays changed. When stderr cannot be written eit
     as WO-cli-4 says.
   - So in a home folder synced by OneDrive, where files and folders can carry the attribute, cctao records nothing.
     `.local` and `.config` under the profile are outside the folders OneDrive moves by default.
+  - **What is left** (ADR 0090). On unix, the handle opened after the look must also be the file looked at, with the
+    same device and inode. If it is not, it is refused. Stable std gives no file identity on Windows.
+    There the opened handle is refused only when it is a reparse point or not a regular file, so another regular
+    file swapped in between the look and the open is read or written as the one looked at. This is the window
+    WO-cli-4's "What is left" (ADR 0020) states for the state folder's folders, and it gives nobody anything for the
+    same reason: whoever can swap a file under the home folder can also write that file directly. The checks keep out
+    a link or a reparse point that a person or a tool made.
 - **Never read while working.** `cctao check` never reads the file, and no check output names it (charter: "No agent
   reads it while working"). Only `cctao state`, which a person runs to see what cctao keeps (WO-cli-state), names it
   and counts its lines and bytes. `cctao uninstall` leaves the files, as it leaves the savings log.
