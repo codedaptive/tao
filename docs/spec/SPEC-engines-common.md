@@ -187,6 +187,8 @@ and the kind decides whether it follows a link.
 - A read that fits neither is a design question for the designer before it is built.
 - On Windows a link is what each line already says: a symbolic link or a junction, unless the line names every
   reparse point.
+
+## The adapters (one work order each, engines; named WO-engines-<engine>)
 Each order: the entry, its reader (SARIF where the engine prints it), and tests: ZUT on the engine's real output saved
 as a fixture; a ZIT running the real engine on a file the test made (a known violation found with its rule, place and
 fix text; a clean file passes) that is NotAvailable, not skipped, where the engine is absent; and one Done 9 case in

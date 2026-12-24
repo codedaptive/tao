@@ -226,6 +226,10 @@ narrow check runs a narrow engine; say per engine which cannot."
   - The first batch that fails fails the run with its why, and no later batch runs.
   - Batching gives the same answer as one run, because each of these engines judges a named file on its own. A rule
     that judges across files cannot narrow (the rows above), so it is never batched.
+  - A run of an engine that judges the whole program is never batched, even when one of its arguments lists many
+    paths. vulture is such an engine: its `--exclude=` names every git-ignored Python path, and splitting the run
+    would split the program it judges. When such a command line would pass the limit, the rule is Failed before the
+    engine runs, with a why naming the limit. That is the only bound on the argument's length.
 
 - **A rule that cannot narrow, of an engine that can,** runs apart, in a run of its own over the folder, as before,
   and its findings are cut to `only`. pylint's `duplicate-code` and `cyclic-import` rules are such rules. They never

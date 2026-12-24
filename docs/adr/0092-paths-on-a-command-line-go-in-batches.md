@@ -39,3 +39,10 @@
   and keep two batchers (house rule 1).
 - **A limit only on Windows:** it puts a branch that macOS never runs on the path every narrowed check takes.
 - **A port for the environment:** a fake would have to stand in for what is only data.
+
+## Settled with it
+- 2026-12-24, Coord-engines #15045, the designer while Bob was away: vulture passes every git-ignored Python path in
+  one `--exclude=` argument, and the batching bullet did not say what happens to it. A whole-program engine is
+  never batched, because splitting its run would split the program it judges. When its command line would pass
+  32,767 characters, the rule is Failed before the engine runs, with a why naming the limit. vulture's own bound of
+  98,304 bytes on that argument goes: it sits above the limit, so it can never be the one that stops the run.
