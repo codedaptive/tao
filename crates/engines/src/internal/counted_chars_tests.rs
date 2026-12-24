@@ -32,6 +32,7 @@ fn counted_chars_by_engine_and_command() {
         (Sqlfluff, "s", "", "s", 1, "sql", "!", 4),
         (CargoMetadata, "m", "", "m", 1, "cargo", "!", 6),
         (SwiftPackage, "s", "", "s", 1, "swift", "!!", 7),
+        (Ripgrep, "r", "", "r", 1, "rg", "!", 3),
         (Ruff, "r", "--select=E", "E", 1, r#"[{"code":"E711"}]"#, "!", 18),
         (Ruff, "r", "--extend-select=E", "E", 1, r#"[{"code":"F401"}, {"code": "E711"}]"#, "!", 17),
         (Ruff, RUFF_PROJECT, "--select=F", "F", 1, r#"[{"code":"F401"},{"code":"B006"}]"#, "!", 16),

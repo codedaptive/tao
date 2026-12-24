@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::suppression_why;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use std::path::Path;
 
 #[test]
@@ -27,4 +28,22 @@ fn suppression_why_cases() {
     ] {
         assert_eq!(suppression_why(Path::new("/r/f"), None, &files), Some(expected.to_string()), "{label}");
     }
+}
+
+#[test]
+fn suppression_why_refuses_an_unreadable_chain_member() {
+    let files = FakeFiles::new()
+        .with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"b.toml\"\n")
+        .with_file("/r/f/b.toml", "title = \"b\"\n")
+        .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into()));
+    assert_eq!(
+        suppression_why(Path::new("/r/f"), None, &files),
+        Some("gitleaks config `b.toml` cannot be read (permission denied), so cctao cannot tell whether it declares an allowlist and reads no findings under it".to_string())
+    );
+}
+
+#[test]
+fn suppression_why_ignores_an_absent_chain_member() {
+    let files = FakeFiles::new().with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"b.toml\"\n");
+    assert_eq!(suppression_why(Path::new("/r/f"), None, &files), None);
 }

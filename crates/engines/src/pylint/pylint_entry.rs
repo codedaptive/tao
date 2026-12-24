@@ -18,6 +18,7 @@ pub static PYLINT: Entry = Entry {
     lines: &["4.1"],
     since: &[],
     refuse: pylint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_message,
     read: parse_pylint,
     run: run_plain,

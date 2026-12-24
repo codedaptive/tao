@@ -31,5 +31,8 @@ pub(crate) fn shell_files_with(
 }
 
 fn names_another_interpreter(head: &[u8]) -> bool {
-    shebang_line(head).is_some_and(|line| line.starts_with(b"#!")) && !is_shell_shebang(head)
+    shebang_line(head)
+        .and_then(|line| line.strip_prefix(b"#!"))
+        .is_some_and(|rest| rest.iter().any(|byte| !byte.is_ascii_whitespace()))
+        && !is_shell_shebang(head)
 }

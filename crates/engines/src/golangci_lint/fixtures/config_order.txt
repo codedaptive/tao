@@ -1,0 +1,7 @@
+present: json toml -> .golangci.json
+present: json yaml -> .golangci.json
+present: json yml -> .golangci.json
+present: toml yaml -> .golangci.toml
+present: toml yml -> .golangci.toml
+present: yaml yml -> .golangci.yaml
+present: json toml yaml yml -> .golangci.json

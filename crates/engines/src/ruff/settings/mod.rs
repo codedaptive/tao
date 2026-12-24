@@ -73,6 +73,8 @@ mod ruff_settings_verdict_with_tests;
 #[cfg(test)]
 mod rule_settings_file_tests;
 #[cfg(test)]
+mod settings_not_read_tests;
+#[cfg(test)]
 mod silenced_by_settings_with_tests;
 #[cfg(test)]
 mod silenced_cmd_tests;

@@ -13,6 +13,7 @@ mod base_copy_guard_new;
 pub(crate) mod base_only;
 pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
+pub(crate) mod cargo_inputs;
 pub(crate) mod change_of;
 pub(crate) mod check_host;
 pub(crate) mod check_run;
@@ -48,6 +49,10 @@ pub(crate) mod head_top_forms;
 pub(crate) mod host;
 pub(crate) mod in_scope;
 pub(crate) mod is_binary_span;
+pub(crate) mod is_file_at;
+pub(crate) mod is_file_not_followed;
+pub(crate) mod is_folder_at;
+pub(crate) mod is_folder_not_followed;
 pub(crate) mod is_regular_file;
 pub(crate) mod kept_by;
 pub(crate) mod line_count_of;
@@ -222,6 +227,14 @@ pub(crate) mod integration;
 #[cfg(test)]
 pub(crate) mod is_binary_span_tests;
 #[cfg(test)]
+pub(crate) mod is_file_at_tests;
+#[cfg(test)]
+pub(crate) mod is_file_not_followed_tests;
+#[cfg(test)]
+pub(crate) mod is_folder_at_tests;
+#[cfg(test)]
+pub(crate) mod is_folder_not_followed_tests;
+#[cfg(test)]
 pub(crate) mod is_regular_file_tests;
 #[cfg(test)]
 pub(crate) mod kept_by_tests;
@@ -358,6 +371,8 @@ pub(crate) mod widened_only_tests;
 #[cfg(test)]
 pub(crate) mod windows_path_tests;
 #[cfg(test)]
+pub(crate) mod cargo_inputs_tests;
+#[cfg(test)]
 pub(crate) mod change_of_tests;
 #[cfg(test)]
 pub(crate) mod fake_copy;
@@ -371,6 +386,8 @@ pub(crate) mod program_for_tests;
 pub(crate) mod regular_text_tests;
 #[cfg(test)]
 pub(crate) mod repo_top_tests;
+#[cfg(test)]
+pub(crate) mod repo_top_or_none_tests;
 #[cfg(test)]
 pub(crate) mod rule_folder_tests;
 #[cfg(test)]

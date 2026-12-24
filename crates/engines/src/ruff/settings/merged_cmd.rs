@@ -1,6 +1,7 @@
 use super::{rebased_tao, rule_settings_file, silencer_args, ProjectSettings, RuffMerge, Silencer};
 use crate::ruff::{ruff_targets, RUFF, RUFF_PROJECT};
 use ports::Cmd;
+use program_path::strip_verbatim_disk;
 use rules::{RelPath, Rule, SettingsWin};
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
@@ -23,7 +24,7 @@ pub(crate) fn merged_cmd(
     let cwd = path.parent().unwrap_or(folder);
     let tao = rebased_tao(&merge.tao, folder, cwd)?;
     let Some(settings) = read else {
-        let lead = vec![joined("--select=", &rule.check), joined("--config=", &path)];
+        let lead = vec![joined("--select=", &rule.check), joined("--config=", strip_verbatim_disk(&path))];
         return Ok(built(folder, cwd, only, lead, threshold, &tao, files));
     };
     let (given, silencers) = if keep_project {
@@ -39,7 +40,7 @@ pub(crate) fn merged_cmd(
         }
     };
     let pick = if !own && !settings.selectors.is_empty() { "--extend-select=" } else { "--select=" };
-    let lead = vec![joined("--config=", &given), joined(pick, &rule.check)];
+    let lead = vec![joined("--config=", strip_verbatim_disk(&given)), joined(pick, &rule.check)];
     Ok(built(folder, cwd, only, lead, threshold, &silencers, files))
 }
 

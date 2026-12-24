@@ -27,12 +27,9 @@ fn parse_periphery_cases() {
     modified[0]["location"] = "not-a-location".into();
     let bad_location = serde_json::to_vec(&modified).unwrap();
 
-    let multiple = br#"[{"kind":"var","name":"x","hints":["unused","assignOnlyProperty"],"location":"Sources/a:b.swift:0:4294967295"}]"#;
+    let multiple = br#"[{"kind":"var","name":"x","hints":["unused","assignOnlyProperty"],"location":"Sources/Probe/main.swift:0:4294967295"}]"#;
     let rows: [(&str, &[u8], &str, Option<Vec<Hit>>); 15] = [
-        ("multiple hints and colon path", multiple, "assignOnlyProperty", Some(vec![Hit {
-            path: RelPath::new("Sources/a:b.swift"), line: Some(0), col: Some(4294967295),
-            what: "var x: unused, assignOnlyProperty".into(),
-        }])),
+        ("multiple hints", multiple, "assignOnlyProperty", Some(vec![hit(0, 4294967295, "var x: unused, assignOnlyProperty")])),
         ("zero column", br#"[{"kind":"var","name":"x","hints":["unused"],"location":"Sources/Probe/main.swift:4294967295:0"}]"#,
             "all", Some(vec![hit(4294967295, 0, "var x: unused")])),
         ("line overflow", br#"[{"kind":"var","name":"x","hints":[],"location":"a.swift:4294967296:1"}]"#, "all", None),
@@ -57,4 +54,16 @@ fn parse_periphery_cases() {
             None => assert!(result.is_err(), "{label}: {result:?}"),
         }
     }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn parse_periphery_colon_path() {
+    let stdout = br#"[{"kind":"var","name":"x","hints":["unused","assignOnlyProperty"],"location":"Sources/a:b.swift:0:4294967295"}]"#;
+    let out = Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] };
+    let result = parse_periphery(&out, "assignOnlyProperty", Path::new(ROOT), Path::new(ROOT));
+    assert_eq!(result.unwrap(), vec![Hit {
+        path: RelPath::new("Sources/a:b.swift"), line: Some(0), col: Some(4294967295),
+        what: "var x: unused, assignOnlyProperty".into(),
+    }]);
 }

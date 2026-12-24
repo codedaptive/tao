@@ -21,3 +21,11 @@ fn silenced_cmd_builds_the_isolated_or_configured_run() {
         assert_eq!(cmd.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn silenced_cmd_strips_verbatim_disk_from_config() {
+    let folder = Path::new(r"C:\repo");
+    let cmd = silenced_cmd(&["F401"], folder, &[], Some(Path::new(r"\\?\C:\tmp\copy.toml")), folder, &[], &ports_fakes::FakeFiles::new());
+    assert!(cmd.args.contains(&OsString::from(r"--config=C:\tmp\copy.toml")), "{:?}", cmd.args);
+}

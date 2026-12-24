@@ -21,15 +21,15 @@ fn the_entry_is_ast_grep_needing_ast_grep() {
 fn the_command_scans_with_the_rule_file_in_stream_json_from_the_folder() {
     let cmd = entry_cmd(&AST_GREP, OsStr::new("/tmp/cctao-ast-grep-1-0.yml"), &[], None, Path::new("/w/repo"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, "ast-grep");
-    assert_eq!(cmd.args, ["scan", "--rule", "/tmp/cctao-ast-grep-1-0.yml", "--json=stream"]);
+    assert_eq!(cmd.args, ["scan", "--custom-languages", "ignore", "--rule", "/tmp/cctao-ast-grep-1-0.yml", "--json=stream"]);
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/repo")));
 }
 
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
     let rows: [(&str, &[&str], &[&str]); 2] = [
-        ("no paths: the folder", &[], &["scan", "--rule", "r.yml", "--json=stream"]),
-        ("paths after the options", &["src", "a.js"], &["scan", "--rule", "r.yml", "--json=stream", "./src", "./a.js"]),
+        ("no paths: the folder", &[], &["scan", "--custom-languages", "ignore", "--rule", "r.yml", "--json=stream"]),
+        ("paths after the options", &["src", "a.js"], &["scan", "--custom-languages", "ignore", "--rule", "r.yml", "--json=stream", "./src", "./a.js"]),
     ];
     for (name, only, want) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
@@ -41,7 +41,7 @@ fn the_command_is_narrowed_to_the_paths_given() {
 #[test]
 fn the_command_sets_nothing_else_and_passes_no_config() {
     let cmd = entry_cmd(&AST_GREP, OsStr::new("r.yml"), &[], Some("sgconfig.yml"), Path::new("/w"), crate::fake_ports::fake_ports());
-    assert_eq!(cmd.args, ["scan", "--rule", "r.yml", "--json=stream"]);
+    assert_eq!(cmd.args, ["scan", "--custom-languages", "ignore", "--rule", "r.yml", "--json=stream"]);
     assert!(cmd.env.is_empty() && cmd.env_remove.is_empty() && cmd.stdin.is_empty());
     assert_eq!(cmd.timeout, None);
 }

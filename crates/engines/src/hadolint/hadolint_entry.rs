@@ -18,6 +18,7 @@ pub static HADOLINT: Entry = Entry {
     lines: &["2.15"],
     since: &[],
     refuse: hadolint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_hadolint,
     run: run_hadolint,

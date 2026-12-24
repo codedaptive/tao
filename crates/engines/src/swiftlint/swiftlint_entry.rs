@@ -43,6 +43,7 @@ pub static SWIFTLINT: Entry = Entry {
         Since { what: "--config", version: "0.2.0", uses: Uses::Config },
     ],
     refuse: swiftlint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_rule,
     read: parse_swiftlint,
     run: run_plain,

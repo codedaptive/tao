@@ -56,6 +56,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
         lines: &[],
         since: &[],
         refuse: shellcheck_refusal,
+        rule_alias: crate::entry::no_alias,
         unknown: |_, _| None,
         read: parse_shellcheck,
         run: |_, _, _, _| Ok(Vec::new()),

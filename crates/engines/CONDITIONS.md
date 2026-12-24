@@ -15,6 +15,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The ast-grep engine requires the ast-grep program — `the_entry_is_ast_grep_needing_ast_grep`.
 - The scan uses the rule file and stream JSON from the rule folder — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`.
+- Every scan passes `--custom-languages ignore` right after `scan` — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`, `narrowing_keeps_folders_even_without_a_language_extension`, `resolve_scan_passes_custom_languages_ignore`, `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
 - Supplied paths narrow the scan after its options — `the_command_is_narrowed_to_the_paths_given`.
 - The scan passes no config and leaves the process settings alone — `the_command_sets_nothing_else_and_passes_no_config`.
 - The reader converts match lines to hits with one-based positions — `the_reader_reads_match_lines_whatever_the_check`.
@@ -41,7 +42,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ast_grep_reads
 
-- The nearest readable ancestor config wins even above the repository — `ast_grep_reads_cases`.
+- The sgconfig ast-grep reads, the one the refusal reads (`nearest_sgconfig`), is listed, even above the repository — `ast_grep_reads_cases`.
 - In one directory sgconfig.yml wins over sgconfig.yaml — `ast_grep_reads_cases`.
 - A readable resolve file relative to the folder follows any engine config — `ast_grep_reads_cases`.
 - Missing files and non-string resolve values add no paths — `ast_grep_reads_cases`.
@@ -120,6 +121,11 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## hits_ast_grep
 
+- An sgconfig declaring customLanguages in the rule folder (.yml or .yaml) or a folder above the repository is Failed by name before the rule YAML is read and nothing runs, on the plain, resolve and count paths — `sgconfig_refusals_precede_rule_reads_and_spawns`.
+- An sgconfig that cannot be read (a link, non-UTF-8, an unreadable folder) or does not parse is Failed before anything runs — `sgconfig_refusals_precede_rule_reads_and_spawns`, `repository_yaml_open_errors`.
+- A nearer clean sgconfig, or sgconfig.yml beside a declaring sgconfig.yaml, lets the scan run — `clean_nearest_sgconfig_allows_scan`.
+- Every ast-grep rule of a rule file whose sgconfig declares customLanguages is Failed with the same why — `custom_languages_refuses_all_rules_with_the_same_reason`.
+- A real ast-grep scan with a clean sgconfig still reports its finding — `clean_sgconfig_allows_ast_grep_finding`.
 - Without embedded text the repository rule is filled — `no_embedded_text_runs_the_repository_file`.
 - Embedded text works alone and overrides a repository copy — `embedded_text_reaches_ast_grep_through_a_temporary_file_with_no_repository_file`, `embedded_text_beats_a_repository_file_of_the_same_name`.
 - Embedded placeholders receive the rule params — `params_are_filled_into_the_embedded_text`.
@@ -151,6 +157,12 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty words and leading digits fail — `python_identifier_cases`.
 - An underscore or Unicode letter can start a name — `python_identifier_cases`.
 - Letters, digits and underscores can follow but punctuation cannot — `python_identifier_cases`.
+
+## native_code_why
+
+- A top-level customLanguages key, in any value or quoting, is named as declaring native code — `native_code_why_cases`.
+- A nested or differently cased key, a clean config or an empty text gives nothing — `native_code_why_cases`.
+- A second document or a duplicate key gives the cannot-read why with the YAML error — `native_code_why_cases`.
 
 ## param_why
 
@@ -256,6 +268,20 @@ Each function or method visible outside its own file, with one line per conditio
 - Shared setup paths are exempt — `files_the_change_adds_to_with_more_setup_than_tests_are_hits`.
 - Outside matches are skipped and inside paths are relative to the folder — `files_the_change_adds_to_with_more_setup_than_tests_are_hits`.
 - Hits appear in path order with both counts and no column — `files_the_change_adds_to_with_more_setup_than_tests_are_hits`.
+
+## sgconfig_refusal
+
+- No sgconfig, or one without customLanguages, is no refusal — `sgconfig_refusal_cases`.
+- An sgconfig declaring customLanguages is Failed, naming the file in its plain form — `sgconfig_refusal_cases`, `custom_languages_refuses_all_rules_with_the_same_reason`.
+- A link, an unreadable folder or non-UTF-8 text is Failed as cannot read, naming the file — `sgconfig_refusal_cases`, `a_linked_sgconfig_is_refused`.
+- A case-folded SGCONFIG.YML is refused where the file system folds case, and the rule runs where it does not — `a_case_folded_sgconfig_is_found_where_the_file_system_folds_case`.
+
+## nearest_sgconfig
+
+- No sgconfig in the folder or above it is none — `nearest_sgconfig_cases`.
+- The nearest folder wins, sgconfig.yml before sgconfig.yaml, up to the root above the repository — `nearest_sgconfig_cases`.
+- A link or an entry under an unreadable folder counts as present — `nearest_sgconfig_cases`.
+- The walk starts at the resolved folder, as ast-grep's working folder does — `nearest_sgconfig_cases`.
 
 ## split_count_params
 
@@ -1026,6 +1052,26 @@ Each function or method visible outside its own file, with one line per conditio
 - A readable regular file yields text with invalid bytes replaced — `regular_text_reads_lossily_or_returns_none`
 - Non-files and failed reads give no text — `regular_text_reads_lossily_or_returns_none`
 
+## is_file_at
+
+- An absent path, a folder and a dangling link are not a file — `is_file_at_cases`.
+- A file, or a link to a file, is a file — `is_file_at_cases`.
+
+## is_folder_at
+
+- An absent path, a file and a dangling link are not a folder — `is_folder_at_cases`.
+- A folder, or a link to a folder, is a folder — `is_folder_at_cases`.
+
+## is_file_not_followed
+
+- An absent path, a folder, a dangling link and a link to a file are not a file — `is_file_not_followed_cases`.
+- A file is a file — `is_file_not_followed_cases`.
+
+## is_folder_not_followed
+
+- An absent path, a file, a dangling link and a link to a folder are not a folder — `is_folder_not_followed_cases`.
+- A folder is a folder — `is_folder_not_followed_cases`.
+
 ## rel_to_folder
 
 - Absolute descendants lose the folder prefix — `an_absolute_path_inside_the_folder`
@@ -1264,6 +1310,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid count and escaping YAML fail even without ast-grep — `a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available`, `a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available`
 - A rule whose outside kit sits at `**` gets the no-match reason without running Clippy — `outside_kit_excluding_every_path_never_runs_clippy`
 - A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
+- An sgconfig declaring customLanguages fails every ast-grep rule before the no-files checks, other engines unaffected — `sgconfig_refusal_precedes_no_files_for_every_ast_grep_rule`
 - A matching file allows execution — `a_rule_matching_a_file_runs_with_no_flag`
 - Unknown listings do not flag rules — `no_listing_flags_nothing_and_every_rule_runs`
 - Empty listings flag every eligible rule — `an_empty_listing_flags_every_rule`
@@ -1704,6 +1751,8 @@ Each function or method visible outside its own file, with one line per conditio
 - When both carry a path prefix and the prefixes differ (drive letter, or UNC server and share; plain or verbatim; case-blind), no relative path exists and the folder comes back as given — `path_from_across_drives_is_the_folder_itself` (Windows).
 - Prefixes that differ only in case or form count as the same — `path_from_across_drives_is_the_folder_itself` (Windows).
 - A parent step in the target cancels a preceding component and cannot climb above the root — `path_from_rebases_normalized_folders`.
+- Current-directory steps and repeated parent steps fold before rebasing, in cwd and folder alike — `path_from_rebases_normalized_folders`.
+- Parent steps above the root, or before any part of a relative path, add nothing to the rebased path — `path_from_rebases_normalized_folders`.
 
 ## across_drives
 
@@ -1735,6 +1784,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A rule config through `..` is passed to ruff by its folded path — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - Unreadable settings fail a Tao-winning rule, before any glob is rebased, but are passed to the project rule — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - Unreadable settings passed to ruff run from the settings file's folder, with Tao's globs rebased to that folder — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- On Windows, `--config` carries the settings path without the verbatim disk prefix, for read and unread settings alike — `merged_cmd_strips_verbatim_disk_from_config` (Windows).
 - Unreadable settings passed to ruff keep `--select` and give `--config` the resolved path — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `the_rules_config_is_passed_and_ruff_runs_in_the_folder`, `max_complexity_comes_after_the_rules_config_so_it_wins_over_the_same_key`.
 
 ## run_ruff_merged
@@ -2544,8 +2594,13 @@ Each function or method visible outside its own file, with one line per conditio
 - An absent or nonnumeric installed version gives no missing-feature claim — `lacks_why_rows`.
 - The first applicable unmet minimum names the feature and required upgrade — `lacks_why_rows`.
 - Unconditional requirements apply even without a rule — `lacks_why_rows`.
-- A check-specific minimum applies only to the matching check — `lacks_why_rows`.
-- Markdownlint aliases and lowercase IDs use the canonical check's minimum — `lacks_why_rows`.
+- A check-specific minimum is matched against the name the entry's alias hook gives for the check, or the check itself when the hook gives none — `lacks_why_rows`.
+- Markdownlint's canonical ID, lowercase ID and named alias use the same minimum — `lacks_why_rows`.
+- With no alias hook, a named alias does not match its canonical check's minimum — `lacks_why_rows`.
+
+## no_alias
+
+- A check gives no alias — `no_alias_returns_none`.
 - A parameter requirement applies only when that key is present — `lacks_why_rows`.
 - A config requirement applies only with a rule config — `lacks_why_rows`.
 - Equal or newer versions pass, with trailing zero components ignored — `lacks_why_rows`.
@@ -2802,7 +2857,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## git_reads
 
-- System config comes first from GIT_CONFIG_SYSTEM or `/etc/gitconfig`.
+- System config comes first from GIT_CONFIG_SYSTEM or `/etc/gitconfig` — `git_reads_cases`.
 - GIT_CONFIG_NOSYSTEM set to `1`, `true`, `yes` or `on` skips system config — `git_reads_cases`.
 - GIT_CONFIG_GLOBAL replaces user defaults — `git_reads_cases`.
 - XDG_CONFIG_HOME selects the user git config directory — `git_reads_cases`.
@@ -2980,6 +3035,12 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty tables, unrelated keys and mentions inside values give no match — `allowlist_key_finds_the_first_allowlist_key`.
 - When several declarations match only the first path is returned — `allowlist_key_finds_the_first_allowlist_key`.
 
+## config_text
+
+- A file gives its text; a path that is not there gives nothing — `config_text_cases`.
+- A folder, or any read error other than not found, gives the error's text — `config_text_cases`.
+- Invalid UTF-8 becomes replacement characters — `config_text_cases`.
+
 ## config_why
 
 - Invalid TOML fails by filename without quoting config text — `config_why_says_why_or_gives_the_extend_paths`.
@@ -2999,16 +3060,17 @@ Each function or method visible outside its own file, with one line per conditio
 ## extend_chain
 
 - Starts at the explicit config or the rule folder's `.gitleaks.toml` — `gitleaks_reads_cases`.
-- Follows readable extension paths relative to the rule folder — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- Follows extension paths relative to the rule folder — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
 - Has no depth bound; skips missing and repeated paths so a cycle (a extends b, b extends a) ends at [a, b] — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
 - Joins every extend name onto the rule folder, so a config that extends itself through `..` ends after its second spelling — `extend_chain_ends_an_aliased_cycle`.
 - A rejected config appears with its reason — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- A config that is there but cannot be read appears with a why naming it and the read error, and ends the chain — `extend_chain_stops_at_an_unreadable_member`.
 - Visits siblings before descendants and discards pending paths at the first rejection — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
 
 ## gitleaks_reads
 
 - Lists the folder config unless an explicit config replaces it — `gitleaks_reads_cases`.
-- Includes extended files beyond the third config — `gitleaks_reads_cases`.
+- Includes every extended file, four configs deep — `gitleaks_reads_cases`.
 - Includes the folder's readable `.gitleaksignore` — `gitleaks_reads_cases`.
 - Settings only above or below the folder contribute nothing — `gitleaks_reads_cases`.
 - Includes a rejected config before ending the config list and still appends a readable ignore file — `gitleaks_reads_cases`.
@@ -3043,7 +3105,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid configs, allowlists and ignore entries fail instead of hiding findings — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - No selected paths scans the folder — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Nested ignore settings force a folder scan — `settings_held_cases`.
-- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file, a folder or a link to either, but not when it is absent or a dangling link — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`.
+- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file or a link to one, but not when it is absent or a dangling link; a folder there fails the rule before gitleaks runs — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`.
 - An explicit config takes precedence over the folder config when narrowing — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Scans each selected source as an operand even when its name starts with a dash — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Removes both GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML — `run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw`.
@@ -3055,7 +3117,9 @@ Each function or method visible outside its own file, with one line per conditio
 ## suppression_why
 
 - Malformed TOML or an allowlist in the primary or extended config gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
-- Checks every readable config in the extend chain, with no depth bound: an allowlist in the fourth config is refused — `suppression_why_cases`.
+- Checks every config in the extend chain, with no depth bound: an allowlist in the fourth config is refused — `suppression_why_cases`.
+- A config in the extend chain that is there but cannot be read gives a refusal naming the file and the read error — `suppression_why_refuses_an_unreadable_chain_member`.
+- A config in the extend chain that is not there gives no refusal — `suppression_why_ignores_an_absent_chain_member`.
 - The first config refusal takes precedence over ignore entries — `suppression_why_cases`.
 - An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - Without suppressions a custom rule is allowed — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
@@ -3081,8 +3145,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Searches from the rule folder upward, not from individual source directories — `golangci_lint_reads_cases`.
 - The nearest config wins and home is the last fallback — `golangci_lint_reads_cases`.
 - In one folder `.golangci.json` beats `.golangci.yml` — `golangci_lint_reads_cases`.
-- The full same-folder preference is json, toml, yaml, yml.
-- No readable candidate gives an empty list.
+- The full same-folder preference is json, toml, yaml, yml — `golangci_lint_reads_cases`.
+- No readable candidate gives an empty list — `golangci_lint_reads_cases`.
 
 ## golangci_lint_refusal
 
@@ -3579,7 +3643,9 @@ Each function or method visible outside its own file, with one line per conditio
 - Multiple hints appear together separated by commas and spaces — `parse_periphery_cases`.
 - Absolute and working-directory-relative locations become rule-relative paths; outside files are skipped — `parse_periphery_cases`.
 - A selected location missing its position fails the parse — `parse_periphery_cases`.
-- The final two colon-separated fields must fit unsigned 32-bit positions; zero is accepted and earlier colons stay in the path — `parse_periphery_cases`.
+- The final two colon-separated fields must fit unsigned 32-bit positions; zero is accepted — `parse_periphery_cases`.
+- On Unix, earlier colons stay in the path — `parse_periphery_colon_path`.
+- On Windows the colon-path case does not run, because NTFS forbids ':' in a file name outside alternate data streams, which Periphery does not report — `parse_periphery_colon_path`.
 - An unselected result's location text need not be parseable — `parse_periphery_cases`.
 - Invalid JSON and non-array output fail parsing — `parse_periphery_cases`.
 - A malformed result object fails the whole array before hint filtering — `parse_periphery_cases`.
@@ -4077,18 +4143,12 @@ Each function or method visible outside its own file, with one line per conditio
 - A project message without a space stays unchanged — `ruff_project_fixed_rewrites_only_the_project_finding`.
 - A project outcome other than findings stays unchanged — `ruff_project_fixed_rewrites_only_the_project_finding`.
 
-## ruff_project_rule
-
-- Discovered selectors alone create the unrestricted ruff-project quality warning with the code placeholder in its fix — `ruff_project_rule_uses_only_the_discovered_project_selectors`.
-- No settings within the repository boundary means no project rule — `rule_file_below_top_searches_up_to_repo_top`.
-- Settings without selectors give no rule.
-- A rule-folder or settings read error gives no rule rather than an error.
-
 ## ruff_project_rule_read
 
 - Project selectors become a comma-separated check in order — `ruff_project_rule_read_rows`.
 - The rule is an unrestricted Ruff quality warning named ruff-project with a code placeholder in its fix, independent of rule-specific configs — `ruff_project_rule_uses_only_the_discovered_project_selectors`.
 - No settings file gives no rule — `ruff_project_rule_read_rows`.
+- No settings within the repository boundary gives no rule — `rule_file_below_top_searches_up_to_repo_top`.
 - A settings file with no selectors gives no rule — `ruff_project_rule_read_rows`.
 - A missing rule folder fails naming the folder and reason — `ruff_project_rule_read_reports_a_missing_rule_folder`.
 - An unreadable settings chain returns an error naming the failing file — `ruff_project_rule_read_rows`.
@@ -4175,6 +4235,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## ruff_settings_verdict_with
 
 - Ruff checks dot in the settings folder with the named config, show-settings and no cache — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- On Windows, `--config` carries the settings path without the verbatim disk prefix — `ruff_settings_verdict_with_strips_verbatim_disk_from_config` (Windows).
 - Exit zero accepts the settings — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
 - Nonzero exit rejects with trimmed stderr — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
 - Empty stderr falls back to trimmed stdout — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
@@ -4218,13 +4279,13 @@ Each function or method visible outside its own file, with one line per conditio
 - An unreadable pyproject is included — `settings_not_read_names_unreadable_pyproject`.
 - A link to a regular file is listed by its link name — `settings_not_read_ignores_nonfiles_and_names_links_to_files`.
 - Dangling links and links to folders are excluded — `settings_not_read_ignores_nonfiles_and_names_links_to_files`.
-- An unresolved or redirected parent excludes its files.
-- Every resolved member of a successful settings chain is excluded, including aliases.
-- A broken chain excludes only its initial resolved settings file.
-- An unresolved file identity cannot establish that a candidate was read.
+- An unresolved or redirected parent excludes its files — `settings_not_read_file_states`.
+- Every resolved member of a successful settings chain is excluded, including aliases — `settings_not_read_file_states`.
+- A broken chain excludes only its initial resolved settings file — `settings_not_read_file_states`.
+- An unresolved file identity cannot establish that a candidate was read — `settings_not_read_file_states`.
 - Unread paths are returned in sorted order — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
-- Failure to resolve the rule folder returns the folder error.
-- Failure to resolve the repository root leaves the supplied path as the search limit.
+- Failure to resolve the rule folder returns the folder error — `settings_not_read_file_states`.
+- Failure to resolve the repository root leaves the supplied path as the search limit — `settings_not_read_file_states`.
 - A failed Git listing names the folder and includes stderr — `settings_not_read_reports_git_listing_failure`.
 - No repository listing gives a folder-specific error without stderr — `settings_not_read_reports_git_listing_failure`.
 
@@ -4259,6 +4320,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - No config gives an isolated, uncached JSON check with one comma-joined selection — `silenced_cmd_builds_the_isolated_or_configured_run`.
 - A supplied config replaces isolation and the target is relative to the run folder — `silenced_cmd_builds_the_isolated_or_configured_run`.
+- On Windows, `--config` carries the config path without the verbatim disk prefix — `silenced_cmd_strips_verbatim_disk_from_config` (Windows).
 - Extra overrides follow selection and precede force-exclude and narrowed operands — `silenced_cmd_builds_the_isolated_or_configured_run`.
 
 ## silenced_of
@@ -4309,6 +4371,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing chain member returns its path and read error and cleans up the temporary folder — `stripped_copy_write`.
 - Invalid settings return the file path and parse error and clean up the temporary folder — `stripped_copy_write`.
 - Failure to write a copy returns the write error and attempts to remove the temporary folder — `stripped_copy_write`.
+- An empty settings chain returns an error and leaves no temporary folder — `stripped_copy_write`.
 
 ## stripped_text
 
@@ -4462,7 +4525,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Outside paths are ignored without inspection — `a_path_outside_the_folder_is_dropped_and_not_probed`.
 - Vanished files and symlinks are omitted without reading symlink targets — `a_vanished_path_is_dropped`, `a_symlinked_script_is_dropped_and_its_target_kept`, `an_extensionless_symlink_is_dropped_and_its_head_never_read`.
 - Only `sh`, `bash`, `ksh` and `dash` extensions qualify; other extensions are skipped without reading their heads — `only_the_shell_extensions_are_kept_and_their_heads_are_read`, `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
-- A shell extension accepts empty content, no shebang or a supported shell — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
+- A shell extension accepts empty content, no shebang, a shebang naming no interpreter, or a supported shell — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
 - Another interpreter excludes a shell extension through 256 bytes but not at 257 — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
 - Extensionless files require a supported shebang of at most 256 bytes — `an_extensionless_file_with_a_shell_shebang_is_kept`, `a_shebang_of_another_shell_is_dropped`, `extensionless_shebang_without_newline_is_listed_at_256_bytes_but_not_257`.
 - An unreadable head drops a file with or without a shell extension — `a_file_head_cannot_read_is_dropped`, `a_shell_extension_with_an_unreadable_head_is_dropped`.

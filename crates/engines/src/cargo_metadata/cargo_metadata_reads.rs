@@ -1,4 +1,4 @@
-use super::cargo_inputs;
+use crate::cargo_inputs::cargo_inputs;
 use crate::reads_at::ReadsAt;
 use rules::Rule;
 use std::path::PathBuf;

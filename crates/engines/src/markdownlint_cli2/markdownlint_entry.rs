@@ -18,6 +18,7 @@ pub static MARKDOWNLINT: Entry = Entry {
     lines: &["0.24"],
     since: super::markdownlint_since::MARKDOWNLINT_SINCE,
     refuse: markdownlint_refusal,
+    rule_alias: |check| super::md_rule_of(check).map(|rule| rule.names[0].to_string()),
     unknown: |_, _| None,
     read: parse_markdownlint,
     run: run_markdownlint,

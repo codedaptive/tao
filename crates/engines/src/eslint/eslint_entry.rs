@@ -25,6 +25,7 @@ pub static ESLINT: Entry = Entry {
     lines: &["10.15"],
     since: &[],
     refuse: eslint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: eslint_unknown,
     read: parse_eslint,
     run: run_eslint,

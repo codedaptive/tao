@@ -12,7 +12,7 @@ fn repository_yaml_open_errors() {
     let cases = [
         ("hard link", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n").with_hard_link("w/other.yml", "w/rules/names.yml"), "names.yml", "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"),
         ("fifo", FakeFiles::new().with_fifo("w/rules/names.yml"), "names.yml", "ast-grep rule names.yml is not a regular file"),
-        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", "cannot read ast-grep rule names.yml: permission denied"),
+        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", "cannot read /w/rules/sgconfig.yml: cannot open folder /w; cctao does not run ast-grep there"),
         ("named folder", FakeFiles::new().with_file("w/rules/sub/names.yml", "id: names\n")
             .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, ports::FileError::FolderUnreadable("/w/rules/sub".into())),
             "sub/names.yml", "cannot read ast-grep rule sub/names.yml: cannot open folder /w/rules/sub"),
@@ -74,7 +74,8 @@ fn narrowing_keeps_folders_even_without_a_language_extension() {
     let host = Host {
         ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
         run: &|cmd| {
-            assert_eq!(cmd.args[4..], ["./src", "./run.py"]);
+            assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"]);
+            assert_eq!(cmd.args[6..], ["./src", "./run.py"]);
             ran.set(true);
             Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
         },
@@ -86,4 +87,103 @@ fn narrowing_keeps_folders_even_without_a_language_extension() {
     };
     assert_eq!(hits_ast_grep(&AST_GREP, &rule, Path::new("/w"), &host), Ok(vec![]));
     assert!(ran.get());
+}
+
+#[test]
+fn sgconfig_refusals_precede_rule_reads_and_spawns() {
+    let declared = "customLanguages: {}\n";
+    let why = "declares customLanguages, which can load native code; cctao does not run ast-grep there";
+    let cases = [
+        ("yml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "", format!("/w/rules/sgconfig.yml {why}")),
+        ("yaml", FakeFiles::new().with_file("w/rules/sgconfig.yaml", declared), "/w/rules", "", format!("/w/rules/sgconfig.yaml {why}")),
+        ("above repository", FakeFiles::new().with_file("sgconfig.yml", declared).with_folder("w/repo/rules"), "/w/repo/rules", "", format!("/sgconfig.yml {why}")),
+        ("yml before yaml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared).with_file("w/rules/sgconfig.yaml", "ruleDirs: []\n"), "/w/rules", "", format!("/w/rules/sgconfig.yml {why}")),
+        ("second document", FakeFiles::new().with_file("w/rules/sgconfig.yml", "a: 1\n---\nb: 2\n"), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: line 2: a second YAML document; cctao does not run ast-grep there".to_string()),
+        ("non UTF-8", FakeFiles::new().with_file("w/rules/sgconfig.yml", [0xff]), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: not UTF-8 text; cctao does not run ast-grep there".to_string()),
+        ("symlink", FakeFiles::new().with_file("w/rules/target.yml", declared).with_link("w/rules/sgconfig.yml", "target.yml"), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: a link, not followed; cctao does not run ast-grep there".to_string()),
+        ("resolve", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "resolve", format!("/w/rules/sgconfig.yml {why}")),
+        ("count", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "count", format!("/w/rules/sgconfig.yml {why}")),
+        ("missing rule YAML", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "missing", format!("/w/rules/sgconfig.yml {why}")),
+    ];
+    let mut failed = Vec::new();
+    for (label, files, folder, mode, expected) in cases {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let files = if mode == "missing" { files } else { files.with_file(Path::new(folder).join("names.yml"), "id: names\nlanguage: Python\n") };
+            let params = match mode {
+                "resolve" => "params = { resolve = 'ting.json' }\n",
+                "count" => "params = { count = 'setup-vs-tests' }\n",
+                _ => "",
+            };
+            let text = format!("version = 1\n[[rule]]\nid = 'own'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n{params}");
+            let mut file = RuleFile::parse(&text, Path::new(folder)).unwrap();
+            if mode == "resolve" { file.rules[0].embedded_text = Some("id: {{resolve}}\n"); }
+            if mode == "count" { file.rules[0].embedded_text = Some("id: names\nlanguage: Python\n"); }
+            let host = Host {
+                ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+                run: &|_| panic!("unexpected run: {label}"),
+                on_path: &|_| panic!("unexpected lookup: {label}"),
+                raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[],
+            };
+            assert_eq!(hits_ast_grep(&AST_GREP, &file.rules[0], Path::new(folder), &host),
+                Err(Stop::Failed { code: None, stderr: expected }), "{label}");
+        }));
+        if result.is_err() { failed.push(label); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn resolve_scan_passes_custom_languages_ignore() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let files = FakeFiles::new()
+        .with_file(folder.join("ting.json"), r#"{"resolve":[{"language":"python","call":"host.<name>","to":["a/<name>.py"]}]}"#)
+        .with_file(folder.join("a/foo.py"), "def foo(): pass\n");
+    let repo = crate::fake_copy::fake_copy(&["a/foo.py"]);
+    let text = "version = 1\n[[rule]]\nid = 'own'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\nparams = { resolve = 'ting.json' }\n";
+    let mut file = RuleFile::parse(text, folder).unwrap();
+    file.rules[0].embedded_text = Some("id: names\nlanguage: Python\n");
+    let ran = Cell::new(false);
+    let host = Host {
+        ports: crate::EnginePorts { files: &files, repo: &repo, ..crate::fake_ports::fake_ports() },
+        run: &|cmd| {
+            assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"]);
+            ran.set(true);
+            Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
+        },
+        on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host).unwrap();
+    assert!(ran.get());
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].path, rules::RelPath::new("a/foo.py"));
+    assert_eq!(got[0].what, "resolve entry 1 (host.<name>) declares foo here, but the file defines no module-level function");
+}
+
+#[test]
+fn clean_nearest_sgconfig_allows_scan() {
+    let cases = [
+        ("yml shadows yaml", FakeFiles::new().with_file("w/rules/sgconfig.yml", "ruleDirs: []\n").with_file("w/rules/sgconfig.yaml", "customLanguages: {}\n")),
+        ("nearer shadows ancestor", FakeFiles::new().with_file("w/rules/sgconfig.yml", "ruleDirs: []\n").with_file("w/sgconfig.yml", "customLanguages: {}\n")),
+    ];
+    let mut failed = Vec::new();
+    for (label, files) in cases {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut rule = Rule::new("own", Engine::AstGrep, "names.yml");
+            rule.embedded_text = Some("id: names\nlanguage: Python\n");
+            let ran = Cell::new(false);
+            let host = Host {
+                ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+                run: &|cmd| {
+                    assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"], "{label}");
+                    ran.set(true);
+                    Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
+                },
+                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            };
+            assert_eq!(hits_ast_grep(&AST_GREP, &rule, Path::new("/w/rules"), &host), Ok(vec![]), "{label}");
+            assert!(ran.get(), "{label}");
+        }));
+        if result.is_err() { failed.push(label); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

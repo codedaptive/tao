@@ -35,6 +35,7 @@ pub static SQLFLUFF: Entry = Entry {
         Since { what: "--rules", version: "0.0.7", uses: Uses::Every },
     ],
     refuse: sqlfluff_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_rule,
     read: parse_sqlfluff,
     run: run_sqlfluff,

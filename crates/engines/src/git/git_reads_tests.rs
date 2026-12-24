@@ -15,6 +15,11 @@ fn git_reads_cases() {
     let xdg = ("/home/.config/git/config", "");
     let rows: &[(&[(&str, &str)], &[(&str, &str)], &[&str])] = &[
         (&[home], &[xdg, user, repo], &["/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"]),
+        (
+            &[home],
+            &[("/etc/gitconfig", ""), xdg, user, repo],
+            &["/etc/gitconfig", "/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"],
+        ),
         (&[home, ("GIT_CONFIG_GLOBAL", "/other")], &[("/other", ""), user], &["/other"]),
         (&[home, ("XDG_CONFIG_HOME", "/other")], &[("/other/git/config", ""), xdg], &["/other/git/config"]),
         (

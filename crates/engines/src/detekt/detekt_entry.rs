@@ -18,6 +18,7 @@ pub static DETEKT: Entry = Entry {
     lines: &["1.23"],
     since: &[],
     refuse: detekt_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_rule,
     read: parse_detekt,
     run: run_detekt,

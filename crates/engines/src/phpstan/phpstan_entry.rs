@@ -18,6 +18,7 @@ pub static PHPSTAN: Entry = Entry {
     lines: &["2.3"],
     since: &[],
     refuse: phpstan_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_level,
     read: parse_phpstan,
     run: run_phpstan,

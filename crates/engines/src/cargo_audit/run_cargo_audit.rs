@@ -1,4 +1,5 @@
 use super::{advisory_db, cargo_audit_cmd, known_advisory};
+use crate::is_folder_at::is_folder_at;
 use crate::check_run::check_run;
 use crate::entry::Entry;
 use crate::host::Host;
@@ -11,7 +12,7 @@ use std::path::Path;
 
 pub(crate) fn run_cargo_audit(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let db = advisory_db(HOME_VAR, |name| host.ports.vars.get(name).map(OsStr::to_os_string))?;
-    if !host.ports.files.read_info(&db.join("crates")).is_ok_and(|info| info.kind == ports::FileKind::Folder) {
+    if !is_folder_at(host.ports.files, &db.join("crates")) {
         return Err(Stop::NotAvailable {
             why: format!(
                 "no advisory database at {}: fetch it with `cargo audit update-db --db {}` (cctao never fetches it)",

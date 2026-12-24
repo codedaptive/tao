@@ -26,6 +26,7 @@ pub static ACTIONLINT: Entry = Entry {
         Since { what: "shellcheck integration", version: "1.0.0", uses: Uses::Check("shellcheck") },
     ],
     refuse: actionlint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_kind,
     read: parse_actionlint,
     run: run_actionlint,

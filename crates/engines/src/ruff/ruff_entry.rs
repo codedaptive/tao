@@ -27,6 +27,7 @@ pub static RUFF: Entry = Entry {
     lines: &["0.17"],
     since: &[],
     refuse: ruff_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_selector,
     read: parse_ruff,
     run: ruff_unmerged,

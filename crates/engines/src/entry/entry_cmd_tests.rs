@@ -22,6 +22,7 @@ pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str
         lines: &[],
         since: &[],
         refuse: |_| None,
+        rule_alias: super::no_alias,
         unknown: |_: &Output, _: &str| None,
         read: |_, _, _, _| Ok(Vec::new()),
         run: run_plain,

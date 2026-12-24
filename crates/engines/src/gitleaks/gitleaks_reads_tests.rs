@@ -24,7 +24,7 @@ fn gitleaks_reads_cases() {
         ("no config anywhere", None, vec![("/r/.gitleaks.toml", String::new())], vec![]),
         ("the folder's .gitleaks.toml", None, vec![("/r/f/.gitleaks.toml", String::new())], vec!["/r/f/.gitleaks.toml"]),
         (
-            "every extended file, past the guard's three",
+            "every extended file, four configs deep",
             None,
             vec![
                 ("/r/f/.gitleaks.toml", extends("a.toml")),

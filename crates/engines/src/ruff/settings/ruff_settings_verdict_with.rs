@@ -3,12 +3,13 @@ use crate::ruff::stop_text;
 use crate::host::Host;
 use crate::ran::ran;
 use ports::Cmd;
+use program_path::strip_verbatim_disk;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn ruff_settings_verdict_with(settings: &Path, host: &Host) -> SettingsVerdict {
     let mut config = OsString::from("--config=");
-    config.push(settings);
+    config.push(strip_verbatim_disk(settings));
     let folder = rules::RuleFile::folder_of(settings);
     let cmd = Cmd {
         args: vec!["check".into(), "--show-settings".into(), "--no-cache".into(), config, ".".into()],

@@ -34,6 +34,7 @@ pub static GOLANGCI_LINT: Entry = Entry {
         Since { what: "v2 output format configuration", version: "2.0.0", uses: Uses::Every },
     ],
     refuse: golangci_lint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_linters,
     read: parse_golangci_lint,
     run: run_golangci_lint,

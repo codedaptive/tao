@@ -1,4 +1,5 @@
 use super::{include_targets, package_path, pubspec_root};
+use crate::is_file_at::is_file_at;
 use crate::cannot_turn_off::CANNOT_TURN_OFF;
 use crate::types::Stop;
 use ports::{FileError, FileKind, Files};
@@ -122,7 +123,7 @@ fn resolved(target: &str, from: &Path, root: &Path, files: &dyn Files) -> Result
             from.display()
         ),
     };
-    if !files.read_info(&config).is_ok_and(|i| i.kind == FileKind::File) {
+    if !is_file_at(files, &config) {
         let what = "the package's dependencies are not fetched (no .dart_tool/package_config.json)";
         return Err(not_resolved(what.into()));
     }

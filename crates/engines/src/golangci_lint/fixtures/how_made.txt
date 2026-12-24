@@ -53,3 +53,15 @@ unknown_two_linters.stderr (stderr; stdout was empty)
   files: go.mod (module example.com/unknown, go 1.22); clean.go
   CHECK: foo,bar
   exit: 3
+
+config_order.txt (2026-12-24)
+  golangci-lint --version: golangci-lint has version 2.16.0 built with go1.27.5 from 4142a21 on 2026-12-09T12:05:04Z
+  golangci-lint at /opt/homebrew/bin/golangci-lint
+  cwd: a fresh folder for each run
+  files: go.mod (module example.com/probe, go 1.22); .golangci.<ext> for each extension after present:
+    JSON: {"version": "2"}; TOML: version = "2"; YAML and YML: version: "2"
+  environment: HOME=<folder>/home (empty) GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off PWD=<folder>
+  command: golangci-lint config path
+  exit: 0 every run
+  Each line is one run: present: <extensions> -> <the path config path printed, verbatim; it printed the file name
+    relative to the cwd>.

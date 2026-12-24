@@ -28,6 +28,7 @@ pub static VULTURE: Entry = Entry {
         Since { what: "V101", version: "0.3", uses: Uses::Check("V101") },
     ],
     refuse: vulture_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_vulture,
     run: run_vulture,

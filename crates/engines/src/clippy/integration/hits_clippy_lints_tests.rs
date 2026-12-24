@@ -4,7 +4,7 @@
 //! locate-project; a listed lint runs help, locate-project and clippy.
 
 use super::hits_clippy_groups_tests::{assert_help_only, tree};
-use crate::clippy::hits_clippy_tests::{output, run_rules_with_help, RULES};
+use crate::clippy::hits_clippy_tests::{hits_with, output, RULES};
 use crate::types::Stop;
 use std::fs;
 
@@ -15,7 +15,7 @@ fn run_check(name: &str, check: &str, params: &str) -> (Result<Vec<crate::types:
     let root = tree(name);
     let rules = format!("{}{params}", RULES.replace("clippy::bool_comparison", check));
     let manifest = format!("{}\n", root.join("Cargo.toml").display());
-    let (got, seen) = run_rules_with_help(&rules, &root, output(0, HELP, b""), output(0, manifest.as_bytes(), b""), output(0, CLEAN, b""));
+    let (got, seen) = hits_with(crate::disk_ports::disk_ports(), &rules, &root, output(0, HELP, b""), output(0, manifest.as_bytes(), b""), output(0, CLEAN, b""));
     fs::remove_dir_all(&root).unwrap();
     (got, seen, root)
 }

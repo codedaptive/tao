@@ -73,6 +73,28 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
 
 #[cfg(windows)]
 #[test]
+fn merged_cmd_strips_verbatim_disk_from_config() {
+    let folder = Path::new(r"\\?\C:\repo");
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n";
+    let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
+    let path = folder.join("ruff.toml");
+    let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+    for (name, read) in [("read", Ok(settings)), ("unread", Err("unreadable".into()))] {
+        let merge = RuffMerge {
+            settings_win: SettingsWin::Project,
+            found: Some(path.clone()),
+            settings: vec![(path.clone(), read)],
+            tao: vec![],
+            tao_checks: vec![],
+            stripped: vec![],
+        };
+        let cmd = merged_cmd(&rule, folder, &[], &merge, &[], &FakeFiles::new()).unwrap();
+        assert!(cmd.args.contains(&OsString::from(r"--config=C:\repo\ruff.toml")), "{name}: {:?}", cmd.args);
+    }
+}
+
+#[cfg(windows)]
+#[test]
 fn merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite() {
     let folder = Path::new(r"C:\repo");
     let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'F401'\nfix = 'f'\n";

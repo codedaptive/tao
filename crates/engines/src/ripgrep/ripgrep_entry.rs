@@ -21,6 +21,7 @@ pub static RIPGREP: Entry = Entry {
         Since { what: "--no-config", version: "0.8.0", uses: Uses::Every },
     ],
     refuse: |_| None,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_ripgrep,
     run: run_ripgrep,

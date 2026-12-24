@@ -146,6 +146,71 @@ fn the_central_settle_runs_before_every_flow() {
 }
 
 #[test]
+fn sgconfig_refusal_precedes_no_files_for_every_ast_grep_rule() {
+    let folder = if cfg!(windows) { r"C:\engines-zut-sgconfig" } else { "/engines-zut-sgconfig" };
+    let why = if cfg!(windows) {
+        r"C:\engines-zut-sgconfig\sgconfig.yml declares customLanguages, which can load native code; cctao does not run ast-grep there"
+    } else {
+        "/engines-zut-sgconfig/sgconfig.yml declares customLanguages, which can load native code; cctao does not run ast-grep there"
+    };
+    let text = r#"version = 1
+[kits.all]
+paths = ["**"]
+[[rule]]
+id = "excluded"
+engine = "ast-grep"
+check = "names.yml"
+fix = "f"
+outside_kits = ["all"]
+[[rule]]
+id = "unmatched"
+engine = "ast-grep"
+check = "names.yml"
+fix = "f"
+paths = ["missing/**"]
+[[rule]]
+id = "outside-only"
+engine = "ast-grep"
+check = "names.yml"
+fix = "f"
+paths = ["src/**"]
+[[rule]]
+id = "matching"
+engine = "ast-grep"
+check = "names.yml"
+fix = "f"
+paths = ["docs/**"]
+[[rule]]
+id = "ruff"
+engine = "ruff"
+check = "E711"
+fix = "f"
+paths = ["missing/**"]
+"#;
+    let file = RuleFile::parse(text, Path::new(folder)).unwrap();
+    let fake = ports_fakes::FakeFiles::new().with_file(Path::new(folder).join("sgconfig.yml"), "customLanguages: {}\n");
+    let ports = crate::EnginePorts { files: &fake, ..crate::fake_ports::fake_ports() };
+    let host = Host { ports, run: &no_run, on_path: &no_lookup, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let only = [RelPath::new("docs")];
+    let listing = files();
+    let got = run_rules_listed(&file, Ok(Path::new(folder)), &only, &host, &[], Ok(Some(&listing)), Ok(None), &|_, _, _| Ok(vec![]), &|_, _, _| vec![]);
+    let mut failures = Vec::new();
+    for (run, id) in got.iter().zip(["excluded", "unmatched", "outside-only", "matching", "ruff"]) {
+        let expected = if id == "ruff" {
+            flagged(id)
+        } else {
+            let outcome = RuleOutcome::Failed { rule: id.into(), engine: Engine::AstGrep, code: None, stderr: why.into() };
+            RuleRun::new(id.into(), Engine::AstGrep, outcome, None).with_files(vec![]).with_reads(vec![])
+        };
+        if *run != expected {
+            failures.push((id, run, expected));
+        }
+    }
+    assert_eq!(got.len(), 5);
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+#[test]
 fn a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up() {
     let files = files();
     let got = listed(&["elsewhere"], &no_run, &no_lookup, Some(&files));

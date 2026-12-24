@@ -2,7 +2,7 @@
 //! ZIT for clippy group discovery on real temporary Cargo trees with a fake host.
 //! The help fixture is stdout from `clippy-driver -W help`, clippy 0.1.95 via rustup in /tmp, exit 0, empty stderr.
 
-use crate::clippy::hits_clippy_tests::{output, run_rules_with_help, RULES};
+use crate::clippy::hits_clippy_tests::{hits_with, output, RULES};
 use crate::types::Stop;
 use procio::{Cmd, Output};
 use std::fs;
@@ -31,7 +31,7 @@ pub(super) fn assert_help_only(seen: &[Cmd], root: &Path) {
 
 fn refuses_group(name: &str, check: &str, help: Output) {
     let root = tree(name);
-    let (got, seen) = run_rules_with_help(&rules(check), &root, help, output(0, b"", b""), output(0, b"", b""));
+    let (got, seen) = hits_with(crate::disk_ports::disk_ports(), &rules(check), &root, help, output(0, b"", b""), output(0, b"", b""));
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!("clippy check `{check}` is a lint group: cctao cannot tell its lints from other warnings, so it cannot report it; name each lint, or use `warnings`") }));
     assert_help_only(&seen, &root);
@@ -70,7 +70,7 @@ fn dashed_future_group_is_discovered_from_help() {
 
 fn failed_help(name: &str, help: Output, code: Option<i32>) {
     let root = tree(name);
-    let (got, seen) = run_rules_with_help(RULES, &root, help, output(0, b"", b""), output(0, b"", b""));
+    let (got, seen) = hits_with(crate::disk_ports::disk_ports(), RULES, &root, help, output(0, b"", b""), output(0, b"", b""));
     fs::remove_dir_all(&root).unwrap();
     assert!(matches!(got, Err(Stop::Failed { code: actual, .. }) if actual == code), "{got:?}");
     assert_help_only(&seen, &root);
@@ -89,7 +89,7 @@ fn help_without_groups_stops_before_clippy() {
 fn accepted_check(name: &str, check: &str) {
     let root = tree(name);
     let manifest = format!("{}\n", root.join("Cargo.toml").display());
-    let (got, seen) = run_rules_with_help(&rules(check), &root, output(0, HELP.as_bytes(), b""), output(0, manifest.as_bytes(), b""), output(0, include_bytes!("../fixtures/clean.jsonl"), b""));
+    let (got, seen) = hits_with(crate::disk_ports::disk_ports(), &rules(check), &root, output(0, HELP.as_bytes(), b""), output(0, manifest.as_bytes(), b""), output(0, include_bytes!("../fixtures/clean.jsonl"), b""));
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(vec![]));
     assert_eq!(seen.len(), 3);

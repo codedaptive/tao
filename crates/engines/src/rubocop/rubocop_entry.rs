@@ -22,6 +22,7 @@ pub static RUBOCOP: Entry = Entry {
     lines: &["1.92"],
     since: &[],
     refuse: rubocop_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unrecognized_cop,
     read: parse_rubocop,
     run: run_rubocop,

@@ -1,5 +1,6 @@
 use crate::ruff::{ruff_targets, RUFF};
 use ports::Cmd;
+use program_path::strip_verbatim_disk;
 use rules::RelPath;
 use std::ffi::OsString;
 use std::path::Path;
@@ -17,7 +18,7 @@ pub(crate) fn silenced_cmd(
     args.push(match config {
         Some(config) => {
             let mut arg = OsString::from("--config=");
-            arg.push(config);
+            arg.push(strip_verbatim_disk(config));
             arg
         }
         None => OsString::from("--isolated"),

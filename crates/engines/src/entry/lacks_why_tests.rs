@@ -44,13 +44,16 @@ fn lacks_why_rows() {
         assert_eq!(lacks_why(&entry, rule, version).as_deref(), want, "{name}");
     }
     let missing = Some("markdownlint 0.17.0 lacks MD059, which cctao uses for this rule; install markdownlint 0.18.0 or later");
-    for (check, version, want) in [
-        ("descriptive-link-text", "0.17.0", missing),
-        ("md059", "0.17.0", missing),
-        ("descriptive-link-text", "0.18.0", None),
+    let exact = Entry { rule_alias: super::no_alias, ..MARKDOWNLINT };
+    for (entry, check, version, want) in [
+        (&MARKDOWNLINT, "MD059", "0.17.0", missing),
+        (&MARKDOWNLINT, "descriptive-link-text", "0.17.0", missing),
+        (&MARKDOWNLINT, "md059", "0.17.0", missing),
+        (&MARKDOWNLINT, "descriptive-link-text", "0.18.0", None),
+        (&exact, "descriptive-link-text", "0.17.0", None),
     ] {
         let text = format!("version = 1\n[[rule]]\nid = 'r'\nengine = 'markdownlint'\ncheck = '{check}'\nfix = 'f'\n");
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();
-        assert_eq!(lacks_why(&MARKDOWNLINT, Some(&file.rules[0]), Some(version)).as_deref(), want, "{check} {version}");
+        assert_eq!(lacks_why(entry, Some(&file.rules[0]), Some(version)).as_deref(), want, "{check} {version}");
     }
 }

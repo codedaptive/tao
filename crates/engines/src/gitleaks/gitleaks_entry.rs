@@ -18,6 +18,7 @@ pub static GITLEAKS: Entry = Entry {
     lines: &["8.30"],
     since: &[Since { what: "dir", version: "8.19.0", uses: Uses::Every }],
     refuse: gitleaks_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_rule_id,
     read: parse_gitleaks,
     run: run_gitleaks,

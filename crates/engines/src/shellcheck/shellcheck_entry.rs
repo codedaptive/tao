@@ -19,6 +19,7 @@ pub static SHELLCHECK: Entry = Entry {
     lines: &["0.11"],
     since: SHELLCHECK_SINCE,
     refuse: shellcheck_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_shellcheck,
     run: run_shellcheck,

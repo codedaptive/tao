@@ -155,7 +155,7 @@ fn resolve_scans_only_scoped_declarations_and_propagates_scan_errors() {
     let repo = Repo::new("scans");
     fs::write(repo.0.join("share/hold-more.py"), "").unwrap();
     let missing = |cmd: &procio::Cmd| {
-        assert_eq!(cmd.args[3..], ["--json=stream", "./share/hold.py"]);
+        assert_eq!(cmd.args[5..], ["--json=stream", "./share/hold.py"]);
         Err(procio::ProcError::NotFound { program: "ast-grep".into() })
     };
     assert_eq!(resolve(&repo, "share/hold*.py", &missing), Err(Stop::NotOnPath { program: "ast-grep".into() }));

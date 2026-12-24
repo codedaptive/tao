@@ -27,6 +27,7 @@ pub static STYLELINT: Entry = Entry {
     lines: &["18.1"],
     since: &[],
     refuse: stylelint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: stylelint_unknown,
     read: parse_stylelint,
     run: run_stylelint,

@@ -24,6 +24,7 @@ pub static PERIPHERY: Entry = Entry {
         Since { what: "Swift Package Manager support", version: "2.0.0", uses: Uses::Every },
     ],
     refuse: periphery_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_periphery,
     run: run_periphery,

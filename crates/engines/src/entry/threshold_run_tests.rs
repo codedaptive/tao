@@ -47,11 +47,28 @@ fn no_config_argument_when_the_rule_or_the_entry_gives_none() {
 
 #[test]
 fn a_refused_threshold_is_the_param_why() {
-    let entry = limited(Reach::Arg("--config="), Some("--config="));
-    let got = threshold_run(&entry, &rule("C901", "params = { max_complexity = 0 }\n"), Path::new(FOLDER), fake_ports().files);
-    assert_eq!(got.err().as_deref(), Some("lint param max_complexity: must be a whole number from 1 to 50"));
-    let got = threshold_run(&entry, &rule("E711", "params = { max_complexity = 5 }\n"), Path::new(FOLDER), fake_ports().files);
-    assert_eq!(got.err().as_deref(), Some("lint param max_complexity: read only with check `C901`"));
+    use ports::{DirEntry, FileKind, Files};
+    for reach in [
+        Reach::Arg("--config="),
+        Reach::File { option: "--config=", ext: "yml", own: None },
+        Reach::Dir { env: "LINT_DIR", file: "lint.toml" },
+    ] {
+        let entry = limited(reach, Some("--config="));
+        for (check, params, why) in [
+            ("C901", "params = { max_complexity = 0 }\n", "lint param max_complexity: must be a whole number from 1 to 50"),
+            ("E711", "params = { max_complexity = 5 }\n", "lint param max_complexity: read only with check `C901`"),
+        ] {
+            let files = ports_fakes::FakeFiles::new();
+            let got = threshold_run(&entry, &rule(check, params), Path::new(FOLDER), &files);
+            assert_eq!(got.err().as_deref(), Some(why), "{reach:?} {check}");
+            let probe = files.make_temp_dir("probe").unwrap();
+            assert_eq!(
+                files.list(probe.parent().unwrap()).unwrap(),
+                [DirEntry { name: probe.file_name().unwrap().into(), kind: FileKind::Folder }],
+                "{reach:?} {check}"
+            );
+        }
+    }
 }
 
 #[test]

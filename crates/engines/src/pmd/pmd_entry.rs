@@ -20,6 +20,7 @@ pub static PMD: Entry = Entry {
     lines: &["7.29"],
     since: &[],
     refuse: pmd_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_ruleset,
     read: parse_pmd,
     run: run_pmd,

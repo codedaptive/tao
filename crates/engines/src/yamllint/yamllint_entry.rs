@@ -18,6 +18,7 @@ pub static YAMLLINT: Entry = Entry {
     lines: &["1.38"],
     since: &[],
     refuse: yamllint_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: no_such_rule,
     read: parse_yamllint,
     run: run_yamllint,

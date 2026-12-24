@@ -40,3 +40,17 @@ fn ruff_settings_verdict_reads_result_and_runs_in_settings_folder() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[cfg(windows)]
+#[test]
+fn ruff_settings_verdict_with_strips_verbatim_disk_from_config() {
+    let seen = RefCell::new(None);
+    let run = |cmd: &Cmd| {
+        *seen.borrow_mut() = Some(cmd.clone());
+        Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    ruff_settings_verdict_with(Path::new(r"\\?\C:\p\ruff.toml"), &host);
+    let cmd = seen.into_inner().unwrap();
+    assert!(cmd.args.contains(&OsString::from(r"--config=C:\p\ruff.toml")), "{:?}", cmd.args);
+}

@@ -9,6 +9,15 @@ use std::path::{Path, PathBuf};
 fn stripped_copy_write() {
     let root = Path::new(FAKE_TOP);
     let folder = root.parent().unwrap().join("fake-temp/cctao-ruff-settings-0");
+    let files = FakeFiles::new();
+    let empty = super::ProjectSettings {
+        path: root.join("ruff.toml"),
+        chain: vec![],
+        selectors: vec![],
+        silencers: vec![],
+    };
+    assert!(StrippedCopy::write(&empty, &files).is_err(), "empty chain");
+    assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "empty chain");
     let rows = [
         (
             "chain and silencers",

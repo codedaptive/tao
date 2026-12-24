@@ -1,11 +1,11 @@
-use super::{extend_chain, ignore_listed, GITLEAKS_IGNORE};
+use super::{config_text, extend_chain, ignore_listed, GITLEAKS_IGNORE};
 use crate::regular_text::regular_text;
 use std::path::Path;
 
 const EXCEPTION: &str = "the rule file is the only home for an exception, so cctao reads no findings under it";
 
 pub(crate) fn suppression_why(folder: &Path, config: Option<&str>, files: &dyn ports::Files) -> Option<String> {
-    if let Some(why) = extend_chain(folder, config, &|path| regular_text(path, files)).find_map(|(_, why)| why) {
+    if let Some(why) = extend_chain(folder, config, &|path| config_text(path, files)).find_map(|(_, why)| why) {
         return Some(why);
     }
     regular_text(&folder.join(GITLEAKS_IGNORE), files)

@@ -20,6 +20,7 @@ pub static SWIFT_PACKAGE: Entry = Entry {
     lines: &["6.4"],
     since: &[],
     refuse: |check| layers_refusal("swift-package", check),
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: |_, _, _, _| {
         Err(ParseError { why: "swift output is never read by the entry: the swift-package flow reads SwiftPM's answer".to_string() })

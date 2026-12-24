@@ -19,6 +19,7 @@ pub struct Entry {
     pub lines: &'static [&'static str],
     pub since: &'static [Since],
     pub refuse: fn(&str) -> Option<String>,
+    pub rule_alias: fn(&str) -> Option<String>,
     pub unknown: fn(&Output, &str) -> Option<String>,
     pub read: ReadFn,
     pub(crate) run: RunFn,

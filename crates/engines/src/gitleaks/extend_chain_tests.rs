@@ -20,13 +20,13 @@ fn extend_chain_stops_on_repeated_missing_or_rejected_configs() {
     for &(label, first, next, expected) in rows {
         let read = |path: &Path| {
             if path == Path::new("/r/a") {
-                Some(first.to_string())
+                Ok(Some(first.to_string()))
             } else if path == Path::new("/r/b") {
-                next.map(String::from)
+                Ok(next.map(String::from))
             } else if path == Path::new("/r/c") || path == Path::new("/r/d") {
-                Some(String::new())
+                Ok(Some(String::new()))
             } else {
-                None
+                Ok(None)
             }
         };
         let got: Vec<_> = extend_chain(Path::new("/r"), Some("a"), &read)
@@ -37,12 +37,32 @@ fn extend_chain_stops_on_repeated_missing_or_rejected_configs() {
 }
 
 #[test]
+fn extend_chain_stops_at_an_unreadable_member() {
+    let read = |path: &Path| {
+        if path == Path::new("/r/a") {
+            Ok(Some("extend.path='b'".to_string()))
+        } else if path == Path::new("/r/b") {
+            Err("permission denied".to_string())
+        } else {
+            Ok(None)
+        }
+    };
+    assert_eq!(
+        extend_chain(Path::new("/r"), Some("a"), &read).collect::<Vec<_>>(),
+        vec![
+            (PathBuf::from("/r/a"), None),
+            (PathBuf::from("/r/b"), Some("gitleaks config `b` cannot be read (permission denied), so cctao cannot tell whether it declares an allowlist and reads no findings under it".to_string())),
+        ]
+    );
+}
+
+#[test]
 fn extend_chain_ends_an_aliased_cycle() {
     let read = |path: &Path| {
         if path == Path::new("/r/a") || path == Path::new("/r/../r/a") {
-            Some("extend.path='../r/a'".to_string())
+            Ok(Some("extend.path='../r/a'".to_string()))
         } else {
-            None
+            Ok(None)
         }
     };
     assert_eq!(

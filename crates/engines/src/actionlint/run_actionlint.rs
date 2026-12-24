@@ -1,4 +1,5 @@
 use super::{actionlint_config, config_suppression, integration_args, is_workflow};
+use crate::is_file_at::is_file_at;
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry};
 use crate::host::Host;
@@ -9,7 +10,6 @@ use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
-use ports::FileKind;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -24,9 +24,7 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
         host.only,
     )?;
     let top = repo_top(folder, host.ports)?;
-    let config = actionlint_config(rule.config.as_deref(), folder, &top, &|path| {
-        host.ports.files.read_info(path).is_ok_and(|info| info.kind == FileKind::File)
-    });
+    let config = actionlint_config(rule.config.as_deref(), folder, &top, &|path| is_file_at(host.ports.files, path));
     if let Some(path) = &config {
         let text = host.ports.files.read_text(path).map_err(|err| Stop::Failed {
             code: None,

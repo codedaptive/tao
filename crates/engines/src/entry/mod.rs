@@ -9,6 +9,7 @@ mod narrow;
 mod narrow_cmd;
 mod narrow_paths;
 mod newer_warning;
+mod no_alias;
 mod param_arg;
 mod param_args;
 mod param_why;
@@ -58,6 +59,8 @@ mod narrow_paths_tests;
 #[cfg(test)]
 mod newer_warning_tests;
 #[cfg(test)]
+mod no_alias_tests;
+#[cfg(test)]
 mod param_args_tests;
 #[cfg(test)]
 mod param_why_tests;
@@ -99,6 +102,7 @@ pub use narrow::Narrow;
 pub(crate) use narrow_cmd::narrow_cmd;
 pub(crate) use narrow_paths::narrow_paths;
 pub use newer_warning::newer_warning;
+pub(crate) use no_alias::no_alias;
 pub use param_arg::ParamArg;
 pub(crate) use param_args::param_args;
 pub(crate) use param_why::param_why;

@@ -18,6 +18,7 @@ pub static DART: Entry = Entry {
     lines: &["3.14"],
     since: &[],
     refuse: dart_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_dart,
     run: run_dart,

@@ -22,6 +22,7 @@ const NAMES_FILLED: &str = "id: names\nlanguage: Rust\nrule:\n  regex: '^(?:foo|
 struct Seen {
     rule: PathBuf,
     text: Option<String>,
+    args: Vec<std::ffi::OsString>,
 }
 
 fn run_count(
@@ -43,7 +44,7 @@ fn run_count(
     let run = |cmd: &Cmd| {
         let at = cmd.args.iter().position(|arg| arg == "--rule").unwrap();
         let rule = PathBuf::from(&cmd.args[at + 1]);
-        *seen.borrow_mut() = Some(Seen { text: fs::read_to_string(&rule).ok(), rule });
+        *seen.borrow_mut() = Some(Seen { text: fs::read_to_string(&rule).ok(), rule, args: cmd.args.clone() });
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("count mode looks nothing up on PATH") };
@@ -72,6 +73,7 @@ fn output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_fill
     let (got, seen) = run_count("garbage", NAMES, params, Some("abc123"), answer);
     assert_eq!(got, Err(Stop::Failed { code: Some(8), stderr: "broken rule".to_string() }));
     let seen = seen.expect("ast-grep ran");
+    assert_eq!(seen.args[..3], ["scan", "--custom-languages", "ignore"]);
     assert_eq!(seen.text.as_deref(), Some(NAMES_FILLED));
     assert!(!seen.rule.exists(), "{} is left behind", seen.rule.display());
 }

@@ -1,8 +1,9 @@
 use super::cargo_root;
+use crate::is_file_at::is_file_at;
 use crate::cargo_metadata::{cargo_metadata_cmd, workspace_manifests};
 use crate::host::Host;
 use crate::ran::ran;
-use ports::{FileKind, Files};
+use ports::Files;
 use std::path::Path;
 
 pub(crate) fn clippy_conf_free(folder: &Path, host: &Host) -> bool {
@@ -20,5 +21,5 @@ pub(crate) fn clippy_conf_free(folder: &Path, host: &Host) -> bool {
 fn holds_conf(dir: &Path, files: &dyn Files) -> bool {
     ["clippy.toml", ".clippy.toml"]
         .iter()
-        .any(|name| files.read_info(&dir.join(name)).is_ok_and(|info| info.kind == FileKind::File))
+        .any(|name| is_file_at(files, &dir.join(name)))
 }

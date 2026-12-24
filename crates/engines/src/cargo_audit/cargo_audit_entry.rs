@@ -18,6 +18,7 @@ pub static CARGO_AUDIT: Entry = Entry {
     lines: &["0.23"],
     since: &[],
     refuse: cargo_audit_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_cargo_audit,
     run: run_cargo_audit,

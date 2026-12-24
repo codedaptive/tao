@@ -18,6 +18,7 @@ pub static CLANG_TIDY: Entry = Entry {
     lines: &["23.1"],
     since: &[],
     refuse: clang_tidy_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_check,
     read: parse_clang_tidy,
     run: run_clang_tidy,

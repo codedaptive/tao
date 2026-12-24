@@ -1,11 +1,12 @@
 use super::{detekt_args, detekt_layer, detekt_output, detekt_raw_chars, detekt_unlisted, kotlin_files, typed_why};
+use crate::is_file_at::is_file_at;
 use crate::entry::{run_plain, Entry, TempFile};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
-use ports::{Cmd, FileKind, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule};
 use std::cell::Cell;
 use std::ffi::OsString;
@@ -28,8 +29,7 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let config = match &rule.config {
         Some(config) => Some(folder.join(config)),
-        None => Some(folder.join("detekt.yml"))
-            .filter(|path| host.ports.files.read_info(path).is_ok_and(|info| info.kind == FileKind::File)),
+        None => Some(folder.join("detekt.yml")).filter(|path| is_file_at(host.ports.files, path)),
     };
     let layer = TempFile::write(host.ports.files, "detekt", "yml", &detekt_layer(&rule.check)).map_err(|err| failed(format!("cannot write detekt's config layer: {err}")))?;
     let report = TempFile::write(host.ports.files, "detekt-report", "sarif", "").map_err(|err| failed(format!("cannot make detekt's report file: {err}")))?;

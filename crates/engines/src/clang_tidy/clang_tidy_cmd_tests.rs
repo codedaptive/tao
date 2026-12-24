@@ -21,6 +21,7 @@ const ENTRY: Entry = Entry {
     lines: &[],
     since: &[],
     refuse: |_| None,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_clang_tidy,
     run: run_plain,

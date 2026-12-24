@@ -32,16 +32,11 @@ pub(super) fn run(folder: &Path, located: Output, linted: Output) -> (Result<Vec
     run_rules(RULES, folder, located, linted)
 }
 
-/// `run` with the rule file `rules` in place of `RULES`.
 pub(super) fn run_rules(rules: &str, folder: &Path, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
-    run_rules_with_help(rules, folder, output(0, include_bytes!("fixtures/lint_groups_help.txt"), b""), located, linted)
+    hits_with(crate::disk_ports::disk_ports(), rules, folder, output(0, include_bytes!("fixtures/lint_groups_help.txt"), b""), located, linted)
 }
 
-pub(super) fn run_rules_with_help(rules: &str, folder: &Path, help: Output, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
-    hits_with(crate::disk_ports::disk_ports(), rules, folder, help, located, linted)
-}
-
-fn hits_with(ports: EnginePorts<'static>, rules: &str, folder: &Path, help: Output, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
+pub(super) fn hits_with(ports: EnginePorts<'static>, rules: &str, folder: &Path, help: Output, located: Output, linted: Output) -> (Result<Vec<Hit>, Stop>, Vec<Cmd>) {
     let file = RuleFile::parse(rules, folder).unwrap();
     let seen = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {

@@ -87,7 +87,7 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
     let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize, Option<&str>, bool); 8] = [
         ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667, None, false),
         ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667, None, false),
-        ("folder at the config name", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, Some(".gitleaks.toml"), false),
+        ("file at the config name", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, Some(".gitleaks.toml"), false),
         ("explicit config wins", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, Some("custom.toml"), false),
         ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667, None, false),
         ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334, None, false),
@@ -108,7 +108,7 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
                 file.rules[0].config = Some("custom.toml".into());
                 files.with_file(top.join(".gitleaks.toml"), "").with_file(top.join("custom.toml"), "")
             }
-            Some(_) => files.with_folder(top.join(".gitleaks.toml")),
+            Some(_) => files.with_file(top.join(".gitleaks.toml"), ""),
             None => files,
         };
         let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };

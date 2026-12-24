@@ -18,6 +18,7 @@ pub static VALE: Entry = Entry {
     lines: &["3.28"],
     since: &[],
     refuse: vale_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: vale_unknown,
     read: parse_vale,
     run: run_vale,

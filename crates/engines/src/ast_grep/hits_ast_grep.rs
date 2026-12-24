@@ -4,14 +4,15 @@ use crate::check_run::check_run;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
 use crate::host::Host;
+use crate::is_folder_at::is_folder_at;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
-use ports::FileKind;
 use rules::Rule;
 use std::borrow::Cow;
 use std::path::Path;
 
 pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
+    super::sgconfig_refusal(folder, host.ports.files)?;
     let check = &rule.check;
     let text = match rule.embedded_yaml() {
         Some(yaml) => Cow::Borrowed(yaml),
@@ -31,7 +32,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         .only
         .iter()
         .filter(|entry| {
-            host.ports.files.read_info(&folder.join(entry.as_str())).is_ok_and(|info| info.kind == FileKind::Folder)
+            is_folder_at(host.ports.files, &folder.join(entry.as_str()))
                 || ast_grep_keeps(&filled, Path::new(entry.as_str()))
         })
         .cloned()

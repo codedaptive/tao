@@ -2,6 +2,7 @@ use super::{
     kind_of, lint_enabled, missing_packages, options_files, options_suppression, probe_files, pubspec_root, CheckKind,
     ProbeDir,
 };
+use crate::is_file_at::is_file_at;
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, narrow_cmd, Entry};
 use crate::host::Host;
@@ -9,7 +10,6 @@ use crate::parse_failed::parse_failed;
 use crate::ran::ran;
 use crate::repo_top::repo_top;
 use crate::types::{Hit, Stop};
-use ports::FileKind;
 use rules::Rule;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -32,7 +32,7 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let out = check_run(&cmd, host, rule)?;
     if let Some(stop) = missing_packages(
         &out,
-        host.ports.files.read_info(&root.join(".dart_tool/package_config.json")).is_ok_and(|i| i.kind == FileKind::File),
+        is_file_at(host.ports.files, &root.join(".dart_tool/package_config.json")),
     ) {
         return Err(stop);
     }

@@ -101,6 +101,98 @@ fn embedded_ast_grep_yaml_takes_precedence_over_repository_yaml() {
 }
 
 #[test]
+fn clean_sgconfig_allows_ast_grep_finding() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-clean", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    fs::write(folder.join("sgconfig.yml"), "ruleDirs: []\n").unwrap();
+    fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
+    fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = 'names'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n").unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let outcomes: Vec<_> = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect();
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(outcomes.len(), 1);
+    let RuleOutcome::Findings(findings) = &outcomes[0] else { panic!("expected finding: {outcomes:?}") };
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].path, RelPath::new("example.js"));
+    assert_eq!(findings[0].line(), Some(1));
+    assert_eq!(findings[0].what, "matched name");
+}
+
+#[test]
+fn custom_languages_refuses_all_rules_with_the_same_reason() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-native", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    fs::write(folder.join("sgconfig.yml"), "customLanguages:\n  mylang:\n    libraryPath: mylang.so\n    extensions: [mylang]\n").unwrap();
+    fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n").unwrap();
+    fs::write(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nmessage: other name\nseverity: warning\nrule:\n  kind: identifier\n").unwrap();
+    fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = 'first'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n[[rule]]\nid = 'second'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n").unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let outcomes: Vec<_> = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect();
+    let config = folder.join("sgconfig.yml").display().to_string();
+    let plain = config.strip_prefix(r"\\?\").unwrap_or(&config);
+    let why = format!("{plain} declares customLanguages, which can load native code; cctao does not run ast-grep there");
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(outcomes, vec![
+        RuleOutcome::Failed { rule: "first".into(), engine: Engine::AstGrep, code: None, stderr: why.clone() },
+        RuleOutcome::Failed { rule: "second".into(), engine: Engine::AstGrep, code: None, stderr: why },
+    ]);
+}
+
+#[test]
+fn a_linked_sgconfig_is_refused() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-link", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    fs::write(folder.join("target.yml"), "customLanguages: {}\n").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("target.yml", folder.join("sgconfig.yml")).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(folder.join("target.yml"), folder.join("sgconfig.yml")).unwrap();
+    fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
+    fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = 'names'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n").unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let outcomes: Vec<_> = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect();
+    let config = folder.join("sgconfig.yml").display().to_string();
+    let plain = config.strip_prefix(r"\\?\").unwrap_or(&config);
+    let why = format!("cannot read {plain}: a link, not followed; cctao does not run ast-grep there");
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why }]);
+}
+
+#[test]
+fn a_case_folded_sgconfig_is_found_where_the_file_system_folds_case() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-case", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    fs::write(folder.join("SGCONFIG.YML"), "customLanguages: {}\n").unwrap();
+    let folded = folder.join("sgconfig.yml").exists();
+    fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
+    fs::write(folder.join("tao.toml"), "version = 1\n[[rule]]\nid = 'names'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n").unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let outcomes: Vec<_> = run_rules_versioned_at(&file, &folder, &[], None, disk_ports::disk_ports()).runs.into_iter().map(|run| run.outcome).collect();
+    let config = folder.join("sgconfig.yml").display().to_string();
+    let plain = config.strip_prefix(r"\\?\").unwrap_or(&config);
+    let why = format!("{plain} declares customLanguages, which can load native code; cctao does not run ast-grep there");
+    fs::remove_dir_all(&folder).unwrap();
+    if folded {
+        assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why }]);
+    } else {
+        assert_eq!(outcomes.len(), 1);
+        let RuleOutcome::Findings(findings) = &outcomes[0] else { panic!("expected finding: {outcomes:?}") };
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].path, RelPath::new("example.js"));
+        assert_eq!(findings[0].line(), Some(1));
+        assert_eq!(findings[0].what, "matched name");
+    }
+}
+
+#[test]
 fn rejected_embedded_ast_grep_yaml_reports_engine_failure_with_exit_code() {
     let outcomes = embedded_outcomes("embedded-invalid", UNPARAMETERIZED_RULE, BROKEN_YAML, None);
     assert_eq!(outcomes.len(), 1, "{outcomes:?}");

@@ -12,6 +12,12 @@ fn path_from_rebases_normalized_folders() {
         ("/repo/b", "/repo/a", Path::new("..").join("a")),
         ("/repo/sub", "/repo/sub", PathBuf::new()),
         ("/repo/sub/cfg/..", "/repo/sub", PathBuf::new()),
+        ("/repo", "/repo/sub/../../repo/a/b/..", PathBuf::from("a")),
+        ("/repo/./sub", "/repo/sub/./x", PathBuf::from("x")),
+        ("/", "/..", PathBuf::new()),
+        ("/repo", "/../../repo", PathBuf::new()),
+        ("repo", "../x/../repo/src", PathBuf::from("src")),
+        ("a/../../b", "b/c", PathBuf::from("c")),
     ] {
         assert_eq!(path_from(Path::new(cwd), Path::new(folder)), expected, "{folder} from {cwd}");
     }

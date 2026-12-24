@@ -29,6 +29,9 @@ mod resolve_ast_grep;
 mod resolve_entries;
 mod resolve_entry;
 mod split_resolve_param;
+mod native_code_why;
+mod nearest_sgconfig;
+mod sgconfig_refusal;
 
 #[cfg(test)]
 mod ast_grep_entry_tests;
@@ -74,9 +77,17 @@ mod is_python_identifier_tests;
 #[cfg(test)]
 mod parse_named_matches_tests;
 #[cfg(test)]
+mod resolve_ast_grep_tests;
+#[cfg(test)]
 mod resolve_entries_tests;
 #[cfg(test)]
 mod split_resolve_param_tests;
+#[cfg(test)]
+mod native_code_why_tests;
+#[cfg(test)]
+mod nearest_sgconfig_tests;
+#[cfg(test)]
+mod sgconfig_refusal_tests;
 
 pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
@@ -109,3 +120,6 @@ pub(crate) use resolve_ast_grep::resolve_ast_grep;
 pub(crate) use resolve_entries::resolve_entries;
 pub(crate) use resolve_entry::ResolveEntry;
 pub(crate) use split_resolve_param::split_resolve_param;
+pub(crate) use native_code_why::native_code_why;
+pub(crate) use nearest_sgconfig::nearest_sgconfig;
+pub(crate) use sgconfig_refusal::sgconfig_refusal;

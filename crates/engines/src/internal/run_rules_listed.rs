@@ -113,6 +113,11 @@ fn before_run(
     file_port: &dyn ports::Files,
 ) -> Option<RuleRun> {
     let failed = |stop| Some(rule_run_of(file, rule, Err(stop), only, versions, None));
+    if let (Engine::AstGrep, Some(dir)) = (rule.engine, folder) {
+        if let Err(stop) = crate::ast_grep::sgconfig_refusal(dir, file_port) {
+            return failed(stop);
+        }
+    }
     if let Some(stop) = refused(rule) {
         return failed(stop);
     }

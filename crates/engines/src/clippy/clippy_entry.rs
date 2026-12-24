@@ -30,6 +30,7 @@ pub static CLIPPY: Entry = Entry {
         Since { what: "locate-project --message-format plain", version: "0.1.48", uses: Uses::Every },
     ],
     refuse: clippy_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: parse_clippy,
     run: hits_clippy,

@@ -1,12 +1,11 @@
 use super::{Entry, Uses};
-use crate::markdownlint_cli2::md_rule_of;
-use rules::{Engine, Rule};
+use rules::Rule;
 
 pub(crate) fn lacks_why(entry: &Entry, rule: Option<&Rule>, version: Option<&str>) -> Option<String> {
     let version = version?;
     let installed = parts(version)?;
     let row = entry.since.iter().find(|row| {
-        applies(entry.engine, row.uses, rule) && parts(row.version).is_some_and(|oldest| installed < oldest)
+        applies(entry, row.uses, rule) && parts(row.version).is_some_and(|oldest| installed < oldest)
     })?;
     Some(format!(
         "{name} {version} lacks {}, which cctao uses for this rule; install {name} {} or later",
@@ -14,12 +13,12 @@ pub(crate) fn lacks_why(entry: &Entry, rule: Option<&Rule>, version: Option<&str
     ))
 }
 
-fn applies(engine: Engine, uses: Uses, rule: Option<&Rule>) -> bool {
+fn applies(entry: &Entry, uses: Uses, rule: Option<&Rule>) -> bool {
     match uses {
         Uses::Every => true,
-        Uses::Check(check) => rule.is_some_and(|rule| match engine {
-            Engine::Markdownlint => md_rule_of(&rule.check).map(|r| r.names[0]) == Some(check),
-            _ => rule.check == check,
+        Uses::Check(check) => rule.is_some_and(|rule| match (entry.rule_alias)(&rule.check) {
+            Some(name) => name == check,
+            None => rule.check == check,
         }),
         Uses::Param(param) => rule.is_some_and(|rule| rule.params.contains_key(param)),
         Uses::Config => rule.is_some_and(|rule| rule.config.is_some()),

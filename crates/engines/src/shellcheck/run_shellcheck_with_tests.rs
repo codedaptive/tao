@@ -15,8 +15,6 @@ type Got = Result<Vec<Hit>, Stop>;
 const FOLDER: &str = "/no/such/engines-zut-folder";
 const LIST: &str = "# source: test\n# version: 9.9.9\nSC2086\nSC2250\n";
 
-/// A shellcheck entry taking `params`, with no config option and a flow that never runs: `run_shellcheck_with` builds
-/// its own command and reads from the entry only its name.
 fn entry(params: Params) -> Entry {
     Entry {
         name: "shellcheck",
@@ -34,6 +32,7 @@ fn entry(params: Params) -> Entry {
         lines: &[],
         since: &[],
         refuse: shellcheck_refusal,
+        rule_alias: crate::entry::no_alias,
         unknown: |_: &Output, _: &str| None,
         read: parse_shellcheck,
         run: |_, _, _, _| Ok(Vec::new()),

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use engines::ruff::{ruff_project_rule, ruff_settings_file, ruff_settings_passed, settings_not_read, silenced_by_settings, SilencerSource, RUFF_PROJECT};
+use engines::ruff::{ruff_project_rule_read, ruff_settings_file, ruff_settings_passed, settings_not_read, silenced_by_settings, SilencerSource, RUFF_PROJECT};
 use engines::{availability_in, run_rules_versioned_at, Availability, NotAvailableCause, RuleRun};
 use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 
@@ -58,7 +58,7 @@ fn assert_merge(preference: &str, e741_reported: bool) {
     let project = Project::new();
     assert_eq!(availability_in(Engine::Ruff, &project.0, disk_ports::disk_ports()), Availability::Available, "{preference}");
     let mut file = project.rules(preference);
-    let project_rule = ruff_project_rule(&file, &project.0, disk_ports::disk_ports()).expect("project selectors create a rule");
+    let project_rule = ruff_project_rule_read(&file, &project.0, disk_ports::disk_ports()).unwrap().expect("project selectors create a rule");
     assert_eq!(project_rule.id, "ruff-project");
     file.rules.push(project_rule);
     let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
@@ -226,7 +226,7 @@ fn project_ignore_counts_only_with_project_rule() {
             fs::remove_file(project.0.join("tests/test_a.py")).unwrap();
             let mut file = project.rules("project");
             if include_project {
-                file.rules.push(ruff_project_rule(&file, &project.0, disk_ports::disk_ports()).unwrap());
+                file.rules.push(ruff_project_rule_read(&file, &project.0, disk_ports::disk_ports()).unwrap().unwrap());
             }
             let checked = run_rules_versioned_at(&file, &project.0, &[], None, disk_ports::disk_ports());
             let silenced = silenced_by_settings(&file, &project.0.join("tao.toml"), &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
@@ -416,7 +416,9 @@ fn rule_file_below_top_searches_up_to_repo_top() {
     ] {
         assert_eq!(ruff_settings_file(&folder, &repo, disk_ports::disk_ports().files), found, "folder {folder:?}, repo {repo:?}");
         let mut file = RuleFile::parse(text, &folder).unwrap();
-        if let Some(rule) = ruff_project_rule(&file, &repo, disk_ports::disk_ports()) { file.rules.push(rule); }
+        if let Some(rule) = ruff_project_rule_read(&file, &repo, disk_ports::disk_ports()).unwrap() {
+            file.rules.push(rule);
+        }
         let checked = run_rules_versioned_at(&file, &repo, &[], None, disk_ports::disk_ports());
         assert_eq!(checked.runs.len(), if e711 { 1 } else { 2 }, "{folder:?}: {:?}", checked.runs);
         let run = checked.runs.iter().find(|run| run.rule == "none").unwrap();

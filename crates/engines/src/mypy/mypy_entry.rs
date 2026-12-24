@@ -19,6 +19,7 @@ pub static MYPY: Entry = Entry {
     lines: &["2.4"],
     since: &[Since { what: "--output=json", version: "1.11", uses: Uses::Every }],
     refuse: mypy_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: unknown_code,
     read: parse_mypy,
     run: run_mypy,

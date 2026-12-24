@@ -23,6 +23,7 @@ pub static CARGO_METADATA: Entry = Entry {
         Since { what: "--offline", version: "1.36.0", uses: Uses::Every },
     ],
     refuse: |check| layers_refusal("cargo-metadata", check),
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: |_, _, _, _| {
         Err(ParseError { why: "cargo output is never read by the entry: the cargo-metadata flow reads cargo's answer".to_string() })

@@ -1,4 +1,5 @@
 use super::{hadolint_cmd, hadolint_config, hadolint_vars, ignored_listed, is_dockerfile, not_listed};
+use crate::is_file_at::is_file_at;
 use crate::check_run::check_run;
 use crate::entry::{Entry, TempFile};
 use crate::failed::failed;
@@ -21,7 +22,7 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         host.only,
     )?;
     not_listed(include_str!("hadolint_codes.txt"), &rule.check)?;
-    let is_file = |path: &Path| host.ports.files.read_info(path).is_ok_and(|info| info.kind == ports::FileKind::File);
+    let is_file = |path: &Path| is_file_at(host.ports.files, path);
     let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &is_file) {
         Some(config) => {
             unignored(&config, folder, host.ports.files)?;

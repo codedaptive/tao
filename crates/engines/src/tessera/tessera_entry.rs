@@ -20,6 +20,7 @@ pub static TESSERA: Entry = Entry {
     lines: &[],
     since: &[],
     refuse: |_| None,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }),
     run: hits_tessera,

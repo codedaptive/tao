@@ -26,6 +26,7 @@ pub static GIT: Entry = Entry {
         Since { what: "core.quotePath", version: "1.5.3", uses: Uses::Every },
     ],
     refuse: git_refusal,
+    rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: "git output is never read: the git entry's flow reads the change".to_string() }),
     run: run_git,

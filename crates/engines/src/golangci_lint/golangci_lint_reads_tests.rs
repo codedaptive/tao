@@ -25,10 +25,6 @@ fn golangci_lint_reads_cases() {
             &["/repo/pkg/.golangci.yml"],
         ),
         (
-            "", &["/repo/pkg/.golangci.yml", "/repo/pkg/.golangci.json"],
-            &["/repo/pkg/.golangci.json"],
-        ),
-        (
             "", &["/repo/.golangci.yml", "/repo/pkg/.golangci.toml"],
             &["/repo/pkg/.golangci.toml"],
         ),
@@ -40,8 +36,16 @@ fn golangci_lint_reads_cases() {
             "config = \"own.yml\"", &["/repo/pkg/.golangci.yml"],
             &[],
         ),
+        (
+            "", &[],
+            &[],
+        ),
+        (
+            "", &["/repo/pkg/src/.golangci.json"],
+            &[],
+        ),
     ];
-    for &(extra, present, want) in rows {
+    let check = |extra: &str, present: &[&str], want: &[&str]| {
         let text = format!("version = 1\n[[rule]]\nid = \"a\"\nengine = \"golangci-lint\"\ncheck = \"govet\"\nfix = \"f\"\n{extra}");
         let rule = &RuleFile::parse(&text, Path::new(".")).unwrap().rules[0];
         let at = ReadsAt {
@@ -52,5 +56,13 @@ fn golangci_lint_reads_cases() {
             env: &|key| (key == crate::HOME_VAR && present.contains(&"/home/.golangci.json")).then(|| "/home".into()),
         };
         assert_eq!(golangci_lint_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+    };
+    for &(extra, present, want) in rows {
+        check(extra, present, want);
+    }
+    for row in include_str!("fixtures/config_order.txt").lines() {
+        let (extensions, picked) = row.strip_prefix("present: ").unwrap().split_once(" -> ").unwrap();
+        let paths: Vec<_> = extensions.split_whitespace().map(|ext| format!("/repo/pkg/.golangci.{ext}")).collect();
+        check("", &paths.iter().map(String::as_str).collect::<Vec<_>>(), &[&format!("/repo/pkg/{picked}")]);
     }
 }

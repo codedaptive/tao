@@ -1,5 +1,5 @@
 use super::cargo_root_with;
-use crate::cargo_metadata::cargo_inputs;
+use crate::cargo_inputs::cargo_inputs;
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
 use crate::sets_dir_threshold::sets_dir_threshold;

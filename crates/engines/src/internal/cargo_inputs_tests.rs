@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::cargo_inputs;
+use crate::cargo_inputs::cargo_inputs;
 use crate::reads_at::ReadsAt;
 use ports::FileError;
 use ports_fakes::{FakeFiles, FilesOp};
