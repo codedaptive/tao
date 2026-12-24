@@ -110,6 +110,15 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     deeper such `pyproject.toml` that holds a `[tool.ruff]` table, cannot be read, or does not parse as TOML (cctao
     cannot tell whether it holds one). A file that a run's settings file `extend`s, at any depth, is read and is not
     named. A folder or a dangling link at a settings name is not named: ruff skips it.
+  - **The extend chain** (ADR 0091): cctao follows it as ruff 0.17 does, so it reads the files ruff reads.
+    - The settings file passed is made absolute: as written when it is absolute, otherwise against the run's working
+      folder as the system gives it (a working folder reached through a link is its real folder).
+    - Each `extend` is joined to the folder of the file that names it.
+    - Every path is folded by its names alone: a `.` is dropped, and a `..` removes the name before it. No link is
+      resolved, so `link/../x` is the `x` beside `link`, wherever the link leads.
+    - The folded path is the file read. It is also the path compared: a file the chain has already reached is a cycle,
+      and cctao gives `the ruff settings <file> extend themselves`. ruff fails on the same chain with `Circular
+      configuration detected`.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it, but not at its start, is
     rewritten from the rule file's folder to the folder of the settings file the run passes, wherever that folder
     sits: above the rule file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s
@@ -182,7 +191,11 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   - Refused, exit 2, changing nothing: no project ruff settings inside the repository; a ruff rule whose `config`
     names the project's settings file, since import moves that file (the fix: remove that `config` line first); a
     `.old` name already taken;
-    a rule file that does not read; settings ruff itself rejects (`ruff check --show-settings` fails); ruff that
+    a rule file that does not read; a `pyproject.toml` whose ruff settings cannot be cut byte for byte, because
+    some are given outside `[tool.ruff]` tables (dotted keys such as `tool.ruff.select = [...]`, or inline, as in
+    `tool.ruff = { ... }`), naming the file with the why `ruff settings are given outside [tool.ruff] tables (dotted
+    keys or inline under [tool]); move them into [tool.ruff] tables`, or because the cut would change any other
+    setting; settings ruff itself rejects (`ruff check --show-settings` fails); ruff that
     cannot judge them (not on PATH, would not start, or stopped), with the why: not available is never clean; a
     regular file (or a link to one) at a settings name that cannot be read and that ruff reaches before the file
     the search finds (an earlier name in that file's folder, or any settings name in a folder below it, from the
