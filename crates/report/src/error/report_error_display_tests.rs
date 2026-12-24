@@ -10,6 +10,7 @@ fn vcs_is_prefixed_with_git() {
         (RepoError::NotAWorkingCopy, "git: not a working copy"),
         (RepoError::Failed { message: "bad".into(), exit_status: Some(128) }, "git: bad"),
         (RepoError::Unavailable, "git: version control unavailable"),
+        (RepoError::Stopped { message: "git was stopped by signal 9".into() }, "git: git was stopped by signal 9"),
     ];
     for (vcs, want) in cases {
         assert_eq!(ReportError::Vcs(vcs).to_string(), want);
