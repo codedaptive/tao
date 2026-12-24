@@ -603,8 +603,9 @@ runs as a program, at a version in its tested line or, untested, at any other ([
 links no engine and takes its findings only from what the engine prints; the report shows the rule's own `severity` and
 `fix`.
 
-Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "ting"` is accepted and reported not available;
-`tessera`, its old name, is still read as `ting`. `cctao` does not run Ting yet.
+Tessera is now Code Chi Ting (`ccting`). A rule naming `engine = "ting"` is accepted and reported not available.
+`tessera`, its old name, is an unknown engine: a rule file that names it is refused (exit 2). `cctao` does not run
+Ting yet.
 
 What each engine runs, the program it needs, its tested line, and when its rule is "not available" or "failed":
 [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md).
@@ -642,8 +643,8 @@ What Tao takes from the others:
 
 - **`ccvcslib`.** Tao is built with it: every question `cctao` asks git about a repository goes through that
   library, pinned by tag in `Cargo.toml`.
-- **Code Chi Ting.** A rule file may name `ting` as an engine (or `tessera`, its old name); those rules are accepted and
-  reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs Ting.
+- **Code Chi Ting.** A rule file may name `ting` as an engine (its old name `tessera` is an unknown engine); those
+  rules are accepted and reported "not available", since `cctao` does not run Ting yet. Nothing else in Tao needs Ting.
 - **Dan, Jin, Wuji and Xiu.** Tao needs nothing from them and never runs them.
 
 With none of them installed, `cctao` checks a plain git repository. Its settings outside the rule file are the savings

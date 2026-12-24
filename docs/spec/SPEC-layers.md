@@ -78,7 +78,10 @@ kind = "logic"
     - a `..` removes the name before it;
     - a `..` at a root is dropped;
     - a `..` with no name before it is kept, as at the start of a relative path or after a bare drive prefix such as
-      `C:` with no root.
+      `C:` with no root;
+    - on Windows, a name shaped like a drive that ends up first once the `.` and `..` before it are gone, as in
+      `./a:b.swift` or `dir/../a:/c`, folds to a drive path. No such file can exist there: Windows allows no `:` in a
+      file name outside an alternate data stream.
 
     Each crate that keeps its own copy of one of them (engines' and cli's `strip_verbatim_disk`, engines' `folded`
     and ports-fakes' `without_dot_dot`) calls program-path's instead.
