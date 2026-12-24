@@ -11,6 +11,7 @@ impl FakeFiles {
         };
         let tree = self.tree.borrow();
         let (kind, len) = match tree.get(&path).ok_or(FileError::NotFound)? {
+            _ if self.fifos.borrow().contains(&path) => (FileKind::Other, 0),
             ScenarioEntry::File(bytes) => (FileKind::File, bytes.len()),
             ScenarioEntry::Folder => (FileKind::Folder, 0),
             ScenarioEntry::Link(_) => (FileKind::Link, 0),
