@@ -1,8 +1,9 @@
 //! `run_co_change_with`: a git `co_change` rule's flow, with the change read by a given reader.
 
-use super::{co_change_hit, read_co_change, rule_params};
+use super::{co_change_hit, read_co_change};
 use crate::entry::{param_why, Entry};
 use crate::host::Host;
+use crate::rule_params::rule_params;
 use crate::types::{Hit, Stop};
 use rules::{RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::path::Path;

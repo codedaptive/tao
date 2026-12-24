@@ -59,7 +59,10 @@ fn guard_writes_a_failed_cleanup_as_one_line() {
         &b"cctao: cannot remove the base copy /work/copy: busy\n"[..]
     };
     assert_eq!(sink, expected);
+}
 
+#[test]
+fn guard_ignores_a_refused_write_of_a_failed_cleanup() {
     let copy = PathBuf::from(format!("{FAKE_TOP}/copy"));
     let files = FakeFiles::new().with_folder(&copy)
         .with_failing_call(FilesOp::RemoveTempDir, 1, FileError::Other("busy".into()));

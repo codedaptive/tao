@@ -1,9 +1,10 @@
-use super::{line_refs_hit, line_refs_in, line_refs_pattern, line_refs_resolve, read_line_refs, rule_params, LineRefsFiles};
+use super::{line_refs_hit, line_refs_in, line_refs_pattern, line_refs_resolve, read_line_refs, LineRefsFiles};
 use crate::availability_with::availability_with;
 use crate::entry::{param_why, Entry};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::ripgrep::RipgrepMatch;
+use crate::rule_params::rule_params;
 use crate::types::{Availability, Hit, Stop};
 use rules::{Engine, RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::collections::BTreeMap;

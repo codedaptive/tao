@@ -109,6 +109,7 @@ pub(crate) mod rule_availability_in;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_folder_or_why;
 pub(crate) mod rule_host;
+pub(crate) mod rule_params;
 pub(crate) mod rule_reads;
 pub(crate) mod rule_run_of;
 pub(crate) mod run_group;
@@ -316,6 +317,8 @@ pub(crate) mod rewritten_compile_flags_tests;
 pub(crate) mod rule_availability_in_tests;
 #[cfg(test)]
 pub(crate) mod rule_host_tests;
+#[cfg(test)]
+pub(crate) mod rule_params_tests;
 #[cfg(test)]
 pub(crate) mod rule_reads_tests;
 #[cfg(test)]
