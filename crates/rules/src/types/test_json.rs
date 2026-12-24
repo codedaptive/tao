@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use serde::ser::{self, Impossible, Serialize, Serializer};
-use std::fmt;
+use std::fmt::{self, Write};
 
 #[derive(Debug)]
 struct Unsupported(String);
@@ -26,10 +26,15 @@ impl Json {
     fn string(&mut self, text: &str) {
         self.0.push('"');
         for c in text.chars() {
-            if c == '"' || c == '\\' {
-                self.0.push('\\');
+            match c {
+                '"' => self.0.push_str("\\\""),
+                '\\' => self.0.push_str("\\\\"),
+                '\n' => self.0.push_str("\\n"),
+                '\r' => self.0.push_str("\\r"),
+                '\t' => self.0.push_str("\\t"),
+                '\0'..='\x1f' => write!(self.0, "\\u{:04x}", u32::from(c)).unwrap(),
+                _ => self.0.push(c),
             }
-            self.0.push(c);
         }
         self.0.push('"');
     }
