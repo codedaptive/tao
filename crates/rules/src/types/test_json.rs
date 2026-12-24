@@ -57,18 +57,19 @@ macro_rules! unsupported {
 impl<'a> Serializer for &'a mut Json {
     type Ok = ();
     type Error = Unsupported;
-    type SerializeSeq = Compound<'a>;
+    type SerializeSeq = Impossible<(), Unsupported>;
     type SerializeTuple = Impossible<(), Unsupported>;
     type SerializeTupleStruct = Impossible<(), Unsupported>;
     type SerializeTupleVariant = Impossible<(), Unsupported>;
     type SerializeMap = Impossible<(), Unsupported>;
     type SerializeStruct = Compound<'a>;
-    type SerializeStructVariant = Compound<'a>;
+    type SerializeStructVariant = Impossible<(), Unsupported>;
 
     unsupported! {
         serialize_bool(bool) -> ();
         serialize_i8(i8) -> ();
         serialize_i16(i16) -> ();
+        serialize_i32(i32) -> ();
         serialize_i64(i64) -> ();
         serialize_u8(u8) -> ();
         serialize_u16(u16) -> ();
@@ -79,15 +80,12 @@ impl<'a> Serializer for &'a mut Json {
         serialize_bytes(&[u8]) -> ();
         serialize_unit() -> ();
         serialize_unit_struct(&'static str) -> ();
+        serialize_seq(Option<usize>) -> Self::SerializeSeq;
         serialize_tuple(usize) -> Self::SerializeTuple;
         serialize_tuple_struct(&'static str, usize) -> Self::SerializeTupleStruct;
         serialize_tuple_variant(&'static str, u32, &'static str, usize) -> Self::SerializeTupleVariant;
         serialize_map(Option<usize>) -> Self::SerializeMap;
-    }
-
-    fn serialize_i32(self, v: i32) -> Result<(), Unsupported> {
-        self.0.push_str(&v.to_string());
-        Ok(())
+        serialize_struct_variant(&'static str, u32, &'static str, usize) -> Self::SerializeStructVariant;
     }
 
     fn serialize_u32(self, v: u32) -> Result<(), Unsupported> {
@@ -122,38 +120,15 @@ impl<'a> Serializer for &'a mut Json {
         self,
         _: &'static str,
         _: u32,
-        variant: &'static str,
-        value: &T,
+        _: &'static str,
+        _: &T,
     ) -> Result<(), Unsupported> {
-        self.0.push('{');
-        self.string(variant);
-        self.0.push(':');
-        value.serialize(&mut *self)?;
-        self.0.push('}');
-        Ok(())
-    }
-
-    fn serialize_seq(self, _: Option<usize>) -> Result<Compound<'a>, Unsupported> {
-        self.0.push('[');
-        Ok(Compound { json: self, first: true, close: "]" })
+        Err(Unsupported("serialize_newtype_variant".to_string()))
     }
 
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<Compound<'a>, Unsupported> {
         self.0.push('{');
         Ok(Compound { json: self, first: true, close: "}" })
-    }
-
-    fn serialize_struct_variant(
-        self,
-        _: &'static str,
-        _: u32,
-        variant: &'static str,
-        _: usize,
-    ) -> Result<Compound<'a>, Unsupported> {
-        self.0.push('{');
-        self.string(variant);
-        self.0.push_str(":{");
-        Ok(Compound { json: self, first: true, close: "}}" })
     }
 }
 
@@ -182,29 +157,7 @@ impl Compound<'_> {
     }
 }
 
-impl ser::SerializeSeq for Compound<'_> {
-    type Ok = ();
-    type Error = Unsupported;
-    fn serialize_element<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), Unsupported> {
-        self.element(None, value)
-    }
-    fn end(self) -> Result<(), Unsupported> {
-        self.close()
-    }
-}
-
 impl ser::SerializeStruct for Compound<'_> {
-    type Ok = ();
-    type Error = Unsupported;
-    fn serialize_field<T: ?Sized + Serialize>(&mut self, key: &'static str, value: &T) -> Result<(), Unsupported> {
-        self.element(Some(key), value)
-    }
-    fn end(self) -> Result<(), Unsupported> {
-        self.close()
-    }
-}
-
-impl ser::SerializeStructVariant for Compound<'_> {
     type Ok = ();
     type Error = Unsupported;
     fn serialize_field<T: ?Sized + Serialize>(&mut self, key: &'static str, value: &T) -> Result<(), Unsupported> {

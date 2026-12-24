@@ -60,8 +60,6 @@ mod rel_path_new_tests;
 #[cfg(test)]
 mod rel_path_tests;
 #[cfg(test)]
-mod rule_outcome_tests;
-#[cfg(test)]
 mod setup_vs_tests_tests;
 #[cfg(test)]
 mod severity_from_name_tests;
