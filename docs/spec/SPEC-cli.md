@@ -444,9 +444,12 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
 
   A rewritten file keeps its mode, read with `read_info`. The rename replaces a file or a link to a file at the path,
   and never writes through it. A folder, or a link to a folder, at the path refuses the write, naming the path, and
-  the temporary file is removed. cli's looks at the home folder's folders, and its reads under that folder,
-  stay on std. There WO-cli-5 counts a reparse point of any tag as a link, and `FileKind::Link` is only std's
-  `is_symlink` (SPEC-platforms, Other differences 4 and 5).
+  the temporary file is removed. cli's link looks at the home folder's folders (WO-cli-5's state-folder look and
+  its rechecks), and its reads under that folder (the install record's included), stay on std. There WO-cli-5
+  counts a reparse point of any tag as a link, and `FileKind::Link` is only std's `is_symlink` (SPEC-platforms,
+  Other differences 4 and 5). Install's `make_dirs` is not one of them: it asks only whether each missing state
+  folder is there and makes it, so it goes through `Files` (`read_info`, then `make_dir`). The std recheck right
+  after it is the link look.
 - Windows (Tao step 3, milestone tao 10; ADR 0010): install and uninstall work on Windows, as SPEC-platforms
   "Install and uninstall on Windows" says. In short:
   - the file is `cctao.exe` in `%USERPROFILE%\.local\bin`, with no file mode;
