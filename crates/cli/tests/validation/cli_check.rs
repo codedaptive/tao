@@ -329,6 +329,7 @@ fn failing_engine_exits_five() {
 #[test]
 fn absent_engine_exits_three_and_names_install() {
     let repo = Repo::new(SWIFT);
+    fs::write(repo.dir.join("App.swift"), "let value = 1\n").unwrap();
     let stdout = text(&repo.check(&[]), 3);
     assert!(stdout.contains("swiftlint not found on PATH"), "{stdout}");
     assert_eq!(stdout.lines().last(), Some("next: install swiftlint (or run without those rules)"));
