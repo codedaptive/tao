@@ -41,11 +41,14 @@ pub fn keep_caused(
             Some(line) => {
                 let path = finding.path.as_str();
                 if !base_files.contains_key(path) {
-                    let at_top = slash_joined(&path_from_top(folder, path)).unwrap_or_default();
-                    let bytes = ports.repo
-                        .read_no_follow_at_revision(top, &revision, &at_top)
-                        .map_err(ReportError::Vcs)?;
-                    base_files.insert(path, bytes.unwrap_or_default());
+                    let bytes = match slash_joined(&path_from_top(folder, path)) {
+                        Some(at_top) => ports.repo
+                            .read_no_follow_at_revision(top, &revision, &at_top)
+                            .map_err(ReportError::Vcs)?
+                            .unwrap_or_default(),
+                        None => Vec::new(),
+                    };
+                    base_files.insert(path, bytes);
                 }
                 base_files.get(path).map_or_else(Vec::new, |bytes| line_text(bytes, line))
             }

@@ -90,3 +90,52 @@ fn keep_caused_reads_an_unreadable_head_file_as_empty() {
         assert_eq!(paths, expected, "base: {base_bytes:?}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn keep_caused_does_not_ask_the_repo_for_a_base_path_that_is_not_utf8() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let top = Path::new("repo");
+    let (repo, base, finding) = base_with_finding(top, b"same\n");
+    let repo = repo.with_failure(
+        RepoCall::ReadNoFollowAtRevision,
+        RepoError::Failed { message: "cannot read blob".into(), exit_status: Some(128) },
+    );
+    let files = FakeFiles::new();
+    let folder = Path::new(OsStr::from_bytes(b"bad\xff"));
+    let kept = super::keep_caused(
+        vec![finding.clone()], &[finding], &RuleFile::new(top.to_owned()), top, &base, folder,
+        &ReportPorts { repo: &repo, files: &files, clock: &FakeClock::new(0) },
+    ).unwrap();
+    assert!(kept.is_empty(), "{kept:?}");
+}
+
+#[test]
+fn keep_caused_reads_a_finding_path_outside_the_top_as_empty() {
+    let top = Path::new("repo");
+    let revision = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let id = ports::Oid(revision.into());
+    let person = Person { name: "A".into(), email: "a@example.invalid".into(), date: "1700000000 +0000".into() };
+    let details = CommitDetails {
+        tree: ports::Oid("tree".into()), parents: vec![], author: person.clone(),
+        committer: person, message: "base".into(),
+    };
+    for (path, outside_file, base_entry) in [("../x", "x", "x"), ("/etc/x", "/etc/x", "etc/x")] {
+        let repo = FakeRepo::new()
+            .with_commit(id.clone(), details.clone(), vec![(base_entry.into(), b"base\n".to_vec())])
+            .with_copy(top.to_owned(), id.clone(), vec![], vec![], vec![], vec![]);
+        let files = FakeFiles::new().with_folder(top).with_file(outside_file, b"head\n");
+        let finding = Finding::new(
+            "r", (Engine::Clippy, Kind::Quality, Severity::Error), RelPath::new(path),
+            1, None, "violation", "fix",
+        );
+        let kept = super::keep_caused(
+            vec![finding.clone()], &[finding], &RuleFile::new(top.to_owned()), top, &Oid::parse(revision).unwrap(),
+            Path::new(""), &ReportPorts { repo: &repo, files: &files, clock: &FakeClock::new(0) },
+        ).unwrap();
+        let paths: Vec<_> = kept.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, Vec::<&str>::new(), "{path}");
+    }
+}
