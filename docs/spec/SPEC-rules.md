@@ -149,8 +149,9 @@ exceptions. Each item below is pure: it reads no disk and no clock.
 
 ## WO-rules-7: RuleOutcome
 - `RuleOutcome`: `Findings(Vec<Finding>)`, `NotAvailable { rule, engine, why }`, `Failed { rule, engine, code:
-  Option<i32>, stderr: String }`. Serde. Built by engines, read by report; here because report must not depend on
-  engines (mission Layout).
+  Option<i32>, stderr: String }`. Built by engines, read by report; here because report must not depend on
+  engines (mission Layout). It has no serialized form: what cctao writes for a rule's outcome is cli's output
+  (ADR 0096).
 
 ## WO-rules-8: outside a kit (mission Must match 10, Done 8)
 - Rule key `outside_kits = ["<kit>", ...]`: the rule applies only to files in none of those kits. `Rule::applies`

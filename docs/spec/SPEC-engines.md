@@ -75,7 +75,8 @@ exit code: that is report's and cli's.
   working folder is the rule file's folder. Its `customLanguages` can name a native parser library, and loading it
   runs the repository's code.
   - Every ast-grep run passes `--custom-languages ignore`, so neither a user's setting nor a project ast-grep
-    remembers as trusted can make it load one.
+    remembers as trusted can make it load one. That includes the version probe, `ast-grep --custom-languages ignore
+    --version`: ast-grep 0.51.3 reads the sgconfig for `--version` too.
   - Where that sgconfig declares `customLanguages`, every ast-grep rule of the rule file is refused: Failed before
     anything runs, with the why `<sgconfig> declares customLanguages, which can load native code; cctao does not
     run ast-grep there`.
@@ -91,16 +92,21 @@ exit code: that is report's and cli's.
     depth, declares one, whatever its value. The why names the file and the key path. A key that is not one of
     gitleaks' table names prints as `<key>`, so no config text that could hold a secret is shown.
   - **A config in that chain does not parse as TOML,** because cctao cannot tell whether it declares one.
-  - **A config in that chain is there but cannot be read as text**, for the same reason. The why names the file
-    and the read error: `gitleaks config <file> cannot be read (<error>), so cctao cannot tell whether it declares
-    an allowlist and reads no findings under it`. A config that is not there declares nothing, and what gitleaks
-    does with it is gitleaks' answer.
+  - **A config in that chain is there but cannot be read as text**, for the same reason. Text means UTF-8: a config
+    whose read fails, or whose bytes are not UTF-8, is refused, since TOML is UTF-8 and a lossy read can change a
+    key. The why names the file and the error: ``gitleaks config `<file>` cannot be read (<error>), so cctao cannot
+    tell whether it declares an allowlist and reads no findings under it``, `<error>` being the read error or that
+    the file is not UTF-8. A config that is not there declares nothing, and what gitleaks does with it is gitleaks'
+    answer.
   - **`.gitleaksignore` in the rule's folder lists a finding,** meaning a line that is neither empty nor a `#` comment.
   - **`.gitleaksignore` in the rule's folder is a file, or a link to one, that cannot be read,** because cctao cannot
-    tell whether it lists a finding. The why names the file and the read error: `.gitleaksignore <file> cannot be
-    read (<error>), so cctao cannot tell whether it lists findings to ignore and reads no findings under it`. One that
-    is not there, or that gitleaks skips (a folder, a link to one, a dangling link: the gitleaks row of
-    WO-engines-narrow's table), lists nothing.
+    tell whether it lists a finding. The why names the file and the read error: `` `.gitleaksignore` in the rule's
+    folder cannot be read (<error>), so cctao cannot tell whether it lists findings to ignore and reads no findings
+    under it``. One that is not there, or that gitleaks skips (a folder, a link to one, a dangling link: the gitleaks
+    row of the "Narrowed by" table below), lists nothing.
+  - A `.gitleaksignore` inside a narrowed path is not checked. A path that holds one makes the rule run over the
+    folder (the same row), and gitleaks reads `.gitleaksignore` only at the top of what it scans, so that file
+    excuses nothing.
 - **params into ruff (SPEC-engine-settings, ADR 0034):** `ignore = ["<selector>", ...]` and
   `per_file_ignores = { "<glob>" = ["<selector>", ...] }`, Tao's silencers, merged with the project's ruff settings
   as SPEC-engine-settings says. Any other ruff param is Failed.
