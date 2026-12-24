@@ -313,5 +313,6 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   line included.
 - ZIT, links (`tests/no_follow.rs`, ADR 0080), on a throwaway repository: a finding in a link that is unchanged
   since the base is not new, since both sides read it as empty text; a finding in a file under a linked folder has
-  empty text; a rename whose old path lies under a linked folder is not applied. The base side's link row needs
-  `Repo::read_no_follow_at_revision`, so it lands with that method.
+  empty text; a rename whose old path lies under a linked folder is not applied; a path that is a folder at the base,
+  and one that is a nested repository (a gitlink) at the base, read as empty text there (A finding's key, the base
+  side).
