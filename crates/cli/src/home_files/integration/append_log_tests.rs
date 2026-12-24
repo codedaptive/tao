@@ -42,3 +42,21 @@ fn append_log_boundaries_and_blocked_rotation() {
         }
     }
 }
+
+#[test]
+fn append_log_keeps_a_full_log_when_the_rename_fails() {
+    let home = Home::new();
+    let folder = home.0.join("logs");
+    std::fs::create_dir(&folder).unwrap();
+    let log = folder.join("log");
+    std::fs::write(&log, b"ab").unwrap();
+    let fake = ports_fakes::FakeFiles::new()
+        .with_file(&log, "ab")
+        .with_failing_call(ports_fakes::FilesOp::Rename, 1, ports::FileError::Other("rename refused".into()));
+
+    append_log(&fake, Some(&home.0), &["logs"], "log", "cd", 4);
+
+    assert_eq!(std::fs::read(&log).unwrap(), b"ab");
+    assert!(std::fs::symlink_metadata(folder.join("log.1")).is_err());
+    assert_eq!(ports::Files::read_bytes(&fake, &log).unwrap(), b"ab");
+}

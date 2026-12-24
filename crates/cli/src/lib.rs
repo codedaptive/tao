@@ -19,6 +19,8 @@ mod ruff_import;
 mod write_through_temp;
 
 #[cfg(test)]
+mod all_engines;
+#[cfg(test)]
 mod accept_head_line_tests;
 #[cfg(test)]
 mod accept_row_tests;

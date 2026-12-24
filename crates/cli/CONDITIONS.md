@@ -33,7 +33,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Exact fit including the newline appends without rotating: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`exact_fit`)
 - Newline alone pushes the log over the bound and triggers rotation: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`newline_over_bound`)
 - Directory at `.1` stays in place and the log stays unchanged: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`rotation_target_directory`)
-- Failed rename leaves the log unchanged and creates no `.1`: (no test: refactor candidate, the std::fs::rename at append_log.rs:39 moved behind the Files port's rename)
+- Failed rename leaves the log unchanged and creates no `.1`: `src/home_files/integration/append_log_tests.rs::append_log_keeps_a_full_log_when_the_rename_fails`
 - Missing folders and log get the first line with a newline: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_creates_folders_and_writes_line_with_newline`
 - Below the bound both lines stay in order: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_appends_two_lines_in_order`
 - First line may exceed the bound: `src/app/integration/state_bound_tests.rs::state_bound_rotates_savings_and_replaces_the_older_file` (`1`)

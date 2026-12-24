@@ -49,20 +49,11 @@ fn path_slices_serialize_to_text() {
     }
 }
 
-const ENGINES: [Engine; 31] = {
-    use Engine::*;
-    [
-        Clippy, SwiftLint, Ruff, AstGrep, Tessera, GolangciLint, Pylint, ClangTidy, ShellCheck, Git, Vulture,
-        Periphery, Gitleaks, CargoAudit, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint,
-        Actionlint, Hadolint, Vale, Stylelint, Sqlfluff, CargoMetadata, SwiftPackage, Ripgrep,
-    ]
-};
-
 #[test]
 fn every_engine_version_serializes_to_text() {
     let empty = Vec::<EngineVersion>::new();
     assert!(serde_json::to_string(&empty).is_ok(), "empty engines");
-    for engine in ENGINES {
+    for engine in crate::all_engines::ALL_ENGINES {
         for (name, engines) in [
             ("unknown", vec![EngineVersion::new(engine, None)]),
             ("untested", vec![EngineVersion::new(engine, Some("1.0".into())).with_tested(false)]),
@@ -78,7 +69,7 @@ fn every_rule_record_serializes_to_text() {
 
     let empty = Vec::<RuleRecord>::new();
     assert!(serde_json::to_string(&empty).is_ok(), "empty record");
-    for engine in ENGINES {
+    for engine in crate::all_engines::ALL_ENGINES {
         for (state, why) in [
             (Ran, None),
             (NotAvailable, Some("missing engine")),

@@ -114,11 +114,7 @@ fn every_report_variant_serializes_to_a_value() {
             rule: "no-print".into(),
             silenced: 1,
         });
-        for engine in [
-            Clippy, SwiftLint, Ruff, AstGrep, Tessera, GolangciLint, Pylint, ClangTidy, ShellCheck, Git, Vulture,
-            Periphery, Gitleaks, CargoAudit, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint,
-            Actionlint, Hadolint, Vale, Stylelint, Sqlfluff, CargoMetadata, SwiftPackage, Ripgrep,
-        ] {
+        for engine in crate::all_engines::ALL_ENGINES {
             row.engines.push(EngineVersion::new(engine, version.map(str::to_owned)).with_tested(version.is_none()));
         }
         for (state, why) in [
