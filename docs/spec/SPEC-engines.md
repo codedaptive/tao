@@ -84,7 +84,7 @@ exit code: that is report's and cli's.
     would read clean when it checked nothing.
   - An sgconfig cctao cannot read, or that does not parse as YAML, is refused the same way, because cctao cannot
     tell whether it declares any. The why is `cannot read <sgconfig>: <error>; cctao does not run ast-grep there`.
-- **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095). The rule file is the only home for an
+- **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095, ADR 0097). The rule file is the only home for an
   exception, so a gitleaks rule is Failed before gitleaks runs, and none of its findings is read, in these cases:
   - **The config declares an allowlist.** The config is the rule's `config`, else `.gitleaks.toml` in the rule's
     folder. The check covers that config and every file it `extend`s, at any depth: each `[extend] path` is joined to
@@ -99,11 +99,16 @@ exit code: that is report's and cli's.
     the file is not UTF-8. A config that is not there declares nothing, and what gitleaks does with it is gitleaks'
     answer.
   - **`.gitleaksignore` in the rule's folder lists a finding,** meaning a line that is neither empty nor a `#` comment.
-  - **`.gitleaksignore` in the rule's folder is a file, or a link to one, that cannot be read,** because cctao cannot
-    tell whether it lists a finding. The why names the file and the read error: `` `.gitleaksignore` in the rule's
-    folder cannot be read (<error>), so cctao cannot tell whether it lists findings to ignore and reads no findings
-    under it``. One that is not there, or that gitleaks skips (a folder, a link to one, a dangling link: the gitleaks
-    row of the "Narrowed by" table below), lists nothing.
+  - **`.gitleaksignore` in the rule's folder is there but cannot be read as a file,** because cctao cannot tell
+    whether it lists a finding. That covers three cases:
+    - a file, or a link to one, whose read fails;
+    - anything else there that is not a folder, such as a pipe, a socket or a device, or a link to one;
+    - a look at the name that fails for any reason other than nothing being there.
+
+    The why names the file and the error: `` `.gitleaksignore` in the rule's folder cannot be read (<error>), so
+    cctao cannot tell whether it lists findings to ignore and reads no findings under it``. `<error>` is the read or
+    look error, or `not a regular file`. One that is not there, or that gitleaks skips (a folder, a link to one, a
+    dangling link: the gitleaks row of the "Narrowed by" table below), lists nothing.
   - A `.gitleaksignore` inside a narrowed path is not checked. A path that holds one makes the rule run over the
     folder (the same row), and gitleaks reads `.gitleaksignore` only at the top of what it scans, so that file
     excuses nothing.
@@ -192,7 +197,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | Dart | the paths as arguments, in place of `.` |
 | golangci-lint | the Go packages that hold the paths (`./<folder>` each, `./<folder>/...` for a folder), in place of `./...`: Go is checked a package at a time. A pattern that matches no Go file is left out; when none is left, the rule is not applicable |
 | clippy | the packages holding the paths among those a run with no `-p` lints: the workspace default members `cargo metadata --no-deps` lists (in a member's folder, that member alone), `-p <package>` each. A path only in another member is left out, as the whole run leaves it out; when no path lies in such a package, the rule is not applicable. A cargo that lists no `workspace_default_members` fails the rule. A check finer than a package cannot be narrowed, and cargo still builds what they depend on |
-| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when it is a file or a link to one, and not when it is a folder, a link to one, or a dangling link (gitleaks skips those) |
+| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when anything is there but a folder, a link to one, or a dangling link (gitleaks skips those): a file, a link to one, or a pipe, socket or device. It also counts when cctao's look at it fails for any reason other than nothing being there, since cctao cannot tell |
 | markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
 | SwiftLint | **cannot:** given no Swift file it says `No lintable files found`, and it lints a named file its `included` leaves out |
 | PHPStan | **cannot:** a function in a file it is not given goes unresolved |
