@@ -197,7 +197,8 @@ fix = "Do what clippy says."
         let text = String::from_utf8(out).unwrap();
         assert_eq!(code, 1, "{case}: {text}");
         assert!(err.is_empty(), "{case}");
-        assert!(text.contains(&format!("undo it in {}", path.display()).replace(raw, escaped)), "{case}: missing escape in next");
+        let shown = path.display().to_string().replace('\\', r"\\").replace(raw, escaped);
+        assert!(text.contains(&format!("undo it in {shown}")), "{case}: missing escape in next");
         assert!(!text.contains(raw), "{case}: raw control character");
         let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(parsed["exit"], 1, "{case}");

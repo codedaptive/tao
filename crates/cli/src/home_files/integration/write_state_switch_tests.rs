@@ -108,7 +108,7 @@ fn switched_refuses_only_a_config_swapped_after_the_look() {
         let looked = before.unwrap_or_else(|| fs::symlink_metadata(&path).unwrap());
         let result = crate::home_files::write_state_switch::switched(&path, &looked, true);
         if look_after_swap {
-            assert_eq!(result, Ok("state = true\n# decoy\n".to_string()), "{name}");
+            assert_eq!(result.map(|(text, _)| text), Ok("state = true\n# decoy\n".to_string()), "{name}");
         } else {
             assert!(result.is_err(), "{name}: got {result:?}");
         }

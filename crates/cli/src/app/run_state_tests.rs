@@ -14,7 +14,7 @@ fn control_escape_show_json_home_round_trip() {
     assert!(out.contains("\\u007f\\u009b"), "{out:?}");
     assert!(!out.contains('\u{7f}') && !out.contains('\u{9b}'), "{out:?}");
     let value: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(value["state_folder"], Path::new(home).join(".local/state/cctao").display().to_string());
+    assert_eq!(Path::new(value["state_folder"].as_str().unwrap()), Path::new(home).join(".local").join("state").join("cctao").as_path());
 }
 
 #[test]

@@ -1,5 +1,4 @@
 use super::{config_path, ensure_folder, open_looked, set_state_line};
-use crate::file_error_io::file_error_io;
 use crate::metadata_refusal::metadata_refusal;
 use crate::write_through_temp::write_through_temp;
 use std::fs;
@@ -25,17 +24,27 @@ fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), S
         Err(error) => return Err(error.to_string()),
         Ok(looked) => match metadata_refusal(&looked, false) {
             Some(why) => return Err(why.to_string()),
-            None => (
-                switched(path, &looked, on)?,
-                files.read_info(path).map_err(|error| file_error_io(path, &error).to_string())?.mode,
-            ),
+            None => switched(path, &looked, on)?,
         },
     };
     write_through_temp(files, path, text.as_bytes(), mode).map_err(|error| error.to_string())
 }
 
-pub(super) fn switched(path: &Path, looked: &fs::Metadata, on: bool) -> Result<String, String> {
+pub(super) fn switched(path: &Path, looked: &fs::Metadata, on: bool) -> Result<(String, Option<u32>), String> {
+    let mut file = open_looked(path, looked).map_err(|error| error.to_string())?;
+    let mode = permission_bits(&file.metadata().map_err(|error| error.to_string())?);
     let mut bytes = Vec::new();
-    open_looked(path, looked).and_then(|mut file| file.read_to_end(&mut bytes)).map_err(|error| error.to_string())?;
-    set_state_line(&String::from_utf8(bytes).map_err(|error| error.to_string())?, on)
+    file.read_to_end(&mut bytes).map_err(|error| error.to_string())?;
+    let text = set_state_line(&String::from_utf8(bytes).map_err(|error| error.to_string())?, on)?;
+    Ok((text, mode))
+}
+
+#[cfg(unix)]
+fn permission_bits(metadata: &fs::Metadata) -> Option<u32> {
+    Some(std::os::unix::fs::PermissionsExt::mode(&metadata.permissions()) & 0o777)
+}
+
+#[cfg(not(unix))]
+fn permission_bits(_: &fs::Metadata) -> Option<u32> {
+    None
 }
