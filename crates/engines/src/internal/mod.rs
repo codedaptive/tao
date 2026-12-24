@@ -139,6 +139,7 @@ pub(crate) mod skipped_from;
 pub(crate) mod source_files;
 pub(crate) mod stop_unless_outside_repository;
 pub(crate) mod stopped;
+pub(crate) mod swift_files;
 pub(crate) mod text_line_count;
 pub(crate) mod too_long;
 pub(crate) mod too_many_lines;

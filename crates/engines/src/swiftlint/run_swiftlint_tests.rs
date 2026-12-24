@@ -69,6 +69,11 @@ fn run_swiftlint_appends_only_covered_swift_files_to_the_check() {
             &["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast", "--config=lint.yml",
                 "./Src/A.swift", "./Src/B.swift"][..],
         ),
+        (
+            "uncovered file left out", &SWIFTLINT, &["Src/B.swift", "Other.swift", "Src/A.swift"][..], Some("lint.yml"),
+            &["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast", "--config=lint.yml",
+                "./Src/A.swift", "./Src/B.swift"][..],
+        ),
         ("helper", &helper, &["Src/A.swift"], None, &["version"]),
     ] {
         let repo = fake_copy(paths);

@@ -2,18 +2,17 @@ use super::nested_off_why;
 use crate::entry::{run_plain, Entry};
 use crate::failed::failed;
 use crate::host::Host;
-use crate::narrow_keep::narrow_keep;
 use crate::no_script::no_script;
 use crate::operand::operand;
-use crate::source_files::source_files;
+use crate::swift_files::swift_files;
 use crate::too_long::too_long;
 use crate::types::{Hit, Stop};
 use ports::Cmd;
-use rules::{Engine, RelPath, Rule};
+use rules::{RelPath, Rule};
 use std::path::Path;
 
 pub(crate) fn run_swiftlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
-    let listed = source_files(folder, narrow_keep(Engine::SwiftLint), host.ports)?;
+    let listed = swift_files(folder, host.ports)?;
     if let Some(stop) = no_script(rule, &listed) {
         return Err(stop);
     }
