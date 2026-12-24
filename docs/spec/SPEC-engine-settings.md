@@ -111,8 +111,10 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     cannot tell whether it holds one). A file that a run's settings file `extend`s, at any depth, is read and is not
     named. A folder or a dangling link at a settings name is not named: ruff skips it.
   - **The extend chain** (ADR 0091): cctao follows it as ruff 0.17 does, so it reads the files ruff reads.
-    - The settings file passed is made absolute: as written when it is absolute, otherwise against the run's working
-      folder as the system gives it (a working folder reached through a link is its real folder).
+    - The settings file passed is already absolute, so cctao makes nothing absolute against a working folder. Before
+      any run, cctao resolves the rule file's folder through the file system to its absolute real folder. A rule's
+      `config` is joined to that folder, and a project settings file is found under it. ruff makes a relative
+      `--config` absolute against its working folder; an absolute one it takes as written.
     - Each `extend` is joined to the folder of the file that names it.
     - Every path is folded by its names alone: a `.` is dropped, and a `..` removes the name before it. No link is
       resolved, so `link/../x` is the `x` beside `link`, wherever the link leads.

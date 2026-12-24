@@ -66,10 +66,18 @@ kind = "logic"
     ports-fakes and cli's tests call it, so the fake finds a program exactly as procio does. PATHEXT's `cfg(windows)`
     gate is program-path's `pathext`: off Windows it gives no PATHEXT. It is also the home of the pure path-text
     helpers more than one crate needs (ADR 0076): `strip_verbatim_disk` (a Windows verbatim disk path `\\?\X:\...`
-    read in plain `X:\...` form), `folder_marked` (true when a path ends in a separator or a `.` part), and
+    read in plain `X:\...` form), `folder_marked` (true when a path ends in a separator or a `.` part),
     `separator_program` and `found` (the join of a program with a separator onto its folder, and the found-or-absent
-    answer of SPEC-procio, How `run` finds the program). Each crate that keeps its own copy of one of them (engines'
-    and cli's `strip_verbatim_disk`) calls program-path's instead.
+    answer of SPEC-procio, How `run` finds the program), and `folded`. `folded` folds a path by its names alone, with
+    no link resolved:
+    - a `.` is dropped;
+    - a `..` removes the name before it;
+    - a `..` at a root is dropped;
+    - a `..` with no name before it is kept, as at the start of a relative path or after a bare drive prefix such as
+      `C:` with no root.
+
+    Each crate that keeps its own copy of one of them (engines' and cli's `strip_verbatim_disk`, engines' `folded`
+    and ports-fakes' `without_dot_dot`) calls program-path's instead.
   - `ports`: the traits `Processes`, `Repo`, `Files` and `Clock`, with their plain types.
   - `ports-fakes`: an in-memory fake of each trait, and each trait's contract suite as a public generic test
     function. Its own tests run each suite on the fake. Each real implementation's tests run it on the real thing,
