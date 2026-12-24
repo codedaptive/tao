@@ -218,6 +218,11 @@ their contract suites alone, and each gets its section here when a change touche
 - **A public function** here is every function or method visible outside its own file (`pub`, `pub(crate)` or
   `pub(super)`): under the small-files charter, each file's one public symbol. A private helper inside a file is
   covered by the conditions of its file's function.
+- **A public type** (a struct or enum) gets no lines of its own. Its public methods are public functions and get
+  theirs. Where a spec gives
+  its serialized form (a JSON shape, such as SPEC-report's), a test that pins that form checks the spec's promise, so
+  it counts as checking a condition and is kept. Only the crate that owns the type pins its form. Any other crate
+  takes the type's own serialization and pins only what it adds (house rule 5).
 - A test that checks no condition is deleted. A condition that no test checks gets a test.
 - **A condition no test can reach yet** is one that can only be reached through a seam the code lacks, such as an OS
   failure with nothing to inject it through. It keeps its line, marked `(no test: refactor candidate, <the seam it
