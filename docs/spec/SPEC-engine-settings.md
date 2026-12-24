@@ -132,7 +132,7 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
       and cctao gives `the ruff settings <file> extend themselves`. ruff fails on the same chain with `Circular
       configuration detected`.
     - A key cctao reads from a file of the chain whose value is not of the type ruff takes (a string where ruff takes
-      a list, as in `select = "E"`) makes that file one that does not parse, with the why naming the file and the
+      a list, as in `select = "E"`) makes that file one that does not parse (ADR 0103), with the why naming the file and the
       key. ruff 0.17.8 refuses such a file too (`invalid type: string "E", expected a sequence`, exit 2). Dropping
       the key instead would merge and count settings that ruff never runs.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it, but not at its start, is

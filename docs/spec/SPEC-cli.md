@@ -135,7 +135,7 @@ author and signer. Any of it can hold a terminal control sequence.
   leading zeros (an escape character is `\u{1b}`, a carriage return `\u{d}`). Every other character is written as
   it is.
 - cctao's own text holds no other control characters, so only outside text changes.
-- `--json` output does not go through that escape: `\u{<hex>}` is not JSON. It holds no raw control character
+- `--json` output does not go through that escape (ADR 0105): `\u{<hex>}` is not JSON. It holds no raw control character
   either. Inside a JSON string, U+0000 to U+001F are written as JSON writes them, and U+007F and U+0080 to U+009F as
   JSON's `\u007f` to `\u009f` escapes. A JSON reader gets the same string back, so every field stays exact; only the
   bytes of those characters change.

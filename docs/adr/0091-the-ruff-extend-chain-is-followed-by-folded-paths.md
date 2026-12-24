@@ -36,12 +36,3 @@
   have. In the first case it would read the file the link leads to, not the one ruff reads.
 - **The path as written, unfolded:** `sub/ruff.toml` extending `../sub/ruff.toml` never repeats a written path, so
   the chain never ends. That is the hang.
-
-## Settled with it
-- 2026-12-24, Orc #15072 item 4 (engines' A5, tao 4), the designer while Bob was away: cctao dropped a ruff key whose
-  value had the wrong type. A probe on ruff 0.17.8 shows that ruff refuses the whole file for `select = "E"`,
-  `extend-select = "F"` or `ignore = "E501"`, with `invalid type: string ..., expected a sequence` and exit 2. Such
-  a file now counts as one that does not parse, so cctao reads the chain as ruff does. Rated severity 3, a
-  mismatch in what cctao reads, on the merged run's shape: ruff gets the settings file itself, or a copy with only
-  the silencer keys taken out. A wrong-typed selector therefore reaches ruff, which fails the run, and a wrong-typed
-  silencer that is taken out turns nothing off. engines confirms that shape in the order that builds this.

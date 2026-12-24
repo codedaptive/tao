@@ -76,7 +76,7 @@ exit code: that is report's and cli's.
   runs the repository's code.
   - Every ast-grep run passes `--custom-languages ignore`, so neither a user's setting nor a project ast-grep
     remembers as trusted can make it load one. That includes the version probe, `ast-grep --custom-languages ignore
-    --version`: ast-grep 0.51.3 reads the sgconfig for `--version` too.
+    --version`: ast-grep 0.51.3 reads the sgconfig for `--version` too (ADR 0100).
   - Where that sgconfig declares `customLanguages`, every ast-grep rule of the rule file is refused: Failed before
     anything runs, with the why `<sgconfig> declares customLanguages, which can load native code; cctao does not
     run ast-grep there`.
@@ -86,8 +86,8 @@ exit code: that is report's and cli's.
     tell whether it declares any. The why is `cannot read <sgconfig>: <error>; cctao does not run ast-grep there`.
   - cctao reads the sgconfig through `Files::read_single_link`: it follows no link, and takes only a regular file
     with a single hard link. A link, a hard-linked file, a folder or anything else at that name is one cctao cannot
-    read, with that read's error as `<error>`.
-- **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095, ADR 0097). The rule file is the only home for an
+    read, with that read's error as `<error>` (ADR 0104).
+- **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095, ADR 0097, ADR 0100, ADR 0101). The rule file is the only home for an
   exception, so a gitleaks rule is Failed before gitleaks runs, and none of its findings is read, in these cases:
   - **The config declares an allowlist.** The config is the rule's `config`, else `.gitleaks.toml` in the rule's
     folder. The check covers that config and every file it `extend`s, at any depth: each `[extend] path` is joined to
@@ -107,7 +107,7 @@ exit code: that is report's and cli's.
     - a file, or a link to one, whose read fails;
     - anything else there that is not a folder, such as a pipe, a socket or a device, or a link to one;
     - a look at the name that fails for any reason other than nothing being there. Nothing is there when the look
-      answers not found, or not a folder (a part of the path is a file, so nothing can be under it).
+      answers not found, or not a folder (a part of the path is a file, so nothing can be under it; ADR 0101).
 
     The why names the file and the error: `` `.gitleaksignore` in the rule's folder cannot be read (<error>), so
     cctao cannot tell whether it lists findings to ignore and reads no findings under it``. `<error>` is the read or
@@ -201,7 +201,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | Dart | the paths as arguments, in place of `.` |
 | golangci-lint | the Go packages that hold the paths (`./<folder>` each, `./<folder>/...` for a folder), in place of `./...`: Go is checked a package at a time. A pattern that matches no Go file is left out; when none is left, the rule is not applicable |
 | clippy | the packages holding the paths among those a run with no `-p` lints: the workspace default members `cargo metadata --no-deps` lists (in a member's folder, that member alone), `-p <package>` each. A path only in another member is left out, as the whole run leaves it out; when no path lies in such a package, the rule is not applicable. A cargo that lists no `workspace_default_members` fails the rule. A check finer than a package cannot be narrowed, and cargo still builds what they depend on |
-| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when anything is there but a folder, a link to one, or a dangling link (gitleaks skips those): a file, a link to one, or a pipe, socket or device. It also counts when cctao's look at it fails for any reason other than nothing being there, since cctao cannot tell. A look that answers not found, or not a folder (the path is a file, so nothing can be under it), means nothing is there |
+| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when anything is there but a folder, a link to one, or a dangling link (gitleaks skips those): a file, a link to one, or a pipe, socket or device. It also counts when cctao's look at it fails for any reason other than nothing being there, since cctao cannot tell. A look that answers not found, or not a folder (the path is a file, so nothing can be under it), means nothing is there (ADR 0101) |
 | markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
 | SwiftLint | **cannot:** given no Swift file it says `No lintable files found`, and it lints a named file its `included` leaves out |
 | PHPStan | **cannot:** a function in a file it is not given goes unresolved |
@@ -230,7 +230,7 @@ narrow check runs a narrow engine; say per engine which cannot."
   - Batching gives the same answer as one run, because each of these engines judges a named file on its own. A rule
     that judges across files cannot narrow (the rows above), so it is never batched.
   - A run of an engine that judges the whole program is never batched, even when one of its arguments lists many
-    paths. vulture is such an engine: its `--exclude=` names every git-ignored Python path, and splitting the run
+    paths (ADR 0102). vulture is such an engine: its `--exclude=` names every git-ignored Python path, and splitting the run
     would split the program it judges. When such a command line would pass the limit, the rule is Failed before the
     engine runs, with a why naming the limit. That is the only bound on the argument's length.
 

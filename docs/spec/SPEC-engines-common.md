@@ -184,7 +184,7 @@ and the kind decides whether it follows a link.
 
   cctao follows a link there exactly where the engine follows one (ADR 0089). Refusing it would vet or merge
   something other than what the engine reads; following where the engine does not would vet the wrong file.
-- **ast-grep's sgconfig is the one stricter read.** ast-grep reads it, but cctao reads it following no link, and only
+- **ast-grep's sgconfig is the one stricter read** (ADR 0104). ast-grep reads it, but cctao reads it following no link, and only
   as a regular file with a single hard link (`Files::read_single_link`). A link, a hard-linked file or anything else
   there refuses every ast-grep rule, as an sgconfig cctao cannot read (SPEC-engines, "ast-grep loads no native code
   from the repository"). The refusal runs nothing, so no rule reads clean over a file cctao did not vet.

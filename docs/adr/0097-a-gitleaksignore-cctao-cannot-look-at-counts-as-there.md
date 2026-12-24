@@ -30,9 +30,3 @@
 ## Not chosen
 - **Treating a failed look as "not there" (the code as it was):** it lets an unvetted ignore list through whenever
   the look fails.
-
-## Settled with it
-- **"Not a folder" means nothing is there** (Coord-engines #14994). A narrowed path that is a file, such as
-  `inside.txt`, makes the look at `inside.txt/.gitleaksignore` answer not a folder, on both host and the fake.
-  Nothing can be under a file. Counting that answer as a failed look would turn every narrowed file into a run over
-  the whole folder, for no gain. So both the refusal and the narrowing row treat not found and not a folder alike.

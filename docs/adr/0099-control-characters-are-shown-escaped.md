@@ -30,11 +30,3 @@
   something was there.
 - **Bidirectional-text controls** (U+202A to U+202E, U+2066 to U+2069): they reorder what is shown but do not drive
   the terminal. They are left for a later review, if a finding asks for it.
-
-## Settled with it
-- 2026-12-24, Coord-cli #15104, the designer while Bob was away: "JSON already escapes them" was wrong.
-  serde_json 1.0.157 escapes only U+0000 to U+001F, the quote and the backslash (`src/ser.rs:2147-2160`), so DEL
-  and the C1 controls reached `--json` on stdout raw, U+009B included. The text escape cannot run over `--json`,
-  because `\u{9b}` is not JSON. So `--json` writes U+007F and U+0080 to U+009F as JSON's own `\u007f` to `\u009f`
-  escapes. A JSON reader gets the same string, so the machine surface stays exact. Not chosen: leaving `--json` as
-  serde_json writes it, which would keep a raw U+009B on the terminal, the case this ADR includes C1 for.
