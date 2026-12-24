@@ -3,7 +3,7 @@ use rules::{baseline_rules, RelPath};
 use std::fs;
 
 mod common;
-use common::{scan, write_cases, TempFolder};
+use common::{scan, write_cases, Exit, TempFolder};
 
 fn locations(output: &str, id: &str) -> Vec<(String, usize)> {
     output.lines().filter(|line| !line.is_empty()).map(|line| {
@@ -45,14 +45,14 @@ fn swift_directives_cases_match_real_ast_grep() {
         let failing_files: Vec<&str> = cases.failing.iter().map(|case| case.path.as_str()).collect();
         assert_eq!(cases.expected.path, "Worker.swift", "{set}");
         assert_eq!(cases.expected.line, 3, "{set}");
-        assert_eq!(locations(&scan(&yaml, &failing, &failing_files, set), set), vec![("Worker.swift".to_string(), 3)], "{set}");
+        assert_eq!(locations(&scan(&yaml, &failing, &failing_files, set, Exit::ZeroOrOneWithOutput), set), vec![("Worker.swift".to_string(), 3)], "{set}");
 
         let covered: Vec<&str> = cases.passing.iter().filter(|case| rule.scope.matches(&RelPath::new(&case.path)))
             .map(|case| case.path.as_str()).collect();
         assert!(covered.contains(&"Package.swift"), "{set}");
-        assert!(locations(&scan(&yaml, &passing, &covered, set), set).is_empty(), "{set}");
+        assert!(locations(&scan(&yaml, &passing, &covered, set, Exit::ZeroOrOneWithOutput), set).is_empty(), "{set}");
 
         fs::write(passing.join("Directives.swift"), "let a = 1\n// swift-tools-version:5.9\n//swift-tools-version:5.9\nlet b = 2\n// swift-format-ignore\n//swift-format-ignore\n// swift-format-ignore-file\nlet c = 3\n// keep this short\nlet d = 4\n").unwrap();
-        assert_eq!(locations(&scan(&yaml, &passing, &["Directives.swift"], set), set), vec![("Directives.swift".to_string(), 9)], "{set}");
+        assert_eq!(locations(&scan(&yaml, &passing, &["Directives.swift"], set, Exit::ZeroOrOneWithOutput), set), vec![("Directives.swift".to_string(), 9)], "{set}");
     }
 }

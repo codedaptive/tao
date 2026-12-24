@@ -139,15 +139,13 @@ struct Compound<'a> {
 }
 
 impl Compound<'_> {
-    fn element<T: ?Sized + Serialize>(&mut self, key: Option<&str>, value: &T) -> Result<(), Unsupported> {
+    fn element<T: ?Sized + Serialize>(&mut self, key: &str, value: &T) -> Result<(), Unsupported> {
         if !self.first {
             self.json.0.push(',');
         }
         self.first = false;
-        if let Some(key) = key {
-            self.json.string(key);
-            self.json.0.push(':');
-        }
+        self.json.string(key);
+        self.json.0.push(':');
         value.serialize(&mut *self.json)
     }
 
@@ -161,7 +159,7 @@ impl ser::SerializeStruct for Compound<'_> {
     type Ok = ();
     type Error = Unsupported;
     fn serialize_field<T: ?Sized + Serialize>(&mut self, key: &'static str, value: &T) -> Result<(), Unsupported> {
-        self.element(Some(key), value)
+        self.element(key, value)
     }
     fn end(self) -> Result<(), Unsupported> {
         self.close()

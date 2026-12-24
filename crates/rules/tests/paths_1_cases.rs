@@ -3,7 +3,7 @@ use rules::{baseline_rules, CaseFile, RelPath};
 use std::fs;
 
 mod common;
-use common::{scan, write_cases, TempFolder};
+use common::{scan, write_cases, Exit, TempFolder};
 
 fn locations(output: &str, id: &str) -> Vec<(String, usize)> {
     output
@@ -49,7 +49,7 @@ fn paths_1_cases_match_real_ast_grep() {
         write_cases(&passing_folder, &cases.passing);
 
         let failing_files: Vec<&str> = cases.failing.iter().map(|case| case.path.as_str()).collect();
-        let failing_output = scan(&yaml_path, &failing_folder, &failing_files, id);
+        let failing_output = scan(&yaml_path, &failing_folder, &failing_files, id, Exit::Zero);
         let failing_locations = locations(&failing_output, id);
         assert_eq!(failing_locations.len(), 1, "{id}: failing case output: {failing_output:?}");
         assert_eq!(failing_locations[0].0, cases.expected.path, "{id}: failing case path");
@@ -62,7 +62,7 @@ fn paths_1_cases_match_real_ast_grep() {
             .collect();
         assert!(!covered.is_empty(), "{id}: no passing file is in scope");
         let passing_files: Vec<&str> = covered.iter().map(|case| case.path.as_str()).collect();
-        let passing_output = scan(&yaml_path, &passing_folder, &passing_files, id);
+        let passing_output = scan(&yaml_path, &passing_folder, &passing_files, id, Exit::Zero);
         assert!(locations(&passing_output, id).is_empty(), "{id}: passing case output: {passing_output:?}");
     }
 }
