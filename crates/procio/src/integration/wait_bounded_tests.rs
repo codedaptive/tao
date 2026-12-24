@@ -1,7 +1,7 @@
-// codechi:test zut
+// codechi:test zit
 use crate::wait_bounded::wait_bounded;
 use ports_fakes::FakeClock;
-use crate::stop_tests::Script;
+use crate::integration::stop_tests::Script;
 use crate::{Cmd, ProcError};
 use std::io::ErrorKind;
 #[cfg(unix)]
@@ -40,4 +40,24 @@ fn wait_bounded_cases() {
         }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_failed_terminate_still_times_out() {
+    use crate::integration::stand_in_os::StandInOs;
+    use crate::os_process::OsProcess;
+    use crate::tree::Tree;
+
+    let os = StandInOs { fail: Some("terminate"), ..StandInOs::default() };
+    let tree = Tree::start(&os, 1, OsProcess(0)).unwrap();
+    let mut child = Script::default();
+    let result = wait_bounded(
+        &mut child, &Cmd::new("tool"), Some(&tree), Duration::from_secs(3), Duration::ZERO,
+        || true, &FakeClock::new(0),
+    );
+    assert!(matches!(result, Err(ProcError::TimedOut { program, after })
+        if program == "tool" && after == Duration::from_secs(3)));
+    assert_eq!(child.calls, ["try_wait", "kill", "wait"]);
+    assert_eq!(os.calls.borrow().as_slice(), ["create_job", "assign", "resume_threads_of", "terminate"]);
 }

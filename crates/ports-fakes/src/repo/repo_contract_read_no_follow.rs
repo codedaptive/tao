@@ -1,4 +1,4 @@
-use ports::{Oid, Repo};
+use ports::{Oid, Repo, RepoError};
 use std::path::Path;
 
 pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip: &Oid, kinds: &Oid) {
@@ -22,9 +22,12 @@ pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip
     ] {
         assert_eq!(r.read_no_follow_at_revision(dir, revision, path), expected, "{dir:?} {revision:?}: {path}");
     }
-    for (dir, revision) in [(place, kinds), (repo, &Oid("no-such".into()))] {
+    for (dir, revision, bad) in [(place, kinds, false), (repo, &Oid("no-such".into()), true)] {
         let expected = r.file_bytes_at_revision(dir, revision, "f.txt");
         assert!(expected.is_err(), "file_bytes_at_revision: {dir:?} {revision:?}");
+        if bad {
+            assert!(matches!(&expected, Err(RepoError::Failed { .. })), "bad revision: {revision:?}");
+        }
         for path in ["f.txt", "-run"] {
             assert_eq!(r.read_no_follow_at_revision(dir, revision, path), expected, "{dir:?} {revision:?}: {path}");
         }

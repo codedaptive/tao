@@ -48,6 +48,11 @@ pub(super) fn files_contract_trailing(files: &impl Files, root: &Path) {
         Err(NotAFolder),
         "make_dir_all notes.txt/sub/."
     );
+    assert_eq!(
+        files.read_info(&root.join("notes.txt")).map(|info| (info.kind, info.len)),
+        Ok((FileKind::File, 6)),
+        "notes.txt after make_dir_all notes.txt/sub/."
+    );
 
     for name in ["sub/.", "sub/"] {
         let path = marked(root, name);
@@ -107,10 +112,13 @@ pub(super) fn files_contract_trailing(files: &impl Files, root: &Path) {
         assert_eq!(files.make_link(&source, &dir.join("new-link")), Err(NotAFolder), "make_link {name} to new-link");
         assert_eq!(files.read_link_info(&dir.join("new-link")), Err(NotFound), "read_link_info new-link after make_link {name}");
     }
-    assert_eq!(files.make_dir(&dir.join("wn")), Ok(()), "make_dir wn");
-    let p = files.write_new_file(&marked(&dir, "wn/."), "x.txt", b"x", None)
-        .unwrap_or_else(|e| panic!("write_new_file wn/.: {e}"));
-    assert_eq!(files.read_bytes(&p), Ok(b"x".to_vec()), "read_bytes after write_new_file wn/.");
+    let written = root.join("sub").join("x.txt");
+    let returned = files.write_new_file(&marked(root, "sub/."), "x.txt", b"x", None)
+        .unwrap_or_else(|e| panic!("write_new_file sub/.: {e}"));
+    for path in [&returned, &written] {
+        assert_eq!(files.read_bytes(path), Ok(b"x".to_vec()), "read_bytes {path:?}");
+    }
+    assert_eq!(files.remove_entry(&written), Ok(()), "remove_entry sub/x.txt");
     let new = marked(&dir, "new/");
     assert_eq!(files.copy_file(&root.join("notes.txt"), &new), Err(NotFound), "copy_file notes.txt to {new:?}");
     assert_eq!(files.make_link(&root.join("notes.txt"), &new), Err(NotFound), "make_link notes.txt to {new:?}");

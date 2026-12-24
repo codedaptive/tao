@@ -42,9 +42,13 @@ mod open_reparse_point;
 #[cfg(unix)]
 mod open_error;
 #[cfg(all(windows, test))]
+mod backup_semantics_tests;
+#[cfg(all(windows, test))]
 mod open_entry_itself_tests;
 #[cfg(all(windows, test))]
 mod open_entry_with_tests;
+#[cfg(all(windows, test))]
+mod open_reparse_point_tests;
 #[cfg(test)]
 mod wof_fixture;
 #[cfg(all(windows, test))]
@@ -84,6 +88,7 @@ mod wall_secs_at;
 mod write_new;
 mod write_new_in;
 mod write_new_through;
+mod write_through;
 
 #[cfg(windows)]
 pub use backup_semantics::BACKUP_SEMANTICS;
@@ -93,6 +98,8 @@ pub use is_reparse_point::is_reparse_point;
 pub use open_reparse_point::OPEN_REPARSE_POINT;
 pub use system_clock::SystemClock;
 
+#[cfg(test)]
+mod integration;
 #[cfg(test)]
 mod checked_path_tests;
 #[cfg(test)]
@@ -106,13 +113,13 @@ mod is_plain_name_tests;
 #[cfg(test)]
 mod is_reparse_point_tests;
 #[cfg(test)]
-mod require_folder_if_marked_tests;
-#[cfg(test)]
 mod must_remove_tests;
 #[cfg(test)]
-mod single_link_bytes_tests;
-#[cfg(test)]
 mod read_if_single_link_tests;
+#[cfg(test)]
+mod require_folder_if_marked_tests;
+#[cfg(test)]
+mod single_link_bytes_tests;
 #[cfg(test)]
 mod temp_name_tests;
 #[cfg(test)]
@@ -121,3 +128,5 @@ mod unmarked_tests;
 mod wall_secs_at_tests;
 #[cfg(test)]
 mod write_new_through_tests;
+#[cfg(test)]
+mod write_through_tests;

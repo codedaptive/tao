@@ -8,6 +8,10 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
     let notes = root.join("notes.txt");
     let target = locked.join("x");
 
+    assert_eq!(files.resolve_dir(&locked), Ok(locked.clone()), "resolve_dir hard/locked");
+    let hard = root.join("hard");
+    let before = files.list(&hard).unwrap_or_else(|e| panic!("list hard: {e}"));
+    assert!(matches!(files.read_text(&inside), Err(Other(_))), "read_text locked/in.txt");
     assert!(matches!(files.read_bytes(&inside), Err(Other(_))), "read_bytes locked/in.txt");
     for (case, result) in [
         ("read_info", files.read_info(&inside)),
@@ -24,6 +28,7 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
     assert!(matches!(files.list(&locked.join("deep")), Err(Other(_))), "list hard/locked/deep");
     let missing = locked.join("missing.txt");
     for (case, result) in [
+        ("read_text", files.read_text(&missing).map(drop)),
         ("read_bytes", files.read_bytes(&missing).map(drop)),
         ("resolve_dir", files.resolve_dir(&missing).map(drop)),
         ("remove_temp_file", files.remove_temp_file(&missing).map(drop)),
@@ -59,4 +64,6 @@ pub(super) fn files_contract_locked(files: &impl Files, root: &Path) {
     ] {
         assert!(matches!(result, Err(Other(_))), "{case}: {result:?}");
     }
+    assert_eq!(files.list(&hard), Ok(before), "hard after locked refusals");
+    assert_eq!(files.resolve_dir(&locked), Ok(locked), "locked after remove_temp_dir");
 }

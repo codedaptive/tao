@@ -11,7 +11,7 @@ Each test named below runs a trait’s contract suite on the fake in `ports-fake
 - A full path works without PATH and returns code 3. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - With empty stdin the full-path invocation returns empty stdout. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - An existing non-executable file or folder run by path gives `Spawn` naming that path, with `PermissionDenied` on unix. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
-- `run` (Windows): A full path without the `.exe` extension gives `NotFound` naming that path when only the `.exe` file exists; Windows never adds suffixes to explicit paths. (test: `processes_contract`, `separator_rows`)
+- `run` (Windows): A full path without the `.exe` extension gives `NotFound` naming that path when only the `.exe` file exists; Windows never adds suffixes to explicit paths. (test: `processes::processes_contract_tests::fake_processes_obey_contract`, `processes_contract::procio_obeys_processes_contract`)
 - A relative program with a separator runs from the child’s `cwd` (`./x`, `dir/x`). (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - A missing relative path gives `NotFound` naming the original program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 - `../<dir>/x` from the child’s `cwd` and an absolute `<folder>/../<dir>/x` both run the program. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
@@ -134,7 +134,8 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## Files
 
-- On unix, a path under a folder that cannot be read gives `Other` whether the path exists or not. This takes precedence over the missing-path cases below for `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `resolve_dir`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, a path under a folder that cannot be read gives `Other` whether the path exists or not. This takes precedence over the missing-path cases below for `read_bytes`, `read_text`, `read_info`, `read_link_info`, `resolve_file`, `resolve_dir`, `make_dir`, `make_dir_all`, `make_link` (link location), `copy_file` (source or destination), `remove_entry` and `remove_temp_file`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- On unix, `read_text` gives `Other` for both `hard/locked/in.txt` and `hard/locked/missing.txt`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 ## Files::read_text
 
@@ -175,7 +176,8 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 Like `read_no_follow`, this walks the path part by part from the supplied root without following links. A link or a part replaced by a non-folder on the walk gives `Link`; the caller treats `Link`, `Changed`, `HardLinked`, `FolderUnreadable` and `NotAFile` alike as a refusal.
 
-- On a regular file, the opened handle’s link count is checked before and after the read. A count of 0 gives `Changed`; a count above 1 gives `HardLinked`, even if the second name is inside the supplied folder.
+- A link count above one gives `HardLinked` even when both names are inside the supplied folder. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- Disk checks the opened handle before and after reading. A count of zero gives `Changed`; the fake has no open handle. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
 - With a count of 1 at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `hard/one.txt` and `hard/two.txt` both give `HardLinked`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link (`link`), a middle link (`sub-link/inner.txt`) and a middle non-folder (`notes.txt/inner.txt`) give `Link`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -186,9 +188,9 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::list
 
-- The root lists only immediate entries in name order: `bin.dat`, `hard`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
-- Regular files have kind `File` and `sub` has kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
-- Both links have kind `Link` rather than the target kind. (test: `files::files_contract_tests::fake_files_contract`)
+- The root lists only immediate entries in name order: `bin.dat`, `dangling`, `hard`, `link`, `notes.txt`, `sub`, `sub-link`. (test: `files::files_contract_tests::fake_files_contract`)
+- Regular files have kind `File` and `hard` and `sub` have kind `Folder`. (test: `files::files_contract_tests::fake_files_contract`)
+- All three links have kind `Link`, including `dangling` whose target `gone` is missing. (test: `files::files_contract_tests::fake_files_contract`)
 - `sub` lists only the file `inner.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing folder gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -200,7 +202,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 - `sub/` and `sub/.` resolve to `sub` under the canonical root. (test: `files::files_contract_tests::fake_files_contract`)
 - The root resolves to itself. (test: `files::files_contract_tests::fake_files_contract`)
-- On unix, a folder that cannot be read still resolves, but a path under it gives `Other` whether it exists or not. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, a folder that cannot be read still resolves, but a path under it gives `Other` whether it exists or not. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - `sub` and `sub-link` resolve to the same absolute path under the root, `sub`. (test: `files::files_contract_tests::fake_files_contract`)
 - `notes.txt`, `notes.txt/` and `notes.txt/.` give `NotAFolder`. (test: `files::files_contract_tests::fake_files_contract`)
 - A missing path gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -219,9 +221,9 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `rename` and `append` keep the mode. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_modes`)
 - A failed write leaves no new file. (test: `files::fake_files_with_short_write_tests::short_write_on_write_new_file_make_temp_file_copy_file_not_append`; `write_new_through_tests::write_new_through_orders_operations_and_cleans_up_failures`)
 
-- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is written. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`, `files::fake_files_with_unreadable_folder_tests::locked_refusals_change_nothing`)
 - A folder given as `notes.txt/` gives `NotAFolder`; a folder given as `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
-- On a folder given as `sub/.`, the returned path reads back the bytes written. (test: `files::files_contract_tests::fake_files_contract`)
+- Writing `x.txt` through `sub/.` makes `x` readable at both the returned path and `sub/x.txt`; the suite then removes `sub/x.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - Writing `abc` to `probe.txt` in a new temporary folder returns `dir/probe.txt`. (test: `files::files_contract_tests::fake_files_contract`)
 - The new file reads back as `abc`. (test: `files::files_contract_tests::fake_files_contract`)
 - The folder lists only `probe.txt` with kind `File`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -240,7 +242,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::remove_temp_dir
 
-- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is removed. (test: `files::files_contract_tests::fake_files_contract`; `files_contract_locked`)
+- On unix, a folder that cannot be read or a path under it gives `Other`. Nothing is removed. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`, `files::fake_files_with_unreadable_folder_tests::locked_refusals_change_nothing`)
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`; `new/.` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing each created folder succeeds. (test: `files::files_contract_tests::fake_files_contract`)
 - Removing the same folder twice gives `NotFound` on the second call. (test: `files::files_contract_tests::fake_files_contract`)
@@ -309,7 +311,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 ## Files::make_dir_all
 
 - `notes.txt/` and `notes.txt/.` give `NotAFolder`; `sub/` and `sub/.` give `Ok(())`; `new/.` gives `NotFound` and creates nothing. (test: `files::files_contract_tests::fake_files_contract`)
-- `notes.txt/sub/.` gives `NotAFolder` and creates nothing. (test: `files::files_contract_tests::fake_files_contract`)
+- `notes.txt/sub/.` gives `NotAFolder` and creates nothing; `notes.txt` remains a six-byte `File`. (test: `files::files_contract_tests::fake_files_contract`)
 - Creating `a/b/c` also creates the missing parents. (test: `files::files_contract_tests::fake_files_contract`)
 - An existing folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
 - A link to a folder gives `Ok(())`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -361,10 +363,10 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 ## Files::append
 
-- append(path, bytes) adds bytes at the end in one write_all, creating the file only when nothing is there; it never follows a link at path. (test: `files::files_contract_tests::fake_files_contract`)
-- Path missing (append): created. (test: `files::files_contract_tests::fake_files_contract`)
+- Append adds bytes at the end of an existing file, creates a missing file and never follows a final link. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- In a fresh folder, `notes.txt` starts as `NotFound`. The first append creates it with `one`; the next produces `onetwo`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - Path is a folder: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
-- Path is a link, dangling included: Link. (test: `files::files_contract_tests::fake_files_contract`)
+- Appending to `link` or `dangling` gives `Link`. `dangling` remains a link and `gone` remains missing. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - Path is a FIFO: NotAFile. (test: `files::files_contract_tests::fake_files_contract`)
 - Marked, names a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
 - Marked, names a folder: Exists. (test: `files::files_contract_tests::fake_files_contract`)
@@ -372,7 +374,7 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
 - Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
 - Existing file: bytes added, Ok. (test: `files::files_contract_tests::fake_files_contract`)
-- Swapped after the look: Link / Changed (unix) / NotAFile. (Disk: `opened_append_refusal_tests::opened_append_refusal_cases`)
+- Swapped after the look: Link / Changed (unix) / NotAFile. (Disk: `opened_append_refusal_tests::opened_append_refusal_cases`, `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`)
 
 ## Files::remove_entry
 
@@ -472,6 +474,14 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - `FolderUnreadable(p)` displays `cannot open folder <p>`. (test: `files::file_error_display_tests::file_error_display`)
 - `Exists` displays `already exists`. (test: `files::file_error_display_tests::file_error_display`)
 - `Other` displays only its message. (test: `files::file_error_display_tests::file_error_display`)
+
+## FileError source
+
+- Every `FileError` variant has no source. (test: `files::file_error_source_tests::file_error_has_no_source`)
+
+## RepoError source
+
+- Every `RepoError` variant has no source. (test: `repo::repo_error_source_tests::repo_error_has_no_source`)
 
 ## Choices
 

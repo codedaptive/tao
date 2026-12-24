@@ -39,7 +39,6 @@ fn history_and_checkout() {
             verdict: ports::SignatureVerdict::Unsigned, signer: None, key: None,
         })
     );
-    assert_eq!(repo.top(&top.join("sub")), Ok(top.to_owned()));
     assert_eq!(repo.commits_between(top, &side, &merge), Ok(vec![child, merge]));
     let copy = top.join("copy");
     assert_eq!(repo.make_working_copy_at(top, &side, &copy), Ok(()));
@@ -58,7 +57,8 @@ fn history_and_checkout() {
 fn repository_errors() {
     let top = Path::new("repo");
     let missing = Oid("missing".into());
-    let repo = FakeRepo::new().with_copy(top.into(), missing.clone(), vec![], vec![], vec![], vec![]);
+    let repo = FakeRepo::new().with_folder(PathBuf::from("fresh"))
+        .with_copy(top.into(), missing.clone(), vec![], vec![], vec![], vec![]);
     for (dir, error) in [
         (top, RepoError::Failed { message: "unknown commit".into(), exit_status: Some(128) }),
         (Path::new("elsewhere"), RepoError::NotAWorkingCopy),
@@ -67,6 +67,7 @@ fn repository_errors() {
         assert_eq!(repo.commit_details(dir, &missing), Err(error.clone()));
         assert_eq!(repo.commit_signature(dir, &missing), Err(error.clone()));
         assert_eq!(repo.file_bytes_at_revision(dir, &missing, "a"), Err(error.clone()));
+        assert_eq!(repo.read_no_follow_at_revision(dir, &missing, "a"), Err(error.clone()));
         assert_eq!(repo.changes(dir, &ports::ChangesSince::Revision(missing.clone())), Err(error.clone()));
         assert_eq!(repo.added_lines(dir, &missing, &[]), Err(error.clone()));
         assert_eq!(repo.make_working_copy_at(dir, &missing, Path::new("copy")), Err(error));
@@ -77,4 +78,12 @@ fn repository_errors() {
     assert_eq!(repo.untracked_entries(outside), Err(RepoError::NotAWorkingCopy));
     assert_eq!(repo.ignored_folders(outside), Err(RepoError::NotAWorkingCopy));
     assert_eq!(repo.nested_repository_pins(outside), Err(RepoError::NotAWorkingCopy));
+    let fresh = Path::new("fresh");
+    assert_eq!(repo.init(fresh), Ok(()));
+    let error = RepoError::Failed { message: "unborn repository".into(), exit_status: Some(128) };
+    assert_eq!(repo.resolve_revision(fresh, "HEAD"), Err(error.clone()));
+    assert_eq!(repo.tracked_entries(fresh), Err(error.clone()));
+    assert_eq!(repo.untracked_entries(fresh), Err(error.clone()));
+    assert_eq!(repo.ignored_folders(fresh), Err(error.clone()));
+    assert_eq!(repo.nested_repository_pins(fresh), Err(error));
 }

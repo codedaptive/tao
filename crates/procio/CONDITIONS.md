@@ -6,13 +6,15 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - The process PATH resolves a bare program — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Windows uses PATHEXT to launch a bare batch program — `pathext_resolves_a_stub_through_run`.
+- A missing bare program on the process PATH gives NotFound with its name — `missing_program_on_path_is_not_found`.
 
 ## Procio::run (Procio(clock) waits on the clock it holds)
 
 - The supplied PATH resolves a bare program — `procio_obeys_processes_contract`.
 - A full path runs without PATH — `procio_obeys_processes_contract`.
 - With empty stdin the echo program returns empty stdout — `procio_obeys_processes_contract`.
-- Stdin reaches stdout with stderr separate and a nonzero status intact — `procio_obeys_processes_contract`.
+- Stdin reaches stdout and a nonzero status is intact — `procio_obeys_processes_contract`.
+- Stdout and stderr are read as separate streams — `large_output_on_both_pipes_does_not_deadlock`.
 - A missing bare name returns NotFound naming that program — `procio_obeys_processes_contract`.
 - Removing PATH through `env_remove` gives NotFound — `procio_obeys_processes_contract`.
 - A PATH set through `env` finds the program with no process PATH — `procio_obeys_processes_contract`.
@@ -24,11 +26,12 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - A program below a plain file (`plain.txt/x`) gives `NotFound` naming the program — `procio_obeys_processes_contract`.
 - On unix a program below the mode-000 `ProcessesScenario::locked_folder` gives `Spawn` naming the program with `PermissionDenied` — `procio_obeys_processes_contract`.
 - On Windows PATHEXT `.cmd` runs a program stored as `.CMD` — `procio_obeys_processes_contract`.
+- On Windows a full path without its extension gives `NotFound` naming that path when only the `.CMD` file exists — `procio_obeys_processes_contract`.
 
 ## run(cmd, clock) and Procio(clock).run
 
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
-- Nonzero exit is an answer — `false_is_an_answer_not_an_error`, `exit_codes_are_answers`.
+- Nonzero exit is an answer — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 - The chosen program receives arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
 - Only a supplied working directory overrides the default — `cwd_is_set_only_when_given`.
 - Without changes the child inherits its environment — `no_environment_changes_by_default`.
@@ -39,11 +42,11 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - PATH keys ignore case only on Windows — `program_path::effective_path_tests::the_path_the_child_would_see`.
 - Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
-- Missing bare program gives NotFound with its name — `missing_program_on_path_is_not_found`.
-- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`.
+- Missing bare program gives NotFound with its name — `procio_obeys_processes_contract`.
+- Missing explicit path gives NotFound with that path — `procio_obeys_processes_contract`.
 - Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`.
 - Spawn failures give `Spawn` with the original program and I/O error, even for a `NotFound` I/O error — `spawn_failed_cases`.
-- Stdin bytes reach the child — `every_byte_reaches_the_writer`, `stdin_is_echoed_through_cat`, `stdin_is_read_by_findstr`.
+- Stdin bytes reach the child — `procio_obeys_processes_contract`, `stdin_is_read_by_findstr`.
 - Finishing input closes the writer — `the_writer_is_dropped_when_done`.
 - Early stdin closure is allowed — `a_broken_pipe_is_ok`.
 - Other write errors propagate — `another_write_error_is_returned`.
@@ -97,7 +100,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Missing folder gives None — `missing_dir`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
-- Empty name gives None — `executable_dir_with_empty_name`, `which_in_dir_cases`.
+- Empty name gives None: on unix `executable_dir_with_empty_name` shows the None, which rejecting the folder as a program would also give; on Windows `which_in_dir_cases` proves the empty-name guard, since its folder holds `.EXE`.
 - A separator in the name gives None — `name_with_separator`, `which_in_dir_cases`.
 - Relative folder gives None — `relative_dir`, `which_in_dir_cases`.
 
@@ -127,7 +130,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - An empty name has no separator — `a_separator_anywhere_makes_a_path`.
 - A leading slash marks a path — `a_separator_anywhere_makes_a_path`.
 - An interior slash marks a path — `a_separator_anywhere_makes_a_path`.
-- A backslash separates Windows components — `which_in_dir_cases`.
+- A backslash separates components on Windows only; on unix it is part of the name — `a_separator_anywhere_makes_a_path`.
 
 ## process_path_env
 
@@ -159,7 +162,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Missing folder gives None — `missing_dir`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
-- Empty name gives None — `executable_dir_with_empty_name`, `which_in_dir_cases`.
+- Empty name gives None: on unix `executable_dir_with_empty_name` shows the None, which rejecting the folder as a program would also give; on Windows `which_in_dir_cases` proves the empty-name guard, since its folder holds `.EXE`.
 - A separator in the name gives None — `name_with_separator`, `which_in_dir_cases`.
 - Relative folder gives None — `relative_dir`, `which_in_dir_cases`.
 - On Windows a listed suffix needs no second extension — `which_in_dir_cases`.
@@ -184,7 +187,6 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - An explicit non-executable Unix file gives None — `a_path_with_a_separator_is_checked_as_given_without_path`.
 - Windows expands bare names using PATHEXT — `which_in_pathext_cases`.
 - Windows never adds suffixes to explicit paths — `which_in_pathext_cases`.
-- `run` (Windows): A full path without the `.exe` extension gives `NotFound` naming that path when only the `.exe` file exists — `processes_contract`, `separator_rows`.
 
 ## command_from
 
@@ -239,52 +241,81 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## Tree::kill
 
-- On unix the group kill runs on the caller's clock; on Windows the clock goes unused and the job is terminated.
+- On unix the group kill runs on the caller's clock; on Windows the clock goes unused and the job is terminated — `tree_kill_cases`.
 - A Unix timeout leaves no running grandchild holding stdout — `timeout_kills_a_grandchild_holding_stdout`.
 - A Windows timeout ends descendants in the job — `timeout_kills_a_grandchild_holding_stdout`.
+
+## Real::kill_group
+
+- On unix the group of a timed child is sent SIGKILL through `run_with` — `timeout_kills_a_grandchild_holding_stdout`.
+
+## Real::create_job
+
+- Windows gives a timed command a new job object — `timeout_kills_cmd`.
+
+## Real::assign
+
+- The Windows child goes into the job it is given — `timeout_kills_a_grandchild_holding_stdout`.
+
+## Real::terminate
+
+- Every process in the job is ended — `timeout_kills_a_grandchild_holding_stdout`.
+
+## Real::resume_threads_of
+
+- The suspended Windows child resumes — `large_output_on_both_pipes_does_not_deadlock`.
+
+## Real::reader
+
+- Each output pipe drains on its own thread — `large_output_on_both_pipes_does_not_deadlock`.
+
+## Real::writer
+
+- Stdin bytes reach the child and the pipe closes — `procio_obeys_processes_contract`.
 
 ## create_job
 
 - Windows creates a job for a timed command — `timeout_kills_cmd`.
-- A null handle from `CreateJobObjectW` is an error; `run_with` stops the child and gives `ProcError::Spawn` — `stopped_cases`.
+- A null handle from `CreateJobObjectW` is an error. (no test: refactor candidate, win32::create_job's null handle injected through ProcOs)
 
 ## assign_to_job
 
 - The assigned Windows child and its descendants share the job — `timeout_kills_a_grandchild_holding_stdout`.
-- A zero BOOL is the thread's last OS error — `checked_cases`; `run_with` stops the child and gives `ProcError::Spawn` — `stopped_cases`.
+- A zero BOOL is the thread's last OS error — `checked_cases`.
 
 ## terminate_job
 
 - Terminating the job stops a grandchild holding stdout — `timeout_kills_a_grandchild_holding_stdout`.
-- A zero BOOL from TerminateJobObject is the thread's last OS error — `checked_cases`; `Tree::kill` drops it, so a timeout still ends as `ProcError::TimedOut` — `wait_bounded_cases`.
+- A zero BOOL from TerminateJobObject is the thread's last OS error — `checked_cases`; `Tree::kill` drops it, so a timeout still ends as `ProcError::TimedOut` — `a_failed_terminate_still_times_out`.
 
 ## resume_threads_of
 
 - The suspended Windows command resumes and writes both output streams — `large_output_on_both_pipes_does_not_deadlock`.
 - `ResumeThread` returning `u32::MAX` gives the last OS error — `resume_outcome_cases`.
 - Finding no child thread is an error — `resumed_cases`.
-- On either failure `run_with` stops the child and gives `ProcError::Spawn` — `stopped_cases`.
 
 ## run_with
 
+- On Windows, when creating the job, assigning the child to it or resuming its threads fails, `run_with` stops the child and gives `ProcError::Spawn` — `run_with_os_failure_cases`, `stopped_cases`.
 - For a program containing a separator, `program_at` bases the path on the child’s working directory and preserves `..` — `program_path::program_at_tests::program_starts_from_the_child_folder`.
 - For a relative program with a relative or absent `cwd`, `separator_program` propagates a current-folder error — `program_path::separator_program_tests::only_relative_bases_need_the_current_folder`.
 - Only `NotFound` and `NotADirectory` from the metadata read count as absence in `found` — `program_path::found_tests::only_absence_errors_mean_not_found`.
 - The supplied PATH resolves a bare program — `procio_obeys_processes_contract`.
 - A full path runs without PATH — `procio_obeys_processes_contract`.
 - With empty stdin the echo program returns empty stdout — `procio_obeys_processes_contract`.
-- Stdin reaches stdout with stderr separate and a nonzero status intact — `procio_obeys_processes_contract`.
+- Stdin reaches stdout and a nonzero status is intact — `procio_obeys_processes_contract`.
+- Stdout and stderr are read as separate streams — `large_output_on_both_pipes_does_not_deadlock`.
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
-- Nonzero exit is an answer — `false_is_an_answer_not_an_error`, `exit_codes_are_answers`.
+- Nonzero exit is an answer — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 - The child observes the requested working directory and environment changes — `cwd_env_add_and_env_remove_apply`.
 - Empty search entries never authorize a cwd executable — `empty_path_entry_does_not_run_cwd_executable`.
 - Windows cannot fall back to a local stub — `bare_name_never_runs_a_stub_from_cwd`.
-- Missing bare program gives NotFound with its name — `missing_program_on_path_is_not_found`.
-- Missing explicit path gives NotFound with that path — `missing_absolute_path_is_not_found`.
+- Missing bare program gives NotFound with its name — `procio_obeys_processes_contract`.
+- Missing explicit path gives NotFound with that path — `procio_obeys_processes_contract`.
 - Missing cwd for an existing program gives Spawn — `missing_cwd_with_existing_program_is_spawn`.
 - Both pipes drain beyond buffer capacity — `reads_past_a_pipe_buffer`, `large_output_on_both_pipes_does_not_deadlock`.
 - A failed `wait` or `try_wait` triggers child cleanup and returns `ProcError::Spawn` — `wait_child_cases`, `wait_bounded_cases`.
-- Joining a pipe reader or writer that panicked gives `ProcError::Spawn` — `joined_outcome_cases`, `spawn_failed_cases`.
+- Joining a pipe reader or writer that panicked gives `ProcError::Spawn` — `run_with_pipe_panic_cases`.
 - Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child`, `timeout_kills_cmd`.
 - Timeout ends descendants holding a pipe after child exit — `timeout_kills_a_grandchild_holding_stdout`.
 
@@ -305,7 +336,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## ChildProcess::wait
 
-- Waiting on a child returns its exit status — `exit_codes_are_answers`.
+- Waiting on a child returns its exit status — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 
 ## ChildProcess::try_wait
 

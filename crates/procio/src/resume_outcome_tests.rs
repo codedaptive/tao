@@ -1,5 +1,6 @@
 // codechi:test zut
 use crate::resume_outcome::resume_outcome;
+use std::fs::File;
 
 #[test]
 fn resume_outcome_cases() {
@@ -10,7 +11,13 @@ fn resume_outcome_cases() {
         ("below maximum", u32::MAX - 1, true),
         ("maximum", u32::MAX, false),
     ] {
-        if resume_outcome(previous).is_ok() != ok {
+        let primed = File::open("").unwrap_err().raw_os_error();
+        let wrong = !matches!(primed, Some(code) if code != 0)
+            || match resume_outcome(previous) {
+                Ok(()) => !ok,
+                Err(error) => ok || error.raw_os_error() != primed,
+            };
+        if wrong {
             failed.push(name);
         }
     }

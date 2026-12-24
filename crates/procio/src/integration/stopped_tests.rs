@@ -1,5 +1,5 @@
-// codechi:test zut
-use crate::stop_tests::Script;
+// codechi:test zit
+use crate::integration::stop_tests::Script;
 use crate::stopped::stopped;
 use crate::{Cmd, ProcError};
 use ports_fakes::FakeClock;

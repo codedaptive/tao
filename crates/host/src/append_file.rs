@@ -1,19 +1,23 @@
 use crate::file_error::file_error;
 use ports::FileError;
 use std::fs::{Metadata, OpenOptions};
-use std::io::{self, Write};
+use std::io;
 #[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 #[cfg(windows)]
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
-pub(crate) fn append_file(path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+pub(crate) fn append_file(
+    path: &Path,
+    bytes: &[u8],
+    look: impl FnOnce(&Path) -> io::Result<Metadata>,
+) -> Result<(), FileError> {
     crate::refuse_marked_new::refuse_marked_new(path)?;
     if path.parent().is_some_and(Path::is_file) {
         return Err(FileError::NotAFolder);
     }
-    let looked = match path.symlink_metadata() {
+    let looked = match look(path) {
         Ok(meta) => {
             refuse_link(&meta)?;
             if !meta.is_file() {
@@ -29,7 +33,7 @@ pub(crate) fn append_file(path: &Path, bytes: &[u8]) -> Result<(), FileError> {
     #[cfg(unix)]
     options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     #[cfg(windows)]
-    options.custom_flags(crate::OPEN_REPARSE_POINT);
+    options.custom_flags(crate::OPEN_REPARSE_POINT | crate::BACKUP_SEMANTICS);
     let mut file = options.open(path).map_err(|error| {
         #[cfg(unix)]
         if error.raw_os_error() == Some(libc::ELOOP) {
@@ -45,7 +49,7 @@ pub(crate) fn append_file(path: &Path, bytes: &[u8]) -> Result<(), FileError> {
         looked.as_ref().and_then(identity),
         identity(&opened),
     )?;
-    file.write_all(bytes).map_err(file_error)
+    crate::write_through::write_through(&mut file, bytes)
 }
 
 fn refuse_link(meta: &Metadata) -> Result<(), FileError> {

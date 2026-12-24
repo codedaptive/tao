@@ -2,11 +2,11 @@
 
 ## GitRepo::default
 - Provides a Lifecycle git adapter for the repository selected by the caller. (`git_repo_contract`)
-- Replace refs and grafts are ignored by git reads (ccvcslib 0.7.0 on); not covered by any test.
+- ccvcslib v1.3.1 runs its stored-object reads with `GIT_NO_REPLACE_OBJECTS=1` and `GIT_GRAFT_FILE=/dev/null`, so a replace ref or a graft does not change what `resolve_revision`, `commits_between`, `commit_details`, `file_bytes_at_revision`, `read_no_follow_at_revision` and `added_lines` answer. (`git_repo_contract`, the replace and graft rows)
 
 ## GitRepo::init
-- It runs ccvcslib v1.1.0's Vcs::make_repository, which spawns `git -c <no hooks> init -q` with the folder as its working directory and no time limit. (test: `git_repo_contract`)
-- Errors go through repo_error: a missing folder or a file becomes NotAWorkingCopy, decided by ccvcslib before git starts; other git failures become Failed; a missing git program becomes Unavailable. (test: `git_repo_contract`)
+- It runs ccvcslib v1.3.1's `Vcs::make_repository`: an existing repository keeps its top and HEAD, a plain folder becomes a repository top, and a subfolder of a repository becomes a nested top. (`git_repo_contract`)
+- Errors go through repo_error: a missing folder or a file becomes NotAWorkingCopy, decided by ccvcslib before git starts (`git_repo_contract`); a git failure becomes Failed (`git_repo_contract`, the unknown commit rows); ccvcslib's Unavailable, which it gives when no git is found, becomes Unavailable (`maps_repo_error`).
 
 ## GitRepo::top
 - Returns git's working-copy root unchanged for the source and the copy. (`git_repo_contract`)
@@ -16,27 +16,32 @@
 ## GitRepo::resolve_revision
 - A branch and HEAD resolve to their commit IDs. (`git_repo_contract`)
 - An unknown branch gives None. (`git_repo_contract`)
+- A folder outside every repository gives NotAWorkingCopy. (`git_repo_contract`, the outside rows)
 
 ## GitRepo::commits_between
 - Returns the commits reachable from the tip but not the base. (`git_repo_contract`)
 - Equal endpoints give no commits. (`git_repo_contract`)
+- An unknown commit gives Failed. (`git_repo_contract`, the unknown commit rows)
 
 ## GitRepo::commit_details
 - A root has no parents. (`git_repo_contract`)
+- An unknown commit gives Failed. (`git_repo_contract`, the unknown commit rows)
 
 ## GitRepo::commit_signature
 - An unsigned commit has no signer or key. (`git_repo_contract`)
+- An unknown commit gives Failed. (`git_repo_contract`, the unknown commit rows)
 
 ## GitRepo::file_bytes_at_revision
 - Returns the requested revision's bytes. (`git_repo_contract`)
 - A missing path gives None. (`git_repo_contract`)
 
 ## GitRepo::read_no_follow_at_revision
-- An error from `file_bytes_at_revision(dir, revision, ".")` is the answer. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
-- A short id is resolved first; an id that does not resolve gives None. (`read_no_follow_at_revision_reads_only_file_blobs`)
+- An error from `file_bytes_at_revision(dir, revision, ".")` is the answer. (`git_repo_contract`, the unknown revision rows and the unknown short id row)
+- An id that is not a full id is resolved with `resolve_revision` first: a short id of a commit reads that commit's entry. (`git_repo_contract`, the short id row)
+- A short id that git shows but that names no commit, such as a tree's, gives None; an unknown short id gives `file_bytes_at_revision(dir, id, ".")`'s error before it is resolved. (`git_repo_contract`, the short tree id row and the unknown short id row)
 - The entry comes from ccvcslib's `tree_entry`, read from the top of the working copy, so a subfolder `dir` and a path starting with `-` are read as given. (`git_repo_contract`)
 - A file or an executable file gives its bytes from `stored_contents` with the entry's id; any other kind, or nothing there, gives None. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
-- An empty or `/`-ending path gives None. (`read_no_follow_at_revision_reads_only_file_blobs`)
+- An empty or `/`-ending path gives None. (`git_repo_contract`, the empty path and /-ending path rows)
 - When `tree_entry` fails, the answer is `file_bytes_at_revision(dir, revision, path)`'s error, or None when it gives none; a path holding a NUL byte is the real-git row. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
 - The real-git rows build the kinds commit with plumbing on branch `kinds`, with no link on disk, so they run on every OS. (`git_repo_contract`)
 
@@ -49,19 +54,25 @@
 
 ## GitRepo::tracked_entries
 - Lists tracked paths for the selected copy. (`git_repo_contract`)
+- A folder outside every repository gives NotAWorkingCopy. (`git_repo_contract`, the outside rows)
 
 ## GitRepo::untracked_entries
 - Returns untracked paths excluding ignored files. (`git_repo_contract`)
+- A folder outside every repository gives NotAWorkingCopy. (`git_repo_contract`, the outside rows)
 
 ## GitRepo::ignored_folders
 - Returns ignored folders with trailing slash. (`git_repo_contract`)
+- A folder outside every repository gives NotAWorkingCopy. (`git_repo_contract`, the outside rows)
 
 ## GitRepo::nested_repository_pins
 - No nested repositories gives an empty list. (`git_repo_contract`)
+- A gitlink in the working copy's index gives its path and pinned commit. (`git_repo_contract`, the gitlink row)
+- A folder outside every repository gives NotAWorkingCopy. (`git_repo_contract`, the outside rows)
 
 ## GitRepo::make_working_copy_at
 - Creates a working copy at the requested commit. (`git_repo_contract`)
 - An existing destination yields Failed. (`git_repo_contract`)
+- An unknown commit gives Failed. (`git_repo_contract`, the unknown commit rows)
 
 ## repo_error
 - NotAWorkingCopy stays NotAWorkingCopy. (`maps_repo_error`)

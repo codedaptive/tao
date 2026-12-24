@@ -38,3 +38,5 @@ pub use self::work_tree_state::WorkTreeState;
 
 #[cfg(test)]
 mod repo_error_display_tests;
+#[cfg(test)]
+mod repo_error_source_tests;

@@ -59,6 +59,8 @@ mod fake_files_create_tests;
 #[cfg(test)]
 mod fake_files_forget_entry_tests;
 #[cfg(test)]
+mod fake_files_identity_of_tests;
+#[cfg(test)]
 mod fake_files_insert_tests;
 #[cfg(test)]
 mod fake_files_resolve_tests;
@@ -68,6 +70,8 @@ mod fake_files_with_change_after_tests;
 mod fake_files_with_failing_call_tests;
 #[cfg(test)]
 mod fake_files_with_short_write_tests;
+#[cfg(test)]
+mod fake_files_with_unreadable_folder_tests;
 #[cfg(test)]
 mod fake_files_write_new_tests;
 #[cfg(test)]

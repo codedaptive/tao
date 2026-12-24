@@ -1,10 +1,10 @@
 use crate::file_error::file_error;
 use crate::unmarked::unmarked;
-use ports::FileError;
+use ports::{FileError, FileInfo, FileKind};
 use std::fs;
 use std::path::Path;
 
-pub(crate) fn make_folders(dir: &Path) -> Result<(), FileError> {
+pub(crate) fn make_folders(dir: &Path, look: impl Fn(&Path) -> Result<FileInfo, FileError>) -> Result<(), FileError> {
     let itself = unmarked(dir);
     let result = if program_path::dot_marked(dir) {
         match itself.metadata() {
@@ -17,7 +17,13 @@ pub(crate) fn make_folders(dir: &Path) -> Result<(), FileError> {
     };
     match result {
         Err(FileError::Exists) => Err(FileError::NotAFolder),
-        Err(FileError::NotFound) if itself.ancestors().any(Path::is_file) => Err(FileError::NotAFolder),
+        Err(FileError::NotFound)
+            if itself
+                .ancestors()
+                .any(|a| look(a).is_ok_and(|info| info.kind == FileKind::File)) =>
+        {
+            Err(FileError::NotAFolder)
+        }
         result => result,
     }
 }

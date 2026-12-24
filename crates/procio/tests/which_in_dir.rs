@@ -57,9 +57,19 @@ which_in_dir_cases! {
     non_executable_file: (dir.join("non-executable"), "tool", None),
     directory_named_tool: (dir.join("directory"), "tool", None),
     missing_dir: (dir.join("missing"), "tool", None),
-    // On unix stat also rejects `tool/`, so this row checks the result only; the empty-name guard shows only where
-    // PATHEXT turns "" into names like `.COM`.
-    executable_dir_with_empty_name: (dir.join("tool"), "", None),
     name_with_separator: (dir, "sub/tool", None),
     relative_dir: (relative_to_cwd(&dir), "tool", None),
+}
+
+#[test]
+fn executable_dir_with_empty_name() {
+    let dir = scratch("executable_dir_with_empty_name");
+    let folder = dir.join("exec-dir");
+    fs::create_dir(&folder).unwrap();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(folder.join("tool"), "").unwrap();
+    fs::set_permissions(folder.join("tool"), fs::Permissions::from_mode(0o755)).unwrap();
+    let result = procio::which_in_dir(&folder, OsStr::new(""));
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(result, None);
 }

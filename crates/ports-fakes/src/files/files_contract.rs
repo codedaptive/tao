@@ -11,6 +11,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
             ("sub".into(), ScenarioEntry::Folder),
             ("sub/inner.txt".into(), ScenarioEntry::File(b"inner\n".to_vec())),
             ("link".into(), ScenarioEntry::Link("notes.txt".into())),
+            ("dangling".into(), ScenarioEntry::Link("gone".into())),
             ("sub-link".into(), ScenarioEntry::Link("sub".into())),
             ("hard".into(), ScenarioEntry::Folder),
             ("hard/one.txt".into(), ScenarioEntry::File(b"one\n".to_vec())),
@@ -71,6 +72,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
         files.list(&root),
         Ok(vec![
             entry("bin.dat", FileKind::File),
+            entry("dangling", FileKind::Link),
             entry("hard", FileKind::Folder),
             entry("link", FileKind::Link),
             entry("notes.txt", FileKind::File),

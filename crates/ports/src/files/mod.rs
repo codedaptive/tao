@@ -4,6 +4,8 @@ mod file_error_display;
 #[cfg(test)]
 mod file_error_display_tests;
 mod file_error_source;
+#[cfg(test)]
+mod file_error_source_tests;
 mod file_info;
 mod file_kind;
 mod files;

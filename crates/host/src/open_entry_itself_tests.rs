@@ -67,13 +67,20 @@ fn a_wof_backed_file_is_opened_as_windows_reports_it() {
     match (staging_error, wof_probe(&path)) {
         (
             Some(error),
-            Err(seen) | Ok(WofSeen::Unproven(seen) | WofSeen::Tagged(seen) | WofSeen::Untagged(seen)),
+            Err(seen) | Ok(WofSeen::Unproven(seen) | WofSeen::Untagged(seen)),
         ) => {
             skip(&format!("staging failed: {error}; {seen}"));
+            let Opened::Entry { mut read, held: None } = open_entry_itself(&path).unwrap() else {
+                panic!("expected one handle for a plain file after staging failed: {seen}");
+            };
+            assert_contents(&mut read);
         }
         (None, Err(seen)) => panic!("WOF probe could not open the staged file: {seen}"),
-        (None, Ok(WofSeen::Unproven(seen))) => skip(&seen),
-        (None, Ok(WofSeen::Tagged(seen))) => {
+        (None, Ok(WofSeen::Unproven(seen))) => {
+            assert!(matches!(open_entry_itself(&path), Ok(Opened::Entry { .. })));
+            skip(&seen);
+        }
+        (_, Ok(WofSeen::Tagged(seen))) => {
             let Opened::Entry { mut read, held: Some(held) } = open_entry_itself(&path).unwrap() else {
                 panic!("expected both handles for a WOF file: {seen}");
             };

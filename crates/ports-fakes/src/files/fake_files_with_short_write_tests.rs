@@ -19,19 +19,20 @@ fn short_write_on_write_new_file_make_temp_file_copy_file_not_append() {
         let files = FakeFiles::new().with_file(&source, b"hello")
             .with_short_write(op, 1, 2);
         let before = files.list(&temp).unwrap();
+        let error = FileError::Other("short write after 2 bytes".into());
         match op {
             FilesOp::WriteNewFile => {
-                assert!(matches!(files.write_new_file(&temp, "dest", b"hello", None), Err(FileError::Other(_))), "{name}");
+                assert_eq!(files.write_new_file(&temp, "dest", b"hello", None), Err(error), "{name}");
                 assert_eq!(files.read_info(&dest), Err(FileError::NotFound), "{name}");
                 assert!(files.write_new_file(&temp, "dest", b"hello", None).is_ok(), "{name}");
             }
             FilesOp::MakeTempFile => {
-                assert!(matches!(files.make_temp_file("probe", "txt", b"hello"), Err(FileError::Other(_))), "{name}");
+                assert_eq!(files.make_temp_file("probe", "txt", b"hello"), Err(error), "{name}");
                 assert_eq!(files.list(&temp).unwrap(), before, "{name}");
                 assert!(files.make_temp_file("probe", "txt", b"hello").is_ok(), "{name}");
             }
             FilesOp::CopyFile => {
-                assert!(matches!(files.copy_file(&source, &dest), Err(FileError::Other(_))), "{name}");
+                assert_eq!(files.copy_file(&source, &dest), Err(error), "{name}");
                 assert_eq!(files.read_info(&dest), Err(FileError::NotFound), "{name}");
                 assert_eq!(files.copy_file(&source, &dest), Ok(()), "{name}");
             }
@@ -41,7 +42,13 @@ fn short_write_on_write_new_file_make_temp_file_copy_file_not_append() {
 }
 
 #[test]
-#[should_panic]
-fn short_write_rejects_append() {
-    let _ = FakeFiles::new().with_short_write(FilesOp::Append, 1, 2);
+fn short_write_panics_for_every_other_op() {
+    use FilesOp::*;
+    for op in [
+        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, List, ResolveDir, MakeTempDir,
+        RemoveTempDir, RemoveTempFile, ReadBytes, ReadInfo, ReadLinkInfo, ResolveFile,
+        MakeDir, MakeDirAll, MakeLink, RemoveEntry, Rename, Append,
+    ] {
+        assert!(std::panic::catch_unwind(|| FakeFiles::new().with_short_write(op, 1, 2)).is_err(), "{op:?}");
+    }
 }

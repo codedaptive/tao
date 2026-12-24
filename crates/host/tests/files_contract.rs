@@ -48,8 +48,12 @@ fn link(target: &Path, path: &Path) {
 #[test]
 fn disk_obeys_contract() {
     let fixture = &mut Fixture::new("host-files");
+    #[cfg(unix)]
+    let mut made_root = None;
     files_contract(|scenario| {
         let root = fixture.root.canonicalize().unwrap();
+        #[cfg(unix)]
+        { made_root = Some(root.clone()); }
         for (name, entry) in &scenario.entries {
             let path = root.join(name);
             match entry {
@@ -79,6 +83,17 @@ fn disk_obeys_contract() {
         }
         (Disk, root)
     });
+    #[cfg(unix)]
+    {
+        for path in &fixture.locked {
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let locked = made_root.unwrap().join("hard/locked");
+        let mut names: Vec<_> = fs::read_dir(&locked).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+        names.sort();
+        assert_eq!(names, ["deep", "in.txt"]);
+        assert_eq!(fs::read(locked.join("in.txt")).unwrap(), b"in\n");
+    }
 }
 
 #[cfg(unix)]
@@ -99,6 +114,7 @@ fn disk_ignores_mode() {
         let file = Disk.write_new_file(&fixture.root, name, b"data", mode).unwrap();
         assert_eq!(Disk.read_bytes(&file).unwrap(), b"data", "{name}");
         assert_eq!(Disk.read_info(&file).unwrap().mode, None, "{name}");
+        assert_eq!(Disk.read_info(&file).unwrap().identity, None, "{name}");
     }
 }
 

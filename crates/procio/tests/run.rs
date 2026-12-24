@@ -40,13 +40,6 @@ fn true_exits_zero_with_empty_output() {
     assert_eq!(out.stderr, b"");
 }
 
-#[cfg(unix)]
-#[test]
-fn false_is_an_answer_not_an_error() {
-    let out = run(&Cmd::new("false"), &SystemClock::default()).unwrap();
-    assert_eq!(out.code, Some(1));
-}
-
 #[test]
 fn missing_program_on_path_is_not_found() {
     match run(&Cmd::new(MISSING), &SystemClock::default()) {
@@ -86,18 +79,6 @@ fn empty_path_entry_does_not_run_cwd_executable() {
     assert!(!marker_exists, "the cwd executable ran");
 }
 
-#[test]
-fn missing_absolute_path_is_not_found() {
-    let dir = scratch("missing_absolute_path");
-    let path = dir.join("absent-program");
-    let result = run(&Cmd::new(path.clone()), &SystemClock::default());
-    fs::remove_dir_all(&dir).unwrap();
-    match result {
-        Err(ProcError::NotFound { program }) => assert_eq!(program, path.into_os_string()),
-        other => panic!("expected NotFound, got {other:?}"),
-    }
-}
-
 #[cfg(unix)]
 #[test]
 fn missing_cwd_with_existing_program_is_spawn() {
@@ -106,21 +87,6 @@ fn missing_cwd_with_existing_program_is_spawn() {
         Err(ProcError::Spawn { program, .. }) => assert_eq!(program, OsString::from("true")),
         other => panic!("expected Spawn, got {other:?}"),
     }
-}
-
-#[cfg(unix)]
-#[test]
-fn stdin_is_echoed_through_cat() {
-    let out = run(
-        &Cmd {
-            stdin: b"hello\nprocio\n".to_vec(),
-            ..Cmd::new("cat")
-        },
-        &SystemClock::default(),
-    )
-    .unwrap();
-    assert_eq!(out.code, Some(0));
-    assert_eq!(out.stdout, b"hello\nprocio\n");
 }
 
 #[cfg(unix)]

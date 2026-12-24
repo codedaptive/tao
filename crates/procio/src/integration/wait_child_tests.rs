@@ -1,6 +1,6 @@
-// codechi:test zut
+// codechi:test zit
 use crate::wait_child::wait_child;
-use crate::stop_tests::Script;
+use crate::integration::stop_tests::Script;
 use crate::{Cmd, ProcError};
 use ports_fakes::FakeClock;
 use std::io::ErrorKind;

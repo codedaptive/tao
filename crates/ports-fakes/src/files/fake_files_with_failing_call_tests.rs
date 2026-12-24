@@ -4,6 +4,54 @@ use ports::{FileError, Files};
 use std::path::PathBuf;
 
 #[test]
+fn each_op_fails_its_own_method() {
+    use FilesOp::*;
+    #[cfg(windows)]
+    let root = PathBuf::from(r"C:\fake\root");
+    #[cfg(not(windows))]
+    let root = PathBuf::from("/fake/root");
+    let source = root.join("source");
+    let dest = root.join("dest");
+    let fixture = || FakeFiles::new().with_file(&source, b"hello");
+    assert_eq!(fixture().read_head(&source, 2), Some(b"he".to_vec()));
+    for op in [
+        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, List, ResolveDir, MakeTempDir,
+        MakeTempFile, WriteNewFile, RemoveTempDir, RemoveTempFile, ReadBytes, ReadInfo,
+        ReadLinkInfo, ResolveFile, MakeDir, MakeDirAll, MakeLink, CopyFile, RemoveEntry, Rename, Append,
+    ] {
+        let files = fixture().with_failing_call(op, 1, FileError::Changed);
+        let result = match op {
+            ReadText => files.read_text(&source).map(drop),
+            ReadHead => {
+                assert_eq!(files.read_head(&source, 2), None, "{op:?}");
+                continue;
+            }
+            ReadNoFollow => files.read_no_follow(&root, &source).map(drop),
+            ReadSingleLink => files.read_single_link(&root, &source).map(drop),
+            List => files.list(&root).map(drop),
+            ResolveDir => files.resolve_dir(&root).map(drop),
+            MakeTempDir => files.make_temp_dir("probe").map(drop),
+            MakeTempFile => files.make_temp_file("probe", "txt", b"x").map(drop),
+            WriteNewFile => files.write_new_file(&root, "dest", b"x", None).map(drop),
+            RemoveTempDir => files.remove_temp_dir(&root),
+            RemoveTempFile => files.remove_temp_file(&source),
+            ReadBytes => files.read_bytes(&source).map(drop),
+            ReadInfo => files.read_info(&source).map(drop),
+            ReadLinkInfo => files.read_link_info(&source).map(drop),
+            ResolveFile => files.resolve_file(&source).map(drop),
+            MakeDir => files.make_dir(&dest),
+            MakeDirAll => files.make_dir_all(&dest),
+            MakeLink => files.make_link(&source, &dest),
+            CopyFile => files.copy_file(&source, &dest),
+            RemoveEntry => files.remove_entry(&source),
+            Rename => files.rename(&source, &dest),
+            Append => files.append(&source, b"x"),
+        };
+        assert_eq!(result, Err(FileError::Changed), "{op:?}");
+    }
+}
+
+#[test]
 fn failing_call_counts_outermost_calls_and_leaves_no_effect() {
     #[cfg(windows)]
     let temp = PathBuf::from(r"C:\fake-temp");

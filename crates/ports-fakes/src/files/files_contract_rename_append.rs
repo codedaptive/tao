@@ -11,6 +11,7 @@ pub(super) fn files_contract_rename_append(files: &impl Files, root: &Path) {
     };
     assert_eq!(files.make_dir(&path("sub")), Ok(()));
     let notes = path("notes.txt");
+    assert_eq!(files.read_info(&notes), Err(NotFound), "before first append");
     for (bytes, expected) in [(b"one", b"one".to_vec()), (b"two", b"onetwo".to_vec())] {
         assert_eq!(files.append(&notes, bytes), Ok(()), "append {bytes:?}");
         assert_eq!(files.read_bytes(&notes), Ok(expected), "after append {bytes:?}");
@@ -23,11 +24,14 @@ pub(super) fn files_contract_rename_append(files: &impl Files, root: &Path) {
         (path("sub/"), Exists),
         (path("missing/"), NotFound),
         (root.join("link"), Link),
+        (root.join("dangling"), Link),
         #[cfg(unix)]
         (root.join("hard/pipe"), NotAFile),
     ] {
         assert_eq!(files.append(&target, b"extra"), Err(error), "append {target:?}");
     }
+    assert_eq!(files.read_link_info(&root.join("dangling")).map(|info| info.kind), Ok(FileKind::Link));
+    assert_eq!(files.read_link_info(&root.join("gone")), Err(NotFound), "dangling target after append");
     assert_eq!(files.read_bytes(&root.join("notes.txt")), Ok(b"hello\n".to_vec()));
     for (from, to, error) in [
         ("missing", "notes.txt", NotFound),

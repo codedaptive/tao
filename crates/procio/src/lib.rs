@@ -9,9 +9,18 @@ mod is_executable;
 #[cfg(unix)]
 mod kill_group_cmd;
 mod joined_outcome;
+#[cfg(windows)]
+mod os_job;
+#[cfg(windows)]
+mod os_process;
+mod pipe_threads;
+mod proc_os;
 mod process_path_env;
 mod procio;
 mod procio_processes;
+mod real;
+mod real_pipe_threads;
+mod real_proc_os;
 #[cfg(any(windows, test))]
 mod resume_outcome;
 #[cfg(any(windows, test))]
@@ -63,13 +72,7 @@ mod spawn_reader_tests;
 #[cfg(test)]
 mod spawn_writer_tests;
 #[cfg(test)]
-mod stop_tests;
-#[cfg(test)]
-mod stopped_tests;
-#[cfg(test)]
-mod wait_bounded_tests;
-#[cfg(test)]
-mod wait_child_tests;
+mod integration;
 #[cfg(test)]
 mod wait_deadline_tests;
 #[cfg(test)]

@@ -46,11 +46,15 @@ impl Files for Disk {
     }
 
     fn read_no_follow(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
-        crate::read_no_follow_in::read_no_follow_in(folder, path)
+        crate::read_no_follow_in::read_no_follow_in(folder, path, |p| self.read_info(p))
     }
 
     fn read_single_link(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
-        crate::single_link_bytes::single_link_bytes(crate::open_no_follow::open_no_follow(folder, path)?)
+        crate::single_link_bytes::single_link_bytes(crate::open_no_follow::open_no_follow(
+            folder,
+            path,
+            |p| self.read_info(p),
+        )?)
     }
 
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
@@ -74,11 +78,11 @@ impl Files for Disk {
     }
 
     fn make_dir(&self, dir: &Path) -> Result<(), FileError> {
-        crate::make_dir_itself::make_dir_itself(dir)
+        crate::make_dir_itself::make_dir_itself(dir, |p| self.read_info(p))
     }
 
     fn make_dir_all(&self, dir: &Path) -> Result<(), FileError> {
-        crate::make_folders::make_folders(dir)
+        crate::make_folders::make_folders(dir, |p| self.read_info(p))
     }
 
     fn make_link(&self, target: &Path, link: &Path) -> Result<(), FileError> {
@@ -94,7 +98,7 @@ impl Files for Disk {
     }
 
     fn append(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
-        crate::append_file::append_file(path, bytes)
+        crate::append_file::append_file(path, bytes, Path::symlink_metadata)
     }
 
     fn remove_entry(&self, path: &Path) -> Result<(), FileError> {
