@@ -9,7 +9,6 @@ impl Engine {
             "swiftlint" => Some(Engine::SwiftLint),
             "ruff" => Some(Engine::Ruff),
             "ast-grep" => Some(Engine::AstGrep),
-            "tessera" => Some(Engine::Tessera),
             "ting" => Some(Engine::Tessera),
             "golangci-lint" => Some(Engine::GolangciLint),
             "pylint" => Some(Engine::Pylint),

@@ -52,7 +52,10 @@ fn each_engine_serializes_to_its_rule_file_name() {
 }
 
 #[test]
-fn tessera_alias_reads_as_ting() {
-    let read: Wrap = toml::from_str("engine = \"tessera\"\n").unwrap();
-    assert_eq!(read.engine, Engine::Tessera);
+fn tessera_is_not_an_engine_name() {
+    let error = match toml::from_str::<Wrap>("engine = \"tessera\"\n") {
+        Ok(_) => panic!("tessera must be rejected"),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("unknown variant `tessera`"));
 }

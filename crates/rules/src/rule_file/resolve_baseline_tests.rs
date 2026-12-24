@@ -165,7 +165,7 @@ const SEC: BaselineSet = BaselineSet {
     name: "sec",
     version: 1,
     ready: true,
-    text: "version = 1\n[[rule]]\nid = \"tm-x1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"x1\"\nfix = \"f\"\n\
+    text: "version = 1\n[[rule]]\nid = \"tm-x1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"x1\"\nfix = \"f\"\n\
            failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
     yaml: &[],
     cases: &[("cases/tm-x1/failing/a.rs", "x\n"), ("cases/tm-x1/passing/a.rs", "x\n")],
@@ -185,7 +185,7 @@ const SEC_NEEDS: BaselineSet = BaselineSet {
     name: "secneeds",
     version: 1,
     ready: true,
-    text: "version = 1\n[[rule]]\nid = \"tm-n1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"n1\"\nfix = \"f\"\n\
+    text: "version = 1\n[[rule]]\nid = \"tm-n1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"n1\"\nfix = \"f\"\n\
            required_params = [\"types\"]\n\
            failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
     yaml: &[],
@@ -300,7 +300,7 @@ const SZ: BaselineSet = BaselineSet {
     name: "sz",
     version: 1,
     ready: true,
-    text: "version = 1\n[[rule]]\nid = \"tm-z1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"z1\"\nfix = \"f\"\n\
+    text: "version = 1\n[[rule]]\nid = \"tm-z1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"z1\"\nfix = \"f\"\n\
            failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
     yaml: &[],
     cases: &[("cases/tm-z1/failing/a.rs", "x\n"), ("cases/tm-z1/passing/a.rs", "x\n")],

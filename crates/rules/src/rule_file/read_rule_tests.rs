@@ -301,15 +301,12 @@ fn a_malformed_tm_id_has_only_the_malformed_problem() {
 
 #[test]
 fn kind_security_is_read() {
-    for name in ["tessera", "ting"] {
-        let text =
-            format!("[[rule]]\nid = \"r\"\nengine = \"{name}\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n");
-        let (rule, out) = read(&text, toml::Table::new());
-        assert_eq!(out, vec![], "{name}");
-        let rule = rule.expect("no problems");
-        assert_eq!(rule.kind, Kind::Security, "{name}");
-        assert_eq!(rule.engine, Engine::Tessera, "{name}");
-    }
+    let text = "[[rule]]\nid = \"r\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n";
+    let (rule, out) = read(text, toml::Table::new());
+    assert_eq!(out, vec![]);
+    let rule = rule.expect("no problems");
+    assert_eq!(rule.kind, Kind::Security);
+    assert_eq!(rule.engine, Engine::Tessera);
 }
 
 #[test]

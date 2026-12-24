@@ -3,8 +3,6 @@
 use crate::{Kind, RuleFile};
 use std::path::Path;
 
-/// Six rules, quality and security interleaved; `a` gives no kind (so Quality). A security rule needs the owner.
-/// `s1` names its engine `tessera` and `s2` names it `ting`.
 const TEXT: &str = "version = 1
 owner = \"core\"
 [[rule]]
@@ -14,7 +12,7 @@ check = \"c\"
 fix = \"f\"
 [[rule]]
 id = \"s1\"
-engine = \"tessera\"
+engine = \"ting\"
 kind = \"security\"
 check = \"c\"
 fix = \"f\"

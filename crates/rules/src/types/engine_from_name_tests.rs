@@ -9,7 +9,6 @@ fn each_rule_file_name_is_read() {
         ("swiftlint", Engine::SwiftLint),
         ("ruff", Engine::Ruff),
         ("ast-grep", Engine::AstGrep),
-        ("tessera", Engine::Tessera),
         ("ting", Engine::Tessera),
         ("golangci-lint", Engine::GolangciLint),
         ("pylint", Engine::Pylint),
@@ -74,6 +73,7 @@ fn unknown_names_are_none() {
         "Dart",
         "Ting",
         "TING",
+        "tessera",
     ] {
         assert_eq!(Engine::from_name(name), None, "{name:?}");
     }

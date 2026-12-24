@@ -250,8 +250,9 @@
 - Accept cargo-metadata: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`cargo-metadata`)
 - Accept swift-package: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`swift-package`)
 - Accept ripgrep: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`ripgrep`)
-- Accept the legacy tessera name: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`tessera`)
+- Accept ting: `src/rule_file/engine_value_tests.rs::a_known_engine_is_read` (`ting`)
 - Reject an unknown engine and list valid names: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value` (`unknown name`)
+- Reject tessera as an unknown engine at its value: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value` (`tessera is unknown`)
 - Reject a non-string engine: `src/rule_file/engine_value_tests.rs::an_unknown_engine_is_none_with_a_problem_at_the_value` (`non-string`)
 
 ## kind_value
@@ -444,8 +445,7 @@
 - Accept a prefixed set id: `src/rule_file/read_rule_tests.rs::a_set_id_starting_tm_is_accepted`
 - Permit a similar unreserved prefix: `src/rule_file/read_rule_tests.rs::an_own_id_starting_tmx_is_accepted`
 - Report malformed ids before checking the prefix: `src/rule_file/read_rule_tests.rs::a_malformed_tm_id_has_only_the_malformed_problem`
-- Read a security rule with the old engine alias: `src/rule_file/read_rule_tests.rs::kind_security_is_read` (`tessera`)
-- Read a security rule with the current name: `src/rule_file/read_rule_tests.rs::kind_security_is_read` (`ting`)
+- Read a security rule with the ting engine: `src/rule_file/read_rule_tests.rs::kind_security_is_read`
 - Accept explicit quality: `src/rule_file/read_rule_tests.rs::kind_quality_written_out_is_read`
 - Omit a rule with an unknown kind: `src/rule_file/read_rule_tests.rs::an_unknown_kind_leaves_the_rule_out_with_a_problem_at_the_value`
 - Reject a non-string kind: `src/rule_file/read_rule_tests.rs::a_kind_that_is_not_a_string_is_a_wrong_type_problem_at_the_value`
@@ -824,7 +824,6 @@
 - Clippy needs no YAML: `src/rule_file/check_set_yaml_tests.rs::a_rule_of_another_engine_needs_no_carried_file` (`clippy`)
 - Ruff needs no YAML: `src/rule_file/check_set_yaml_tests.rs::a_rule_of_another_engine_needs_no_carried_file` (`ruff`)
 - SwiftLint needs no YAML: `src/rule_file/check_set_yaml_tests.rs::a_rule_of_another_engine_needs_no_carried_file` (`swiftlint`)
-- The old Tessera alias needs no YAML: `src/rule_file/check_set_yaml_tests.rs::a_rule_of_another_engine_needs_no_carried_file` (`tessera`)
 - Ting needs no YAML: `src/rule_file/check_set_yaml_tests.rs::a_rule_of_another_engine_needs_no_carried_file` (`ting`)
 - Skip a non-string engine: `src/rule_file/check_set_yaml_tests.rs::values_of_the_wrong_type_or_an_unknown_engine_give_no_problem_here` (`engine = 1`)
 - Skip an unknown engine: `src/rule_file/check_set_yaml_tests.rs::values_of_the_wrong_type_or_an_unknown_engine_give_no_problem_here` (`astgrep`)
@@ -903,7 +902,7 @@
 ## Engine (serialized form)
 
 - Serialize and read each rule-file name, using `ting` for Tessera: `src/types/engine_tests.rs::each_engine_serializes_to_its_rule_file_name`
-- Read the legacy `tessera` alias as the same engine as `ting`: `src/types/engine_tests.rs::tessera_alias_reads_as_ting`
+- Reject `tessera` during deserialization: `src/types/engine_tests.rs::tessera_is_not_an_engine_name`
 
 ## Engine::name
 
@@ -973,7 +972,7 @@
 - `cargo-metadata` selects CargoMetadata: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`cargo-metadata`)
 - `swift-package` selects SwiftPackage: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`swift-package`)
 - `ripgrep` selects Ripgrep: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`ripgrep`)
-- The old name tessera also selects Tessera: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`tessera`)
+- tessera is an unknown engine name: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`tessera`)
 - Reject the empty name: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`""`)
 - Reject `Clippy`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`Clippy`)
 - Reject `ast_grep`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`ast_grep`)
@@ -1077,7 +1076,7 @@
 - Omit an absent column while retaining the line: `src/types/finding_tests.rs::col_is_left_out_when_none`
 - Write a TOML line only when present and read both forms back unchanged: `src/types/finding_tests.rs::optional_line_round_trips_through_toml`
 - Read missing owner and column as absent: `src/types/finding_tests.rs::reads_back_without_owner_or_col`
-- Preserve the security owner for both `ting` and `tessera`: `src/types/finding_tests.rs::reads_back_a_security_finding_with_its_owner`
+- Preserve the security owner for `ting`: `src/types/finding_tests.rs::reads_back_a_security_finding_with_its_owner`
 - Write `library` and `sample` as JSON strings, or null when absent, and leave them out of TOML when absent, reading TOML back unchanged: `src/types/finding_tests.rs::library_and_sample_in_json_and_toml`
 
 ## Finding::new

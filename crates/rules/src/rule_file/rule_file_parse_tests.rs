@@ -177,7 +177,7 @@ fn a_rule_kind_is_read_and_defaults_to_quality() {
 }
 
 /// A valid security rule; its `kind` value is on its fourth line, at column 8.
-const SECURITY_RULE: &str = "[[rule]]\nid = \"s\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n";
+const SECURITY_RULE: &str = "[[rule]]\nid = \"s\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"c\"\nfix = \"f\"\n";
 
 #[test]
 fn a_security_rule_without_a_top_level_owner_is_a_problem_at_its_kind() {
@@ -543,7 +543,7 @@ const SECURITY_SETS: &[BaselineSet] = &[
         name: "guard",
         version: 1,
         ready: true,
-        text: "version = 1\n[[rule]]\nid = \"tm-g1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"g1\"\nfix = \"f\"\n\
+        text: "version = 1\n[[rule]]\nid = \"tm-g1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"g1\"\nfix = \"f\"\n\
                failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
         yaml: &[],
         cases: &[("cases/tm-g1/failing/a.rs", "x\n"), ("cases/tm-g1/passing/a.rs", "x\n")],
@@ -653,7 +653,7 @@ fn baseline_security_copy_dropped_as_a_duplicate_needs_no_owner() {
             name: "sz",
             version: 1,
             ready: true,
-            text: "version = 1\n[[rule]]\nid = \"tm-z1\"\nengine = \"tessera\"\nkind = \"security\"\ncheck = \"z1\"\n\
+            text: "version = 1\n[[rule]]\nid = \"tm-z1\"\nengine = \"ting\"\nkind = \"security\"\ncheck = \"z1\"\n\
                    fix = \"f\"\n\
                    failing = { files = [\"a.rs\"], path = \"a.rs\", line = 1 }\npassing = { files = [\"a.rs\"] }\n",
             yaml: &[],

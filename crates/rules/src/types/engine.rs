@@ -2,8 +2,6 @@
 
 use serde::{Deserialize, Serialize};
 
-/// An engine Tao runs as a program. Each variant is renamed by hand to its rule-file name: `rename_all` would
-/// give "ast_grep" and "swift_lint". `Tessera` is also read from `tessera`, its old name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Engine {
     #[serde(rename = "clippy")]
@@ -14,8 +12,7 @@ pub enum Engine {
     Ruff,
     #[serde(rename = "ast-grep")]
     AstGrep,
-    /// The graph engine, Ting. Its rule-file name is `ting`; `tessera`, its old name, is also read as this variant.
-    #[serde(rename = "ting", alias = "tessera")]
+    #[serde(rename = "ting")]
     Tessera,
     #[serde(rename = "golangci-lint")]
     GolangciLint,
