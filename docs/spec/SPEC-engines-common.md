@@ -192,6 +192,71 @@ and the kind decides whether it follows a link.
 - On Windows a link is what each line already says: a symbolic link or a junction, unless the line names every
   reparse point.
 
+## Code a repository names runs when it is checked (ADR 0106)
+cctao runs each engine as you would run it yourself, so checking a repository runs code that repository names,
+through the engines below. cctao is not a sandbox: a check gives a repository's code the same trust as building it.
+- **The engines that run it**, and how:
+  - clippy: `cargo clippy` compiles the workspace, so build scripts and proc macros run, and `.cargo/config.toml`
+    can name a rustc wrapper, a runner and environment.
+  - cargo-metadata: cargo reads `.cargo/config.toml`.
+  - Periphery: builds the Swift package, so `Package.swift` and the build-tool plugins it declares run.
+  - swift-package: evaluates each `Package.swift`.
+  - ESLint: the repository's own `node_modules/.bin/eslint` where there is one, its JavaScript config, and the
+    plugins that config loads.
+  - stylelint: its JavaScript configs, plugins and custom syntaxes.
+  - mypy: the plugins its config names.
+  - pylint: `load-plugins` and `init-hook`.
+  - RuboCop: `require` in `.rubocop.yml`.
+  - PHPStan: `bootstrapFiles`, extensions and services in its config.
+  - golangci-lint: the Go build of the packages it checks, cgo included.
+  - sqlfluff: the templater its config picks.
+  - clang-tidy: flags in the compile database, which can load a compiler plugin.
+  - dart: analyzer plugins its `analysis_options.yaml` names.
+  - git, through ccvcslib: programs the repository's git config names, such as `core.fsmonitor`.
+- **The engines whose config could load code, and that cctao stops:** ast-grep (SPEC-engines, ADR 0093),
+  markdownlint-cli2 (its JavaScript configs and options files are refused), RuboCop's `.rubocop` options file
+  (refused), Vale (only `StylesPath` and `Vocab` are kept), ShellCheck (`--norc`), and vulture and Periphery (each
+  given an empty config).
+- An engine added later that runs code a repository names is added to the first list in the same change, before it
+  is built.
+
+## No silencer is honoured unseen (ADR 0107)
+The rule file is the only home for an exception, and every report counts the exceptions in force. Many engines have
+ways of their own to silence a finding or leave out files: a setting in their config, an ignore file, a comment in
+the code. cctao handles each such way in the first of these that applies:
+1. **Turned off.** cctao passes a switch, or a value that overrides the setting, so it does nothing for the run.
+2. **Refused.** Nothing turns it off, and it is in a file cctao can read before the run. A rule the setting touches
+   is Failed before its findings are read, with a why naming the file and the setting. This is how mypy's
+   `ignore_errors`, dart's `exclude`, RuboCop's todo file and gitleaks' allowlists are handled.
+3. **Stated.** Nothing turns it off, and cctao cannot see it before the run: a comment in the code. The engine's
+   section in ENGINES.md states it as something cctao cannot turn off. Where the baseline sets have a rule that
+   reports such comments, that rule is how the rule file sees them.
+
+Ruff's project silencers are the one other case: they are merged and counted (SPEC-engine-settings). Before an engine
+order picks 2 or 3, it checks the engine for a switch that would make it 1, and names that check in the order.
+
+**The settings honoured unseen when this rule was written.** Each takes the first of 1 to 3 that applies:
+- golangci-lint: `exclusions`, `issues.exclude`, `issues.exclude-rules`, `issues.exclude-use-default`,
+  `exclude-rules`, `run.skip-dirs` and `run.skip-files` in the config it reads.
+- pylint: `ignore`, `ignore-paths` and `ignore-patterns` in the config it finds, where pylint applies them to the
+  files it is given.
+- SwiftLint: `disabled_rules` and `only_rules` that leave out the check, and `excluded` and `included` that leave
+  out a file the rule covers, in a `.swiftlint.yml` that applies.
+- clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
+  the code (1 or 3).
+- RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s
+  are handled as the rule folder's are.
+- ast-grep: `.ignore` and `.gitignore` files beyond what git ignores, and `ast-grep-ignore` comments.
+- markdownlint-cli2: `.markdownlintignore`, where it applies to the files cctao hands over.
+- git, through ccvcslib: `textconv`, `-diff` and external diff drivers in `.gitattributes` or git config, for the
+  diff against `--base`.
+- Comments, 1 or 3: ruff's `# noqa`, ShellCheck's `# shellcheck disable=` (in scripts and in actionlint and hadolint
+  runs), clang-tidy's `NOLINT`, golangci-lint's `//nolint`, pylint's `# pylint: disable=`, SwiftLint's
+  `// swiftlint:disable`.
+
+A setting engines could not classify there is classified in its order by the same rule. `.cargo/config.toml` for
+cargo-metadata silences no finding, so it is in the list above and not here.
+
 ## The adapters (one work order each, engines; named WO-engines-<engine>)
 Each order: the entry, its reader (SARIF where the engine prints it), and tests: ZUT on the engine's real output saved
 as a fixture; a ZIT running the real engine on a file the test made (a known violation found with its rule, place and
