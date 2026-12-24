@@ -55,13 +55,22 @@ fn suppression_why_refuses_a_non_utf8_chain_member() {
 
 #[test]
 fn suppression_why_refuses_an_unreadable_ignore_file() {
-    let files = FakeFiles::new()
-        .with_file("/r/f/.gitleaksignore", "x:y:1\n")
-        .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into()));
-    assert_eq!(
-        suppression_why(Path::new("/r/f"), None, &files),
-        Some("`.gitleaksignore` in the rule's folder cannot be read (permission denied), so cctao cannot tell whether it lists findings to ignore and reads no findings under it".into())
-    );
+    for (label, files, error) in [
+        (
+            "read fails",
+            FakeFiles::new()
+                .with_file("/r/f/.gitleaksignore", "x:y:1\n")
+                .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into())),
+            "permission denied",
+        ),
+        ("pipe", FakeFiles::new().with_fifo("/r/f/.gitleaksignore"), "not a regular file"),
+    ] {
+        assert_eq!(
+            suppression_why(Path::new("/r/f"), None, &files),
+            Some(format!("`.gitleaksignore` in the rule's folder cannot be read ({error}), so cctao cannot tell whether it lists findings to ignore and reads no findings under it")),
+            "{label}"
+        );
+    }
 }
 
 #[test]

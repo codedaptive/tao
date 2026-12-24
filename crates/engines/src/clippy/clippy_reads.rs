@@ -3,6 +3,7 @@ use crate::cargo_inputs::cargo_inputs;
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
 use crate::sets_dir_threshold::sets_dir_threshold;
+use crate::var_names::CLIPPY_CONF_DIR;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -21,7 +22,7 @@ pub(crate) fn clippy_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     if sets_dir_threshold(rule) {
         return paths;
     }
-    if let Some(dir) = (at.env)("CLIPPY_CONF_DIR") {
+    if let Some(dir) = (at.env)(CLIPPY_CONF_DIR) {
         roots = BTreeSet::from([root.join(dir)]);
     }
     for start in roots {

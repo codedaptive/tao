@@ -32,3 +32,10 @@ fn a_path_under_a_head_is_named_under_the_copy() {
         assert_eq!(got.map(|moved| moved.to_string_lossy().into_owned()), want, "{path} from {folder}");
     }
 }
+
+#[test]
+fn a_relative_head_with_a_leading_parent_matches_only_the_kept_parent() {
+    let heads = [PathBuf::from("../x")];
+    let got = moved_path("../x", Path::new("."), &heads, Path::new("/c/copy"));
+    assert_eq!(got.map(|moved| moved.to_string_lossy().into_owned()), Some("/c/copy".to_string()));
+}

@@ -37,6 +37,18 @@ fn file_in_subfolder_is_read_through_disk() {
     assert_eq!(read_rule_yaml(&host::Disk, &tree.folder, "sub/names.yml"), Ok("id: nested\n".into()));
 }
 
+#[test]
+fn a_linked_folder_on_the_walk_is_refused() {
+    let tree = Tree::new("linked-folder");
+    fs::create_dir(tree.folder.join("real")).unwrap();
+    fs::write(tree.folder.join("real/names.yml"), "id: nested\n").unwrap();
+    ports::Files::make_link(&host::Disk, &tree.folder.join("real"), &tree.folder.join("sub")).unwrap();
+    assert_eq!(
+        read_rule_yaml(&host::Disk, &tree.folder, "sub/names.yml"),
+        Err("ast-grep rule sub/names.yml meets a link: cctao opens a rule YAML without following links".into())
+    );
+}
+
 #[cfg(windows)]
 #[test]
 fn compressed_file_is_read_through_disk() {

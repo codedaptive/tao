@@ -143,6 +143,7 @@ pub(crate) use union_operands::union_operands;
 pub(crate) mod unknown_rule_run;
 pub(crate) mod unrun;
 pub(crate) mod untracked_range_end;
+pub(crate) mod var_names;
 pub(crate) mod version_in;
 pub(crate) mod version_with;
 pub(crate) mod widened_only;

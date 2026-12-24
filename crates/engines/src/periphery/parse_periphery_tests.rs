@@ -56,7 +56,6 @@ fn parse_periphery_cases() {
     }
 }
 
-#[cfg(not(windows))]
 #[test]
 fn parse_periphery_colon_path() {
     let stdout = br#"[{"kind":"var","name":"x","hints":["unused","assignOnlyProperty"],"location":"Sources/a:b.swift:0:4294967295"}]"#;

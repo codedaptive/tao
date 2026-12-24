@@ -1,5 +1,6 @@
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
+use crate::var_names::{APPDATA, HOME, XDG_CONFIG_HOME};
 use rules::Rule;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -35,7 +36,7 @@ pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     if let Some(config) = &rule.config {
         return Some(at.folder.join(config)).filter(|path| regular_text(path, at.fs).is_some()).into_iter().collect();
     }
-    let home = (at.env)("HOME").map(PathBuf::from);
+    let home = (at.env)(HOME).map(PathBuf::from);
     let mut visited = HashSet::new();
     let mut reads = BTreeSet::new();
     for file in at.files {
@@ -75,9 +76,9 @@ fn global_dir(at: &ReadsAt, home: Option<&Path>) -> Option<PathBuf> {
     }
     let env = |key| (at.env)(key).filter(|dir| !dir.is_empty()).map(|dir| at.folder.join(dir));
     if cfg!(windows) {
-        let base = env("APPDATA").or_else(|| Some(home?.join("AppData/Roaming")))?;
+        let base = env(APPDATA).or_else(|| Some(home?.join("AppData/Roaming")))?;
         return Some(base.join("stylelint/Config"));
     }
-    let base = env("XDG_CONFIG_HOME").or_else(|| Some(home?.join(".config")))?;
+    let base = env(XDG_CONFIG_HOME).or_else(|| Some(home?.join(".config")))?;
     Some(base.join("stylelint"))
 }
