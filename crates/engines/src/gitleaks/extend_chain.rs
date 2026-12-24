@@ -7,7 +7,7 @@ pub(crate) fn extend_chain<'a>(
     config: Option<&str>,
     read: &'a dyn Fn(&Path) -> Option<String>,
 ) -> impl Iterator<Item = (PathBuf, Option<String>)> + 'a {
-    let mut queue = VecDeque::from([config.unwrap_or(".gitleaks.toml").to_string()]);
+    let mut queue = VecDeque::from([config.unwrap_or(super::GITLEAKS_CONFIG).to_string()]);
     let mut seen = HashSet::new();
     std::iter::from_fn(move || loop {
         let name = queue.pop_front()?;

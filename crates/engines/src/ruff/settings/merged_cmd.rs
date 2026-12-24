@@ -1,9 +1,9 @@
-use super::{rebased_tao, rule_settings_file, silencer_args, RuffMerge, Silencer};
+use super::{rebased_tao, rule_settings_file, silencer_args, ProjectSettings, RuffMerge, Silencer};
 use crate::ruff::{ruff_targets, RUFF, RUFF_PROJECT};
 use ports::Cmd;
 use rules::{RelPath, Rule, SettingsWin};
 use std::ffi::{OsStr, OsString};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) fn merged_cmd(
     rule: &Rule,
@@ -18,14 +18,15 @@ pub(crate) fn merged_cmd(
         let lead = vec!["--isolated".into(), joined("--select=", &rule.check)];
         return Ok(built(folder, folder, only, lead, threshold, &merge.tao, files));
     };
-    let read = merge.settings.iter().find(|(file, _)| *file == path).map(|(_, read)| read);
-    let Some(Ok(settings)) = read else {
-        let lead = unread(rule, merge, &path, read.and_then(|read| read.as_ref().err()))?;
-        return Ok(built(folder, folder, only, lead, threshold, &merge.tao, files));
-    };
+    let keep_project = merge.settings_win == SettingsWin::Project || rule.id == RUFF_PROJECT;
+    let read = settings_for_run(merge, &path, keep_project)?;
     let cwd = path.parent().unwrap_or(folder);
     let tao = rebased_tao(&merge.tao, folder, cwd)?;
-    let (given, silencers) = if merge.settings_win == SettingsWin::Project || rule.id == RUFF_PROJECT {
+    let Some(settings) = read else {
+        let lead = vec![joined("--select=", &rule.check), joined("--config=", &path)];
+        return Ok(built(folder, cwd, only, lead, threshold, &tao, files));
+    };
+    let (given, silencers) = if keep_project {
         let project = settings.silencers.iter().filter(|silencer| silencer.glob.is_none()).cloned();
         (path.clone(), project.chain(tao).collect())
     } else if settings.silencers.is_empty() {
@@ -33,8 +34,8 @@ pub(crate) fn merged_cmd(
     } else {
         match merge.stripped.iter().find(|(file, _)| *file == path).map(|(_, made)| made) {
             Some(Ok(copy)) => (copy.path.clone(), tao),
-            Some(Err(err)) => return Err(copy_failed(&path, err)),
-            None => return Err(copy_failed(&path, "it was not made")),
+            Some(Err(err)) => return Err(copy_failed(&settings.path, err)),
+            None => return Err(copy_failed(&settings.path, "it was not made")),
         }
     };
     let pick = if !own && !settings.selectors.is_empty() { "--extend-select=" } else { "--select=" };
@@ -42,17 +43,17 @@ pub(crate) fn merged_cmd(
     Ok(built(folder, cwd, only, lead, threshold, &silencers, files))
 }
 
-fn unread(
-    rule: &Rule,
-    merge: &RuffMerge,
+fn settings_for_run<'a>(
+    merge: &'a RuffMerge,
     path: &Path,
-    err: Option<&String>,
-) -> Result<Vec<OsString>, String> {
-    if merge.settings_win == SettingsWin::Tao && rule.id != RUFF_PROJECT {
-        return Err(copy_failed(path, err.map_or("it was not read", String::as_str)));
+    keep_project: bool,
+) -> Result<Option<&'a ProjectSettings>, String> {
+    match merge.settings.iter().find(|(file, _)| file == path) {
+        Some((_, Ok(settings))) => Ok(Some(settings)),
+        _ if keep_project => Ok(None),
+        Some((_, Err(err))) => Err(copy_failed(path, err)),
+        None => Err(copy_failed(path, "it was not read")),
     }
-    let written = rule.config.as_deref().map_or_else(|| path.to_path_buf(), PathBuf::from);
-    Ok(vec![joined("--select=", &rule.check), joined("--config=", &written)])
 }
 
 fn copy_failed(path: &Path, why: &str) -> String {

@@ -6,7 +6,7 @@ use ports::{FileKind, Files};
 use std::path::Path;
 
 pub(crate) fn clippy_conf_free(folder: &Path, host: &Host) -> bool {
-    let Some(root) = cargo_root(folder) else { return false };
+    let Some(root) = cargo_root(folder, host.ports.files) else { return false };
     let Ok(out) = ran(&cargo_metadata_cmd(&root, None), host) else { return false };
     match workspace_manifests(&out) {
         Ok(manifests) if !manifests.is_empty() => !manifests

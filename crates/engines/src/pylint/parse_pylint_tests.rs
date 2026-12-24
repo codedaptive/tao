@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_pylint.rs: real pylint 4.1.4 json2 output (fixtures/, see fixtures.txt) read into hits. The
-//! captured paths are relative to the folder pylint ran in, so `DIR` stands for it; no folder is read.
 
 use super::parse_pylint;
 use crate::types::{Hit, ParseError};
@@ -19,7 +17,10 @@ fn parse_pylint_reads_the_checks_messages() {
         what: "Comparison 'value == None' should be 'value is None'".to_string(),
     };
     let no_files = "pylint printed no JSON findings: No files to lint: exiting.\n".to_string();
-    let rows: [(&str, i32, &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 6] = [
+    let rows: [(&str, i32, &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 7] = [
+        ("one-based column exceeds u32", 16,
+            br#"{"messages":[{"messageId":"C0121","path":"example.py","line":3,"column":4294967295,"message":"bad comparison"}]}"#,
+            "C0121", DIR, Ok(vec![Hit { path: RelPath::new("example.py"), line: Some(3), col: None, what: "bad comparison".into() }])),
         ("the C0121 fixture", 16, include_bytes!("fixtures/c0121.json"), "C0121", DIR, Ok(vec![c0121()])),
         ("a check matching nothing", 16, include_bytes!("fixtures/c0121.json"), "C0123", DIR, Ok(vec![])),
         ("the clean fixture", 0, include_bytes!("fixtures/clean.json"), "C0121", DIR, Ok(vec![])),

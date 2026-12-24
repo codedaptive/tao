@@ -17,7 +17,7 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     let threshold = threshold_run(entry, rule, folder, host.ports.files)
         .map_err(|stderr| Stop::Failed { code: None, stderr })?;
-    let root = cargo_root(folder)
+    let root = cargo_root(folder, host.ports.files)
         .ok_or_else(|| Stop::NoCargoProject { why: "no Cargo.toml at or above the rule file's folder".to_string() })?;
     let help = ran(&lint_groups_cmd(&root), host)?;
     let groups = parse_lint_groups(&help).map_err(|err| parse_failed(&help, err))?;

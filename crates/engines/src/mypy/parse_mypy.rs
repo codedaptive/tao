@@ -13,7 +13,7 @@ pub fn parse_mypy(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Resul
             Some(Hit {
                 path: rel_to_folder(cwd, folder, &message.file)?,
                 line: u32::try_from(message.line).ok().filter(|line| *line >= 1),
-                col: u32::try_from(message.column).ok().map(|column| column + 1),
+                col: u32::try_from(message.column).ok().and_then(|column| column.checked_add(1)),
                 what: message.message,
             })
         })

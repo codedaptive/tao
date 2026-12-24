@@ -43,6 +43,8 @@ mod rejection;
 mod span;
 
 #[cfg(test)]
+mod cargo_root_tests;
+#[cfg(test)]
 mod cargo_root_with_tests;
 #[cfg(test)]
 mod clippy_entry_tests;

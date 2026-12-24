@@ -8,6 +8,7 @@ fn rule_settings_file_rows() {
     let rows = [
         ("project", None, Some("/repo/ruff.toml"), Some("/repo/ruff.toml")),
         ("own config", Some("cfg/one.toml"), Some("/repo/ruff.toml"), Some("/repo/sub/cfg/one.toml")),
+        ("parent config", Some("../x/ruff.toml"), None, Some("/repo/x/ruff.toml")),
         ("isolated", None, None, None),
     ];
     let mut failed = Vec::new();

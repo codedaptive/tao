@@ -25,13 +25,6 @@ struct Message {
     column: Option<u32>,
 }
 
-/// The hits of rule `check` in `out`, in output order: each message whose `messageId` equals `check`. A message on
-/// the path "Command line" is pylint's own warning about its options, not a finding, so it is skipped by name
-/// (`rel_to_folder` would join it under `cwd` and keep it). Otherwise its path, relative to `cwd`, is made relative
-/// to `folder` (a file outside `folder` is not a hit); its line is kept and its column, 0-based in pylint, is made
-/// 1-based; a null line or column gives none. Any exit code with such stdout is an answer (pylint's exit is a bit
-/// field of the message types it found). stdout that is not that object, pylint's "No files to lint: exiting."
-/// included, is a `ParseError` quoting what pylint printed, so the rule is never read as clean.
 pub fn parse_pylint(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Result<Vec<Hit>, ParseError> {
     let report: Report = serde_json::from_slice(&out.stdout)
         .map_err(|_| ParseError { why: format!("pylint printed no JSON findings: {}", printed_start(out)) })?;
@@ -43,7 +36,7 @@ pub fn parse_pylint(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Res
             Some(Hit {
                 path: rel_to_folder(cwd, folder, &message.path)?,
                 line: message.line,
-                col: message.column.map(|column| column + 1),
+                col: message.column.and_then(|column| column.checked_add(1)),
                 what: message.message,
             })
         })

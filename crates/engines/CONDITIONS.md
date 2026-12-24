@@ -1712,15 +1712,18 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## merged_cmd
 
-- On Windows the first Tao glob that cannot be rebased fails the command before a stripped copy is required or Ruff runs — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`, `run_ruff_merged_refuses_cross_drive_globs_without_running`.
+- On Windows the first Tao glob that cannot be rebased fails the command before a stripped copy is required or Ruff runs, when the settings are read and when unread settings are passed under project settings — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`, `run_ruff_merged_refuses_cross_drive_globs_without_running`.
 - Absolute and slashless Tao globs pass unchanged across drives — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`.
 - Without settings the isolated command still applies Tao ignores — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
 - The ruff-project rule keeps project settings and ignores even when Tao wins — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - A rule's own settings take precedence over discovered settings and use select rather than extend-select — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
 - Discovered selectors extend the selection and narrowed paths are relative to the settings folder — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
 - Threshold arguments follow selection and precede targets — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
-- A missing or failed required stripped copy fails the command — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
-- Unreadable settings fail a Tao-winning rule but are passed to the project rule — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- A missing, failed or unread required stripped copy fails the command, naming the settings by their folded path — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- A rule config through `..` is passed to ruff by its folded path — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- Unreadable settings fail a Tao-winning rule, before any glob is rebased, but are passed to the project rule — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- Unreadable settings passed to ruff run from the settings file's folder, with Tao's globs rebased to that folder — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- Unreadable settings passed to ruff keep `--select` and give `--config` the resolved path — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `the_rules_config_is_passed_and_ruff_runs_in_the_folder`, `max_complexity_comes_after_the_rules_config_so_it_wins_over_the_same_key`.
 
 ## run_ruff_merged
 
@@ -2079,10 +2082,10 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## cargo_root
 
-- Returns the folder itself when it holds a `Cargo.toml` file — `the_folder_itself_when_it_holds_a_cargo_toml`.
-- Otherwise the nearest ancestor with a manifest wins — `the_nearest_ancestor_wins_over_one_further_up`.
-- A directory named `Cargo.toml` does not count — `a_folder_named_cargo_toml_does_not_count`.
-- No manifest at or above the folder gives no root — `none_when_no_ancestor_holds_one`.
+- Looks for `Cargo.toml` through Files; a manifest Files reads as a file in the folder itself gives that folder — `cargo_root_uses_the_nearest_manifest_file`, `the_folder_itself_when_it_holds_a_cargo_toml`.
+- Otherwise the nearest ancestor with a manifest wins — `cargo_root_uses_the_nearest_manifest_file`, `the_nearest_ancestor_wins_over_one_further_up`.
+- A folder named `Cargo.toml` does not count — `cargo_root_uses_the_nearest_manifest_file`, `a_folder_named_cargo_toml_does_not_count`.
+- No manifest at or above the folder gives no root — `cargo_root_uses_the_nearest_manifest_file`, `none_when_no_ancestor_holds_one`.
 
 ## cargo_root_with
 
@@ -2204,7 +2207,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty output fails — `empty_output_is_a_parse_error`.
 - A relative path fails with the path quoted — `a_relative_path_is_a_parse_error_quoting_it`.
 - An absolute path ending in another name fails — `a_path_not_ending_in_cargo_toml_is_a_parse_error`.
-- A valid absolute `Cargo.toml` path without a parent would fail.
 
 ## read_record
 
@@ -2762,6 +2764,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Chooses the largest test contribution and its smallest range start — `counts_a_change`.
 - Equal contributions favor the smaller path — `counts_a_change`.
 - Empty or reversed ranges contribute zero lines.
+- A file's range sum and the test and code totals saturate at `u32::MAX` — `counts_a_change`.
 
 ## first_added_lines
 
@@ -2775,6 +2778,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Rejects malformed hunk headers and signed or nonnumeric fields — `reads_hand_written_patches`.
 - Rejects a hunk number or combined body count above the unsigned 32-bit maximum.
 - Rejects a truncated body or an empty line before the body is complete — `reads_hand_written_patches`.
+
+## folded
+
+- Drops `.`, lets `..` remove the name before it, drops `..` at the root and keeps a leading relative `..`, resolving no link — `folded_rows`.
 
 ## git_params
 
@@ -2809,6 +2816,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Returns counts in target order with zero for a target without matches — `line_refs_of_searches_kept_files_and_counts_extension_targets`.
 - A text target's highest line number counts even without a final newline — `line_counts_come_from_ripgrep`.
 - A binary target has no line count rather than zero — `binary_files_are_skipped`.
+- A target binary in one batch keeps no line count when a later batch matches it — `line_refs_files_of_keeps_binary_across_batches`.
 
 ## line_refs_hit
 
@@ -3486,7 +3494,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Clean output gives no hits — `clean_file_passes`.
 - Nonpositive lines and lines above `u32::MAX` give no line.
 - Negative columns and columns above `u32::MAX` give no column.
-- Column `u32::MAX` overflows when converted to a one-based column.
+- Column `u32::MAX`, which has no one-based column in `u32`, gives no column — `parse_mypy_cases`.
 - Exit 2 returns syntax hits in order for syntax-only errors but propagates blocking failures otherwise — `parse_mypy_cases`.
 - Malformed JSON fails the entire parse.
 
@@ -3735,6 +3743,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Matching JSON messages give relative paths, original lines and text and one-based columns even on nonzero exit — `parse_pylint_reads_the_checks_messages`.
 - A null line or column stays absent.
+- A column of `u32::MAX`, which has no one-based column in `u32`, gives no column — `parse_pylint_reads_the_checks_messages`.
 - An empty report or another message ID gives no hits — `parse_pylint_reads_the_checks_messages`.
 - `Command line` messages and files outside the folder give no hits — `parse_pylint_reads_the_checks_messages`.
 - Invalid report output, including the no-files notice, fails with the start of the output — `parse_pylint_reads_the_checks_messages`.
@@ -4014,6 +4023,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Both top-level and lint silencers include extend-ignore and extend-per-file-ignores, nearer files first.
 - Wrong-shaped selector and silencer values and non-string list members contribute no selectors.
 - Revisiting a path fails with the repeated settings path — `project_settings_of_reads_chain`.
+- Every chain path is folded by its names, with no link resolved: a `.` is dropped, a `..` removes the name before it, and a `..` at the root is dropped. The folded path is the file read, the settings' own path, the one listed in the chain and the one named in errors — `project_settings_of_reads_the_folded_extend`.
+- A path that reaches itself through `.` or `..` is a revisit, named by its folded path — `project_settings_of_detects_parent_dir_cycle`.
 - An unreadable chain member fails with its path and read error — `project_settings_of_reads_chain`.
 - Malformed TOML fails with its path and parser error.
 - A non-string extend fails naming the declaring file — `project_settings_of_reads_chain`.
@@ -4183,7 +4194,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## rule_settings_file
 
-- A rule config is relative to the rule folder and overrides discovery — `rule_settings_file_rows`.
+- A rule config is relative to the rule folder, folded by its names, and overrides discovery — `rule_settings_file_rows`.
 - Without a rule config the discovered file wins — `rule_settings_file_rows`.
 - With neither source the run has no settings file — `rule_settings_file_rows`.
 

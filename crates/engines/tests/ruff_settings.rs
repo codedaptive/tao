@@ -322,7 +322,7 @@ fn extended_project_glob_resolves_from_the_run_folder() {
     assert_eq!(findings.iter().map(|finding| finding.path.clone()).collect::<Vec<_>>(), vec![RelPath::new("a.py")], "{findings:?}");
     let silenced = silenced_by_settings(&file, &rule_path, &project.0, &[], &checked, disk_ports::disk_ports()).unwrap();
     let actual: Vec<_> = silenced.iter().map(|entry| (entry.source, entry.file.as_path(), entry.setting.as_str(), entry.entry.as_str(), entry.rule.as_str(), entry.silenced)).collect();
-    let base = project.0.join("sub/../ruff-base.toml");
+    let base = project.0.join("ruff-base.toml");
     assert_eq!(actual, vec![(SilencerSource::Project, base.as_path(), "lint.per-file-ignores", "tests/*", "unused", 1)]);
 }
 

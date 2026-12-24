@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for count_change.rs.
 
 use super::{count_change, Counts, TestRatio};
 use rules::{Engine, RelPath, Rule, Scope};
@@ -31,7 +30,25 @@ fn top(path: &str, line: u32) -> Option<(RelPath, u32)> {
 
 #[test]
 fn counts_a_change() {
-    let cases: [(&str, &[&str], Vec<(&str, &[Range<u32>])>, Counts); 5] = [
+    let cases: [(&str, &[&str], Vec<(&str, &[Range<u32>])>, Counts); 8] = [
+        (
+            "test total saturates",
+            &["**/*.rs"],
+            vec![("tests/b.rs", &[1..3_000_000_001]), ("tests/a.rs", &[7..3_000_000_007])],
+            Counts { test: u32::MAX, code: 0, top_test: top("tests/a.rs", 7) },
+        ),
+        (
+            "code total saturates",
+            &["**/*.rs"],
+            vec![("src/a.rs", &[1..3_000_000_001]), ("src/b.rs", &[1..3_000_000_001])],
+            Counts { test: 0, code: u32::MAX, top_test: None },
+        ),
+        (
+            "range sum saturates within a file",
+            &["**/*.rs"],
+            vec![("tests/a.rs", &[1..3_000_000_001, 2..3_000_000_002])],
+            Counts { test: u32::MAX, code: 0, top_test: top("tests/a.rs", 1) },
+        ),
         (
             "mixed",
             &["**/*.rs"],

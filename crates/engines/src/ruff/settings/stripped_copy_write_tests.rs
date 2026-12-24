@@ -53,7 +53,8 @@ fn stripped_copy_write() {
             files = files.with_file(&base_path, text);
         }
         let error = StrippedCopy::write(&settings, &files).err().unwrap();
-        let prefix = format!("{expected} {}: ", base_path.display());
+        let base_shown = root.components().collect::<PathBuf>().join("base.toml");
+        let prefix = format!("{expected} {}: ", base_shown.display());
         assert!(error.starts_with(&prefix), "{name}: {error}");
         if replacement.is_none() {
             assert_eq!(error, format!("{prefix}no such file or folder"), "{name}");

@@ -1,6 +1,8 @@
 use super::{ProjectSettings, Silencer, SilencerSource};
+use crate::folded::folded;
 use crate::ruff::ruff_table;
 use ports::FileError;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
@@ -21,7 +23,7 @@ pub(crate) fn project_settings_of(
     }
     let silencers = chain.iter().flat_map(|(file, table)| silencers_in(file, table)).collect();
     Ok(ProjectSettings {
-        path: path.to_path_buf(),
+        path: folded(path),
         chain: chain.into_iter().map(|(file, _)| file).collect(),
         selectors,
         silencers,
@@ -29,10 +31,11 @@ pub(crate) fn project_settings_of(
 }
 
 fn chain_of(path: &Path, read: &dyn Fn(&Path) -> Result<String, FileError>) -> Result<Vec<(PathBuf, Table)>, String> {
-    let mut chain: Vec<(PathBuf, Table)> = Vec::new();
-    let mut next = Some(path.to_path_buf());
+    let mut chain = Vec::new();
+    let mut seen = HashSet::new();
+    let mut next = Some(folded(path));
     while let Some(file) = next {
-        if chain.iter().any(|(seen, _)| *seen == file) {
+        if !seen.insert(file.clone()) {
             return Err(format!("the ruff settings {} extend themselves", file.display()));
         }
         let text = read(&file)
@@ -43,7 +46,7 @@ fn chain_of(path: &Path, read: &dyn Fn(&Path) -> Result<String, FileError>) -> R
             .unwrap_or_default();
         next = match table.get("extend") {
             None => None,
-            Some(Value::String(extend)) => Some(file.parent().unwrap_or(Path::new("")).join(extend)),
+            Some(Value::String(extend)) => Some(folded(&file.parent().unwrap_or(Path::new("")).join(extend))),
             Some(_) => return Err(format!("the ruff settings {} have an extend that is not a path", file.display())),
         };
         chain.push((file, table));

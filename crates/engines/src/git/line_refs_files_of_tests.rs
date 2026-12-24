@@ -1,8 +1,20 @@
 // codechi:test zut
 use super::{line_refs_files_of, LineRefsFiles};
-use crate::ripgrep::{read_ripgrep_lines, RipgrepMatch};
+use crate::ripgrep::{read_ripgrep_lines, RipgrepLines, RipgrepMatch};
 use procio::Output;
 use rules::RelPath;
+
+#[test]
+fn line_refs_files_of_keeps_binary_across_batches() {
+    let counted = vec![
+        RipgrepLines { binary: vec![RelPath::new("a.rs")], matched: vec![] },
+        RipgrepLines {
+            binary: vec![],
+            matched: vec![RipgrepMatch { path: RelPath::new("a.rs"), line: 5, text: String::new(), submatches: vec![] }],
+        },
+    ];
+    assert_eq!(line_refs_files_of(vec![], counted, vec![RelPath::new("a.rs")]).counts, vec![(RelPath::new("a.rs"), None)]);
+}
 
 #[test]
 fn line_refs_files_of_orders_citations_by_path_then_line() {

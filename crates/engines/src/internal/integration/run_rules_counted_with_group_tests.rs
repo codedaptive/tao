@@ -31,19 +31,22 @@ fix = "h"
 /// The shared run's output, 161 characters, with a hit for each sharing rule.
 const SHARED_OUT: &str = r#"[{"code":"E711","filename":"a.py","location":{"row":1,"column":2},"message":"n"},{"code":"F401","filename":"b.py","location":{"row":3,"column":1},"message":"u"}]"#;
 
-/// The apart rule's own output, 81 characters.
 const OWN_OUT: &str = r#"[{"code":"E501","filename":"c.py","location":{"row":2,"column":1},"message":"l"}]"#;
 
 #[test]
 fn sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own() {
     let file = RuleFile::parse(SHARING, Path::new(".")).unwrap();
     let selects = RefCell::new(Vec::new());
+    let own_cwd = Cell::new(None);
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         let select = cmd.args.iter().find(|arg| arg.to_string_lossy().starts_with("--select=")).unwrap();
         let select = select.to_string_lossy().into_owned();
         let stdout = match select.as_str() {
             "--select=E711,F401" => SHARED_OUT,
-            "--select=E501" => OWN_OUT,
+            "--select=E501" => {
+                own_cwd.set(cmd.cwd.clone());
+                OWN_OUT
+            }
             other => panic!("unexpected check run: {other}"),
         };
         selects.borrow_mut().push(select);
@@ -52,6 +55,7 @@ fn sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own() {
     let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let got = run_rules_counted_with(&file, Path::new("/"), &[], &host, &[]);
     assert_eq!(selects.into_inner(), ["--select=E711,F401", "--select=E501"]);
+    assert!(own_cwd.into_inner().is_some_and(|cwd| cwd.ends_with("no/such")));
     let finding = |id: &str, path: &str, line: u32, col: u32, what: &str, fix: &str| {
         Finding::new(id, (Engine::Ruff, Kind::Quality, Severity::Error), RelPath::new(path), line, Some(col), what, fix)
     };
@@ -65,7 +69,7 @@ fn sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own() {
         RuleRun::new(
             "long-line".into(),
             Engine::Ruff,
-            RuleOutcome::Findings(vec![finding("long-line", "c.py", 2, 1, "l", "g")]),
+            RuleOutcome::Findings(vec![finding("long-line", "no/such/c.py", 2, 1, "l", "g")]),
             Some(81),
         ),
         RuleRun::new(

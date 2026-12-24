@@ -9,8 +9,9 @@ pub(crate) fn line_refs_files_of(found: Vec<RipgrepLines>, counted: Vec<RipgrepL
     let mut lengths = BTreeMap::new();
     for batch in counted {
         for matched in batch.matched {
-            let count = lengths.entry(matched.path).or_insert(Some(0));
-            *count = (*count).max(Some(matched.line));
+            if let Some(count) = lengths.entry(matched.path).or_insert(Some(0)) {
+                *count = matched.line.max(*count);
+            }
         }
         for path in batch.binary {
             lengths.insert(path, None);

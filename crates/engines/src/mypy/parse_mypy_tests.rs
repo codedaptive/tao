@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_mypy.rs: real mypy 2.4.1 output (fixtures/, made as fixtures/fixtures.txt records, each run in its
-//! own folder, here `/w`, and each row's Output built with that run's exit code) read into hits, and the blocking
-//! errors that are not an answer.
 
 use super::parse_mypy;
 use crate::types::{Hit, ParseError};
@@ -30,6 +27,9 @@ fn parse_mypy_cases() {
     let rows: Vec<(&str, i32, &[u8], &[u8], &str, &str, Result<Vec<Hit>, ParseError>)> = vec![
         ("arg-type kept, import-not-found left", 1, ARG_TYPE, b"", "arg-type", "/w", Ok(vec![hit("a.py", 8, 3, ARG_TYPE_WHAT)])),
         ("import-not-found without its hint", 1, ARG_TYPE, b"", "import-not-found", "/w", Ok(vec![hit("a.py", 1, 1, "Cannot find implementation or library stub for module named \"nosuchmodule\"")])),
+        ("one-based column exceeds u32", 1,
+            br#"{"file":"a.py","line":8,"column":4294967295,"message":"bad argument","code":"arg-type","severity":"error"}"#,
+            b"", "arg-type", "/w", Ok(vec![Hit { path: RelPath::new("a.py"), line: Some(8), col: None, what: "bad argument".into() }])),
         ("a code with no finding", 1, ARG_TYPE, b"", "misc", "/w", Ok(vec![])),
         ("a note is not a hit", 1, NOTES, b"", "misc", "/w", Ok(vec![])),
         ("the error beside a note", 1, NOTES, b"", "arg-type", "/w", Ok(vec![hit("a.py", 6, 3, ARG_TYPE_WHAT)])),

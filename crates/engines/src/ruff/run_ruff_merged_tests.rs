@@ -41,7 +41,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
             assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
         if name == "threshold" {
-            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", &format!("--config={}", PathBuf::from(DIR).join("ruff.toml").display()), "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
+            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
     }
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);
@@ -202,10 +202,7 @@ fn os(items: &[&str]) -> Vec<OsString> {
 #[test]
 fn the_rules_config_is_passed_and_ruff_runs_in_the_folder() {
     let cmd = run_rule(WITH_CONFIG, captured).1.unwrap();
-    assert_eq!(
-        cmd.args,
-        os(&["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=ruff.toml", "."])
-    );
+    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=E711", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "."]));
     assert_eq!(cmd.cwd, Some(PathBuf::from(DIR)));
 }
 
@@ -293,7 +290,7 @@ fn max_complexity_comes_after_the_rules_config_so_it_wins_over_the_same_key() {
             "--output-format",
             "json",
             "--select=C901",
-            "--config=ruff.toml",
+            &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()),
             "--config=lint.mccabe.max-complexity=7",
             "."
         ])

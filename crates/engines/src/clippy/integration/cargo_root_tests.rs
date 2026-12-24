@@ -16,7 +16,7 @@ fn tree(name: &str) -> PathBuf {
 fn the_folder_itself_when_it_holds_a_cargo_toml() {
     let root = tree("itself");
     fs::write(root.join("Cargo.toml"), "").unwrap();
-    let got = cargo_root(&root);
+    let got = cargo_root(&root, &host::Disk);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(root));
 }
@@ -27,7 +27,7 @@ fn the_nearest_ancestor_wins_over_one_further_up() {
     fs::create_dir_all(root.join("member/src/deep")).unwrap();
     fs::write(root.join("Cargo.toml"), "").unwrap();
     fs::write(root.join("member/Cargo.toml"), "").unwrap();
-    let got = cargo_root(&root.join("member/src/deep"));
+    let got = cargo_root(&root.join("member/src/deep"), &host::Disk);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(root.join("member")));
 }
@@ -37,12 +37,12 @@ fn a_folder_named_cargo_toml_does_not_count() {
     let root = tree("dir-named");
     fs::create_dir_all(root.join("sub/Cargo.toml")).unwrap();
     fs::write(root.join("Cargo.toml"), "").unwrap();
-    let got = cargo_root(&root.join("sub"));
+    let got = cargo_root(&root.join("sub"), &host::Disk);
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Some(root));
 }
 
 #[test]
 fn none_when_no_ancestor_holds_one() {
-    assert_eq!(cargo_root(Path::new("/engines-zut-no-such-folder/a/b")), None);
+    assert_eq!(cargo_root(Path::new("/engines-zut-no-such-folder/a/b"), &host::Disk), None);
 }
