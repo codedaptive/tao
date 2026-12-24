@@ -1,4 +1,4 @@
-use super::{extend_chain, ignore_listed};
+use super::{extend_chain, ignore_listed, GITLEAKS_IGNORE};
 use crate::regular_text::regular_text;
 use std::path::Path;
 
@@ -10,7 +10,7 @@ pub(crate) fn suppression_why(folder: &Path, config: Option<&str>, files: &dyn p
     if let Some(why) = extend_chain(folder, config, &|path| regular_text(path, files)).take(FILES).find_map(|(_, why)| why) {
         return Some(why);
     }
-    regular_text(&folder.join(".gitleaksignore"), files)
+    regular_text(&folder.join(GITLEAKS_IGNORE), files)
         .filter(|text| ignore_listed(text))
         .map(|_| format!("`.gitleaksignore` in the rule's folder lists findings to ignore; {EXCEPTION}"))
 }

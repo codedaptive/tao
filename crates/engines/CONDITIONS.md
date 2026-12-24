@@ -2779,10 +2779,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Rejects a hunk number or combined body count above the unsigned 32-bit maximum.
 - Rejects a truncated body or an empty line before the body is complete — `reads_hand_written_patches`.
 
-## folded
-
-- Drops `.`, lets `..` remove the name before it, drops `..` at the root and keeps a leading relative `..`, resolving no link — `folded_rows`.
-
 ## git_params
 
 - test_ratio accepts only max_ratio, floor and test_paths and rejects invalid limits — `each_check_reads_only_its_own_params`.
@@ -4195,6 +4191,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## rule_settings_file
 
 - A rule config is relative to the rule folder, folded by its names, and overrides discovery — `rule_settings_file_rows`.
+- The rule folder it is given is already absolute: each caller passes the folder engines' rule_folder resolved through Files::resolve_dir before any run, so nothing is made absolute against a working folder — `ruff_settings_passed_rows`, `a_relative_folder_is_joined_to_the_repo_and_made_canonical`.
 - Without a rule config the discovered file wins — `rule_settings_file_rows`.
 - With neither source the run has no settings file — `rule_settings_file_rows`.
 

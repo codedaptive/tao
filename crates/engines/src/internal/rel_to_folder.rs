@@ -1,5 +1,4 @@
-use crate::folded::folded;
-use program_path::strip_verbatim_disk;
+use program_path::{folded, strip_verbatim_disk};
 use rules::RelPath;
 use std::path::{Path, PathBuf};
 

@@ -1,4 +1,4 @@
-use crate::folded::folded;
+use program_path::folded;
 use rules::Rule;
 use std::path::{Path, PathBuf};
 

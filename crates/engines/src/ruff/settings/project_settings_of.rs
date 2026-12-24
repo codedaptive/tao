@@ -1,7 +1,7 @@
 use super::{ProjectSettings, Silencer, SilencerSource};
-use crate::folded::folded;
 use crate::ruff::ruff_table;
 use ports::FileError;
+use program_path::folded;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
