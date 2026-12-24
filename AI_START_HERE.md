@@ -77,8 +77,9 @@ Do not promise:
   as ruff 0.17. Another version, newer or older, or one whose version cannot be read, still runs, untested: `cctao`
   warns on stderr that its findings may differ, and its engines entry has `"tested": false`. A version too old for a
   flag or feature a rule uses makes that rule "not available" (exit 3);
-- that rules with `engine = "ting"` run. Tessera is now Code Chi Ting (`ccting`); those rules, and rules that still name
-  `tessera`, its old name, are reported "not available", and `cctao` does not run Ting yet;
+- that rules with `engine = "ting"` run. Tessera is now Code Chi Ting (`ccting`); those rules are reported "not
+  available", and `cctao` does not run Ting yet. `tessera`, its old name, is an unknown engine, so a rule file that
+  names it is refused;
 - an MCP server. The harness wiring is a skill file and nothing else;
 - that it keeps nothing on disk. `cctao check` appends to local records under `~/.local/state/cctao` (a savings
   log, a telemetry file per repository that holds each finding's path, line and message, and session keys); none

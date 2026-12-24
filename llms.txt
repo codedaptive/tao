@@ -432,8 +432,8 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
   carries it as "saved", and every check that counted an engine run for a rule other than a watch rule logs it,
   line on or off, unless recording is off. With CCTAO_SESSION a plain file name (no /, \, :, NUL or ..) an engine
   run counts once per session; without one every run counts. CCTAO_SESSION never turns the line on.
-- Tessera is now Code Chi Ting (ccting). Rules with engine = "ting" (or "tessera", its old name, still read) are
-  accepted and, when they cover a file and have no params, are reported "not available"
+- Tessera is now Code Chi Ting (ccting). "tessera", its old name, is an unknown engine: a rule file naming it is
+  refused (exit 2). Rules with engine = "ting" are accepted and, when they cover a file and have no params, are reported "not available"
   ("no adapter for ting in this build"); cctao does not run Ting yet. A ting rule with a param fails (exit 5).
 - The acceptance checks run every engine cctao runs; docs/reference/ENGINES.md names the version each was accepted
   with for 1.0.0.

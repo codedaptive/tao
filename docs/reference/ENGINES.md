@@ -2463,8 +2463,8 @@ from SwiftPM's own reading of each `Package.swift`.
 
 ## ting
 
-Tessera is now Code Chi Ting (`ccting`), and its engine key is `ting`. The rule file still reads `tessera`, the old
-name, as `ting`, and both print as `ting`. A rule may name `ting` as its engine. The rule file accepts it, and a ting
+Tessera is now Code Chi Ting (`ccting`), and its engine key is `ting`. `tessera`, the old name, is an unknown engine
+like any other name, so a rule file that names it is refused (exit 2). A rule may name `ting` as its engine. The rule file accepts it, and a ting
 rule that covers a file is reported "not available" with the reason `no adapter for ting in this build`. `cctao` does
 not run Ting yet, and does not look for it on `PATH`.
 

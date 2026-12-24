@@ -189,7 +189,16 @@ narrow check runs a narrow engine; say per engine which cannot."
   ast-grep: the extensions ast-grep gives the rule's language. cargo-audit: `Cargo.lock` by name. git, gitleaks and
   ting: every file. A whole run is unchanged. Limit, named in ENGINES.md: a config that adds files beyond the
   default set (an ESLint `files` pattern, a RuboCop `Include`, an ast-grep `languageGlobs`) is not followed on a
-  narrowed run, so such a file alone under the paths reads not applicable, never clean.
+  narrowed run, so such a file alone under the paths reads not applicable, never clean. Nor is `languageGlobs`
+  followed in an ast-grep whole run's no-file check (below), so a folder whose only files of the rule's language
+  come through it reads `no file its engine checks`, never clean.
+- **The files cctao hands ast-grep** (ADR 0120): the files git lists under the rule's folder (tracked, and untracked
+  but not ignored), leaving out any path with a part whose name starts with a dot. A whole run hands all of them, and
+  ast-grep keeps those of the rule's language. A narrowed run hands only the files of the rule's language under the
+  paths. A whole run with no listed file of the rule's language runs nothing, with the why `no file its engine
+  checks`; a narrowed run with none under the paths is not applicable, with the why "no file of the rule under the
+  paths given" (above), never covering nothing. Outside a git repository the rule fails, as a failed listing does.
+  The contents of submodules and nested repositories are not handed over.
 - **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
   before coding it, as with the default file sets. A row whose narrowed run does not give the same answer moves to
   "cannot", and the hand-back names it.
