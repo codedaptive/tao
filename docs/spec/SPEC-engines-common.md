@@ -177,13 +177,17 @@ and the kind decides whether it follows a link.
   `Files::read_no_follow` or an open that follows no link. A link there is left out or Failed, as each line says.
 - **A file cctao reads because an engine will read it is read as that engine reads it.** That is an engine's
   settings, which cctao vets, merges or looks for:
-  - vets: gitleaks' config chain and `.gitleaksignore`, ast-grep's sgconfig;
+  - vets: gitleaks' config chain and `.gitleaksignore`;
   - merges: ruff's project settings and extend chain (ADR 0091);
   - looks for: the config names an adapter checks to tell whether the engine has a config, or where its project
     is.
 
   cctao follows a link there exactly where the engine follows one (ADR 0089). Refusing it would vet or merge
   something other than what the engine reads; following where the engine does not would vet the wrong file.
+- **ast-grep's sgconfig is the one stricter read.** ast-grep reads it, but cctao reads it following no link, and only
+  as a regular file with a single hard link (`Files::read_single_link`). A link, a hard-linked file or anything else
+  there refuses every ast-grep rule, as an sgconfig cctao cannot read (SPEC-engines, "ast-grep loads no native code
+  from the repository"). The refusal runs nothing, so no rule reads clean over a file cctao did not vet.
 - A read that fits neither is a design question for the designer before it is built.
 - On Windows a link is what each line already says: a symbolic link or a junction, unless the line names every
   reparse point.

@@ -131,6 +131,10 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     - The folded path is the file read. It is also the path compared: a file the chain has already reached is a cycle,
       and cctao gives `the ruff settings <file> extend themselves`. ruff fails on the same chain with `Circular
       configuration detected`.
+    - A key cctao reads from a file of the chain whose value is not of the type ruff takes (a string where ruff takes
+      a list, as in `select = "E"`) makes that file one that does not parse, with the why naming the file and the
+      key. ruff 0.17.8 refuses such a file too (`invalid type: string "E", expected a sequence`, exit 2). Dropping
+      the key instead would merge and count settings that ruff never runs.
   - **Tao's globs in the run:** each glob of a rule's `per_file_ignores` with a `/` in it, but not at its start, is
     rewritten from the rule file's folder to the folder of the settings file the run passes, wherever that folder
     sits: above the rule file, as a `ruff.toml` at the repository's top is, and for a settings file that `extend`s

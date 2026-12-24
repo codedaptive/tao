@@ -84,6 +84,9 @@ exit code: that is report's and cli's.
     would read clean when it checked nothing.
   - An sgconfig cctao cannot read, or that does not parse as YAML, is refused the same way, because cctao cannot
     tell whether it declares any. The why is `cannot read <sgconfig>: <error>; cctao does not run ast-grep there`.
+  - cctao reads the sgconfig through `Files::read_single_link`: it follows no link, and takes only a regular file
+    with a single hard link. A link, a hard-linked file, a folder or anything else at that name is one cctao cannot
+    read, with that read's error as `<error>`.
 - **A gitleaks exception outside the rule file fails the rule** (ADR 0094, ADR 0095, ADR 0097). The rule file is the only home for an
   exception, so a gitleaks rule is Failed before gitleaks runs, and none of its findings is read, in these cases:
   - **The config declares an allowlist.** The config is the rule's `config`, else `.gitleaks.toml` in the rule's

@@ -27,3 +27,10 @@
 - **Refusing every link in every repository read** (Orc's first pick): it breaks the guards and the merge, which
   would then vet or merge a file other than the engine's.
 - **Following every link:** cctao's own reads would trust whatever the link points at.
+
+## Settled with it
+- 2026-12-24, Orc #15108, from engines' preflight for its links order, the designer while Bob was away: ADR 0098
+  listed ast-grep's sgconfig as a file cctao vets, but cctao has read it through `read_single_link` since ADR 0093
+  (`sgconfig_refusal.rs:10`), following no link. That stays, and the spec now says so. It is stricter than the rule
+  for vetted files, and safe: where cctao cannot vet the sgconfig it runs no ast-grep rule, so it never vets a file
+  other than the one ast-grep reads. No code change.

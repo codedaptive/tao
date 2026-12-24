@@ -134,12 +134,16 @@ author and signer. Any of it can hold a terminal control sequence.
   U+000A, then U+007F, then U+0080 to U+009F. Each is written as `\u{<hex>}`, the code in lowercase hex with no
   leading zeros (an escape character is `\u{1b}`, a carriage return `\u{d}`). Every other character is written as
   it is.
-- cctao's own text holds no other control characters, so only outside text changes. `--json` output holds none
-  either, since JSON escapes them inside strings, so the escape leaves it as it is.
+- cctao's own text holds no other control characters, so only outside text changes.
+- `--json` output does not go through that escape: `\u{<hex>}` is not JSON. It holds no raw control character
+  either. Inside a JSON string, U+0000 to U+001F are written as JSON writes them, and U+007F and U+0080 to U+009F as
+  JSON's `\u007f` to `\u009f` escapes. A JSON reader gets the same string back, so every field stays exact; only the
+  bytes of those characters change.
 - Files cctao writes (the telemetry file, the savings log, the install record, imported settings) are not
   terminal output and are not escaped this way.
-- Tests: a finding `what`, an engine's stderr and a rule-file reason, each holding ESC, CR, BEL and U+009B, print
-  escaped in text and leave `--json` unchanged.
+- Tests: a finding `what`, an engine's stderr and a rule-file reason, each holding ESC, CR, BEL, DEL and U+009B, print
+  escaped in text. In `--json` the same `what` holds no raw byte of ESC, CR, BEL, DEL or U+009B, and parses back to
+  the string the engine gave.
 
 ## WO-cli-3: the agent surface (mission 7)
 - Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`;
