@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for allowlist_key.rs: the path of the first allowlist key in each form and case gitleaks reads, an ancestor key
-//! that is not a gitleaks table name hidden, and None where a config only mentions the word.
-
 use super::allowlist_key;
 
 #[test]
@@ -9,7 +6,8 @@ fn allowlist_key_finds_the_first_allowlist_key() {
     let secret = format!("AKIA{}", "Z7".repeat(8));
     let under_secret = format!("[\"{secret}\"]\nallowlist = {{}}\n");
     let dotted_secret = format!("\"{secret}.allowlist\" = {{}}\n");
-    let rows: [(&str, &str, Option<&str>); 17] = [
+    let rows: [(&str, &str, Option<&str>); 18] = [
+        ("first in table order", "[rules.allowlist]\n[allowlists]\n", Some("allowlists")),
         ("an ancestor key holding a secret", under_secret.as_str(), Some("<key>.allowlist")),
         ("a dotted key with a secret segment", dotted_secret.as_str(), Some("<key>.allowlist")),
         ("a quoted dotted key", "\"allowlist.paths\" = [\"x\"]\n", Some("allowlist")),

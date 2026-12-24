@@ -45,6 +45,8 @@ mod periphery_answered_tests;
 #[cfg(test)]
 mod remote_dependencies_tests;
 #[cfg(test)]
+mod run_periphery_tests;
+#[cfg(test)]
 mod scratch_dir_tests;
 #[cfg(test)]
 mod scratch_dir_drop_tests;

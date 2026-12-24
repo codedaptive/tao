@@ -10,6 +10,7 @@ fn shellcheck_answered_counts_records() {
         ("two checks", pair, &["SC2086", "SC2250"], 27),
         ("unreadable", "not JSON", &["SC2086"], 0),
         ("unicode", r#"{"comments":[{"code":1,"m":"é"}]}"#, &["SC1"], 18),
+        ("no checks for parser error", r#"{"comments":[{"code":1072,"level":"error"}]}"#, &[], 0),
         ("skip", r#"{"comments":[{"code":1072,"level":"error"}]}"#, &["SC2086"], 29),
         (
             "counted then unreadable",

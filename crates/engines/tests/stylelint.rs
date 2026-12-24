@@ -66,7 +66,7 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
         ("not-on", "a.css", violation, r#"{"rules":{"color-no-invalid-hex":true}}"#, "color-named", 0),
         ("off-for-one", "a.css", violation, r#"{"rules":{"color-no-invalid-hex":true},"overrides":[{"files":["b.css"],"rules":{"color-no-invalid-hex":null}}]}"#, "color-no-invalid-hex", 0),
         ("nested-fix", "a.css", fixable, r#"{"rules":{"color-hex-length":"long"}}"#, "color-hex-length", 0),
-        ("quiet", "a.css", violation, r#"{"quiet":true,"rules":{"color-no-invalid-hex":[true,{"severity":"warning"}]}}"#, "color-no-invalid-hex", 0),
+        ("quiet", "a.css", fixable, r#"{"quiet":true,"rules":{"color-hex-length":["long",{"severity":"warning"}]}}"#, "color-hex-length", 0),
         ("unknown", "a.css", violation, r#"{"rules":{"color-no-invalid-hexx":true}}"#, "color-no-invalid-hexx", 0),
         ("fix-config", "a.css", fixable, r#"{"fix":true,"rules":{"color-hex-length":"long"}}"#, "color-hex-length", 0),
         ("config-fails", "a.css", violation, r#"{"extends":"nope-config"}"#, "color-no-invalid-hex", 0),
@@ -110,7 +110,7 @@ fn stylelint_rule_reports_findings_suppressions_errors_and_absence() {
                 Some(guard)
             } else { None };
             let runs = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports()).runs;
-            if name == "nested-fix" || name == "fix-config" {
+            if matches!(name, "nested-fix" | "fix-config" | "quiet") {
                 assert_eq!(fs::read(folder.0.join("a.css")).unwrap(), fixable.as_bytes(), "{name}");
                 if name == "nested-fix" { assert_eq!(fs::read(folder.0.join("sub/c.css")).unwrap(), fixable.as_bytes(), "{name}"); }
             }

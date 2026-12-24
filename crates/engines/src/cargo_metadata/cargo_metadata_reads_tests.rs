@@ -7,23 +7,25 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn cargo_metadata_reads_cases() {
-    let rows: &[(&str, &[&str], &[&str])] = &[
+    let manifest = [RelPath::new("Cargo.toml")];
+    let rows: &[(&str, &[RelPath], &[&str], &[&str])] = &[
+        ("", &[], &["/repo/pkg/Cargo.toml", "/repo/.cargo/config"], &["/repo/.cargo/config"]),
         (
-            "CARGO_HOME", &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/.cargo/config", "/repo/.cargo/config.toml", "/other/config.toml"],
+            "CARGO_HOME", &manifest, &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/.cargo/config", "/repo/.cargo/config.toml", "/other/config.toml"],
             &["/repo/.cargo/config", "/other/config.toml", "/repo/pkg/Cargo.toml", "/repo/Cargo.toml"],
         ),
         (
-            "", &["/home/.cargo/config", "/repo/pkg/Cargo.toml"],
+            "", &manifest, &["/home/.cargo/config", "/repo/pkg/Cargo.toml"],
             &["/home/.cargo/config", "/repo/pkg/Cargo.toml"],
         ),
     ];
-    for &(variable, present, want) in rows {
+    for &(variable, files, present, want) in rows {
         let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"cargo-metadata\"\ncheck = \"layers\"\nfix = \"f\"\n";
         let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
-            files: &[RelPath::new("Cargo.toml")],
+            files,
             fs: &present.iter().fold(FakeFiles::new(), |fs, &path| {
                 fs.with_file(path, if path == "/repo/Cargo.toml" { "[workspace]" } else { "" })
             }),

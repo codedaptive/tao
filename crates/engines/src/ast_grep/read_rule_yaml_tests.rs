@@ -16,8 +16,19 @@ fn read_rule_yaml_reads_through_the_canonical_folder() {
 
 #[test]
 fn a_resolved_rule_file_can_fail_at_open() {
-    let files = FakeFiles::new().with_file("w/names.yml", "id: names\n")
-        .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, ports::FileError::Other("permission denied".into()));
-    assert_eq!(read_rule_yaml(&files, Path::new("/w"), "names.yml"),
-        Err("cannot read ast-grep rule names.yml: permission denied".into()));
+    use ports::FileError;
+    for (label, error, expected) in [
+        ("link", FileError::Link, "ast-grep rule names.yml changed while it was opened"),
+        ("changed", FileError::Changed, "ast-grep rule names.yml changed while it was opened"),
+        ("hard link", FileError::HardLinked,
+            "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"),
+        ("folder unreadable", FileError::FolderUnreadable("/w".into()),
+            "cannot read ast-grep rule names.yml: cannot open folder /w"),
+        ("not a file", FileError::NotAFile, "ast-grep rule names.yml is not a regular file"),
+        ("other", FileError::Other("permission denied".into()), "cannot read ast-grep rule names.yml: permission denied"),
+    ] {
+        let files = FakeFiles::new().with_file("w/names.yml", "id: names\n")
+            .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, error);
+        assert_eq!(read_rule_yaml(&files, Path::new("/w"), "names.yml"), Err(expected.into()), "{label}");
+    }
 }

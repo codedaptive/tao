@@ -43,6 +43,14 @@ fn unparsed_scripts_keep_their_first_error_and_only_matching_parser_hits() {
             vec![(RelPath::new("broken.sh"), "SC1073 Couldn't parse this double quoted string. Fix to allow more checks.".into())],
         ),
         (
+            "outside parse failure", "SC1072",
+            r#"{"comments":[
+                {"file":"/work/other/bad.sh","line":2,"column":1,"level":"error","code":1072,"message":"Missing quote."}
+            ]}"#,
+            vec![],
+            vec![],
+        ),
+        (
             "unsupported shell", "SC2086",
             r#"{"comments":[
                 {"file":"z.sh","line":1,"column":1,"level":"error","code":1071,"message":"Unsupported shell."},

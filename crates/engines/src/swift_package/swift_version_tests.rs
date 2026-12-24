@@ -8,7 +8,9 @@ use procio::Output;
 #[test]
 fn swift_version_cases() {
     let mac = "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.3.0\n";
-    let rows: [(&str, i32, &str, &str, Option<&str>); 5] = [
+    let rows: [(&str, i32, &str, &str, Option<&str>); 7] = [
+        ("stderr only", 0, "", mac, Some("6.4.2")),
+        ("bare marker", 0, "Swift version", "Swift version ", None),
         ("macOS: the driver on stderr", 0, mac, "swift-driver version: 1.168.6 ", Some("6.4.2")),
         (
             "driver and Swift on one line",

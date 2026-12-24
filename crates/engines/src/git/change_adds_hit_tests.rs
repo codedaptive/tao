@@ -23,18 +23,30 @@ paths = ["docs/**"]
         col: None,
         what: "changed since the base without adding a line matching ^#+ ".into(),
     };
+    let file = |path: &str, added| (RelPath::new(path), added);
+    let other = |path: &str| Hit {
+        path: RelPath::new(path), line: Some(3), col: None,
+        what: "changed since the base without adding a line matching TODO".into(),
+    };
     let rows = [
-        ("docs/a.md", vec!["^version: "], lines.clone(), vec![]),
-        ("docs/a.md", vec!["^#+ "], lines.clone(), vec![missing(Some(3))]),
-        ("docs/a.md", vec!["^version: ", "^#+ "], lines, vec![missing(Some(3))]),
-        ("docs/a.md", vec!["^#+ "], vec![], vec![missing(None)]),
-        ("docs/a.txt", vec!["^#+ "], vec![], vec![]),
-        ("src/a.md", vec!["^#+ "], vec![], vec![]),
+        (
+            vec![file("docs/b.md", lines.clone()), file("docs/a.md", lines.clone())],
+            vec!["^#+ ", "TODO"],
+            vec![
+                Hit { path: RelPath::new("docs/b.md"), ..missing(Some(3)) }, other("docs/b.md"),
+                missing(Some(3)), other("docs/a.md"),
+            ],
+        ),
+        (vec![file("docs/a.md", lines.clone())], vec!["^version: "], vec![]),
+        (vec![file("docs/a.md", lines.clone())], vec!["^#+ "], vec![missing(Some(3))]),
+        (vec![file("docs/a.md", lines)], vec!["^version: ", "^#+ "], vec![missing(Some(3))]),
+        (vec![file("docs/a.md", vec![])], vec!["^#+ "], vec![missing(None)]),
+        (vec![file("docs/a.txt", vec![])], vec!["^#+ "], vec![]),
+        (vec![file("src/a.md", vec![])], vec!["^#+ "], vec![]),
     ];
-    for (path, adds, added, expected) in rows {
+    for (files, adds, expected) in rows {
         let params = json!({"changed": ["**/*.md"], "adds": adds});
         let ca = read_change_adds(params.as_object().unwrap()).unwrap();
-        let files = [(RelPath::new(path), added)];
         assert_eq!(change_adds_hit(&rule, &ca, &files), expected, "{params}: {files:?}");
     }
 }

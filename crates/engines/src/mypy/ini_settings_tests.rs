@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for ini_settings.rs: each kept key, global and per-module sections, the truth words, comments and continuation
-//! lines, the first separator, `[DEFAULT]` kept as per-module, a dashed key and other sections dropped, file order.
 
 use super::{ini_settings, MypySetting};
 
@@ -55,6 +53,11 @@ fn ini_settings_reads_mypy_sections_as_configparser_does() {
             "file order",
             "[mypy-b]\nignore_errors = True\n[mypy]\nignore_missing_imports = True\n",
             vec![set("[mypy-b]", true, "ignore_errors", true, &[]), set("[mypy]", false, "ignore_missing_imports", true, &[])],
+        ),
+        (
+            "bare key without a separator",
+            "[mypy]\nignore_errors\nignore_missing_imports = yes\n",
+            vec![set("[mypy]", false, "ignore_missing_imports", true, &[])],
         ),
         ("empty text", "", vec![]),
     ];

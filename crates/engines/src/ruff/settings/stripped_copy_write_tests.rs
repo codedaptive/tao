@@ -40,6 +40,17 @@ fn stripped_copy_write() {
         let base: toml::Table = toml::from_str(&files.read_text(&folder.join("1-ruff.toml")).unwrap()).unwrap();
         assert_eq!(base, toml::from_str::<toml::Table>(expected_base).unwrap(), "{name}");
     }
+    for (name, op, call, error, expected) in [
+        ("create fails", ports_fakes::FilesOp::MakeTempDir, 1, FileError::NotAFolder, "not a folder"),
+        ("second write fails", ports_fakes::FilesOp::WriteNewFile, 2, FileError::Exists, "already exists"),
+    ] {
+        let path = root.join("ruff.toml");
+        let files = FakeFiles::new().with_file(&path, "extend = 'base.toml'").with_file(root.join("base.toml"), "")
+            .with_failing_call(op, call, error);
+        let settings = project_settings_of(&path, &|path| files.read_text(path)).unwrap();
+        assert_eq!(StrippedCopy::write(&settings, &files).err().as_deref(), Some(expected), "{name}");
+        assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "{name}");
+    }
     for (name, replacement, expected) in [
         ("missing extended file", None, "cannot read the ruff settings"),
         ("invalid extended file", Some("[lint"), "ruff settings"),

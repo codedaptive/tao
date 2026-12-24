@@ -7,6 +7,8 @@ use std::path::Path;
 
 #[test]
 fn is_vale_source_cases() {
+    #[cfg(unix)]
+    assert!(!is_vale_source(&crate::not_unicode_path::not_unicode_path("a.", "md")), "non-UTF-8 extension");
     let sources = [
         "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "rst", "adoc", "asciidoc", "asc", "html", "htm", "xhtml", "org",
         "txt", "text", "c", "h", "cc", "cpp", "hpp", "cs", "go", "java", "js", "jsx", "ts", "tsx", "kt", "kts", "php",

@@ -11,7 +11,7 @@ use std::path::Path;
 
 pub(crate) fn run_swift_package(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let files = host.ports.files;
-    let params = rule_params(entry, rule)?;
+    let params = rule_params(rule);
     let spec = read_layers(&params).map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     let manifests = manifests_in_scope(rule, folder, is_swift_manifest, host.ports)?;
     let scratch = ScratchDir::new(host.ports.files).map_err(|err| Stop::Failed {

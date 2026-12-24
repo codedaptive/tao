@@ -4,24 +4,35 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn extend_chain_stops_on_repeated_missing_or_rejected_configs() {
-    for (label, next, rejected, count) in [
-        ("a extends b and b extends a", Some("extend.path='a'"), false, 2),
-        ("missing config", None, false, 1),
-        ("rejected config", Some("[allowlist]"), true, 2),
-    ] {
+    let siblings = "Extend.path='b'\nextend.path='c'";
+    let rows: &[(&str, &str, Option<&str>, &[(&str, bool)])] = &[
+        ("a extends b and b extends a", "extend.path='b'", Some("extend.path='a'"), &[("/r/a", false), ("/r/b", false)]),
+        ("missing config", "extend.path='b'", None, &[("/r/a", false)]),
+        ("rejected config", "extend.path='b'", Some("[allowlist]"), &[("/r/a", false), ("/r/b", true)]),
+        (
+            "siblings before descendants",
+            siblings,
+            Some("extend.path='d'"),
+            &[("/r/a", false), ("/r/b", false), ("/r/c", false), ("/r/d", false)],
+        ),
+        ("a rejection drops pending siblings", siblings, Some("[allowlist]"), &[("/r/a", false), ("/r/b", true)]),
+    ];
+    for &(label, first, next, expected) in rows {
         let read = |path: &Path| {
             if path == Path::new("/r/a") {
-                Some("extend.path='b'".to_string())
+                Some(first.to_string())
             } else if path == Path::new("/r/b") {
                 next.map(String::from)
+            } else if path == Path::new("/r/c") || path == Path::new("/r/d") {
+                Some(String::new())
             } else {
                 None
             }
         };
         let got: Vec<_> = extend_chain(Path::new("/r"), Some("a"), &read)
             .map(|(path, why)| (path, why.is_some())).collect();
-        let expected = [(PathBuf::from("/r/a"), false), (PathBuf::from("/r/b"), rejected)];
-        assert_eq!(got, expected[..count], "{label}");
+        let want: Vec<_> = expected.iter().map(|&(path, rejected)| (PathBuf::from(path), rejected)).collect();
+        assert_eq!(got, want, "{label}");
     }
 }
 

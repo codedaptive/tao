@@ -60,10 +60,15 @@ fn a_category_is_refused() {
 
 #[test]
 fn the_first_bad_part_of_a_list_is_named() {
-    assert_eq!(
-        ruff_refusal("E7,correctness"),
-        Some("ruff check `E7,correctness`: `correctness` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects".to_string())
-    );
+    let mut failed = Vec::new();
+    for (check, expected) in [
+        ("E7,correctness", "ruff check `E7,correctness`: `correctness` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects"),
+        ("E7,,F4", "ruff check `E7,,F4`: `` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects"),
+    ] {
+        let got = ruff_refusal(check);
+        if got.as_deref() != Some(expected) { failed.push((check, got)); }
+    }
+    assert!(failed.is_empty(), "wrong refusals: {failed:?}");
 }
 
 #[test]

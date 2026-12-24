@@ -10,6 +10,8 @@ fn read_change_adds_checks_changed_then_compiles_patterns_in_order() {
     let list = "must be a list of pattern strings";
     let rows = [
         (json!({"changed": ["*.md"], "adds": ["^version:", "#+"]}), Ok(["^version:", "#+"])),
+        (json!({"changed": ["["], "adds": ["("]}), Err(("changed", "bad glob: bad glob \"[\""))),
+        (json!({"changed": ["*.md"], "adds": "ok"}), Err(("adds", list))),
         (json!({}), Err(("changed", missing))),
         (json!({"changed": ["*.md"]}), Err(("adds", missing))),
         (json!({"changed": ["*.md"], "adds": []}), Err(("adds", list))),
@@ -23,7 +25,7 @@ fn read_change_adds_checks_changed_then_compiles_patterns_in_order() {
             }
             (Err(ParamError::Bad { name, why }), Err((key, reason))) => {
                 assert_eq!(name, key, "{params}");
-                if reason == "bad pattern: " {
+                if reason.starts_with("bad ") {
                     assert!(why.starts_with(reason), "{params}: {why}");
                 } else {
                     assert_eq!(why, reason, "{params}");

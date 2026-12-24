@@ -3,6 +3,7 @@ use super::{run_gitleaks, GITLEAKS};
 use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
+use ports::ProcError;
 use ports_fakes::FakeFiles;
 use procio::{Cmd, Output};
 use rules::{RelPath, RuleFile};
@@ -82,25 +83,41 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
     let found = Output { code: Some(1), stdout: include_bytes!("fixtures/aws_access_token.sarif").to_vec(), stderr: Vec::new() };
     let unknown = Output { code: Some(1), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_rule.txt").to_vec() };
     let said = "Requested rule no-such-rule not found in rules".to_string();
-    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize, bool); 6] = [
-        ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667, false),
-        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667, false),
-        ("folder at the config name", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, true),
-        ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667, false),
-        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334, false),
-        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["./config.py"], 110, false),
+    let logged = Output { stderr: b"1:00AM INF x\n".to_vec(), ..found.clone() };
+    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize, Option<&str>, bool); 8] = [
+        ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667, None, false),
+        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667, None, false),
+        ("folder at the config name", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, Some(".gitleaks.toml"), false),
+        ("explicit config wins", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, Some("custom.toml"), false),
+        ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667, None, false),
+        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334, None, false),
+        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["./config.py"], 110, None, false),
+        (
+            "second launch fails", &["config.py", "lib"], logged,
+            Err(Stop::NotOnPath { program: "gitleaks".into() }), &["./config.py", "./lib"], 49680, None, true,
+        ),
     ];
     let top = Path::new(FAKE_TOP);
-    for (case, only, answer, want, lasts, raw, config_folder) in rows {
-        let check = if want.is_ok() { "aws-access-token" } else { "no-such-rule" };
+    for (case, only, answer, want, lasts, raw, config, fail_second) in rows {
+        let check = if matches!(want, Err(Stop::UnknownCheck { .. })) { "no-such-rule" } else { "aws-access-token" };
         let text = format!("version = 1\n[[rule]]\nid = \"aws\"\nengine = \"gitleaks\"\ncheck = \"{check}\"\nfix = \"f\"\n");
-        let file = RuleFile::parse(&text, top).unwrap();
+        let mut file = RuleFile::parse(&text, top).unwrap();
         let files = FakeFiles::new();
-        let files = if config_folder { files.with_folder(top.join(".gitleaks.toml")) } else { files };
+        let files = match config {
+            Some("custom.toml") => {
+                file.rules[0].config = Some("custom.toml".into());
+                files.with_file(top.join(".gitleaks.toml"), "").with_file(top.join("custom.toml"), "")
+            }
+            Some(_) => files.with_folder(top.join(".gitleaks.toml")),
+            None => files,
+        };
         let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| {
             seen.borrow_mut().push(cmd.clone());
+            if fail_second && seen.borrow().len() == 2 {
+                return Err(ProcError::NotFound { program: "gitleaks".into() });
+            }
             Ok(answer.clone())
         };
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
@@ -112,7 +129,8 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
         assert_eq!(raw_chars.get(), Some(raw), "{case}");
         let commands = seen.into_inner();
         for cmd in &commands {
-            assert_eq!(cmd.args.contains(&OsString::from("--config=.gitleaks.toml")), config_folder, "{case}");
+            let configs: Vec<_> = cmd.args.iter().filter_map(|arg| arg.to_str()?.strip_prefix("--config=")).collect();
+            assert_eq!(configs, config.as_slice(), "{case}");
         }
         let ran: Vec<String> =
             commands.iter().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned()).collect();

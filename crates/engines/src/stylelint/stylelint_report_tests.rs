@@ -19,7 +19,8 @@ fn stylelint_report_reads_the_last_report_line_of_stderr() {
             parse_errors: vec![],
         }])
     };
-    let rows: [(&str, &[u8], &[u8], Option<Vec<FileReport>>); 5] = [
+    let rows: [(&str, &[u8], &[u8], Option<Vec<FileReport>>); 6] = [
+        ("malformed last report", b"", b"[]\n[bad]\n", None),
         ("the report alone", b"", alone, clean()),
         ("Node warning lines before it", b"", include_bytes!("fixtures/clean.txt"), clean()),
         ("a configuration error", b"", include_bytes!("fixtures/config_error.txt"), None),

@@ -12,7 +12,7 @@ pub(crate) fn run_change_adds_with(
     folder: &Path,
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
-    let ca = read_change_adds(&rule_params(entry, rule)?)
+    let ca = read_change_adds(&rule_params(rule))
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     let Some(base) = host.base else {
         return Err(Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() });

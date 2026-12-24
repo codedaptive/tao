@@ -6,7 +6,10 @@ use super::detekt_refusal;
 
 #[test]
 fn detekt_refusal_names_the_first_malformed_part() {
-    let rows: [(&str, Option<&str>); 14] = [
+    let rows: [(&str, Option<&str>); 17] = [
+        ("Rule2Name", None),
+        ("1Rule", Some("`1Rule`")),
+        ("_Rule", Some("`_Rule`")),
         ("MagicNumber", None),
         ("style", None),
         ("empty-blocks", None),

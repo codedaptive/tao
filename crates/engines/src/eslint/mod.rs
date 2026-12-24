@@ -27,6 +27,8 @@ mod linted_files_tests;
 #[cfg(test)]
 mod parse_eslint_tests;
 #[cfg(test)]
+mod run_eslint_tests;
+#[cfg(test)]
 mod run_eslint_with_tests;
 #[cfg(test)]
 mod eslint_answered_tests;

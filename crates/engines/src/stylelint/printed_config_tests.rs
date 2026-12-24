@@ -9,6 +9,21 @@ use procio::Output;
 
 #[test]
 fn printed_config_reads_the_check_fix_quiet_and_failures() {
+    for option in ["fix", "quiet"] {
+        for (value, enabled) in [
+            ("0", false), ("false", false), (r#""""#, false), ("null", false),
+            ("1", true), (r#""x""#, true), ("[1]", true), ("{}", true),
+        ] {
+            let stdout = format!(r#"{{"{option}":{value},"rules":{{"color-named":["never"]}}}}"#);
+            let out = Output { code: Some(0), stdout: stdout.into_bytes(), stderr: vec![] };
+            let got = printed_config(&out, "color-named", "sub/a.css");
+            if enabled {
+                assert!(matches!(got, Err(Stop::Failed { code: None, stderr }) if stderr.contains(option)), "{option}={value}");
+            } else {
+                assert_eq!(got, Ok(true), "{option}={value}");
+            }
+        }
+    }
     let rules: &[u8] = include_bytes!("fixtures/print_config_rules.json");
     let error: &[u8] = include_bytes!("fixtures/print_config_error.txt");
     let failed = |code, stderr: &str| Err(Stop::Failed { code, stderr: stderr.to_string() });

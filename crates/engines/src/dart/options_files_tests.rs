@@ -105,7 +105,8 @@ fn options_files_cases() {
                 },
                 Expected::FailedOutsideFolder => match actual {
                     Err(Stop::Failed { stderr, .. }) => {
-                        assert!(stderr.contains(" (read as "), "{stderr}");
+                        let read_as = if cfg!(windows) { r" (read as C:\work\shared)" } else { " (read as /work/shared)" };
+                        assert!(stderr.contains(read_as), "{stderr}");
                         assert!(stderr.contains("outside the repository top"), "{stderr}");
                     }
                     other => panic!("expected Failed for outside folder: {other:?}"),

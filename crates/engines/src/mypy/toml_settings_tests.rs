@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for toml_settings.rs: the global table and numbered overrides, bool and string flags, code arrays and code
-//! strings, file order, exact keys, no `[tool.mypy]`, and text that is not TOML.
 
 use super::{toml_settings, MypySetting};
 
@@ -44,6 +42,13 @@ fn toml_settings_reads_tool_mypy_and_its_overrides() {
             ]),
         ),
         ("dashed and cased keys dropped", "[tool.mypy]\nignore-errors = true\nIgnore_Errors = true\n", Ok(vec![])),
+        ("integer flag", "[tool.mypy]\nignore_errors = 1\n", Ok(vec![])),
+        ("non-table override", "[tool.mypy]\noverrides = [1]\n", Ok(vec![])),
+        (
+            "mixed code array",
+            "[tool.mypy]\ndisable_error_code = [1, \"misc\"]\n",
+            Ok(vec![set("[tool.mypy]", false, "disable_error_code", false, &["misc"])]),
+        ),
         ("no tool.mypy", "[tool.ruff]\nline-length = 88\n", Ok(vec![])),
         ("not TOML", "[tool.mypy\n", Err("TOML parse error")),
     ];

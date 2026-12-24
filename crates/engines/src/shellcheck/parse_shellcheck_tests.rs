@@ -98,9 +98,11 @@ fn exit_2_with_empty_comments_is_not_an_answer() {
 
 #[test]
 fn a_bad_option_is_not_an_answer() {
-    let out = output(3, b"", include_bytes!("fixtures/bad_option.stderr"));
-    let why = read(&out, "SC2086").unwrap_err().why;
-    assert!(why.starts_with("shellcheck exited 3, which is not an answer: unrecognized option `--bogus-flag'\n"), "{why}");
+    for stdout in ["", r#"{"comments":[]}"#] {
+        let out = output(3, stdout.as_bytes(), include_bytes!("fixtures/bad_option.stderr"));
+        let why = read(&out, "SC2086").unwrap_err().why;
+        assert!(why.starts_with("shellcheck exited 3, which is not an answer: unrecognized option `--bogus-flag'\n"), "{stdout:?}: {why}");
+    }
 }
 
 #[test]
@@ -122,8 +124,15 @@ fn an_unread_rcfile_fails_the_run_though_stdout_has_findings() {
 
 #[test]
 fn stdout_that_is_not_json_is_an_error() {
-    assert_eq!(
-        read(&output(0, b"not json", b""), "SC2086"),
-        Err(ParseError { why: "shellcheck printed no JSON findings: not json".to_string() })
-    );
+    let prefix = "é".repeat(100);
+    for (label, stdout, quoted) in [
+        ("short report", "not json".to_string(), "not json"),
+        ("first 200 bytes", format!("{prefix}tail"), prefix.as_str()),
+    ] {
+        assert_eq!(
+            read(&output(0, stdout.as_bytes(), b""), "SC2086"),
+            Err(ParseError { why: format!("shellcheck printed no JSON findings: {quoted}") }),
+            "{label}",
+        );
+    }
 }

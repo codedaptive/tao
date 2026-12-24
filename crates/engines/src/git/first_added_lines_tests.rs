@@ -63,7 +63,9 @@ fn reads_each_files_first_added_line_from_gits_patch() {
 
 #[test]
 fn reads_hand_written_patches() {
-    let cases: [(&str, &str, Option<Vec<(&str, u32)>>); 15] = [
+    let cases: [(&str, &str, Option<Vec<(&str, u32)>>); 17] = [
+        ("hunk start exceeds u32", "+++ b/a\n@@ -0,0 +4294967296 @@\n+x\n", None),
+        ("body count exceeds u32", "+++ b/a\n@@ -1,4294967295 +1 @@\n", None),
         ("omitted counts", "+++ b/a\n@@ -3 +4 @@\n-x\n+y\n", Some(vec![("a", 4)])),
         (
             "a removing hunk before the first adding one",

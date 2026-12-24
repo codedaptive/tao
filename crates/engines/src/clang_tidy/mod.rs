@@ -28,6 +28,8 @@ mod no_compile_database_tests;
 #[cfg(test)]
 mod parse_clang_tidy_tests;
 #[cfg(test)]
+mod run_clang_tidy_tests;
+#[cfg(test)]
 mod unknown_check_tests;
 
 pub use clang_tidy_cmd::clang_tidy_cmd;

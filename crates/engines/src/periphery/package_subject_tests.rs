@@ -12,7 +12,16 @@ macro_rules! cases {
 
 cases! {
     periphery_tidy_root => ("/repo/App", "/repo/App", "/repo", "the package"),
-    periphery_tidy_nested => ("/repo/Packages/Inner", "/repo/App", "/repo", "the local package Packages/Inner"),
     periphery_tidy_top => ("/repo", "/repo/App", "/repo", "the local package ."),
     periphery_tidy_root_is_top => ("/repo", "/repo", "/repo", "the package"),
+}
+
+#[test]
+fn periphery_local_package_paths() {
+    for (package, expected) in [
+        ("/repo/Packages/Inner", "the local package Packages/Inner"),
+        ("/other/Inner", "the local package /other/Inner"),
+    ] {
+        assert_eq!(package_subject(Path::new(package), Path::new("/repo/App"), Path::new("/repo")), expected, "{package}");
+    }
 }

@@ -1,12 +1,11 @@
-use crate::EnginePorts;
-use crate::is_regular_file::is_regular_file;
-use crate::listed_in_folder::listed_in_folder;
+use crate::files_at::files_at;
+use crate::repo_top_or_none::repo_top_or_none;
 use crate::types::Stop;
+use crate::EnginePorts;
 use rules::RelPath;
 use std::path::Path;
 
 pub(crate) fn files_in_folder(folder: &Path, ports: EnginePorts<'_>) -> Result<Option<Vec<RelPath>>, Stop> {
-    let Some((top, mut files)) = listed_in_folder(folder, ports)? else { return Ok(None) };
-    files.retain(|path| is_regular_file(&top, &folder.join(path.as_str()), ports.files));
-    Ok(Some(files))
+    let Some(top) = repo_top_or_none(folder, ports)? else { return Ok(None) };
+    files_at(&top, folder, ports).map(Some)
 }

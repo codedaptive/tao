@@ -7,17 +7,18 @@ use std::path::Path;
 #[test]
 fn pubspec_root_cases() {
     let mut failed = Vec::new();
-    for (name, file, directory, link, expected) in [
-        ("at folder", Some("repo/lib/pubspec.yaml"), None, None, Some("repo/lib")),
-        ("nearest ancestor", Some("repo/pubspec.yaml"), None, None, Some("repo")),
-        ("above top", Some("pubspec.yaml"), None, None, None),
-        ("pubspec is a folder", None, Some("repo/lib/pubspec.yaml"), None, None),
-        ("pubspec is a link", Some("repo/real.yaml"), None, Some(("repo/lib/pubspec.yaml", "../real.yaml")), Some("repo/lib")),
+    for (name, manifests, directory, link, expected) in [
+        ("at folder", vec!["repo/lib/pubspec.yaml"], None, None, Some("repo/lib")),
+        ("nearest ancestor", vec!["repo/pubspec.yaml"], None, None, Some("repo")),
+        ("both manifests", vec!["repo/pubspec.yaml", "repo/lib/pubspec.yaml"], None, None, Some("repo/lib")),
+        ("above top", vec!["pubspec.yaml"], None, None, None),
+        ("pubspec is a folder", vec![], Some("repo/lib/pubspec.yaml"), None, None),
+        ("pubspec is a link", vec!["repo/real.yaml"], None, Some(("repo/lib/pubspec.yaml", "../real.yaml")), Some("repo/lib")),
     ] {
         let result = std::panic::catch_unwind(|| {
             let base = Path::new(FAKE_TOP);
             let mut files = FakeFiles::new().with_folder(base.join("repo/lib"));
-            if let Some(file) = file { files = files.with_file(base.join(file), "name: example\n"); }
+            for file in manifests { files = files.with_file(base.join(file), "name: example\n"); }
             if let Some(directory) = directory { files = files.with_folder(base.join(directory)); }
             if let Some((path, target)) = link { files = files.with_link(base.join(path), target); }
             assert_eq!(pubspec_root(&base.join("repo/lib"), &base.join("repo"), &files), expected.map(|path| base.join(path)));

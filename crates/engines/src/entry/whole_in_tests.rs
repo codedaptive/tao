@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for whole_in.rs: a whole number from `min` to `max` comes back; anything else, a missing key included, is
-//! `Bad` named after the param with the range in its why.
 
 use super::whole_in;
 use crate::ParamError;
@@ -15,12 +13,13 @@ fn table(value: Value) -> Map<String, Value> {
 fn whole_in_reads_a_whole_number_in_range_and_refuses_the_rest() {
     let why = "must be a whole number from 2 to 9";
     let out_of_range = || Err(ParamError::Bad { name: "floor".into(), why: why.into() });
-    let rows: [(&str, Value, Result<u32, ParamError>); 8] = [
+    let rows: [(&str, Value, Result<u32, ParamError>); 9] = [
         ("in range", json!(5), Ok(5)),
         ("min", json!(2), Ok(2)),
         ("max", json!(9), Ok(9)),
         ("min - 1", json!(1), out_of_range()),
         ("max + 1", json!(10), out_of_range()),
+        ("would wrap to min", json!(4_294_967_298_u64), out_of_range()),
         ("negative", json!(-3), out_of_range()),
         ("float", json!(2.5), out_of_range()),
         ("string", json!("3"), out_of_range()),

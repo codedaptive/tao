@@ -1,14 +1,14 @@
 // codechi:test zut
-//! ZUT for hadolint_vars.rs: which names are kept as `HADOLINT_*` variables. Given names; no environment is read.
 
 use super::hadolint_vars;
 use std::ffi::OsString;
 
 #[test]
 fn hadolint_vars_picks_the_prefix() {
-    let rows: [(&str, bool); 6] = [
+    let rows: [(&str, bool); 7] = [
         ("HADOLINT_IGNORE", true),
         ("HADOLINT_FOO", true),
+        ("HADOLINT_", true),
         ("PATH", false),
         ("HADOLINT", false),
         ("hadolint_ignore", false),
@@ -20,5 +20,5 @@ fn hadolint_vars_picks_the_prefix() {
         assert_eq!(got, want, "{name}: kept should be {kept}");
     }
     let all = hadolint_vars(rows.map(|(name, _)| OsString::from(name)));
-    assert_eq!(all, ["HADOLINT_IGNORE", "HADOLINT_FOO"].map(OsString::from));
+    assert_eq!(all, ["HADOLINT_IGNORE", "HADOLINT_FOO", "HADOLINT_"].map(OsString::from));
 }

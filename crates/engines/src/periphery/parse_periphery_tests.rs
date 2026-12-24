@@ -27,7 +27,18 @@ fn parse_periphery_cases() {
     modified[0]["location"] = "not-a-location".into();
     let bad_location = serde_json::to_vec(&modified).unwrap();
 
-    let rows: [(&str, &[u8], &str, Option<Vec<Hit>>); 9] = [
+    let multiple = br#"[{"kind":"var","name":"x","hints":["unused","assignOnlyProperty"],"location":"Sources/a:b.swift:0:4294967295"}]"#;
+    let rows: [(&str, &[u8], &str, Option<Vec<Hit>>); 15] = [
+        ("multiple hints and colon path", multiple, "assignOnlyProperty", Some(vec![Hit {
+            path: RelPath::new("Sources/a:b.swift"), line: Some(0), col: Some(4294967295),
+            what: "var x: unused, assignOnlyProperty".into(),
+        }])),
+        ("zero column", br#"[{"kind":"var","name":"x","hints":["unused"],"location":"Sources/Probe/main.swift:4294967295:0"}]"#,
+            "all", Some(vec![hit(4294967295, 0, "var x: unused")])),
+        ("line overflow", br#"[{"kind":"var","name":"x","hints":[],"location":"a.swift:4294967296:1"}]"#, "all", None),
+        ("column overflow", br#"[{"kind":"var","name":"x","hints":[],"location":"a.swift:1:4294967296"}]"#, "all", None),
+        ("unselected bad location", &bad_location, "assignOnlyProperty", Some(vec![property.clone()])),
+        ("malformed unselected object", br#"[{"kind":"var","name":"x","hints":["unused"],"location":"a.swift:1:1"},{"hints":[]}]"#, "unused", None),
         ("all", SCAN, "all", Some(all.clone())),
         ("unused", SCAN, "unused", Some(vec![unused])),
         ("assign-only property", SCAN, "assignOnlyProperty", Some(vec![property.clone()])),

@@ -15,6 +15,9 @@ fn ruff_settings_file_in_finds_nearest_by_precedence() {
         ("lint table", "/r/a/b", &[("/r/a/b/pyproject.toml", Ok("[tool.ruff.lint]"))], Some("/r/a/b/pyproject.toml")),
         ("skip unrelated", "/r/a/b", &[("/r/a/b/pyproject.toml", Ok("[tool.other]")), ("/r/ruff.toml", Ok(""))],
             Some("/r/ruff.toml")),
+        ("malformed pyproject", "/r/a", &[("/r/a/pyproject.toml", Ok("not = [valid")), ("/r/ruff.toml", Ok(""))], Some("/r/ruff.toml")),
+        ("malformed standalone", "/r/a", &[("/r/a/ruff.toml", Ok("not = [valid"))], Some("/r/a/ruff.toml")),
+        ("malformed dotfile", "/r/a", &[("/r/a/.ruff.toml", Ok("not = [valid"))], Some("/r/a/.ruff.toml")),
         ("nearer", "/r/a/b", &[("/r/a/b/ruff.toml", Ok("")), ("/r/.ruff.toml", Ok(""))], Some("/r/a/b/ruff.toml")),
         ("permission denied", "/r/a", &[("/r/a/ruff.toml", Err(FileError::Other("permission denied".into()))), ("/r/ruff.toml", Ok(""))],
             Some("/r/a/ruff.toml")),
@@ -26,13 +29,18 @@ fn ruff_settings_file_in_finds_nearest_by_precedence() {
         ("outside", "/x", &[("/x/ruff.toml", Ok(""))], Some("/x/ruff.toml")),
         ("outside ancestor ignored", "/x", &[("/ruff.toml", Ok(""))], None),
     ];
+    let mut failed = Vec::new();
     for (name, folder, files, expected) in rows {
-        let read = |path: &Path| {
-            files.iter().find(|(p, _)| Path::new(p) == path)
-                .map_or(Err(FileError::NotFound), |(_, result)| result.clone())
-                .map(str::to_owned)
-        };
-        let found = ruff_settings_file_in(Path::new(folder), Path::new("/r"), &read);
-        assert_eq!(found, expected.map(PathBuf::from), "{name}");
+        let row = std::panic::catch_unwind(|| {
+            let read = |path: &Path| {
+                files.iter().find(|(p, _)| Path::new(p) == path)
+                    .map_or(Err(FileError::NotFound), |(_, result)| result.clone())
+                    .map(str::to_owned)
+            };
+            let found = ruff_settings_file_in(Path::new(folder), Path::new("/r"), &read);
+            assert_eq!(found, expected.map(PathBuf::from), "{name}");
+        });
+        if row.is_err() { failed.push(name); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for kind_of.rs on dart 3.14.1's real probe output (fixtures/probe_*.txt, made as fixtures/commands.txt says):
-//! an unknown code is UnknownCheck with dart's words, a code that is not a lint a Diagnostic, a lint a Lint, and an
-//! exit other than 0 or 2 Failed.
-
 use super::{kind_of, CheckKind};
 use crate::types::Stop;
 use procio::Output;
@@ -11,7 +7,8 @@ use procio::Output;
 fn kind_of_cases() {
     let unknown = Err(Stop::UnknownCheck { said: "'no_such_code_xyz' isn't a recognized diagnostic code.".into() });
     let failed_stop = Err(Stop::Failed { code: Some(64), stderr: "dart's probe of `x` failed: Could not find a command named \"analyze\".\n".into() });
-    let rows: [(&str, Option<i32>, &str, &str, &str, Result<CheckKind, Stop>); 5] = [
+    let rows: [(&str, Option<i32>, &str, &str, &str, Result<CheckKind, Stop>); 6] = [
+        ("short and unrelated", Some(2), "W|X|UNDEFINED_LINT\nW|X|OTHER|a|1|2|3|msg", "", "x", Ok(CheckKind::Lint)),
         ("unknown code", Some(2), include_str!("fixtures/probe_unknown.txt"), "", "no_such_code_xyz", unknown),
         ("lint", Some(0), include_str!("fixtures/probe_lint.txt"), "", "prefer_single_quotes", Ok(CheckKind::Lint)),
         ("diagnostic", Some(2), include_str!("fixtures/probe_diagnostic.txt"), "", "unused_local_variable",

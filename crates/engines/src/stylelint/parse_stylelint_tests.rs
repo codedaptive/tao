@@ -24,7 +24,17 @@ fn failed(why: &str) -> Result<Vec<Hit>, ParseError> {
 fn parse_stylelint_reads_the_checks_warnings_or_fails() {
     let two: &[u8] = include_bytes!("fixtures/findings.txt");
     let a_hex = || hit("a.css", 1, 12, "Invalid hex color \"#fff1az\" (color-no-invalid-hex)");
-    let rows: [(&str, &[u8], &str, &str, &str, Result<Vec<Hit>, ParseError>); 8] = [
+    let rows: [(&str, &[u8], &str, &str, &str, Result<Vec<Hit>, ParseError>); 12] = [
+        ("report order and absent positions", br#"[{"source":"b.css","warnings":[{"rule":"color-no-invalid-hex","text":"b"}]},{"source":"a.css","warnings":[{"rule":"color-no-invalid-hex","text":"a","line":2,"column":3}]}]"#, HEX, "two", "two", Ok(vec![
+            Hit { path: RelPath::new("b.css"), line: None, col: None, what: "b".into() },
+            hit("a.css", 2, 3, "a"),
+        ])),
+        ("rewritten first", br#"[{"source":"b.css","autofixed":true},{"source":"a.css","ignored":true}]"#, HEX, "two", "two",
+            failed("stylelint rewrote b.css: its config turns on fix, and cctao never edits the code it checks")),
+        ("parse entry first", br#"[{"source":"b.css","parseErrors":[{"text":"broken"}]},{"source":"a.css","ignored":true}]"#, HEX, "two", "two",
+            failed("stylelint could not parse b.css: broken")),
+        ("invalid option first", br#"[{"source":"b.css","invalidOptionWarnings":[{"text":"bad"}]},{"source":"a.css","ignored":true}]"#, HEX, "two", "two",
+            failed("stylelint's config is invalid for b.css: bad")),
         ("the check over two files", two, HEX, "two", "two", Ok(vec![
             a_hex(),
             hit("b.css", 2, 12, "Invalid hex color \"#12345g\" (color-no-invalid-hex)"),

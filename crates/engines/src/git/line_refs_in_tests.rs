@@ -18,6 +18,8 @@ fn reads_every_reference_in_order_as_written() {
         ("a.rsx:3", vec![]),
         ("x.d.ts:4", vec![("x.d.ts:4", "x.d.ts", 4, None)]),
         ("a.rs:", vec![]),
+        ("a.rs:x3", vec![]),
+        ("a.rs:\u{0663}", vec![]),
         ("a.rs:3-", vec![one]),
         ("—a.rs:003", vec![("a.rs:003", "a.rs", 3, None)]),
         ("a.rs:18446744073709551616-18446744073709551617",

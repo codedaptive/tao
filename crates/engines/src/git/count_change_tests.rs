@@ -30,7 +30,19 @@ fn top(path: &str, line: u32) -> Option<(RelPath, u32)> {
 
 #[test]
 fn counts_a_change() {
-    let cases: [(&str, &[&str], Vec<(&str, &[Range<u32>])>, Counts); 8] = [
+    let cases: [(&str, &[&str], Vec<(&str, &[Range<u32>])>, Counts); 10] = [
+        (
+            "empty range",
+            &["**/*.rs"],
+            vec![("tests/a.rs", &[5..5])],
+            Counts { test: 0, code: 0, top_test: None },
+        ),
+        (
+            "reversed range",
+            &["**/*.rs"],
+            vec![("src/a.rs", &[Range { start: 9, end: 3 }])],
+            Counts { test: 0, code: 0, top_test: None },
+        ),
         (
             "test total saturates",
             &["**/*.rs"],

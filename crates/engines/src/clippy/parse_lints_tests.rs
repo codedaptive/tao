@@ -35,7 +35,11 @@ fn a_non_zero_exit_is_an_error() {
 }
 
 #[test]
-fn help_without_a_lint_checks_section_is_an_error_quoting_it() {
-    let got = parse_lints(&output(0, b"Available lint options:\n")).unwrap_err();
-    assert_eq!(got.why, "clippy-driver -W help listed no lints: Available lint options:\n");
+fn help_without_lints_is_an_error_quoting_it() {
+    for (stdout, why) in [
+        ("Available lint options:\n", "clippy-driver -W help listed no lints: Available lint options:\n"),
+        ("Lint checks provided by rustc:\n", "clippy-driver -W help listed no lints: Lint checks provided by rustc:\n"),
+    ] {
+        assert_eq!(parse_lints(&output(0, stdout.as_bytes())).unwrap_err().why, why, "{stdout:?}");
+    }
 }

@@ -1,13 +1,9 @@
 // codechi:test zut
-//! ZUT for run_golangci_lint.rs: `run_golangci_lint(&GOLANGCI_LINT, ..)` on a fake host: the environment the command
-//! reaches the host with, and the outcome read from captured golangci-lint output (fixtures/*, described in
-//! fixtures/how_made.txt). Nothing runs and nothing is written. `DIR` is the scratch folder the captured fixture's
-//! absolute paths start with; no folder is read, so it need not exist.
 
 use super::{run_golangci_lint, GOLANGCI_LINT};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
-use procio::{Cmd, Output};
+use ports::{Cmd, Output, ProcError};
 use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
@@ -25,11 +21,11 @@ fn os_pair(name: &str, value: &str) -> (OsString, OsString) {
 
 #[test]
 fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
-    let rows: [(&str, &str, Output, Result<Vec<Hit>, Stop>); 3] = [
+    let rows: [(&str, &str, Result<Output, ProcError>, Result<Vec<Hit>, Stop>); 4] = [
         (
             "findings",
             "staticcheck,govet",
-            Output { code: Some(1), stdout: include_bytes!("fixtures/staticcheck_and_govet.json").to_vec(), stderr: Vec::new() },
+            Ok(Output { code: Some(1), stdout: include_bytes!("fixtures/staticcheck_and_govet.json").to_vec(), stderr: Vec::new() }),
             Ok(vec![
                 hit(16, 16, "copylocks: Locked passes lock by value: sync.Mutex"),
                 hit(9, 9, "SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead."),
@@ -39,7 +35,7 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
         (
             "unknown linter",
             "nosuchlinter",
-            Output { code: Some(3), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_linters.stderr").to_vec() },
+            Ok(Output { code: Some(3), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_linters.stderr").to_vec() }),
             Err(Stop::UnknownCheck {
                 said: "Error: unknown linters: 'nosuchlinter', run 'golangci-lint help linters' to see the list of supported linters".to_string(),
             }),
@@ -47,15 +43,21 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
         (
             "no module",
             "staticcheck",
-            Output {
+            Ok(Output {
                 code: Some(7),
                 stdout: include_bytes!("fixtures/no_module.json").to_vec(),
                 stderr: include_bytes!("fixtures/no_module.stderr").to_vec(),
-            },
+            }),
             Err(Stop::Failed {
                 code: Some(7),
                 stderr: "level=error msg=\"[linters_context] typechecking error: pattern ./...: directory prefix . does not contain main module or its selected dependencies\"\n".to_string(),
             }),
+        ),
+        (
+            "launch failure",
+            "govet",
+            Err(ProcError::Spawn { program: "golangci-lint".into(), io: std::io::Error::other("permission denied") }),
+            Err(Stop::Failed { code: None, stderr: "golangci-lint: could not run: permission denied".into() }),
         ),
     ];
     for (case, check, answer, want) in rows {
@@ -64,7 +66,7 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
         let seen = RefCell::new(None);
         let run = |cmd: &Cmd| {
             *seen.borrow_mut() = Some(cmd.clone());
-            Ok(answer.clone())
+            answer.as_ref().cloned().map_err(crate::proc_error_copy::proc_error_copy)
         };
         let on_path = |_: &str| -> bool { panic!("golangci-lint's run looks nothing up on PATH") };
         let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };

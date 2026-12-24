@@ -9,7 +9,8 @@ fn yamllint_refusal_cases() {
     let refused = |check: &str| {
         Some(format!("yamllint check `{check}` is not a yamllint rule id; a yamllint check is one rule id, such as `line-length`"))
     };
-    let rows: [(&str, Option<String>); 13] = [
+    let rows: [(&str, Option<String>); 14] = [
+        ("2rule", refused("2rule")),
         ("truthy", None),
         ("line-length", None),
         ("yes", None),

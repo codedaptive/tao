@@ -1,5 +1,4 @@
 // codechi:test zut
-//! Numeric comparison with the newest tested line, including invalid and shorter versions.
 
 use super::above_newest::above_newest;
 
@@ -16,6 +15,9 @@ fn above_newest_rows() {
         ("fewer parts", &["0.17"], "0", false),
         ("non-numeric suffix", &["0.17"], "0.18.0-dev", false),
         ("non-numeric first part", &["0.17"], "x.1", false),
+        ("skip invalid line", &["9.x", "0.17"], "0.18", true),
+        ("all lines invalid", &["9.x", "bad"], "10.0", false),
+        ("component exceeds u64", &["0.17"], "1.18446744073709551616", false),
         ("empty list", &[], "1.0", false),
         ("newest first, between", &["0.18", "0.16"], "0.17.0", false),
         ("newest first, above", &["0.18", "0.16"], "0.19.0", true),

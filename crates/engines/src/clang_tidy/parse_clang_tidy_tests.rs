@@ -39,7 +39,15 @@ fn parse_clang_tidy_cases() {
     let error_line = format!("{W}/a.c:4:2: error: bad [readability-braces-around-statements]\n");
     let note = format!("{W}/a.c:2:1: note: see [readability-braces-around-statements]\n    2 | x: warning: y [readability-braces-around-statements]\n      | ^\n");
     let outside = format!("{ELSEWHERE}/a.c:1:22: warning: w [readability-braces-around-statements]\n");
-    let rows: [(&str, i32, &[u8], &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 9] = [
+    let untagged = format!("{W}/a.c:3:5: warning: missing tag");
+    let bad_line = format!("{W}/a.c:x:5: warning: invalid [{BRACES}]");
+    let bad_col = format!("{W}/a.c:3:x: warning: invalid [{BRACES}]");
+    let ordered = format!("{W}/z.c:8:5: warning: one [{BRACES}]\n{W}/a.c:1:2: warning: two [{BRACES}]");
+    let rows: [(&str, i32, &[u8], &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 13] = [
+        ("missing tag", 0, untagged.as_bytes(), b"", BRACES, W, Ok(vec![])),
+        ("nonnumeric line", 0, bad_line.as_bytes(), b"", BRACES, W, Ok(vec![])),
+        ("nonnumeric column", 0, bad_col.as_bytes(), b"", BRACES, W, Ok(vec![])),
+        ("warning order", 0, ordered.as_bytes(), b"", BRACES, W, Ok(vec![hit("z.c", 8, 5, "one"), hit("a.c", 1, 2, "two")])),
         ("a check not in the tag", 0, include_bytes!("fixtures/one_finding.txt"), b"", "readability-else-after-return", FIND, Ok(vec![])),
         ("a tag of two names, one the check", 0, two_names.as_bytes(), b"", BRACES, W, Ok(vec![hit("s/a.c", 3, 5, "two")])),
         ("an error line on exit 0", 0, error_line.as_bytes(), b"", BRACES, W, Ok(vec![hit("a.c", 4, 2, "bad")])),

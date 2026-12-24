@@ -172,9 +172,18 @@ fn d1_ruff_remapped_check_is_an_error() {
 }
 
 #[test]
-fn d1_ruff_remap_of_a_code_the_check_does_not_select_is_not_an_error() {
-    let out = output(1, include_bytes!("fixtures/e711_and_f401.json"), b"warning: `TCH001` has been remapped to `TC001`.\n");
-    assert_eq!(parse_ruff(&out, "E7", Path::new(DIR), Path::new(DIR)), Ok(vec![
+fn d1_ruff_unselected_or_incomplete_remaps_leave_hits_intact() {
+    let expected = Ok(vec![
         Hit { path: RelPath::new("example.py"), line: Some(3), col: Some(13), what: "Comparison to `None` should be `cond is None`".to_string() },
-    ]));
+    ]);
+    let mut failed = Vec::new();
+    for (name, warning) in [
+        ("unselected", "warning: `TCH001` has been remapped to `TC001`.\n"),
+        ("unclosed backtick", "warning: `E711 has been remapped to E712.\n"),
+    ] {
+        let out = output(1, include_bytes!("fixtures/e711_and_f401.json"), warning.as_bytes());
+        let got = parse_ruff(&out, "E7", Path::new(DIR), Path::new(DIR));
+        if got != expected { failed.push((name, got)); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

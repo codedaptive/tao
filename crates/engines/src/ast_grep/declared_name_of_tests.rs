@@ -9,6 +9,7 @@ fn declared_name_of_cases() {
         (vec!["a/<name>.py".into()], "a/foo-bar.py", None),
         (vec!["a/<name>.py".into(), "a/foo-<name>.py".into()], "a/foo-bar.py", None),
         (vec!["a/send.py".into(), "a/<name>.py".into()], "a/send.py", Some("send")),
+        (vec!["a/send.py".into()], "a/send.py", None),
         (vec![], "a/send.py", None),
     ] {
         let entry = ResolveEntry { number: 1, call: "host.<name>".into(), to };

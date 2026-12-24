@@ -3,33 +3,52 @@ use super::rubocop_reads;
 use crate::reads_at::ReadsAt;
 use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[test]
 fn rubocop_reads_lists_applicable_configs() {
-    let rows: &[(Option<&str>, &[&str], &[&str])] = &[
-        (None, &[], &[]),
-        (None, &["/h/r/app/sub/.rubocop.yml", "/h/r/.rubocop.yml", "/h/.rubocop.yml"],
+    let xdg = Some("/x");
+    let rows: &[(&str, Option<&str>, Option<&str>, &[&str], &[&str])] = &[
+        ("no candidates", None, xdg, &[], &[]),
+        ("nested and project", None, xdg, &["/h/r/app/sub/.rubocop.yml", "/h/r/.rubocop.yml", "/h/.rubocop.yml"],
             &["/h/r/.rubocop.yml", "/h/r/app/sub/.rubocop.yml"]),
-        (None, &["/h/r/Gemfile", "/h/r/.config/.rubocop.yml", "/h/.rubocop.yml"], &["/h/r/.config/.rubocop.yml"]),
-        (None, &["/h/r/gems.rb", "/h/r/.config/rubocop/config.yml"], &["/h/r/.config/rubocop/config.yml"]),
-        (None, &["/h/r/Gemfile", "/h/.rubocop.yml", "/x/rubocop/config.yml"], &["/h/.rubocop.yml"]),
-        (None, &["/h/r/app/Gemfile", "/h/r/.rubocop.yml", "/x/rubocop/config.yml"], &["/x/rubocop/config.yml"]),
-        (Some("own.yml"), &["/h/r/app/own.yml", "/h/r/app/sub/.rubocop.yml"], &["/h/r/app/own.yml"]),
+        ("project dot config", None, xdg, &["/h/r/Gemfile", "/h/r/.config/.rubocop.yml", "/h/.rubocop.yml"], &["/h/r/.config/.rubocop.yml"]),
+        ("project config", None, xdg, &["/h/r/gems.rb", "/h/r/.config/rubocop/config.yml"], &["/h/r/.config/rubocop/config.yml"]),
+        ("home before XDG", None, xdg, &["/h/r/Gemfile", "/h/.rubocop.yml", "/x/rubocop/config.yml"], &["/h/.rubocop.yml"]),
+        ("project boundary", None, xdg, &["/h/r/app/Gemfile", "/h/r/.rubocop.yml", "/x/rubocop/config.yml"], &["/x/rubocop/config.yml"]),
+        ("explicit", Some("own.yml"), xdg, &["/h/r/app/own.yml", "/h/r/app/sub/.rubocop.yml"], &["/h/r/app/own.yml"]),
+        ("missing explicit", Some("own.yml"), xdg, &["/h/r/app/.rubocop.yml", "/h/r/app/sub/.rubocop.yml"], &[]),
+        ("outermost Gemfile", None, xdg, &["/h/r/app/Gemfile", "/h/r/Gemfile", "/h/r/.config/.rubocop.yml"], &["/h/r/.config/.rubocop.yml"]),
+        ("outermost gems.rb", None, xdg, &["/h/r/app/gems.rb", "/h/r/gems.rb", "/h/r/.config/.rubocop.yml"], &["/h/r/.config/.rubocop.yml"]),
+        ("Gemfile before gems.rb", None, xdg, &["/h/r/app/Gemfile", "/h/r/gems.rb", "/h/r/.rubocop.yml"], &[]),
+        ("default user config", None, None, &["/h/.config/rubocop/config.yml"], &["/h/.config/rubocop/config.yml"]),
     ];
-    for &(config, present, expected) in rows {
+    let top = Path::new("/h").join("r");
+    let folder = top.join("app");
+    let mut failed = Vec::new();
+    let shared = folder.join("sub").join(".rubocop.yml");
+    let configs = [shared.to_str().unwrap()];
+    let files = [RelPath::new("a.rb"), RelPath::new("sub/b.rb")];
+    let nested = [RelPath::new("sub/a/b.rb"), RelPath::new("sub/c.rb")];
+    for ((name, config, xdg_home, present, expected), inputs) in rows.iter().map(|&row| (row, &files))
+        .chain([(("shared nested config", None, xdg, &configs[..], &configs[..]), &nested)])
+    {
         let mut rule = Rule::new("r", Engine::Rubocop, "Lint/UselessAssignment");
         rule.config = config.map(String::from);
         let at = ReadsAt {
-            folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
-            files: &[RelPath::new("a.rb"), RelPath::new("sub/b.rb")],
+            folder: &folder, top: &top,
+            files: inputs,
             fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
-                "XDG_CONFIG_HOME" => Some("/x".into()),
+                "XDG_CONFIG_HOME" => xdg_home.map(String::from),
                 _ => None,
             },
         };
-        assert_eq!(rubocop_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+        let got = rubocop_reads(&rule, &at);
+        if got != expected.iter().map(std::path::PathBuf::from).collect::<Vec<_>>() {
+            failed.push((name, got, expected));
+        }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

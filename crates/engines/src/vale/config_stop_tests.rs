@@ -32,6 +32,8 @@ fn config_stop_cases() {
         })
     };
     let rows = [
+        ("unrooted", config(&["Vale"], &[".vale.ini"]), "Vale.Spelling", outside(".vale.ini")),
+        ("no config to name", config(&[], &[]), "Vale.Spelling", not_named("the repository's Vale config", "Vale")),
         ("named style", config(&["Vale", "Other"], &["/repo/.vale.ini"]), "Other.Rule", None),
         ("config in a subfolder", config(&["Vale"], &["/repo/docs/.vale.ini"]), "Vale.Spelling", None),
         ("config above the top", config(&["Vale"], &["/.vale.ini"]), "Vale.Spelling", outside("/.vale.ini")),

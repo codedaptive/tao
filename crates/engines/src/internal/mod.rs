@@ -32,6 +32,9 @@ pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
 pub(crate) mod entry_of;
 pub(crate) mod failed;
+pub(crate) mod files_at;
+#[cfg(test)]
+mod files_at_tests;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
 pub(crate) mod flow_ready;
@@ -52,6 +55,9 @@ pub(crate) mod link_beside_top;
 pub(crate) mod link_head_entries;
 pub(crate) mod link_into;
 pub(crate) mod link_plan;
+pub(crate) mod listed_at;
+#[cfg(test)]
+mod listed_at_tests;
 pub(crate) mod listed_in_folder;
 pub(crate) mod make_base_copy;
 pub(crate) mod moved_args;

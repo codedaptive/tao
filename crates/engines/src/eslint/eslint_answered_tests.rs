@@ -9,6 +9,7 @@ fn eslint_answered_records() {
         ("message", one, &["a"][..], 14),
         ("suppressed unicode", pair, &["é"], 15),
         ("both", pair, &["a", "é"], 29),
+        ("missing and null IDs", r#"[{"messages":[{},{"ruleId":null},{"ruleId":"a"}]}]"#, &["a"], 14),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["a"], 0),
         (

@@ -17,6 +17,7 @@ fn paths_under_the_head_are_moved_and_the_rest_kept() {
         (false, &["-include-pch/h/top/p.pch"], &[&format!("-include-pch{}", copy("p.pch"))]),
         (false, &["--sysroot=/h/top/sdk"], &[&format!("--sysroot={}", copy("sdk"))]),
         (false, &["--sysroot", "/h/top/sdk"], &["--sysroot", &copy("sdk")]),
+        (false, &["--sysroot", "../sdk"], &["--sysroot", &copy("sdk")]),
         (false, &["-ivfsoverlay", "v.yaml"], &["-ivfsoverlay", &copy("build/v.yaml")]),
         (false, &["/h/top/lib/x.a"], &[&if cfg!(windows) { "/h/top/lib/x.a".into() } else { copy("lib/x.a") }]),
         (false, &["/usr/lib/x.a"], &["/usr/lib/x.a"]),

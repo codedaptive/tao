@@ -18,7 +18,9 @@ type Answer = Result<&'static [u8], Stop>;
 #[test]
 fn configs_stop_settles_on_every_files_config() {
     let not_on_path = || Stop::NotOnPath { program: "stylelint".into() };
-    let rows: [(&str, &str, &[(&str, Answer)], Option<Stop>, &[&str]); 6] = [
+    let rows: [(&str, &str, &[(&str, Answer)], Option<Stop>, &[&str]); 7] = [
+        ("empty list", "color-named", &[],
+            Some(Stop::NotAvailable { why: "stylelint's config does not turn on color-named for any file the rule covers".into() }), &[]),
         ("on for all", "color-no-invalid-hex", &[("a.css", Ok(RULES)), ("sub/b.css", Ok(RULES))], None, &["a.css", "sub/b.css"]),
         ("on for none", "color-named", &[("a.css", Ok(RULES)), ("sub/b.css", Ok(RULES))],
             Some(Stop::NotAvailable { why: "stylelint's config does not turn on color-named for any file the rule covers".into() }), &["a.css", "sub/b.css"]),

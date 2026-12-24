@@ -13,10 +13,16 @@ const CAUSE: &[u8] = b"ruff failed\n  Cause: Unknown rule selector `ZZZ999` in `
 
 #[test]
 fn the_cause_line_ruff_prints_is_that_line_trimmed() {
-    assert_eq!(
-        unknown_selector(&with_stderr(CAUSE), "ZZZ999"),
-        Some("Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".to_string())
-    );
+    for (name, stderr) in [
+        ("single cause", CAUSE),
+        ("first match", b"  Cause: Unknown rule selector `ZZZ999` in `select` from the CLI\nerror: Unknown rule selector: `ZZZ999`\n".as_slice()),
+    ] {
+        assert_eq!(
+            unknown_selector(&with_stderr(stderr), "ZZZ999"),
+            Some("Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".to_string()),
+            "{name}"
+        );
+    }
 }
 
 #[test]

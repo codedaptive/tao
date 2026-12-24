@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for is_ruff_file.rs: ruff's default file set by extension and by exact file name.
-
 use super::is_ruff_file;
 use std::path::Path;
 
@@ -16,8 +14,11 @@ fn is_ruff_file_cases() {
         ("a windowed script", "e.pyw", false),
         ("a backup of the project file", "pyproject.toml.bak", false),
         ("the project file in another case", "Pyproject.toml", false),
+        ("extensionless", "script", false),
     ];
+    let mut failed = Vec::new();
     for (label, path, expected) in rows {
-        assert_eq!(is_ruff_file(Path::new(path)), expected, "{label}");
+        if is_ruff_file(Path::new(path)) != expected { failed.push(label); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

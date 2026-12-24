@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for read_sarif.rs: its two failures kept apart. parse_sarif_tests.rs carries the hits themselves.
 
 use super::read_sarif;
 use super::sarif_failure::SarifFailure;
@@ -13,8 +12,8 @@ const OUTSIDE_LOG: &[u8] = br#"{"runs":[{"results":[
 ]}]}"#;
 
 #[test]
-fn read_sarif_tells_not_a_log_from_unplaced() {
-    let rows: [(&str, &[u8], &str, Result<Vec<Hit>, SarifFailure>); 3] = [
+fn read_sarif_selects_results_and_distinguishes_failures() {
+    let rows: [(&str, &[u8], &str, Result<Vec<Hit>, SarifFailure>); 5] = [
         ("stdout that is not JSON", b"no log here\n", "R1", Err(SarifFailure::NotALog(ParseError {
             why: "SARIF output is not a SARIF log: no log here\n".to_string(),
         }))),
@@ -22,6 +21,14 @@ fn read_sarif_tells_not_a_log_from_unplaced() {
             why: "SARIF result names `file:///elsewhere/d.py`, a path not under the rule folder `/work/project`".to_string(),
         }))),
         ("an outside result of a rule not checked", OUTSIDE_LOG, "R2", Ok(vec![])),
+        ("ruleId wins over rule.id", br#"{"runs":[{"results":[
+            {"ruleId":"R1","rule":{"id":"R2"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.py"}}}]},
+            {"ruleId":"R2","rule":{"id":"R1"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"b.py"}}}]}
+        ]}]}"#, "R1", Ok(vec![Hit { path: rules::RelPath::new("a.py"), line: None, col: None, what: String::new() }])),
+        ("first location lacks a URI", br#"{"runs":[{"results":[{"ruleId":"R1","locations":[
+            {"physicalLocation":{"artifactLocation":{}}},
+            {"physicalLocation":{"artifactLocation":{"uri":"later.py"}}}
+        ]}]}]}"#, "R1", Ok(vec![])),
     ];
     for (name, stdout, check, want) in rows {
         let out = Output { code: Some(0), stdout: stdout.to_vec(), stderr: Vec::new() };

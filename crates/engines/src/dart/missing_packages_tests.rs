@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for missing_packages.rs on dart 3.14.1's real output (fixtures/missing_packages.txt and fixtures/machine.txt,
-//! made as fixtures/commands.txt says): an unfetched package URI with no package config is NotAvailable naming it and
-//! `dart pub get`; a package config, a relative URI or no such line is None.
-
 use super::missing_packages;
 use crate::types::Stop;
 use procio::Output;
@@ -12,7 +8,10 @@ fn missing_packages_cases() {
     let missing = include_str!("fixtures/missing_packages.txt");
     let include = missing.lines().nth(1).unwrap();
     let machine = include_str!("fixtures/machine.txt");
-    let rows: [(&str, &str, bool, Option<&str>); 6] = [
+    let rows: [(&str, &str, bool, Option<&str>); 9] = [
+        ("short", "W|X|INCLUDE_FILE_NOT_FOUND", false, None),
+        ("unfamiliar message", "W|X|INCLUDE_FILE_NOT_FOUND|a|1|2|3|Missing 'base.yaml'", false, None),
+        ("unterminated URI", "W|X|URI_DOES_NOT_EXIST|a|1|2|3|Target of URI doesn't exist: 'package:p/a", false, None),
         ("import and include", missing, false, Some("`package:path/path.dart`")),
         ("include only", include, false, Some("`package:lints/recommended.yaml`")),
         ("package config present", missing, true, None),

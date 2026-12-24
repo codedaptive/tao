@@ -37,8 +37,13 @@ fn parse_detekt_reads_the_picked_rules_hits() {
             MAGIC,
             no_answer("detekt gave no answer (exit 3): Property 'style>NoSuchRuleXyz' is misspelled or does not exist.\n"),
         ),
-        // The first line of detekt's real stderr for AbsentOrWrongFileLicense with no license template
-        // (fixtures/commands.txt), the stack trace after it left out.
+        (
+            "exit 2, unreadable report",
+            output(Some(2), b"not SARIF", b""),
+            "MagicNumber",
+            MAGIC,
+            no_answer("SARIF output is not a SARIF log: not SARIF"),
+        ),
         (
             "exit 1, a crash",
             output(Some(1), b"", LICENSE_CRASH.as_bytes()),

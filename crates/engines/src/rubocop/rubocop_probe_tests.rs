@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for rubocop_probe.rs: the command a probe runs, its stdout on exit 0, and how it stops otherwise, on a fake
-//! host. list_stock.txt is real rubocop output (see fixtures/fixtures.txt).
-
 use super::rubocop_probe;
 use crate::host::Host;
 use crate::types::Stop;
@@ -14,11 +11,21 @@ const LIST: &str = include_str!("fixtures/list_stock.txt");
 
 #[test]
 fn rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout() {
-    let cases: [(&str, fn() -> Result<Output, ProcError>, Result<String, Stop>); 3] = [
+    let cases: [(&str, fn() -> Result<Output, ProcError>, Result<String, Stop>); 8] = [
         ("exit 0", || Ok(Output { code: Some(0), stdout: LIST.as_bytes().to_vec(), stderr: b"noise".to_vec() }),
             Ok("Rakefile\na.rb\nlegacy/d.rb\nlib/b.rb\n".to_string())),
         ("exit 2", || Ok(Output { code: Some(2), stdout: b"{}".to_vec(), stderr: b"Error: bad config\n".to_vec() }),
             Err(Stop::Failed { code: Some(2), stderr: "Error: bad config\n".to_string() })),
+        ("signal", || Ok(Output { code: None, stdout: b"ignored".to_vec(), stderr: b"boom".to_vec() }),
+            Err(Stop::Failed { code: None, stderr: "boom".into() })),
+        ("invalid stdout", || Ok(Output { code: Some(0), stdout: vec![0xff], stderr: vec![] }),
+            Ok("\u{fffd}".into())),
+        ("invalid stderr", || Ok(Output { code: Some(2), stdout: vec![], stderr: vec![0xff] }),
+            Err(Stop::Failed { code: Some(2), stderr: "\u{fffd}".into() })),
+        ("spawn", || Err(ProcError::Spawn { program: "rubocop".into(), io: std::io::Error::other("denied") }),
+            Err(Stop::Failed { code: None, stderr: "rubocop: could not run: denied".into() })),
+        ("timeout", || Err(ProcError::TimedOut { program: "rubocop".into(), after: std::time::Duration::from_secs(3) }),
+            Err(Stop::Failed { code: None, stderr: "rubocop: timed out after 3s".into() })),
         ("not found", || Err(ProcError::NotFound { program: "rubocop".into() }),
             Err(Stop::NotOnPath { program: "rubocop".to_string() })),
     ];

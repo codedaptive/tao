@@ -4,7 +4,7 @@ use std::path::Path;
 
 #[test]
 fn is_rubocop_file_cases() {
-    for (file, expected) in [
+    let rows = [
         ("a.rb", true),
         ("t.rake", true),
         ("x.gemspec", true),
@@ -12,7 +12,13 @@ fn is_rubocop_file_cases() {
         ("Gemfile", true),
         ("Rakefile", true),
         ("README.md", false),
-    ] {
-        assert_eq!(is_rubocop_file(Path::new(file)), expected, "{file}");
+        ("gemfile", false),
+        ("A.RB", false),
+        ("rakefile", false),
+    ];
+    let mut failed = Vec::new();
+    for (file, expected) in rows {
+        if is_rubocop_file(Path::new(file)) != expected { failed.push(file); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

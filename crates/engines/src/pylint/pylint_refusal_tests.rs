@@ -14,6 +14,9 @@ fn not_an_id(check: &str) -> Option<String> {
 fn pylint_refusal_refuses_what_is_not_a_current_message_id() {
     let rows = [
         ("a convention id", "C0121", None),
+        ("a refactor id", "R1702", None),
+        ("a warning id", "W0611", None),
+        ("an error id", "E1101", None),
         ("an info id", "I0021", None),
         ("a fatal id", "F0001", None),
         ("a removed id, not renamed", "C0330", None),
@@ -40,7 +43,12 @@ fn pylint_refusal_refuses_what_is_not_a_current_message_id() {
             ),
         ),
     ];
+    let mut failures = Vec::new();
     for (name, check, want) in rows {
-        assert_eq!(pylint_refusal(check), want, "{name}");
+        let got = pylint_refusal(check);
+        if got != want {
+            failures.push(format!("{name}: got {got:?}, wanted {want:?}"));
+        }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

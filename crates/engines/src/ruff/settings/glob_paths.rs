@@ -1,6 +1,3 @@
-//! `glob_paths`: the files a per-file silencer's glob matches, asked of ruff by one glob run. It has no
-//! ZUT of its own: ruff/integration/silenced_by_settings_tests.rs proves it through `silenced_by_settings_with`.
-
 use super::{silenced_cmd, toml_quoted, Silencer};
 use crate::ruff::{coded_hits, ruff_selects, stop_text};
 use crate::host::Host;

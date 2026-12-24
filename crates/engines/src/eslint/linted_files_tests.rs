@@ -13,7 +13,8 @@ const NF_SRC: &str = "/private/tmp/tm-eslint-fixtures/nf/src";
 
 #[test]
 fn linted_files_lists_the_files_in_the_folder_or_none() {
-    let rows: [(&str, &[u8], &str, Option<&[&str]>); 4] = [
+    let rows: [(&str, &[u8], &str, Option<&[&str]>); 5] = [
+        ("missing and non-string paths", br#"[{},{"filePath":7},{"filePath":"example.js"}]"#, NV, Some(&["example.js"])),
         ("two files linted", include_bytes!("fixtures/no_var_and_unused.json"), NV, Some(&["eslint.config.mjs", "example.js"])),
         ("no file linted", include_bytes!("fixtures/no_files.json"), NF_SRC, Some(&[])),
         ("not JSON", b"Oops", NV, None),

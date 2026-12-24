@@ -10,8 +10,8 @@ fn paths(list: &[&str]) -> Vec<RelPath> {
 
 #[test]
 fn ruff_folders_cases() {
-    // (case, paths given, the entries that are folders, expected)
-    let cases: [(&str, &[&str], &[&str], &[&str]); 10] = [
+    let cases: [(&str, &[&str], &[&str], &[&str]); 11] = [
+        ("empty input", &[], &[], &[]),
         ("a nested file gives its folder", &["a/b/c.py"], &[], &["a/b"]),
         ("two files of one folder give it once", &["src/a.py", "src/b.pyi"], &[], &["src"]),
         ("a top-level file gives `.`", &["c.py"], &[], &["."]),
@@ -23,8 +23,13 @@ fn ruff_folders_cases() {
         ("a top-level folder stays itself", &["lib"], &["lib"], &["lib"]),
         ("a file in a folder given is held by it", &["a", "a/b/c.py"], &["a"], &["a"]),
     ];
+    let mut failed = Vec::new();
     for (label, given, folders, expected) in cases {
-        let is_folder = |entry: &RelPath| folders.contains(&entry.as_str());
-        assert_eq!(ruff_folders(paths(given), is_folder), paths(expected), "{label}");
+        let row = std::panic::catch_unwind(|| {
+            let is_folder = |entry: &RelPath| folders.contains(&entry.as_str());
+            assert_eq!(ruff_folders(paths(given), is_folder), paths(expected), "{label}");
+        });
+        if row.is_err() { failed.push(label); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

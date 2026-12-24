@@ -7,12 +7,13 @@ use std::path::PathBuf;
 fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
     let cases = [
         ("empty", vec![], Ok(None)),
+        ("file then folder", vec![(PathBuf::from("/r/gen/out.py"), false), (PathBuf::from("/r/.venv"), true)], Ok(Some(OsString::from("--exclude=/r/gen/out.p[y],/r/.venv/*")))),
+        ("multibyte ending", vec![(PathBuf::from("/r/café"), false)], Ok(Some(OsString::from("--exclude=/r/caf[é]")))),
+        ("exactly 98304 bytes", vec![(PathBuf::from("a".repeat(98292)), true)], Ok(Some(OsString::from(format!("--exclude={}/*", "a".repeat(98292)))))),
         ("folder", vec![(PathBuf::from("/r/.venv"), true)], Ok(Some(OsString::from("--exclude=/r/.venv/*")))),
         ("folder and file", vec![(PathBuf::from("/r/.venv"), true), (PathBuf::from("/r/gen/out.py"), false)], Ok(Some(OsString::from("--exclude=/r/.venv/*,/r/gen/out.p[y]")))),
         ("metacharacters", vec![(PathBuf::from("/r/a[*?.py"), false)], Ok(Some(OsString::from("--exclude=/r/a[[][*][?].p[y]")))),
-        // Vulture's fnmatch turns `/` into `\` on Windows before it matches, so `<folder>/*` holds there too.
         ("windows paths", vec![(PathBuf::from(r"C:\r\.venv"), true), (PathBuf::from(r"C:\r\gen\out.py"), false)], Ok(Some(OsString::from(r"--exclude=C:\r\.venv/*,C:\r\gen\out.p[y]")))),
-        // The canonical folder on Windows is verbatim; Python's resolved module paths are not, so the prefix goes.
         ("windows verbatim paths", vec![(PathBuf::from(r"\\?\C:\r\.venv"), true), (PathBuf::from(r"\\?\C:\r\gen\out.py"), false)], Ok(Some(OsString::from(r"--exclude=C:\r\.venv/*,C:\r\gen\out.p[y]")))),
     ];
     let mut failed = Vec::new();

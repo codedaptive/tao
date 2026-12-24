@@ -12,7 +12,7 @@ fn config_stop_cases() {
     let json_off = (".markdownlint.json", "{\"MD013\": false}");
     let cjs = Path::new("docs").join(".markdownlint.cjs").display().to_string();
     let yml = Path::new("docs").join(".markdownlint.yml").display().to_string();
-    let rows: [(&str, &str, &[&str], &[(&str, &str)], &str, &[&str]); 16] = [
+    let rows: [(&str, &str, &[&str], &[(&str, &str)], &str, &[&str]); 17] = [
         ("no config", "MD013", &["a.md"], &[], "none", &[]),
         ("options before the list", "MD999", &["a.md"], &[(".markdownlint-cli2.jsonc", "{}")], "failed", &[".markdownlint-cli2.jsonc"]),
         ("unlisted check", "MD999", &["a.md"], &[json_off], "not-listed", &["MD999", "markdownlint 0.42.2"]),
@@ -20,6 +20,7 @@ fn config_stop_cases() {
         ("jsonc", "MD013", &["a.md"], &[(".markdownlint.jsonc", "{}")], "failed", &[".markdownlint.jsonc"]),
         ("cjs below", "MD013", &["docs/a.md"], &[("docs/.markdownlint.cjs", "")], "failed", &[cjs.as_str()]),
         ("unreadable", "MD013", &["a.md"], &[(".markdownlint.json", "UNREADABLE")], "failed", &[".markdownlint.json", "denied"]),
+        ("invalid JSON", "MD013", &["a.md"], &[(".markdownlint.json", "{\"MD013\": ")], "failed", &[".markdownlint.json", "EOF"]),
         ("repeated key", "MD013", &["a.md"], &[(".markdownlint.json", "{\"a\": 1, \"a\": 2}")], "failed", &[".markdownlint.json", "duplicate key"]),
         ("quoted falsy yaml", "MD013", &["a.md"], &[(".markdownlint.yaml", "MD013: \"false\"\n")], "failed", &[".markdownlint.yaml", "line 1"]),
         ("extends", "MD013", &["a.md"], &[(".markdownlint.json", "{\"extends\": \"base.json\"}")], "failed", &["`extends`"]),

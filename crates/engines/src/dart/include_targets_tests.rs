@@ -1,12 +1,10 @@
 // codechi:test zut
-//! ZUT for include_targets.rs: the top-level `include:` scalar and its items read, block or flow, escapes decoded; an
-//! `include` anywhere else not one; text YAML cannot read an error naming its line.
-
 use super::include_targets;
 
 #[test]
 fn include_targets_cases() {
-    let rows: [(&str, &str, Result<&[&str], usize>); 17] = [
+    let rows: [(&str, &str, Result<&[&str], usize>); 18] = [
+        ("quoted empty target", "include: ''", Ok(&[""])),
         ("no include", "linter:\n  rules:\n    - a\n", Ok(&[])),
         ("scalar", "include: package:lints/recommended.yaml\n", Ok(&["package:lints/recommended.yaml"])),
         ("quoted scalar, comment", "include: 'base.yaml' # shared\n", Ok(&["base.yaml"])),

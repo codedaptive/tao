@@ -35,7 +35,9 @@ fn the_shell_forms_are_shell_shebangs() {
 
 #[test]
 fn other_shells_and_other_heads_are_not() {
-    let heads: [&[u8]; 10] = [
+    let heads: [&[u8]; 12] = [
+        b"#!",
+        b"#!   ",
         b"#!/usr/bin/env -u bash\n",
         b"#!/usr/bin/env -u NAME zsh\n",
         b"#!/bin/zsh\n",

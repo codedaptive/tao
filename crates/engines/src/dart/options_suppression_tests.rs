@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for options_suppression.rs: a key path holding `exclude` or a value `ignore`, in any file of the chain, is
-//! Failed naming that file, the line and its path, in any YAML style; text cctao cannot read is Failed naming its
-//! line; options without either are None.
-
 use super::options_suppression;
 use crate::types::Stop;
 use std::path::PathBuf;
@@ -13,7 +9,9 @@ const GOVERNING: &str = "/r/analysis_options.yaml";
 #[test]
 fn options_suppression_cases() {
     let clean = "include: package:lints/recommended.yaml\nanalyzer:\n  errors:\n    todo: warning\nlinter:\n  rules:\n    - prefer_single_quotes\n";
-    let rows: [(&str, &str, &str, Option<&str>); 15] = [
+    let rows: [(&str, &str, &str, Option<&str>); 16] = [
+        ("both hide", "analyzer:\n  exclude:\n    - build/**\n", "analyzer:\n  errors:\n    todo: ignore\n",
+            Some("/r/base.yaml: line 2: `analyzer: exclude`:")),
         ("nothing hidden", "linter:\n  rules:\n    a: true\n", clean, None),
         ("errors ignore", "", "analyzer:\n  errors:\n    unused_local_variable: ignore\n",
             Some("/r/analysis_options.yaml: line 3: `analyzer: errors: unused_local_variable: ignore`:")),
@@ -49,6 +47,7 @@ fn options_suppression_cases() {
             (None, None) => true,
             (Some(Stop::Failed { code: None, stderr }), Some(head)) => {
                 stderr.starts_with(head) && stderr.contains("rule file")
+                    && !(stderr.contains(BASE) && stderr.contains(GOVERNING))
             }
             _ => false,
         };

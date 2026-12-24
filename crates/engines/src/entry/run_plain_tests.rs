@@ -4,6 +4,8 @@ use super::entry_cmd_tests::fake_entry;
 use super::{run_plain, Entry, Narrow, ParamArg, Params, Pick, Reach, Threshold};
 use crate::host::Host;
 use crate::types::{Hit, ParseError, Stop};
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use procio::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule, RuleFile};
 use std::cell::{Cell, RefCell};
@@ -78,16 +80,22 @@ fn a_check_file_entry_has_no_standard_run_and_nothing_runs() {
 
 #[test]
 fn the_check_params_and_config_reach_the_command_and_the_run_is_counted_and_read() {
-    let rule = rule("E711", "config = \"lint.toml\"\nparams = { allow = [\"E1\", \"E2\"] }\n");
-    let (got, ran, raw_chars) = run(&lint(), &rule, answer(0, "hit", ""));
-    let args = ["check", "--select=E711", "--allow=E1", "--allow=E2", "--config=lint.toml", "."];
-    assert_eq!(ran.len(), 1);
-    assert_eq!(ran[0].program, OsString::from("lint"));
-    assert_eq!(ran[0].args, args.map(OsString::from).to_vec());
-    assert_eq!(ran[0].cwd, Some(PathBuf::from(FOLDER)));
-    assert_eq!(raw_chars, Some(3));
-    let hit = Hit { path: RelPath::new("a.py"), line: Some(3), col: None, what: format!("E711 in {FOLDER}") };
-    assert_eq!(got, Ok(vec![hit]));
+    for (name, entry, extra, args) in [
+        (
+            "command and answer", lint(), "config = \"lint.toml\"\nparams = { allow = [\"E1\", \"E2\"] }\n",
+            &["check", "--select=E711", "--allow=E1", "--allow=E2", "--config=lint.toml", "."][..],
+        ),
+        ("answer only", Entry { pick: Pick::None, ..lint() }, "", &["check", "."]),
+    ] {
+        let (got, ran, raw_chars) = run(&entry, &rule("E711", extra), answer(0, "hit", ""));
+        assert_eq!(ran.len(), 1, "{name}");
+        assert_eq!(ran[0].program, OsString::from("lint"), "{name}");
+        assert_eq!(ran[0].args, args.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
+        assert_eq!(ran[0].cwd, Some(PathBuf::from(FOLDER)), "{name}");
+        assert_eq!(raw_chars, Some(3), "{name}");
+        let hit = Hit { path: RelPath::new("a.py"), line: Some(3), col: None, what: format!("E711 in {FOLDER}") };
+        assert_eq!(got, Ok(vec![hit]), "{name}");
+    }
 }
 
 #[test]
@@ -140,10 +148,26 @@ fn a_threshold_follows_the_params_and_the_rules_config_in_one_run() {
 }
 
 #[test]
-fn a_threshold_out_of_range_fails_and_nothing_runs() {
-    let (got, ran, _) = run(&limited(), &rule("C901", "params = { max_complexity = 0 }\n"), answer(0, "hit", ""));
-    assert_eq!(got, failed("lint param max_complexity: must be a whole number from 1 to 50"));
-    assert!(ran.is_empty(), "{ran:?}");
+fn threshold_setup_errors_fail_before_launch() {
+    let reach = Reach::File { option: "--config=", ext: "toml", own: None };
+    let file = Entry { params: Params::Thresholds { args: &ALLOW, thresholds: &COMPLEXITY, reach }, ..lint() };
+    for (name, entry, limit, why) in [
+        ("out of range", limited(), 0, "lint param max_complexity: must be a whole number from 1 to 50"),
+        ("threshold file write fails", file, 12, "cannot write the lint threshold config: outside the folder"),
+    ] {
+        let files = FakeFiles::new().with_failing_call(FilesOp::MakeTempFile, 1, FileError::Outside);
+        let host = Host {
+            ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+            run: &|_| panic!("{name}: unexpected launch"),
+            on_path: &|_| true,
+            raw_chars: &Cell::new(None),
+            skipped: &Default::default(),
+            base: None,
+            only: &[],
+        };
+        let rule = rule("C901", &format!("params = {{ max_complexity = {limit} }}\n"));
+        assert_eq!(run_plain(&entry, &rule, Path::new(FOLDER), &host), failed(why), "{name}");
+    }
 }
 
 #[test]

@@ -29,6 +29,21 @@ fn failure_names_the_copy_folder() {
     }
 }
 
+struct ClosedSink {
+    calls: usize,
+}
+
+impl std::io::Write for ClosedSink {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        self.calls += 1;
+        Err(std::io::Error::other("closed"))
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 #[test]
 fn guard_writes_a_failed_cleanup_as_one_line() {
     let copy = PathBuf::from(format!("{FAKE_TOP}/copy"));
@@ -44,6 +59,15 @@ fn guard_writes_a_failed_cleanup_as_one_line() {
         &b"cctao: cannot remove the base copy /work/copy: busy\n"[..]
     };
     assert_eq!(sink, expected);
+
+    let copy = PathBuf::from(format!("{FAKE_TOP}/copy"));
+    let files = FakeFiles::new().with_folder(&copy)
+        .with_failing_call(FilesOp::RemoveTempDir, 1, FileError::Other("busy".into()));
+    let mut sink = ClosedSink { calls: 0 };
+    let mut guard = BaseCopyGuard::new(&files, &mut sink);
+    guard.copy = Some(copy);
+    drop(guard);
+    assert!(sink.calls > 0);
 }
 
 #[test]

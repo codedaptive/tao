@@ -66,6 +66,7 @@ fn gitleaks_rule_reports_secret_clean_unknown_and_absence() {
         ("inline extended allowlist", secret_source.as_str(), "aws-access-token", false),
         ("mixed-case allowlist", secret_source.as_str(), "aws-access-token", false),
         ("config not TOML", secret_source.as_str(), "aws-access-token", false),
+        ("extended config not TOML", secret_source.as_str(), "aws-access-token", false),
         ("dotted allowlist key", secret_source.as_str(), "aws-access-token", false),
         ("gitleaks absent", secret_source.as_str(), "aws-access-token", true),
     ];
@@ -103,6 +104,11 @@ fn gitleaks_rule_reports_secret_clean_unknown_and_absence() {
                 "mixed-case allowlist" => fs::write(folder.0.join(".gitleaks.toml"),
                     "[extend]\nuseDefault = true\n[AllowList]\npaths = [\"config.py\"]\n").unwrap(),
                 "config not TOML" => fs::write(folder.0.join(".gitleaks.toml"), "[allowlist\n").unwrap(),
+                "extended config not TOML" => {
+                    fs::create_dir(folder.0.join("cfg")).unwrap();
+                    fs::write(folder.0.join(".gitleaks.toml"), "[extend]\npath = \"cfg/base.toml\"\n").unwrap();
+                    fs::write(folder.0.join("cfg/base.toml"), "[allowlist\n").unwrap();
+                }
                 "dotted allowlist key" => fs::write(folder.0.join(".gitleaks.toml"),
                     "\"allowlist.paths\" = [\"config.py\"]\n[extend]\nuseDefault = true\n").unwrap(),
                 _ => {}
@@ -151,7 +157,7 @@ fn gitleaks_rule_reports_secret_clean_unknown_and_absence() {
                     assert_eq!(findings[0].line(), Some(1), "{name}: line");
                 }
                 "ignore file" | "config allowlist" | "extended allowlist" | "inline extended allowlist"
-                | "mixed-case allowlist" | "config not TOML" | "dotted allowlist key" => {
+                | "mixed-case allowlist" | "config not TOML" | "extended config not TOML" | "dotted allowlist key" => {
                     let RuleOutcome::Failed { stderr, .. } = outcome else {
                         panic!("{name}: expected Failed, got {}", format!("{outcome:?}").replace(&key, "[redacted]").replace(&token, "[redacted]"));
                     };
@@ -162,6 +168,7 @@ fn gitleaks_rule_reports_secret_clean_unknown_and_absence() {
                         "inline extended allowlist" => "gitleaks config `base/x.toml` declares an allowlist (`rules[0].allowlist`); the rule file is the only home for an exception, so cctao reads no findings under it",
                         "mixed-case allowlist" => "gitleaks config `.gitleaks.toml` declares an allowlist (`AllowList`); the rule file is the only home for an exception, so cctao reads no findings under it",
                         "config not TOML" => "gitleaks config `.gitleaks.toml` does not parse as TOML, so cctao cannot tell whether it declares an allowlist and reads no findings under it",
+                        "extended config not TOML" => "gitleaks config `cfg/base.toml` does not parse as TOML, so cctao cannot tell whether it declares an allowlist and reads no findings under it",
                         "dotted allowlist key" => "gitleaks config `.gitleaks.toml` declares an allowlist (`allowlist`); the rule file is the only home for an exception, so cctao reads no findings under it",
                         _ => unreachable!(),
                     };

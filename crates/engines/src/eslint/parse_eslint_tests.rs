@@ -26,7 +26,24 @@ fn failed(why: &str) -> Result<Vec<Hit>, ParseError> {
 fn parse_eslint_reads_the_checks_messages_or_fails() {
     let two_rules: &[u8] = include_bytes!("fixtures/no_var_and_unused.json");
     let fatal: &[u8] = include_bytes!("fixtures/fatal.json");
-    let rows: [(&str, &[u8], &[u8], &str, &str, String, Result<Vec<Hit>, ParseError>); 8] = [
+    let rows: [(&str, &[u8], &[u8], &str, &str, String, Result<Vec<Hit>, ParseError>); 11] = [
+        ("ordinary before suppressed", br#"[
+            {"filePath":"a.js","messages":[{"ruleId":"no-var","message":"ordinary","line":9,"column":3}],
+             "suppressedMessages":[{"ruleId":"no-var","message":"hidden","line":1,"column":2}]},
+            {"filePath":"b.js","messages":[{"ruleId":"no-var","message":"next","line":4,"column":5}],"suppressedMessages":[]}
+        ]"#, b"", "no-var", NV, NV.into(), Ok(vec![
+            hit("a.js", 9, 3, "ordinary"), hit("a.js", 1, 2, "hidden"), hit("b.js", 4, 5, "next"),
+        ])),
+        ("missing coordinates", br#"[{"filePath":"a.js","messages":[
+            {"ruleId":"no-var","message":"line only","line":7},{"ruleId":"no-var","message":"column only","column":2}
+        ],"suppressedMessages":[]}]"#, b"", "no-var", NV, NV.into(), Ok(vec![
+            Hit { path: RelPath::new("a.js"), line: Some(7), col: None, what: "line only".into() },
+            Hit { path: RelPath::new("a.js"), line: None, col: Some(2), what: "column only".into() },
+        ])),
+        ("suppressed fatal first", br#"[
+            {"filePath":"a.js","messages":[],"suppressedMessages":[{"fatal":true,"message":"first"}]},
+            {"filePath":"b.js","messages":[{"fatal":true,"message":"later"}],"suppressedMessages":[]}
+        ]"#, b"", "no-var", FAT, FAT.into(), failed("eslint could not parse a.js: first")),
         ("the check picks one rule", two_rules, b"", "no-var", NV, NV.into(), Ok(vec![hit("example.js", 1, 1, NO_VAR)])),
         ("the other rule in order", two_rules, b"", "no-unused-vars", NV, NV.into(), Ok(vec![
             hit("example.js", 1, 5, "'x' is assigned a value but never used."),

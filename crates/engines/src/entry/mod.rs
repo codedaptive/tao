@@ -48,6 +48,8 @@ mod integration;
 #[cfg(test)]
 mod lacks_why_tests;
 #[cfg(test)]
+mod line_of_tests;
+#[cfg(test)]
 mod older_warning_tests;
 #[cfg(test)]
 mod narrow_cmd_tests;

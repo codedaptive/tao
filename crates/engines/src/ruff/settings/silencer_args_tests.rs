@@ -10,6 +10,7 @@ fn silencer(glob: Option<&str>, selectors: &[&str]) -> Silencer {
 fn silencer_args_forms_one_override() {
     let rows = [
         ("none", vec![], None),
+        ("empty glob list", vec![silencer(Some("tests/*"), &[])], Some(r#"--config=lint.extend-per-file-ignores = {"tests/*" = []}"#)),
         ("ignore", vec![silencer(None, &["E711"])], Some(r#"--config=lint.extend-per-file-ignores = {"*" = ["E711"]}"#)),
         ("ignore and glob", vec![silencer(None, &["E711"]), silencer(Some("main.py"), &["F401"])], Some(r#"--config=lint.extend-per-file-ignores = {"*" = ["E711"], "main.py" = ["F401"]}"#)),
         ("quoted glob", vec![silencer(Some("a\"b"), &["F401"])], Some(r#"--config=lint.extend-per-file-ignores = {"a\"b" = ["F401"]}"#)),

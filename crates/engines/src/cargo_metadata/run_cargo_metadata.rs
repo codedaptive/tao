@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) fn run_cargo_metadata(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let files = host.ports.files;
-    let params = rule_params(entry, rule)?;
+    let params = rule_params(rule);
     let spec = read_layers(&params).map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     let mut covered: HashSet<PathBuf> = HashSet::new();
     let mut packages: Vec<LayerPackage> = Vec::new();

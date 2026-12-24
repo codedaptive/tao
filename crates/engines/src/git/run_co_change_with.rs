@@ -26,7 +26,7 @@ pub(crate) fn run_co_change_with(
     folder: &Path,
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
-    let co = read_co_change(&rule_params(entry, rule)?)
+    let co = read_co_change(&rule_params(rule))
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     let Some(base) = host.base else {
         return Err(Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() });

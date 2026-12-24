@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_hadolint.rs: real hadolint 2.15.1 output (fixtures/, see commands.txt) read into the hits of one
-//! check; a config hadolint could not read, a Dockerfile it could not parse, and stdout that is not one SARIF log are
-//! no answer. `DIR` stands for the folder hadolint ran in; no folder is read.
 
 use super::parse_hadolint;
 use crate::types::{Hit, ParseError};
@@ -17,7 +14,6 @@ fn hit(line: u32, what: &str) -> Hit {
     Hit { path: RelPath::new("Dockerfile"), line: Some(line), col: Some(1), what: what.to_string() }
 }
 
-/// What a row expects: these hits, this exact error, or `parse_sarif`'s error for stdout that is not a SARIF log.
 enum Want {
     Hits(Vec<Hit>),
     Error(&'static str),
@@ -36,13 +32,34 @@ fn parse_hadolint_cases() {
         expecting '#', ADD, ARG, CMD, COPY, ENTRYPOINT, ENV, EXPOSE, FROM, HEALTHCHECK, LABEL, MAINTAINER, ONBUILD, RUN, \
         SHELL, STOPSIGNAL, USER, VOLUME, WORKDIR, a pragma, end of input, or whitespaces";
     let config = "hadolint could not read its config and would run on its defaults";
-    let rows: [(&str, &[u8], &[u8], &str, Want); 9] = [
+    let rows: [(&str, &[u8], &[u8], &str, Want); 12] = [
         ("findings, DL3006", FINDINGS, b"", "DL3006", Hits(vec![dl3006])),
         ("findings, DL3008", FINDINGS, b"", "DL3008", Hits(vec![dl3008])),
         ("findings, a code with none", FINDINGS, b"", "DL9999", Hits(vec![])),
         ("clean", include_bytes!("fixtures/clean.sarif"), b"", "DL3006", Hits(vec![])),
         ("a Dockerfile hadolint could not parse", include_bytes!("fixtures/parse_error.sarif"), b"", "DL3006", Error(unparsed)),
         ("a config hadolint could not read", FINDINGS, include_bytes!("fixtures/config_error.stderr"), "DL3006", Error(config)),
+        (
+            "first DL1000 without line",
+            br#"{"runs":[{"results":[
+                {"ruleId":"DL1000","message":{"text":"bad"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.Dockerfile"}}}]},
+                {"ruleId":"DL1000","message":{"text":"later"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"b.Dockerfile"},"region":{"startLine":3}}}]}
+            ]}]}"#,
+            b"", "DL3006",
+            Error("hadolint could not parse a.Dockerfile, so its other findings there are missing: bad"),
+        ),
+        (
+            "selected outside folder",
+            br#"{"runs":[{"results":[{"ruleId":"DL3006","locations":[{"physicalLocation":{"artifactLocation":{"uri":"../Dockerfile"}}}]}]}]}"#,
+            b"", "DL3006",
+            Error("SARIF result names `../Dockerfile`, a path not under the rule folder `/w/docker`"),
+        ),
+        (
+            "DL1000 outside folder",
+            br#"{"runs":[{"results":[{"ruleId":"DL1000","locations":[{"physicalLocation":{"artifactLocation":{"uri":"../bad.Dockerfile"}}}]}]}]}"#,
+            b"", "DL3006",
+            Error("SARIF result names `../bad.Dockerfile`, a path not under the rule folder `/w/docker`"),
+        ),
         ("a second format", include_bytes!("fixtures/double_format.out"), b"", "DL3006", NotSarif),
         ("empty stdout", b"", b"", "DL3006", NotSarif),
         ("empty stdout with the config error", b"", include_bytes!("fixtures/config_error.stderr"), "DL3006", Error(config)),

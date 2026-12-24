@@ -5,7 +5,11 @@ use super::{clippy_records, Rejection};
 fn clippy_records_validates_the_whole_output() {
     let finished = r#"{"reason":"build-finished","success":true}"#;
     let refused = r#"{"reason":"compiler-message","message":{"message":"unknown lint `a_b`","code":{"code":"E0602"},"spans":[]}}"#;
+    let failed = "{\"reason\":\"build-finished\",\"success\":false}\n";
     for (stdout, expected) in [
+        (r#"{"reason":"build-finished"}"#.into(), Err(Rejection::Output("the build failed"))),
+        (format!("{finished}\n{failed}"), Err(Rejection::Output("the build failed"))),
+        (format!("{failed}{finished}"), Ok(vec![failed, finished])),
         (
             format!("{{\"reason\":\"artifact\"}}\r\n \t\n{finished}"),
             Ok(vec!["{\"reason\":\"artifact\"}\r\n", finished]),

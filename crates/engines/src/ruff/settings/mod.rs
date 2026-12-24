@@ -51,6 +51,8 @@ mod toml_quoted;
 #[cfg(test)]
 mod completed_findings_tests;
 #[cfg(test)]
+mod glob_paths_tests;
+#[cfg(test)]
 mod group_silenced_tests;
 #[cfg(test)]
 mod merged_cmd_tests;
@@ -70,6 +72,8 @@ mod ruff_settings_file_in_tests;
 mod ruff_settings_verdict_with_tests;
 #[cfg(test)]
 mod rule_settings_file_tests;
+#[cfg(test)]
+mod silenced_by_settings_with_tests;
 #[cfg(test)]
 mod silenced_cmd_tests;
 #[cfg(test)]

@@ -8,6 +8,8 @@ fn vulture_answered_records() {
     for (label, stdout, checks, expected) in [
         ("newline", one, &["V102"][..], 39),
         ("unicode", pair, &["V104"], 39),
+        ("blank between", &format!("{one}\n{one}"), &["V102"], 78),
+        ("unknown kind between", &format!("{one}a:2: mystery (90% confidence)\n{one}"), &["V102"], 39),
         ("both", pair, &["V102", "V104"], 78),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["V102"], 0),

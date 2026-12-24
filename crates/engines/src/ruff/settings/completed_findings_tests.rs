@@ -12,6 +12,9 @@ fn completed_findings_rows() {
         ("clean", vec![run("r", RuleOutcome::Findings(vec![]))], Some(vec![])),
         ("no files", vec![run("r", RuleOutcome::Findings(vec![])).with_no_files("no matching files")], None),
         ("not available", vec![run("r", RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff not found".into() }).with_cause(NotAvailableCause::EngineNotOnPath)], None),
+        ("failed", vec![run("r", RuleOutcome::Failed {
+            rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "invalid settings".into(),
+        })], None),
         ("no run", vec![run("other", RuleOutcome::Findings(vec![]))], None),
     ];
     let mut failed = Vec::new();

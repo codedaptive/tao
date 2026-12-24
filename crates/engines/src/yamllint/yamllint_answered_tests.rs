@@ -8,6 +8,7 @@ fn yamllint_answered_records() {
     for (label, stdout, checks, expected) in [
         ("CRLF", one, &["a"][..], 22),
         ("unicode", pair, &["b"], 22),
+        ("blank between", &format!("{one}\n{one}"), &["a"], 44),
         ("both", pair, &["a", "b"], 44),
         ("no match", pair, &["other"], 0),
         ("unreadable", "bad", &["a"], 0),

@@ -27,7 +27,7 @@ pub(crate) fn run_git_with(
     folder: &Path,
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
-    let ratio = read_test_ratio(&rule_params(entry, rule)?)
+    let ratio = read_test_ratio(&rule_params(rule))
         .map_err(|err| Stop::Failed { code: None, stderr: param_why(entry.name, err) })?;
     // No base: the only stop for a rule without the only_with_base mark, since engine_hits_with settles a marked
     // rule with no base before this flow.

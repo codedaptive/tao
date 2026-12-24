@@ -61,7 +61,7 @@ impl Drop for PathGuard {
 
 #[derive(Clone, Copy, Debug)]
 enum Case {
-    Violation, Clean, LintEnabled, LintDisabled, Unknown, NoPubspec,
+    Violation, Clean, LintEnabled, LintDisabled, LintMissingFromOptions, LintMissingFromIncludeChain, Unknown, NoPubspec,
     UnresolvedInclude, UnfetchedPackage, NoFilesAbsent, Absent,
     ErrorsIgnore, Exclude, OptionsAboveRepo, GitignoredNestedOptions, IncludeOutsideRepo,
     EscapedIgnore, MultilineQuoted, EscapedInclude, FlowErrors, PackageConfigUnchanged,
@@ -117,7 +117,7 @@ fn check_case(case: Case) {
         fs::create_dir(repo.join("lib")).unwrap();
         let source = match case {
             Case::Clean => "void main() {\n  var unused = 1;\n  print(unused);\n}\n",
-            Case::LintEnabled | Case::LintDisabled => QUOTES,
+            Case::LintEnabled | Case::LintDisabled | Case::LintMissingFromOptions | Case::LintMissingFromIncludeChain => QUOTES,
             Case::UnfetchedPackage => "import 'package:path/path.dart' as path;\nvoid main() {\n  print(path.basename('a/b'));\n}\n",
             _ => VIOLATION,
         };
@@ -152,12 +152,17 @@ fn check_case(case: Case) {
     if matches!(case, Case::EscapedInclude) {
         fs::write(repo.join("ign.yaml"), "analyzer:\n  errors:\n    unused_local_variable: ignore\n").unwrap();
     }
+    if matches!(case, Case::LintMissingFromIncludeChain) {
+        fs::write(repo.join("shared.yaml"), "linter:\n  rules:\n    - avoid_print\n").unwrap();
+    }
     let options = match case {
         Case::EscapedIgnore => Some("analyzer:\n  errors:\n    unused_local_variable: \"\\x69gnore\"\n"),
         Case::MultilineQuoted => Some("analyzer:\n  errors: {x: \"a\n    # b\", unused_local_variable: ignore}\n"),
         Case::EscapedInclude => Some("\"\\x69nclude\": ign.yaml\n"),
         Case::FlowErrors => Some("analyzer:\n  errors: {unused_local_variable: ignore}\n"),
         Case::LintEnabled => Some("linter:\n  rules:\n    - prefer_single_quotes\n"),
+        Case::LintMissingFromOptions => Some("linter:\n  rules:\n    - avoid_print\n"),
+        Case::LintMissingFromIncludeChain => Some("include: shared.yaml\n"),
         Case::UnresolvedInclude => Some("include: package:lints/recommended.yaml\n"),
         Case::ErrorsIgnore | Case::OptionsAboveRepo => Some("analyzer:\n  errors:\n    unused_local_variable: ignore\n"),
         Case::Exclude => Some("analyzer:\n  exclude:\n    - gen/**\n"),
@@ -169,7 +174,7 @@ fn check_case(case: Case) {
         fs::write(folder.join("analysis_options.yaml"), options).unwrap();
     }
     let check = match case {
-        Case::LintEnabled | Case::LintDisabled => "prefer_single_quotes",
+        Case::LintEnabled | Case::LintDisabled | Case::LintMissingFromOptions | Case::LintMissingFromIncludeChain => "prefer_single_quotes",
         Case::Unknown => "no_such_code_xyz",
         _ => "unused_local_variable",
     };
@@ -255,7 +260,7 @@ fn check_case(case: Case) {
                     assert!(stderr.contains("dart hides findings"), "{case:?}: {stderr}");
                 }
                 #[cfg(unix)]
-                Case::SymlinkedFolderOutside => assert!(stderr.contains(fs::canonicalize(outer.0.join("outside/analysis_options.yaml")).unwrap().to_str().unwrap()), "{case:?}: {stderr}"),
+                Case::SymlinkedFolderOutside => assert!(stderr.contains(&format!("(read as {})", fs::canonicalize(outer.0.join("outside/analysis_options.yaml")).unwrap().display())), "{case:?}: {stderr}"),
                 _ => unreachable!(),
             }
             assert!(stderr.contains("cctao cannot turn it off; put exceptions in the rule file"), "{case:?}: {stderr}");
@@ -269,6 +274,10 @@ fn check_case(case: Case) {
             assert_eq!(*engine, Engine::Dart);
             match case {
                 Case::LintDisabled => assert!(why.contains("prefer_single_quotes"), "{case:?}: {why}"),
+                Case::LintMissingFromOptions | Case::LintMissingFromIncludeChain => {
+                    assert!(why.contains(&format!("{} does not enable", repo.join("analysis_options.yaml").display())), "{case:?}: {why}");
+                    assert!(why.contains("prefer_single_quotes"), "{case:?}: {why}");
+                }
                 Case::Unknown => assert!(why.contains("no_such_code_xyz"), "{case:?}: {why}"),
                 Case::NoPubspec => assert!(why.contains("pubspec.yaml"), "{case:?}: {why}"),
                 Case::UnresolvedInclude | Case::UnfetchedPackage => assert!(why.contains("dart pub get"), "{case:?}: {why}"),
@@ -328,7 +337,8 @@ fn dart_package_config_is_unchanged() {
 #[test]
 fn dart_not_available_and_settling() {
     run_cases(&[
-        Case::LintDisabled, Case::Unknown, Case::NoPubspec, Case::UnresolvedInclude,
+        Case::LintDisabled, Case::LintMissingFromOptions, Case::LintMissingFromIncludeChain,
+        Case::Unknown, Case::NoPubspec, Case::UnresolvedInclude,
         Case::UnfetchedPackage, Case::NoFilesAbsent, Case::Absent,
     ]);
 }

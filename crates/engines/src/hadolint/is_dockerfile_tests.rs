@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for is_dockerfile.rs: `Dockerfile`, `Containerfile` and `<name>.Dockerfile` are Dockerfiles, in any folder;
-//! another case, a suffix after the name, or a bare `.Dockerfile` is not.
 
 use super::is_dockerfile;
 use std::path::Path;
@@ -18,9 +16,17 @@ fn is_dockerfile_cases() {
         ("lower case", "dockerfile", false),
         ("lower case suffix", "web.dockerfile", false),
         ("a folder named Dockerfile", "Dockerfile/a.txt", false),
+        ("no file name", "/", false),
         ("another file", "Makefile", false),
     ];
+    let rows = rows.into_iter().map(|(label, path, expected)| (label, Path::new(path), expected));
+    #[cfg(unix)]
+    let rows = {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+        rows.chain([("non-UTF-8 name", Path::new(OsStr::from_bytes(b"\xff.Dockerfile")), false)])
+    };
     for (label, path, expected) in rows {
-        assert_eq!(is_dockerfile(Path::new(path)), expected, "{label}");
+        assert_eq!(is_dockerfile(path), expected, "{label}");
     }
 }

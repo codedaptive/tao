@@ -14,7 +14,35 @@ fn ruff_project_rule_read_reports_a_missing_rule_folder() {
 }
 
 #[test]
-fn ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_settings() {
+fn ruff_project_rule_read_rows() {
+    use ports::FileError;
+    use ports_fakes::{FakeFiles, FilesOp};
+
+    let mut failed = Vec::new();
+    let root = Path::new(if cfg!(windows) { "C:\\" } else { "/" }).join("w");
+    let repo = root.join("r");
+    let app = root.join("app");
+    let nested = RuleFile::parse("version = 1\n", Path::new("app")).unwrap();
+    let linked = || FakeFiles::new().with_folder(&app).with_link(&repo, ".")
+        .with_file(root.join("ruff.toml"), "select = ['E']");
+    let plain = || FakeFiles::new().with_folder(&repo).with_folder(repo.join("app"));
+    for (name, unresolved, mut files, expected) in [
+        ("root resolved", false, linked(), Some("E")),
+        ("root unresolved", true, linked(), None),
+        ("root unresolved, settings in the folder", true, linked().with_file(app.join("ruff.toml"), "select = ['F']"), Some("F")),
+        ("unresolved, settings above the supplied path", true,
+            plain().with_file(root.join("ruff.toml"), "[lint]\nselect = ['E']\n"), None),
+        ("unresolved, settings at the supplied path", true,
+            plain().with_file(repo.join("ruff.toml"), "[lint]\nselect = ['F']\n"), Some("F")),
+    ] {
+        let row = std::panic::catch_unwind(|| {
+            if unresolved { files = files.with_failing_call(FilesOp::ResolveDir, 2, FileError::NotFound); }
+            let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
+            let got = ruff_project_rule_read(&nested, &repo, ports).unwrap();
+            assert_eq!(got.as_ref().map(|rule| rule.check.as_str()), expected, "{name}");
+        });
+        if row.is_err() { failed.push(name); }
+    }
     let file = RuleFile::parse("version = 1\n", Path::new(".")).unwrap();
     let rows = [
         ("ruff.toml", "[lint]\nselect = ['E', 'F']\n", Ok(Some("E,F"))),
@@ -23,15 +51,19 @@ fn ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_setting
         ("ruff.toml", "extend = 'missing.toml'\n", Err("missing.toml")),
     ];
     for (name, text, expected) in rows {
-        let root = TempDir::write(&host::Disk, "ruff-project-rule-read", name, text).unwrap();
-        let got = ruff_project_rule_read(&file, &root.path, crate::disk_ports::disk_ports());
-        match expected {
-            Ok(check) => assert_eq!(got.unwrap().as_ref().map(|rule| rule.check.as_str()), check, "{name}: {text}"),
-            Err(missing) => {
-                let path = root.path.canonicalize().unwrap().join(missing);
-                let error = got.unwrap_err();
-                assert!(error.starts_with(&format!("cannot read the ruff settings {}: ", path.display())), "{error}");
+        let row = std::panic::catch_unwind(|| {
+            let root = TempDir::write(&host::Disk, "ruff-project-rule-read", name, text).unwrap();
+            let got = ruff_project_rule_read(&file, &root.path, crate::disk_ports::disk_ports());
+            match expected {
+                Ok(check) => assert_eq!(got.unwrap().as_ref().map(|rule| rule.check.as_str()), check, "{name}: {text}"),
+                Err(missing) => {
+                    let path = root.path.canonicalize().unwrap().join(missing);
+                    let error = got.unwrap_err();
+                    assert!(error.starts_with(&format!("cannot read the ruff settings {}: ", path.display())), "{error}");
+                }
             }
-        }
+        });
+        if row.is_err() { failed.push(name); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

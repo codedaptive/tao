@@ -21,7 +21,10 @@ fn run_git_runs_each_check_by_its_own_flow() {
     let co = "changed = [\"src/**\"], with = [\"docs/INTERFACE.md\"]";
     let ca = "changed = [\"docs/**\"], adds = [\"^version: \"]";
     let failed = |stderr: &str| Stop::Failed { code: None, stderr: stderr.to_string() };
+    let mut unknown = rule("test_ratio", co);
+    unknown.check = "unknown".into();
     let cases = [
+        ("unknown check with co_change's params", unknown, Some("abc123"), failed("git param max_ratio: a git rule needs it")),
         ("line_refs with test_ratio's params", rule("line_refs", ratio), Some("abc123"), failed("git param extensions: a git rule needs it")),
         ("co_change with test_ratio's params", rule("co_change", ratio), Some("abc123"), failed("git param changed: a git rule needs it")),
         ("test_ratio with co_change's params", rule("test_ratio", co), Some("abc123"), failed("git param max_ratio: a git rule needs it")),

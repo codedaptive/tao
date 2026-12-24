@@ -11,7 +11,9 @@ const REAL: &[u8] = include_bytes!("fixtures/unknown_rule.txt");
 #[test]
 fn unknown_rule_cases() {
     let magic = "Property 'style>MagicNumber' is misspelled or does not exist.";
-    let rows: [(&str, &[u8], &str, Option<&str>); 8] = [
+    let both = format!("{magic}\nProperty 'complexity>LongMethod' is misspelled or does not exist.\n");
+    let rows: [(&str, &[u8], &str, Option<&str>); 9] = [
+        ("first picked warning", both.as_bytes(), "LongMethod,MagicNumber", Some(magic)),
         ("the real stdout, a rule the check does not pick", REAL, "MagicNumber", None),
         ("the picked pair", b"Property 'style>MagicNumber' is misspelled or does not exist.\n", "MagicNumber", Some(magic)),
         ("a pair the set check picks", b"Property 'style>MagicNumber' is misspelled or does not exist.\n", "style", Some(magic)),

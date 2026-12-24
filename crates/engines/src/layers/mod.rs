@@ -18,6 +18,8 @@ mod layer_of_tests;
 #[cfg(test)]
 mod layers_refusal_tests;
 #[cfg(test)]
+mod manifests_in_scope_tests;
+#[cfg(test)]
 mod read_layers_tests;
 
 pub(crate) use layer_hits::layer_hits;

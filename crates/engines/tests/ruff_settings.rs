@@ -114,6 +114,49 @@ merge_case!(merge_tao_preference, "tao", true);
 fn ruff_settings_passed_rows() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut failed = Vec::new();
+    use engines::{CheckedRules, EnginePorts, EnvVars, ProbeMemo};
+    use ports::{FileError, PathEnv};
+    use ports_fakes::{FakeFiles, FakeProcesses, FakeRepo, FilesOp};
+    use std::path::Path;
+
+    let root = Path::new(if cfg!(windows) { "C:\\" } else { "/" }).join("w");
+    let repo = root.join("r");
+    let app = root.join("app");
+    let complete = RuleOutcome::Findings(vec![]);
+    let failure = RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "invalid".into() };
+    let linked = || FakeFiles::new().with_folder(&app).with_link(&repo, ".").with_file(root.join("ruff.toml"), "");
+    let plain = || FakeFiles::new().with_folder(&repo).with_folder(repo.join("app"));
+    for (name, engine, outcome, unresolved, mut files, expected) in [
+        ("failed run", Engine::Ruff, Some(failure), false, linked(), vec![]),
+        ("absent run", Engine::Ruff, None, false, linked(), vec![]),
+        ("completed Clippy", Engine::Clippy, Some(complete.clone()), false, linked(), vec![]),
+        ("root resolved", Engine::Ruff, Some(complete.clone()), false, linked(), vec![root.join("ruff.toml")]),
+        ("root unresolved", Engine::Ruff, Some(complete.clone()), true, linked(), vec![]),
+        ("root unresolved, settings in the folder", Engine::Ruff, Some(complete.clone()), true,
+            linked().with_file(app.join("ruff.toml"), ""), vec![app.join("ruff.toml")]),
+        ("unresolved, settings above the supplied path", Engine::Ruff, Some(complete.clone()), true,
+            plain().with_file(root.join("ruff.toml"), ""), vec![]),
+        ("unresolved, settings at the supplied path", Engine::Ruff, Some(complete), true,
+            plain().with_file(repo.join("ruff.toml"), ""), vec![repo.join("ruff.toml")]),
+    ] {
+        let case = std::panic::catch_unwind(|| {
+            if unresolved { files = files.with_failing_call(FilesOp::ResolveDir, 2, FileError::NotFound); }
+            let mut file = RuleFile::parse("version = 1\n", Path::new("app")).unwrap();
+            let mut rule = rules::Rule::new("r", engine, "E7");
+            if engine == Engine::Clippy { rule.config = Some("other.toml".into()); }
+            file.rules.push(rule);
+            let checked = CheckedRules {
+                runs: outcome.into_iter().map(|result| RuleRun::new("r".into(), engine, result, None)).collect(),
+                engines: vec![],
+            };
+            let ports = EnginePorts {
+                repo: &FakeRepo::new(), files: &files, processes: &FakeProcesses::new(),
+                env: &PathEnv::default(), memo: &ProbeMemo::default(), vars: &EnvVars::default(),
+            };
+            assert_eq!(ruff_settings_passed(&file, &repo, &checked, ports), Ok(expected), "{name}");
+        });
+        if case.is_err() { failed.push(name); }
+    }
     for name in ["ordered and deduplicated", "isolated", "missing folder", "not available", "no files", "ran", "repo not canonical"] {
         let case = std::panic::catch_unwind(|| {
             let project = Project::new();

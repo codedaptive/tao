@@ -8,7 +8,8 @@ use super::vale_errors;
 #[test]
 fn vale_errors_cases() {
     let unknown_text = "invalid operation: int(unknown) (1:86)\n | filter(Rules, {.Name == \"Vale.Speling\" || (none(Rules, {.Name == \"Vale.Speling\"}) && int(\"unknown\") == 0)})\n | .....................................................................................^";
-    let rows: [(&str, &[u8], Vec<(&str, &str)>); 6] = [
+    let rows: [(&str, &[u8], Vec<(&str, &str)>); 7] = [
+        ("malformed then valid", b"{\nbad\n}\n{\n\"Code\":\"E100\",\"Text\":\"later\"\n}\n", vec![("E100", "later")]),
         ("unknown rule", include_bytes!("fixtures/unknown.txt"), vec![("E100", unknown_text)]),
         ("after a W101 line", include_bytes!("fixtures/dita.txt"), vec![("E100", "dita not found; it's needed to read DITA")]),
         (

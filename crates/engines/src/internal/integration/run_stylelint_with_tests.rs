@@ -83,9 +83,19 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize
     };
     let on_path = |_: &str| -> bool { panic!("run_stylelint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let broken = ports_fakes::FakeFiles::new().with_failing_call(
+        ports_fakes::FilesOp::MakeTempFile, 1, ports::FileError::Other("full".into()),
+    );
+    let disk = crate::disk_ports::disk_ports();
+    let ports = if row.name == "suppressions write" { crate::EnginePorts { files: &broken, ..disk } } else { disk };
+    let selection = [RelPath::new("other.css")];
+    let only = if row.name == "selection misses" { &selection[..] } else { &[] };
+    let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only };
     let sources = |at: &Path| {
         assert_eq!(at, folder);
+        if row.name == "listing failed" {
+            return Err(Stop::Failed { code: Some(128), stderr: "listing denied".into() });
+        }
         Ok(row.listed.iter().map(PathBuf::from).collect())
     };
     let got = run_stylelint_with(&sources, &STYLELINT, &file.rules[0], &folder, &host);
@@ -96,6 +106,16 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize
 fn run_stylelint_with_probes_runs_and_settles() {
     let hex = "color-no-invalid-hex";
     let rows = [
+        Row { name: "listing failed", check: hex, extra: "", folder: "two", listed: &[], probe: RULES, answer: (0, b""),
+              want: Err(Stop::Failed { code: Some(128), stderr: "listing denied".into() }), runs: vec![], counted: false },
+        Row { name: "selection misses", check: hex, extra: "", folder: "two", listed: &["a.css"], probe: RULES, answer: (0, b""),
+              want: Err(Stop::NoFiles { why: "no file of the rule under the paths given".into() }), runs: vec![], counted: false },
+        Row { name: "suppressions write", check: hex, extra: "", folder: "two", listed: &["a.css"], probe: RULES, answer: (0, b""),
+              want: Err(Stop::Failed { code: None, stderr: "cannot write stylelint's empty suppressions file: full".into() }),
+              runs: vec![probe("./a.css")], counted: false },
+        Row { name: "failure without report", check: hex, extra: "", folder: "two", listed: &["a.css"], probe: RULES, answer: (78, b"config rejected"),
+              want: Err(Stop::Failed { code: Some(78), stderr: "config rejected".into() }),
+              runs: vec![probe("./a.css"), check_run(&[SUP, "./a.css"])], counted: true },
         Row { name: "no file", check: hex, extra: "", folder: "two", listed: &[], probe: RULES, answer: (0, b""),
               want: Err(Stop::NoFiles { why: "no file its engine checks".into() }), runs: vec![], counted: false },
         Row { name: "the check off", check: "color-named", extra: "", folder: "pc", listed: &["a.css"], probe: RULES, answer: (0, b""),

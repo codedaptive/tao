@@ -3,7 +3,9 @@
 use super::{run_markdownlint_with, MARKDOWNLINT};
 use crate::host::Host;
 use crate::types::Stop;
-use ports::{Cmd, FileError, Output, ProcError};
+use crate::EnginePorts;
+use ports::{Cmd, FileError, Files, Output, ProcError};
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -11,7 +13,7 @@ use std::path::{Path, PathBuf};
 const FOLDER: &str = "/no/such/engines-zut-markdownlint";
 
 #[test]
-fn run_markdownlint_with_stops_before_the_run() {
+fn run_markdownlint_with_cases() {
     let git_failed = Stop::Failed { code: None, stderr: "not a working copy".into() };
     let off = ("docs/.markdownlint.json", "{\"MD013\": false}");
     let off_name = Path::new("docs").join(".markdownlint.json").display().to_string();
@@ -60,5 +62,55 @@ fn run_markdownlint_with_stops_before_the_run() {
         assert!(said.contains(token), "{label}: {token:?} not in {said:?}");
         assert!(ran.borrow().is_empty(), "{label}: ran {:?}", ran.borrow());
         assert_eq!(raw_chars.get(), None, "{label}");
+    }
+
+    let folder = Path::new(FOLDER);
+    let text = "version = 1\n[[rule]]\nid = 'r'\nengine = 'markdownlint'\ncheck = 'MD013'\nfix = 'f'\n";
+    let file = RuleFile::parse(text, folder).unwrap();
+    let clean = Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] };
+    let runs = [
+        (
+            "options write failure",
+            FakeFiles::new().with_failing_call(FilesOp::WriteNewFile, 1, FileError::Other("quota exceeded".into())),
+            Ok(clean.clone()), false,
+            Err(Stop::Failed { code: None, stderr: "cannot write cctao's markdownlint-cli2 options module: quota exceeded".into() }),
+        ),
+        ("sorted files with options", FakeFiles::new(), Ok(clean), true, Ok(vec![])),
+        (
+            "execution failure discards options", FakeFiles::new(),
+            Err(ProcError::NotFound { program: "missing-cli".into() }), true,
+            Err(Stop::NotOnPath { program: "missing-cli".into() }),
+        ),
+        (
+            "malformed output with diagnostics", FakeFiles::new(),
+            Ok(Output { code: Some(2), stdout: b"not JSON".to_vec(), stderr: b"invalid settings".to_vec() }), true,
+            Err(Stop::Failed { code: Some(2), stderr: "invalid settings".into() }),
+        ),
+    ];
+    for (label, files, answer, should_run, expected) in runs {
+        let module = RefCell::new(None);
+        let run = |cmd: &Cmd| {
+            assert_eq!(cmd.args.len(), 5, "{label}");
+            assert_eq!(cmd.args[..2], ["--no-globs", "--config"], "{label}");
+            assert_eq!(cmd.args[3..], [":a.md", ":b.md"], "{label}");
+            let path = Path::new(&cmd.args[2]);
+            assert!(path.ends_with("cctao.markdownlint-cli2.cjs"), "{label}");
+            assert!(files.read_text(path).unwrap().contains("noInlineConfig: true"), "{label}");
+            assert_eq!(module.replace(Some(path.to_path_buf())), None, "{label}");
+            answer.as_ref().cloned().map_err(crate::proc_error_copy::proc_error_copy)
+        };
+        let host = Host {
+            ports: EnginePorts { files: &files, ..crate::fake_ports::fake_ports() }, run: &run,
+            on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        };
+        let got = run_markdownlint_with(
+            &|_| Ok(vec!["b.md".into(), "a.md".into()]), &|_| false, &|_| Err(FileError::NotFound),
+            &MARKDOWNLINT, &file.rules[0], folder, &host,
+        );
+        assert_eq!(got, expected, "{label}");
+        assert_eq!(module.borrow().is_some(), should_run, "{label}");
+        if let Some(path) = module.into_inner() {
+            assert_eq!(files.read_text(&path), Err(FileError::NotFound), "{label}");
+        }
     }
 }

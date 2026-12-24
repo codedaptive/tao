@@ -20,7 +20,7 @@ pub(crate) fn run_line_refs_with(
     folder: &Path,
     host: &Host,
 ) -> Result<Vec<Hit>, Stop> {
-    let extensions = read_line_refs(&rule_params(entry, rule)?)
+    let extensions = read_line_refs(&rule_params(rule))
         .map_err(|err| failed(param_why(entry.name, err)))?;
     let base = if rule.only_with_base {
         Some(host.base.ok_or_else(|| Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() })?)

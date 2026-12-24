@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for unknown_linters.rs: golangci-lint's unknown-linters line picked out of its stderr when it names a part of
-//! the rule's check, and left alone otherwise. unknown_linters.stderr and unknown_two_linters.stderr are real
-//! golangci-lint output (described in fixtures/how_made.txt).
 
 use super::unknown_linters;
 use procio::Output;
@@ -31,6 +28,7 @@ fn unknown_linters_finds_the_line_naming_a_part_of_the_check() {
         ),
         ("parts not in the quoted list", real, "staticcheck,govet", None),
         ("a part the listed linter only starts with", real, "nosuch", None),
+        ("unterminated list", b"Error: unknown linters: 'foo,bar", "bar", None),
         ("empty stderr", b"", "nosuchlinter", None),
     ];
     let wrong: Vec<String> = rows

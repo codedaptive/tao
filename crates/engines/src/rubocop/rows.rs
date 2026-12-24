@@ -1,7 +1,3 @@
-//! The row table for run_rubocop_with_tests.rs: each row's rule, the fake host's answers, the result and the commands
-//! it wants. The answers are real rubocop output (see fixtures/fixtures.txt); the failing probe's stderr is
-//! hand-built, in the words rubocop printed for a dead proxy.
-
 use super::folder::FOLDER;
 use super::row::Row;
 use crate::types::{Hit, Stop};
@@ -104,6 +100,16 @@ pub(super) fn rows() -> Vec<Row> {
             answers: [OFFENSES, (2, b"", b"Failed to open TCP connection to 127.0.0.1:9 (Connection refused)\n"), STOCK, LIST],
             want: Err(Stop::Failed { code: Some(2), stderr: "Failed to open TCP connection to 127.0.0.1:9 (Connection refused)\n".to_string() }),
             commands: vec![check_args(useless, None), args(&["--show-cops=Lint/UselessAssignment", "--debug"])], chars: Some(1971) },
+        Row { name: "stock cop settings fail", rule: in_scope, dot_rubocop: None, only: &[],
+            answers: [OFFENSES, REPO, (2, b"", b"stock unavailable"), LIST],
+            want: Err(Stop::Failed { code: Some(2), stderr: "stock unavailable".into() }),
+            commands: vec![check_args("Style/Documentation", None), args(&["--show-cops=Style/Documentation", "--debug"]), args(&["--show-cops=Style/Documentation", "--force-default-config"])],
+            chars: Some(1971) },
+        Row { name: "stock file list fails", rule: in_scope, dot_rubocop: None, only: &[],
+            answers: [OFFENSES, STOCK, STOCK, (2, b"", b"list unavailable")],
+            want: Err(Stop::Failed { code: Some(2), stderr: "list unavailable".into() }),
+            commands: vec![check_args(useless, None), args(&["--show-cops=Lint/UselessAssignment", "--debug"]), list],
+            chars: Some(1971) },
         Row { name: "an unknown cop stops the check run", rule: "", dot_rubocop: None, only: &[],
             answers: [(2, include_bytes!("fixtures/check_unknown.json"), include_bytes!("fixtures/check_unknown_stderr.txt")), STOCK, STOCK, LIST],
             want: Err(Stop::UnknownCheck { said: "Unrecognized cop or department: Style/NoSuchCop.".to_string() }),

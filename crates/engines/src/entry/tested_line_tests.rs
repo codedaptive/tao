@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for tested_line.rs: the registry's tested lines match whole version parts.
 
 use super::tested_line;
 use rules::Engine;
@@ -7,6 +6,7 @@ use rules::Engine;
 #[test]
 fn tested_line_rows() {
     let cases = [
+        ("no tested lines", Engine::Tessera, "1.0", None),
         ("ruff patch in line", Engine::Ruff, "0.17.4", Some("0.17")),
         ("ruff line above", Engine::Ruff, "0.18.0", None),
         ("ruff longer minor", Engine::Ruff, "0.170.1", None),

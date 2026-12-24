@@ -44,6 +44,8 @@ mod mypy_refusal_tests;
 #[cfg(test)]
 mod parse_mypy_tests;
 #[cfg(test)]
+mod python_files_tests;
+#[cfg(test)]
 mod read_message_tests;
 #[cfg(test)]
 mod run_mypy_tests;

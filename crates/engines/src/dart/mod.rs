@@ -65,6 +65,8 @@ mod probe_dir_tests;
 mod probe_files_tests;
 #[cfg(test)]
 mod pubspec_root_tests;
+#[cfg(test)]
+mod run_dart_tests;
 
 pub(crate) use check_exit::check_exit;
 pub(crate) use check_kind::CheckKind;

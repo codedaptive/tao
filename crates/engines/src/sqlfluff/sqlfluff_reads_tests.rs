@@ -24,6 +24,8 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
             vec!["/w/r/.config/sqlfluff/.sqlfluff", "/w/r/Library/Application Support/sqlfluff/setup.cfg"],
             vec!["/w/r/.config/sqlfluff/.sqlfluff"],
         ),
+        #[cfg(windows)]
+        ("Windows local fallback", None, vec!["C:/local/sqlfluff/sqlfluff/setup.cfg"], vec!["C:/local/sqlfluff/sqlfluff/setup.cfg"]),
         #[cfg(target_os = "macos")]
         ("mac fallback", None, vec!["/w/r/Library/Application Support/sqlfluff/setup.cfg"], vec!["/w/r/Library/Application Support/sqlfluff/setup.cfg"]),
         ("checked subfolder only", None, vec!["/w/r/a/sub/.sqlfluff", "/w/r/a/other/.sqlfluff"], vec!["/w/r/a/sub/.sqlfluff"]),
@@ -40,7 +42,12 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
     for (label, config, files, want) in rows {
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Sqlfluff, "LT01") };
         let fs = files.into_iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
-        let var = |name: &str| (name == "HOME").then(|| "/h".to_string());
+        let var = |name: &str| match name {
+            "HOME" => Some("/h".into()),
+            #[cfg(windows)]
+            "LOCALAPPDATA" => Some("C:/local".into()),
+            _ => None,
+        };
         let at = ReadsAt {
             files: &[rules::RelPath::new("sub/a.sql")], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
             fs: &fs, env: &var,

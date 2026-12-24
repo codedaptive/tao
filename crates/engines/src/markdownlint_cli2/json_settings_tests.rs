@@ -1,18 +1,15 @@
 // codechi:test zut
-//! ZUT for json_settings.rs: top-level keys in file order with markdownlint's on/off for each value (JavaScript
-//! truthiness; `default` by truthiness alone; an object by its `enabled`), and the texts it refuses. An `Err` row gives
-//! a piece of the message.
-
 use super::json_settings;
 
 #[test]
 fn json_settings_cases() {
-    let rows: [(&str, &str, Result<Vec<(&str, bool)>, &str>); 22] = [
+    let rows: [(&str, &str, Result<Vec<(&str, bool)>, &str>); 23] = [
         ("empty object", "{}", Ok(vec![])),
         ("name and alias", r#"{"MD013": false, "line-length": true}"#, Ok(vec![("MD013", false), ("line-length", true)])),
         ("file order kept", r#"{"b": 1, "a": 0}"#, Ok(vec![("b", true), ("a", false)])),
         ("null", r#"{"MD013": null}"#, Ok(vec![("MD013", false)])),
         ("zero", r#"{"MD013": 0}"#, Ok(vec![("MD013", false)])),
+        ("negative number", r#"{"MD013": -1}"#, Ok(vec![("MD013", true)])),
         ("minus zero", r#"{"MD013": -0}"#, Ok(vec![("MD013", false)])),
         ("zero float", r#"{"MD013": 0.0e3}"#, Ok(vec![("MD013", false)])),
         ("empty string", r#"{"MD013": ""}"#, Ok(vec![("MD013", false)])),

@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for pmd_refusal.rs: which checks are refused and the reason given, written out from the contract.
 
 use super::pmd_refusal;
 
@@ -7,7 +6,13 @@ const NOT_A_REFERENCE: &str = "is not a PMD Java category or rule reference (cat
 
 #[test]
 fn pmd_refusal_refuses_all_but_java_category_and_rule_references() {
-    let rows: [(&str, &str, Option<String>); 13] = [
+    let rows: [(&str, &str, Option<String>); 19] = [
+        ("underscore in rule", "category/java/design.xml/God_Class", Some(format!("pmd check `category/java/design.xml/God_Class`: `category/java/design.xml/God_Class` {NOT_A_REFERENCE}"))),
+        ("empty category", "category/java/.xml", Some(format!("pmd check `category/java/.xml`: `category/java/.xml` {NOT_A_REFERENCE}"))),
+        ("uppercase category", "category/java/Design.xml", Some(format!("pmd check `category/java/Design.xml`: `category/java/Design.xml` {NOT_A_REFERENCE}"))),
+        ("digit in category", "category/java/design2.xml", Some(format!("pmd check `category/java/design2.xml`: `category/java/design2.xml` {NOT_A_REFERENCE}"))),
+        ("non-ASCII category", "category/java/désign.xml", Some(format!("pmd check `category/java/désign.xml`: `category/java/désign.xml` {NOT_A_REFERENCE}"))),
+        ("first invalid part", "ruleset.xml,https://example.com/r.xml", Some(format!("pmd check `ruleset.xml,https://example.com/r.xml`: `ruleset.xml` {NOT_A_REFERENCE}"))),
         ("a rule", "category/java/bestpractices.xml/UnusedPrivateField", None),
         ("a whole category", "category/java/errorprone.xml", None),
         ("a comma list", "category/java/design.xml/GodClass,category/java/security.xml", None),
@@ -22,7 +27,12 @@ fn pmd_refusal_refuses_all_but_java_category_and_rule_references() {
         ("a path below a rule", "category/java/design.xml/GodClass/X", Some(format!("pmd check `category/java/design.xml/GodClass/X`: `category/java/design.xml/GodClass/X` {NOT_A_REFERENCE}"))),
         ("not .xml", "category/java/design", Some(format!("pmd check `category/java/design`: `category/java/design` {NOT_A_REFERENCE}"))),
     ];
+    let mut failures = Vec::new();
     for (name, check, want) in rows {
-        assert_eq!(pmd_refusal(check), want, "{name}");
+        let got = pmd_refusal(check);
+        if got != want {
+            failures.push(format!("{name}: got {got:?}, wanted {want:?}"));
+        }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

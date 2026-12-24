@@ -26,24 +26,22 @@ fn mixed() -> Output {
 
 #[test]
 fn only_the_checked_rule_becomes_hits_in_output_order() {
-    let hits = parse_swiftlint(&mixed(), "force_cast", Path::new(DIR), Path::new(DIR)).unwrap();
-    assert_eq!(
-        hits,
-        vec![
-            Hit {
-                path: RelPath::new("Example.swift"),
-                line: Some(2),
-                col: Some(22),
-                what: "Force casts should be avoided".to_string(),
-            },
-            Hit {
-                path: RelPath::new("NoNewline.swift"),
-                line: Some(1),
-                col: Some(11),
-                what: "Force casts should be avoided".to_string(),
-            },
-        ]
-    );
+    let example = Hit {
+        path: RelPath::new("Example.swift"), line: Some(2), col: Some(22), what: "Force casts should be avoided".into(),
+    };
+    let no_newline = Hit {
+        path: RelPath::new("NoNewline.swift"), line: Some(1), col: Some(11), what: "Force casts should be avoided".into(),
+    };
+    let reversed = br#"[
+        {"file":"NoNewline.swift","line":1,"character":11,"reason":"Force casts should be avoided","rule_id":"force_cast"},
+        {"file":"Example.swift","line":2,"character":22,"reason":"Force casts should be avoided","rule_id":"force_cast"}
+    ]"#;
+    for (name, out, expected) in [
+        ("mixed", mixed(), vec![example.clone(), no_newline.clone()]),
+        ("NoNewline first", output(2, reversed, b""), vec![no_newline, example]),
+    ] {
+        assert_eq!(parse_swiftlint(&out, "force_cast", Path::new(DIR), Path::new(DIR)), Ok(expected), "{name}");
+    }
 }
 
 #[test]

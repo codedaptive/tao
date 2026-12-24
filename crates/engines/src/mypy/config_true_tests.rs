@@ -1,15 +1,16 @@
 // codechi:test zut
-//! ZUT for config_true.rs: each true word in mixed case, the false words, other words and empty text.
 
 use super::config_true;
 
 #[test]
 fn config_true_reads_configparser_truth_words() {
-    let rows: [(&str, bool); 11] = [
+    let rows: [(&str, bool); 13] = [
         ("1", true),
         ("Yes", true),
         ("tRUE", true),
         ("ON", true),
+        (" true", false),
+        ("true ", false),
         ("0", false),
         ("no", false),
         ("False", false),

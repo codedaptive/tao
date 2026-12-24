@@ -53,18 +53,64 @@ fn findings(repo: &Path) -> Vec<(RelPath, Option<u32>, String)> {
 }
 
 #[test]
-fn ripgrep_finds_markdown_and_rust_lines_but_skips_binary() {
+fn run_ripgrep_rows() {
     assert!(procio::which("rg").is_some(), "rg is not on PATH");
-    let repo = Repo::new("files");
-    repo.rule("");
-    repo.write("policy/data/note.md", "Heading\nneedle in Markdown\n");
-    repo.write("policy/data/code.rs", "fn main() {}\n\nlet needle = 1;\n");
-    repo.write("policy/data/binary.bin", b"\0needle in binary\n");
-    git_support::git(&repo.0, &["add", "policy/data/note.md"], b"");
-    assert_eq!(findings(&repo.0), vec![
-        (RelPath::new("data/code.rs"), Some(3), "matches needle: let needle = 1;".into()),
-        (RelPath::new("data/note.md"), Some(2), "matches needle: needle in Markdown".into()),
-    ]);
+    enum Setup { Files, Outside, Unmatched, Ordered }
+    let note = ("data/note.md", Some(2), "matches needle: needle in Markdown");
+    let mut failures = Vec::new();
+    for (name, setup, only, why, expected) in [
+        ("files", Setup::Files, vec![], None, Ok(vec![
+            ("data/code.rs", Some(3), "matches needle: let needle = 1;"), note,
+        ])),
+        ("outside-git", Setup::Outside, vec![], None, Err((None, "not a working copy"))),
+        ("no-match", Setup::Unmatched, vec![], Some("its paths match no file in the rule file's folder"), Ok(vec![])),
+        ("only-note", Setup::Files, vec![RelPath::new("data/note.md")], None, Ok(vec![note])),
+        ("no-file-under-paths", Setup::Files, vec![RelPath::new("tao.toml")], Some(rules::NO_FILE_UNDER_PATHS_WHY), Ok(vec![])),
+        ("path-and-line-order", Setup::Ordered, vec![], None, Ok(vec![
+            ("data/a.md", Some(2), "matches needle: needle z"),
+            ("data/a.md", Some(3), "matches needle: needle a"),
+            ("data/a/b.md", Some(1), "matches needle: needle b"),
+        ])),
+    ] {
+        let repo = Repo::new(name);
+        repo.rule("");
+        match setup {
+            Setup::Files => {
+                repo.write("policy/data/note.md", "Heading\nneedle in Markdown\n");
+                repo.write("policy/data/code.rs", "fn main() {}\n\nlet needle = 1;\n");
+                repo.write("policy/data/binary.bin", b"\0needle in binary\n");
+                git_support::git(&repo.0, &["add", "policy/data/note.md"], b"");
+            }
+            Setup::Outside => {
+                fs::rename(repo.0.join(".git"), repo.0.join("hidden-git")).unwrap();
+                repo.write("policy/data/note.md", "needle\n");
+            }
+            Setup::Unmatched => repo.write("policy/other.md", "needle\n"),
+            Setup::Ordered => {
+                fs::create_dir(repo.0.join("policy/data/a")).unwrap();
+                repo.write("policy/data/a/b.md", "needle b\n");
+                repo.write("policy/data/a.md", "Heading\nneedle z\nneedle a\n");
+            }
+        }
+        let file = read_rule_file::read_rule_file(&repo.0.join("policy/tao.toml")).unwrap();
+        let runs = run_rules_versioned_at(&file, &repo.0, &only, None, disk_ports::disk_ports()).runs;
+        let [run] = runs.as_slice() else {
+            failures.push(format!("{name}: expected one run, got {runs:?}"));
+            continue;
+        };
+        let actual = match &run.outcome {
+            RuleOutcome::Findings(hits) => Ok(hits.iter().map(|h| (h.path.as_str(), h.line(), h.what.as_str())).collect::<Vec<_>>()),
+            RuleOutcome::Failed { code, stderr, .. } => Err((*code, stderr.as_str())),
+            RuleOutcome::NotAvailable { .. } => {
+                failures.push(format!("{name}: {run:?}"));
+                continue;
+            }
+        };
+        if (&actual, run.no_files.as_deref(), run.raw_chars) != (&expected, why, None) {
+            failures.push(format!("{name}: got {run:?}, wanted {expected:?}, no_files={why:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 macro_rules! ignore_case_rows {

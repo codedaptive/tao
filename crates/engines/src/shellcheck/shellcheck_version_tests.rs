@@ -7,8 +7,13 @@ fn out(code: i32, stdout: &[u8]) -> Output {
 }
 
 #[test]
-fn the_version_line_of_a_real_probe_is_read() {
-    assert_eq!(shellcheck_version(&out(0, include_bytes!("fixtures/version.txt"))), Some("0.11.0".to_string()));
+fn the_first_version_line_is_read() {
+    for (label, stdout, expected) in [
+        ("real probe", include_bytes!("fixtures/version.txt").as_slice(), "0.11.0"),
+        ("indented version", b"  version: 0.10.0\nversion: 0.11.0\n", "0.10.0"),
+    ] {
+        assert_eq!(shellcheck_version(&out(0, stdout)).as_deref(), Some(expected), "{label}");
+    }
 }
 
 #[test]
@@ -23,5 +28,7 @@ fn stdout_with_no_version_line_gives_none() {
 
 #[test]
 fn an_empty_version_gives_none() {
-    assert_eq!(shellcheck_version(&out(0, b"version:   \n")), None);
+    for stdout in ["version:   \n", "version:   \nversion: 0.11.0\n"] {
+        assert_eq!(shellcheck_version(&out(0, stdout.as_bytes())), None, "{stdout:?}");
+    }
 }

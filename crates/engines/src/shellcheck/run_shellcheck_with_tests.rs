@@ -208,9 +208,14 @@ fn a_failed_listing_stops_before_the_check_run() {
 
 #[test]
 fn a_check_run_that_is_not_json_is_the_parse_failure() {
-    let answers = Answers { check: answer(1, b"not json", b"") };
-    let (got, _, _, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", ""), &answers);
-    assert_eq!(got, Err(Stop::Failed { code: Some(1), stderr: "shellcheck printed no JSON findings: not json".to_string() }));
+    for (stderr, expected) in [
+        ("", "shellcheck printed no JSON findings: not json"),
+        ("cannot read input\n", "cannot read input\n"),
+    ] {
+        let answers = Answers { check: answer(1, b"not json", stderr.as_bytes()) };
+        let (got, _, _, _) = run(with_list, &entry(Params::Args(&[])), &rule("SC2086", ""), &answers);
+        assert_eq!(got, Err(Stop::Failed { code: Some(1), stderr: expected.into() }), "{stderr:?}");
+    }
 }
 
 #[test]
@@ -263,6 +268,21 @@ fn unparsed_scripts_fail_only_when_the_rule_has_no_other_script() {
             vec![
                 Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("a.sh"), why: "SC1071 Unsupported shell.".into() },
                 Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("b.sh"), why: "SC1072 Missing quote.".into() },
+            ],
+        ),
+        (
+            "paths = [\"*.sh\"]", vec![], ["a.sh", "b.sh"],
+            br#"{"comments":[
+                {"file":"b.sh","line":2,"column":1,"level":"error","code":1072,"message":"Missing quote."},
+                {"file":"a.sh","line":1,"column":1,"level":"error","code":1071,"message":"Unsupported shell."}
+            ]}"#,
+            Err(Stop::Failed {
+                code: Some(1),
+                stderr: "shellcheck could not parse any script the rule checks, so nothing was checked: b.sh: SC1072 Missing quote.; a.sh: SC1071 Unsupported shell.".into(),
+            }),
+            vec![
+                Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("b.sh"), why: "SC1072 Missing quote.".into() },
+                Skipped { rule: "r".into(), engine: Engine::ShellCheck, path: RelPath::new("a.sh"), why: "SC1071 Unsupported shell.".into() },
             ],
         ),
     ] {

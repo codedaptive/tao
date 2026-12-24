@@ -8,6 +8,11 @@ use std::path::{Path, PathBuf};
 #[test]
 fn clippy_reads_cases() {
     let rows: &[(&str, &str, &[&str], &[&str])] = &[
+        ("", "", &["/repo/pkg/z/Cargo.toml", "/repo/pkg/clippy.toml"], &[]),
+        (
+            "", "", &["/repo/pkg/Cargo.toml", "/repo/pkg/z/Cargo.toml", "/repo/pkg/a/Cargo.toml"],
+            &["/repo/pkg/Cargo.toml", "/repo/pkg/a/Cargo.toml", "/repo/pkg/z/Cargo.toml"],
+        ),
         (
             "", "", &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/clippy.toml"],
             &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/clippy.toml"],
@@ -31,7 +36,10 @@ fn clippy_reads_cases() {
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
-            files: &[RelPath::new("src/lib.rs")],
+            files: &[
+                RelPath::new("src/lib.rs"), RelPath::new("z/lib.rs"),
+                RelPath::new("a/lib.rs"), RelPath::new("z/main.rs"),
+            ],
             fs: &present.iter().fold(FakeFiles::new(), |fs, &path| {
                 fs.with_file(path, if path == "/repo/Cargo.toml" { "[workspace]" } else { "" })
             }),

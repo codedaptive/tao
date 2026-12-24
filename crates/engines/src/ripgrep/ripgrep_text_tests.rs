@@ -4,7 +4,12 @@ use serde_json::json;
 
 #[test]
 fn reads_text_or_standard_base64() {
+    let mut failures = Vec::new();
     for (data, expected) in [
+        (json!({"bytes":"Y==="}), None),
+        (json!({"bytes":"A==="}), None),
+        (json!({"text":"abc","bytes":"YQ=="}), None),
+        (json!({"bytes":1234}), None),
         (json!({"text":"abc"}), Some("abc")),
         (json!({"bytes":"YWJj"}), Some("abc")),
         (json!({"bytes":"w6k="}), Some("é")),
@@ -17,6 +22,10 @@ fn reads_text_or_standard_base64() {
         (json!({"text":3}), None),
         (json!({}), None),
     ] {
-        assert_eq!(ripgrep_text(&data).as_deref(), expected, "{data}");
+        let got = ripgrep_text(&data);
+        if got.as_deref() != expected {
+            failures.push(format!("{data}: got {got:?}, wanted {expected:?}"));
+        }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

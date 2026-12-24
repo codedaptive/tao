@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for cop_excludes.rs: Exclude lists read from real `--show-cops` dumps (see fixtures/fixtures.txt), whose
-//! absolute /private/tmp paths are kept as rubocop printed them.
 
 use super::cop_excludes;
 
@@ -9,7 +7,9 @@ const STOCK: &str = include_str!("fixtures/show_cops_stock.txt");
 
 #[test]
 fn cop_excludes_reads_one_cops_exclude_entries_as_printed() {
-    let cases: [(&str, &str, &str, Vec<&str>); 8] = [
+    let cases: [(&str, &str, &str, Vec<&str>); 10] = [
+        ("blank ends block", "Style/A:\n  Enabled: true\n\n  Exclude:\n  - b.rb", "Style/A", vec![]),
+        ("non-entry ends list", "Style/A:\n  Exclude:\n  - a.rb\n  SupportedStyles:\n  - b.rb", "Style/A", vec!["a.rb"]),
         ("todo exclude", REPO, "Lint/UselessAssignment", vec!["\"/private/tmp/rubocop-fx.VqLSFl/repo/a.rb\""]),
         ("config exclude", REPO, "Style/StringLiterals", vec!["\"/private/tmp/rubocop-fx.VqLSFl/repo/legacy/**/*\""]),
         (

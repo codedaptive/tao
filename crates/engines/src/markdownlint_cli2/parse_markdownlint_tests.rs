@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_markdownlint.rs on real markdownlint-cli2 0.24.2 output (fixtures/fixtures.txt records each capture).
-//! Its file names are relative to the capture folder, passed as `cwd`, and as `folder` except where a row names
-//! another; no folder is read.
 
 use super::parse_markdownlint;
 use crate::types::{Hit, ParseError};
@@ -20,10 +17,9 @@ fn parse_markdownlint_cases() {
     let findings: &[u8] = include_bytes!("fixtures/findings.json");
     let notes: &[u8] = include_bytes!("fixtures/notes.json");
     let md041 = "MD041/first-line-heading/first-line-h1 First line in a file should be a top-level heading [Context: \"Not a heading.\"]";
-    // Built by hand: an empty detail and context, which the default formatter leaves out.
     let empty = br#"[{"fileName":"a.md","lineNumber":2,"ruleNames":["MD013","line-length"],"ruleDescription":"Line length","ruleInformation":null,"errorDetail":"","errorContext":"","errorRange":[3,1],"fixInfo":null,"severity":"error"}]"#;
     let banner = b"markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)\n";
-    let rows: [(&str, &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 12] = [
+    let rows: [(&str, &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 14] = [
         ("id, with detail", findings, "MD013", DIR,
             Ok(vec![hit("findings.md", 4, Some(81), "MD013/line-length Line length [Expected: 80; Actual: 105]")])),
         ("alias", findings, "no-trailing-spaces", DIR,
@@ -36,6 +32,17 @@ fn parse_markdownlint_cases() {
         ("folder holding none", notes, "MD041", "/private/tmp/tm-mdl-capture/other", Ok(vec![])),
         ("clean", include_bytes!("fixtures/clean.json"), "MD013", DIR, Ok(vec![])),
         ("empty detail and context", empty, "MD013", DIR, Ok(vec![hit("a.md", 2, Some(3), "MD013/line-length Line length")])),
+        (
+            "empty range",
+            br#"[{"fileName":"a.md","lineNumber":2,"ruleNames":["MD013"],"ruleDescription":"Length","errorRange":[]}]"#,
+            "MD013", DIR, Ok(vec![hit("a.md", 2, None, "MD013 Length")]),
+        ),
+        (
+            "malformed other rule invalidates array",
+            br#"[{"fileName":"a.md","lineNumber":2,"ruleNames":["MD013"],"ruleDescription":"Length"},{"ruleNames":["MD009"]}]"#,
+            "MD013", DIR,
+            Err(ParseError { why: r#"markdownlint-cli2 printed no JSON results: [{"fileName":"a.md","lineNumber":2,"ruleNames":["MD013"],"ruleDescription":"Length"},{"ruleNames":["MD009"]}]"#.into() }),
+        ),
         ("banner, no array", banner, "MD013", DIR,
             Err(ParseError { why: "markdownlint-cli2 printed no JSON results: markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)\n".to_string() })),
         ("empty stdout", b"", "MD013", DIR, Err(ParseError { why: "markdownlint-cli2 printed no JSON results: ".to_string() })),

@@ -9,7 +9,10 @@ use std::path::Path;
 fn parse_vulture_selects_kinds_and_rejects_invalid_output() {
     let hit = |line, what: &str| Hit { path: RelPath::new("example.py"), line: Some(line), col: None, what: what.to_string() };
     let fixture = include_bytes!("fixtures/every_kind.txt");
-    let rows: [(&str, Option<i32>, &[u8], &[u8], &str, &str, Option<Vec<Hit>>); 16] = [
+    let rows: [(&str, Option<i32>, &[u8], &[u8], &str, &str, Option<Vec<Hit>>); 18] = [
+        ("reverse lines across blank", Some(3), b"example.py:19: unsatisfiable 'if' condition (100% confidence)\n\nexample.py:17: unreachable code after 'return' (100% confidence)\n",
+            b"", "V201", "/work/py", Some(vec![hit(19, "unsatisfiable 'if' condition"), hit(17, "unreachable code after 'return'")])),
+        ("signal", None, b"", b"", "V103", "/work/py", None),
         ("attribute", Some(3), fixture, b"", "V101", "/work/py", Some(vec![hit(5, "unused attribute 'abandoned'")])),
         ("class", Some(3), fixture, b"", "V102", "/work/py", Some(vec![hit(3, "unused class 'Ghost'")])),
         ("function", Some(3), fixture, b"", "V103", "/work/py", Some(vec![hit(14, "unused function 'dead'")])),
@@ -33,6 +36,9 @@ fn parse_vulture_selects_kinds_and_rejects_invalid_output() {
             let out = Output { code, stdout: stdout.to_vec(), stderr: stderr.to_vec() };
             let cwd = if name == "parent folder" { "/work" } else { "/work/py" };
             let got = parse_vulture(&out, check, Path::new(cwd), Path::new(folder));
+            if code.is_none() {
+                assert!(got.as_ref().unwrap_err().why.contains("signal"), "{name}: {got:?}");
+            }
             match want { Some(hits) => assert_eq!(got.unwrap(), hits, "{name}"), None => assert!(got.is_err(), "{name}: {got:?}") }
         });
         if result.is_err() { failed.push(name); }

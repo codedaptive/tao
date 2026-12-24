@@ -128,8 +128,20 @@ fn hits_keep_output_order() {
         r#"{"reason":"build-finished","success":true}"#,
         "\n"
     );
-    let got = parse_clippy(&output(0, stdout.as_bytes(), b""), "c", Path::new("/w/crate"), Path::new("/w/crate"));
-    assert_eq!(got, Ok(vec![hit("b.rs", 9, 1, "second"), hit("a.rs", 4, 7, "first")]));
+    let two_primary = concat!(
+        r#"{"reason":"compiler-message","message":{"message":"both","code":{"code":"c"},"spans":["#,
+        r#"{"file_name":"z.rs","line_start":8,"column_start":5,"is_primary":true},"#,
+        r#"{"file_name":"a.rs","line_start":1,"column_start":2,"is_primary":true}]}}"#,
+        "\n",
+        r#"{"reason":"build-finished","success":true}"#,
+    );
+    let dir = Path::new(CAPTURED);
+    for (label, text, expected) in [
+        ("message order", stdout, vec![hit("b.rs", 9, 1, "second"), hit("a.rs", 4, 7, "first")]),
+        ("first primary span", two_primary, vec![hit("z.rs", 8, 5, "both")]),
+    ] {
+        assert_eq!(parse_clippy(&output(0, text.as_bytes(), b""), "c", dir, dir), Ok(expected), "{label}");
+    }
 }
 
 #[test]

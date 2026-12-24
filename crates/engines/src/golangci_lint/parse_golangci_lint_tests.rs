@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_golangci_lint.rs: output read into hits. The fixture rows are real golangci-lint 2.15.0 output
-//! (fixtures/*, described in fixtures/how_made.txt); the text-after-JSON and null-Issues rows are hand-made shapes the
-//! reader must handle. The captures keep their scratch folders' absolute paths, so each row passes that folder as
-//! `cwd` (and as `folder`, except the outside-the-folder row); nothing is read from it.
 
 use super::parse_golangci_lint;
 use crate::types::{Hit, ParseError};
@@ -79,12 +75,35 @@ fn parse_golangci_lint_reads_the_checked_linters_issues() {
             ),
         ),
         (
+            "truncated JSON",
+            output(1, b"{\"Issues\":", b""),
+            "staticcheck",
+            ISSUES,
+            ISSUES,
+            failed("golangci-lint printed no JSON findings: {\"Issues\":"),
+        ),
+        (
             "stdout with text after the JSON is not the JSON",
             output(0, b"{\"Issues\":[]}\n0 issues.\n", b""),
             "staticcheck",
             CLEAN,
             CLEAN,
             failed("golangci-lint printed no JSON findings: {\"Issues\":[]}\n0 issues.\n"),
+        ),
+        ("missing Issues", output(0, b"{}", b""), "govet", CLEAN, CLEAN, Ok(vec![])),
+        (
+            "zero coordinates are absent independently",
+            output(1, br#"{"Issues":[
+                {"FromLinter":"govet","Text":"none","Pos":{"Filename":"probe.go","Line":0,"Column":0}},
+                {"FromLinter":"govet","Text":"column","Pos":{"Filename":"probe.go","Line":0,"Column":5}},
+                {"FromLinter":"govet","Text":"line","Pos":{"Filename":"probe.go","Line":7,"Column":0}}
+            ]}"#, b""),
+            "govet", ISSUES, ISSUES,
+            Ok(vec![
+                Hit { path: RelPath::new("probe.go"), line: None, col: None, what: "none".into() },
+                Hit { path: RelPath::new("probe.go"), line: None, col: Some(5), what: "column".into() },
+                Hit { path: RelPath::new("probe.go"), line: Some(7), col: None, what: "line".into() },
+            ]),
         ),
         ("null Issues reads as none", output(0, b"{\"Issues\":null}", b""), "staticcheck", CLEAN, CLEAN, Ok(vec![])),
     ];

@@ -21,7 +21,9 @@ fn parse_yamllint_selects_the_check_and_rejects_invalid_output() {
     let syntax: &[u8] = include_bytes!("fixtures/syntax.txt");
     let no_such: &[u8] = include_bytes!("fixtures/no_such_rule.txt");
     let warning_only: &[u8] = b"b.yml:2:8: [warning] truthy value should be one of [false, true] (truthy)\n";
-    let rows: [(&str, Option<i32>, &[u8], &[u8], &str, &str, &str, Result<Vec<Hit>, &[&str]>); 18] = [
+    let rows: [(&str, Option<i32>, &[u8], &[u8], &str, &str, &str, Result<Vec<Hit>, &[&str]>); 19] = [
+        ("reverse paths across blank", Some(1), b"b.yml:2:8: [warning] second (truthy)\n\na.yaml:1:6: [warning] first (truthy)\n",
+            b"", "truthy", "/work/y", "/work/y", Ok(vec![hit("b.yml", 2, 8, "second"), hit("a.yaml", 1, 6, "first")])),
         ("truthy, warnings", Some(1), findings, b"", "truthy", "/work/y", "/work/y",
             Ok(with_colon(vec![hit("a.yaml", 1, 6, truthy), hit("b.yml", 2, 8, truthy)], hit("c:3.yaml", 1, 7, truthy)))),
         ("document-start, a path holding a colon", Some(1), findings, b"", "document-start", "/work/y", "/work/y",

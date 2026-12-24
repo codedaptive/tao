@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for package_path.rs: a `package:` URI resolved through a package_config.json written out by hand in the shape
-//! `dart pub get` writes (configVersion 2), and the cases that do not resolve. A row's `windows` column gives the
-//! platform as data, so the Windows rows hold on every host.
-
 use super::package_path;
 use std::path::{Path, PathBuf};
 
@@ -25,9 +21,15 @@ const CONFIG: &str = r#"{
 
 #[test]
 fn package_path_cases() {
-    // A Windows row's dir is the canonical (verbatim) folder Windows gives config_dir; only the relative row reads it.
     let dir = |windows| Path::new(if windows { r"\\?\C:\w\pkg\.dart_tool" } else { "/w/pkg/.dart_tool" });
-    let rows: [(&str, &str, &str, bool, Option<&str>); 19] = [
+    let rows: [(&str, &str, &str, bool, Option<&str>); 25] = [
+        ("missing packages", "package:p/a", "{}", false, None),
+        ("non-array packages", "package:p/a", r#"{"packages":{}}"#, false, None),
+        ("missing root", "package:p/a", r#"{"packages":[{"name":"p"}]}"#, false, None),
+        ("non-string packageUri", "package:p/a",
+            r#"{"packages":[{"name":"p","rootUri":"../","packageUri":5}]}"#, false, None),
+        ("truncated escape", "package:lints/a%2", CONFIG, false, None),
+        ("invalid UTF-8", "package:lints/a%FF", CONFIG, false, None),
         ("drive file uri", "package:drive/a.yaml", CONFIG, true, Some(r"C:\x\lib\a.yaml")),
         ("lowercase drive with escape", "package:lowdrive/b.yaml", CONFIG, true, Some(r"c:\a b\lib\b.yaml")),
         ("drive root", "package:root/a.yaml", CONFIG, true, Some(r"C:\lib\a.yaml")),

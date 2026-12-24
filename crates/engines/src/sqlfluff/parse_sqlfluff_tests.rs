@@ -29,24 +29,30 @@ fn err(why: &str) -> Result<Vec<Hit>, ParseError> {
 fn parse_sqlfluff_cases() {
     let plus = "LT01: Expected only single space before binary operator '+'. Found '  '.";
     let naked = "LT01: Expected only single space before naked identifier. Found '  '.";
-    let rows: Vec<(&str, i32, &[u8], &[u8], &str, Result<Vec<Hit>, ParseError>)> = vec![
-        ("findings in two files", 1, FINDINGS, b"", "/w", Ok(vec![
+    let prefix = "é".repeat(100);
+    let long_error = format!("{prefix}tail");
+    let rows: Vec<(&str, Option<i32>, &[u8], &[u8], &str, Result<Vec<Hit>, ParseError>)> = vec![
+        ("findings in two files", Some(1), FINDINGS, b"", "/w", Ok(vec![
             hit("a.sql", 1, 9, FROM_WHAT),
             hit("sub/b.sql", 2, 6, plus),
             hit("sub/b.sql", 2, 9, naked),
         ])),
-        ("a folder below the cwd", 1, FINDINGS, b"", "/w/sub", Ok(vec![hit("b.sql", 2, 6, plus), hit("b.sql", 2, 9, naked)])),
-        ("clean", 0, CLEAN, b"", "/w", Ok(vec![])),
-        ("a config warning is a finding", 0, WARNINGS, b"", "/w", Ok(vec![hit("a.sql", 1, 9, FROM_WHAT)])),
-        ("a parse error", 1, UNPARSABLE, b"", "/w", err("sqlfluff could not read a.sql, so it did not check it: line 1: PRS: Couldn't find closing bracket for opening bracket.")),
-        ("a templating error", 1, TEMPLATED, b"", "/w", err("sqlfluff could not read t.sql, so it did not check it: line 3: TMP: Undefined jinja template variable: 'x'")),
-        ("exit 2", 2, b"", b"User Error: No dialect was specified.", "/w", err("sqlfluff stopped without a report: User Error: No dialect was specified.")),
-        // The unknown-dialect run in fixtures/fixtures.txt, written by hand: exit 1, stdout empty, and of its
-        // traceback only the last line.
-        ("no JSON on exit 1", 1, b"", b"KeyError: 'Unknown dialect'\n", "/w", err("sqlfluff printed no JSON report: KeyError: 'Unknown dialect'\n")),
+        ("a folder below the cwd", Some(1), FINDINGS, b"", "/w/sub", Ok(vec![hit("b.sql", 2, 6, plus), hit("b.sql", 2, 9, naked)])),
+        ("clean", Some(0), CLEAN, b"", "/w", Ok(vec![])),
+        ("a config warning is a finding", Some(0), WARNINGS, b"", "/w", Ok(vec![hit("a.sql", 1, 9, FROM_WHAT)])),
+        ("a parse error", Some(1), UNPARSABLE, b"", "/w", err("sqlfluff could not read a.sql, so it did not check it: line 1: PRS: Couldn't find closing bracket for opening bracket.")),
+        ("a templating error", Some(1), TEMPLATED, b"", "/w", err("sqlfluff could not read t.sql, so it did not check it: line 3: TMP: Undefined jinja template variable: 'x'")),
+        ("exit 2", Some(2), b"", b"User Error: No dialect was specified.", "/w", err("sqlfluff stopped without a report: User Error: No dialect was specified.")),
+        ("exit 2 first 200 bytes", Some(2), b"[]", long_error.as_bytes(), "/w", err(&format!("sqlfluff stopped without a report: {prefix}"))),
+        ("invalid stdout on exit 1", Some(1), b"not json", b"", "/w", err("sqlfluff printed no JSON report: not json")),
+        ("signal with valid JSON", None, b"[]", b"", "/w", err("sqlfluff stopped without a report: []")),
+        ("lexing error outside folder", Some(1), br#"[{"filepath":"other.sql","violations":[
+            {"start_line_no":4,"start_line_pos":2,"code":"LXR","description":"Unexpected token"}
+        ]}]"#, b"", "/w/sub", err("sqlfluff could not read other.sql, so it did not check it: line 4: LXR: Unexpected token")),
+        ("no JSON on exit 1", Some(1), b"", b"KeyError: 'Unknown dialect'\n", "/w", err("sqlfluff printed no JSON report: KeyError: 'Unknown dialect'\n")),
     ];
     for (label, code, stdout, stderr, folder, expected) in rows {
-        let out = Output { code: Some(code), stdout: stdout.to_vec(), stderr: stderr.to_vec() };
+        let out = Output { code, stdout: stdout.to_vec(), stderr: stderr.to_vec() };
         assert_eq!(parse_sqlfluff(&out, "LT01", Path::new("/w"), Path::new(folder)), expected, "{label}");
     }
 }

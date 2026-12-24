@@ -6,7 +6,10 @@ use std::path::Path;
 
 #[test]
 fn is_yaml_source_cases() {
+    #[cfg(unix)]
+    assert!(is_yaml_source(&crate::not_unicode_path::not_unicode_path("a", ".yaml")), "non-UTF-8 name");
     let rows = [
+        ("no filename", "..", false),
         ("yaml", "a.yaml", true),
         ("yml in a folder", "d/b.yml", true),
         ("yamllint config", ".yamllint", true),

@@ -21,7 +21,17 @@ fn parse_vale_cases() {
     let w101: &[u8] = b"W101 grammar \"c\" is not installed; add 'Grammars = c' to .vale.ini and run 'vale sync'; until then, comments are read by their delimiters\n";
     let sentense = "Did you really mean 'sentense'?";
     let err = |why: &str| Err(ParseError { why: why.to_string() });
-    let rows: [(&str, &[u8], &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 9] = [
+    let rows: [(&str, &[u8], &[u8], &str, &str, Result<Vec<Hit>, ParseError>); 10] = [
+        (
+            "sorted paths, alerts in report order",
+            br#"{"sub/other.md":[{"Check":"Vale.Spelling","Line":1,"Span":[2,4],"Message":"one"}],
+                "doc.md":[{"Check":"Vale.Spelling","Line":9,"Span":[3,5],"Message":"nine"},
+                          {"Check":"Vale.Spelling","Line":4,"Span":[1,4],"Message":"four"}]}"#,
+            b"",
+            "Vale.Spelling",
+            "",
+            Ok(vec![hit("doc.md", 9, 3, "nine"), hit("doc.md", 4, 1, "four"), hit("sub/other.md", 1, 2, "one")]),
+        ),
         (
             "the check's alerts, by path",
             findings,

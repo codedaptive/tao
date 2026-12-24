@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for unknown_kind.rs on actionlint 1.7.12's real JSON (fixtures/fixtures.txt records each capture): a kind the
-//! run defined is None; one it did not, `shellcheck` included when the run had ShellCheck off, names the kinds it did;
-//! stdout that is not the JSON is None.
-
 use super::unknown_kind;
 use procio::Output;
 
@@ -15,7 +11,8 @@ const ON: &str = "the kinds this run defined are action, credentials, deprecated
 fn unknown_kind_cases() {
     let findings: &[u8] = include_bytes!("fixtures/findings.json");
     let shellcheck: &[u8] = include_bytes!("fixtures/shellcheck.json");
-    let rows: [(&str, &[u8], &str, Option<&str>); 7] = [
+    let rows: [(&str, &[u8], &str, Option<&str>); 8] = [
+        ("empty kinds", br#"{"kinds":[]}"#, "expression", Some("the kinds this run defined are ")),
         ("defined", findings, "expression", None),
         ("defined, last", findings, "workflow-call", None),
         ("misspelt", findings, "expresion", Some(OFF)),

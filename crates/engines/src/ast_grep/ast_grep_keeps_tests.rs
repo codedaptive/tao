@@ -18,6 +18,8 @@ fn ast_grep_keeps_cases() {
         ("no extension", "language: rust", "README", false),
         ("list language", "language: [rust]", "README", true),
         ("comments only", " # comment\n---\n# end", "README", true),
+        ("comment after language", "language: rust\n---\n# note", "README.md", false),
+        ("blank after language", "language: rust\n---\n\n", "README.md", false),
         ("not a marker", "language: rust\n---extra: value", "README", false),
         ("bash script", "language: bash", "a.sh", true),
         ("C header", "language: c", "a.h", true),

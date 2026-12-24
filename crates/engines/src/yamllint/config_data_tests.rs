@@ -8,7 +8,8 @@ use std::path::Path;
 
 #[test]
 fn config_data_cases() {
-    let rows: [(&str, Option<&Path>, &str, Result<&str, &str>); 8] = [
+    let rows: [(&str, Option<&Path>, &str, Result<&str, &str>); 9] = [
+        ("C0 bounds and inner C1", Some(Path::new("/w/\u{0}\u{1f}\u{81}/.yamllint")), "truthy", Ok(r#"{extends: "/w/\x00\x1F\x81/.yamllint", ignore: [], rules: {"truthy": {ignore-from-file: []}}}"#)),
         ("no base", None, "truthy", Ok(r#"{extends: default, ignore: [], rules: {"truthy": {ignore-from-file: []}}}"#)),
         ("plain path", Some(Path::new("/w/top/.yamllint")), "line-length", Ok(r#"{extends: "/w/top/.yamllint", ignore: [], rules: {"line-length": {ignore-from-file: []}}}"#)),
         ("check yes", None, "yes", Ok(r#"{extends: default, ignore: [], rules: {"yes": {ignore-from-file: []}}}"#)),

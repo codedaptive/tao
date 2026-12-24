@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::ruff_run_completed;
 use crate::types::{CheckedRules, NotAvailableCause, RuleRun};
-use rules::{Engine, RuleOutcome};
+use rules::{Engine, Finding, Kind, RelPath, RuleOutcome, Severity};
 
 #[test]
 fn ruff_run_completed_rows() {
@@ -9,6 +9,10 @@ fn ruff_run_completed_rows() {
     let failed = |id: &str| RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: "x".into() };
     let rows = [
         ("a ruff run with findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![]))], true),
+        ("nonempty findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![Finding::new(
+            "r", (Engine::Ruff, Kind::Quality, Severity::Warning), RelPath::new("a.py"),
+            Some(1), Some(1), "unused import", "remove import",
+        )]))], true),
         ("no runs", vec![], false),
         (
             "ruff not available",

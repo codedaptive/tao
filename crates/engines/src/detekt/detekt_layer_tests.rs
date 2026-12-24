@@ -20,7 +20,12 @@ style:
     includes: []
     ignoreAnnotated: []
 ";
-    assert_eq!(detekt_layer("MagicNumber"), magic_number);
+    for (check, expected) in [
+        ("MagicNumber", magic_number),
+        ("", "config:\n  validation: true\n  excludes: ''\noutput-reports:\n  active: true\n"),
+    ] {
+        assert_eq!(detekt_layer(check), expected, "{check:?}");
+    }
 
     let mixed = detekt_layer("empty-blocks,MagicNumber");
     for part in [

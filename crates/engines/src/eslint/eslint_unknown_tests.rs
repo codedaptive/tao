@@ -11,7 +11,9 @@ fn eslint_unknown_finds_the_line_naming_the_check() {
     let core: &[u8] = include_bytes!("fixtures/unknown_core.txt");
     let plugin: &[u8] = include_bytes!("fixtures/unknown_plugin.txt");
     let raw: &[u8] = b"TypeError: Key \"rules\": Key \"react/jsx-key\": Could not find plugin \"react\" in configuration.\n";
-    let rows: [(&str, &[u8], &str, Option<&str>); 7] = [
+    let rows: [(&str, &[u8], &str, Option<&str>); 8] = [
+        ("first matching line", b"Could not find \"no-var\" in plugin \"@\".\nCould not find \"no-var\" in plugin \"other\".",
+            "no-var", Some("Could not find \"no-var\" in plugin \"@\".")),
         ("unknown core rule", core, "no-such-rule-xyz", Some("TypeError: Key \"rules\": Key \"no-such-rule-xyz\": Could not find \"no-such-rule-xyz\" in plugin \"@\".")),
         ("plugin not loaded", plugin, "@typescript-eslint/no-explicit-any", Some("A configuration object specifies rule \"@typescript-eslint/no-explicit-any\", but could not find plugin \"@typescript-eslint\".")),
         ("raw plugin form", raw, "react/jsx-key", Some("TypeError: Key \"rules\": Key \"react/jsx-key\": Could not find plugin \"react\" in configuration.")),

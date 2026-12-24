@@ -18,6 +18,8 @@ mod no_dialect_tests;
 #[cfg(test)]
 mod parse_sqlfluff_tests;
 #[cfg(test)]
+mod run_sqlfluff_tests;
+#[cfg(test)]
 mod sqlfluff_cmd_tests;
 #[cfg(test)]
 mod sqlfluff_entry_tests;
