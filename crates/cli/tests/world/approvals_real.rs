@@ -174,6 +174,7 @@ fn separate_loosenings_name_their_own_commits() {
     assert_eq!(entry(&entries, "severity_lowered")["who"], json!({"commit": first, "author": "Ana <ana@example.com>"}));
     assert_eq!(entry(&entries, "exclude_added")["who"], json!({"commit": second, "author": "Ben <ben@example.com>"}));
     assert!(entry(&entries, "severity_lowered").get("approval").is_none());
+    assert!(entry(&entries, "exclude_added").get("approval").is_none());
     let (_, text, _) = repo.run(&["rules", "--loosened", "--base", &base]);
     let by = |kind: &str, who: &str, commit: &str| {
         let tail = format!("  by {who} ({})", &commit[..12]);

@@ -9,6 +9,15 @@ fn conditions_absent_variable() {
 }
 
 #[test]
+fn real_world_uses_report_ports_clock() {
+    let ports = real_ports();
+    let clock = ports_fakes::FakeClock::new(1_795_680_000);
+    let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: &clock };
+    let world = CheckWorld::real(ports, None, &report_ports);
+    assert_eq!((world.now)(), 1_795_680_000);
+}
+
+#[test]
 fn real_world_resolves_repository_and_revision() {
     let home = super::home::Home::new();
     #[cfg(unix)]

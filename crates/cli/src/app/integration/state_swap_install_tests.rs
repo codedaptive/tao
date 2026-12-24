@@ -3,7 +3,7 @@ use super::{home::Home, run_install_tests::host};
 use super::super::run_install::run_install_with;
 use crate::install::{look_folder, FolderLook};
 use crate::{InstallArgs, InstallPaths};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -56,11 +56,11 @@ fn conditions_state_changes_immediately_after_directory_creation() {
     let paths = InstallPaths::under(&home.0);
     let local = home.0.join(".local");
     let saved = home.0.join("saved");
-    let calls = Cell::new(0);
+    let calls = RefCell::new(Vec::new());
     let fired = Cell::new(false);
     let look = |folder: &Path| -> io::Result<FolderLook> {
-        calls.set(calls.get() + 1);
-        if calls.get() == 5 {
+        calls.borrow_mut().push(folder.to_path_buf());
+        if calls.borrow().len() == 5 {
             assert_eq!(folder, local);
             fs::rename(folder, &saved)?;
             fs::write(folder, b"blocked")?;
@@ -74,6 +74,7 @@ fn conditions_state_changes_immediately_after_directory_creation() {
         &look, &mut Vec::new(), &mut err,
     );
     let error = String::from_utf8(err).unwrap();
+    assert_eq!(*calls.borrow(), vec![local.clone(), local.clone(), home.0.join(".local/state"), paths.state_dir.clone(), local.clone()]);
     assert!(fired.get());
     assert_eq!(code, 1, "{error}");
     let refusal = format!(

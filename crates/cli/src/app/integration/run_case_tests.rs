@@ -26,5 +26,5 @@ fn conditions_no_matching_run() {
     };
     let files = cases();
     let got = run_case(&Rule::new("q", Engine::Ruff, "F401"), false, &files.passing, &files.expected, &world, &mut vec![]);
-    assert!(matches!(got, CaseVerdict::Broken { .. }));
+    assert!(matches!(got, CaseVerdict::Broken { why } if why == "the rule was not run"));
 }

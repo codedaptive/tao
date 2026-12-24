@@ -48,7 +48,16 @@ fn every_loosening_serializes_to_a_value() {
             before: before.map(str::to_owned),
             after: after.map(str::to_owned),
         };
-        assert!(serde_json::to_value(&loosening).is_ok(), "{kind:?}");
+        let entry = super::loosening_entry::LooseningEntry {
+            loosening,
+            who: None,
+            why: None,
+            approval: None,
+        };
+        let value = loosened_json(Path::new("/repo/tao.toml"), "main", &[entry]);
+        let object = &value["loosened"][0];
+        assert_eq!(object.get("before"), before.map(|text| json!(text)).as_ref(), "{kind:?}: before");
+        assert_eq!(object.get("after"), after.map(|text| json!(text)).as_ref(), "{kind:?}: after");
     }
 }
 

@@ -18,13 +18,13 @@ use std::path::{Path, PathBuf};
 fn loosened_needs_a_rule_file_before_it_reads_the_base() {
     let repo = Home((BaselineWorld::real(real_ports(), real_report_ports()).make_folder)().unwrap());
     let world = super::super::RulesWorld::real(real_ports(), real_clock());
-    let path = repo.0.join("tao.toml");
+    let path = program_path::strip_verbatim_disk(&repo.0.canonicalize().unwrap()).join("tao.toml");
     assert_eq!((world.now_bytes)(&path), None);
     let args = crate::RulesArgs { base: Some("HEAD".into()), loosened: true, ..Default::default() };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     assert_eq!(crate::run_rules(&args, &repo.0, &world, &mut out, &mut err), 2);
     assert!(out.is_empty());
-    assert!(String::from_utf8(err).unwrap().contains("tao.toml"));
+    assert_eq!(String::from_utf8(err).unwrap().lines().next(), Some(format!("cctao: no rule file at {}", path.display()).as_str()));
     fs::write(&path, [255]).unwrap();
     assert_eq!((world.now_bytes)(&path), Some(vec![255]));
 }

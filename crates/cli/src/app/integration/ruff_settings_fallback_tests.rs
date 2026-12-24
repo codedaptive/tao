@@ -8,6 +8,8 @@ use rules::{Engine, Rule, RuleFile, RuleOutcome};
 #[test]
 fn conditions_ruff_fallbacks() {
     let home = Home::new();
+    std::fs::create_dir(home.0.join("nested")).unwrap();
+    std::fs::write(home.0.join("nested/ruff.toml"), "line-length = 88\n").unwrap();
     let checked = CheckedRules {
         runs: vec![RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![]), None)], engines: vec![],
     };

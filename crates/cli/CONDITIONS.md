@@ -36,7 +36,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Failed rename leaves the log unchanged and creates no `.1`: `src/home_files/integration/append_log_tests.rs::append_log_keeps_a_full_log_when_the_rename_fails`
 - Missing folders and log get the first line with a newline: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_creates_folders_and_writes_line_with_newline`
 - Below the bound both lines stay in order: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_appends_two_lines_in_order`
-- First line may exceed the bound: `src/app/integration/state_bound_tests.rs::state_bound_rotates_savings_and_replaces_the_older_file` (`1`)
+- First line may exceed the bound: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`empty_over_bound`)
 - Overfull log moves to `.1` and the new line starts a fresh file: `src/app/integration/state_bound_tests.rs::state_bound_rotates_savings_and_replaces_the_older_file` (`2`)
 - Next rotation replaces the regular `.1` file: `src/app/integration/state_bound_tests.rs::state_bound_rotates_savings_and_replaces_the_older_file` (`3`)
 - Link at `.1` prevents both rotation and append without touching the target: `src/app/integration/state_bound_tests.rs::state_bound_refuses_rotation_onto_a_link` (cfg(unix))
@@ -76,13 +76,13 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Linked store leaves the target unchanged: `src/app/integration/run_check_home_tests.rs::session_store_link_is_never_followed` (cfg(unix))
 
 ## append_telemetry
-- Absent home leaves no log: `src/app/integration/append_telemetry_tests.rs::unavailable_destination_or_repository` (`unset`)
-- Empty home leaves no log: `src/app/integration/append_telemetry_tests.rs::unavailable_destination_or_repository` (`empty`)
-- Missing repository top suppresses logging: `src/app/integration/append_telemetry_tests.rs::unavailable_destination_or_repository` (`no top`)
+- Absent home writes no log under the home folder: `src/app/integration/append_telemetry_tests.rs::unavailable_destination_or_repository` (`unset`)
+- Empty home writes no log under the home folder: `src/app/integration/append_telemetry_tests.rs::unavailable_destination_or_repository` (`empty`)
+- Missing repository top suppresses logging: `src/app/integration/append_telemetry_tests.rs::missing_repository_top_suppresses_logging`
 - First-parent root names the file containing HEAD, version, exit zero and arrays for engines and rules: `tests/world/telemetry_real.rs::merged_history_records_first_parent_root_and_fields`
 - Unborn HEAD writes nothing: `tests/world/telemetry_real.rs::unborn_head_writes_no_telemetry`
 - A symlink at the log file leaves output and target unchanged: `tests/world/telemetry_real.rs::symlink_file_is_refused` (cfg(unix))
-- Failure resolving ancestor suppresses line: `src/app/integration/append_telemetry_tests.rs::conditions_failed_ancestor` (`HEAD~1`)
+- Failure resolving ancestor suppresses line: `src/app/integration/append_telemetry_tests.rs::conditions_failed_ancestor`
 
 ## append_telemetry_line
 - Exceeding the supplied bound moves the prior record to `.jsonl.1` and starts `.jsonl` with the new line: `src/home_files/integration/append_telemetry_line_tests.rs::append_telemetry_line_rotates_at_supplied_bound`
@@ -113,7 +113,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## apply_install
 - Copy the executable bytes to an independent regular file: `tests/install/placement.rs::places_executable_with_source_bytes`
-- Report the placed binary by path: `tests/install/state_folders.rs::state_race_install_link`
+- Report the placed binary by path: `tests/install/placement.rs::places_executable_with_source_bytes`
 - Place only the platform's cctao executable in bin: `tests/install/placement.rs::default_install_places_only_cctao`
 - No placement leaves bin absent: `tests/install/placement.rs::no_place_skips_placement`
 - Keep an unrecorded binary and report its path: `tests/install/placement.rs::foreign_file_at_binary_path_is_kept`
@@ -135,7 +135,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Remove recorded files and empty folders without disturbing pre-existing contents: `tests/install/uninstall.rs::uninstall_restores_home_snapshot_and_preserves_preexisting_bin`
 - Remove the bin folder made by install: `tests/install/uninstall.rs::uninstall_removes_bin_directory_created_by_install`
 - Remove a recorded legacy Cursor skill and the record: `tests/install/uninstall.rs::uninstall_removes_recorded_legacy_cursor_skill`
-- Report the binary removal by path: `tests/install/state_folders.rs::state_race_uninstall_not_running_link`
+- Report the binary removal by path: `tests/install/uninstall.rs::uninstall_removes_only_the_link_at_the_binary_path` (`recorded file`)
 - Report the record removal by path: `tests/install/uninstall.rs::a_failed_state_folder_removal_names_the_state_folder`
 - File failure stops before the running binary and record: `tests/install/uninstall.rs::a_failed_file_removal_before_the_running_binary_keeps_it_and_the_record`
 - Folder failure after binary removal leaves the record: `tests/install/uninstall.rs::a_failed_folder_removal_after_the_running_binary_names_the_record_and_remaining_folders`
@@ -163,7 +163,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Non-UTF-8 name refused with --base remedy: `src/app/integration/approval_check_of_tests.rs::invalid_rule_names` (cfg(unix))
 - Verified exception omitted from failures: `tests/world/approvals_real.rs::author_approver_ignores_case`
 - Signature policy reports unsigned commit: `tests/world/approvals_real.rs::unsigned_is_not_verified`
-- Bare file name uses current folder: `src/app/integration/approval_check_at_tests.rs::conditions_approval_errors` (`bare filename`)
+- Bare file name uses current folder: `src/app/integration/approval_check_at_tests.rs::conditions_approval_errors`
 - HEAD lookup error reported: `src/app/integration/approval_check_at_tests.rs::conditions_approval_errors` (`lookup-error`)
 - Missing HEAD under policy refused: `src/app/integration/approval_check_at_tests.rs::conditions_approval_errors` (`HEAD names no commit`)
 - History failure reported: `src/app/integration/approval_check_at_tests.rs::conditions_approval_errors` (`history-error`)
@@ -172,7 +172,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## approval_check_of
 - Preserve policy and skip verification: `src/app/approval_check_of_tests.rs::approval_check_of_rows` (`no base: by from the rule file, nothing checked`)
 - Pass path, oid and revision for verification: `src/app/approval_check_of_tests.rs::approval_check_of_rows` (`a base: the seam's answer`)
-- No policy or base returns default: `src/app/integration/approval_check_of_tests.rs::real_approval_errors` (`no policy`)
+- No policy or base returns default: `src/app/integration/approval_check_of_tests.rs::real_approval_errors`
 - Absent revision defaults to empty: `src/app/integration/approval_check_of_tests.rs::real_approval_errors` (`''`)
 - Named base propagates approval error: `src/app/integration/approval_check_of_tests.rs::real_approval_errors` (`'old'`)
 
@@ -196,8 +196,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reject unsigned commit: `src/app/approval_verdict_tests.rs::approval_verdict_verifies_the_approvers_commit_and_says_why_not` (`unsigned`)
 
 ## availability_at
-- Resolved folder returns the engine's availability: `src/app/integration/availability_at_tests.rs::availability_at_answers_without_a_path_lookup` (`Tessera on an existing folder`)
-- Missing folder returns NotAvailable with the resolution error: `src/app/integration/availability_at_tests.rs::availability_at_answers_without_a_path_lookup` (`a missing folder gives NotAvailable naming the folder and the io error`)
+- Resolved folder returns the engine's availability: `src/app/integration/availability_at_tests.rs::availability_at_answers_without_a_path_lookup`
+- Missing folder returns NotAvailable with the resolution error: `src/app/integration/availability_at_tests.rs::availability_at_answers_without_a_path_lookup`
 
 ## base_compared
 - Collect findings in order without changing head: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`findings on the base, in run order`)
@@ -286,7 +286,6 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Broken beats inapplicable: `src/output/baseline_rule_result_verdict_tests.rs::verdict` (`broken beside not applicable`)
 
 ## BaselineWorld::real
-- `src/app/run.rs` builds one `ReportPorts` per run from `ports.repo`, `ports.files` and `process.clock`. `BaselineWorld::real(ports, report_ports: &ReportPorts)` stores the reference in `report_ports` and has no separate clock field.
 - Allocate distinct empty temporary repositories: `tests/world/baseline_world_real.rs::make_folder_creates_distinct_empty_git_folders`
 - Create parents and preserve contents: `tests/world/baseline_world_real.rs::write_file_creates_parents_and_writes_text`
 - Remove populated case folder: `tests/world/baseline_world_real.rs::remove_folder_removes_everything`
@@ -294,11 +293,11 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reject unknown set: `tests/world/baseline_world_real.rs::rules_of_resolves_and_rejects_sets`
 - Default selection uses ready sets: `tests/world/baseline_world_real.rs::real_sets_default_reads_ready_only`
 - Commit case base and run change rule: `tests/world/baseline_change_real.rs::baseline_change_real_holds_test_ratio_against_each_base`
-- Parent creation failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`blocked parent`)
-- File write failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`directory`)
-- Removal failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`missing`)
-- Stage failure names git add: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures` (`stage error`)
-- Commit error after staging identifies git commit: `src/app/integration/baseline_world_real_tests.rs::conditions_commit_lock` (`HEAD.lock`)
+- Parent creation failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures`
+- File write failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures`
+- Removal failure propagated: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures`
+- Stage failure names git add: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures`
+- Commit error after staging identifies git commit: `src/app/integration/baseline_world_real_tests.rs::conditions_commit_lock`
 
 ## cannot_write_report
 - Write the report error and its cause to stderr with a final newline and return 2: `src/app/cannot_write_report_tests.rs::cannot_write_report_rows`
@@ -409,18 +408,19 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Return PermissionDenied from the first folder inspection: `src/install/disk/check_state_folders_tests.rs::check_state_folders_returns_the_first_look_error`
 
 ## CheckWorld::real
-- `CheckWorld::real(ports, home, report_ports: &ReportPorts)` passes the same reference through both `build_report` and `build_report_compared`. `now` reads `report_ports.clock.wall_secs()`.
+- The real world's now is the report ports' clock: `src/app/integration/check_world_real_tests.rs::real_world_uses_report_ports_clock`
+- One ReportPorts reaches both report builds (no test: refactor candidate, a counting clock through ReportPorts in a ZIT)
 - Only regular files exist for discovery: `tests/world/check_world_real.rs::exists_is_true_for_a_file_only`
 - Read rules from disk: `tests/world/check_world_real.rs::read_reads_a_rule_file_from_disk`
 - Missing repository errors propagate: `tests/world/check_world_real.rs::toplevel_and_rev_parse_of_a_missing_folder_are_errors`
 - The repository root and a named revision resolve on success: `src/app/integration/check_world_real_tests.rs::real_world_resolves_repository_and_revision`
 - Empty rules produce no runs: `tests/world/check_world_real.rs::run_rules_of_a_rule_file_with_no_rules_is_empty`
 - Count active exceptions: `tests/world/check_world_real.rs::build_report_with_no_base_counts_the_exception_in_force`
-- Verify using actual history: `tests/world/approvals_real.rs::author_approver_ignores_case`
+- Verify using actual history: `tests/world/approvals_real.rs::author_other_is_unverified`
 - Merge project rules and account for silencers: `tests/world/ruff_settings_merge_real.rs::project_merge_matches_ruff_and_reports_project_only_codes_and_silenced_ignore`
 - Detect unread settings: `tests/world/ruff_settings_merge_real.rs::deeper_settings_produce_one_warning_without_changing_findings_or_exit`
 - The telemetry file under the home folder records time in YYYY-MM-DDTHH:MM:SSZ form: `tests/world/telemetry_real.rs::merged_history_records_first_parent_root_and_fields`
-- An empty environment key returns None: `src/app/integration/check_world_real_tests.rs::conditions_absent_variable` (`empty key`)
+- An empty environment key returns None: `src/app/integration/check_world_real_tests.rs::conditions_absent_variable`
 - Non-UTF-8 value decoded lossily: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily`
 
 ## choose_targets
@@ -484,7 +484,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## CutPiece::from_json
 - Read the offset, table bytes and preceding header: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`offset: 7, after: "[a]"`)
 - Read a piece at byte zero with no preceding header: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`offset: 0, after: null`)
-- Reject an absent after field rather than treating it as null: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`missing after`)
+- Reject an absent after field rather than treating it as null: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`json!({"offset": 0, "bytes": "[tool.ruff]\n"})`)
 - Reject a negative offset: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`offset: -1`)
 - Reject non-string bytes: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`bytes: 3`)
 - Reject a preceding header that is neither a string nor null: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`after: 1`)
@@ -734,34 +734,34 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Missing folders propagate absence and missing config defaults to on: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`empty`)
 - Read disabled config: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`off`)
 - Reject linked log: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`link`)
-- Config failure recorded with recording on: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`bad config`)
-- Name refused ancestor: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`blocked`)
-- Propagate refusal to descendants: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`blocked imports`)
-- Exclude non-jsonl files: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`older log`)
-- Ignore non-key and nonregular entries leaving no oldest: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`non-keys`)
-- Read imports log: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries` (`imports`)
+- Config failure recorded with recording on: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
+- Name refused ancestor: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
+- Propagate refusal to descendants: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
+- Exclude non-jsonl files: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
+- Ignore non-key and nonregular entries leaving no oldest: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
+- Read imports log: `src/app/integration/gather_state_tests.rs::unreadable_and_filtered_entries`
 - Sessions are marked not read exactly when directory enumeration fails: `src/app/integration/gather_state_tests.rs::conditions_directory_enumeration` (cfg(unix))
 - Listing failure shows the folder not read: `src/app/integration/gather_state_tests.rs::listing_fails_not_read`
 - Unknown modification time does not erase known oldest: `src/app/integration/gather_state_tests.rs::conditions_unknown_modified` (`unknown.keys`)
 
 ## git_blob_at
-- Return historical bytes unchanged: `src/app/integration/git_blob_at_tests.rs::history_reads` (`binary`)
-- Missing file gives None: `src/app/integration/git_blob_at_tests.rs::history_reads` (`absent`)
-- Propagate repository error: `src/app/integration/git_blob_at_tests.rs::history_reads` (`blob error`)
+- Return historical bytes unchanged: `src/app/integration/git_blob_at_tests.rs::history_reads`
+- Missing file gives None: `src/app/integration/git_blob_at_tests.rs::history_reads`
+- Propagate repository error: `src/app/integration/git_blob_at_tests.rs::history_reads`
 
 ## git_commit_details
 - Preserve commit author and identity: `tests/world/approvals_real.rs::separate_loosenings_name_their_own_commits`
-- Propagate failed lookup: `src/app/integration/git_blob_at_tests.rs::history_reads` (`details error`)
+- Propagate failed lookup: `src/app/integration/git_blob_at_tests.rs::history_reads`
 
 ## git_commit_signature
 - Supply good signer verdict: `tests/world/approvals_real.rs::signed_by_approver_is_verified`
 - Supply unsigned verdict: `tests/world/approvals_real.rs::unsigned_is_not_verified`
-- Propagate failed lookup: `src/app/integration/git_blob_at_tests.rs::history_reads` (`signature error`)
+- Propagate failed lookup: `src/app/integration/git_blob_at_tests.rs::history_reads`
 
 ## git_commits_between
-- Exclude base and preserve oldest-first order through head: `src/app/integration/git_blob_at_tests.rs::history_reads` (`order`)
-- Equal endpoints yield no commits: `src/app/integration/git_blob_at_tests.rs::history_reads` (`same`)
-- Propagate listing failure: `src/app/integration/git_blob_at_tests.rs::history_reads` (`history error`)
+- Exclude base and preserve oldest-first order through head: `src/app/integration/git_blob_at_tests.rs::history_reads`
+- Equal endpoints yield no commits: `src/app/integration/git_blob_at_tests.rs::history_reads`
+- Propagate listing failure: `src/app/integration/git_blob_at_tests.rs::history_reads`
 - Reject malformed revision returned by history: `src/app/git_commits_between_tests.rs::git_commits_between_rows` (`malformed revision returned by history`)
 
 ## git_rev_parse
@@ -880,9 +880,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## import_record_of
 - A rename without tao-ruff records only the rule file in written, sets renamed and leaves cut_to empty: `src/app/import_record_of_tests.rs::import_record_of_rows` (`rename without tao-ruff`)
 - A cut with tao-ruff records the rule file, tao-ruff.toml, the .old file and the kept pyproject.toml in order: `src/app/import_record_of_tests.rs::import_record_of_rows` (`cut with tao-ruff`)
-- Rename records old path and hashes for rule and optional config: `src/app/import_record_of_tests.rs::import_record_of_rows` (`/p/ruff.toml`)
-- Cut records ordered pieces and hashes for concatenated backup and kept text: `src/app/import_record_of_tests.rs::import_record_of_rows` (`/p/pyproject.toml`)
-- Store UTC timestamp, top, rules and settings: `src/app/import_record_of_tests.rs::import_record_of_rows` (`/p/pyproject.toml`)
+- Rename records old path and hashes for rule and optional config: `src/app/import_record_of_tests.rs::import_record_of_rows` (`rename with tao-ruff`)
+- Cut records ordered pieces and hashes for concatenated backup and kept text: `src/app/import_record_of_tests.rs::import_record_of_rows` (`cut with tao-ruff`)
+- Store UTC timestamp, top, rules and settings: `src/app/import_record_of_tests.rs::import_record_of_rows` (`cut with tao-ruff`)
 
 ## import_ruff
 - Input problems go to stdout with exit 2: `src/app/integration/import_ruff_tests.rs::import_channels` (`invalid`)
@@ -890,7 +890,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Success prints record path on stdout and exits zero: `src/app/integration/import_ruff_tests.rs::import_channels` (`success`)
 - Plan refusal on stderr leaves files untouched: `src/app/integration/import_restore_tests.rs::rejected_settings_import_refuses_without_changes`
 - Preview rename or cut without writes: `src/app/integration/import_restore_tests.rs::dry_run_describes_move_without_changes`
-- Read-back problems go to stderr after restoring rules: `src/app/integration/import_ruff_tests.rs::conditions_import_read_back` (`version = 2`)
+- Read-back problems go to stderr after restoring rules: `src/app/integration/import_ruff_tests.rs::conditions_import_read_back`
 
 ## import_rule_text
 - Preserve comments and append a named rule with config and both params: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`appended after a file with comments and no last line ending`)
@@ -985,8 +985,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Quote each code and separate entries with comma and space in input order: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`union into a one-line params.ignore, comment kept`)
 
 ## log_facts
-- Absent log stays missing: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`missing`)
-- Non-text log not read: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`invalid UTF-8`)
+- Absent log stays missing: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record`
+- Non-text log not read: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record`
 - Empty log has zero lines and no last entry: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`empty`)
 - Blank log has no last entry: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`blank`)
 - Invalid tail does not fall back: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`broken tail`)
@@ -995,15 +995,15 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Time must be string: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`numeric time`)
 - Folder must be string: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`numeric folder`)
 - Skip trailing whitespace but count lines: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`blank tail`)
-- Missing older file recorded: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`all rows`)
-- Refused older file recorded: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record` (`older directory`)
+- Missing older file recorded: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record`
+- Refused older file recorded: `src/app/integration/gather_log_facts_tests.rs::last_nonblank_record`
 - Record bytes, lines, older length and last fields: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`populated`)
 - Refused log not read: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`link`)
 
 ## look
-- Not found gives missing: `src/app/integration/look_tests.rs::path_kinds` (`absent`)
-- Accept regular file metadata: `src/app/integration/look_tests.rs::path_kinds` (`file`)
-- Accept directory metadata: `src/app/integration/look_tests.rs::path_kinds` (`folder`)
+- Not found gives missing: `src/app/integration/look_tests.rs::path_kinds`
+- Accept regular file metadata: `src/app/integration/look_tests.rs::path_kinds`
+- Accept directory metadata: `src/app/integration/look_tests.rs::path_kinds`
 - Directory refused as file: `src/app/integration/look_tests.rs::path_kinds` (`wrong file`)
 - File refused as directory: `src/app/integration/look_tests.rs::path_kinds` (`wrong folder`)
 - Other errors give refusal reason: `src/app/integration/look_tests.rs::path_kinds` (`metadata error`)
@@ -1013,7 +1013,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A link replacing a folder gets the link refusal: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`folder now a link`)
 - A new link at an absent path is refused: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`absent now a link`)
 - A nonfolder replacing a folder gets the nonfolder refusal: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`folder now not a folder`)
-- A repeated refusal gives the current reason: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`refused still refused`)
+- A repeated refusal gives the current reason: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`refusal reason changed`)
 - Keep a matching identity: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`same folder`)
 - Accept two folders without identities: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`same folder, no identity`)
 - Reject an inode change: `src/install/plan/look_again_tests.rs::look_again_keeps_the_same_folder_and_refuses_any_other` (`other inode`)
@@ -1064,8 +1064,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Resolve existing alias before containment check: `tests/world/rules_loosened_real.rs::symlinked_alias_inside_is_read`
 - Changed project settings attributed to commit: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml beside the rule file changed`)
 - Unchanged settings skipped: `src/app/integration/run_loosened_tests.rs::settings_win_and_the_project_ruff_settings_are_listed` (`ruff.toml unchanged`)
-- Bare filename uses current directory: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error` (`bare filename`)
-- Signature failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error` (`signature-error`)
+- Bare filename uses current directory: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error`
+- Signature failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_signature_error`
 - Named file attribution read failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_file_errors` (`named attribution`)
 - Ruff top lookup failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_file_errors` (`top`)
 - Ruff settings lookup failure becomes usage error: `src/app/integration/loosened_entries_tests.rs::conditions_file_errors` (`settings`)
@@ -1124,7 +1124,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Rename failure identifies destination: `src/app/integration/move_settings_tests.rs::failed_moves` (`rename missing`)
 - Backup creation failure preserves existing file: `src/app/integration/move_settings_tests.rs::failed_moves` (`cut occupied`)
 - Metadata failure removes new backup: `src/app/integration/move_settings_tests.rs::failed_moves` (`cut missing`)
-- Failed replacement after reading mode removes backup: `src/app/integration/move_settings_tests.rs::conditions_cut_replacement` (`pyproject.toml`)
+- Failed replacement after reading mode removes backup: `src/app/integration/move_settings_tests.rs::conditions_cut_replacement`
 
 ## native_absolute
 - Use the native root and separators, `C:\h\.local\bin` on Windows and `/h/.local/bin` elsewhere: `src/native_absolute_tests.rs::absolute_text_uses_the_platform_root_and_separators` (`/h/.local/bin`)
@@ -1209,7 +1209,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Different time in the same folder leaves the cut import open with both pieces and written files: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`two imports one closed`)
 - Two open imports come back last line first: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`two open imports of one folder, newest first`)
 - Invalid JSON does not stop later reads: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`bad lines skipped`)
-- Incomplete import without an engine adds nothing: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`bad lines skipped`)
+- Incomplete import without an engine adds nothing: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`missing engine`)
 - Restore without its own time closes nothing: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`bad lines skipped`)
 - Final newline preserves both records in reverse order: `src/home_files/open_imports_tests.rs::open_imports_reads_back_what_import_record_line_wrote` (`vec![renamed_import(), cut_import()]`)
 - One restore closes both duplicate imports: `src/home_files/open_imports_tests.rs::open_imports_keeps_the_imports_no_later_restore_closes` (`restore closes duplicate imports`)
@@ -1277,7 +1277,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Dispatch baseline test with its set and JSON choice: `src/args/parse_args_tests.rs::baseline_command`
 - Pass through the missing baseline subcommand error: `src/args/parse_args_tests.rs::baseline_command`
 - Refuse repeated baseline `--json`: `src/args/parse_args_tests.rs::baseline_command`
-- Pass through the rules base error and its fix: `src/args/parse_args_tests.rs::sub_parser_errors_come_through`
+- Pass through the rules base error and its fix: `src/args/parse_args_tests.rs::sub_parser_errors_come_through` (`base without loosened`)
 - Refuse repeated `--rules` even with different paths: `src/args/parse_args_tests.rs::a_flag_given_twice`
 - Refuse repeated `--base` even with different revisions: `src/args/parse_args_tests.rs::a_flag_given_twice`
 - Refuse repeated `--json` across a path: `src/args/parse_args_tests.rs::a_flag_given_twice`
@@ -1612,8 +1612,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## put_tables_back
 - A matching hash restores the cut text and prints only the restoration line: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`matching hash`)
 - A changed hash restores the table and prints its placement after the restoration line: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`changed hash`)
-- A failed file write returns an error, preserves pyproject.toml and prints nothing: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`write fails`)
-- A failed output write still returns success and restores [tool.ruff] before [project]: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`FailingOut::after(0)`)
+- A failed file write returns an error, preserves pyproject.toml and prints nothing: `src/app/put_tables_back_tests.rs::put_tables_back_rows`
+- A failed output write still returns success and restores [tool.ruff] before [project]: `src/app/put_tables_back_tests.rs::put_tables_back_rows`
 - Cut file gone after preflight names path with NotFound: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`gone`)
 - Cut file reread fails after preflight: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`unreadable`)
 
@@ -1627,7 +1627,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Missing base file refused: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`blob missing`)
 - Refuse invalid bytes with --loosened remedy: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`not UTF-8`)
 - Label base problems with revision: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`base problems`)
-- Bare filename uses current directory: `src/app/integration/read_base_rule_file_tests.rs::conditions_bare_base_path` (`tao.toml`)
+- Bare filename uses current directory: `src/app/integration/read_base_rule_file_tests.rs::conditions_bare_base_path`
 
 ## read_history
 - An absent commit blob leaves the step's file absent without losing its parent's file: `src/app/read_history_tests.rs::read_history_missing_blob_rows` (`step blob absent`)
@@ -1640,8 +1640,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Successive changes keep their own author and commit: `tests/world/approvals_real.rs::separate_loosenings_name_their_own_commits`
 - A merge does not take credit for the side branch change: `tests/world/approvals_real.rs::side_branch_exception_names_its_own_commit`
 - Listing commits fails the comparison: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`commits since the base unreadable`)
-- Root commit has no parent or parent file; not a merge: `src/app/integration/read_history_tests.rs::conditions_history_cache` (`root`)
-- Shared parent file is fetched once: `src/app/integration/read_history_tests.rs::conditions_history_cache` (`shared parent`)
+- Root commit has no parent or parent file; not a merge: `src/app/integration/read_history_tests.rs::conditions_history_cache`
+- Shared parent file is fetched once: `src/app/integration/read_history_tests.rs::conditions_history_cache`
 - Commit detail error propagates: `src/app/integration/read_history_tests.rs::conditions_history_errors` (`details`)
 - Invalid parent revision propagates: `src/app/integration/read_history_tests.rs::conditions_history_errors` (`bad-parent`)
 - Parent blob error propagates: `src/app/integration/read_history_tests.rs::conditions_history_errors` (`parent blob`)
@@ -1679,8 +1679,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Folder link returns None: `src/home_files/integration/read_under_home_tests.rs::read_refuses_folder_link`
 - Intermediate junction returns None: `src/home_files/integration/reparse_look_tests.rs::reparse_folder_is_refused_at_the_look` (cfg(windows))
 - File link returns None: `src/home_files/integration/read_under_home_tests.rs::read_refuses_file_link` (cfg(unix))
-- Regular file substituted between lookup and open returns None: `src/home_files/integration/open_looked_tests.rs::open_looked_refuses_a_replacement_regular_file` (cfg(unix))
-- Junction substituted after lookup returns None: `src/home_files/integration/open_looked_tests.rs::open_looked_refuses_a_replacement_junction` (cfg(windows))
+- Regular file substituted between lookup and open returns None (no test: refactor candidate, a seam between read_under_home's lookup and its open) (cfg(unix))
+- Junction substituted after lookup returns None (no test: refactor candidate, a seam between read_under_home's lookup and its open) (cfg(windows))
 - Regular file in place of a folder returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`file at folder`)
 - Invalid UTF-8 returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`not UTF-8`)
 - Folder in place of the requested file returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`folder at file`)
@@ -1817,7 +1817,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Settings beside rules detected: `src/app/integration/import_restore_tests.rs::restore_refuses_settings_made_between_the_folders` (`rule folder`)
 - Intervening pyproject with Ruff detected: `src/app/integration/import_restore_tests.rs::restore_refuses_settings_made_between_the_folders` (`middle pyproject`)
 - Unrelated intervening pyproject ignored: `src/app/integration/import_restore_tests.rs::restore_refuses_settings_made_between_the_folders` (`pyproject without ruff`)
-- Cut file link refused before reading: `src/app/integration/import_restore_tests.rs::restore_refuses_symlinked_pyproject`
+- Cut file link refused, named, and nothing changed: `src/app/integration/import_restore_tests.rs::restore_refuses_symlinked_pyproject`
 - Cut file text read with intervening edits: `src/app/integration/import_restore_tests.rs::restore_changed_pyproject_preserves_edit`
 - Missing cut file blocks restore: `src/app/integration/restore_import_tests.rs::restore_handles_cut_read_and_cleanup_errors` (`missing`)
 - Unreadable text blocks restore: `src/app/integration/restore_import_tests.rs::restore_handles_cut_read_and_cleanup_errors` (`invalid bytes`)
@@ -1897,7 +1897,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## ruff_not_read_at
 - Unresolvable folder yields an empty report: `src/app/integration/ruff_not_read_at_tests.rs::missing_rule_folder_gives_no_settings_report_even_for_a_completed_run`
-- Completed run names unread file and passed config relative to repository: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_warns_with_config`
+- Completed run names the unread file and that ruff reads only ruff.toml under --config: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_warns_with_config`
 - Isolated run names unread file without passed config: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_warns_when_isolated`
 - No completed run produces no warning: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_no_line_when_no_run_completed`
 - Canonicalization failure after settings lookup falls back to joined paths: `src/app/integration/ruff_settings_fallback_tests.rs::conditions_ruff_fallbacks` (`missing top`)
@@ -1946,7 +1946,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - a name only ending in pyproject.toml: `src/app/ruff_settings_bytes_tests.rs::ruff_settings_bytes_counts_what_holds_ruff_settings` (`a name only ending in pyproject.toml`)
 
 ## ruff_settings_loosenings
-- Base read failure propagates: `src/app/ruff_settings_loosenings_tests.rs::ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule` (`base read error`)
+- Base read failure propagates: `src/app/ruff_settings_loosenings_tests.rs::ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule`
 - ruff.toml changed: `src/app/ruff_settings_loosenings_tests.rs::ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule` (`ruff.toml changed`)
 - ruff.toml unchanged: `src/app/ruff_settings_loosenings_tests.rs::ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule` (`ruff.toml unchanged`)
 - no settings on either side: `src/app/ruff_settings_loosenings_tests.rs::ruff_settings_loosenings_lists_the_changed_project_settings_per_ruff_rule` (`no settings on either side`)
@@ -1992,9 +1992,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Non-table does not qualify: `src/app/ruff_table_or_unreadable_tests.rs::ruff_table_or_unreadable_rows` (`tool.ruff not a table`)
 
 ## rule_availability_at
-- A resolved folder returns Available when Ruff is on PATH: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_returns_available_for_ruff_on_path` (`F401`)
-- Resolved folder returns the rule's availability: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_answers_without_a_path_lookup` (`CARGO_MANIFEST_DIR`)
-- Missing folder returns NotAvailable with the resolution error: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_answers_without_a_path_lookup` (`missing`)
+- A resolved folder returns Available when Ruff is on PATH: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_returns_available_for_ruff_on_path`
+- Resolved folder returns the rule's availability: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_answers_without_a_path_lookup`
+- Missing folder returns NotAvailable with the resolution error: `src/app/integration/rule_availability_at_tests.rs::rule_availability_at_answers_without_a_path_lookup`
 
 ## rule_counts
 - order, engine names, absent and empty runs: `src/app/rule_counts_tests.rs::counts_each_run_in_order_except_a_watch_rules` (`order, engine names, absent and empty runs`)
@@ -2094,8 +2094,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Install dispatch places binary and skill: `tests/validation/install_temp_home.rs::install_y_places_cctao_and_the_skill_and_uninstall_removes_them`
 - Uninstall dispatch removes installation: `tests/validation/install_temp_home.rs::install_y_places_cctao_and_the_skill_and_uninstall_removes_them`
 - Import dispatch migrates settings: `tests/world/ruff_settings_proof_real.rs::ruff_settings_proof_import_preserves_findings`
-- Install host lookup fails before placement: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed`
-- Uninstall host lookup fails before removal: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed`
+- Install with no home exits 2, names the missing home and writes nothing to stdout: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed` (`install`)
+- Uninstall with no home exits 2, names the missing home and writes nothing to stdout: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed` (`uninstall`)
 - State dispatch uses the passed home: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home`
 - Stats dispatch uses the passed home and clock: `src/app/integration/stats_tests.rs::stats_dispatch_reads_the_passed_home_and_clock`
 
@@ -2136,7 +2136,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - a failed write stops the case: `src/app/run_case_tests.rs::run_case_removes_the_folder_whatever_the_case_came_to` (`a failed write stops the case`)
 - Creation failure skips run and cleanup: `src/app/run_case_tests.rs::a_folder_that_cannot_be_made_runs_and_removes_nothing`
 - Cleanup failure warns without replacing verdict: `src/app/run_case_tests.rs::a_folder_that_cannot_be_removed_is_a_line_on_err_and_keeps_the_verdict`
-- No matching rule run is broken: `src/app/integration/run_case_tests.rs::conditions_no_matching_run` (`other`)
+- No matching rule run is broken: `src/app/integration/run_case_tests.rs::conditions_no_matching_run`
 
 ## run_change_case
 - A failed run after the change gives a broken verdict with its exit code and stderr: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a failed run after the change is judged with its exit code and stderr`)
@@ -2151,7 +2151,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - a folder that cannot be made runs and removes nothing: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a folder that cannot be made runs and removes nothing`)
 - Invalid base id breaks comparison: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`passing: the base is the empty folder, run before the passing files are written and again after`)
 - Compare filters pre-existing findings: `tests/world/baseline_world_real.rs::run_baseline_test_keeps_only_findings_the_change_brings`
-- A change case read through a symlinked case folder is compared against its base at the repository's real top (`Repo::top`), so a finding already on the base is dropped and only the finding the change brings is kept: `tests/world/baseline_world_real.rs::run_baseline_test_keeps_caused_through_a_linked_case_folder` (Unix only)
+- A change case read through a symlinked case folder drops a finding already on the base and keeps only the finding the change brings: `tests/world/baseline_world_real.rs::run_baseline_test_keeps_caused_through_a_linked_case_folder` (Unix only)
 - On every OS, a change case's folder and its `Repo::top` name the same folder (compared canonically, so git's `C:/...` form passes), and a finding already on the base is dropped while the one the change brings is kept: `tests/world/keep_caused_top_real.rs::run_baseline_test_keeps_caused_through_the_repository_top`
 - On Windows the same holds when the case folder is given by its 8.3 short name; a volume with no short names fails this test, naming the folder, rather than skipping it: `tests/world/keep_caused_top_real.rs::run_baseline_test_keeps_caused_through_the_repository_top_by_short_name` (Windows only)
 - Passing file write failure prevents base commit: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`passing write`)
@@ -2199,7 +2199,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Recording disabled skips logs, telemetry and keys but retains findings: `src/app/integration/state_switch_tests.rs::state_off_suppresses_recording_without_changing_findings_or_exit`
 - Recording appends one telemetry line under root id: `src/app/integration/run_check_home_tests.rs::a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same`
 - Watch findings reach telemetry only: `src/app/integration/run_check_home_tests.rs::watch_finding_reaches_telemetry_but_not_output_or_savings`
-- Base runs excluded from savings: `src/app/integration/run_check_savings_tests.rs::a_base_run_adds_no_savings_and_no_session_key`
+- Base runs are excluded from savings and write no session key: `src/app/integration/run_check_savings_tests.rs::a_base_run_adds_no_savings_and_no_session_key`
 - Savings switch affects text only: `src/app/integration/run_check_savings_tests.rs::the_switch_decides_the_line_and_never_the_count`
 - A user rule with no files appears in covers_nothing in both formats and exits 6 with path guidance: `src/app/integration/run_check_covers_nothing_tests.rs::run_check_reports_rules_with_no_files` (`own-scripts`)
 - A house rule with no files counts as not applicable with its reason and exits 0: `src/app/integration/run_check_covers_nothing_tests.rs::run_check_reports_rules_with_no_files` (`tm-house-shell`)
@@ -2362,7 +2362,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## run_uninstall
 - Unsafe state folder stops removal: `tests/install/state_folders.rs::uninstall_state_file`
-- Open import restored before removal: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore`)
+- Open import restored: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore`)
 - Import restore is stamped with the passed clock: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore`)
 - Import failure keeps installed files and record: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`refused`)
 - No record succeeds without removal: `tests/install/uninstall.rs::uninstall_without_record_succeeds_without_removing_anything`
@@ -2605,6 +2605,11 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Missing older log omitted: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`everything there`)
 - Log field descriptions follow sections: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`everything there`)
 - Recording off suggests on: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`nothing there`)
+
+## StateBound::DEFAULT
+- Each log file holds at most 16 MiB (16,777,216 bytes): `src/home_files/state_bound_tests.rs::state_bound_default_is_16_mib_per_file_and_30_idle_days`
+- Each session's keys file holds at most 16 MiB (16,777,216 bytes): `src/home_files/state_bound_tests.rs::state_bound_default_is_16_mib_per_file_and_30_idle_days`
+- A keys file may stay unchanged for 30 days (2,592,000 seconds): `src/home_files/state_bound_tests.rs::state_bound_default_is_16_mib_per_file_and_30_idle_days`
 
 ## stats_json
 - Epoch and empty repositories with zero totals: `src/output/stats_json_tests.rs::stats_json_prints_one_object_in_key_order` (`nothing in the period`)
@@ -2859,7 +2864,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - New config enables state with mode `0644`: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`new config`) (cfg(unix))
 - Existing config keeps mode `0600` when state is enabled: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`existing config`) (cfg(unix))
 - Temporary write failure names the config path and preserves its contents: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_reports_temporary_write_failure_at_config_path` (cfg(unix))
-- Existing config passes no mode off unix and is still switched: `src/app/integration/state_switch_tests.rs::state_switch_preserves_config_bytes_except_the_state_value` (`insert before table`) (cfg(windows))
+- Existing config is switched and keeps its other bytes: `src/app/integration/state_switch_tests.rs::state_switch_preserves_config_bytes_except_the_state_value` (`insert before table`)
 - Missing config and parents are created with `state = false` and LF: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home` (`off`)
 - Missing config gets `state = true` and LF when enabled: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home` (`on`)
 - Existing config without state gains a top-level key and keeps its other bytes: `src/app/integration/state_switch_tests.rs::state_switch_preserves_config_bytes_except_the_state_value` (`insert before table`)
@@ -2872,7 +2877,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## write_through_temp
 - Replace longer contents with the exact new bytes and requested mode: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`replace`)
 - Keep the occupied first temporary file and place the new bytes and mode: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`collision`)
-- Name the destination in the rename error and leave the folder intact: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`folder`)
+- Refuse a folder at the destination, name it, and leave it intact: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`folder`)
+- Name the destination in the rename error: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`rename and cleanup fail`)
 - A failed temporary write names the destination and leaves the original bytes alone: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`write`)
 - A failed rename keeps the destination contents and removes the temporary file: `src/app/integration/state_switch_tests.rs::write_through_temp_keeps_destination_and_removes_temp_when_rename_fails`
 - A symbolic link at the first temporary name survives untouched and placement succeeds: `tests/install/placement.rs::a_symlink_at_the_first_temp_name_is_not_followed_and_install_moves_on` (cfg(unix))

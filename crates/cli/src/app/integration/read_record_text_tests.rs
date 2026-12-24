@@ -47,4 +47,5 @@ fn a_directory_swapped_in_before_the_open_is_refused() {
     .unwrap_err();
     assert_eq!(error.kind(), ErrorKind::Other);
     assert!(error.to_string().contains(record.to_str().unwrap()));
+    assert!(error.to_string().contains("changed while it was being read"));
 }

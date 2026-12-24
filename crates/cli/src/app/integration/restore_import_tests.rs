@@ -89,6 +89,7 @@ fn restore_is_silent_for_a_gone_ruff_config_and_names_an_unreadable_one() {
         let kept: Vec<_> = out.lines().filter(|line| line.starts_with("kept ") && line.contains("tao-ruff.toml")).collect();
         let expected = expected_error.map(|why| format!("kept {}: {why}", config.display()));
         assert_eq!(kept, expected.iter().map(String::as_str).collect::<Vec<_>>(), "{case}: {out}");
+        if case == "deleted" { assert!(!out.lines().any(|line| line.contains("tao-ruff.toml")), "{out}"); }
         assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), settings.as_bytes(), "{case}");
         if case == "directory" { assert!(config.is_dir()); } else { assert!(!config.exists()); }
         assert!(read_imports(&f.home).unwrap().is_empty(), "{case}");

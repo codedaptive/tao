@@ -34,8 +34,31 @@ fn unavailable_destination_or_repository() {
     let home = Home::new();
     let folder = home.0.join("missing");
     let run = TelemetryRun { folder: &folder, base: None, paths: &[], kind: None, exit: 0 };
-    for (label, destination) in [("unset", None), ("empty", Some(Path::new(""))), ("no top", Some(home.0.as_path()))] {
+    for (label, destination) in [("unset", None), ("empty", Some(Path::new("")))] {
         append_telemetry(&run, &Report::default(), destination, &CheckWorld::real(real_ports(), None, real_report_ports()));
         assert!(!home.0.join(".local").exists(), "{label}");
     }
+}
+
+#[test]
+fn missing_repository_top_suppresses_logging() {
+    let home = Home::new();
+    let run = TelemetryRun { folder: &home.0, base: None, paths: &[], kind: None, exit: 0 };
+    let asked = Cell::new(false);
+    let world = CheckWorld {
+        toplevel: &|_| Err(ports::RepoError::Failed { message: "no top".into(), exit_status: None }),
+        rev_parse: &|_, rev| {
+            asked.set(true);
+            match rev {
+                "HEAD" => Ok(Some(super::read_history_tests::id("a"))),
+                "HEAD~1" => Ok(None),
+                _ => panic!("{rev}"),
+            }
+        },
+        now: &|| 0,
+        ..CheckWorld::real(real_ports(), None, real_report_ports())
+    };
+    append_telemetry(&run, &Report::default(), Some(&home.0), &world);
+    assert!(!asked.get());
+    assert!(!home.0.join(".local").exists());
 }
