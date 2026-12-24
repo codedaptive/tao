@@ -1,10 +1,11 @@
 use super::{coded_hits, merged_cmd, parse_ruff, ruff_selects, RuffMerge, RUFF, RUFF_PROJECT};
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{param_args, param_why, threshold_run};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, ParseError, Stop};
+use crate::with_paths::with_paths;
 use ports::Output;
 use rules::Rule;
 use std::path::Path;
@@ -14,20 +15,22 @@ pub(crate) fn run_ruff_merged(rule: &Rule, folder: &Path, host: &Host, merge: &R
     let threshold = threshold_run(&RUFF, rule, folder, host.ports.files).map_err(failed)?;
     let given = usize::from(rule.config.is_some());
     let args = threshold.as_ref().map(|threshold| threshold.args.iter().skip(given).cloned().collect::<Vec<_>>());
-    let mut cmd = merged_cmd(rule, folder, host.only, merge, args.as_deref().unwrap_or_default(), host.ports.files).map_err(failed)?;
+    let (mut cmd, paths) = merged_cmd(
+        rule, folder, host.only, merge, args.as_deref().unwrap_or_default(), host.ports.files,
+    ).map_err(failed)?;
     cmd.env.extend(threshold.iter().flat_map(|threshold| threshold.env.iter().cloned()));
-    let ran = check_run(&cmd, host, rule);
-    drop(threshold);
-    let out = ran?;
-    if let Some(said) = (RUFF.unknown)(&out, &rule.check) {
-        return Err(Stop::UnknownCheck { said });
-    }
     let cwd = cmd.cwd.as_deref().unwrap_or(folder);
-    let read = match rule.id.as_str() {
-        RUFF_PROJECT => project_hits(&out, rule, cwd, folder, merge),
-        _ => parse_ruff(&out, &rule.check, cwd, folder),
-    };
-    read.map_err(|err| parse_failed(&out, err))
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
+        if let Some(said) = (RUFF.unknown)(out, &rule.check) {
+            return Err(Stop::UnknownCheck { said });
+        }
+        match rule.id.as_str() {
+            RUFF_PROJECT => project_hits(out, rule, cwd, folder, merge),
+            _ => parse_ruff(out, &rule.check, cwd, folder),
+        }
+        .map_err(|err| parse_failed(out, err))
+    })?;
+    Ok(batches.into_iter().flatten().collect())
 }
 
 /// The `ruff-project` rule's hits: the codes its check selects and no Tao check selects, each `what` "<code> <message>".

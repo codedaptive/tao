@@ -26,7 +26,17 @@ fix = "f"
 "#, folder).unwrap();
     let paths = ["skip.cpp", "keep.c", "keep.h"];
     let files = paths.iter().fold(FakeFiles::new().with_folder(folder), |fs, path| fs.with_file(folder.join(path), ""));
+    let stem = "a".repeat(16_384);
+    let long = [format!("keep.{stem}1.c"), format!("keep.{stem}2.c")];
+    let files = files.with_file(folder.join(&long[0]), "").with_file(folder.join(&long[1]), "");
     for (label, repo, launch, calls, expected) in [
+        (
+            "two 16,384-character stems exceed 32,767", fake_copy(&[&long[0], &long[1]]), true, 0,
+            Err(Stop::Failed {
+                code: None,
+                stderr: "clang-tidy: could not run: the command line exceeds the 32,767-character limit".into(),
+            }),
+        ),
         (
             "listing failed",
             fake_copy(&paths).with_failure(RepoCall::TrackedEntries, RepoError::Stopped { message: "blocked".into() }),

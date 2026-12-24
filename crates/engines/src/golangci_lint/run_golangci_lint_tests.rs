@@ -110,4 +110,45 @@ fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_
         let ran = seen.into_inner().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned());
         assert_eq!(ran.as_deref(), last, "{case}");
     }
+
+    let case = "two 17,000-character package names exceed 32,767; neither batch includes ./...";
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"go-static\"\nengine = \"golangci-lint\"\ncheck = \"staticcheck\"\nfix = \"f\"\n", folder).unwrap();
+    let names = ["a".repeat(17_000), "b".repeat(17_000)];
+    let only = names.each_ref().map(|name| RelPath::new(&format!("{name}/main.go")));
+    let files = ports_fakes::FakeFiles::new()
+        .with_file(folder.join(only[0].as_str()), b"")
+        .with_file(folder.join(only[1].as_str()), b"");
+    let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
+    let seen = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        let packages: Vec<_> = cmd.args.iter().filter(|arg| arg.to_string_lossy().starts_with("./")).cloned().collect();
+        let index = seen.borrow().len();
+        seen.borrow_mut().push(packages);
+        let report = serde_json::json!({"Issues": [{"FromLinter": "staticcheck", "Text": (["first", "second"][index]),
+            "Pos": {"Filename": only[index].as_str(), "Line": 3, "Column": 1}}]});
+        Ok(Output { code: Some(1), stdout: report.to_string().into_bytes(), stderr: vec![] })
+    };
+    let host = Host { ports, run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+    assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], folder, &host), Ok(vec![
+        Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },
+        Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },
+    ]), "{case}");
+    assert_eq!(*seen.borrow(), names.map(|name| vec![OsString::from(format!("./{name}"))]), "{case}");
+
+    let case = "15 quoted program + 244 fixed arguments + 13 spaces + 2 × (1 space + 2 for ./ + 16,244) + 1 NUL = 32,767: one batch";
+    let names = ["a".repeat(16_244), "b".repeat(16_244)];
+    let only = names.each_ref().map(|name| RelPath::new(&format!("{name}/main.go")));
+    let files = ports_fakes::FakeFiles::new()
+        .with_file(folder.join(only[0].as_str()), b"")
+        .with_file(folder.join(only[1].as_str()), b"");
+    let seen = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        seen.borrow_mut().push(cmd.args[13..].to_vec());
+        Ok(Output { code: Some(0), stdout: br#"{"Issues":[]}"#.to_vec(), stderr: vec![] })
+    };
+    let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
+    let host = Host { ports, run: &run, only: &only, ..host };
+    assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], folder, &host), Ok(vec![]), "{case}");
+    assert_eq!(seen.into_inner(), [names.map(|name| OsString::from(format!("./{name}")))], "{case}");
 }

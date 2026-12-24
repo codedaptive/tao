@@ -60,4 +60,26 @@ fn run_sqlfluff_selects_inputs_and_sets_home_before_launch() {
         assert_eq!(run_sqlfluff(&SQLFLUFF, &rule, &folder, &host), expected, "{label}");
         assert_eq!(launched.into_inner(), homes, "{label}");
     }
+    let label = "two 17,000-character SQL stems exceed 32,767 together";
+    let names = ["a", "b"].map(|prefix| format!("{prefix}{}.sql", "a".repeat(17_000)));
+    let repo = fake_copy(&names.each_ref().map(String::as_str));
+    let files = FakeFiles::new().with_file(top.join(&names[0]), "").with_file(top.join(&names[1]), "");
+    let calls = Cell::new(0);
+    let run = |cmd: &Cmd| {
+        let i = calls.get();
+        calls.set(i + 1);
+        assert_eq!(cmd.args[cmd.args.len() - 2], "--", "{label}");
+        assert_eq!(cmd.args.last().unwrap().to_str(), Some(names[i].as_str()), "{label}");
+        let report = serde_json::json!([{"filepath": names[i], "violations": [{
+            "code":"LT01", "description":"spacing", "start_line_no":1, "start_line_pos":1
+        }]}]);
+        Ok(Output { code: Some(1), stdout: report.to_string().into_bytes(), stderr: vec![] })
+    };
+    let host = Host {
+        ports: EnginePorts { repo: &repo, files: &files, ..fake_ports() },
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), base: None, only: &[],
+    };
+    let hits = run_sqlfluff(&SQLFLUFF, &rule, top, &host).expect(label);
+    assert_eq!(calls.get(), 2, "{label}");
+    assert_eq!(hits.into_iter().map(|hit| hit.path).collect::<Vec<_>>(), names.each_ref().map(|name| RelPath::new(name)), "{label}");
 }

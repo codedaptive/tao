@@ -1,13 +1,12 @@
 use crate::entry::{entry_cmd, Entry};
 use ports::Cmd;
 use std::ffi::{OsStr, OsString};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) fn hadolint_cmd(
     entry: &Entry,
     check: &str,
     config: &Path,
-    files: &[PathBuf],
     cwd: &Path,
     removed: &[OsString],
     ports: crate::EnginePorts<'_>,
@@ -16,7 +15,6 @@ pub(crate) fn hadolint_cmd(
     let mut config_arg = OsString::from("--config=");
     config_arg.push(config);
     cmd.args.extend([config_arg, OsString::from("--")]);
-    cmd.args.extend(files.iter().map(|file| file.clone().into_os_string()));
     cmd.env_remove.extend_from_slice(removed);
     cmd
 }

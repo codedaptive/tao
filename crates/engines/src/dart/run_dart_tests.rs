@@ -74,3 +74,37 @@ fn run_dart_stops_at_the_first_failure_and_narrows_only_analysis() {
         }
     }
 }
+
+#[test]
+fn run_dart_keeps_analysis_batch_order_after_one_probe() {
+    let case = "two 17,000-character Dart names exceed 32,767";
+    let folder = Path::new(FAKE_TOP);
+    let files = FakeFiles::new().with_folder(folder).with_file(folder.join("pubspec.yaml"), "name: app\n");
+    let repo = fake_copy(&[]);
+    let names = [format!("{}.dart", "z".repeat(17_000)), format!("{}.dart", "a".repeat(17_000))];
+    let only = names.each_ref().map(|name| RelPath::new(name));
+    let answers = [
+        include_str!("fixtures/probe_diagnostic.txt").to_string(),
+        format!("WARNING|STATIC_WARNING|UNUSED_LOCAL_VARIABLE|{}|8|2|1|first\n", names[0]),
+        format!("WARNING|STATIC_WARNING|UNUSED_LOCAL_VARIABLE|{}|3|1|1|second\n", names[1]),
+    ];
+    let seen = RefCell::new(Vec::new());
+    let host = Host {
+        ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
+        run: &|cmd| {
+            let index = seen.borrow().len();
+            seen.borrow_mut().push(cmd.args[4..].to_vec());
+            Ok(Output { code: Some(2), stdout: answers[index].as_bytes().to_vec(), stderr: vec![] })
+        },
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+    };
+    let rule = Rule::new("r", Engine::Dart, "unused_local_variable");
+    let hits = run_dart(&DART, &rule, folder, &host).unwrap();
+    assert_eq!(seen.into_inner(), [
+        vec![OsString::from(".")], vec![OsString::from(format!("./{}", names[0]))], vec![OsString::from(format!("./{}", names[1]))],
+    ], "{case}");
+    assert_eq!(hits, vec![
+        crate::Hit { path: only[0].clone(), line: Some(8), col: Some(2), what: "first".into() },
+        crate::Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },
+    ], "{case}");
+}

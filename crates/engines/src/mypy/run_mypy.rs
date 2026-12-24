@@ -2,6 +2,7 @@ use super::{config_suppression, mypy_cmd, mypy_config, python_files};
 use crate::check_run::check_run;
 use crate::entry::Entry;
 use crate::failed::failed;
+use crate::fits_or_stop::fits_or_stop;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
@@ -29,7 +30,9 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     if let Some(config) = &config {
         silenced(config, folder, &rule.check, host.ports.files)?;
     }
-    let out = check_run(&mypy_cmd(entry, &rule.check, config.as_deref(), &kept, folder, host.ports), host, rule)?;
+    let cmd = mypy_cmd(entry, &rule.check, config.as_deref(), &kept, folder, host.ports);
+    fits_or_stop(&cmd)?;
+    let out = check_run(&cmd, host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
     }

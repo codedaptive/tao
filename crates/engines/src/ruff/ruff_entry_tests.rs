@@ -21,7 +21,7 @@ fn the_entry_is_ruff_needing_ruff() {
 fn without_a_config_it_checks_one_rule_as_json_over_the_folder_with_no_cache() {
     let cmd = entry_cmd(&RUFF, OsStr::new("E711"), &[], None, Path::new("/w/py"), crate::fake_ports::fake_ports());
     assert_eq!(cmd.program, OsString::from("ruff"));
-    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=E711", "."]));
+    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711", "."]));
     assert_eq!(cmd.cwd, Some(PathBuf::from("/w/py")));
     assert!(cmd.env.is_empty() && cmd.env_remove.is_empty() && cmd.stdin.is_empty() && cmd.timeout.is_none());
 }
@@ -31,19 +31,19 @@ fn a_config_comes_before_the_folder_as_written() {
     let cmd = entry_cmd(&RUFF, OsStr::new("E711"), &[], Some("lint/ruff.toml"), Path::new("/w/py"), crate::fake_ports::fake_ports());
     assert_eq!(
         cmd.args,
-        os(&["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=lint/ruff.toml", "."])
+        os(&["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711", "--config=lint/ruff.toml", "."])
     );
 }
 
 #[test]
 fn option_like_check_and_config_are_single_value_arguments() {
     let cmd = entry_cmd(&RUFF, OsStr::new("--fix"), &[], Some("--isolated"), Path::new("/w/py"), crate::fake_ports::fake_ports());
-    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=--fix", "--config=--isolated", "."]));
+    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=--fix", "--config=--isolated", "."]));
 }
 
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
-    let fixed = ["check", "--no-cache", "--output-format", "json", "--select=E711"];
+    let fixed = ["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711"];
     let rows: [(&str, Option<&str>, &[&str], &[&str]); 4] = [
         ("no paths: the folder", None, &[], &["."]),
         ("a nested file: force-exclude and its folder", None, &["src/a.py"], &["--force-exclude", "./src"]),
@@ -52,7 +52,8 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, config, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&RUFF, entry_cmd(&RUFF, OsStr::new("E711"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
+        let (mut cmd, paths) = narrow_cmd(&RUFF, entry_cmd(&RUFF, OsStr::new("E711"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
+        cmd.args.extend(paths);
         assert_eq!(cmd.args, os(&[&fixed[..], tail].concat()), "{name}");
     }
 }

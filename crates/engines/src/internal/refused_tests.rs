@@ -88,7 +88,7 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
         ("ast-grep", "a/../x.yml", "", None),
         ("ast-grep", "./x.yml", "", None),
         ("ast-grep", "a/b/../../x.yml", "", None),
-        ("tessera", "slop", "params = { a = \"b\" }\n", Some(tessera_refused.as_str())),
+        ("ting", "slop", "params = { a = \"b\" }\n", Some(tessera_refused.as_str())),
         ("clippy", "rustdoc::broken_intra_doc_links", "", Some("clippy check `rustdoc::broken_intra_doc_links` is a rustdoc lint: clippy never runs rustdoc lints, so cctao cannot report it")),
         ("ruff", "E711", "", None),
         ("ruff", "C901", "params = { max_complexity = 5 }\n", None),

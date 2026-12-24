@@ -4,6 +4,7 @@ use crate::check_host::check_host;
 use crate::fake_copy::fake_copy;
 use crate::fake_ports::fake_ports;
 use crate::fake_top::FAKE_TOP;
+use crate::host::Host;
 use crate::types::Stop;
 use crate::EnginePorts;
 use ports::{FileError, Output, PathEnv};
@@ -53,4 +54,25 @@ fn run_phpstan_report_errors() {
             }
         });
     }
+}
+
+#[test]
+fn run_phpstan_refuses_an_oversized_file_list_before_launch() {
+    let folder = Path::new(FAKE_TOP);
+    let stem = "a".repeat(16_384);
+    let paths = [format!("{stem}1.php"), format!("{stem}2.php")];
+    let repo = fake_copy(&[&paths[0], &paths[1]]);
+    let files = FakeFiles::new()
+        .with_file(folder.join("phpstan.neon"), "")
+        .with_file(folder.join(&paths[0]), "")
+        .with_file(folder.join(&paths[1]), "");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let host = Host { run: &|_| panic!("two 16,384-character stems exceed 32,767"), ..*host };
+        let rule = Rule::new("phpstan", Engine::Phpstan, "5");
+        assert_eq!(run_phpstan(&PHPSTAN, &rule, folder, &host), Err(Stop::Failed {
+            code: None,
+            stderr: "phpstan: could not run: the command line exceeds the 32,767-character limit".into(),
+        }));
+    });
 }

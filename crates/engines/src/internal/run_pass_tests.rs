@@ -35,6 +35,27 @@ fn flow(rule: &Rule, _: Result<&Path, &Stop>, host: &Host) -> Result<Vec<Hit>, S
 }
 
 #[test]
+fn oversized_operand_union_keeps_the_files_and_shares_across_configs() {
+    let log = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        log.borrow_mut().push(line(cmd));
+        Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let args = ["--config", rule.id.as_str(), ":a.md"].map(OsString::from).to_vec();
+        check_run(&Cmd { args, ..Cmd::new("markdownlint-cli2") }, host, rule)?;
+        Ok(Vec::new())
+    };
+    let first = Rule::new("one.cjs", Engine::Markdownlint, "MD013");
+    let second = Rule::new("two.cjs", Engine::Markdownlint, "MD014");
+    let union = [":a.md".into(), "b".repeat(33_000).into()];
+    let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], Some(&union));
+    assert!(flows.iter().all(|(result, _)| result.is_ok()));
+    assert_eq!(log.into_inner(), ["markdownlint-cli2 --config one.cjs :a.md"]);
+}
+
+#[test]
 fn markdownlint_replaces_files_after_the_config() {
     let log = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| {
@@ -156,4 +177,79 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
         let want: Vec<_> = expected.iter().map(|chars| (Ok(vec![]), Some(*chars))).collect();
         assert_eq!(flows, want, "{id}");
     }
+}
+
+#[test]
+fn batched_flow_has_one_summed_count() {
+    let calls = Cell::new(0);
+    let run = |_: &Cmd| {
+        let index = calls.get();
+        calls.set(index + 1);
+        Ok(Output { code: Some(0), stdout: if index == 0 { b"one".to_vec() } else { b"four".to_vec() }, stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let paths: Vec<OsString> = vec!["a".repeat(20_000).into(), "b".repeat(20_000).into()];
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        super::check_batched(&paths, &|_, batch| {
+            let mut args = vec![format!("--enable={}", rule.check).into()];
+            args.extend_from_slice(batch);
+            Cmd { args, ..Cmd::new("pylint") }
+        }, host, rule, &|_, _| Ok(()))?;
+        Ok(Vec::new())
+    };
+    let rule = Rule::new("r", Engine::Pylint, "X");
+    let got = run_pass(&[&rule], &[0], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
+    assert_eq!(got, vec![(Ok(vec![]), Some(7))]);
+    assert_eq!(calls.get(), 2);
+}
+
+#[test]
+fn oversized_pick_union_runs_each_rules_own_command() {
+    let checks = ["a".repeat(12_000), "b".repeat(12_000), "c".repeat(12_000)];
+    let rules: Vec<Rule> = checks.iter().map(|check| Rule::new(check, Engine::Ruff, check)).collect();
+    let rules: Vec<&Rule> = rules.iter().collect();
+    let log = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        log.borrow_mut().push(cmd.args.clone());
+        Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let padding = "p".repeat(10_000);
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let cmd = Cmd { args: vec![format!("--select={}", rule.check).into(), padding.clone().into()], ..Cmd::new("ruff") };
+        check_run(&cmd, host, rule)?;
+        Ok(Vec::new())
+    };
+    let got = run_pass(&rules, &[0, 1, 2], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
+    assert_eq!(got.len(), 3);
+    assert!(got.iter().all(|(result, _)| result.is_ok()));
+    let expected: Vec<Vec<OsString>> = checks.iter().map(|check| vec![format!("--select={check}").into(), padding.clone().into()]).collect();
+    assert_eq!(log.into_inner(), expected);
+}
+
+#[test]
+fn markdownlint_second_pick_reruns_without_operand_union() {
+    let log = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        log.borrow_mut().push(cmd.args.clone());
+        Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        for path in [":first.md", ":second.md"] {
+            let args = ["--config", "one.cjs", path].map(OsString::from).to_vec();
+            check_run(&Cmd { args, ..Cmd::new("markdownlint-cli2") }, host, rule)?;
+        }
+        Ok(Vec::new())
+    };
+    let rule = Rule::new("r", Engine::Markdownlint, "MD013");
+    let union = [OsString::from(":first.md"), OsString::from(":second.md")];
+    let got = run_pass(&[&rule], &[0], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], Some(&union));
+    assert!(got[0].0.is_ok());
+    let args = |items: &[&str]| items.iter().map(OsString::from).collect::<Vec<_>>();
+    assert_eq!(log.into_inner(), vec![
+        args(&["--config", "one.cjs", ":first.md", ":second.md"]),
+        args(&["--config", "one.cjs", ":first.md"]),
+        args(&["--config", "one.cjs", ":second.md"]),
+    ]);
 }

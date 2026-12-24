@@ -2,6 +2,7 @@ use super::{is_php_source, no_php_analysed, phpstan_config, repo_config};
 use crate::is_file_at::is_file_at;
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry, TempDir};
+use crate::fits_or_stop::fits_or_stop;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
@@ -36,6 +37,7 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
             .filter(|file| rule.applies(&RelPath::from_path(file)))
             .map(PathBuf::into_os_string),
     );
+    fits_or_stop(&cmd)?;
     let ran = check_run(&cmd, host, rule);
     drop(temp);
     let out = ran?;

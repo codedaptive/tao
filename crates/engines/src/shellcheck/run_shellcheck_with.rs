@@ -1,6 +1,7 @@
 use super::{read_shellcheck, shellcheck_cmd};
 use crate::check_run::check_run;
 use crate::entry::Entry;
+use crate::fits_or_stop::fits_or_stop;
 use crate::host::Host;
 use crate::in_scope::in_scope;
 use crate::no_script::no_script;
@@ -33,7 +34,9 @@ pub(crate) fn run_shellcheck_with(
         let said = format!("{check} is not in cctao's list of {name} codes (taken from {name} {version})");
         return Err(Stop::NotListed { said });
     }
-    let out = check_run(&shellcheck_cmd(rule.config.as_deref(), &files, folder), host, rule)?;
+    let cmd = shellcheck_cmd(rule.config.as_deref(), &files, folder);
+    fits_or_stop(&cmd)?;
+    let out = check_run(&cmd, host, rule)?;
     let (hits, unparsed) = read_shellcheck(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))?;
     if !unparsed.is_empty() {
         record_skips(host, rule, &files, unparsed, out.code)?;

@@ -1,6 +1,6 @@
 use super::{actionlint_config, config_suppression, integration_args, is_workflow};
 use crate::is_file_at::is_file_at;
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, Entry};
 use crate::host::Host;
 use crate::no_script::no_script;
@@ -10,6 +10,7 @@ use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
+use crate::with_paths::with_paths;
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -44,11 +45,14 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     cmd.args.push(config_arg);
     cmd.args.extend(integrations.map(OsString::from));
     cmd.args.push(OsString::from("--"));
-    cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
     cmd.env_remove.push(OsString::from("SHELLCHECK_OPTS"));
-    let out = check_run(&cmd, host, rule)?;
-    if let Some(said) = (entry.unknown)(&out, &rule.check) {
-        return Err(Stop::UnknownCheck { said });
-    }
-    (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
+    let paths: Vec<_> = files.into_iter().map(PathBuf::into_os_string).collect();
+    let read = |_: &[OsString], out: &ports::Output| {
+        if let Some(said) = (entry.unknown)(out, &rule.check) {
+            return Err(Stop::UnknownCheck { said });
+        }
+        (entry.read)(out, &rule.check, folder, folder).map_err(|err| parse_failed(out, err))
+    };
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &read)?;
+    Ok(batches.into_iter().flatten().collect())
 }

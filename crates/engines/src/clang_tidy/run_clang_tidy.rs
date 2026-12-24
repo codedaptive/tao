@@ -1,6 +1,7 @@
 use super::{clang_tidy_cmd, is_c_source, no_compile_database};
 use crate::check_run::check_run;
 use crate::entry::Entry;
+use crate::fits_or_stop::fits_or_stop;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
@@ -16,7 +17,9 @@ pub(crate) fn run_clang_tidy(entry: &Entry, rule: &Rule, folder: &Path, host: &H
     }
     let kept: Vec<PathBuf> =
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
-    let out = check_run(&clang_tidy_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, host.ports), host, rule)?;
+    let cmd = clang_tidy_cmd(entry, &rule.check, rule.config.as_deref(), &kept, folder, host.ports);
+    fits_or_stop(&cmd)?;
+    let out = check_run(&cmd, host, rule)?;
     if let Some(said) = (entry.unknown)(&out, &rule.check) {
         return Err(Stop::UnknownCheck { said });
     }

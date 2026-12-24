@@ -139,6 +139,15 @@ fn a_leading_zero_code_is_not_in_the_list_so_it_is_not_listed_and_nothing_runs()
 }
 
 #[test]
+fn run_shellcheck_with_refuses_an_oversized_file_list_before_launch() {
+    let stem = "a".repeat(16_384);
+    let paths = vec![PathBuf::from(format!("{stem}1.sh")), PathBuf::from(format!("{stem}2.sh"))];
+    let (got, ran, _, _) = listed(LIST, Ok(paths), &rule("SC2086", ""), &answers());
+    assert!(ran.is_empty(), "two 16,384-character stems exceed 32,767");
+    assert_eq!(got, failed("shellcheck: could not run: the command line exceeds the 32,767-character limit"));
+}
+
+#[test]
 fn no_shell_files_is_no_files_and_nothing_runs() {
     let (got, ran, raw_chars, asked) = listed(LIST, Ok(vec![]), &rule("SC2086", ""), &answers());
     assert_eq!(got, Err(Stop::NoFiles { why: "no file its engine checks".to_string() }));

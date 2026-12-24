@@ -1,5 +1,5 @@
 use super::{declared_name_hits, declared_name_of, parse_named_matches, read_rule_yaml, resolve_entries, NamedMatch};
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
 use crate::host::Host;
@@ -7,6 +7,7 @@ use crate::parse_failed::parse_failed;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use ports::FileError;
+use crate::with_paths::with_paths;
 use rules::{RelPath, Rule};
 use std::path::Path;
 
@@ -55,8 +56,10 @@ fn scan_declared(
     }
     let temp = TempFile::write(host.ports.files, "ast-grep", "yml", filled)
         .map_err(|err| failed(format!("cannot write the filled ast-grep rule {}: {err}", rule.check)))?;
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, declared, host.ports.files);
-    let out = check_run(&cmd, host, rule)?;
-    drop(temp);
-    parse_named_matches(&out, folder, folder).map_err(|err| parse_failed(&out, err))
+    let cmd = entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports);
+    let (cmd, paths) = narrow_cmd(entry, cmd, folder, declared, host.ports.files);
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
+        parse_named_matches(out, folder, folder).map_err(|err| parse_failed(out, err))
+    })?;
+    Ok(batches.into_iter().flatten().collect())
 }

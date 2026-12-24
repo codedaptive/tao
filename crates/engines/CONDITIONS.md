@@ -121,6 +121,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## hits_ast_grep
 
+- Narrowed paths run in batches and hits come back in batch order — `hits_ast_grep_keeps_scan_batch_order`.
 - An sgconfig declaring customLanguages in the rule folder (.yml or .yaml) or a folder above the repository is Failed by name before the rule YAML is read and nothing runs, on the plain, resolve and count paths — `sgconfig_refusals_precede_rule_reads_and_spawns`.
 - An sgconfig that cannot be read (a link, non-UTF-8, an unreadable folder) or does not parse is Failed before anything runs — `sgconfig_refusals_precede_rule_reads_and_spawns`, `repository_yaml_open_errors`.
 - A nearer clean sgconfig, or sgconfig.yml beside a declaring sgconfig.yaml, lets the scan run — `clean_nearest_sgconfig_allows_scan`.
@@ -217,6 +218,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## resolve_ast_grep
 
+- Declared paths run in batches and named matches come back in batch order — `resolve_ast_grep_keeps_declaration_batch_order`.
 - A missing config gives no files — `resolve_checks_the_config_and_file_list_before_scanning`.
 - An unreadable config fails with its name — `resolve_checks_the_config_and_file_list_before_scanning`.
 - A resolve config reached through a linked folder meets a link and fails with its name — `a_resolve_config_through_a_linked_folder_is_refused`.
@@ -246,7 +248,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An inside file returns its canonical path — `file_inside_folder_resolves_to_canonical_path`.
 - A parent step is folded by names first, so it can resolve inside and a link it removes is not met — `subdirectory_parent_component_can_resolve_inside_folder`, `rule_yaml_path_cases`.
-- A check that ends in a separator names a folder and fails as changed while it was opened — `rule_yaml_path_cases`, `repository_yaml_open_errors`.
+- A check that ends in a separator names a folder and fails as not a regular file — `rule_yaml_path_cases`, `repository_yaml_open_errors`.
 - A parent escape fails — `rule_yaml_path_tests::parent_file_outside_folder_is_refused`.
 - A file symlink inside the folder meets a link and fails; no link is followed — `symlink_to_file_inside_folder_is_refused` (Unix only: a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
 - An outside symlink meets a link and fails — `symlink_to_file_outside_folder_is_refused` (Unix only, same reason).
@@ -396,9 +398,46 @@ Each function or method visible outside its own file, with one line per conditio
 - The callback receives fresh counters, no restriction and the supplied base; lookup and execution use the supplied processes and search path — `check_host_uses_supplied_processes_and_environment`.
 - Production lookup and execution use the installed programs — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
 
+## arg_units
+
+- Ordinary text counts in UTF-16 units, so an accented letter counts once and a surrogate pair twice — `argument_units_follow_windows_quoting`.
+- Empty arguments and arguments containing a space or tab count both surrounding quotes — `argument_units_follow_windows_quoting`.
+- An embedded quote counts its escape and doubles the backslashes immediately before it — `argument_units_follow_windows_quoting`.
+- Trailing backslashes double only before a closing quote — `argument_units_follow_windows_quoting`.
+
+## command_line_units
+
+- The program always counts both quotes, even with no arguments — `command_line_counts_quoted_program_and_each_argument`.
+- Each argument adds a separating space and its length with Windows quoting — `command_line_counts_quoted_program_and_each_argument`.
+
+## command_line_fits
+
+- Exactly 32,767 UTF-16 units including the terminating NUL fit; one more does not — `command_line_limit_includes_the_terminating_nul`.
+
+## path_batches
+
+- No paths give no batches — `batches_preserve_order_and_respect_the_base_and_limit`.
+- Whole paths stay in order and an exact fit after the program and fixed arguments stays in the batch — `batches_preserve_order_and_respect_the_base_and_limit`.
+- A path that would put the command over the limit starts another batch — `batches_preserve_order_and_respect_the_base_and_limit`.
+- A path too long to fit by itself stands alone — `batches_preserve_order_and_respect_the_base_and_limit`.
+
+## with_paths
+
+- An empty batch leaves the command unchanged — `with_paths_appends_the_batch_after_the_args`.
+- Paths follow the existing arguments in batch order without changing the program, working directory or environment — `with_paths_appends_the_batch_after_the_args`.
+
+## check_batched
+
+- An empty batch sizes the command before the numbered batches run in order — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+- No paths still give one run — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+- `read` receives each batch's paths alongside its output — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+- Results come back in batch order with one character count summed over the runs — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+- A read failure counts the failed answer and stops later batches — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+- A launch failure on an oversized path leaves the count unset and stops later batches — `batches_run_in_order_sum_counts_and_stop_on_failure`.
+
 ## check_run
 
-- A completed run returns unchanged output and counts answering records plus stderr — `only_answering_records_and_stderr_count_and_output_comes_back_unchanged`.
+- A single command returns unchanged output and counts answering records plus stderr — `only_answering_records_and_stderr_count_and_output_comes_back_unchanged`.
 - Other checks' records do not count — `an_unanswered_record_is_not_counted`.
 - Unicode characters count once — `a_non_ascii_character_counts_once`.
 - An invalid byte counts as one replacement character — `an_invalid_utf8_byte_counts_once`.
@@ -1184,6 +1223,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_actionlint
 
+- Workflow paths run in batches and hits come back in batch order — `run_actionlint_batches_in_order`.
 - A `paths` ignore in `.github/actionlint.yaml` fails the rule and names the config — `actionlint_rule_reports_workflows_suppressions_and_availability`.
 - A stopped workflow listing gives `Failed` before launch — `run_actionlint_failures`.
 - No applicable workflow gives `NoFiles` — `run_actionlint_failures`.
@@ -1221,6 +1261,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_detekt
 
+- Each path batch gets its own SARIF report and hits come back in batch order — `run_detekt_batches_reports_and_counts_without_console`.
 - Without a named config, `detekt.yml` in the rule folder supplies the base settings; it cannot disable or exclude the picked rule, but invalid settings for another rule fail the run — `run_detekt_config_layers`, `repo_config_cannot_switch_off_or_exclude_picked_rule`, `invalid_other_rule_in_repo_config_fails`.
 - The SARIF report supplies findings for the picked rule; the raw count includes matching report text and stderr but not console output — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
 - A named config takes precedence over `detekt.yml` and precedes the generated layer — `run_detekt_config_layers`.
@@ -1241,6 +1282,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_hadolint
 
+- Dockerfile paths run in batches and hits come back in batch order — `run_hadolint_batches_in_order`.
 - Variables come from the supplied environment, not the process's. The engine receives all except `HADOLINT_*` variables — `run_hadolint_uses_the_supplied_variables_and_config`.
 - A discovered or explicit config that lists the check under `ignored` gives Failed without running the engine — `run_hadolint_uses_the_supplied_variables_and_config`.
 - No applicable Dockerfile gives `NoFiles` — `run_hadolint_stops_before_launch`.
@@ -1267,6 +1309,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_mypy
 
+- Never batched; a command line past 32,767 characters fails the rule before mypy runs, naming the limit — `run_mypy_refuses_an_oversized_file_list_before_launch`.
 - A module section in `mypy.ini` that sets `ignore_errors` to true fails the rule and names the setting — `config_ignore_errors_fails_the_rule`.
 - A config named by the rule is checked for suppressions even under a nonstandard filename — `run_mypy_config_failures`.
 - If the repository top cannot be resolved during config discovery, the rule folder's `mypy.ini` still governs the run — `run_mypy_config_failures`.
@@ -1277,13 +1320,18 @@ Each function or method visible outside its own file, with one line per conditio
 - Only pending selectors enter the shared command — `pending_rules_share_one_real_run_and_a_helper_runs_once`
 - Helpers run once or reuse earlier answers — `pending_rules_share_one_real_run_and_a_helper_runs_once`
 - Group environment overrides matching variables and distinct environments run separately — `pending_rules_share_one_real_run_and_a_helper_runs_once`
-- Supplied operands replace everything after the pick — `markdownlint_replaces_files_after_the_config`
+- Supplied operands replace everything after the pick when the command fits — `markdownlint_replaces_files_after_the_config`
+- An oversized operand union leaves each command's own files in place — `oversized_operand_union_keeps_the_files_and_shares_across_configs`
+- An oversized selector union runs each rule's own command instead of sharing — `oversized_pick_union_runs_each_rules_own_command`
+- A second check batch after using the operand union reruns the pass without that union — `markdownlint_second_pick_reruns_without_operand_union`
+- The batches contribute one summed character count — `batched_flow_has_one_summed_count`
 - A shared Ruff selection counts both streams even with watch rules — `shared_select_counts_both_streams_even_with_watch`
 - One Clippy key counts non-watch checks together and multiple keys retain separate counts — `shared_clippy_counts_non_watch_checks_only_for_one_key`
 - All-watch groups produce no group charge — `all_watch_shared_run_is_not_counted`
 
 ## run_phpstan
 
+- Never batched; a command line past 32,767 characters fails the rule before PHPStan runs, naming the limit — `run_phpstan_refuses_an_oversized_file_list_before_launch`.
 - The run uses the repository's `phpstan.neon` but its baseline, `ignoreErrors` and `excludePaths` do not hide findings — `phpstan_rule_reports_levels_suppressions_and_availability`.
 - No applicable PHP file gives `NoFiles` before config selection — `run_phpstan_wrapper_failures`.
 - With no named or discovered config the rule is unavailable and names `phpstan.neon` — `phpstan_rule_reports_levels_suppressions_and_availability`.
@@ -1329,6 +1377,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
 - An sgconfig declaring customLanguages fails every ast-grep rule before the no-files checks, other engines unaffected — `sgconfig_refusal_precedes_no_files_for_every_ast_grep_rule`
 - A matching file allows execution — `a_rule_matching_a_file_runs_with_no_flag`
+- A batched run's `files` holds every listed file across all batches — `a_rule_matching_a_file_runs_with_no_flag`
 - Unknown listings do not flag rules — `no_listing_flags_nothing_and_every_rule_runs`
 - Empty listings flag every eligible rule — `an_empty_listing_flags_every_rule`
 - A selection with no eligible file gets its own reason — `a_rule_with_no_file_under_only_is_settled_with_the_why_and_runs_nothing`
@@ -1374,6 +1423,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_vale
 
+- Prose files run in batches and hits come back in batch order — `run_vale_batches_in_order`.
 - A rule config that is a link gives `vale ls-config` the resolved target path — `run_vale_resolves_probe_config_before_wrapper_failure`.
 - An unavailable repository listing with git absent gives `NotOnPath` naming git — `run_vale_source_stops`.
 - No applicable prose file gives `NoFiles` — `run_vale_source_stops`.
@@ -1383,6 +1433,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_yamllint
 
+- YAML paths run in batches and hits come back in batch order — `run_yamllint_batches_in_order`.
 - The run extends the discovered `.yamllint` but enables the requested rule even when that file disables it and clears inherited file ignores — `run_yamllint_rejects_non_unicode_base`, `yamllint_rule_reports_findings_failures_and_availability`.
 - A missing named config gives `Failed` naming its path — `yamllint_rule_reports_findings_failures_and_availability`.
 - A discovered base config path that is not UTF-8 gives `Failed` naming the file without an exit code — `run_yamllint_rejects_non_unicode_base`.
@@ -1412,11 +1463,12 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A `.gitleaks.toml` file or folder counts as a config — `config_held_cases`.
 - A `.gitleaks.toml` link to a file or folder counts as a config — `config_held_cases`.
-- A dangling `.gitleaks.toml` link or an absent `.gitleaks.toml` does not count — `config_held_cases`.
+- A dangling `.gitleaks.toml` link, an absent `.gitleaks.toml`, or a path that is a file (not a folder) does not count — `config_held_cases`.
+- Any other failed look (permission denied, an I/O error) counts as a config, so the path holds its own settings (ADR 0111) — `config_held_cases`.
 
 ## settings_held
 
-- A `.gitleaks.toml` under any supplied path counts as settings if it is a file, a folder or a link to either, but not a dangling link — `settings_held_cases`.
+- A `.gitleaks.toml` under any supplied path counts as settings if it is a file, a folder or a link to either, or when the look at it fails for any reason other than nothing being there, but not a dangling link (ADR 0111) — `settings_held_cases`.
 - A `.gitleaksignore` under any supplied path counts as settings if it is a file, a link to a file, or anything `ignore_text` refuses as `not a regular file` (a pipe here), but not when it is absent, a folder, a link to a folder or a dangling link, nor when the supplied path is itself a file — `settings_held_cases`.
 - A `.gitleaksignore` under a supplied path also counts as settings when the look at it fails for any reason other than nothing being there — `settings_held_cases`.
 
@@ -1488,6 +1540,16 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown checks use only the matching engine version — `an_unknown_check_names_its_engines_version_and_no_other_engines`, `an_engine_listed_with_no_version_is_version_unknown`
 - Unlisted checks prefix the engine version to its message — `a_check_not_listed_names_its_engines_version_before_what_it_said`
 - A missing version never borrows another engine's version — `a_check_not_listed_with_no_version_read_is_version_unknown`, `a_check_not_listed_never_takes_another_engines_version`
+
+## fits_or_stop
+
+- A command line that fits in 32,767 characters gives `Ok` — `fits_or_stop_refuses_only_commands_over_the_limit`.
+- A command line over 32,767 characters fails the rule with the limit's why and no exit code — `fits_or_stop_refuses_only_commands_over_the_limit`.
+
+## too_long
+
+- A command line that fits in 32,767 characters gives `None` — `too_long_refuses_only_commands_over_the_limit`.
+- A command line over 32,767 characters gives a `ProcError::Spawn` naming the limit — `too_long_refuses_only_commands_over_the_limit`.
 
 ## too_many_lines
 
@@ -1797,7 +1859,7 @@ Each function or method visible outside its own file, with one line per conditio
 - The ruff-project rule keeps project settings and ignores even when Tao wins — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - A rule's own settings take precedence over discovered settings and use select rather than extend-select — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
 - Discovered selectors extend the selection and narrowed paths are relative to the settings folder — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
-- Threshold arguments follow selection and precede targets — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- Threshold arguments follow selection on the base command before the separately returned targets for batching — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
 - A missing, failed or unread required stripped copy fails the command, naming the settings by their folded path — `merged_cmd_selects_each_rules_settings_and_builds_its_run`, `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - A rule config through `..` is passed to ruff by its folded path — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - Unreadable settings fail a Tao-winning rule, before any glob is rebased, but are passed to the project rule — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
@@ -1807,6 +1869,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_ruff_merged
 
+- Ruff checks targets in batches and returns hits in batch order — `run_ruff_merged_keeps_target_batch_order`.
 - A cross-drive refusal fails the rule with no exit code and no run is made — `run_ruff_merged_refuses_cross_drive_globs_without_running` (Windows).
 - Across drives, globs without / run from the settings file's folder with the rule file's folder as an absolute target — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base` (Windows).
 - An unknown command-line selector gives UnknownCheck — `run_ruff_merged_filters_and_counts_the_check_run`.
@@ -1842,11 +1905,15 @@ Each function or method visible outside its own file, with one line per conditio
 - A whole-folder suffix longer than the command's argument list leaves the command unchanged — `narrow_cmd_cases`.
 - Engines that cannot narrow or narrow in their own flow keep the command — `narrow_cmd_cases`.
 - An empty path request leaves the command unchanged — `narrow_cmd_cases`.
-- A whole-folder suffix longer than the command leaves it unchanged — `narrow_cmd_cases`.
 - A mismatched suffix leaves the command unchanged — `narrow_cmd_cases`.
-- No eligible paths leaves the command unchanged — `narrow_cmd_cases`.
-- A matching suffix becomes flags then eligible operands, protecting option-like paths — `narrow_cmd_cases`.
-- An empty suffix appends flags and operands — `narrow_cmd_cases`.
+- No eligible paths leave the command unchanged with no separate operands — `narrow_cmd_cases`.
+- Flags replace a matching suffix and eligible operands come back separately, protecting option-like paths — `narrow_cmd_cases`.
+- An empty suffix appends only flags and returns the operands separately — `narrow_cmd_cases`.
+
+## run_plain_with
+
+- The supplied placement puts each numbered batch after the command's fixed arguments — `plain_with_concatenates_batches_and_counts_one_run`.
+- Hits come back in batch order with one character count for all batches — `plain_with_concatenates_batches_and_counts_one_run`.
 
 ## run_plain
 
@@ -1861,7 +1928,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Without a threshold the ordinary rule config remains — `a_thresholds_entry_with_no_threshold_given_runs_as_args_with_the_rules_config`.
 - A file threshold exists during the command and disappears afterward — `a_file_reachs_threshold_file_is_there_during_the_run_and_gone_after`.
 - A directory threshold reaches the command through the environment and is cleaned up afterward — `a_dir_reachs_folder_is_in_the_env_during_the_run_and_gone_after`.
-- Requested paths narrow eligible commands only — `the_check_run_is_narrowed_to_the_hosts_only`.
+- Narrowed operands follow the flags on eligible commands only — `the_check_run_is_narrowed_to_the_hosts_only`.
+- The plain run appends each path batch and returns hits in batch order — `with_paths_appends_the_batch_after_the_args`, `plain_with_concatenates_batches_and_counts_one_run`.
 - A missing executable stops before counting or reading — `a_missing_program_stops_before_counting_or_reading`.
 - An unknown check returns the engine's words after counting the run — `an_unknown_check_stops_with_the_engines_words_after_a_counted_run`.
 - A warning about another check does not mark this check unknown — `words_about_another_check_are_left_to_the_reader`.
@@ -1905,7 +1973,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A batch read failure preserves the exit code and reports stderr or, if empty, the reader's reason — `ripgrep_search_reads_each_batch_in_order`.
 - Empty input gives no results and starts no search — `ripgrep_search_reads_each_batch_in_order`.
-- Each 65536-byte path batch contributes one answer in input order — `ripgrep_search_reads_each_batch_in_order`.
+- Paths run in batches sized for a 32,767-character command line and answers come back in batch order — `ripgrep_search_reads_each_batch_in_order`.
 - A missing program stops the search as not on PATH — `line_refs_requires_rg_for_citations_and_targets`.
 - Another process error fails the search without an exit code — `ripgrep_search_reads_each_batch_in_order`.
 - Rejected output preserves the exit code and uses stderr when present — `ripgrep_search_reads_each_batch_in_order`.
@@ -2145,6 +2213,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_clang_tidy
 
+- Never batched; a command line past 32,767 characters fails the rule before clang-tidy runs, naming the limit — `run_clang_tidy_scopes_sources_and_stops_on_failure`.
 - A violation with a compile database or compile flags returns its location and message — `violation_with_compile_database`, `violation_with_compile_flags`.
 - A clean source with a database yields no hits — `clean_file_with_compile_database`.
 - Failure to discover repository sources stops the run — `run_clang_tidy_scopes_sources_and_stops_on_failure`.
@@ -2450,6 +2519,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_dart
 
+- Analysis takes narrowed paths in batches and returns hits in batch order — `run_dart_keeps_analysis_batch_order_after_one_probe`.
 - Failure to locate the repository stops analysis — `run_dart_stops_at_the_first_failure_and_narrows_only_analysis`.
 - No manifest through the repository top makes Dart unavailable — `dart_not_available_and_settling`.
 - An unlistable folder makes analysis unavailable and identifies the folder — `dart_unlistable_folder`.
@@ -2482,8 +2552,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Without repository config the generated layer stands alone — `detekt_args_cases`.
 - Verbatim drive paths for configs and reports become plain disk paths — `detekt_args_cases`.
 - A comma or semicolon in an input or config path fails with the offending path — `detekt_args_cases`.
-- Exactly 98304 input bytes fit — `detekt_args_cases`.
-- Longer input fails with the byte limit — `detekt_args_cases`.
 
 ## detekt_code
 
@@ -2808,6 +2876,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_eslint_with
 
+- Named paths run in batches and hits come back in batch order — `run_eslint_with_settles_hits_listing_and_stops`.
 - Listing failure stops before ESLint runs and preserves the error — `run_eslint_with_settles_hits_listing_and_stops`.
 - Unsupported parameters fail without running or recording output — `run_eslint_with_settles_hits_listing_and_stops`.
 - Enables the check at error level after any config and before the folder or named operands — `run_eslint_with_settles_hits_listing_and_stops`.
@@ -3133,7 +3202,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid configs, allowlists and ignore entries fail instead of hiding findings — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - No selected paths scans the folder — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Nested ignore settings force a folder scan — `settings_held_cases`.
-- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file or a link to one, but not when it is absent or a dangling link; a folder there fails the rule before gitleaks runs — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`.
+- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file or a link to one, but not when it is absent or a dangling link; a folder there, or a failed read of it, fails the rule before gitleaks runs — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`, `suppression_why_refuses_an_unreadable_chain_member`.
 - An explicit config takes precedence over the folder config when narrowing — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Scans each selected source as an operand even when its name starts with a dash — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
 - Removes both GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML — `run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw`.
@@ -3202,6 +3271,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_golangci_lint
 
+- Selected packages run in batches in order without `./...` — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
+- Hits come back in batch order — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
 - Without selected paths scans the whole module with `./...` — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
 - Selected paths without a Go package give NoFiles without a run — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
 - A selected Go file narrows the run to its package — `golangci_narrows_by_package`.
@@ -3228,7 +3299,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## hadolint_cmd
 
 - The command runs hadolint in the given folder with color and ignore pragmas disabled, SARIF output, the selected error code and the pinned config — `hadolint_cmd_args_and_env`.
-- Files follow `--` in order, each as one argument even with spaces or a leading dash — `hadolint_cmd_args_and_env`.
+- The base command ends in `--` before each ordered batch of files, each name one argument even with spaces or a leading dash — `hadolint_cmd_args_and_env`.
 - The command removes the supplied environment names in order — `hadolint_cmd_args_and_env`.
 
 ## hadolint_config
@@ -3482,6 +3553,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_markdownlint_with
 
+- Paths run in batches with a colon before each name and hits come back in batch order — `run_markdownlint_with_batches_in_order`.
 - Listing failure stops before running — `run_markdownlint_with_cases`.
 - No file in rule scope and no file under the requested paths give distinct no-file reasons — `run_markdownlint_with_cases`.
 - Only files in both scopes contribute configs; without a path restriction all in-scope files count — `run_markdownlint_with_cases`.
@@ -3678,6 +3750,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A selected location missing its position fails the parse — `parse_periphery_cases`.
 - The final two colon-separated fields must fit unsigned 32-bit positions; zero is accepted — `parse_periphery_cases`.
 - Earlier colons stay in the path — `parse_periphery_colon_path`.
+- On Windows, a location whose first part is drive-like (`a:b.swift:1:1` at the package root) joins as a drive-relative path, so its hit is dropped as outside the folder. NTFS reads the colon as a stream separator, so no regular file `a:b.swift` exists to report — `parse_periphery_drops_a_drive_like_first_part_on_windows` (Windows only).
 - An unselected result's location text need not be parseable — `parse_periphery_cases`.
 - Invalid JSON and non-array output fail parsing — `parse_periphery_cases`.
 - A malformed result object fails the whole array before hint filtering — `parse_periphery_cases`.
@@ -3914,12 +3987,6 @@ Each function or method visible outside its own file, with one line per conditio
 - A null binary offset keeps matches; any non-null offset, including zero, removes earlier matches for that path only — `drops_matches_only_for_the_file_marked_binary`.
 - Paths with a non-null binary offset are also listed as binary — `reads_full_matching_lines`.
 
-## ripgrep_batches
-
-- No files give no batches — `groups_whole_paths_in_order_by_byte_length`.
-- Whole paths stay in input order and an exact fit by byte length stays in the batch — `groups_whole_paths_in_order_by_byte_length`.
-- Exceeding the budget starts another batch; an oversized path stands alone even at budget zero — `groups_whole_paths_in_order_by_byte_length`.
-
 ## ripgrep_cmd
 
 - `rg` runs in the given folder with JSON output and configuration disabled — `passes_pattern_and_paths_as_separate_arguments`.
@@ -4022,6 +4089,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_rubocop_with
 
+- The check takes paths in batches and compares inspected files across batches with the stock list — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- Hits come back in batch order — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
 - A readable `.rubocop` options file fails before any command — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
 - Only the check contributes output characters; the check and debug probe both receive the explicit config — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
 - An unknown cop stops the check without probes — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
@@ -4286,7 +4355,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A whole-folder run in the rule folder keeps dot — `ruff_targets_narrows_and_rebases_operands`.
 - From a parent directory the whole-folder operand names the rule folder relative to that directory — `ruff_targets_narrows_and_rebases_operands`.
-- Narrowed targets become folder operands relative to the working directory without prefixing --force-exclude — `ruff_targets_narrows_and_rebases_operands`.
+- The command keeps `--force-exclude` and returns narrowed folders separately in order, relative to the working directory for batching — `ruff_targets_narrows_and_rebases_operands`.
 - Across drives the operand is the absolute rule folder — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base`.
 
 ## ruff_unmerged
@@ -4353,7 +4422,8 @@ Each function or method visible outside its own file, with one line per conditio
 - No config gives an isolated, uncached JSON check with one comma-joined selection — `silenced_cmd_builds_the_isolated_or_configured_run`.
 - A supplied config replaces isolation and the target is relative to the run folder — `silenced_cmd_builds_the_isolated_or_configured_run`.
 - On Windows, `--config` carries the config path without the verbatim disk prefix — `silenced_cmd_strips_verbatim_disk_from_config` (Windows).
-- Extra overrides follow selection and precede force-exclude and narrowed operands — `silenced_cmd_builds_the_isolated_or_configured_run`.
+- A batch that fits gives one command with extra overrides after selection and before `--force-exclude` and narrowed operands — `silenced_cmd_builds_the_isolated_or_configured_run`.
+- Longer target lists give one command per batch in order — `silenced_cmd_keeps_target_batch_order`.
 
 ## silenced_of
 
@@ -4534,6 +4604,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_shellcheck_with
 
+- Never batched; a command line past 32,767 characters fails the rule before ShellCheck runs, naming the limit — `run_shellcheck_with_refuses_an_oversized_file_list_before_launch`.
 - An unreadable code list fails before listing scripts — `a_list_that_cannot_be_read_fails`.
 - A listing failure stops the run unchanged — `a_failed_listing_stops_before_the_check_run`.
 - No scripts or none in the rule's paths gives no files without running — `no_shell_files_is_no_files_and_nothing_runs`, `scripts_outside_the_rules_paths_are_no_files_and_nothing_runs`.
@@ -4616,6 +4687,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_sqlfluff
 
+- Each path batch follows `--` and hits come back in batch order — `run_sqlfluff_selects_inputs_and_sets_home_before_launch`.
 - A source listing error stops the rule — `run_sqlfluff_selects_inputs_and_sets_home_before_launch`.
 - No applicable SQL file gives no files even when sqlfluff is absent — `no_sql_file_precedes_missing_engine`.
 - A path selection restricts the checked files and findings — `sqlfluff_narrow`.
@@ -4628,12 +4700,13 @@ Each function or method visible outside its own file, with one line per conditio
 - Inline noqa, ignore files and excluded rules do not hide violations — `inline_noqa_does_not_suppress`, `ignore_file_does_not_suppress`, `exclude_rules_does_not_suppress`.
 - A missing dialect makes the check unavailable even with a dialect above the repository — `missing_dialect_is_not_available`, `above_top_dialect_is_not_loaded`.
 - An unknown reference stops as an unknown check — `unknown_check_is_not_available`.
+- Each report is checked for omitted inputs against only its own batch's files — `run_sqlfluff_selects_inputs_and_sets_home_before_launch`.
 - An omitted input fails with the engine's explanation — `large_file_fails`.
 - An unreadable report or SQL parse error fails the rule — `dbt_templater_fails`, `ignored_parsing_error_fails`, `run_sqlfluff_selects_inputs_and_sets_home_before_launch`.
 
 ## sqlfluff_cmd
 
-- Without a config the JSON lint command selects the check, disables suppressions and puts ordered filenames, including leading dashes, after `--` — `sqlfluff_cmd_cases`.
+- Without a config the JSON lint command selects the check, disables suppressions and ends in `--` before each batch of filenames, including leading dashes — `sqlfluff_cmd_cases`.
 - A supplied config adds `--config=<path>` before `--` — `sqlfluff_cmd_cases`.
 - The command runs in the supplied folder, sets HOME and on Windows USERPROFILE to the supplied home, and clears XDG_CONFIG_HOME, PYTHONPATH and PYTHONUSERBASE — `sqlfluff_cmd_cases`.
 
@@ -4721,6 +4794,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_stylelint_with
 
+- Paths run in batches and hits come back in batch order — `run_stylelint_with_batches_in_order`.
 - A failed listing stops before probes — `run_stylelint_with_probes_runs_and_settles`.
 - No applicable file gives no files even without stylelint — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
 - Only files under the requested paths are checked — `stylelint_narrow`.
@@ -4905,8 +4979,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Literal `[`, `*` and `?` are escaped as single-character classes — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
 - Windows verbatim drive paths become plain drive paths — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
 - A comma fails naming the path — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
-- An argument of exactly 98,304 bytes is accepted — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
-- More than 98,304 bytes fails with advice to shorten the list — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
 - Non-Unicode paths retain their bytes on Unix and fail off Unix — `exclude_arg_of_a_path_not_unicode`.
 
 ## finding_of
@@ -4949,6 +5021,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_vulture_with
 
+- Vulture checks the whole program in one run, never in batches — `run_vulture_with_adds_exclusions_or_stops_before_running`.
+- A command line over 32,767 characters fails the rule before Vulture runs and names the limit — `run_vulture_with_adds_exclusions_or_stops_before_running`.
 - An ignored-path lookup failure stops the scan — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
 - No ignored paths leaves the arguments unchanged — `run_vulture_with_adds_exclusions_or_stops_before_running`.
 - Representable exclusions precede the final operand and Python warnings are silenced — `run_vulture_with_adds_exclusions_or_stops_before_running`.

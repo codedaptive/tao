@@ -66,3 +66,12 @@ fn parse_periphery_colon_path() {
         what: "var x: unused, assignOnlyProperty".into(),
     }]);
 }
+
+#[cfg(windows)]
+#[test]
+fn parse_periphery_drops_a_drive_like_first_part_on_windows() {
+    let stdout = br#"[{"kind":"var","name":"x","hints":["unused"],"location":"a:b.swift:1:1"}]"#;
+    let out = Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] };
+    let root = Path::new(r"C:\w\package");
+    assert_eq!(parse_periphery(&out, "all", root, root).unwrap(), Vec::<Hit>::new());
+}

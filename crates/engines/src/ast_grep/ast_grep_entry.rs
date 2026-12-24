@@ -8,7 +8,7 @@ pub static AST_GREP: Entry = Entry {
     program: "ast-grep",
     needs: &["ast-grep"],
     never: None,
-    args: &["scan", "--custom-languages", "ignore"],
+    args: &["scan", "--custom-languages", "ignore", "--no-ignore", "dot"],
     pick: Pick::File("--rule"),
     params: Params::Template,
     config: None,

@@ -1,11 +1,6 @@
-//! `exclude_arg`: vulture's `--exclude` argument that leaves out given folders and files, and nothing else.
-
 use program_path::strip_verbatim_disk;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-
-/// The longest argument made. Linux takes at most 128 KiB in one argument (MAX_ARG_STRLEN); this keeps well under it.
-const MAX_ARG_BYTES: usize = 98304;
 
 pub(crate) fn exclude_arg(entries: &[(PathBuf, bool)]) -> Result<Option<OsString>, String> {
     if entries.is_empty() {
@@ -33,12 +28,6 @@ pub(crate) fn exclude_arg(entries: &[(PathBuf, bool)]) -> Result<Option<OsString
             arg.push(b'[');
             arg.extend_from_slice(&bytes[last..]);
             arg.push(b']');
-        }
-        if arg.len() > MAX_ARG_BYTES {
-            return Err(format!(
-                "too many git-ignored Python paths under the folder for vulture's --exclude (more than {MAX_ARG_BYTES} \
-                 bytes in one argument); ignoring their folders instead (a `dir/` line in .gitignore) keeps the list short"
-            ));
         }
     }
     Ok(Some(into_arg(arg)))

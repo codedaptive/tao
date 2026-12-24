@@ -38,10 +38,10 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
         if let Some(chars) = chars { assert_eq!(raw.get(), Some(chars), "{name}"); }
         let cmd = seen.into_inner().unwrap();
         if name == "tao" {
-            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
+            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--isolated", "--select=E7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
         if name == "threshold" {
-            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
+            assert_eq!(cmd.args, ["check", "--no-cache", "--output-format", "json", "--ignore-noqa", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "--select=C901", "--config=lint.mccabe.max-complexity=7", "."].iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
         }
     }
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);
@@ -128,6 +128,7 @@ fn run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base(
         "--no-cache",
         "--output-format",
         "json",
+        "--ignore-noqa",
         r"--config=D:\cfg\ruff.toml",
         "--select=F401",
         r#"--config=lint.extend-per-file-ignores = {"*.pyi" = ["F401"]}"#,
@@ -202,7 +203,7 @@ fn os(items: &[&str]) -> Vec<OsString> {
 #[test]
 fn the_rules_config_is_passed_and_ruff_runs_in_the_folder() {
     let cmd = run_rule(WITH_CONFIG, captured).1.unwrap();
-    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--select=E711", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "."]));
+    assert_eq!(cmd.args, os(&["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711", &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()), "."]));
     assert_eq!(cmd.cwd, Some(PathBuf::from(DIR)));
 }
 
@@ -269,6 +270,7 @@ fn max_complexity_on_c901_runs_once_with_the_inline_threshold_config_before_the_
             "--no-cache",
             "--output-format",
             "json",
+            "--ignore-noqa",
             "--isolated",
             "--select=C901",
             "--config=lint.mccabe.max-complexity=7",
@@ -289,6 +291,7 @@ fn max_complexity_comes_after_the_rules_config_so_it_wins_over_the_same_key() {
             "--no-cache",
             "--output-format",
             "json",
+            "--ignore-noqa",
             "--select=C901",
             &format!("--config={}", Path::new(std::path::MAIN_SEPARATOR_STR).join("work").join("project").join("cap-ruff").join("ruff.toml").display()),
             "--config=lint.mccabe.max-complexity=7",
@@ -329,4 +332,30 @@ fn max_complexity_at_1_and_1000_runs() {
         let cmd = run_rule(&format!("{c901}params = {{ max_complexity = {n} }}\n"), captured).1.unwrap();
         assert_eq!(cmd.args[cmd.args.len() - 2], OsString::from(arg));
     }
+}
+
+#[test]
+fn run_ruff_merged_keeps_target_batch_order() {
+    let case = "two 17,000-character folder names exceed 32,767";
+    let names = ["z".repeat(17_000), "a".repeat(17_000)];
+    let only = names.each_ref().map(|name| RelPath::new(&format!("{name}/main.py")));
+    let seen = RefCell::new(Vec::new());
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &|cmd| {
+            let index = seen.borrow().len();
+            seen.borrow_mut().push(cmd.args[8..].to_vec());
+            let report = serde_json::json!([{"code": "E711", "filename": only[index].as_str(),
+                "location": {"row": 3, "column": 4}, "message": (["first", "second"][index])}]);
+            Ok(Output { code: Some(1), stdout: report.to_string().into_bytes(), stderr: vec![] })
+        },
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+    };
+    let rule = RuleFile::parse(NO_CONFIG, Path::new(DIR)).unwrap().rules.remove(0);
+    let hits = run_ruff_merged(&rule, Path::new(DIR), &host, &no_settings()).unwrap();
+    assert_eq!(seen.into_inner(), names.map(|name| vec![OsString::from(format!("./{name}"))]), "{case}");
+    assert_eq!(hits, vec![
+        Hit { path: only[0].clone(), line: Some(3), col: Some(4), what: "first".into() },
+        Hit { path: only[1].clone(), line: Some(3), col: Some(4), what: "second".into() },
+    ], "{case}");
 }

@@ -114,3 +114,29 @@ fn run_markdownlint_with_cases() {
         }
     }
 }
+
+#[test]
+fn run_markdownlint_with_batches_in_order() {
+    let long = "a".repeat(17_000);
+    let names = [format!("{long}1.md"), format!("{long}2.md")];
+    let calls = Cell::new(0);
+    let run = |cmd: &Cmd| {
+        let path = &names[calls.get()];
+        assert_eq!(cmd.args.len(), 4, "two 17,000-character names exceed 32,767");
+        assert_eq!(cmd.args[3], format!(":{path}").as_str());
+        calls.set(calls.get() + 1);
+        let stdout = serde_json::json!([{
+            "fileName": path, "lineNumber": 1, "ruleNames": ["MD013"], "ruleDescription": "long"
+        }]).to_string().into_bytes();
+        Ok(Output { code: Some(1), stdout, stderr: vec![] })
+    };
+    let rule = rules::Rule::new("r", rules::Engine::Markdownlint, "MD013");
+    crate::check_host::check_host(crate::fake_ports::fake_ports(), None, |host| {
+        let hits = run_markdownlint_with(
+            &|_| Ok(vec![PathBuf::from(&names[1]), PathBuf::from(&names[0])]), &|_| false, &|_| Err(FileError::NotFound),
+            &MARKDOWNLINT, &rule, Path::new(FOLDER), &Host { run: &run, ..*host },
+        ).unwrap();
+        assert_eq!(calls.get(), 2);
+        assert_eq!(hits.iter().map(|hit| hit.path.as_str()).collect::<Vec<_>>(), names.each_ref().map(String::as_str));
+    });
+}

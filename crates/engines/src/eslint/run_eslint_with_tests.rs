@@ -101,4 +101,22 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
         }
     }
     assert!(failed.is_empty(), "failed rows: {failed:#?}");
+
+    let case = "two 17,000-character names exceed 32,767; both batches contribute hits in order";
+    let folder = Path::new(NV);
+    let file = RuleFile::parse(
+        "version = 1\n[[rule]]\nid = \"e\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"f\"\npaths = [\"src/**\"]\n", folder,
+    ).unwrap();
+    let only = [RelPath::new(&format!("src/{}.js", "a".repeat(17_000))), RelPath::new(&format!("lib/{}.js", "b".repeat(17_000)))];
+    let run = |cmd: &Cmd| {
+        let path = cmd.args.last().unwrap().to_str().unwrap().strip_prefix("./").unwrap();
+        let stdout = serde_json::json!([{
+            "filePath": format!("{NV}/{path}"), "messages": [{"ruleId": "no-var", "message": "unexpected var"}],
+            "suppressedMessages": []
+        }]);
+        Ok(Output { code: Some(1), stdout: stdout.to_string().into_bytes(), stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+    let expected = only.clone().map(|path| Hit { path, line: None, col: None, what: "unexpected var".into() });
+    assert_eq!(run_eslint_with(&|_| Ok(None), &ESLINT, &file.rules[0], folder, &host), Ok(expected.to_vec()), "{case}");
 }

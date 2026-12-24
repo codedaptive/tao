@@ -20,7 +20,7 @@ check = "ZZZ999"
 fix = "f"
 [[rule]]
 id = "slop"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "f"
 [[rule]]

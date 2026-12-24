@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for run_rubocop_with.rs: each step's stop, the commands run (their arguments and environment) and the check
-//! run's count, with and without paths given, on a fake host and a fake reader answering each row of the table in
-//! rows.rs.
 
 use super::folder::FOLDER;
 use super::row::Row;
@@ -65,4 +62,37 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
         if result.is_err() { failed.push(row.name); }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+
+    let case = "two 17,000-character names exceed 32,767; both inspected files are in the stock list";
+    let folder = Path::new(FOLDER);
+    let file = RuleFile::parse(&rule_text("Lint/UselessAssignment", ""), folder).unwrap();
+    let names = [format!("{}.rb", "a".repeat(17_000)), format!("{}.rb", "b".repeat(17_000))];
+    let only = names.each_ref().map(|name| RelPath::new(name));
+    let seen = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        let index = seen.borrow().len();
+        seen.borrow_mut().push(cmd.args.clone());
+        let (code, stdout) = match index {
+            0 | 1 => (1, serde_json::json!({"files": [{"path": names[index], "offenses": [{
+                "severity": "warning", "cop_name": "Lint/UselessAssignment", "message": (["first", "second"][index]),
+                "location": {"start_line": 3, "start_column": 1}
+            }]}]}).to_string()),
+            2 => (0, String::new()),
+            3 => (0, names.join("\n")),
+            _ => panic!("{case}: unexpected command"),
+        };
+        Ok(Output { code: Some(code), stdout: stdout.into_bytes(), stderr: vec![] })
+    };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+    assert_eq!(run_rubocop_with(&|_| None, &RUBOCOP, &file.rules[0], folder, &host), Ok(vec![
+        crate::Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },
+        crate::Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },
+    ]), "{case}");
+    let commands = seen.into_inner();
+    for (args, name) in commands[..2].iter().zip(names) {
+        let at = args.iter().position(|arg| arg == "--force-exclusion").unwrap();
+        assert_eq!(args[at + 1..], [OsString::from(format!("./{name}"))], "{case}");
+    }
+    assert_eq!(commands[2], ["--show-cops=Lint/UselessAssignment", "--debug"], "{case}");
+    assert_eq!(commands[3], ["--list-target-files", "--force-default-config", "."], "{case}");
 }

@@ -3,13 +3,14 @@ use super::{
     ProbeDir,
 };
 use crate::is_file_at::is_file_at;
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, narrow_cmd, Entry};
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::ran::ran;
 use crate::repo_top::repo_top;
 use crate::types::{Hit, Stop};
+use crate::with_paths::with_paths;
 use rules::Rule;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -28,15 +29,18 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
             return Err(stop);
         }
     }
-    let cmd = narrow_cmd(entry, entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder, host.ports), folder, host.only, host.ports.files);
-    let out = check_run(&cmd, host, rule)?;
-    if let Some(stop) = missing_packages(
-        &out,
-        is_file_at(host.ports.files, &root.join(".dart_tool/package_config.json")),
-    ) {
-        return Err(stop);
-    }
-    (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
+    let cmd = entry_cmd(entry, OsStr::new(&rule.check), &[], None, folder, host.ports);
+    let (cmd, paths) = narrow_cmd(entry, cmd, folder, host.only, host.ports.files);
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
+        if let Some(stop) = missing_packages(
+            out,
+            is_file_at(host.ports.files, &root.join(".dart_tool/package_config.json")),
+        ) {
+            return Err(stop);
+        }
+        (entry.read)(out, &rule.check, folder, folder).map_err(|err| parse_failed(out, err))
+    })?;
+    Ok(batches.into_iter().flatten().collect())
 }
 
 fn probed(entry: &Entry, check: &str, host: &Host) -> Result<CheckKind, Stop> {

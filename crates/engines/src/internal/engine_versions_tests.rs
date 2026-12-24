@@ -29,7 +29,7 @@ check = "F401"
 fix = "f"
 [[rule]]
 id = "d"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "f"
 [[rule]]

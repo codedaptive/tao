@@ -1,4 +1,7 @@
+use crate::command_line_units::command_line_units;
+use crate::path_batches::path_batches;
 use crate::ruff::{ruff_targets, RUFF};
+use crate::with_paths::with_paths;
 use ports::Cmd;
 use program_path::strip_verbatim_disk;
 use rules::RelPath;
@@ -13,7 +16,7 @@ pub(crate) fn silenced_cmd(
     cwd: &Path,
     extra: &[OsString],
     files: &dyn ports::Files,
-) -> Cmd {
+) -> impl Iterator<Item = Cmd> {
     let mut args: Vec<OsString> = RUFF.args.iter().map(OsString::from).collect();
     args.push(match config {
         Some(config) => {
@@ -27,5 +30,8 @@ pub(crate) fn silenced_cmd(
     args.extend_from_slice(extra);
     args.extend(RUFF.after.iter().map(OsString::from));
     let cmd = Cmd { args, cwd: Some(folder.to_path_buf()), ..Cmd::new(RUFF.program) };
-    ruff_targets(cmd, folder, only, cwd, files)
+    let (cmd, paths) = ruff_targets(cmd, folder, only, cwd, files);
+    path_batches(command_line_units(&cmd.program, &cmd.args), &paths)
+        .into_iter()
+        .map(move |range| with_paths(&cmd, &paths[range]))
 }

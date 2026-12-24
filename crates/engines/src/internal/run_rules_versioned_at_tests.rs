@@ -8,7 +8,7 @@ const RULES: &str = r#"version = 1
 owner = "repo"
 [[rule]]
 id = "slop"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "f"
 "#;

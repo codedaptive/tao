@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/git.rs"]
+mod git;
 use std::fs;
 
 use engines::{availability_in, ast_grep::{fill_params, parse_ast_grep, AST_GREP}, entry_cmd, run_rules_versioned_at, Availability, TempFile};
@@ -35,6 +37,59 @@ fn ast_grep_runs_a_list_parameterized_rule_and_removes_the_temp_file() {
     assert_eq!(hits[0].line, Some(1));
     assert_eq!(hits[0].col, Some(13));
     assert!(hits[0].what.contains("matched name"), "{:?}", hits[0]);
+}
+
+#[test]
+fn ast_grep_reports_a_file_an_ignore_file_lists() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep-ignore", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    assert_eq!(availability_in(Engine::AstGrep, &folder, disk_ports::disk_ports()), Availability::Available);
+    fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join(".ignore"), "example.js\n").unwrap();
+    let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
+    let rule = fill_params(yaml, &serde_json::json!({"names": ["foo"]})).unwrap();
+    let temp = TempFile::write(&host::Disk, "ast-grep", "yml", &rule).unwrap();
+    let result = procio::run(
+        &entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports()),
+        &host::SystemClock::default(),
+    )
+    .map(|out| parse_ast_grep(&out, &folder, &folder));
+    drop(temp);
+    fs::remove_dir_all(&folder).unwrap();
+    let hits = result.unwrap().unwrap();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].path, RelPath::new("example.js"));
+    assert_eq!(hits[0].line, Some(1));
+    assert_eq!(hits[0].col, Some(13));
+}
+
+#[test]
+fn ast_grep_scans_a_tracked_gitignored_file_named_on_its_command_line() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep-gitignored", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    assert_eq!(availability_in(Engine::AstGrep, &folder, disk_ports::disk_ports()), Availability::Available);
+    git::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join(".gitignore"), "build/\n").unwrap();
+    fs::create_dir(folder.join("build")).unwrap();
+    fs::write(folder.join("build/a.js"), "console.log(foo);\n").unwrap();
+    git::git(&folder, &["add", "-f", "build/a.js", ".gitignore"], b"");
+    git::git(&folder, &["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"], b"");
+    let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
+    let rule = fill_params(yaml, &serde_json::json!({"names": ["foo"]})).unwrap();
+    let temp = TempFile::write(&host::Disk, "ast-grep", "yml", &rule).unwrap();
+    let mut cmd = entry_cmd(&AST_GREP, temp.path.as_os_str(), &[], None, &folder, disk_ports::disk_ports());
+    cmd.args.push("./build/a.js".into());
+    let result = procio::run(&cmd, &host::SystemClock::default())
+        .map(|out| parse_ast_grep(&out, &folder, &folder));
+    drop(temp);
+    fs::remove_dir_all(&folder).unwrap();
+    let hits = result.unwrap().unwrap();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].path, RelPath::new("build/a.js"));
+    assert_eq!(hits[0].line, Some(1));
+    assert_eq!(hits[0].col, Some(13));
 }
 
 #[test]

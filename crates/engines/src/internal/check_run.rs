@@ -1,12 +1,9 @@
-use crate::counted_chars::counted_chars;
+use super::check_batched;
 use crate::host::Host;
-use crate::ran::ran;
 use crate::types::Stop;
 use ports::{Cmd, Output};
 use rules::Rule;
 
 pub(crate) fn check_run(cmd: &Cmd, host: &Host, rule: &Rule) -> Result<Output, Stop> {
-    let out = ran(cmd, host)?;
-    host.raw_chars.set(Some(counted_chars(rule, cmd, &out, &[rule.check.as_str()])));
-    Ok(out)
+    Ok(check_batched(&[], &|_, _| cmd.clone(), host, rule, &|_, out| Ok(out.clone()))?.remove(0))
 }

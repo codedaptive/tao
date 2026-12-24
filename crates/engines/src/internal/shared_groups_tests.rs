@@ -31,9 +31,9 @@ fn groups_follow_their_first_index_and_indices_ascend() {
         ("ruff", "E711"),
         ("swiftlint", "force_cast"),
         ("ruff", "F401"),
-        ("tessera", "slop"),
+        ("ting", "slop"),
         ("swiftlint", "force_try"),
-        ("tessera", "slop"),
+        ("ting", "slop"),
     ];
     assert_eq!(groups(&rules), vec![vec![0, 2], vec![1, 4], vec![3], vec![5]]);
 }

@@ -18,17 +18,17 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     let down = sub.display().to_string();
     let first = format!("--config={}", folder.join("cfg").join("one.toml").display());
     let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 11] = [
-        ("isolated with Tao ignore", None, None, false, true, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", r#"--config=lint.extend-per-file-ignores = {"*" = ["E741"]}"#, "."]),
-        ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", "."]),
-        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", &up]),
-        ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", &down]),
-        ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", &down]),
-        ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", &down]),
-        ("settings error", None, Some("/repo/ruff.toml"), false, false, false, true, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--select=E711", "--config=/repo/ruff.toml", &down]),
-        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", &sub.join("./src").display().to_string()]),
-        ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", &down]),
-        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", &up]),
-        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", &format!("--config={}", folder.join("other").join("two.toml").display()), "--select=E711", &up]),
+        ("isolated with Tao ignore", None, None, false, true, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--isolated", "--select=E711", r#"--config=lint.extend-per-file-ignores = {"*" = ["E741"]}"#, "."]),
+        ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--isolated", "--select=E711", "."]),
+        ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", &first, "--select=E711", &up]),
+        ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--config=/repo/ruff.toml", "--extend-select=E711", &down]),
+        ("both ignores", None, Some("/repo/ruff.toml"), true, true, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"F401\", \"E741\"]}", &down]),
+        ("tao stripped", None, Some("/repo/ruff.toml"), true, true, true, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--config=/temp/copy.toml", "--extend-select=E711", "--config=lint.extend-per-file-ignores = {\"*\" = [\"E741\"]}", &down]),
+        ("settings error", None, Some("/repo/ruff.toml"), false, false, false, true, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711", "--config=/repo/ruff.toml", &down]),
+        ("narrowed", None, Some("/repo/ruff.toml"), true, false, false, false, &["src/a.py"], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--config=/repo/ruff.toml", "--extend-select=E711", "--force-exclude", &sub.join("./src").display().to_string()]),
+        ("threshold", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &["--config=lint.mccabe.max-complexity=7"], "/repo", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--config=/repo/ruff.toml", "--extend-select=E711", "--config=lint.mccabe.max-complexity=7", &down]),
+        ("own selectors are not project selectors", Some("cfg/one.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", &first, "--select=E711", &up]),
+        ("second own config", Some("other/two.toml"), Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo/sub/other", &["check", "--no-cache", "--output-format", "json", "--ignore-noqa", &format!("--config={}", folder.join("other").join("two.toml").display()), "--select=E711", &up]),
     ];
     for (name, config, found, selectors, ignores, tao, error, only, threshold, cwd, args) in rows {
         let extra = config.map(|p| format!("config = '{p}'\n")).unwrap_or_default();
@@ -41,7 +41,8 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         let merge = RuffMerge { settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
         let only: Vec<RelPath> = only.iter().map(|p| RelPath::new(p)).collect();
         let threshold: Vec<OsString> = threshold.iter().map(OsString::from).collect();
-        let cmd = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold, &ports_fakes::FakeFiles::new()).unwrap();
+        let (mut cmd, paths) = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold, &ports_fakes::FakeFiles::new()).unwrap();
+        cmd.args.extend(paths);
         assert_eq!(cmd.program, OsString::from("ruff"), "{name}");
         assert_eq!(cmd.cwd, Some(PathBuf::from(cwd)), "{name}");
         assert_eq!(cmd.args, args.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
@@ -88,7 +89,7 @@ fn merged_cmd_strips_verbatim_disk_from_config() {
             tao_checks: vec![],
             stripped: vec![],
         };
-        let cmd = merged_cmd(&rule, folder, &[], &merge, &[], &FakeFiles::new()).unwrap();
+        let (cmd, _) = merged_cmd(&rule, folder, &[], &merge, &[], &FakeFiles::new()).unwrap();
         assert!(cmd.args.contains(&OsString::from(r"--config=C:\repo\ruff.toml")), "{name}: {:?}", cmd.args);
     }
 }
@@ -131,7 +132,7 @@ fn merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite() {
             assert_eq!(unread.err().as_deref(), Some(reason), "unread {settings_path}: {glob}");
         } else {
             let arg = format!(r#"--config=lint.extend-per-file-ignores = {{"{glob}" = ["F401"]}}"#);
-            assert!(result.unwrap().args.contains(&OsString::from(arg)), "{settings_path}: {glob}");
+            assert!(result.unwrap().0.args.contains(&OsString::from(arg)), "{settings_path}: {glob}");
         }
     }
 }
@@ -183,7 +184,7 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
             match expected {
                 Err(error) => assert_eq!(result.err().as_deref(), Some(error), "{name}"),
                 Ok((cwd, config, rewritten)) => {
-                    let cmd = result.unwrap();
+                    let (cmd, _) = result.unwrap();
                     let args: Vec<String> = cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
                     assert!(args.contains(&format!("--config={config}")), "{name}: {args:?}");
                     assert_eq!(cmd.cwd.as_deref(), Some(Path::new(cwd)), "{name}");

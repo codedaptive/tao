@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::{ripgrep_search, BUDGET, RIPGREP};
+use super::{ripgrep_search, RIPGREP};
 use crate::host::Host;
 use crate::types::{ParseError, Stop};
 use ports::{Output, ProcError};
@@ -10,12 +10,14 @@ use std::path::{Path, PathBuf};
 fn ripgrep_search_reads_each_batch_in_order() {
     for (name, files, runs, expected) in [
         ("empty", vec![], 0, Ok(vec![])),
-        ("split", vec![PathBuf::from("b".repeat(BUDGET)), "a".into()], 2, Ok(vec![b'B', b'A'])),
+        ("split", vec![PathBuf::from("b".repeat(32_767)), "a".into()], 2, Ok(vec![b'B', b'A'])),
+        ("combined paths exceed limit", vec!["b".repeat(16_384).into(), "a".repeat(16_384).into()], 2,
+            Ok(vec![b'B', b'A'])),
         ("reader reason", vec!["empty".into()], 1, Err(Stop::Failed { code: Some(0), stderr: "empty".into() })),
         ("read error", vec!["bad".into()], 1, Err(Stop::Failed { code: Some(2), stderr: "rg failed".into() })),
         ("spawn error", vec!["spawn".into()], 1,
             Err(Stop::Failed { code: None, stderr: "rg: could not run: denied".into() })),
-        ("second batch fails", vec!["a".repeat(BUDGET).into(), "bad".into(), "c".repeat(BUDGET).into()], 2,
+        ("second batch fails", vec!["a".repeat(32_767).into(), "bad".into(), "c".repeat(32_767).into()], 2,
             Err(Stop::Failed { code: Some(2), stderr: "rg failed".into() })),
     ] {
         let calls = Cell::new(0);

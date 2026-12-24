@@ -259,6 +259,6 @@ fn a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run() {
     ]);
     assert_eq!(
         ran.into_inner(),
-        vec![vec!["check", "--no-cache", "--output-format", "json", "--isolated", "--select=F401", "."]]
+        vec![vec!["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--isolated", "--select=F401", "."]]
     );
 }

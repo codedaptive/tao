@@ -18,8 +18,11 @@ fn ruff_targets_narrows_and_rebases_operands() {
         cmd.args = ["check", "."].map(OsString::from).to_vec();
         cmd.cwd = Some(PathBuf::from("/repo/sub"));
         let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
-        let got = ruff_targets(cmd, Path::new("/repo/sub"), &only, Path::new(cwd), &ports_fakes::FakeFiles::new());
+        let (got, paths) = ruff_targets(cmd, Path::new("/repo/sub"), &only, Path::new(cwd), &ports_fakes::FakeFiles::new());
         assert_eq!(got.cwd, Some(PathBuf::from(cwd)), "{name}");
-        assert_eq!(got.args, expected.iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
+        let split = if only.is_empty() { 1 } else { 2 };
+        let expected = expected.iter().map(OsString::from).collect::<Vec<_>>();
+        assert_eq!(got.args, &expected[..split], "{name}");
+        assert_eq!(paths, &expected[split..], "{name}");
     }
 }

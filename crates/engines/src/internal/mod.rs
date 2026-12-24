@@ -1,8 +1,10 @@
 //! The crate's private modules, re-exported to the crate by lib.rs.
 //! Over 150 lines (charter, Size limit): this file declares the zone's test modules, which the charter has each folder's
 //! mod.rs declare.
+
 pub(crate) mod absent_at_base;
 pub(crate) mod answered_chars;
+pub(crate) mod arg_units;
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
 pub(crate) mod availability_of;
@@ -15,11 +17,14 @@ pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
 pub(crate) mod cargo_inputs;
 pub(crate) mod change_of;
+pub(crate) mod check_batched;
 pub(crate) mod check_host;
 pub(crate) mod check_run;
 pub(crate) mod checked_files;
 pub(crate) mod checked_out;
 pub(crate) mod code_list;
+pub(crate) mod command_line_fits;
+pub(crate) mod command_line_units;
 pub(crate) mod command_words;
 pub(crate) mod compile_database;
 pub(crate) mod counted_chars;
@@ -38,6 +43,7 @@ pub(crate) mod files_at;
 mod files_at_tests;
 pub(crate) mod files_in_folder;
 pub(crate) mod findings_from;
+pub(crate) mod fits_or_stop;
 pub(crate) mod flow_ready;
 pub(crate) mod flowed;
 pub(crate) mod folder_files;
@@ -84,6 +90,7 @@ pub(crate) mod outside;
 pub(crate) mod own_copy;
 pub(crate) mod package_cut;
 pub(crate) mod parse_failed;
+pub(crate) mod path_batches;
 pub(crate) mod paths_given;
 pub(crate) mod pick_at;
 pub(crate) mod printed_start;
@@ -133,6 +140,7 @@ pub(crate) mod source_files;
 pub(crate) mod stop_unless_outside_repository;
 pub(crate) mod stopped;
 pub(crate) mod text_line_count;
+pub(crate) mod too_long;
 pub(crate) mod too_many_lines;
 pub(crate) mod types;
 pub(crate) mod unavailable;
@@ -148,12 +156,22 @@ pub(crate) mod version_in;
 pub(crate) mod version_with;
 pub(crate) mod widened_only;
 pub(crate) mod windows_path;
+pub(crate) mod with_paths;
 pub(crate) mod write_compile_database;
 pub(crate) mod yaml;
+
+pub(crate) use arg_units::arg_units;
+pub(crate) use check_batched::check_batched;
+pub(crate) use command_line_fits::{command_line_fits, COMMAND_LINE_LIMIT};
+pub(crate) use command_line_units::command_line_units;
+pub(crate) use path_batches::path_batches;
+
 #[cfg(test)]
 pub(crate) mod absent_at_base_tests;
 #[cfg(test)]
 pub(crate) mod answered_chars_tests;
+#[cfg(test)]
+pub(crate) mod arg_units_tests;
 #[cfg(test)]
 pub(crate) mod availability_from_tests;
 #[cfg(test)]
@@ -169,6 +187,8 @@ pub(crate) mod base_only_tests;
 #[cfg(test)]
 pub(crate) mod beside_top_tests;
 #[cfg(test)]
+pub(crate) mod check_batched_tests;
+#[cfg(test)]
 pub(crate) mod check_host_tests;
 #[cfg(test)]
 pub(crate) mod check_run_tests;
@@ -176,6 +196,10 @@ pub(crate) mod check_run_tests;
 pub(crate) mod checked_files_tests;
 #[cfg(test)]
 pub(crate) mod checked_out_tests;
+#[cfg(test)]
+pub(crate) mod command_line_fits_tests;
+#[cfg(test)]
+pub(crate) mod command_line_units_tests;
 #[cfg(test)]
 pub(crate) mod command_words_tests;
 #[cfg(test)]
@@ -204,6 +228,8 @@ pub(crate) mod entry_of_tests;
 pub(crate) mod failed_tests;
 #[cfg(test)]
 pub(crate) mod findings_from_tests;
+#[cfg(test)]
+pub(crate) mod fits_or_stop_tests;
 #[cfg(test)]
 pub(crate) mod flow_ready_tests;
 #[cfg(test)]
@@ -291,6 +317,8 @@ pub(crate) mod package_cut_tests;
 #[cfg(test)]
 pub(crate) mod parse_failed_tests;
 #[cfg(test)]
+pub(crate) mod path_batches_tests;
+#[cfg(test)]
 pub(crate) mod paths_given_tests;
 #[cfg(test)]
 pub(crate) mod pick_at_tests;
@@ -351,6 +379,8 @@ pub(crate) mod stop_unless_outside_repository_tests;
 #[cfg(test)]
 pub(crate) mod stopped_tests;
 #[cfg(test)]
+pub(crate) mod too_long_tests;
+#[cfg(test)]
 pub(crate) mod too_many_lines_tests;
 #[cfg(test)]
 pub(crate) mod unavailable_tests;
@@ -374,6 +404,8 @@ pub(crate) mod version_with_tests;
 pub(crate) mod widened_only_tests;
 #[cfg(test)]
 pub(crate) mod windows_path_tests;
+#[cfg(test)]
+pub(crate) mod with_paths_tests;
 #[cfg(test)]
 pub(crate) mod cargo_inputs_tests;
 #[cfg(test)]

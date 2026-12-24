@@ -203,8 +203,8 @@ fn ast_grep_same_yaml_with_params_does_not_share() {
 
 #[test]
 fn tessera_never_shares() {
-    assert!(!shares(("tessera", "slop", ""), ("tessera", "slop", "")));
-    assert!(!shares(("tessera", "slop", ""), ("tessera", "dead", "")));
+    assert!(!shares(("ting", "slop", ""), ("ting", "slop", "")));
+    assert!(!shares(("ting", "slop", ""), ("ting", "dead", "")));
 }
 
 #[test]

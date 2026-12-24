@@ -39,9 +39,12 @@ pub(super) fn group_silenced(
     let copy = copy.transpose()?;
     let config = copy.as_ref().map(|copy| copy.path.as_path()).or(path);
     let checks: Vec<&str> = rules.iter().map(|(rule, _)| rule.check.as_str()).collect();
-    let cmd = silenced_cmd(&checks, folder, only, config, cwd, &[], host.ports.files);
-    let out = ran(&cmd, host).map_err(stop_text)?;
-    let hits = coded_hits(&out, cwd, folder).map_err(|err| err.why)?;
+    let commands = silenced_cmd(&checks, folder, only, config, cwd, &[], host.ports.files);
+    let mut hits = Vec::new();
+    for cmd in commands {
+        let out = ran(&cmd, host).map_err(stop_text)?;
+        hits.extend(coded_hits(&out, cwd, folder).map_err(|err| err.why)?);
+    }
     let missing: Vec<SilencedHit> =
         rules.iter().flat_map(|(rule, findings)| missing_of(rule, findings, &hits, only, merge)).collect();
     let mut matched: Vec<(Silencer, Result<Vec<RelPath>, String>)> = Vec::new();

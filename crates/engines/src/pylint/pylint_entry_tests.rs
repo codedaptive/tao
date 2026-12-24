@@ -55,7 +55,8 @@ fn the_command_is_narrowed_to_the_paths_given() {
     ];
     for (name, config, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let cmd = narrow_cmd(&PYLINT, entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
+        let (mut cmd, paths) = narrow_cmd(&PYLINT, entry_cmd(&PYLINT, OsStr::new("C0121"), &[], config, Path::new("/w/py"), crate::fake_ports::fake_ports()), Path::new("/w/py"), &only, crate::fake_ports::fake_ports().files);
+        cmd.args.extend(paths);
         assert_eq!(cmd.args, [&fixed[..], tail].concat().iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
     }
 }

@@ -52,3 +52,33 @@ fn run_vale_resolves_probe_config_before_wrapper_failure() {
             if stderr.contains("wrapper") && stderr.contains("full")), "{result:?}");
     });
 }
+
+#[test]
+fn run_vale_batches_in_order() {
+    let folder = Path::new(FAKE_TOP);
+    let long = "a".repeat(17_000);
+    let names = [format!("{long}1.md"), format!("{long}2.md")];
+    let repo = crate::fake_copy::fake_copy(&names.each_ref().map(String::as_str));
+    let files = FakeFiles::new().with_file(folder.join(&names[0]), "").with_file(folder.join(&names[1]), "");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let calls = std::cell::Cell::new(0);
+        let run = |cmd: &ports::Cmd| {
+            if cmd.args.last().unwrap() == "ls-config" {
+                let stdout = br#"{"RootINI":"","GBaseStyles":["Vale"]}"#.to_vec();
+                return Ok(Output { code: Some(0), stdout, stderr: vec![] });
+            }
+            let path = &names[calls.get()];
+            assert!(cmd.args.ends_with(&["--".into(), path.as_str().into()]), "two 17,000-character names exceed 32,767");
+            calls.set(calls.get() + 1);
+            let stdout = serde_json::json!({
+                (path): [{"Check": "Vale.Spelling", "Line": 1, "Span": [1, 2], "Message": "bad"}]
+            }).to_string().into_bytes();
+            Ok(ports::Output { code: Some(1), stdout, stderr: vec![] })
+        };
+        let rule = Rule::new("r", Engine::Vale, "Vale.Spelling");
+        let hits = run_vale(&VALE, &rule, folder, &crate::host::Host { run: &run, ..*host }).unwrap();
+        assert_eq!(calls.get(), 2);
+        assert_eq!(hits.iter().map(|hit| hit.path.as_str()).collect::<Vec<_>>(), names.each_ref().map(String::as_str));
+    });
+}

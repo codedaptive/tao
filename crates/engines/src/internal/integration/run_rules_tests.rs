@@ -15,9 +15,6 @@ use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// `py/` belongs to py-zone, the rest to repo. Rule order: ruff findings, tessera, an absent swiftlint, a ruff rule
-/// whose run prints garbage, a ruff rule marked `only_with_base`, which no test gives a base. `unused-import`'s config,
-/// which the fake host never reads, keeps it from sharing a run with the other ruff rules.
 const TEXT: &str = r#"version = 1
 owner = "repo"
 [kits.py]
@@ -32,7 +29,7 @@ severity = "warning"
 fix = "Compare with `is None`."
 [[rule]]
 id = "slop"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "f"
 [[rule]]

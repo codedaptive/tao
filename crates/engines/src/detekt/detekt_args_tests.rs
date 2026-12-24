@@ -1,18 +1,20 @@
 // codechi:test zut
-//! ZUT for detekt_args.rs: the files, config layers and report path as detekt's arguments (verbatim ones in plain disk
-//! form), and the paths and the length it refuses.
-
 use super::detekt_args;
+use crate::operand::operand;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 const LAYER: &str = "/tmp/cctao-detekt-1-0.yml";
 const REPORT: &str = "/tmp/cctao-detekt-report-1-1.sarif";
 
-/// What a row expects: the whole argument list, only the `--input` value's length in bytes, or the why.
+fn arguments(files: &[PathBuf], config: Option<&Path>, layer: &Path, report: &Path) -> Result<Vec<OsString>, String> {
+    let build = detekt_args(files, config, layer)?;
+    let paths: Vec<_> = files.iter().map(|path| operand(path)).collect();
+    Ok(build(&paths, report))
+}
+
 enum Want {
     Args(Vec<String>),
-    InputBytes(usize),
     Why(&'static str),
 }
 
@@ -20,13 +22,6 @@ enum Want {
 fn detekt_args_cases() {
     let comma = "cannot give detekt the path src/a,b.kt: detekt splits its paths on `,` and `;`";
     let semicolon = "cannot give detekt the path /w/kt/lint;old.yml: detekt splits its paths on `,` and `;`";
-    let too_long = "too many Kotlin files for detekt's --input (more than 98304 bytes in one argument); narrowing the \
-                    rule's paths keeps the list short";
-    // 8191 files of 9 bytes (`F00000.kt`, 11 as `./F00000.kt`), one of 10 (`Last00.kts`, 12 as `./Last00.kts`) and
-    // 8191 commas: 8191 * 11 + 12 + 8191 = 98304 bytes, the bound.
-    let at_bound: Vec<String> =
-        (0..8191).map(|n| format!("F{n:05}.kt")).chain(["Last00.kts".to_string()]).collect();
-    let over_bound: Vec<String> = at_bound.iter().cloned().chain(["a.kt".to_string()]).collect();
     let rows: Vec<(&str, Vec<String>, Option<&str>, Want)> = vec![
         (
             "two files and the repository's config",
@@ -62,20 +57,16 @@ fn detekt_args_cases() {
         ),
         ("a file holding a comma", vec!["src/Ok.kt".into(), "src/a,b.kt".into()], None, Want::Why(comma)),
         ("a config holding a semicolon", vec!["Main.kt".into()], Some("/w/kt/lint;old.yml"), Want::Why(semicolon)),
-        ("an input of exactly 98304 bytes", at_bound, None, Want::InputBytes(98304)),
-        ("an input over 98304 bytes", over_bound, None, Want::Why(too_long)),
     ];
     for (name, files, config, want) in rows {
         let files: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
-        let got = detekt_args(&files, config.map(Path::new), Path::new(LAYER), Path::new(REPORT));
+        let got = arguments(&files, config.map(Path::new), Path::new(LAYER), Path::new(REPORT));
         match want {
             Want::Args(args) => assert_eq!(got, Ok(args.into_iter().map(OsString::from).collect()), "{name}"),
-            Want::InputBytes(bytes) => assert_eq!(got.map(|args| args[1].len()), Ok(bytes), "{name}"),
             Want::Why(why) => assert_eq!(got, Err(why.to_string()), "{name}"),
         }
     }
-    // Verbatim config, layer and report (a config under Windows' canonical folder) are given in plain disk form.
-    let verbatim = detekt_args(
+    let verbatim = arguments(
         &[PathBuf::from("Main.kt")],
         Some(Path::new(r"\\?\C:\w\kt\detekt.yml")),
         Path::new(r"\\?\C:\t\cctao-detekt-1-0.yml"),

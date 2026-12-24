@@ -8,7 +8,7 @@ pub static RUFF: Entry = Entry {
     program: "ruff",
     needs: &["ruff"],
     never: None,
-    args: &["check", "--no-cache", "--output-format", "json"],
+    args: &["check", "--no-cache", "--output-format", "json", "--ignore-noqa"],
     pick: Pick::Arg("--select="),
     params: Params::Thresholds {
         args: &[],

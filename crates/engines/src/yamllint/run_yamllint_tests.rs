@@ -24,3 +24,27 @@ fn run_yamllint_rejects_non_unicode_base() {
             if stderr.contains(".yamllint") && stderr.contains("UTF-8")), "{result:?}");
     });
 }
+
+#[test]
+fn run_yamllint_batches_in_order() {
+    let folder = Path::new(FAKE_TOP);
+    let long = "a".repeat(17_000);
+    let names = [format!("{long}1.yaml"), format!("{long}2.yaml")];
+    let repo = crate::fake_copy::fake_copy(&names.each_ref().map(String::as_str));
+    let files = FakeFiles::new().with_file(folder.join(&names[0]), "").with_file(folder.join(&names[1]), "");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let calls = std::cell::Cell::new(0);
+        let run = |cmd: &ports::Cmd| {
+            let path = &names[calls.get()];
+            assert!(cmd.args.ends_with(&["--".into(), path.as_str().into()]), "two 17,000-character names exceed 32,767");
+            calls.set(calls.get() + 1);
+            let stdout = format!("{path}:1:2: [warning] truth value (truthy)\n").into_bytes();
+            Ok(ports::Output { code: Some(1), stdout, stderr: vec![] })
+        };
+        let rule = Rule::new("r", Engine::Yamllint, "truthy");
+        let hits = run_yamllint(&YAMLLINT, &rule, folder, &crate::host::Host { run: &run, ..*host }).unwrap();
+        assert_eq!(calls.get(), 2);
+        assert_eq!(hits.iter().map(|hit| hit.path.as_str()).collect::<Vec<_>>(), names.each_ref().map(String::as_str));
+    });
+}

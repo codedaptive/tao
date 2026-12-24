@@ -23,7 +23,7 @@ fn repository_yaml_open_errors() {
         ("file in middle", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/inner.yml", "ast-grep rule names.yml/inner.yml changed while it was opened"),
         ("absolute", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_folder("w/rules"), "/w/outside.yml", "ast-grep rule /w/outside.yml is outside the rule file's folder"),
         ("folder", FakeFiles::new().with_folder("w/rules"), ".", "ast-grep rule . is not a regular file"),
-        ("folder marked", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/", "ast-grep rule names.yml/ changed while it was opened"),
+        ("folder marked", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/", "ast-grep rule names.yml/ is not a regular file"),
         ("invalid utf8", FakeFiles::new().with_file("w/rules/names.yml", [0xff]), "names.yml", "cannot read ast-grep rule names.yml: not UTF-8 text"),
         ("missing", FakeFiles::new().with_folder("w/rules"), "missing.yml", "cannot read ast-grep rule missing.yml: no such file or folder"),
     ];
@@ -79,7 +79,7 @@ fn narrowing_keeps_folders_even_without_a_language_extension() {
         ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
         run: &|cmd| {
             assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"]);
-            assert_eq!(cmd.args[6..], ["./src", "./run.py"]);
+            assert_eq!(cmd.args[8..], ["./src", "./run.py"]);
             ran.set(true);
             Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
         },
@@ -194,4 +194,31 @@ fn clean_nearest_sgconfig_allows_scan() {
         if result.is_err() { failed.push(label); }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn hits_ast_grep_keeps_scan_batch_order() {
+    let case = "two 17,000-character Python names exceed 32,767";
+    let names = [format!("{}.py", "z".repeat(17_000)), format!("{}.py", "a".repeat(17_000))];
+    let only = names.each_ref().map(|name| rules::RelPath::new(name));
+    let mut rule = Rule::new("own", Engine::AstGrep, "names.yml");
+    rule.embedded_text = Some("id: names\nlanguage: Python\n");
+    let seen = std::cell::RefCell::new(Vec::new());
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &|cmd| {
+            let index = seen.borrow().len();
+            seen.borrow_mut().push(cmd.args[8..].to_vec());
+            let report = serde_json::json!({"file": names[index], "message": (["first", "second"][index]),
+                "range": {"start": {"line": 2, "column": 0}}});
+            Ok(ports::Output { code: Some(0), stdout: report.to_string().into_bytes(), stderr: vec![] })
+        },
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+    };
+    let hits = hits_ast_grep(&AST_GREP, &rule, Path::new(crate::fake_top::FAKE_TOP), &host).unwrap();
+    assert_eq!(seen.into_inner(), names.map(|name| vec![std::ffi::OsString::from(format!("./{name}"))]), "{case}");
+    assert_eq!(hits, vec![
+        crate::Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },
+        crate::Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },
+    ], "{case}");
 }

@@ -1,5 +1,5 @@
 use super::{config_stop, is_vale_source, vale_filter, vale_wrapper, ValeConfig};
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, Entry, TempDir};
 use crate::host::Host;
 use crate::no_script::no_script;
@@ -9,6 +9,7 @@ use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
+use crate::with_paths::with_paths;
 use ports::{Cmd, Files};
 use rules::{RelPath, Rule};
 use std::ffi::{OsStr, OsString};
@@ -38,14 +39,16 @@ pub(crate) fn run_vale(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let mut wrapper = OsString::from("--config=");
     wrapper.push(temp.path.join(".vale.ini"));
     cmd.args.extend([OsString::from(vale_filter(&rule.check)), wrapper, OsString::from("--")]);
-    cmd.args.extend(files.into_iter().map(PathBuf::into_os_string));
-    let ran = check_run(&cmd, host, rule);
+    let paths: Vec<_> = files.into_iter().map(PathBuf::into_os_string).collect();
+    let read = |_: &[OsString], out: &ports::Output| {
+        if let Some(said) = (entry.unknown)(out, &rule.check) {
+            return Err(Stop::UnknownCheck { said });
+        }
+        (entry.read)(out, &rule.check, folder, folder).map_err(|err| parse_failed(out, err))
+    };
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &read)?;
     drop(temp);
-    let out = ran?;
-    if let Some(said) = (entry.unknown)(&out, &rule.check) {
-        return Err(Stop::UnknownCheck { said });
-    }
-    (entry.read)(&out, &rule.check, folder, folder).map_err(|err| parse_failed(&out, err))
+    Ok(batches.into_iter().flatten().collect())
 }
 
 fn probe_cmd(entry: &Entry, rule: &Rule, folder: &Path, files: &dyn Files) -> Cmd {

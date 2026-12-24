@@ -38,7 +38,8 @@ fn the_command_is_narrowed_to_the_paths_given() {
     for (name, only, tail) in rows {
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let cmd = entry_cmd(&DART, OsStr::new("unused_local_variable"), &[], None, Path::new("/w/pkg"), crate::fake_ports::fake_ports());
-        let cmd = narrow_cmd(&DART, cmd, Path::new("/w/pkg"), &only, crate::fake_ports::fake_ports().files);
+        let (mut cmd, paths) = narrow_cmd(&DART, cmd, Path::new("/w/pkg"), &only, crate::fake_ports::fake_ports().files);
+        cmd.args.extend(paths);
         assert_eq!(cmd.args, [&fixed[..], tail].concat().iter().map(OsString::from).collect::<Vec<_>>(), "{name}");
     }
 }

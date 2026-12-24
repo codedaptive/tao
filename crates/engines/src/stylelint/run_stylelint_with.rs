@@ -1,8 +1,6 @@
-//! `run_stylelint_with`: stylelint's flow for one rule, given the files a lister keeps: each file's config probed, then
-//! one check run over them.
-
 use super::{configs_stop, parse_stylelint, stylelint_report};
-use crate::entry::{run_plain, Entry, TempFile};
+use crate::entry::{run_plain_with, Entry, Plain, TempFile};
+use crate::with_paths::with_paths;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::ran::ran;
@@ -43,17 +41,22 @@ pub(crate) fn run_stylelint_with(
     })?;
     let mut location = OsString::from("--suppress-location=");
     location.push(&suppressions.path);
-    let tail: Vec<OsString> =
-        std::iter::once(location).chain(files.iter().map(|file| OsString::from(format!("./{file}")))).collect();
+    let paths: Vec<_> = files.iter().map(|file| OsString::from(format!("./{file}"))).collect();
+    let plain = Plain {
+        paths: Some(&paths),
+        place: &|_, cmd, batch| {
+            let mut cmd = cmd.clone();
+            cmd.args.push(location.clone());
+            with_paths(&cmd, batch)
+        },
+    };
     let seen: RefCell<Option<Output>> = RefCell::new(None);
     let run = |cmd: &Cmd| {
-        let mut cmd = cmd.clone();
-        cmd.args.extend(tail.iter().cloned());
-        let got = (host.run)(&cmd);
+        let got = (host.run)(cmd);
         *seen.borrow_mut() = got.as_ref().ok().cloned();
         got
     };
-    let got = run_plain(entry, rule, folder, &Host { run: &run, ..*host });
+    let got = run_plain_with(entry, rule, folder, &Host { run: &run, ..*host }, &plain);
     drop(suppressions);
     match (got, seen.into_inner()) {
         (Err(Stop::Failed { code, stderr }), Some(out)) if stylelint_report(&out).is_some() => {

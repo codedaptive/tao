@@ -10,7 +10,7 @@ use std::path::Path;
 
 #[test]
 fn a_tessera_rule_is_not_available_and_touches_no_program() {
-    let text = "version = 1\n[[rule]]\nid = \"t\"\nengine = \"tessera\"\ncheck = \"slop\"\nfix = \"f\"\n";
+    let text = "version = 1\n[[rule]]\nid = \"t\"\nengine = \"ting\"\ncheck = \"slop\"\nfix = \"f\"\n";
     let file = RuleFile::parse(text, Path::new("/repo")).unwrap();
     let run = |_: &Cmd| -> Result<Output, ProcError> { panic!("hits_tessera runs nothing") };
     let on_path = |_: &str| -> bool { panic!("hits_tessera looks nothing up on PATH") };

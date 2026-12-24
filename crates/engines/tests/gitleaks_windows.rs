@@ -4,7 +4,6 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 
 use engines::run_rules_versioned_at;
 use rules::RuleOutcome;
@@ -30,13 +29,20 @@ impl Drop for PathGuard {
 }
 
 struct DenyGuard {
+    icacls: PathBuf,
     path: PathBuf,
     user: String,
 }
 
 impl Drop for DenyGuard {
     fn drop(&mut self) {
-        let _ = Command::new("icacls").arg(&self.path).arg("/remove:d").arg(&self.user).status();
+        let _ = procio::run(
+            &procio::Cmd {
+                args: vec![self.path.as_os_str().to_owned(), "/remove:d".into(), self.user.as_str().into()],
+                ..procio::Cmd::new(self.icacls.as_os_str())
+            },
+            &host::SystemClock::default(),
+        );
     }
 }
 
@@ -54,8 +60,16 @@ fn a_gitleaksignore_denied_read_by_an_acl_fails_the_rule_before_gitleaks_runs() 
             marker.display().to_string().replace('%', "%%")
         ),
     ).unwrap();
-    let ran = Command::new(bin.join("gitleaks.cmd")).arg("dir").status().unwrap();
-    assert!(ran.success() && marker.exists(), "the gitleaks stand-in did not write its marker on dir: {ran}");
+    let out = procio::run(
+        &procio::Cmd { args: vec!["dir".into()], ..procio::Cmd::new(bin.join("gitleaks.cmd")) },
+        &host::SystemClock::default(),
+    ).unwrap();
+    assert!(
+        out.code == Some(0) && marker.exists(),
+        "the gitleaks stand-in did not write its marker on dir: {:?}: {}",
+        out.code,
+        String::from_utf8_lossy(&out.stderr)
+    );
     fs::remove_file(&marker).unwrap();
     let path_guard = PathGuard(std::env::var_os("PATH"));
     std::env::set_var(
@@ -71,14 +85,24 @@ fn a_gitleaksignore_denied_read_by_an_acl_fails_the_rule_before_gitleaks_runs() 
     let file = read_rule_file::read_rule_file(&folder.0.join("tao.toml")).unwrap();
     let ignore = folder.0.join(".gitleaksignore");
     fs::write(&ignore, "config.py:aws-access-token:1\n").unwrap();
-    let deny = DenyGuard { path: ignore.clone(), user: std::env::var("USERNAME").unwrap() };
-    let status = Command::new("icacls")
-        .arg(&deny.path)
-        .arg("/deny")
-        .arg(format!("{}:(R)", deny.user))
-        .status()
-        .unwrap();
-    assert!(status.success(), "icacls failed to deny read access: {status}");
+    let deny = DenyGuard {
+        icacls: procio::which("icacls").unwrap(),
+        path: ignore.clone(),
+        user: std::env::var("USERNAME").unwrap(),
+    };
+    let out = procio::run(
+        &procio::Cmd {
+            args: vec![deny.path.as_os_str().to_owned(), "/deny".into(), format!("{}:(R)", deny.user).into()],
+            ..procio::Cmd::new(deny.icacls.as_os_str())
+        },
+        &host::SystemClock::default(),
+    ).unwrap();
+    assert!(
+        out.code == Some(0),
+        "icacls failed to deny read access: {:?}: {}",
+        out.code,
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert!(fs::read(&ignore).is_err(), "the runner bypasses the deny on .gitleaksignore");
 
     let result = run_rules_versioned_at(&file, &folder.0, &[], None, disk_ports::disk_ports());
@@ -86,10 +110,11 @@ fn a_gitleaksignore_denied_read_by_an_acl_fails_the_rule_before_gitleaks_runs() 
     let RuleOutcome::Failed { stderr, .. } = &result.runs[0].outcome else {
         panic!("expected Failed, got {:?}", result.runs[0].outcome);
     };
-    assert!(stderr.starts_with("`.gitleaksignore` in the rule's folder cannot be read ("), "{stderr}");
-    assert!(
-        stderr.ends_with("), so cctao cannot tell whether it lists findings to ignore and reads no findings under it"),
-        "{stderr}"
-    );
+    let why = stderr
+        .strip_prefix("`.gitleaksignore` in the rule's folder cannot be read (")
+        .and_then(|rest| {
+            rest.strip_suffix("), so cctao cannot tell whether it lists findings to ignore and reads no findings under it")
+        });
+    assert!(why.is_some_and(|why| why.ends_with("(os error 5)")), "{stderr}");
     assert!(!marker.exists(), "gitleaks dir ran despite the unreadable ignore file");
 }

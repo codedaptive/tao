@@ -92,7 +92,7 @@ params = { names = ["foo", "bar"] }
 
 [[rule]]
 id = "tessera-slop"
-engine = "tessera"
+engine = "ting"
 kind = "quality"
 check = "slop"
 severity = "warning"

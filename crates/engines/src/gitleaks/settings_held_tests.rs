@@ -1,7 +1,8 @@
 // codechi:test zut
 use super::settings_held;
 use crate::fake_top::FAKE_TOP;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::RelPath;
 use std::path::Path;
 
@@ -51,4 +52,8 @@ fn settings_held_cases() {
         }
     }
     assert!(failures.is_empty(), "(paths, expected, actual): {failures:?}");
+    let io_error = FakeFiles::new()
+        .with_folder(top.join("io"))
+        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("disk error".into()));
+    assert!(settings_held(top, &[RelPath::new("io")], &io_error), "an I/O error on the .gitleaks.toml look counts as held");
 }

@@ -1,6 +1,7 @@
 use super::{detekt_args, detekt_layer, detekt_output, detekt_raw_chars, detekt_unlisted, kotlin_files, typed_why};
 use crate::is_file_at::is_file_at;
-use crate::entry::{run_plain, Entry, TempFile};
+use crate::entry::{run_plain_with, Entry, Plain, TempDir, TempFile};
+use crate::operand::operand;
 use crate::failed::failed;
 use crate::host::Host;
 use crate::no_script::no_script;
@@ -32,21 +33,35 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         None => Some(folder.join("detekt.yml")).filter(|path| is_file_at(host.ports.files, path)),
     };
     let layer = TempFile::write(host.ports.files, "detekt", "yml", &detekt_layer(&rule.check)).map_err(|err| failed(format!("cannot write detekt's config layer: {err}")))?;
-    let report = TempFile::write(host.ports.files, "detekt-report", "sarif", "").map_err(|err| failed(format!("cannot make detekt's report file: {err}")))?;
-    let args = detekt_args(&kept, config.as_deref(), &layer.path, &report.path).map_err(failed)?;
-    let console = Cell::new(None);
+    let report_name = |i: usize| format!("{i:020}.sarif");
+    let reports = TempDir::write(host.ports.files, "detekt-report", &report_name(0), "")
+        .map_err(|err| failed(format!("cannot make detekt's report file: {err}")))?;
+    let args = detekt_args(&kept, config.as_deref(), &layer.path).map_err(failed)?;
+    let paths: Vec<_> = kept.iter().map(|path| operand(path)).collect();
+    let plain = Plain {
+        paths: Some(&paths),
+        place: &|i, cmd, batch| {
+            let mut cmd = cmd.clone();
+            cmd.args.extend(args(batch, &reports.path.join(report_name(i))));
+            cmd.env_remove.extend(JAVA_OPTIONS.map(OsString::from));
+            cmd
+        },
+    };
+    let console = Cell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
-        let mut cmd = cmd.clone();
-        cmd.args.extend(args.iter().cloned());
-        cmd.env_remove.extend(JAVA_OPTIONS.map(OsString::from));
-        let out = (host.run)(&cmd)?;
-        console.set(Some(out.stdout.clone()));
-        let sarif = host.ports.files.read_bytes(&report.path).ok().filter(|bytes| !bytes.is_empty());
+        let mut outputs = console.take();
+        let out = (host.run)(cmd)?;
+        outputs.push(out.stdout.clone());
+        console.set(outputs);
+        let sarif = cmd.args.windows(2)
+            .find(|pair| pair[0] == "--report" && pair[1].as_encoded_bytes().starts_with(b"sarif:"))
+            .and_then(|pair| Path::new(&pair[1]).file_name())
+            .and_then(|name| host.ports.files.read_bytes(&reports.path.join(name)).ok())
+            .filter(|bytes| !bytes.is_empty());
         Ok(detekt_output(out, sarif))
     };
-    let result = run_plain(entry, rule, folder, &Host { run: &run, ..*host });
-    if let Some(bytes) = console.take() {
-        host.raw_chars.set(detekt_raw_chars(host.raw_chars.get(), &bytes));
-    }
+    let result = run_plain_with(entry, rule, folder, &Host { run: &run, ..*host }, &plain);
+    let total = console.into_inner().iter().fold(host.raw_chars.get(), |sum, bytes| detekt_raw_chars(sum, bytes));
+    host.raw_chars.set(total);
     result
 }

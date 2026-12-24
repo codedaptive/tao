@@ -17,7 +17,7 @@ fn rule_yaml_path_cases() {
     let linked_folder = FakeFiles::new()
         .with_file("w/rules/real/names.yml", b"")
         .with_link("w/rules/sub", "real");
-    let names = PathBuf::from("/w/rules/names.yml");
+    let names = PathBuf::from(if cfg!(windows) { r"C:\w\rules\names.yml" } else { "/w/rules/names.yml" });
     for (tree, folder, check, expected) in [
         (&files, "/w/alias", "names.yml", Ok(names.clone())),
         (&files, "/w/x/../rules", "names.yml", Ok(names.clone())),
@@ -26,7 +26,7 @@ fn rule_yaml_path_cases() {
         (&files, "/w/rules", "ln/../names.yml", Ok(names)),
         (
             &files, "/w/rules", "names.yml/",
-            Err("ast-grep rule names.yml/ changed while it was opened".into()),
+            Err("ast-grep rule names.yml/ is not a regular file".into()),
         ),
         (
             &files, "/w/rules", "../outside.yml",

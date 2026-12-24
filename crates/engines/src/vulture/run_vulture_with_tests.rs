@@ -13,13 +13,18 @@ const NO_CONFIG: &str = concat!("--config=", null_device!());
 
 #[test]
 fn run_vulture_with_adds_exclusions_or_stops_before_running() {
+    let fits = "a".repeat(32_700);
+    let exclude = format!("--exclude={fits}/*");
     let cases = [
-        ("nothing ignored", Ok(vec![]), Some(vec![NO_CONFIG, "."])),
-        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec![NO_CONFIG, "--exclude=/w/py/.venv/*", "."])),
-        ("comma", Ok(vec![(PathBuf::from("/w/py/a,b.py"), false)]), None),
+        ("nothing ignored", Ok(vec![]), Some(vec![NO_CONFIG, "."]), ""),
+        ("ignored folder", Ok(vec![(PathBuf::from("/w/py/.venv"), true)]), Some(vec![NO_CONFIG, "--exclude=/w/py/.venv/*", "."]), ""),
+        ("comma", Ok(vec![(PathBuf::from("/w/py/a,b.py"), false)]), None, "/w/py/a,b.py"),
+        ("long exclusion fits", Ok(vec![(PathBuf::from(fits), true)]), Some(vec![NO_CONFIG, exclude.as_str(), "."]), ""),
+        ("32,750 characters plus --exclude, program and config exceed 32,767",
+         Ok(vec![(PathBuf::from("a".repeat(32_750)), true)]), None, "32,767"),
     ];
     let mut failed = Vec::new();
-    for (name, entries, expected_args) in cases {
+    for (name, entries, expected_args, token) in cases {
         let result = std::panic::catch_unwind(|| {
             let folder = Path::new("/w/py");
             let file = RuleFile::parse("version = 1\n[[rule]]\nid = \"dead\"\nengine = \"vulture\"\ncheck = \"V103\"\nfix = \"f\"\n", folder).unwrap();
@@ -40,7 +45,7 @@ fn run_vulture_with_adds_exclusions_or_stops_before_running() {
                 assert!(commands[0].env.contains(&(OsString::from("PYTHONWARNINGS"), OsString::from("ignore"))), "{name}");
             } else {
                 let Err(Stop::Failed { code: None, stderr }) = got else { panic!("{name}: {got:?}") };
-                assert!(stderr.contains("/w/py/a,b.py"), "{name}: {stderr}");
+                assert!(stderr.contains(token), "{name}: {stderr}");
                 assert!(commands.is_empty(), "{name}: {commands:?}");
             }
         });

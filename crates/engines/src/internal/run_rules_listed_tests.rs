@@ -94,11 +94,11 @@ fn the_base_reaches_each_rules_run_alone_and_both_passes_of_a_shared_group() {
     let answered = |base: &str| (Some(base.to_string()), true);
     let probe = |base: &str| (Some(base.to_string()), false);
     let cases: [(&[&str], Vec<(Option<String>, bool)>, Vec<Vec<&str>>); 2] = [
-        (&["first"], vec![answered("abc123")], vec![vec!["check", "--no-cache", "--output-format", "json", "--select=E711", "."]]),
+        (&["first"], vec![answered("abc123")], vec![vec!["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711", "."]]),
         (
             &["first", "third"],
             vec![probe("abc123"), probe("abc123"), answered("abc123"), answered("abc123")],
-            vec![vec!["check", "--no-cache", "--output-format", "json", "--select=E711,E501", "."]],
+            vec![vec!["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--select=E711,E501", "."]],
         ),
     ];
     for (ids, want, want_ran) in cases {
@@ -225,6 +225,33 @@ fn a_rule_matching_a_file_runs_with_no_flag() {
     let run = |_: &Cmd| ok(1, E711);
     let checked = vec![RelPath::new("src/a.py")];
     assert_eq!(listed(&["first"], &run, &ruff_only, Some(&files)), vec![first_found(Some(88)).with_files(checked).with_reads(vec![])]);
+
+    let folders = ["a", "b"].map(|stem| format!("src/{}", stem.repeat(17_000)));
+    let only = folders.each_ref().map(|dir| RelPath::new(&format!("{dir}/a.py")));
+    let listing = [only[0].clone(), RelPath::new(&format!("{}/b.py", folders[0])), only[1].clone()];
+    let calls = Cell::new(0);
+    let run = |cmd: &Cmd| {
+        assert_eq!(cmd.args.first().unwrap(), "check");
+        let batch = calls.get();
+        assert_eq!(cmd.args.last().unwrap(), OsStr::new(&format!("./{}", folders[batch])));
+        calls.set(batch + 1);
+        ok(1, &serde_json::json!([{
+            "code": "E711", "filename": only[batch].as_str(),
+            "location": {"row": 1, "column": 4}, "message": "none"
+        }]).to_string())
+    };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(), run: &run, on_path: &ruff_only,
+        raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    let got = run_rules_listed(
+        &file(&["first"]), Ok(Path::new(FOLDER)), &only, &host, &[], Ok(Some(&listing)), Ok(None),
+        &hits_without_settings, &|_, _, _| vec![],
+    );
+    assert_eq!(calls.get(), 2);
+    let RuleOutcome::Findings(findings) = &got[0].outcome else { panic!("expected Ruff findings") };
+    assert_eq!(findings.iter().map(|finding| &finding.path).collect::<Vec<_>>(), only.each_ref());
+    assert_eq!(got[0].files.as_deref(), Some(listing.as_slice()), "run key covers both batches");
 }
 
 #[test]
@@ -443,7 +470,7 @@ fn each_not_available_cause_and_no_cause_on_another_outcome() {
             "r".into(), Engine::Ruff,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff (version unknown) does not know the check `ZZZ999`: Cause: Unknown rule selector `ZZZ999` in `select` from the CLI".into() }, Some(77),
         ).with_cause(NotAvailableCause::UnknownCheck).with_files(vec![]).with_reads(vec![])),
-        ("Tessera", "tessera", "slop", false, 0, "", "", RuleRun::new(
+        ("Tessera", "ting", "slop", false, 0, "", "", RuleRun::new(
             "r".into(), Engine::Tessera,
             RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Tessera, why: format!("no adapter for {} in this build", Engine::Tessera.name()) }, None,
         ).with_cause(NotAvailableCause::Other).with_files(vec![]).with_reads(vec![])),
@@ -590,7 +617,7 @@ fn the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_file
     assert_eq!(got[1].reads, Some(vec![RelPath::new("lib"), RelPath::new("shared.toml")]));
     assert_eq!(
         ran.into_inner(),
-        vec![vec!["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711,E501", "."]]
+        vec![vec!["check", "--no-cache", "--output-format", "json", "--ignore-noqa", "--isolated", "--select=E711,E501", "."]]
     );
     let files: Vec<(Option<usize>, Option<Vec<RelPath>>)> = got.iter().map(|run| (run.raw_chars, run.files.clone())).collect();
     assert_eq!(files, vec![

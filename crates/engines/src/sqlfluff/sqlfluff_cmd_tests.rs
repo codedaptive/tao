@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for sqlfluff_cmd.rs: the argument lists and environment built for `SQLFLUFF`, with and without a config;
-//! USERPROFILE is set beside HOME on Windows only.
-//! Nothing runs.
-
 use super::{sqlfluff_cmd, SQLFLUFF};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -24,7 +20,8 @@ fn sqlfluff_cmd_cases() {
     let homes = [("HOME", "/w")];
     let homes: Vec<(OsString, OsString)> = homes.iter().map(|(name, value)| (name.into(), value.into())).collect();
     for (label, config, rest) in rows {
-        let cmd = sqlfluff_cmd(&SQLFLUFF, "LT01", config, &files, Path::new("/w/db"), Path::new("/w"), crate::fake_ports::fake_ports());
+        let base = sqlfluff_cmd(&SQLFLUFF, "LT01", config, Path::new("/w/db"), Path::new("/w"), crate::fake_ports::fake_ports());
+        let cmd = crate::with_paths::with_paths(&base, &files.each_ref().map(OsString::from));
         assert_eq!(cmd.program, OsString::from("sqlfluff"), "{label}");
         assert_eq!(cmd.cwd, Some(PathBuf::from("/w/db")), "{label}");
         let expected: Vec<OsString> = lead.iter().chain(rest.iter()).map(OsString::from).collect();

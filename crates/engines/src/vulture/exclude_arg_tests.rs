@@ -9,7 +9,6 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
         ("empty", vec![], Ok(None)),
         ("file then folder", vec![(PathBuf::from("/r/gen/out.py"), false), (PathBuf::from("/r/.venv"), true)], Ok(Some(OsString::from("--exclude=/r/gen/out.p[y],/r/.venv/*")))),
         ("multibyte ending", vec![(PathBuf::from("/r/café"), false)], Ok(Some(OsString::from("--exclude=/r/caf[é]")))),
-        ("exactly 98304 bytes", vec![(PathBuf::from("a".repeat(98292)), true)], Ok(Some(OsString::from(format!("--exclude={}/*", "a".repeat(98292)))))),
         ("folder", vec![(PathBuf::from("/r/.venv"), true)], Ok(Some(OsString::from("--exclude=/r/.venv/*")))),
         ("folder and file", vec![(PathBuf::from("/r/.venv"), true), (PathBuf::from("/r/gen/out.py"), false)], Ok(Some(OsString::from("--exclude=/r/.venv/*,/r/gen/out.p[y]")))),
         ("metacharacters", vec![(PathBuf::from("/r/a[*?.py"), false)], Ok(Some(OsString::from("--exclude=/r/a[[][*][?].p[y]")))),
@@ -23,7 +22,6 @@ fn exclude_arg_encodes_paths_or_reports_unrepresentable_input() {
     for (name, entries, tokens) in [
         ("comma", vec![(PathBuf::from("/r/a,b.py"), false)], vec!["/r/a,b.py"]),
         ("comma, windows verbatim", vec![(PathBuf::from(r"\\?\C:\r\a,b.py"), false)], vec![r"C:\r\a,b.py"]),
-        ("too long", vec![(PathBuf::from(format!("/r/{}.py", "a".repeat(98304))), false)], vec!["too many", "git-ignored", "Python", "folder"]),
     ] {
         let result = std::panic::catch_unwind(|| {
             let error = exclude_arg(&entries).unwrap_err();

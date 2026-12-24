@@ -15,10 +15,12 @@ mod param_args;
 mod param_why;
 mod params;
 mod pick;
+mod plain;
 mod reach;
 mod read_fn;
 mod run_fn;
 mod run_plain;
+mod run_plain_with;
 mod since;
 mod temp_dir;
 mod temp_dir_drop;
@@ -67,6 +69,8 @@ mod param_why_tests;
 #[cfg(test)]
 mod run_plain_tests;
 #[cfg(test)]
+mod run_plain_with_tests;
+#[cfg(test)]
 mod since_tests;
 #[cfg(test)]
 mod temp_dir_drop_tests;
@@ -108,10 +112,12 @@ pub(crate) use param_args::param_args;
 pub(crate) use param_why::param_why;
 pub use params::Params;
 pub use pick::Pick;
+pub(crate) use plain::Plain;
 pub use reach::Reach;
 pub use read_fn::ReadFn;
 pub(crate) use run_fn::RunFn;
 pub(crate) use run_plain::run_plain;
+pub(crate) use run_plain_with::run_plain_with;
 pub use since::Since;
 pub use temp_dir::TempDir;
 pub use temp_file::TempFile;

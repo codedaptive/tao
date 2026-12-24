@@ -1,6 +1,7 @@
 use super::{go_patterns, holds_go};
 use crate::is_folder_at::is_folder_at;
-use crate::entry::{run_plain, Entry};
+use crate::entry::{run_plain_with, Entry, Plain};
+use crate::with_paths::with_paths;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use ports::{Cmd, Output, ProcError};
@@ -15,12 +16,18 @@ pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host:
     if !host.only.is_empty() && packages.is_empty() {
         return Err(Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.to_string() });
     }
+    let plain = Plain {
+        paths: (!packages.is_empty()).then_some(packages.as_slice()),
+        place: &|_, cmd, batch| {
+            let mut cmd = cmd.clone();
+            if !packages.is_empty() {
+                cmd.args.pop();
+            }
+            with_paths(&cmd, batch)
+        },
+    };
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         let mut cmd = cmd.clone();
-        if !packages.is_empty() && cmd.args.last().is_some_and(|arg| arg == "./...") {
-            cmd.args.pop();
-            cmd.args.extend(packages.iter().cloned());
-        }
         cmd.env.extend(
             [("GOTOOLCHAIN", "local"), ("GOPROXY", "off"), ("GOSUMDB", "off")]
                 .map(|(name, value)| (OsString::from(name), OsString::from(value))),
@@ -29,5 +36,5 @@ pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host:
         cmd.env_remove.push(OsString::from("GOFLAGS"));
         (host.run)(&cmd)
     };
-    run_plain(entry, rule, folder, &Host { run: &run, ..*host })
+    run_plain_with(entry, rule, folder, &Host { run: &run, ..*host }, &plain)
 }

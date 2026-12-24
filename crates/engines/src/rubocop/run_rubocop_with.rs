@@ -1,6 +1,3 @@
-//! `run_rubocop_with`: rubocop's flow for one rule, reading the folder's files through a given function: the check
-//! run, then the probes that make a rule `Failed` when the repository's rubocop config hides a file or a cop from it.
-
 use super::{cop_excludes, inspected_files, left_out, rubocop_probe, todo_why, with_rubocop_env};
 use crate::entry::{run_plain, Entry};
 use crate::failed::failed;
@@ -9,6 +6,7 @@ use crate::types::{Hit, Stop};
 use ports::{Cmd, Output, ProcError};
 use rules::{Rule, NO_FILE_UNDER_PATHS_WHY};
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::path::Path;
 
 pub(crate) fn run_rubocop_with(
@@ -30,7 +28,7 @@ pub(crate) fn run_rubocop_with(
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         let out = (host.run)(&with_rubocop_env(cmd.clone()))?;
         if cmd.args.iter().any(|arg| arg == only.as_str()) {
-            kept.replace(out.stdout.clone());
+            kept.borrow_mut().push(out.stdout.clone());
         }
         Ok(out)
     };
@@ -44,7 +42,9 @@ pub(crate) fn run_rubocop_with(
         return Err(failed(why));
     }
     beyond_stock(&repo, &show, rule, folder, host)?;
-    let inspected = inspected_files(&kept.into_inner());
+    let mut unique = HashSet::new();
+    let inspected: Vec<_> = kept.into_inner().iter().flat_map(|stdout| inspected_files(stdout))
+        .filter(|path| unique.insert(path.clone())).collect();
     let stock_list = rubocop_probe(&["--list-target-files", "--force-default-config", "."], folder, host)?;
     if let Some(path) = left_out(&stock_list, &inspected, rule, host.only) {
         return Err(failed(format!(

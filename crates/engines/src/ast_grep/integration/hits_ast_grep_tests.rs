@@ -144,7 +144,7 @@ fn the_scan_is_narrowed_to_the_paths_given() {
     let seen = seen.unwrap();
     assert_eq!(got.map(|hits| hits.len()), Ok(4));
     let rule = seen.rule.to_str().unwrap();
-    assert_eq!(seen.cmd.args, ["scan", "--custom-languages", "ignore", "--rule", rule, "--json=stream", "./src/a.js", "./a.js"]);
+    assert_eq!(seen.cmd.args, ["scan", "--custom-languages", "ignore", "--no-ignore", "dot", "--rule", rule, "--json=stream", "./src/a.js", "./a.js"]);
 }
 
 #[test]

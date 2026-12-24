@@ -40,7 +40,7 @@ check = "flake8-bugbear"
 fix = "f"
 [[rule]]
 id = "slop"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "f"
 [[rule]]

@@ -13,7 +13,7 @@ pub(crate) fn merged_cmd(
     merge: &RuffMerge,
     threshold: &[OsString],
     files: &dyn ports::Files,
-) -> Result<Cmd, String> {
+) -> Result<(Cmd, Vec<OsString>), String> {
     let own = rule.config.is_some();
     let Some(path) = rule_settings_file(rule, folder, merge.found.as_deref()) else {
         let lead = vec!["--isolated".into(), joined("--select=", &rule.check)];
@@ -69,7 +69,7 @@ fn built(
     threshold: &[OsString],
     silencers: &[Silencer],
     files: &dyn ports::Files,
-) -> Cmd {
+) -> (Cmd, Vec<OsString>) {
     let mut args: Vec<OsString> = RUFF.args.iter().map(OsString::from).collect();
     args.extend(lead);
     args.extend_from_slice(threshold);

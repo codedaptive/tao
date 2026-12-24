@@ -38,13 +38,56 @@ fn run_detekt_config_layers() {
 }
 
 #[test]
+fn run_detekt_batches_reports_and_counts_without_console() {
+    use crate::host::Host;
+    use ports::{Cmd, Files};
+    use rules::RelPath;
+    use std::cell::{Cell, RefCell};
+
+    let label = "two 17,000-character Kotlin stems exceed 32,767 together";
+    let names = ["a", "b"].map(|prefix| format!("{prefix}{}.kt", "a".repeat(17_000)));
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&names.each_ref().map(String::as_str));
+    let files = FakeFiles::new().with_file(folder.join(&names[0]), "").with_file(folder.join(&names[1]), "");
+    let reports = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        let i = reports.borrow().len();
+        let input = cmd.args.windows(2).find(|pair| pair[0] == "--input").unwrap();
+        assert_eq!(input[1].to_string_lossy(), format!("./{}", names[i]), "{label}");
+        let pair = cmd.args.windows(2).find(|pair| pair[0] == "--report").unwrap();
+        let path = Path::new(pair[1].to_str().unwrap().strip_prefix("sarif:").unwrap());
+        reports.borrow_mut().push(path.to_owned());
+        let report = serde_json::json!({"runs":[{"results":[{"ruleId":"detekt.style.MagicNumber",
+            "locations":[{"physicalLocation":{"artifactLocation":{"uri":names[i]}}}]}]}]}).to_string();
+        if files.read_info(path).is_ok() {
+            files.append(path, report.as_bytes()).unwrap();
+        } else {
+            files.write_new_file(path.parent().unwrap(), path.file_name().unwrap().to_str().unwrap(), report.as_bytes(), None).unwrap();
+        }
+        Ok(Output { code: Some(2), stdout: b"console\n".to_vec(), stderr: b"warn\n".to_vec() })
+    };
+    let host = Host {
+        ports: EnginePorts { repo: &repo, files: &files, ..fake_ports() },
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), base: None, only: &[],
+    };
+    let rule = Rule::new("magic", Engine::Detekt, "MagicNumber");
+    let hits = run_detekt(&DETEKT, &rule, folder, &host).expect(label);
+    let paths = reports.borrow().clone();
+    assert_eq!(paths.len(), 2, "{label}");
+    assert_ne!(paths[0], paths[1], "{label}");
+    assert_eq!(paths[0].as_os_str().len(), paths[1].as_os_str().len(), "{label}");
+    assert_eq!(hits.into_iter().map(|hit| hit.path).collect::<Vec<_>>(), names.each_ref().map(|name| RelPath::new(name)), "{label}");
+    assert_eq!(host.raw_chars.get(), Some(34_226), "two 17,108-character results plus two 5-character warnings");
+}
+
+#[test]
 fn run_detekt_temp_failures() {
     let folder = Path::new(FAKE_TOP);
     let repo = fake_copy(&["Demo.kt"]);
     let rule = Rule::new("magic", Engine::Detekt, "MagicNumber");
-    for (call, token) in [(1, "config layer"), (2, "report file")] {
+    for (op, token) in [(FilesOp::MakeTempFile, "config layer"), (FilesOp::MakeTempDir, "report file"), (FilesOp::WriteNewFile, "report file")] {
         let files = FakeFiles::new().with_file(folder.join("Demo.kt"), "")
-            .with_failing_call(FilesOp::MakeTempFile, call, FileError::Other("full".into()));
+            .with_failing_call(op, 1, FileError::Other("full".into()));
         let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
         check_host(ports, None, |host| {
             let result = run_detekt(&DETEKT, &rule, folder, host);

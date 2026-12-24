@@ -19,9 +19,12 @@ pub(crate) fn glob_paths(
     let Some(glob) = &silencer.glob else { return Ok(Vec::new()) };
     let selectors: Vec<&str> = silencer.selectors.iter().map(String::as_str).collect();
     let extra = [OsString::from(format!("--config=lint.per-file-ignores = {{{} = [\"ALL\"]}}", toml_quoted(glob)))];
-    let cmd = silenced_cmd(&selectors, folder, only, config, cwd, &extra, host.ports.files);
-    let out = ran(&cmd, host).map_err(stop_text)?;
-    let kept = coded_hits(&out, cwd, folder).map_err(|err| err.why)?;
+    let commands = silenced_cmd(&selectors, folder, only, config, cwd, &extra, host.ports.files);
+    let mut kept = Vec::new();
+    for cmd in commands {
+        let out = ran(&cmd, host).map_err(stop_text)?;
+        kept.extend(coded_hits(&out, cwd, folder).map_err(|err| err.why)?);
+    }
     let mut paths: Vec<RelPath> = Vec::new();
     for (code, hit) in silenced {
         let selected = selectors.iter().any(|selector| ruff_selects(selector, code));

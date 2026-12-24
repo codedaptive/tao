@@ -1,12 +1,13 @@
 use super::{ast_grep_keeps, count_ast_grep, fill_count_rule, fill_params, param_why, read_rule_yaml};
 use super::{resolve_ast_grep, split_resolve_param};
-use crate::check_run::check_run;
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::is_folder_at::is_folder_at;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
+use crate::with_paths::with_paths;
 use rules::Rule;
 use std::borrow::Cow;
 use std::path::Path;
@@ -37,8 +38,10 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         })
         .cloned()
         .collect();
-    let cmd = narrow_cmd(entry, entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), folder, &only, host.ports.files);
-    let out = check_run(&cmd, host, rule)?;
-    drop(temp);
-    (entry.read)(&out, check, folder, folder).map_err(|err| parse_failed(&out, err))
+    let cmd = entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports);
+    let (cmd, paths) = narrow_cmd(entry, cmd, folder, &only, host.ports.files);
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
+        (entry.read)(out, check, folder, folder).map_err(|err| parse_failed(out, err))
+    })?;
+    Ok(batches.into_iter().flatten().collect())
 }

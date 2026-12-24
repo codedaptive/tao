@@ -76,9 +76,9 @@ fn resolve_ast_grep_cases() {
             run: &|cmd| {
                 let result = pending.take().unwrap_or_else(|| panic!("{label}: unexpected command"));
                 assert_eq!(cmd.program, "ast-grep", "{label}");
-                assert_eq!(cmd.args[..4], ["scan", "--custom-languages", "ignore", "--rule"], "{label}");
-                assert_eq!(files.read_text(Path::new(&cmd.args[4])).as_deref(), Ok(filled), "{label}");
-                assert_eq!(cmd.args[5..], ["--json=stream", "./pkg/die.py"], "{label}");
+                assert_eq!(cmd.args[..6], ["scan", "--custom-languages", "ignore", "--no-ignore", "dot", "--rule"], "{label}");
+                assert_eq!(files.read_text(Path::new(&cmd.args[6])).as_deref(), Ok(filled), "{label}");
+                assert_eq!(cmd.args[7..], ["--json=stream", "./pkg/die.py"], "{label}");
                 result
             },
             on_path: &|_| panic!("{label}: unexpected lookup"),
@@ -90,4 +90,37 @@ fn resolve_ast_grep_cases() {
         assert_eq!(resolve_ast_grep(&AST_GREP, &rule, folder, &host, filled, "cfg.json"), want, "{label}");
         assert!(pending.take().is_none(), "{label}: missing command");
     }
+}
+
+#[test]
+fn resolve_ast_grep_keeps_declaration_batch_order() {
+    let case = "two 17,000-character package names exceed 32,767";
+    let folder = Path::new(FAKE_TOP);
+    let paths = [format!("{}/one.py", "a".repeat(17_000)), format!("{}/two.py", "b".repeat(17_000))];
+    let repo = fake_copy(&[&paths[0], &paths[1]]);
+    let files = FakeFiles::new()
+        .with_file(folder.join("cfg.json"), r#"{"resolve":[{"language":"python","call":"host.<name>","to":["*/<name>.py"]}]}"#)
+        .with_file(folder.join(&paths[0]), "def red(): pass\n")
+        .with_file(folder.join(&paths[1]), "def blue(): pass\n");
+    let seen = std::cell::RefCell::new(Vec::new());
+    let host = Host {
+        ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
+        run: &|cmd| {
+            let index = seen.borrow().len();
+            seen.borrow_mut().push(cmd.args[8..].to_vec());
+            let report = serde_json::json!({"file": paths[index], "range": {"start": {"line": 0}},
+                "metaVariables": {"single": {"NAME": {"text": (["red", "blue"][index])}}}});
+            Ok(Output { code: Some(0), stdout: report.to_string().into_bytes(), stderr: vec![] })
+        },
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    let rule = Rule::new("names", Engine::AstGrep, "names.yml");
+    let hits = resolve_ast_grep(&AST_GREP, &rule, folder, &host, "id: names\nlanguage: Python\n", "cfg.json").unwrap();
+    assert_eq!(seen.into_inner(), paths.each_ref().map(|path| vec![std::ffi::OsString::from(format!("./{path}"))]), "{case}");
+    assert_eq!(hits, vec![
+        Hit { path: RelPath::new(&paths[0]), line: Some(1), col: None,
+            what: "resolve entry 1 (host.<name>) declares one here, but the file defines red".into() },
+        Hit { path: RelPath::new(&paths[1]), line: Some(1), col: None,
+            what: "resolve entry 1 (host.<name>) declares two here, but the file defines blue".into() },
+    ], "{case}");
 }
