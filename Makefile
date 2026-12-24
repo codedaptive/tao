@@ -5,7 +5,7 @@ CARGO ?= cargo
 # never reads it. The default is the copy `cargo audit update-db` fetches; name another with TAO_TEST_ADVISORY_DB=<dir>.
 TAO_TEST_ADVISORY_DB ?= $(HOME)/.cargo/advisory-db
 export TAO_TEST_ADVISORY_DB
-.PHONY: test-one test-group check check-cross test accept windows-run linux-run
+.PHONY: test-one test-group check check-cross test accept windows-run linux-run tingclean clean
 
 # Three kinds of test: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
 GROUP ?= unit
@@ -46,6 +46,12 @@ windows-run:
 # scripts/linux_run.sh says how. Output in target/linux-run/<short>/out/.
 linux-run:
 	@sh "$(CURDIR)/scripts/linux_run.sh" "$(COMMIT)"
+
+tingclean:
+	@sh "$(CURDIR)/scripts/tingclean.sh"
+
+clean:
+	$(CARGO) clean
 
 ifeq ($(GROUP),unit)
 ZONE_TEST = $(CARGO) test --workspace --lib -- --skip integration::
