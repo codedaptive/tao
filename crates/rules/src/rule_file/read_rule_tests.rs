@@ -42,6 +42,22 @@ fn globs_that_compile_alone_but_not_together_are_a_problem_at_the_rule_header_an
 }
 
 #[test]
+fn outside_kit_globs_that_are_too_big_are_a_problem_and_leave_the_rule_out() {
+    let globs: Vec<String> = (0..3).map(|i| format!("d{i}/*/{}*", "a".repeat(120_000))).collect();
+    let kits = vec![Kit { name: "big".to_string(), paths: globs, owner: None, scope: None }];
+    let text = "[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"c\"\nfix = \"f\"\noutside_kits = [\"big\"]\n";
+    let doc = DeTable::parse(text).unwrap();
+    let item = &doc.get_ref().get("rule").unwrap().get_ref().as_array().unwrap()[0];
+    let mut out = Vec::new();
+    let rule = read_rule(text, item.span().start, item.get_ref().as_table().unwrap(), &kits, toml::Table::new(), false, &mut out);
+    assert!(rule.is_none(), "{rule:?}");
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_eq!((out[0].line, out[0].col), (1, 1), "{out:?}");
+    assert!(out[0].what.starts_with("rule \"r\": bad glob set: "), "{out:?}");
+    assert_eq!(out[0].fix, "Correct the rule's globs.");
+}
+
+#[test]
 fn a_check_starting_with_a_dash_is_rejected_at_its_string() {
     let text = "[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"-x\"\nfix = \"f\"\n";
     let (rule, out) = read(text, toml::Table::new());

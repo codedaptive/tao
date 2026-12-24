@@ -142,6 +142,14 @@ fn a_bad_exclude_glob_is_a_problem_at_its_string() {
 }
 
 #[test]
+fn a_bad_paths_glob_is_a_problem_at_its_string() {
+    let what = "[[override]] for \"tm-x\": bad glob \"src/[a.rs\": error parsing glob 'src/[a.rs': unclosed character \
+                class; missing ']'";
+    let entry = OverrideEntry { paths: Some(vec![]), ..only_rule("tm-x", 20) };
+    assert_kept_with("paths = [\"src/[a.rs\"]", entry, problem(3, 10, what, GLOB_FIX));
+}
+
+#[test]
 fn params_not_a_table_is_a_problem() {
     let what = "`params` must be a table, not integer";
     assert_kept_with("params = 3", only_rule("tm-x", 20), problem(3, 10, what, "Write `params` as a table."));

@@ -105,6 +105,17 @@ fn a_bad_glob_is_a_problem_at_the_override_and_no_rule() {
 }
 
 #[test]
+fn combined_override_paths_that_are_too_big_are_a_problem_and_leave_no_rule() {
+    let globs: Vec<String> = (0..3).map(|i| format!("d{i}/*/{}*", "a".repeat(120_000))).collect();
+    let (applied, out) = apply(&OverrideEntry { paths: Some(globs), ..nothing() });
+    assert!(applied.is_none(), "{applied:?}");
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_eq!((out[0].line, out[0].col), (1, 8), "{out:?}");
+    assert!(out[0].what.starts_with("[[override]] for \"tm-a\": bad glob set: "), "{out:?}");
+    assert_eq!(out[0].fix, "Correct the override's globs.");
+}
+
+#[test]
 fn changing_only_paths_or_only_exclude_keeps_the_other() {
     let mut with_exclusion = rule();
     with_exclusion.exclude = vec!["src/gen/**".to_string()];

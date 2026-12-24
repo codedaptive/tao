@@ -22,6 +22,15 @@ fn only(text: &str, line: usize, col: usize, names: &str) {
 }
 
 #[test]
+fn a_repeated_kit_table_is_one_toml_syntax_problem() {
+    let text = "version = 1\n[kits.x]\npaths = [\"src/**\"]\n[kits.x]\npaths = [\"lib/**\"]\n";
+    let found = parse_with_sets(text, Path::new("."), &[]).expect_err("the repeated table is invalid TOML");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].what.starts_with("TOML syntax error:"), "{:?}", found[0]);
+    assert_eq!((found[0].line, found[0].col), (4, 7), "{:?}", found[0]);
+}
+
+#[test]
 fn check_1_unknown_key_at_top_level_in_a_kit_in_a_rule_and_in_an_exception() {
     only("version = 1\ncolour = \"blue\"\n", 2, 1, "colour");
     only("version = 1\n[kits.core]\npaths = [\"a/**\"]\ncolours = 1\n", 4, 1, "colours");

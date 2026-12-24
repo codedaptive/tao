@@ -1,7 +1,13 @@
-use super::Exit;
 use std::path::Path;
 
-pub fn scan(rule: &Path, folder: &Path, files: &[&str], id: &str, exit: Exit) -> String {
+pub fn scan(
+    rule: &Path,
+    folder: &Path,
+    files: &[&str],
+    id: &str,
+    accepted: &[i32],
+    needs_output: &[i32],
+) -> String {
     let mut cmd = procio::Cmd::new("ast-grep");
     cmd.args = vec![
         "scan".into(), "--custom-languages".into(), "ignore".into(),
@@ -10,10 +16,10 @@ pub fn scan(rule: &Path, folder: &Path, files: &[&str], id: &str, exit: Exit) ->
     cmd.args.extend(files.iter().map(std::ffi::OsString::from));
     cmd.cwd = Some(folder.to_path_buf());
     let output = procio::run(&cmd, &host::SystemClock::default()).unwrap_or_else(|error| panic!("{id}: could not start ast-grep: {error}"));
-    match (output.code, exit) {
-        (Some(0), _) => {}
-        (Some(1), Exit::ZeroOrOneWithOutput) if !output.stdout.is_empty() => {}
-        (code, _) => panic!("{id}: ast-grep exited {code:?}: {}", String::from_utf8_lossy(&output.stderr)),
+    match output.code {
+        Some(code) if accepted.contains(&code) => {}
+        Some(code) if needs_output.contains(&code) && !output.stdout.is_empty() => {}
+        code => panic!("{id}: ast-grep exited {code:?}: {}", String::from_utf8_lossy(&output.stderr)),
     }
     String::from_utf8(output.stdout).unwrap_or_else(|error| panic!("{id}: ast-grep output was not UTF-8: {error}"))
 }

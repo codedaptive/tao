@@ -28,6 +28,13 @@ fn cases(glob: &str) -> Vec<(&'static str, String, bool, (usize, usize), &'stati
             "rule \"r\": ",
         ),
         (
+            "override paths",
+            format!("version = 1\nbaseline = [\"standard@1\"]\n[[override]]\nrule = \"tm-s1\"\npaths = [\"{glob}\"]\n"),
+            true,
+            (5, 10),
+            "[[override]] for \"tm-s1\": ",
+        ),
+        (
             "override exclude",
             format!(
                 "version = 1\nbaseline = [\"standard@1\"]\n[[override]]\nrule = \"tm-s1\"\nexclude = [\"{glob}\"]\n"

@@ -421,6 +421,7 @@
 - Reject a non-string config: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`config`)
 - Read library and sample as strings on local and set rules, and reject other types: `src/rule_file/read_rule_tests.rs::library_and_sample_on_own_and_set_rules`
 - Report rule globs that compile alone but not together at the rule header and leave the rule out: `src/rule_file/read_rule_tests.rs::globs_that_compile_alone_but_not_together_are_a_problem_at_the_rule_header_and_leave_the_rule_out`
+- Report an oversized outside-kit glob set at the rule header and leave the rule out: `src/rule_file/read_rule_tests.rs::outside_kit_globs_that_are_too_big_are_a_problem_and_leave_the_rule_out`
 - Reject a dashed check at its string: `src/rule_file/read_rule_tests.rs::a_check_starting_with_a_dash_is_rejected_at_its_string`
 - Reject dashed configuration: `src/rule_file/read_rule_tests.rs::a_config_starting_with_a_dash_is_rejected_at_its_string`
 - Reject a dashed allowance: `src/rule_file/read_rule_tests.rs::an_allow_value_starting_with_a_dash_is_rejected_at_its_string`
@@ -516,6 +517,7 @@
 - Reject an integer off switch: `src/rule_file/read_overrides_tests.rs::off_as_an_integer_is_a_problem`
 - Reject scalar paths: `src/rule_file/read_overrides_tests.rs::paths_not_an_array_is_a_problem`
 - Locate an invalid exclusion glob: `src/rule_file/read_overrides_tests.rs::a_bad_exclude_glob_is_a_problem_at_its_string`
+- Locate an invalid override paths glob: `src/rule_file/read_overrides_tests.rs::a_bad_paths_glob_is_a_problem_at_its_string`
 - Reject non-table parameters: `src/rule_file/read_overrides_tests.rs::params_not_a_table_is_a_problem`
 - Omit the second override of a rule: `src/rule_file/read_overrides_tests.rs::a_second_override_for_one_rule_is_a_problem_and_left_out`
 - Reject a non-array override section: `src/rule_file/read_overrides_tests.rs::override_not_an_array_is_a_problem`
@@ -537,6 +539,7 @@
 - Replace paths and exclusions and rebuild the scope: `src/rule_file/apply_override_tests.rs::given_paths_and_exclude_replace_the_rules_and_rebuild_its_scope`
 - Merge parameters by key with the override winning: `src/rule_file/apply_override_tests.rs::given_params_are_merged_key_by_key_with_the_override_winning`
 - Report a failed glob build at the override and omit the rule: `src/rule_file/apply_override_tests.rs::a_bad_glob_is_a_problem_at_the_override_and_no_rule`
+- Report an oversized override glob set and omit the rule: `src/rule_file/apply_override_tests.rs::combined_override_paths_that_are_too_big_are_a_problem_and_leave_no_rule`
 - Keep exclusions when only paths change: `src/rule_file/apply_override_tests.rs::changing_only_paths_or_only_exclude_keeps_the_other` (`only paths`)
 - Keep paths when only exclusions change: `src/rule_file/apply_override_tests.rs::changing_only_paths_or_only_exclude_keeps_the_other` (`only exclude`)
 - Replace library and sample when given and keep them otherwise: `src/rule_file/apply_override_tests.rs::library_and_sample_replace_set_or_keep_values`
@@ -589,6 +592,9 @@
 
 - Preserve the supplied folder: `src/rule_file/rule_file_tests.rs::folder_is_kept_and_resolves_a_rules_check_file`
 - Return one problem for invalid TOML: `src/rule_file/rule_file_parse_tests.rs::a_toml_syntax_error_is_one_problem_at_its_position`
+- Reject a repeated kit table as one TOML syntax problem: `src/rule_file/rule_file_parse_tests.rs::a_repeated_kit_table_is_one_toml_syntax_problem`
+- Locate an invalid override paths glob with its owner: `src/rule_file/rule_file_parse_globs_tests.rs::invalid_glob_reports_its_location_and_owner` (`override paths`)
+- Match literal metacharacters in override paths literally: `src/rule_file/rule_file_parse_globs_tests.rs::literal_metacharacter_matches_only_literal_paths` (`override paths`)
 - Sort all validation errors by line and column: `src/rule_file/rule_file_parse_tests.rs::every_problem_in_a_file_comes_back_in_line_and_column_order`
 - Without a baseline keep the new lists empty: `src/rule_file/rule_file_parse_tests.rs::baseline_absent_reads_as_before_with_the_new_fields_empty`
 - Put baseline rules before local rules: `src/rule_file/rule_file_parse_tests.rs::baseline_sets_rules_come_first_then_the_files_own`
