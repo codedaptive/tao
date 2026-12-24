@@ -56,7 +56,6 @@ fn append_log_keeps_a_full_log_when_the_rename_fails() {
 
     append_log(&fake, Some(&home.0), &["logs"], "log", "cd", 4);
 
-    assert_eq!(std::fs::read(&log).unwrap(), b"ab");
-    assert!(std::fs::symlink_metadata(folder.join("log.1")).is_err());
     assert_eq!(ports::Files::read_bytes(&fake, &log).unwrap(), b"ab");
+    assert!(matches!(ports::Files::read_link_info(&fake, &folder.join("log.1")), Err(ports::FileError::NotFound)));
 }

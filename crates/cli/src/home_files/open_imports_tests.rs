@@ -48,6 +48,9 @@ fn open_imports_keeps_the_imports_no_later_restore_closes() {
     let mut engine: serde_json::Value = serde_json::from_str(&renamed).unwrap();
     engine["engine"] = serde_json::json!("other");
     let engine = engine.to_string();
+    let mut missing_engine: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    missing_engine.as_object_mut().unwrap().remove("engine");
+    let missing_engine = missing_engine.to_string();
     let mut bad_cut: serde_json::Value = serde_json::from_str(&cut).unwrap();
     bad_cut["cut"][0]["offset"] = serde_json::json!("invalid");
     let bad_cut = bad_cut.to_string();
@@ -67,6 +70,7 @@ fn open_imports_keeps_the_imports_no_later_restore_closes() {
         ("restore closes duplicate imports", vec![renamed.as_str(), renamed.as_str(), RESTORE_RENAMED], vec![]),
         ("unknown kind", vec![unknown.as_str()], vec![]),
         ("other engine", vec![engine.as_str()], vec![]),
+        ("missing engine", vec![missing_engine.as_str()], vec![]),
         ("malformed cut piece", vec![bad_cut.as_str()], vec![]),
         ("written file missing hash", vec![bad_written.as_str()], vec![]),
         ("missing renamed", vec![missing_renamed.as_str()], vec![]),

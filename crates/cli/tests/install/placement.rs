@@ -6,15 +6,15 @@ use std::fs;
 #[test]
 fn places_executable_with_source_bytes() {
     let f = Fixture::new();
-    assert_eq!(f.install(&InstallArgs::default()).0, 0);
+    let (status, out, _) = f.install(&InstallArgs::default());
+    assert_eq!(status, 0);
     let binary = binary(&f.host.home);
+    assert!(out.lines().any(|line| line == format!("placed {}", binary.display())), "{out}");
     let placed = fs::symlink_metadata(&binary).unwrap();
     assert!(placed.file_type().is_file());
     assert_eq!(fs::read(&binary).unwrap(), EXE_BYTES);
-    // A copy, not the source under a second name: the source's new bytes do not reach the placed file.
     fs::write(&f.host.exe, b"changed source").unwrap();
     assert_eq!(fs::read(&binary).unwrap(), EXE_BYTES);
-    // Unix exec bit: install sets one on unix; Windows starts a program by its extension.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

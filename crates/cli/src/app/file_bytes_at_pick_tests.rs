@@ -2,6 +2,7 @@
 use super::{commit_pick::CommitPick, commit_step::CommitStep, file_bytes_at_pick::file_bytes_at_pick};
 use ports::RepoError;
 use report::Oid;
+use std::cell::RefCell;
 
 #[test]
 fn reads_step_parent_and_base() {
@@ -19,10 +20,15 @@ fn reads_step_parent_and_base() {
             id: head.clone(), parent: has_parent.then(|| parent.clone()), merge: false,
             file: None, parent_file: None, author: String::new(), email: String::new(),
         };
+        let asked = RefCell::new(Vec::new());
         let got = file_bytes_at_pick(&[step], &base, &|oid| {
+            asked.borrow_mut().push(oid.clone());
             if Some(oid) == fail { return Err(RepoError::Unavailable); }
             Ok((oid != &base).then_some(vec![1]))
         });
         assert_eq!(got, want, "{label}");
+        if label == "root" {
+            assert_eq!(*asked.borrow(), vec![head.clone(), base.clone()], "{label}");
+        }
     }
 }

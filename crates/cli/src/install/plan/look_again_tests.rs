@@ -14,12 +14,12 @@ const CHANGED: &str =
 #[test]
 fn look_again_keeps_the_same_folder_and_refuses_any_other() {
     use FolderLook::*;
-    // (case, then, now, expected)
-    let rows: [(&str, FolderLook, FolderLook, Result<FolderLook, &str>); 13] = [
+    let rows: [(&str, FolderLook, FolderLook, Result<FolderLook, &str>); 14] = [
         ("folder now a link", Folder(Some((1, 2))), Refused("is a symbolic link"), Err(LINK)),
         ("absent now a link", Absent, Refused("is a symbolic link"), Err(LINK)),
         ("folder now not a folder", Folder(None), Refused("is not a folder"), Err(NOT_FOLDER)),
         ("refused still refused", Refused("is a symbolic link"), Refused("is a symbolic link"), Err(LINK)),
+        ("refusal reason changed", Refused("is a symbolic link"), Refused("is not a folder"), Err(NOT_FOLDER)),
         ("same folder", Folder(Some((1, 2))), Folder(Some((1, 2))), Ok(Folder(Some((1, 2))))),
         ("same folder, no identity", Folder(None), Folder(None), Ok(Folder(None))),
         ("other inode", Folder(Some((1, 2))), Folder(Some((1, 3))), Err(CHANGED)),
