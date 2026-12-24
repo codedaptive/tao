@@ -22,7 +22,8 @@ fn narrow_cmd_cases() {
     let cwd = Narrow::Paths { whole: &[], flags: &["--force-exclude"] };
     let not_tail = Narrow::Paths { whole: &["src"], flags: &[] };
     let unchanged: &[&str] = &["check", "--select=E711", "."];
-    let cases: [(&str, Entry, &[&str], &[&str]); 9] = [
+    let cases: [(&str, Entry, &[&str], &[&str]); 10] = [
+        ("whole longer than argv", entry(Narrow::Paths { whole: &["a", "b", "c", "."], flags: &[] }, &["."]), &["src/a.py"], unchanged),
         ("whole `.` replaced by the flags and the files' folders, `.` holding `src`", entry(dot, &["."]), &["src/a.py", "b.pyi"], &["check", "--select=E711", "--force-exclude", "."]),
         ("option-like folder names as operands", entry(dot, &["."]), &["--fix/inside.py", "-x/a.py"], &["check", "--select=E711", "--force-exclude", "./--fix", "./-x"]),
         ("no whole: flags and the file's folder appended", entry(cwd, &[]), &["src/a.py"], &["check", "--select=E711", "--force-exclude", "./src"]),

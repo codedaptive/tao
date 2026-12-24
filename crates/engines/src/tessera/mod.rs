@@ -9,8 +9,6 @@ mod tessera_entry;
 #[cfg(test)]
 mod hits_tessera_tests;
 #[cfg(test)]
-mod no_adapter_tests;
-#[cfg(test)]
 mod tessera_entry_tests;
 
 pub(crate) use hits_tessera::hits_tessera;

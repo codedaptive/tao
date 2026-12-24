@@ -6,7 +6,7 @@ use std::path::Path;
 
 #[test]
 fn group_silenced_refuses_settings_not_read_in_this_check() {
-    let merge = RuffMerge {
+    let mut merge = RuffMerge {
         settings_win: SettingsWin::Project,
         found: None,
         settings: vec![],
@@ -33,6 +33,25 @@ fn group_silenced_refuses_settings_not_read_in_this_check() {
         &host,
     );
     assert_eq!(result.err().as_deref(), Some("the ruff settings /repo/ruff.toml were not read in this check"));
+    let path = Path::new("/repo/ruff.toml");
+    let folder = Path::new("/repo");
+    let rule = rules::Rule::new("r", rules::Engine::Ruff, "F401");
+    let evaluate = |merge: &RuffMerge| {
+        group_silenced(Some(path), &[(&rule, &[])], folder, &[], merge, Path::new("/repo/tao.toml"), &host)
+    };
+    merge.settings.push((path.into(), Err("invalid settings".into())));
+    assert_eq!(evaluate(&merge), Err("invalid settings".into()));
+    let mut settings = super::ProjectSettings {
+        path: path.into(), chain: vec![path.into()], selectors: vec![], silencers: vec![],
+    };
+    merge.settings[0].1 = Ok(settings.clone());
+    assert_eq!(evaluate(&merge), Ok(vec![]));
+    settings.silencers.push(super::Silencer {
+        source: super::SilencerSource::Project, file: Some(path.into()), setting: "ignore".into(),
+        glob: None, selectors: vec!["F401".into()],
+    });
+    merge.settings[0].1 = Ok(settings);
+    assert_eq!(evaluate(&merge), Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml: no such file or folder".into()));
 }
 
 #[cfg(windows)]
@@ -42,7 +61,13 @@ fn group_silenced_refuses_cross_drive_globs_without_running() {
     use std::path::PathBuf;
 
     let path = PathBuf::from(r"D:\cfg\ruff.toml");
-    let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+    let settings = ProjectSettings {
+        path: path.clone(), chain: vec![path.clone()], selectors: vec![],
+        silencers: vec![Silencer {
+            source: SilencerSource::Project, file: Some(path.clone()), setting: "ignore".into(),
+            glob: None, selectors: vec!["E501".into()],
+        }],
+    };
     let merge = RuffMerge {
         settings_win: SettingsWin::Project,
         found: Some(path.clone()),
@@ -145,5 +170,71 @@ fn group_silenced_rebases_only_the_tao_glob() {
     for (cmd, expected) in [(&commands[1], project_arg), (&commands[2], tao_arg)] {
         assert_eq!(cmd.cwd.as_deref(), Some(Path::new("/repo/sub")));
         assert!(cmd.args.iter().any(|arg| arg == expected), "{cmd:?}");
+    }
+}
+
+#[test]
+fn group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings() {
+    use super::{SettingsSilenced, Silencer, SilencerSource};
+    use rules::{Engine, Rule};
+    let folder = Path::new("/repo");
+    let first = Rule::new("first", Engine::Ruff, "F");
+    let second = Rule::new("second", Engine::Ruff, "F401");
+    let merge = RuffMerge {
+        settings_win: SettingsWin::Tao, settings: vec![], stripped: vec![], found: None, tao_checks: vec![],
+        tao: ["F", "E501"].map(|code| Silencer {
+            source: SilencerSource::Tao, file: None, setting: "ignore".into(), glob: None, selectors: vec![code.into()],
+        }).to_vec(),
+    };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &|cmd| {
+            assert!(cmd.args.iter().any(|arg| arg == "--isolated"));
+            Ok(ports::Output { code: Some(1), stderr: vec![], stdout: br#"[
+                {"code":"F401","filename":"a.py","location":{"row":1,"column":1},"message":"unused"},
+                {"code":"F821","filename":"b.py","location":{"row":2,"column":1},"message":"undefined"}
+            ]"#.to_vec() })
+        },
+        on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+    };
+    let file = Path::new("/repo/tao.toml");
+    let got = group_silenced(None, &[(&first, &[]), (&second, &[])], folder, &[], &merge, file, &host);
+    let entry = SettingsSilenced {
+        source: SilencerSource::Tao, file: file.into(), setting: "ignore".into(), entry: "F".into(),
+        rule: "first".into(), silenced: 2,
+    };
+    assert_eq!(got, Ok(vec![entry.clone(), SettingsSilenced { rule: "second".into(), silenced: 1, ..entry }]));
+}
+
+#[test]
+fn group_silenced_reports_the_run_or_first_glob_failure() {
+    use super::{Silencer, SilencerSource};
+    let folder = Path::new("/repo");
+    let rule = rules::Rule::new("r", rules::Engine::Ruff, "F401");
+    let merge = RuffMerge {
+        settings_win: SettingsWin::Tao, settings: vec![], stripped: vec![], found: None, tao_checks: vec![],
+        tao: ["a/*", "b/*"].map(|glob| Silencer {
+            source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(),
+            glob: Some(glob.into()), selectors: vec!["F401".into()],
+        }).to_vec(),
+    };
+    for (mode, reason) in [("missing", "ruff not found on PATH"), ("bad", "ruff printed no JSON findings: invalid"),
+        ("glob", "ruff printed no JSON findings: first")] {
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &|cmd| {
+                let text = match mode {
+                    "missing" => return Err(ports::ProcError::NotFound { program: cmd.program.clone() }),
+                    "bad" => "invalid",
+                    _ if cmd.args.iter().any(|arg| arg.to_string_lossy().contains("a/*")) => "first",
+                    _ if cmd.args.iter().any(|arg| arg.to_string_lossy().contains("b/*")) => "second",
+                    _ => r#"[{"code":"F401","filename":"a.py","location":{"row":1,"column":1},"message":"unused"}]"#,
+                };
+                Ok(ports::Output { code: Some(1), stdout: text.as_bytes().to_vec(), stderr: vec![] })
+            },
+            on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+        };
+        let got = group_silenced(None, &[(&rule, &[])], folder, &[], &merge, Path::new("/repo/tao.toml"), &host);
+        assert_eq!(got, Err(reason.into()), "{mode}");
     }
 }

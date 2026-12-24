@@ -34,3 +34,15 @@ fn line_refs_of_searches_kept_files_and_counts_extension_targets() {
         counts: vec![(RelPath::new("a.rs"), Some(1)), (RelPath::new("docs/b.rs"), Some(0))],
     }));
 }
+
+#[test]
+fn line_refs_requires_rg_for_citations_and_targets() {
+    for (name, keep) in [("notes.md", true), ("source.rs", false), ("source.rs.bak", false)] {
+        let got = crate::check_host::check_host(crate::fake_ports::fake_ports(), None, |host| {
+            line_refs_of(Path::new("repo"), vec![RelPath::new(name)], &|_| keep, &["rs".into()], "x", host)
+        });
+        let expected = if name == "source.rs.bak" { Ok(LineRefsFiles::default()) }
+            else { Err(crate::types::Stop::NotOnPath { program: "rg".into() }) };
+        assert_eq!(got, expected, "{name}");
+    }
+}

@@ -10,6 +10,8 @@ mod swift_version;
 #[cfg(test)]
 mod is_swift_manifest_tests;
 #[cfg(test)]
+mod run_swift_package_tests;
+#[cfg(test)]
 mod swift_package_entry_tests;
 #[cfg(test)]
 mod swift_version_tests;

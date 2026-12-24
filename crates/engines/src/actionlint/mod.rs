@@ -29,6 +29,8 @@ mod is_workflow_tests;
 #[cfg(test)]
 mod parse_actionlint_tests;
 #[cfg(test)]
+mod run_actionlint_tests;
+#[cfg(test)]
 mod unknown_kind_tests;
 
 pub(crate) use actionlint_config::actionlint_config;

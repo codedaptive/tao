@@ -46,6 +46,8 @@ mod parse_mypy_tests;
 #[cfg(test)]
 mod read_message_tests;
 #[cfg(test)]
+mod run_mypy_tests;
+#[cfg(test)]
 mod toml_settings_tests;
 #[cfg(test)]
 mod unknown_code_tests;

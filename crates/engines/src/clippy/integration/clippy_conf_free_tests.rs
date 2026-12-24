@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 /// What the fake `cargo metadata` prints.
 enum Metadata {
     Member,
+    Empty,
     Exit101,
     Unparsable,
 }
@@ -47,6 +48,7 @@ fn answer(metadata: &Metadata, root: &Path) -> Output {
     let member = root.join("member/Cargo.toml");
     let (code, stdout, stderr) = match metadata {
         Metadata::Member => (0, format!(r#"{{"packages":[{{"manifest_path":{:?}}}]}}"#, member.display().to_string()), ""),
+        Metadata::Empty => (0, r#"{"packages":[]}"#.into(), ""),
         Metadata::Exit101 => (101, String::new(), "error: failed to load manifest\n"),
         Metadata::Unparsable => (0, "not json\n".to_string(), ""),
     };
@@ -89,6 +91,7 @@ fn true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_
             want: false,
             runs: true,
         },
+        Row { name: "empty", manifests: workspace, confs: &[], metadata: Metadata::Empty, want: false, runs: true },
         Row { name: "exit-101", manifests: workspace, confs: &[], metadata: Metadata::Exit101, want: false, runs: true },
         Row { name: "unparsable", manifests: workspace, confs: &[], metadata: Metadata::Unparsable, want: false, runs: true },
         Row { name: "no-cargo", manifests: &[], confs: &[], metadata: Metadata::Member, want: false, runs: false },

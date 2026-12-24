@@ -186,3 +186,20 @@ fn the_check_run_is_narrowed_to_the_hosts_only() {
         assert_eq!(ran.into_inner(), vec![args.iter().map(OsString::from).collect::<Vec<_>>()], "{label}");
     }
 }
+
+#[test]
+fn a_missing_program_stops_before_counting_or_reading() {
+    let chars = Cell::new(None);
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &|cmd| Err(ProcError::NotFound { program: cmd.program.clone() }),
+        on_path: &|_| true,
+        raw_chars: &chars,
+        skipped: &Default::default(),
+        base: None,
+        only: &[],
+    };
+    let result = run_plain(&lint(), &rule("E711", ""), Path::new(FOLDER), &host);
+    assert_eq!(result, Err(Stop::NotOnPath { program: "lint".into() }));
+    assert_eq!(chars.get(), None);
+}

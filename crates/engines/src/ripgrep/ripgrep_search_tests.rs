@@ -11,6 +11,7 @@ fn ripgrep_search_reads_each_batch_in_order() {
     for (name, files, expected) in [
         ("empty", vec![], Ok(vec![])),
         ("split", vec![PathBuf::from("b".repeat(BUDGET)), "a".into()], Ok(vec![b'B', b'A'])),
+        ("reader reason", vec!["empty".into()], Err(Stop::Failed { code: Some(0), stderr: "empty".into() })),
         ("read error", vec!["bad".into()], Err(Stop::Failed { code: Some(2), stderr: "rg failed".into() })),
     ] {
         let host = Host {
@@ -18,7 +19,9 @@ fn ripgrep_search_reads_each_batch_in_order() {
             run: &|cmd| {
                 assert!(!files.is_empty());
                 let path = cmd.args.last().unwrap().to_str().unwrap();
-                Ok(if path == "bad" {
+                Ok(if path == "empty" {
+                    Output { code: Some(0), stdout: vec![], stderr: vec![] }
+                } else if path == "bad" {
                     Output { code: Some(2), stdout: vec![], stderr: "rg failed".into() }
                 } else {
                     Output { code: Some(0), stdout: path.as_bytes().to_vec(), stderr: vec![] }

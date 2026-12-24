@@ -30,3 +30,15 @@ fn write_creates_one_named_file_and_cleans_up_invalid_names() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[test]
+fn failed_temp_dir_creation_leaves_no_entry() {
+    use ports_fakes::FilesOp;
+    let root = std::path::Path::new(if cfg!(windows) { r"C:\fake-temp" } else { "/fake-temp" });
+    for op in [FilesOp::MakeTempDir, FilesOp::WriteNewFile] {
+        let files = FakeFiles::new().with_failing_call(op, 1, ports::FileError::Changed);
+        let result = TempDir::write(&files, "lint", "lint.toml", "text");
+        assert_eq!(result.err(), Some(ports::FileError::Changed), "{op:?}");
+        assert_eq!(files.list(root), Ok(vec![]), "{op:?}");
+    }
+}

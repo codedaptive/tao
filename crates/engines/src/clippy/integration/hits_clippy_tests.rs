@@ -225,3 +225,14 @@ fn the_allowed_lints_reach_clippy_as_allow_values_after_the_check() {
     let tail: Vec<_> = seen[2].args.iter().skip(5).filter_map(|arg| arg.to_str()).collect();
     assert_eq!(tail, ["--warn=clippy::bool_comparison", "--allow=clippy::result_large_err", "--allow=clippy::module_inception"]);
 }
+
+#[test]
+fn an_unresolvable_workspace_stops_before_clippy() {
+    let root = tree("unresolvable", &["."]);
+    let missing = root.join("missing");
+    let (got, seen) = run(&root, output(0, &manifest(&missing), b""), output(0, LINT_AND_OTHER, b""));
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(seen.len(), 2);
+    let Err(Stop::Failed { code: None, stderr }) = got else { panic!("{got:?}") };
+    assert!(stderr.contains(&missing.display().to_string()), "{stderr}");
+}

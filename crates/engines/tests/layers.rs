@@ -41,6 +41,17 @@ impl Drop for TempFolder {
     }
 }
 
+struct LinkGuard(PathBuf);
+
+impl Drop for LinkGuard {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        fs::remove_file(&self.0).unwrap();
+        #[cfg(windows)]
+        fs::remove_dir(&self.0).unwrap();
+    }
+}
+
 struct EnvGuard {
     offline: Option<OsString>,
     path: Option<OsString>,
@@ -61,6 +72,10 @@ impl Drop for EnvGuard {
 enum Case {
     CargoLayers,
     SwiftLayers,
+    CargoLayersNoncanonical,
+    SwiftLayersNoncanonical,
+    CargoDependencyLink,
+    SwiftDependencyLink,
     CargoAbsent,
     SwiftAbsent,
     NoManifest,
@@ -91,15 +106,25 @@ fn write(repo: &Path, rel: &str, text: &str) {
 /// Writes the case's packages into `repo`.
 fn write_packages(repo: &Path, case: Case) {
     match case {
-        Case::CargoLayers => {
+        Case::CargoLayers | Case::CargoLayersNoncanonical => {
             write(repo, "Cargo.toml", WORKSPACE);
             for (folder, manifest) in [("libs/core", CORE), ("libs/util", UTIL), ("apps/web", WEB)] {
                 write(repo, &format!("{folder}/Cargo.toml"), manifest);
                 write(repo, &format!("{folder}/src/lib.rs"), "");
             }
         }
-        Case::SwiftLayers => {
+        Case::SwiftLayers | Case::SwiftLayersNoncanonical => {
             write(repo, "libs/Core/Package.swift", SWIFT_CORE);
+            write(repo, "apps/App/Package.swift", SWIFT_APP);
+        }
+        Case::CargoDependencyLink => {
+            write(repo, "libs/core/Cargo.toml", &CORE.replace("../../apps/web", "../../link/web"));
+            write(repo, "libs/core/src/lib.rs", "");
+            write(repo, "apps/web/Cargo.toml", "[package]\nname = \"web\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+            write(repo, "apps/web/src/lib.rs", "");
+        }
+        Case::SwiftDependencyLink => {
+            write(repo, "libs/Core/Package.swift", &SWIFT_CORE.replace("../../apps/App", "../../link/App"));
             write(repo, "apps/App/Package.swift", SWIFT_APP);
         }
         Case::CargoAbsent => {
@@ -129,7 +154,7 @@ fn check_case(name: &str, case: Case) {
         return run_in_child(name);
     }
     let env = EnvGuard { offline: std::env::var_os("CARGO_NET_OFFLINE"), path: std::env::var_os("PATH") };
-    let swift = matches!(case, Case::SwiftLayers | Case::SwiftAbsent);
+    let swift = matches!(case, Case::SwiftLayers | Case::SwiftLayersNoncanonical | Case::SwiftDependencyLink | Case::SwiftAbsent);
     let engine = if swift { Engine::SwiftPackage } else { Engine::CargoMetadata };
     if !swift {
         std::env::set_var("CARGO_NET_OFFLINE", "true");
@@ -137,6 +162,21 @@ fn check_case(name: &str, case: Case) {
     let repo = TempFolder::new(name, "repo");
     git_support::git(&repo.0, &["init", "-q"], b"");
     write_packages(&repo.0, case);
+    let dependency_link = if matches!(case, Case::CargoDependencyLink | Case::SwiftDependencyLink) {
+        fs::write(repo.0.join(".git/info/exclude"), "link\n").unwrap();
+        let path = repo.0.join("link");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(repo.0.join("apps"), &path).unwrap();
+        #[cfg(windows)]
+        assert!(std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&path)
+            .arg(repo.0.join("apps"))
+            .status().unwrap().success());
+        Some(LinkGuard(path))
+    } else {
+        None
+    };
     write(&repo.0, "tao.toml", &format!(
         "version = 1\nowner = \"probe\"\n[[rule]]\nid = \"layers\"\nengine = \"{}\"\ncheck = \"layers\"\npaths = [\"**\"]\nseverity = \"error\"\nfix = \"Depend only on packages in your own layer or below.\"\nparams = {{ layers = [\"libs\", \"apps\"] }}\n",
         engine.name()
@@ -144,12 +184,34 @@ fn check_case(name: &str, case: Case) {
     if narrows_path {
         narrow_path(&repo.0);
     }
-    let file = read_rule_file::read_rule_file(&repo.0.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
-    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo.0, disk_ports::disk_ports()) } else { vec![] };
-    let left = ["Cargo.lock", "target", "libs/Core/.build", "apps/App/.build"]
+    let noncanonical = matches!(case, Case::CargoLayersNoncanonical | Case::SwiftLayersNoncanonical);
+    #[cfg(unix)]
+    let link = if noncanonical {
+        let path = repo.0.with_extension("link");
+        std::os::unix::fs::symlink(&repo.0, &path).unwrap();
+        Some(LinkGuard(path))
+    } else {
+        None
+    };
+    #[cfg(unix)]
+    let repo_path = link.as_ref().map_or_else(|| repo.0.clone(), |link| link.0.clone());
+    #[cfg(windows)]
+    let repo_path = if noncanonical {
+        let sub = repo.0.join("untracked-path-component");
+        fs::create_dir(&sub).unwrap();
+        sub.join("..")
+    } else {
+        repo.0.clone()
+    };
+    let file = read_rule_file::read_rule_file(&repo_path.join("tao.toml")).unwrap();
+    let runs = run_rules_versioned_at(&file, &repo_path, &[], None, disk_ports::disk_ports()).runs;
+    let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo_path, disk_ports::disk_ports()) } else { vec![] };
+    let left = ["Cargo.lock", "target", "libs/core/Cargo.lock", "libs/core/target", "apps/web/Cargo.lock", "apps/web/target", "libs/Core/.build", "apps/App/.build"]
         .into_iter().filter(|rel| repo.0.join(rel).exists()).collect::<Vec<_>>();
     drop(env);
+    drop(dependency_link);
+    #[cfg(unix)]
+    drop(link);
     drop(repo);
 
     assert_eq!(left, Vec::<&str>::new(), "the run wrote into the repository");
@@ -158,10 +220,13 @@ fn check_case(name: &str, case: Case) {
     assert_eq!(run.rule, "layers");
     assert_eq!(run.engine, engine);
     match case {
-        Case::CargoLayers | Case::SwiftLayers => {
+        Case::CargoLayers | Case::SwiftLayers | Case::CargoLayersNoncanonical | Case::SwiftLayersNoncanonical | Case::CargoDependencyLink | Case::SwiftDependencyLink => {
             let (path, what, files) = if swift {
                 ("libs/Core/Package.swift", "libs/Core (layer libs) depends on apps/App (layer apps), a higher layer",
                     rel_paths(&["apps/App/Package.swift", "libs/Core/Package.swift"]))
+            } else if matches!(case, Case::CargoDependencyLink) {
+                ("libs/core/Cargo.toml", "libs/core (layer libs) depends on apps/web (layer apps), a higher layer",
+                    rel_paths(&["apps/web/Cargo.toml", "libs/core/Cargo.toml"]))
             } else {
                 ("libs/core/Cargo.toml", "libs/core (layer libs) depends on apps/web (layer apps), a higher layer",
                     rel_paths(&["Cargo.toml", "apps/web/Cargo.toml", "libs/core/Cargo.toml", "libs/util/Cargo.toml"]))
@@ -201,6 +266,10 @@ macro_rules! cases {
 cases! {
     cargo_lower_depends_on_higher => CargoLayers,
     swift_lower_depends_on_higher => SwiftLayers,
+    cargo_lower_depends_on_higher_through_a_link => CargoLayersNoncanonical,
+    swift_lower_depends_on_higher_through_a_link => SwiftLayersNoncanonical,
+    cargo_dependency_through_a_link_is_placed_by_its_real_folder => CargoDependencyLink,
+    swift_dependency_through_a_link_is_placed_by_its_real_folder => SwiftDependencyLink,
     cargo_absent_is_not_available => CargoAbsent,
     swift_absent_is_not_available => SwiftAbsent,
     no_manifest_precedes_missing_tool => NoManifest,

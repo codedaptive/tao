@@ -11,6 +11,7 @@ enum Lib {
     Unreadable,
     ResolveFailure(u64),
     OutsideFolder,
+    ConfigReadFailure,
 }
 
 enum Expected {
@@ -44,6 +45,25 @@ fn options_files_cases() {
             (if cfg!(windows) { "shared/lints/lib/base.yaml" } else { "repo/.dart_tool/../../shared/lints/lib/base.yaml" }, "base\n"),
             ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
         ]])),
+        ("nearest package root", Folder, vec![
+            ("repo/lib/pubspec.yaml", "name: child\n"),
+            ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
+            ("repo/lib/.dart_tool/package_config.json", r#"{"packages":[{"name":"lints","rootUri":"lints"}]}"#),
+            ("repo/lib/.dart_tool/lints/lib/base.yaml", "child\n"),
+        ], vec![], Expected::Chains(vec![vec![
+            ("repo/lib/.dart_tool/lints/lib/base.yaml", "child\n"),
+            ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
+        ]])),
+        ("invalid include", Folder, vec![("repo/lib/analysis_options.yaml", "include: 'open\n")], vec![],
+            Expected::Failed("analysis_options.yaml: line 1:")),
+        ("unreadable package config", Lib::ConfigReadFailure, vec![
+            ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
+            ("repo/.dart_tool/package_config.json", "{}"),
+        ], vec![], Expected::NotAvailable(&["package:lints/base.yaml", "package_config.json", "blocked", "dart pub get"])),
+        ("unknown package", Folder, vec![
+            ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
+            ("repo/.dart_tool/package_config.json", r#"{"packages":[]}"#),
+        ], vec![], Expected::NotAvailable(&["package:lints/base.yaml", "package_config.json does not resolve", "dart pub get"])),
         ("missing package config", Folder, vec![("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n")], vec![], Expected::NotAvailable(&["dart pub get"])),
         ("unreadable include", Folder, vec![("repo/lib/analysis_options.yaml", "include: missing.yaml\n")], vec![("repo/lib/missing.yaml", "absent.yaml")],
             Expected::NotAvailable(&["missing.yaml", "no such file or folder"])),
@@ -66,6 +86,8 @@ fn options_files_cases() {
                 Lib::Unreadable => files.with_unreadable_folder(top.join("lib")),
                 Lib::ResolveFailure(n) => files.with_folder(top.join("lib"))
                     .with_failing_call(FilesOp::ResolveDir, n, FileError::Other("resolve failed".into())),
+                Lib::ConfigReadFailure => files.with_folder(top.join("lib"))
+                    .with_failing_call(FilesOp::ReadText, 2, FileError::Other("blocked".into())),
                 Lib::OutsideFolder => files.with_folder(top.join("lib")).with_folder(base.join("shared")),
             };
             for (path, text) in entries { files = files.with_file(base.join(path), text); }

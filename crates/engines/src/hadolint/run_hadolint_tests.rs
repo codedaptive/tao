@@ -50,3 +50,36 @@ fn run_hadolint_uses_the_supplied_variables_and_config() {
         });
     }
 }
+
+#[test]
+fn run_hadolint_stops_before_launch() {
+    use crate::host::Host;
+    use ports::FileError;
+    use ports_fakes::FilesOp;
+    use rules::RelPath;
+
+    let folder = Path::new(FAKE_TOP);
+    for (case, only, config) in [
+        ("empty", vec![], None),
+        ("outside", vec![RelPath::new("docs")], None),
+        ("write", vec![], None),
+        ("read", vec![], Some("missing.yaml")),
+    ] {
+        let repo = if case == "empty" { fake_copy(&[]) } else { fake_copy(&["Dockerfile"]) };
+        let files = FakeFiles::new().with_file(folder.join("Dockerfile"), "FROM alpine")
+            .with_failing_call(FilesOp::MakeTempFile, 1, FileError::Other("full".into()));
+        let mut rule = Rule::new("docker", Engine::Hadolint, "DL3006");
+        rule.config = config.map(String::from);
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        check_host(ports, None, |host| {
+            let result = run_hadolint(&HADOLINT, &rule, folder, &Host { only: &only, ..*host });
+            match (case, result) {
+                ("empty", Err(Stop::NoFiles { why })) => assert!(why.contains("engine")),
+                ("outside", Err(Stop::NoFiles { why })) => assert!(why.contains("paths")),
+                ("write", Err(Stop::Failed { code: None, stderr })) => assert!(stderr.contains("full")),
+                ("read", Err(Stop::Failed { code: None, stderr })) => assert!(stderr.contains("missing.yaml")),
+                (_, other) => panic!("{case}: {other:?}"),
+            }
+        });
+    }
+}

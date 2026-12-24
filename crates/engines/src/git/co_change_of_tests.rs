@@ -18,3 +18,54 @@ fn co_change_of_cases() {
         assert_eq!(co_change_of(top, "HEAD", &|_| true, ports), Ok(vec![(RelPath::new("new"), line)]));
     }
 }
+
+#[test]
+fn co_change_repository_errors() {
+    use crate::types::Stop;
+    use ports::{Changes, ChangesSince, Oid, RepoError};
+    use ports_fakes::RepoCall;
+
+    let top = Path::new(FAKE_TOP);
+    let files = FakeFiles::new().with_folder(top);
+    for call in [RepoCall::Top, RepoCall::ResolveRevision, RepoCall::Changes, RepoCall::UntrackedEntries] {
+        let repo = fake_copy(&[]).with_failure(call, RepoError::Failed { message: "index".into(), exit_status: Some(128) });
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        assert_eq!(co_change_of(top, "HEAD", &|_| true, ports),
+            Err(Stop::Failed { code: Some(128), stderr: "index".into() }), "{call:?}");
+    }
+    for (base, patch, why) in [
+        ("bad", None, "not a revision"),
+        ("HEAD", None, "could not be read"),
+        ("HEAD", Some("@@ malformed"), "could not be parsed"),
+    ] {
+        let repo = fake_copy(&[]).with_changes(top, ChangesSince::Revision(Oid("abc".into())),
+            Changes { paths: vec![], patch: patch.map(String::from) });
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let Err(Stop::Failed { code: None, stderr }) = co_change_of(top, base, &|_| true, ports) else { panic!("{why}") };
+        assert!(stderr.contains(base) && stderr.contains(why), "{stderr}");
+    }
+}
+
+#[test]
+fn co_change_first_addition_and_untracked_reads() {
+    use crate::types::Stop;
+    use ports::{ChangeKind, ChangedPath, Changes, ChangesSince, FileError, Oid};
+    use ports_fakes::FilesOp;
+
+    let top = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["new", "dir"]).with_changes(top, ChangesSince::Revision(Oid("abc".into())), Changes {
+        paths: vec![ChangedPath { path: "a".into(), kind: ChangeKind::Changed }],
+        patch: Some("+++ b/a\n@@ -2,0 +3 @@\n+x\n@@ -5,0 +7 @@\n+y\n".into()),
+    });
+    for keep in [false, true] {
+        let files = FakeFiles::new().with_folder(top.join("dir")).with_file(top.join("new"), "text")
+            .with_failing_call(FilesOp::ReadNoFollow, 1, FileError::NotFound);
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let got = co_change_of(top, "HEAD", &|path| keep || path.as_str() != "new", ports);
+        if keep {
+            assert!(matches!(got, Err(Stop::Failed { code: None, ref stderr }) if stderr.contains("new")), "{got:?}");
+        } else {
+            assert_eq!(got, Ok(vec![(RelPath::new("a"), Some(3)), (RelPath::new("dir"), None), (RelPath::new("new"), None)]));
+        }
+    }
+}

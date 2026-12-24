@@ -1,0 +1,56 @@
+// codechi:test zut
+use super::{run_phpstan, PHPSTAN};
+use crate::check_host::check_host;
+use crate::fake_copy::fake_copy;
+use crate::fake_ports::fake_ports;
+use crate::fake_top::FAKE_TOP;
+use crate::types::Stop;
+use crate::EnginePorts;
+use ports::{FileError, Output, PathEnv};
+use ports_fakes::{FakeFiles, FakeProcesses, FilesOp};
+use rules::{Engine, Rule};
+use std::path::Path;
+
+#[test]
+fn run_phpstan_wrapper_failures() {
+    let folder = Path::new(FAKE_TOP);
+    for (name, token) in [("empty", None), ("bad%.neon", Some("bad%.neon")), ("phpstan.neon", Some("full"))] {
+        let repo = if token.is_none() { fake_copy(&[]) } else { fake_copy(&["a.php"]) };
+        let files = FakeFiles::new().with_file(folder.join("a.php"), "").with_file(folder.join(name), "")
+            .with_failing_call(FilesOp::WriteNewFile, 1, FileError::Other("full".into()));
+        let mut rule = Rule::new("php", Engine::Phpstan, "5");
+        rule.config = Some(name.into());
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        check_host(ports, None, |host| {
+            let result = run_phpstan(&PHPSTAN, &rule, folder, host);
+            match (token, result) {
+                (None, Err(Stop::NoFiles { .. })) => {}
+                (Some(token), Err(Stop::Failed { code: None, stderr })) => assert!(stderr.contains(token)),
+                (_, other) => panic!("{name}: {other:?}"),
+            }
+        });
+    }
+}
+
+#[test]
+fn run_phpstan_report_errors() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a.php"]);
+    let files = FakeFiles::new().with_file(folder.join("a.php"), "").with_file(folder.join("phpstan.neon"), "");
+    let env = PathEnv { path: Some(folder.into()), pathext: None };
+    let program = if cfg!(windows) { "phpstan.exe" } else { "phpstan" };
+    let rule = Rule::new("php", Engine::Phpstan, "5");
+    for (stderr, no_files) in [(" [ERROR] No files found to analyse.", true), ("", false)] {
+        let processes = FakeProcesses::new().with_program(folder.join(program), move |_| {
+            Ok(Output { code: Some(1), stdout: b"broken".to_vec(), stderr: stderr.as_bytes().to_vec() })
+        });
+        let ports = EnginePorts { repo: &repo, files: &files, processes: &processes, env: &env, ..fake_ports() };
+        check_host(ports, None, |host| {
+            match (no_files, run_phpstan(&PHPSTAN, &rule, folder, host)) {
+                (true, Err(Stop::NoFiles { .. })) => assert!(host.raw_chars.get().is_some()),
+                (false, Err(Stop::Failed { code: Some(1), stderr })) => assert!(stderr.contains("JSON")),
+                (_, other) => panic!("{stderr:?}: {other:?}"),
+            }
+        });
+    }
+}

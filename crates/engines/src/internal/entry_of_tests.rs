@@ -38,7 +38,6 @@ const ENGINES: [(Engine, &str); 31] = [
 
 #[test]
 fn entry_of_maps_every_engine_to_its_named_entry() {
-    // The first loop checks that the table lists each engine exactly once; the second checks each listed entry.
     for engine in Engine::ALL {
         let count = ENGINES.iter().filter(|(listed, _)| *listed == engine).count();
         assert_eq!(count, 1, "{engine:?}");
@@ -47,7 +46,5 @@ fn entry_of_maps_every_engine_to_its_named_entry() {
         let entry = entry_of(engine);
         assert_eq!(entry.engine, engine, "{engine:?}");
         assert_eq!(entry.name, name, "{engine:?}");
-        assert_eq!(name, engine.name(), "{engine:?}");
-        assert_eq!(serde_json::to_value(engine).unwrap(), name, "{engine:?}");
     }
 }

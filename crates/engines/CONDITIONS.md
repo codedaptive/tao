@@ -105,6 +105,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A non-string list item fails — `a_list_with_a_non_string_item_is_bad`.
 - An unused param lists placeholders once in encounter order — `a_param_the_yaml_never_names_is_bad_listing_its_placeholders_in_order_once`.
 - A param with no placeholders reports that none exist — `a_param_given_to_a_yaml_with_no_placeholders_is_bad`.
+- A boolean or null cannot fill a placeholder — `boolean_and_null_params_are_bad`.
+- An empty or whitespace-only placeholder with no matching key reports the empty name as unknown — `a_name_not_in_params_is_unknown`.
 
 ## glob_capture
 
@@ -125,7 +127,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Parent and symlink escapes fail — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder`.
 - A second hard link anywhere prevents launch — `hard_link_to_outside_yaml_is_refused_without_running`, `hard_link_with_both_names_inside_is_refused_without_running`.
 - A second hard link or a FIFO makes the rule YAML read fail before launch — `repository_yaml_open_errors`.
-- A folder on the walk that cannot be opened is named in the failure before launch — `repository_yaml_open_errors`.
+- A folder that cannot be opened during the rule read is named in the failure before launch — `repository_yaml_open_errors`.
 - A link leading out or an absolute check fails before launch — `repository_yaml_open_errors`.
 - A middle part that is a file counts as changed and fails before launch — `repository_yaml_open_errors`.
 - The folder itself, non-UTF-8 text or a missing file gives Failed before launch — `repository_yaml_open_errors`.
@@ -137,7 +139,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown placeholders prevent launch for either source — `a_param_the_rule_does_not_give_is_failed_and_nothing_runs`, `an_embedded_param_the_rule_does_not_give_is_failed_and_nothing_runs`.
 - Bad values fail with the param and check name — `a_param_that_cannot_fill_is_failed_and_nothing_runs`.
 - A temporary rule write failure stops the run — `ast_grep_modes_report_rule_write_and_change_failures`.
-- Narrowing keeps directories and matching files — `ast_grep_narrow`, `the_scan_is_narrowed_to_the_paths_given`.
+- Narrowing keeps folders regardless of extension and files matching the rule language — `narrowing_keeps_folders_even_without_a_language_extension`, `ast_grep_narrow`, `the_scan_is_narrowed_to_the_paths_given`.
 - Findings survive removal of the filled copy — `findings_come_through_from_a_filled_copy_that_is_gone_after`, `the_temporary_file_is_gone_after_findings`.
 - A missing engine leaves no copy — `ast_grep_not_found_is_not_available_and_the_copy_is_gone`, `the_temporary_file_is_gone_after_a_run_error`.
 - Rejected output preserves the exit code and removes the copy — `garbage_output_is_failed_with_the_exit_code_and_the_copy_is_gone`, `the_temporary_file_is_gone_after_rejected_output`.
@@ -194,9 +196,10 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
 - A hard link outside the folder is refused — `hard_link_to_file_outside_folder_is_refused`.
-- A resolved file that cannot open fails — `a_resolved_directory_cannot_open_as_a_rule`.
+- A resolved rule file that cannot be opened fails with its name and the read error — `a_resolved_rule_file_can_fail_at_open`.
 - An unreadable folder above the rule fails — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - Non-UTF-8 contents fail — `hits_ast_grep_tests::repository_yaml_open_errors`.
+- A folder alias or a parent step in the folder path still reads the rule from the canonical folder — `read_rule_yaml_reads_through_the_canonical_folder`.
 
 ## resolve_ast_grep
 
@@ -207,7 +210,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Only in-scope declarations reach the scan — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
 - No declared paths skip the scan — `resolve_checks_the_config_and_file_list_before_scanning`.
 - Invalid entries report on the config without a line — `resolve_checks_the_config_and_file_list_before_scanning`.
-- Hidden and ignored tracked declarations are scanned — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
+- Extra functions in hidden and ignored tracked declarations produce findings — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - Duplicate declarations and extra functions report on their files — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - A temporary rule write failure stops resolution — `ast_grep_modes_report_rule_write_and_change_failures`.
 - A failed scan stops resolution — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
@@ -234,6 +237,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
 - A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
 - A symlinked subfolder leading outside is outside the folder — `symlinked_subfolder_to_outside_is_refused`.
+- A folder alias or a parent step in the folder path gives the same canonical rule path — `rule_yaml_path_compares_canonical_forms`.
 
 ## rule_yaml_why
 
@@ -289,7 +293,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The supplied host checks availability in a folder that can supply a local program — `availability_in_finds_local_eslint`.
 - An installed engine with a usable version is available — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
-- An engine without an adapter is unavailable — `tessera_is_not_available_regardless_of_ts_on_path`.
+- An engine without an adapter is unavailable — `every_engine_with_tested_lines_is_available`.
 
 ## availability_with
 
@@ -301,6 +305,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing programs return unavailable without probing — `a_missing_program_prevents_the_rule_version_probe`
 - An insufficient version identifies the missing rule capability — `rule_availability_and_check_agree`
 - A sufficient version allows the rule — `rule_availability_and_check_agree`
+- A git `line_refs` rule is unavailable without ripgrep — `line_refs_availability_requires_ripgrep`.
+- A git `line_refs` rule is unavailable when ripgrep lacks `--json` — `line_refs_availability_requires_ripgrep`.
 
 ## base_checked
 
@@ -390,6 +396,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## clippy_conf_free
 
 - Files detects `clippy.toml` in a package folder or an ancestor — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
+- Successful metadata with an empty package list does not establish that the workspace is configuration-free — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 
 ## command_words
 
@@ -459,7 +466,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Markdownlint selects Markdown — `engine_keep_cases`.
 - Cargo metadata selects Cargo.toml — `engine_keep_cases`.
 - Swift package selects Package.swift — `engine_keep_cases`.
-- Other engines have no selector here — `engine_keep_cases`.
+- Ripgrep has a selector that keeps every path; the remaining engines have no selector here — `engine_keep_cases`.
 
 ## engine_listed
 
@@ -495,11 +502,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Yamllint reads its config — `each_reader_returns_its_own_inputs`.
 - Engines without a reader add no paths — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`.
 
-## EnginePorts
-
-- `memo` holds one command's probe results; two port bundles with separate memos each probe their own version — `independent_ports_probe_their_own_versions`.
-- Environment reads come from `EnginePorts.vars` — `run_cargo_audit_uses_the_supplied_home_and_database`, `run_hadolint_uses_the_supplied_variables_and_config`.
-
 ## engine_version
 
 - An entry without a probe runs nothing — `an_entry_with_no_probe_gives_none_and_runs_nothing`.
@@ -520,7 +522,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## entry_of
 
-- Each engine maps to its own entry and serialized name — `entry_of_maps_every_engine_to_its_named_entry`.
+- Each engine maps to its own entry with the expected adapter name — `entry_of_maps_every_engine_to_its_named_entry`.
 
 ## EnvVars::get
 
@@ -589,7 +591,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Command failures preserve the message and optional status without lookup — `git_stop_reads_each_error_as_its_stop`.
 - A non-working copy fails without a code — `git_stop_reads_each_error_as_its_stop`.
 - RepoError::Stopped is Failed with no exit code and its message — `git_stop_reads_each_error_as_its_stop`.
-- Failed's stderr is RepoError's message whole, signal text included; nothing is cut or reworded — `git_stop_reads_each_error_as_its_stop`.
+- A failure keeps the whole git message, including signal text and trailing newline — `git_stop_reads_each_error_as_its_stop`.
 
 ## group_threshold
 
@@ -622,12 +624,27 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## hits_clippy
 
-- The workspace root is canonicalized with `resolve_dir` — `clippy_workspace_member_finding_is_relative_to_rule_folder`.
+- A workspace root printed through a symlink still yields hits relative to the rule folder — `a_workspace_root_printed_through_a_symlink_still_reads_the_hits`.
+- An unresolvable workspace root fails without an exit code before Clippy runs — `an_unresolvable_workspace_stops_before_clippy`.
+- An unknown parameter or malformed allow list fails before any run — `a_param_other_than_allow_is_failed_with_the_reason_and_nothing_runs`, `an_allow_that_is_not_a_list_is_failed_with_the_reason_and_nothing_runs`.
+- A nesting threshold outside its range or on the wrong check fails before any run — `a_max_nesting_of_0_is_failed_with_the_range_and_nothing_runs`, `a_max_nesting_on_another_check_is_failed_with_its_check_and_nothing_runs`.
+- A threshold configuration write failure stops all commands — `a_config_write_failure_is_failed_with_the_reason_and_nothing_runs`.
+- No Cargo manifest at or above the folder gives NoCargoProject without a run — `no_cargo_toml_at_or_above_the_folder_is_not_available_and_runs_nothing`.
+- Failed help or help without lint groups stops the check before workspace discovery — `failed_help_stops_before_clippy`, `help_without_groups_stops_before_clippy`.
+- Lint groups are refused after help except for warnings — `clippy_style_group_is_refused_after_help`, `warnings_is_not_rejected_as_a_group`.
+- An unlisted lint gives UnknownCheck before workspace discovery — `unknown_lint_is_an_unknown_check_before_locate`.
+- A listed lint runs help, workspace discovery and Clippy in order — `single_lint_runs_help_locate_then_clippy`.
+- Failed workspace discovery preserves the exit code and error and skips Clippy — `a_failed_locate_project_is_failed_with_its_code_and_stderr_and_clippy_is_not_run`.
+- A workspace member runs in its own folder with findings rebased from the workspace root — `a_member_crate_is_linted_alone_and_its_paths_are_read_from_the_workspace_root`.
+- Only the check output counts, not help or workspace discovery — `counted_clippy_excludes_help_and_locate_and_counts_check_streams`.
+- A failed build preserves Cargo's exit code and error — `a_failed_build_is_failed_with_code_101_and_cargos_stderr`.
 
 ## holds_go
 
 - The walk uses `Files::list` — `holds_go_cases`.
 - The walk never follows a link into a folder — `holds_go_cases`.
+- Names beginning with a dot or underscore are skipped for both files and folders — `holds_go_cases`.
+- Only a pattern ending in `/...` searches subfolders, skipping `testdata` and `vendor` — `holds_go_cases`.
 
 ## in_scope
 
@@ -665,6 +682,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## known_advisory
 
 - Files lists the `crates` and `rust` collections — `known_advisory_cases`.
+- A directory named `<id>.md` does not count as an advisory file — `known_advisory_cases`.
 
 ## line_count_of
 
@@ -734,6 +752,9 @@ Each function or method visible outside its own file, with one line per conditio
 - Each local package is read once, breadth-first — `manifest_walk_tests::periphery_tidy_self_dependency`, `manifest_walk_tests::periphery_tidy_top_local_remote`, `local_deps_cycle_builds_cleanly`.
 - A remote dependency is NotAvailable — `manifest_walk_tests::periphery_tidy_top_local_remote`, `local_deps_nested_remote_is_not_available`.
 - A local path that resolves outside the top is NotAvailable — `local_deps_outside_repo_is_not_available`.
+- An unsuccessful manifest dump fails with the exit code and printed diagnostic — `manifest_walk_stops_on_bad_dumps_and_missing_packages`.
+- Malformed dump output fails even after a successful exit — `manifest_walk_stops_on_bad_dumps_and_missing_packages`.
+- A local dependency that cannot be resolved makes Periphery unavailable and names the dependency — `manifest_walk_stops_on_bad_dumps_and_missing_packages`.
 
 ## moved_args
 
@@ -786,7 +807,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - One matching file suffices — `paths_matching_one_file_match`
 - Untracked files count — `a_rule_matching_only_an_untracked_file_is_not_flagged`
-- Ignored files absent from the listing do not count — `a_rule_matching_only_an_ignored_file_is_flagged`
+- Ignored files absent from the listing do not count — `paths_matching_no_file_match_nothing`.
 - No matching path flags the rule — `paths_matching_no_file_match_nothing`
 - Excluded files do not count — `a_file_its_exclude_removes_is_not_a_match`
 - Outside-kit rules omit the named kits — `a_file_only_in_an_outside_kit_is_not_a_match`
@@ -820,7 +841,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown scripts leave all scoped candidates eligible — `no_file_under_cases`
 - Embedded and filled ast-grep languages filter the candidates — `no_file_under_cases`
 - Missing folders, invalid count parameters and failed substitution leave candidates eligible — `no_file_under_cases`
-- Repository YAML read through Files filters the candidates — `no_file_under_cases`, `repository_yaml_limits_selected_files`
+- When the ast-grep rule has no embedded YAML, the language in the repository’s rule YAML file filters candidate files by extension — `no_file_under_cases`, `repository_yaml_limits_selected_files`.
 - A hard-linked repository YAML leaves candidates eligible — `no_file_under_cases`
 - Unreadable YAML leaves candidates eligible — `unreadable_yaml_keeps_candidates_eligible`
 
@@ -867,6 +888,10 @@ Each function or method visible outside its own file, with one line per conditio
 - If `resolve_dir` fails on the rule's folder after the ancestor lookup, `NotAvailable` reports `cannot list the folder` with the path and reason — `options_files_cases` (resolve top folder fails).
 - If `resolve_dir` fails on a nested folder, `NotAvailable` reports `cannot list the folder` with the nested folder that failed (not its parent) and the reason — `options_files_cases` (resolve nested folder fails).
 - On Unix, a folder that resolves but cannot be listed gives `NotAvailable` with `cannot list the folder` and its path — `dart_unlistable_folder`.
+- A governing file under its own `pubspec.yaml` resolves package includes from that package, not the supplied fallback root — `options_files_cases`.
+- Malformed include YAML gives `Failed` naming the options file and line — `options_files_cases`.
+- An unreadable `package_config.json` gives `NotAvailable` naming the include, config, read error and `dart pub get` remedy — `options_files_cases`.
+- A package config that cannot resolve the include gives `NotAvailable` naming the include, config and `dart pub get` remedy — `options_files_cases`.
 
 ## outside
 
@@ -880,6 +905,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## package_cmd
 
 - Manifests are canonicalized with `resolve_file` — `package_cmd_cases`.
+- A missing Cargo program stops package selection with NotOnPath — `metadata_errors_stop_package_selection`.
+- Failed metadata stops package selection with the exit code and stderr — `metadata_errors_stop_package_selection`.
 
 ## package_cut
 
@@ -935,7 +962,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A PATH program supplies its reported version — `run_rules_versioned_at_reports_engines`
 - A folder-local executable can supply the probe — `availability_in_finds_local_eslint`
 - Within one command's memo, an engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable`
-- Two port bundles with separate memos each probe their own version, even when the first probe gave none — `independent_ports_probe_their_own_versions`
+- Each port bundle with a separate memo probes its own version, even when another bundle found none — `independent_ports_probe_their_own_versions`.
 - Different resolved executables get distinct probes — `probes_cache_versions_and_failures_by_canonical_executable`
 - Failed lookup or canonicalization uses the unresolved path — `unresolved_cargo_does_not_mask_a_later_resolved_probe`
 
@@ -969,10 +996,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing source is an error — `a_list_with_no_source_line_is_an_error`
 - Missing version is an error — `a_list_with_no_version_line_is_an_error`
 
-## ReadsAt
-
-- Config reads go through `fs` (the Files port), not a separate `read` field — `each_reader_returns_its_own_inputs`, `rule_reads_discovers_engine_configs_without_explicit_config`.
-
 ## refused
 
 - Engines without config support reject even empty config — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
@@ -1005,7 +1028,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Cleanup removes the copy without following its links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`
 - Windows cleanup removes junctions and file links without removing targets — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Link removal failure leaves subsequent links and the owned tree untouched — `cleanup_stops_at_the_first_failed_link`
+- Link removal failure leaves subsequent links and the owned tree untouched — `cleanup_stops_at_the_first_failed_link`.
 - Link removal failure reports the folder — `failure_names_the_copy_folder`
 - Tree removal failure reports the folder — `failure_names_the_copy_folder`
 
@@ -1072,8 +1095,9 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing or absent configs add nothing — `only_existing_configs_outside_the_checked_set_are_listed`
 - Local reads are relative and outside reads retain the full path — `rule_reads_discovers_engine_configs_without_explicit_config`
 - Engine discovery works without an explicit config — `rule_reads_discovers_engine_configs_without_explicit_config`
-- Explicit and discovered paths are sorted and deduplicated — `explicit_and_discovered_reads_are_sorted_and_unique`
+- Explicit and discovered paths are sorted, and an explicit config also reported by the engine appears only once — `explicit_and_discovered_reads_are_sorted_and_unique`.
 - ShellCheck ignores implicit rc and sourced files — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`
+- The config files read are the ones the engine's reader finds — `each_reader_returns_its_own_inputs`, `rule_reads_discovers_engine_configs_without_explicit_config`.
 
 ## rule_run_of
 
@@ -1085,24 +1109,48 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_actionlint
 
-- Actionlint config reads go through Files — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- A `paths` ignore in `.github/actionlint.yaml` fails the rule and names the config — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- A stopped workflow listing gives `Failed` before launch — `run_actionlint_failures`.
+- No applicable workflow gives `NoFiles` — `run_actionlint_failures`.
+- If the supplied paths exclude every applicable workflow, `NoFiles` names the path restriction — `run_actionlint_failures`.
+- Without a named config, the repository's `.github/actionlint.yaml` governs suppression checks — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- An unreadable named config gives `Failed` naming its path before launch — `run_actionlint_failures`.
+- A merge key in the workflow suppression settings fails the rule — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- A missing requested ShellCheck or pyflakes integration makes the rule unavailable and names the missing program — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- If actionlint cannot be found at launch, `NotOnPath` names actionlint — `run_actionlint_failures`.
+- A check missing from the reported kinds is unavailable and names the unknown kind — `actionlint_rule_reports_workflows_suppressions_and_availability`.
+- A malformed JSON report gives `Failed` with the engine exit code — `run_actionlint_failures`.
 
 ## run_cargo_audit
 
-- The advisory database comes from `CARGO_HOME`, else the home variable, both read from `ports.vars` — `run_cargo_audit_uses_the_supplied_home_and_database`, `advisory_db_cases`.
+- The home comes from the supplied environment, not the process's. The advisory database uses `CARGO_HOME` first, then the home variable — `run_cargo_audit_uses_the_supplied_home_and_database`, `advisory_db_cases`.
 - With neither set, the result is NotAvailable — `run_cargo_audit_uses_the_supplied_home_and_database`.
 - A database with no `crates` folder is NotAvailable and names the database — `run_cargo_audit_uses_the_supplied_home_and_database`.
 - Otherwise the check runs with `--db <db>` — `run_cargo_audit_uses_the_supplied_home_and_database`.
+- A `RUSTSEC-` id absent from the database gives `UnknownCheck` rather than a clean result — `unknown_advisory_is_not_available`.
+- Invalid JSON gives `Failed` with the engine's exit code even on exit zero — `run_cargo_audit_rejects_invalid_report`.
 
 ## run_cargo_metadata
 
-- Manifests are canonicalized with `resolve_file` — `cargo_lower_depends_on_higher`.
-- Dependency folders are canonicalized with `resolve_dir` — `cargo_lower_depends_on_higher`.
+- A manifest reached through a folder path that is not canonical is compared at its real location, so the layer finding is still reported — `cargo_lower_depends_on_higher_through_a_link`.
+- A path dependency the tool reports through a link is placed by the folder the link leads to, so its layer finding is reported — `cargo_dependency_through_a_link_is_placed_by_its_real_folder`, `cargo_lower_depends_on_higher`, `cargo_metadata_keeps_unresolved_package_paths`.
+- Missing layers fail without an exit code and name the parameter — `cargo_metadata_failures`.
+- An unresolved input manifest fails without an exit code and names the manifest — `cargo_metadata_failures`.
+- A workspace member already covered by a metadata answer needs no second run — `cargo_metadata_uses_the_first_workspace_record_once`.
+- An unsuccessful metadata command fails with its status and diagnostic — `cargo_metadata_failures`.
+- Malformed metadata fails even after a successful exit — `cargo_metadata_failures`.
+- A dependency on a higher layer gives a finding at the package manifest without a line or column — `cargo_metadata_keeps_unresolved_package_paths`.
+- When a returned package manifest cannot be resolved, the finding uses the reported manifest path — `cargo_metadata_keeps_unresolved_package_paths`.
+- Only the first package record for a manifest contributes dependencies — `cargo_metadata_uses_the_first_workspace_record_once`.
+- When a dependency folder cannot be resolved, the finding uses the reported folder — `cargo_metadata_keeps_unresolved_package_paths`.
 
 ## run_detekt
 
-- Detekt config lookup goes through Files — `repo_config_cannot_switch_off_or_exclude_picked_rule`, `invalid_other_rule_in_repo_config_fails`.
-- Detekt report reads go through Files — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
+- Without a named config, `detekt.yml` in the rule folder supplies the base settings; it cannot disable or exclude the picked rule, but invalid settings for another rule fail the run — `run_detekt_config_layers`, `repo_config_cannot_switch_off_or_exclude_picked_rule`, `invalid_other_rule_in_repo_config_fails`.
+- The SARIF report supplies findings for the picked rule; the raw count includes matching report text and stderr but not console output — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
+- A named config takes precedence over `detekt.yml` and precedes the generated layer — `run_detekt_config_layers`.
+- Failure to write the config layer gives `Failed` without an exit code — `run_detekt_temp_failures`.
+- Failure to create the SARIF report file gives `Failed` without an exit code — `run_detekt_temp_failures`.
 
 ## run_group
 
@@ -1118,8 +1166,14 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_hadolint
 
-- The engine's environment drops every `HADOLINT_*` name in `ports.vars` and keeps the others — `run_hadolint_uses_the_supplied_variables_and_config`.
+- Variables come from the supplied environment, not the process's. The engine receives all except `HADOLINT_*` variables — `run_hadolint_uses_the_supplied_variables_and_config`.
 - A discovered or explicit config that lists the check under `ignored` gives Failed without running the engine — `run_hadolint_uses_the_supplied_variables_and_config`.
+- No applicable Dockerfile gives `NoFiles` — `run_hadolint_stops_before_launch`.
+- If the supplied paths exclude every applicable Dockerfile, `NoFiles` names the path restriction — `run_hadolint_stops_before_launch`.
+- An unlisted DL or SC code is not available; an SC code also explains the optional ShellCheck checks — `unknown_dl_code`, `shellcheck_code`.
+- With no repository or rule config, the check still reports a Dockerfile violation — `dockerfile`.
+- Failure to write the empty config gives `Failed` without an exit code — `run_hadolint_stops_before_launch`.
+- An unreadable named config gives `Failed` naming the config — `run_hadolint_stops_before_launch`.
 
 ## run_in_copy
 
@@ -1128,15 +1182,20 @@ Each function or method visible outside its own file, with one line per conditio
 - A sibling that cannot be listed or linked stops every rule — `an_unlistable_sibling_parent_fails_every_base_rule_and_cleans_up`
 - A present folder runs against base content and selected paths — `base_copy_links_environment_runs_eslint_and_cleans_up`, `base_run_lists_only_base_files_under_the_path`
 - Missing nested repositories stay unlinked — `missing_nested_repository_is_not_linked_in_the_base_copy`, `windows_missing_nested_repository_is_not_linked_in_the_base_copy`
+- With git off PATH at copy setup, git rules are unavailable and other rules fail — `run_in_copy_fails_non_git_rules_when_git_is_absent_at_the_copy_step`.
+- With git on PATH but version control unavailable at copy setup, both git and other rules fail — `run_in_copy_fails_non_git_rules_when_git_is_absent_at_the_copy_step`.
 
 ## run_markdownlint
 
-- Markdownlint config reads go through Files — `markdownlint_rule_reports_findings_configs_and_availability`.
+- Disabling the requested rule in `.markdownlint.json` or its alias in `.markdownlint.yaml` makes the rule unavailable and names the file and setting — `markdownlint_rule_reports_findings_configs_and_availability`.
 - The read-error suffix is `FileError`'s text — `markdownlint_cli2::config_stop_tests::config_stop_cases`.
 
 ## run_mypy
 
-- Mypy config reads go through Files — `config_ignore_errors_fails_the_rule`.
+- A module section in `mypy.ini` that sets `ignore_errors` to true fails the rule and names the setting — `config_ignore_errors_fails_the_rule`.
+- A config named by the rule is checked for suppressions even under a nonstandard filename — `run_mypy_config_failures`.
+- If the repository top cannot be resolved during config discovery, the rule folder's `mypy.ini` still governs the run — `run_mypy_config_failures`.
+- An unreadable named config gives `Failed` naming the config without an exit code — `run_mypy_config_failures`.
 
 ## run_pass
 
@@ -1150,11 +1209,18 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_phpstan
 
-- PHPStan config lookup goes through Files — `phpstan_rule_reports_levels_suppressions_and_availability`.
+- The run uses the repository's `phpstan.neon` but its baseline, `ignoreErrors` and `excludePaths` do not hide findings — `phpstan_rule_reports_levels_suppressions_and_availability`.
+- No applicable PHP file gives `NoFiles` before config selection — `run_phpstan_wrapper_failures`.
+- With no named or discovered config the rule is unavailable and names `phpstan.neon` — `phpstan_rule_reports_levels_suppressions_and_availability`.
+- A percent sign in the config path gives `Failed` naming the path without an exit code — `run_phpstan_wrapper_failures`.
+- Failure to write the wrapper config gives `Failed` without an exit code — `run_phpstan_wrapper_failures`.
+- An unknown level makes the rule unavailable and identifies the missing level config — `phpstan_rule_reports_levels_suppressions_and_availability`.
+- PHPStan reporting no files to analyse gives `NoFiles` even when PHP files were supplied — `run_phpstan_report_errors`.
+- A malformed JSON report gives `Failed` with the engine exit code — `run_phpstan_report_errors`.
 
 ## run_rubocop
 
-- RuboCop config reads go through Files — `rubocop_rule_reports_findings_clean_todo_and_absence`.
+- An inherited `.rubocop_todo.yml` naming the selected cop fails the rule and identifies the todo file — `rubocop_rule_reports_findings_clean_todo_and_absence`.
 
 ## run_rules_at_base
 
@@ -1197,7 +1263,13 @@ Each function or method visible outside its own file, with one line per conditio
 - The counted member carries the file and read unions while others retain their own — `the_carrier_of_a_shared_group_carries_the_union_and_the_others_their_own_files`
 - Apart rules receive the folder rather than the narrowed paths — `an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths`
 - Only eligible runs with known files collect reads — `reads_are_collected_only_for_a_run_with_known_files`
-- Folder failure leaves empty checked files and reads — `no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base`
+- Folder failure leaves empty checked files and reads for an available engine — `folder_failure_has_empty_files_and_reads`.
+- Rule refusal and exclusion of all paths take precedence over a failed listing — `failed_listing_precedes_listed_no_file_availability_and_run`.
+- A failed listing takes precedence over a path miss, engine availability and execution — `failed_listing_precedes_listed_no_file_availability_and_run`, `failed_listing_precedes_not_available`.
+- Outside a repository an unknown listing lets Ruff proceed — `ruff_reaches_hits_outside_a_repository`.
+- A failed script listing fails ShellCheck even when the engine is absent — `failed_listing_precedes_not_available`.
+- Missing git makes a git rule unavailable but fails other rules that need the listing — `a_git_rule_without_git_is_not_available`.
+- A broken index fails only the Clippy rules not excluded everywhere and runs no Clippy command — `clippy_rules_fail_on_listing_failure_except_excluded_rules`.
 
 ## run_rules_versioned_at
 
@@ -1215,26 +1287,44 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_swift_package
 
-- Manifests are canonicalized with `resolve_file` — `swift_lower_depends_on_higher`.
-- Dependency folders are canonicalized with `resolve_dir` — `swift_lower_depends_on_higher`.
+- A manifest reached through a folder path that is not canonical is compared at its real location, so the layer finding is still reported — `swift_lower_depends_on_higher_through_a_link`.
+- A path dependency the tool reports through a link is placed by the folder the link leads to, so its layer finding is reported — `swift_dependency_through_a_link_is_placed_by_its_real_folder`, `swift_lower_depends_on_higher`, `swift_package_keeps_unresolved_dependency_paths`.
+- Missing layers fail without an exit code and name the parameter — `swift_package_failures`.
+- Failure to create the scratch folder fails the rule without an exit code — `swift_package_failures`.
+- An unresolved input manifest fails without an exit code and names the manifest — `swift_package_failures`.
+- Malformed package output fails even after a successful exit — `swift_package_failures`.
+- When a dependency folder cannot be resolved, the finding uses the reported folder — `swift_package_keeps_unresolved_dependency_paths`.
+- A dependency on a higher layer gives a finding at the package manifest without a line or column — `swift_package_keeps_unresolved_dependency_paths`.
 
 ## run_vale
 
-- Config files are canonicalized with `resolve_file` — `vale_rule_reports_findings_config_and_availability`.
+- A rule config that is a link gives `vale ls-config` the resolved target path — `run_vale_resolves_probe_config_before_wrapper_failure`.
+- An unavailable repository listing with git absent gives `NotOnPath` naming git — `run_vale_source_stops`.
+- No applicable prose file gives `NoFiles` — `run_vale_source_stops`.
+- A style absent from the repository's `BasedOnStyles` gives `NotAvailable` naming the style — `vale_rule_reports_findings_config_and_availability`.
+- Failure to write the wrapper config gives `Failed` without an exit code — `run_vale_resolves_probe_config_before_wrapper_failure`.
+- A check Vale does not recognize gives `UnknownCheck` — `vale_rule_reports_findings_config_and_availability`.
 
 ## run_yamllint
 
-- Yamllint config lookup goes through Files — `yamllint_rule_reports_findings_failures_and_availability`.
+- The run extends the discovered `.yamllint` but enables the requested rule even when that file disables it and clears inherited file ignores — `run_yamllint_rejects_non_unicode_base`, `yamllint_rule_reports_findings_failures_and_availability`.
+- A missing named config gives `Failed` naming its path — `yamllint_rule_reports_findings_failures_and_availability`.
+- A discovered base config path that is not UTF-8 gives `Failed` naming the file without an exit code — `run_yamllint_rejects_non_unicode_base`.
+- A rule yamllint does not recognize gives `UnknownCheck` naming the rule — `yamllint_rule_reports_findings_failures_and_availability`.
 
 ## runs_apart
 
 - Pylint duplicate-code and cyclic-import run apart by code or name — `runs_apart_cases`
 - Other checks and engines do not run apart — `runs_apart_cases`
 
-## ScratchDir
+## ScratchDir::new
 
-- `new` makes a temp folder `cctao-periphery-…` through Files — `creates_periphery_folder`.
-- Drop removes the folder and everything in it through Files — `removes_scratch_folder_and_contents`.
+- `new` makes a temp folder `cctao-periphery-…` — `creates_periphery_folder`.
+- `new` returns the creation error when no temporary folder can be made — `scratch_creation_reports_failure`.
+
+## ScratchDir::drop
+
+- Drop removes the folder and everything in it — `removes_scratch_folder_and_contents`.
 - Drop is quiet when the folder is already gone — `tolerates_already_removed_folder`.
 
 ## sets_dir_threshold
@@ -1242,9 +1332,16 @@ Each function or method visible outside its own file, with one line per conditio
 - A named directory threshold counts — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
 - Missing thresholds, unrelated parameters and other reaches do not — `sets_dir_threshold_is_true_only_for_a_dir_reach_threshold_the_rule_names`
 
+## config_held
+
+- A `.gitleaks.toml` file or folder counts as a config — `config_held_cases`.
+- A `.gitleaks.toml` link to a file or folder counts as a config — `config_held_cases`.
+- A dangling `.gitleaks.toml` link or an absent `.gitleaks.toml` does not count — `config_held_cases`.
+
 ## settings_held
 
-- Files detects a path that holds `.gitleaks.toml` or `.gitleaksignore` — `settings_held_cases`.
+- A `.gitleaks.toml` under any supplied path counts as settings if it is a file, a folder or a link to either, but not a dangling link — `settings_held_cases`.
+- A `.gitleaksignore` under any supplied path counts as settings if it is a file or a link to a file, but not a folder, a link to a folder or a dangling link — `settings_held_cases`.
 
 ## shared_cmd
 
@@ -1293,7 +1390,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## skipped_from
 
-- Only skipped paths within both scopes survive in input order — `skipped_paths_keep_input_order_within_rule_and_only`
+- Only skipped paths within both scopes survive in input order — `skipped_paths_keep_input_order_within_rule_and_only`.
 
 ## source_files
 
@@ -1314,11 +1411,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown checks use only the matching engine version — `an_unknown_check_names_its_engines_version_and_no_other_engines`, `an_engine_listed_with_no_version_is_version_unknown`
 - Unlisted checks prefix the engine version to its message — `a_check_not_listed_names_its_engines_version_before_what_it_said`
 - A missing version never borrows another engine's version — `a_check_not_listed_with_no_version_read_is_version_unknown`, `a_check_not_listed_never_takes_another_engines_version`
-
-## strip_verbatim_disk
-
-- Only verbatim drive roots with an ASCII letter and backslash lose their prefix — `verbatim_disk_prefix_is_stripped_only_from_disk_roots`
-- UNC, partial roots and plain paths remain unchanged — `verbatim_disk_prefix_is_stripped_only_from_disk_roots`
 
 ## too_many_lines
 
@@ -1518,14 +1610,23 @@ Each function or method visible outside its own file, with one line per conditio
 ## entry_cmd
 
 - A local ESLint executable is used as the program with the supplied cwd — `entry_cmd_local_eslint`.
+- An argument check joins its flag after the fixed arguments and before parameters, config and trailing arguments — `an_arg_pick_joins_the_check_to_its_flag_between_the_fixed_args_then_params_config_and_after`.
+- A check beginning with a dash stays attached to the flag — `a_check_beginning_with_a_dash_stays_one_argument_with_its_flag`.
+- A file check passes the option and path separately — `a_file_pick_passes_the_option_then_the_path_as_two_arguments`.
+- An entry without a check option omits the check — `a_none_pick_passes_no_check`.
+- Missing configuration or a missing configuration option adds no config argument — `no_config_given_adds_no_config_argument`, `an_entry_that_takes_no_config_drops_the_rules_config`.
 
 ## shell_files
 
-- Shell files come from checked-out and untracked regular paths with a readable shell head — `shell_files_cases`.
+- Shell files come from checked-out and untracked regular paths with a readable shell head — `shell_files_cases`, `checked_out_scripts_require_a_readable_head`.
 
 ## ignored_python
 
 - Ignored folders require a Python file below them and links are not traversed — `ignored_python_cases`.
+- Outside a repository the ignored list is empty — `ignored_python_repository_errors`.
+- If listing ignored paths is unavailable and git is absent, `NotOnPath` names git — `ignored_python_repository_errors`.
+- An individually ignored Python file is retained as a file without a folder walk — `ignored_python_cases`.
+- An unreadable ignored folder is omitted even if it contains Python files — `ignored_python_cases`.
 
 ## text_line_count
 
@@ -1534,14 +1635,33 @@ Each function or method visible outside its own file, with one line per conditio
 ## co_change_of
 
 - Untracked nonempty text starts on line one; empty and binary files have no first line — `co_change_of_cases`.
+- Failure to find the repository top stops the listing with the git error — `co_change_repository_errors`.
+- Failure to resolve the base preserves the git status and message — `co_change_repository_errors`.
+- An unknown revision fails without an exit code and names the base — `co_change_repository_errors`.
+- Failure to list changes preserves the git status and message — `co_change_repository_errors`.
+- No tracked changes still allows untracked paths — `co_change_of_cases`.
+- A missing patch fails without an exit code and names the base — `co_change_repository_errors`.
+- A malformed patch fails without an exit code and names the base — `co_change_repository_errors`.
+- Failure to list untracked paths preserves the git status and message — `co_change_repository_errors`.
+- A tracked file with several additions gets the first added line — `co_change_first_addition_and_untracked_reads`.
+- An excluded untracked path stays in the listing without a line or a read — `co_change_first_addition_and_untracked_reads`.
+- An untracked directory has no first line — `co_change_first_addition_and_untracked_reads`.
+- An unreadable untracked regular file in scope fails the listing and names the file — `co_change_first_addition_and_untracked_reads`.
 
 ## change_adds_of
 
 - Added text is numbered and CRLF terminators are stripped — `change_adds_of_cases`.
+- Changed files outside the selection are omitted — `change_adds_filters_and_empty_hunks`.
+- A changed path without a regular file is omitted — `change_adds_filters_and_empty_hunks`.
+- A changed regular file with no ranges remains with an empty list of additions — `change_adds_filters_and_empty_hunks`.
+- An unreadable file with added lines fails the listing and names the file — `change_adds_filters_and_empty_hunks`.
+- Added-line ranges start at 1 or later; a `+0,0` hunk adds nothing — `change_adds_of_cases`, `change_adds_filters_and_empty_hunks`.
 
 ## line_refs_of
 
-- A missing ripgrep stops the listing with NotOnPath — `line_refs_of_missing_program`.
+- A missing ripgrep stops either search with NotOnPath for `rg` — `line_refs_requires_rg_for_citations_and_targets`.
+- Only selected paths are searched for citations — `line_refs_of_searches_kept_files_and_counts_extension_targets`.
+- Targets include paths outside the selection ending in a listed extension, but not paths with another suffix after it — `line_refs_of_searches_kept_files_and_counts_extension_targets`, `line_refs_requires_rg_for_citations_and_targets`.
 
 ## script_paths
 
@@ -1553,7 +1673,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## process_stop
 
-- A missing executable names the unavailable program — `line_refs_of_missing_program`.
+- A missing executable names the unavailable program — `a_program_not_found_is_not_on_path_naming_it`.
 
 ## shebang_line
 
@@ -1571,16 +1691,20 @@ Each function or method visible outside its own file, with one line per conditio
 - The same folder gives an empty path — `path_from_rebases_normalized_folders`.
 - When both carry a path prefix and the prefixes differ (drive letter, or UNC server and share; plain or verbatim; case-blind), no relative path exists and the folder comes back as given — `path_from_across_drives_is_the_folder_itself` (Windows).
 - Prefixes that differ only in case or form count as the same — `path_from_across_drives_is_the_folder_itself` (Windows).
+- A parent step in the target cancels a preceding component and cannot climb above the root — `path_from_rebases_normalized_folders`.
 
 ## across_drives
 
 - Paths with no Windows prefix are never across drives — `across_drives_without_prefixes`.
 - Two paths are across drives when both carry a prefix and the prefixes differ: a drive letter, or a UNC server and share, plain or verbatim, compared case-blind — `across_drives_compares_windows_prefixes` (Windows).
+- On Windows a prefix on only one side does not imply different drives — `across_drives_compares_windows_prefixes`.
+- Windows device and verbatim volume names are compared without regard to ASCII case — `across_drives_compares_windows_prefixes`.
 
 ## rebased_silencer
 
 - A Tao glob with a / that does not start with / moves from the rule file's folder to the run's folder; other silencers come back as given — `rebased_silencer_moves_tao_globs_to_the_run_folder`.
-- Across drives or shares, a Tao glob with a / cannot be rewritten and fails with `cannot rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on different drives or shares` — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
+- Across drives or shares a Tao glob containing a slash but not starting with one fails with `cannot rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on different drives or shares` — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`.
+- A Tao glob starting with / is absolute and passes as written even across drives or shares — `rebased_silencer_moves_tao_globs_to_the_run_folder`, `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`.
 
 ## rebased_tao
 
@@ -1588,16 +1712,3227 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## merged_cmd
 
-- Every Tao silencer is rebased in order before any copy or run; the first refusal is the error, and a glob without / across drives is passed as written — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
+- On Windows the first Tao glob that cannot be rebased fails the command before a stripped copy is required or Ruff runs — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`, `run_ruff_merged_refuses_cross_drive_globs_without_running`.
+- Absolute and slashless Tao globs pass unchanged across drives — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`.
+- Without settings the isolated command still applies Tao ignores — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- The ruff-project rule keeps project settings and ignores even when Tao wins — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
+- A rule's own settings take precedence over discovered settings and use select rather than extend-select — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- Discovered selectors extend the selection and narrowed paths are relative to the settings folder — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- Threshold arguments follow selection and precede targets — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- A missing or failed required stripped copy fails the command — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
+- Unreadable settings fail a Tao-winning rule but are passed to the project rule — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 
 ## run_ruff_merged
 
 - A cross-drive refusal fails the rule with no exit code and no run is made — `run_ruff_merged_refuses_cross_drive_globs_without_running` (Windows).
 - Across drives, globs without / run from the settings file's folder with the rule file's folder as an absolute target — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base` (Windows).
+- An unknown command-line selector gives UnknownCheck — `run_ruff_merged_filters_and_counts_the_check_run`.
+- An unknown selector in the configuration gives a failed run, not an unknown check — `an_unknown_selector_in_the_config_is_failed_not_blamed_on_the_check`.
+- Unreadable output still counts and preserves the exit code and stderr — `a_run_failed_on_its_output_still_counts`.
+- A Tao rule retains only selected diagnostics; the project rule prefixes retained messages with the diagnostic code — `run_ruff_merged_filters_and_counts_the_check_run`.
 
 ## group_silenced
 
 - A settings file the check did not read is refused before any run — `group_silenced_refuses_settings_not_read_in_this_check`.
-- A cross-drive refusal of a Tao glob comes before the stripped copy, the silenced run and every glob run; none is made — `group_silenced_refuses_cross_drive_globs_without_running` (Windows).
+- A cross-drive refusal precedes a required stripped copy and prevents the silenced run and glob runs — `group_silenced_refuses_cross_drive_globs_without_running`.
 - A project glob is run as written; a Tao glob is run only as rebased_silencer rebases it, never unrebased — `group_silenced_rebases_only_the_tao_glob`.
-- Each silencer entry that took out findings is listed once per rule, with its count — `group_silenced_rebases_only_the_tao_glob`.
+- Each silencer is listed once per affected rule with that rule's count; zero counts are omitted — `group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings`.
+- A settings read error stops the group before any run — `group_silenced_refuses_settings_not_read_in_this_check`.
+- With no project settings, Tao silencers are evaluated in isolation — `group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings`.
+- No project or Tao silencers gives an empty list without running Ruff — `group_silenced_refuses_settings_not_read_in_this_check`.
+- Failure to make the stripped copy names the settings file and stops before running Ruff — `group_silenced_refuses_settings_not_read_in_this_check`.
+- A missing program or malformed silenced output fails the group — `group_silenced_reports_the_run_or_first_glob_failure`.
+- The first failed glob run determines the error instead of returning partial counts — `group_silenced_reports_the_run_or_first_glob_failure`.
+
+## not_taken
+
+- E0602 and renamed_and_removed_lints identify the first quoted lint, accepting underscores for dashes — `not_taken_matches_records`.
+- Other codes, an unquoted name or a match only after the first quoted name do not identify a rejected lint — `not_taken_matches_records`.
+- `E0602` rejects the check named first in backticks, including a dashed check printed with underscores — `d1_clippy_unknown_requested_lint_is_an_error`, `dashed_unknown_check_is_refused_when_diagnostic_uses_underscores`.
+- `renamed_and_removed_lints` rejects the old name, including a dashed spelling, or the removed name — `renamed_allowed_lint_refuses_its_old_name`, `dashed_renamed_check_is_refused_when_diagnostic_uses_underscores`, `removed_lint_refuses_its_own_name`.
+- A different first name or a match only in later quoted text does not reject the check — `d1_clippy_unknown_other_lint_does_not_hide_requested_lint`, `renamed_allowed_lint_does_not_refuse_its_new_name`, `removed_lint_reason_does_not_refuse_later_quoted_text`.
+- A diagnostic without a backtick does not reject the check — `not_taken_matches_records`.
+- Other diagnostic codes do not reject even a matching first name — `not_taken_matches_records`.
+
+## narrow_cmd
+
+- A whole-folder suffix longer than the command's argument list leaves the command unchanged — `narrow_cmd_cases`.
+- Engines that cannot narrow or narrow in their own flow keep the command — `narrow_cmd_cases`.
+- An empty path request leaves the command unchanged — `narrow_cmd_cases`.
+- A whole-folder suffix longer than the command leaves it unchanged — `narrow_cmd_cases`.
+- A mismatched suffix leaves the command unchanged — `narrow_cmd_cases`.
+- No eligible paths leaves the command unchanged — `narrow_cmd_cases`.
+- A matching suffix becomes flags then eligible operands, protecting option-like paths — `narrow_cmd_cases`.
+- An empty suffix appends flags and operands — `narrow_cmd_cases`.
+
+## run_plain
+
+- A missing program gives NotOnPath without counting or reading output — `a_missing_program_stops_before_counting_or_reading`.
+- Invalid or unlisted parameters fail with their reason before launch — `params_the_entry_cannot_use_fail_with_the_param_why_and_nothing_runs`, `a_param_in_neither_list_fails_naming_the_args_and_the_thresholds`.
+- An invalid threshold fails without running — `a_threshold_out_of_range_fails_and_nothing_runs`.
+- A threshold setup error fails the rule before launch.
+- A check file has no standard run — `a_check_file_entry_has_no_standard_run_and_nothing_runs`.
+- An argument-selected check runs once in the folder with parameters and config and returns counted findings — `the_check_params_and_config_reach_the_command_and_the_run_is_counted_and_read`.
+- A check not selected on the command line still selects findings from the answer — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
+- An argument threshold follows the parameters and rule config exactly once — `a_threshold_follows_the_params_and_the_rules_config_in_one_run`.
+- Without a threshold the ordinary rule config remains — `a_thresholds_entry_with_no_threshold_given_runs_as_args_with_the_rules_config`.
+- A file threshold exists during the command and disappears afterward — `a_file_reachs_threshold_file_is_there_during_the_run_and_gone_after`.
+- A directory threshold reaches the command through the environment and is cleaned up afterward — `a_dir_reachs_folder_is_in_the_env_during_the_run_and_gone_after`.
+- Requested paths narrow eligible commands only — `the_check_run_is_narrowed_to_the_hosts_only`.
+- A missing executable stops before counting or reading — `a_missing_program_stops_before_counting_or_reading`.
+- An unknown check returns the engine's words after counting the run — `an_unknown_check_stops_with_the_engines_words_after_a_counted_run`.
+- A warning about another check does not mark this check unknown — `words_about_another_check_are_left_to_the_reader`.
+- Unreadable output fails with the exit code and stderr or the parse reason if stderr is empty — `output_the_reader_cannot_read_fails_with_the_exit_code`.
+
+## threshold_run
+
+- A file threshold includes the engine's local configuration first only if it is a regular file and the rule supplies none — `a_file_threshold_uses_the_local_config_only_without_an_explicit_one`.
+- Failure to write a threshold file reports the engine and the write error — `threshold_write_failures_name_the_engine`.
+- Failure to create a threshold folder or write its configuration reports the engine and the error — `threshold_write_failures_name_the_engine`.
+- An entry without threshold support gives no settings — `an_entry_without_thresholds_is_none`.
+- No supplied threshold gives no settings — `no_threshold_given_is_none`.
+- A bad value or mismatched check returns the named parameter reason — `a_refused_threshold_is_the_param_why`.
+- An argument setting follows the rule config without changing the environment — `an_arg_reach_gives_the_rules_config_then_the_threshold`.
+- Missing config or missing config option omits the config argument — `no_config_argument_when_the_rule_or_the_entry_gives_none`.
+- A file setting passes a temporary config that lasts until drop — `a_file_reach_writes_the_setting_and_removes_it_when_dropped`.
+- An existing local config precedes the file setting when the rule supplies none — `a_file_reach_passes_the_engines_own_config_first_when_the_rule_gives_none`.
+- An explicit rule config replaces the local config — `a_file_reach_passes_the_rules_config_first_and_not_the_engines_own`.
+- An absent or non-file local config adds no argument — `a_file_threshold_uses_the_local_config_only_without_an_explicit_one`.
+- A directory setting exposes its folder in the environment until drop — `a_dir_reach_writes_the_setting_in_a_folder_named_in_the_env_and_removes_it_when_dropped`.
+- A directory setting preserves the rule config argument — `a_dir_reach_still_passes_the_rules_config`.
+- Temporary file creation failure names the engine and file error — `threshold_write_failures_name_the_engine`.
+- Temporary directory setup failure names the engine and file error — `threshold_write_failures_name_the_engine`.
+
+## TempFile::write
+
+- Failed creation returns the file error and leaves no temporary file — `failed_temp_file_creation_leaves_no_entry`.
+- Repeated requests create distinct files with the supplied text — `write_creates_distinct_files_with_the_given_text`.
+- The temporary path carries the requested stem and extension — `a_file_reach_writes_the_setting_and_removes_it_when_dropped`.
+- Creation failure returns the file error without leaving an entry — `failed_temp_file_creation_leaves_no_entry`.
+
+## TempDir::write
+
+- Failure to create the folder or write its file returns the error and leaves no temporary folder — `failed_temp_dir_creation_leaves_no_entry`.
+- A fresh folder contains the single named file with the supplied text — `write_creates_one_named_file_and_cleans_up_invalid_names`.
+- Invalid names return Outside without leaving a folder — `write_creates_one_named_file_and_cleans_up_invalid_names`.
+- Folder creation failure returns the file error without an entry — `failed_temp_dir_creation_leaves_no_entry`.
+- A write failure returns the error and cleans up the folder — `failed_temp_dir_creation_leaves_no_entry`.
+
+## ripgrep_search
+
+- A batch read failure preserves the exit code and reports stderr or, if empty, the reader's reason — `ripgrep_search_reads_each_batch_in_order`.
+- Empty input gives no results and starts no search — `ripgrep_search_reads_each_batch_in_order`.
+- Each 65536-byte path batch contributes one answer in input order — `ripgrep_search_reads_each_batch_in_order`.
+- A missing program stops the search as not on PATH — `line_refs_requires_rg_for_citations_and_targets`.
+- Another process error fails the search without an exit code.
+- Rejected output preserves the exit code and uses stderr when present — `ripgrep_search_reads_each_batch_in_order`.
+- With empty stderr a rejected answer gives the reader's reason even on exit 0 — `ripgrep_search_reads_each_batch_in_order`.
+- The first failing batch discards earlier answers and prevents later searches.
+
+## fields_of
+
+- A final backslash with nothing to escape stays in the last field — `fields_of_matches_records`.
+- Unescaped pipes separate fields and a final pipe leaves an empty field — `fields_of_matches_records`.
+- Escaped pipes and backslashes become literal characters — `fields_of_matches_records`.
+- A backslash quotes even an ordinary next character.
+- A lone trailing backslash stays literal — `fields_of_matches_records`.
+- Empty input gives one empty field.
+- Leading and adjacent separators keep empty fields.
+
+## actionlint_answered
+
+- Counts the characters of each matching raw error object, including internal spaces but not surrounding separators — `actionlint_answered_counts_records`.
+- Counts a Unicode character once, not once per byte — `actionlint_answered_counts_records`.
+- Adds errors across requested kinds and skips other kinds — `actionlint_answered_counts_records`.
+- An unreadable report counts as zero — `actionlint_answered_counts_records`.
+- An unreadable kind ends the count without losing earlier matches — `actionlint_answered_counts_records`.
+
+## actionlint_config
+
+- A named config resolves from the rule folder even when absent and overrides discovery — `actionlint_config_cases`.
+- Without a named config, the repository top's `.github/actionlint.yaml` wins even when `.yml` also exists — `actionlint_config_cases`.
+- With only `.github/actionlint.yml` at the top, returns that file — `actionlint_config_cases`.
+- With neither at the top, returns no config even if a subfolder has its own — `actionlint_config_cases`.
+
+## actionlint_reads
+
+- Lists only the rule's readable config relative to its folder when named — `actionlint_reads_lists_applicable_configs`.
+- A missing named config yields no paths rather than a discovered substitute — `actionlint_reads_lists_applicable_configs`.
+- Discovery lists the top's `.github/actionlint.yaml` ahead of `.yml`, or `.yml` alone — `actionlint_reads_lists_applicable_configs`.
+- A subfolder config alone gives no discovered path — `actionlint_reads_lists_applicable_configs`.
+- Discovery skips a nonregular or unreadable candidate and tries the next name.
+
+## actionlint_refusal
+
+- Accepts lowercase ASCII words separated by single hyphens, even for an unknown kind — `actionlint_refusal_cases`.
+- Refuses an empty name or a leading, trailing or doubled hyphen — `actionlint_refusal_cases`.
+- Refuses characters outside lowercase ASCII letters and separating hyphens, naming the check and required form — `actionlint_refusal_cases`.
+
+## actionlint::config_suppression
+
+- Empty YAML or settings without an `ignore` key pass — `config_suppression_cases`.
+- `Ignore` and the value `ignore` do not suppress — `config_suppression_cases`.
+- An exact `ignore` key at any depth, including an escaped key, fails without an exit code and names the file, line and key path — `config_suppression_cases`.
+- When an anchored setting recurs through an alias, reports the first occurrence — `config_suppression_cases`.
+- Duplicate keys fail with the file, line and duplicate name — `config_suppression_cases`.
+- A second YAML document fails at its start — `config_suppression_cases`.
+- A merge key fails as unreadable even when an earlier key suppresses findings — `config_suppression_cases`.
+
+## integration_args
+
+- `shellcheck` requires and enables only ShellCheck — `integration_args_cases`.
+- `pyflakes` requires and enables only pyflakes — `integration_args_cases`.
+- Other kinds disable both integrations and require neither program — `integration_args_cases`.
+
+## is_workflow
+
+- Accepts `.yml` and `.yaml` files directly in `.github/workflows` — `is_workflow_cases`.
+- Rejects missing, uppercase and other extensions — `is_workflow_cases`.
+- Rejects deeper files, nested `.github` folders and files elsewhere — `is_workflow_cases`.
+
+## parse_actionlint
+
+- Keeps only the requested kind in report order with folder-relative path, message and positive coordinates, even on exit 1 — `parse_actionlint_cases`.
+- Zero line or column means that coordinate is absent — `parse_actionlint_cases`.
+- Omits files outside the rule folder — `parse_actionlint_cases`.
+- Clean output or a kind with no matching errors yields no hits — `parse_actionlint_cases`.
+- Missing or malformed reports fail with a quote from stderr or, without stderr, stdout — `parse_actionlint_cases`.
+
+## unknown_kind
+
+- A listed kind gives no objection, even at the end of the list — `unknown_kind_cases`.
+- An absent kind, including a disabled integration, returns the defined names in report order — `unknown_kind_cases`.
+- An empty kinds array reports an empty list of defined names.
+- Unreadable output gives no unknown-kind diagnosis — `unknown_kind_cases`.
+
+## advisory_db
+
+- Nonempty `CARGO_HOME` takes precedence and supplies `advisory-db` directly beneath it — `advisory_db_cases`.
+- Missing or empty `CARGO_HOME` selects `.cargo/advisory-db` under the platform home — `advisory_db_cases`.
+- With neither variable nonempty, reports not available naming both variables and ignores the other platform's home — `advisory_db_cases`.
+
+## cargo_audit_answered
+
+- `all` counts raw vulnerability and warning records in characters, not bytes — `cargo_audit_answered_records`.
+- A kind or advisory ID selects matching records only, counting overlapping selections once — `cargo_audit_answered_records`.
+- Records without an advisory contribute nothing even for `all` — `cargo_audit_answered_records`.
+- An unreadable report counts as zero — `cargo_audit_answered_records`.
+- A malformed advisory stops the count after earlier records, with vulnerabilities before warnings — `cargo_audit_answered_records`.
+
+## cargo_audit_cmd
+
+- Runs `cargo-audit audit` in the given folder against its `Cargo.lock` and the supplied database, requesting JSON without fetching or checking yanked crates — `cargo_audit_cmd_cases`.
+
+## cargo_audit_reads
+
+- The rule folder's `.cargo/audit.toml` wins over the home copy — `cargo_audit_reads_cases`.
+- Otherwise a nonempty `CARGO_HOME` selects its `audit.toml` instead of the platform home's copy — `cargo_audit_reads_cases`.
+- Without `CARGO_HOME`, uses the platform home's `.cargo/audit.toml`, not an ancestor's config — `cargo_audit_reads_cases`.
+- Empty `CARGO_HOME` also falls back to the platform home — `advisory_db_cases`.
+- Relative home paths resolve from the rule folder.
+- With no readable regular config in either location, lists nothing.
+
+## cargo_audit_refusal
+
+- Accepts `all`, `vulnerability`, `unmaintained`, `unsound` and `notice` — `cargo_audit_refusal_cases`.
+- Accepts `RUSTSEC-` followed by two groups of four ASCII digits separated by a hyphen — `cargo_audit_refusal_cases`.
+- Refuses `yanked` because the crates.io index is not fetched — `cargo_audit_refusal_cases`.
+- Refuses empty or unknown kinds, wrong case and malformed IDs with the allowed forms — `cargo_audit_refusal_cases`.
+
+## lock_listed
+
+- Another engine or an unresolved folder gives no stop and no lock lookup — `lock_listed_cases`.
+- A present in-scope `Cargo.lock` lets the rule proceed — `lock_listed_cases`.
+- A missing lock gives no files — `lock_listed_cases`.
+- A present lock outside the rule paths also gives no files — `lock_listed_cases`.
+
+## parse_cargo_audit
+
+- `all`, the advisory ID or `vulnerability` selects a vulnerability even on exit 1 — `parse_cargo_audit_cases`.
+- Warning kind or advisory ID selects a warning — `parse_cargo_audit_cases`.
+- Clean reports and unmatched kinds yield no hits — `parse_cargo_audit_cases`.
+- Records without an advisory yield no hit.
+- For `all`, vulnerabilities precede warnings and warning groups follow key order.
+- Hits name `Cargo.lock` without coordinates and give the advisory ID, package, version and title — `parse_cargo_audit_cases`.
+- Patched ranges appear as upgrade alternatives joined by `or` — `parse_cargo_audit_cases`.
+- An empty patch list reports no patched version — `parse_cargo_audit_cases`.
+- Missing version information also reports no patched version.
+- Nondefault settings reject the report and identify the changed setting and value — `parse_cargo_audit_cases`.
+- Missing settings keys compare as null and multiple differences appear in key order.
+- Invalid or absent JSON fails quoting stderr or, without stderr, stdout — `parse_cargo_audit_cases`.
+
+## cargo_inputs
+
+- Lists readable `.cargo` configs from the working folder upwards before home config and manifests — `cargo_inputs_cases`, `cargo_metadata_reads_cases`.
+- In each folder `config` wins over `config.toml` — `cargo_metadata_reads_cases`.
+- Nonempty `CARGO_HOME` supplies the home config directory — `cargo_metadata_reads_cases`.
+- Without `CARGO_HOME`, checks `.cargo` in the platform home — `cargo_inputs_cases`.
+- Empty `CARGO_HOME` falls back to the platform home and relative home paths resolve from the working folder.
+- With no manifests, returns just the discovered configs.
+- Skips absent, nonregular or unreadable manifests — `each_reader_returns_its_own_inputs`.
+- Keeps a readable manifest with invalid TOML but adds no workspace for it.
+- A manifest declaring its own workspace adds no ancestor manifest — `cargo_inputs_cases`.
+- An explicit package workspace selects its manifest relative to the package instead of an ancestor — `cargo_inputs_cases`.
+- An unreadable explicit workspace adds no manifest and does not trigger ancestor search.
+- Otherwise adds the enclosing workspace manifest, if present, after the package manifest — `cargo_inputs_cases`, `cargo_metadata_reads_cases`.
+- Ancestor search skips non-workspace manifests and stops at the nearest workspace.
+
+## cargo_metadata_cmd
+
+- Without a manifest, requests offline format-1 Cargo metadata without dependencies in the specified folder — `cargo_metadata_cmd_cases`.
+- A supplied manifest adds `--manifest-path` and the given path — `cargo_metadata_cmd_cases`.
+
+## cargo_metadata_reads
+
+- Resolves listed manifests from the rule folder and includes applicable Cargo configs before the package and workspace manifests — `cargo_metadata_reads_cases`.
+- Without an enclosing workspace, lists the available config and package manifest alone — `cargo_metadata_reads_cases`.
+- An empty file list still includes applicable Cargo configs.
+
+## is_cargo_manifest
+
+- Accepts the exact filename `Cargo.toml` at the root or below it — `is_cargo_manifest_cases`.
+- Rejects other names, case variants and a match only in the directory name — `is_cargo_manifest_cases`.
+
+## parse_cargo_metadata
+
+- Returns package names, IDs and corresponding manifests in output order — `parse_cargo_metadata_cases`.
+- Only packages whose IDs appear among the default members are marked default — `parse_cargo_metadata_cases`.
+- Includes path dependencies even for development and accepts an empty dependency list — `parse_cargo_metadata_cases`.
+- Dependencies with absent or null paths contribute no path.
+- A non-string, non-null dependency path fails the read.
+- An invalid manifest path fails the package read quoting the output — `parse_cargo_metadata_cases`.
+- Missing package name or ID fails quoting the output — `parse_cargo_metadata_cases`.
+- Missing or non-array dependencies fail quoting the output — `parse_cargo_metadata_cases`.
+- Missing `workspace_default_members` fails quoting the output — `parse_cargo_metadata_cases`.
+- A default member that is not a string fails the read.
+
+## workspace_manifests
+
+- Returns absolute `Cargo.toml` paths in package order regardless of unrelated package fields — `workspace_manifests_cases`.
+- An empty packages array on success returns no paths.
+- An unsuccessful exit fails even with JSON and quotes the output — `workspace_manifests_cases`.
+- Invalid JSON fails quoting the output — `workspace_manifests_cases`.
+- Missing or non-array packages fail quoting the output — `workspace_manifests_cases`.
+- A relative path or a filename other than `Cargo.toml` fails the read — `workspace_manifests_cases`.
+- A missing or non-string manifest path fails the whole read.
+
+## clang_tidy_cmd
+
+- Runs quietly in the given folder with only the named check enabled and warnings-as-errors disabled — `clang_tidy_cmd_cases`.
+- With no config passes `--config={}` — `clang_tidy_cmd_cases`.
+- A named config supplies `--config-file` instead — `clang_tidy_cmd_cases`.
+- Appends files in order under the working folder, including names beginning with a dash — `clang_tidy_cmd_cases`.
+
+## clang_tidy_refusal
+
+- Accepts one ASCII letter-led name with letters, digits, hyphens, periods or underscores — `clang_tidy_refusal_cases`.
+- Refuses empty names and names starting with a dash or digit — `clang_tidy_refusal_cases`.
+- Refuses globs, lists and embedded spaces, identifying the invalid check — `clang_tidy_refusal_cases`.
+
+## clang_tidy_version
+
+- On success reads the digit-led word after `version` even below a banner — `clang_tidy_version_reads_the_word_after_version`.
+- Trims trailing commas and closing parentheses from the version word.
+- A missing or nonnumeric-leading word after the first `version` gives no version even if a later line is valid.
+- An unsuccessful probe or output without `version` gives no version — `clang_tidy_version_reads_the_word_after_version`.
+
+## is_c_source
+
+- Accepts `c`, `cc`, `cpp`, `cxx`, `c++`, `m` and `mm` extensions — `is_c_source_cases`.
+- Rejects headers, uppercase variants, absent extensions and other languages — `is_c_source_cases`.
+
+## no_compile_database
+
+- A database load error on stderr names the quoted source file even on exit zero — `no_compile_database_cases`.
+- Without a usable file line reports an unspecified input file — `no_compile_database_cases`.
+- A file line alone or empty stderr gives no database complaint — `no_compile_database_cases`.
+
+## parse_clang_tidy
+
+- On success a matching warning yields a relative path, line, column and message without the tag — `parse_clang_tidy_capture_cases`.
+- A match anywhere in a comma-separated tag selects the diagnostic — `parse_clang_tidy_cases`.
+- A tagged error on exit zero also yields a hit — `parse_clang_tidy_cases`.
+- Notes, snippets and diagnostics for other checks give no hits — `parse_clang_tidy_cases`.
+- Missing tags or nonnumeric coordinates give no hits.
+- Multiple matching diagnostics retain output order.
+- Skips absolute paths outside the folder — `parse_clang_tidy_cases`.
+- A relative path fails only for a matching diagnostic — `parse_clang_tidy_cases`.
+- An unsuccessful exit quotes the first stdout error line ahead of progress on stderr — `parse_clang_tidy_cases`.
+- Without an error line an unsuccessful exit quotes the available output — `parse_clang_tidy_cases`.
+
+## run_clang_tidy
+
+- A violation with a compile database or compile flags returns its location and message — `violation_with_compile_database`, `violation_with_compile_flags`.
+- A clean source with a database yields no hits — `clean_file_with_compile_database`.
+- Failure to discover repository sources stops the run.
+- No applicable translation unit stops the run with no files — `no_c_file_precedes_missing_engine`.
+- With mixed paths only in-scope translation units go to clang-tidy.
+- A failed command launch stops the run without parsing findings.
+- No enabled checks reports an unknown check — `unknown_check_is_not_available`.
+- Missing compilation settings report not available rather than findings — `missing_compile_database_is_not_available`.
+- A parse failure preserves the exit code and stderr, falling back to the parse reason when stderr is empty — `the_engines_stderr_is_the_failure_text_when_it_wrote_any`, `with_no_stderr_the_parsers_why_is_the_failure_text`.
+
+## unknown_check
+
+- Returns `Error: no checks enabled.` for an exact stderr line after trimming whitespace — `unknown_check_cases`.
+- The same words inside a longer line or unrelated stderr give no diagnosis — `unknown_check_cases`.
+
+## cargo_root
+
+- Returns the folder itself when it holds a `Cargo.toml` file — `the_folder_itself_when_it_holds_a_cargo_toml`.
+- Otherwise the nearest ancestor with a manifest wins — `the_nearest_ancestor_wins_over_one_further_up`.
+- A directory named `Cargo.toml` does not count — `a_folder_named_cargo_toml_does_not_count`.
+- No manifest at or above the folder gives no root — `none_when_no_ancestor_holds_one`.
+
+## cargo_root_with
+
+- A manifest in the starting folder selects that folder — `cargo_root_with_cases`.
+- Otherwise selects the nearest ancestor reported to contain `Cargo.toml` — `cargo_root_with_cases`.
+- No reported manifest gives no root — `cargo_root_with_cases`.
+
+## clippy_answered
+
+- Counts matching raw lines in characters including line endings and counts Unicode once per character — `clippy_answered_counts_records`.
+- Adds lines for all requested checks, ignoring unrelated records and the completion line — `clippy_answered_counts_records`.
+- An unreadable record anywhere cancels the whole count — `clippy_answered_counts_records`.
+- Missing completion or a failed build yields zero — `clippy_answered_counts_records`.
+- A rejected check cancels earlier matches — `clippy_answered_counts_records`.
+
+## clippy_matches
+
+- A named lint matches its code with dashes read as underscores regardless of level — `clippy_matches_matches_records`.
+- An unrelated code does not match a named lint — `record_answers_any_requested_check_with_a_code`.
+- `warnings` matches the warning level alone, not an error even with code `warnings` — `clippy_matches_matches_records`.
+
+## clippy_reads
+
+- No Cargo root at or above the rule folder yields no paths.
+- Lists package and workspace manifests before the enclosing Clippy config — `clippy_reads_cases`.
+- Includes distinct nested package roots found from the listed sources in sorted order.
+- Searches upward from each root and prefers `.clippy.toml` to `clippy.toml` in the same directory — `clippy_reads_cases`.
+- `CLIPPY_CONF_DIR` replaces the package config search origins — `clippy_reads_cases`.
+- A directory threshold keeps the Cargo inputs but omits Clippy config — `clippy_reads_cases`.
+
+## clippy_records
+
+- A successful build returns nonblank records in order with original line endings — `clippy_records_validates_the_whole_output`.
+- A malformed line rejects the output even after completion — `clippy_records_validates_the_whole_output`.
+- A rejected requested check names the check and diagnostic before any later malformed line — `clippy_records_validates_the_whole_output`.
+- A failed build rejects the output — `clippy_records_validates_the_whole_output`.
+- A completion record without a success flag counts as a failed build.
+- When completion records disagree the last one decides success.
+- No completion record, including empty output, is an error — `clippy_records_validates_the_whole_output`, `output_with_no_build_finished_record_is_a_parse_error`.
+
+## clippy_refusal
+
+- Refuses `rustdoc::` checks by name because Clippy cannot run them — `rustdoc_lints_are_refused_but_clippy_lints_and_warnings_are_not`.
+- Other checks including `warnings` pass — `rustdoc_lints_are_refused_but_clippy_lints_and_warnings_are_not`.
+
+## help_names
+
+- Collects first words in order from every matching section, replacing dashes with underscores — `lint_checks_reads_every_lint_checks_section_with_dashes_as_underscores`, `lint_groups_reads_every_lint_groups_section`.
+- An absent title gives no names — `a_title_with_no_section_reads_nothing`.
+- Text before the dashed divider contributes no names — `rows_before_the_dashes_row_are_not_names`.
+- A blank line ends the table — `a_blank_line_ends_the_table`.
+
+## is_rust_source
+
+- Accepts a final lowercase `.rs`, including build scripts — `is_rust_source_cases`.
+- Rejects uppercase, longer or missing extensions and `.rs` followed by another extension — `is_rust_source_cases`.
+
+## known_lint
+
+- A listed rustc or Clippy lint is known — `a_listed_lint_is_known`.
+- Dashes in the check match underscores in the list — `a_dashed_name_is_read_with_underscores`.
+- `warnings` is known even with an empty list — `warnings_is_known_though_not_listed`.
+- Other unlisted names are unknown — `an_unlisted_name_is_not_known`.
+
+## lint_group
+
+- Listed names count as groups, including newly listed groups — `a_listed_group_is_a_group`.
+- Dashes in a check match underscores in a group name — `a_dashed_check_is_read_with_underscores`.
+- `warnings` is never a group even when listed — `warnings_is_not_a_group_even_when_listed`.
+- An unlisted name or empty list gives no group match — `a_check_not_in_the_list_is_not_a_group`.
+
+## lint_groups_cmd
+
+- Requests `clippy-driver -W help` in the Cargo root — `runs_clippy_driver_w_help_in_the_cargo_root`.
+
+## locate_workspace_cmd
+
+- Requests `cargo locate-project --workspace --message-format plain` in the Cargo root without environment changes, stdin or timeout — `runs_cargo_locate_project_for_the_workspace_as_plain_text_in_the_cargo_root`.
+
+## parse_clippy
+
+- A named lint keeps its own message and primary location, not unrelated diagnostics — `only_the_requested_lint_becomes_a_hit`, `another_check_picks_its_own_message`.
+- A dashed lint matches an underscored diagnostic — `d1_clippy_dashed_lint_matches_underscored_diagnostics`.
+- A named lint still matches at error level — `one_lint_keeps_its_code_at_error_level`.
+- `warnings` prefixes each distinct coded warning with its code — `warnings_keeps_every_coded_warning_once_with_its_code_in_front`.
+- `warnings` skips errors, notes and warnings without codes — `warnings_skips_error_and_note_levels_even_with_a_code`, `warnings_skips_a_codeless_warning_that_has_a_primary_span`.
+- Messages without a primary span yield no hit — `a_message_with_no_primary_span_is_skipped`.
+- With multiple primary spans only the first supplies the location.
+- Paths become relative to the rule folder and paths outside it are skipped — `paths_are_made_relative_to_a_folder_below_the_cargo_root`, `a_message_outside_the_folder_is_skipped`.
+- Distinct hits keep output order and repeated target hits appear once — `hits_keep_output_order`, `one_lint_over_all_targets_is_one_hit_with_the_message_unchanged`.
+- A clean build returns no hits — `a_clean_run_is_an_empty_answer`.
+- Successful build records give an answer even with a nonzero exit — `a_non_zero_exit_with_parseable_output_is_an_answer`.
+- A failed build gives a parse error quoting stderr — `a_failed_build_is_a_parse_error_quoting_stderr`.
+- Missing completion gives a parse error — `output_with_no_build_finished_record_is_a_parse_error`.
+- A non-JSON line fails with a quote from stdout when stderr is empty, limited to 200 bytes — `a_non_json_line_is_a_parse_error_quoting_stdout_when_stderr_is_empty`, `the_quote_is_the_first_200_bytes`.
+- An unknown requested lint fails by name while another unknown lint leaves the answer intact — `d1_clippy_unknown_requested_lint_is_an_error`, `d1_clippy_unknown_other_lint_does_not_hide_requested_lint`.
+- A deprecated group, renamed old lint or removed lint fails with its diagnostic — `d1_clippy_deprecated_bare_group_is_an_error`, `renamed_allowed_lint_refuses_its_old_name`, `removed_lint_refuses_its_own_name`.
+
+## parse_lint_groups
+
+- Returns rustc and Clippy groups in order with dashes changed to underscores — `reads_rustc_and_clippy_groups_with_dashes_as_underscores`, `reads_thirteen_rustc_and_ten_clippy_groups_in_order`.
+- Excludes names listed only as lint checks — `reads_no_lint_from_the_lint_checks_sections`.
+- Nonzero exit fails even with a group listing — `a_non_zero_exit_is_an_error`.
+- Missing group sections fail quoting the output — `help_without_a_groups_section_is_an_error_quoting_it`.
+- A group section without rows also fails — `a_groups_section_with_no_rows_is_an_error`.
+
+## parse_lints
+
+- Returns rustc and Clippy lint names with dashes changed to underscores — `reads_rustc_and_clippy_lints_with_dashes_as_underscores`.
+- Names outside the lint check sections do not count — `reads_no_group_and_no_rustdoc_lint`.
+- Nonzero exit fails even with a lint listing — `a_non_zero_exit_is_an_error`.
+- Help without lint checks fails quoting the output — `help_without_a_lint_checks_section_is_an_error_quoting_it`.
+- A lint checks section with no rows and no other lints also fails.
+
+## parse_locate_workspace
+
+- Returns the parent of the absolute workspace `Cargo.toml` after trimming surrounding whitespace — `the_captured_output_names_the_workspace_root_folder`, `surrounding_whitespace_is_trimmed`.
+- An unsuccessful exit fails quoting output even if a path was printed — `a_non_zero_exit_is_a_parse_error_quoting_stderr`, `a_non_zero_exit_with_a_path_printed_is_still_a_parse_error`.
+- Empty output fails — `empty_output_is_a_parse_error`.
+- A relative path fails with the path quoted — `a_relative_path_is_a_parse_error_quoting_it`.
+- An absolute path ending in another name fails — `a_path_not_ending_in_cargo_toml_is_a_parse_error`.
+- A valid absolute `Cargo.toml` path without a parent would fail.
+
+## read_record
+
+- An unreadable record gives no result — `read_record_keeps_only_compiler_messages`.
+- A compiler message retains its payload — `read_record_keeps_only_compiler_messages`.
+- Other records survive with their message cleared — `read_record_keeps_only_compiler_messages`.
+
+## Record::answers
+
+- Any matching check suffices, including a dashed check for an underscored error code — `record_answers_any_requested_check_with_a_code`.
+- An unrelated code answers none of the named checks — `record_answers_any_requested_check_with_a_code`.
+- `warnings` accepts a coded warning but not a note or a codeless warning — `record_answers_any_requested_check_with_a_code`.
+- A record without a message answers no check — `clippy_answered_counts_records`.
+
+## check_exit
+
+- Exit 0 accepts the analysis — `check_exit_cases`.
+- Exit 2 accepts warnings — `check_exit_cases`.
+- Exit 3 accepts errors — `check_exit_cases`.
+- Any other exit gives a parse error naming the code and quoting the start of the output — `check_exit_cases`, `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- No exit code gives a signal error with the start of the output — `check_exit_cases`.
+
+## dart_answered
+
+- A matching code counts the original line in characters, including escapes and its line ending — `dart_answered_counts_records`.
+- Multiple checks count lines matching any code regardless of ASCII case — `dart_answered_counts_records`.
+- No matching code counts zero — `dart_answered_counts_records`.
+- A malformed record anywhere discards the whole count — `dart_answered_counts_records`.
+- An unsuccessful exit or signal counts zero even with matching records — `dart_answered_counts_records`.
+
+## dart_diagnostics
+
+- Each diagnostic keeps its original line in order, including CRLF or an unterminated last line — `dart_diagnostics_cases`.
+- Empty lines contribute no records — `dart_diagnostics_cases`.
+- Empty successful output gives no records — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- An invalid exit takes precedence over malformed text — `dart_diagnostics_cases`.
+- The first malformed nonempty line fails the output and is quoted without its line ending — `dart_diagnostics_cases`.
+
+## dart_reads
+
+- No package manifest gives no paths — `dart_reads_cases`.
+- A package without options gives just its pubspec — `dart_reads_cases`.
+- Governing, included and nested options join the pubspec in the read set — `dart_reads_cases`.
+- Failure to collect options gives no paths, not a partial set — `dart_reads_cases`.
+
+## dart_refusal
+
+- A single lowercase ASCII letter is enough — `dart_refusal_accepts_one_lower_case_code`.
+- Further lowercase letters, digits and underscores are accepted — `dart_refusal_accepts_one_lower_case_code`.
+- Empty names and names starting with a digit, underscore or capital are refused by name — `dart_refusal_accepts_one_lower_case_code`.
+- Separators, spaces, globs and other characters outside the code alphabet are refused — `dart_refusal_accepts_one_lower_case_code`.
+
+## include_targets
+
+- A top-level include returns its decoded scalar, including quoted or escaped YAML keys — `include_targets_cases`.
+- Block and flow lists return scalar targets in order — `include_targets_cases`.
+- A missing, nested or differently named key contributes nothing — `include_targets_cases`.
+- A null include names no target — `include_targets_cases`.
+- A quoted empty string names one empty target.
+- Invalid YAML returns the line of the error — `include_targets_cases`.
+
+## is_dart_source
+
+- An exact final dart extension qualifies even with punctuation in the name — `is_dart_source_cases`.
+- Different case, a longer or different extension, or no extension does not qualify — `is_dart_source_cases`.
+
+## kind_of
+
+- A silent successful probe identifies a lint — `kind_of_cases`.
+- An undefined lint warning alone identifies a diagnostic — `kind_of_cases`.
+- An unrecognized code takes precedence over an undefined lint and returns the analyzer's message as UnknownCheck — `kind_of_cases`.
+- On exit 0 or 2, short or unrelated lines alone leave the check classified as a lint.
+- Other exits fail with the check, exit code and stderr — `kind_of_cases`.
+- A signal fails with no code — `kind_of_cases`.
+
+## lint_enabled
+
+- A matching list item under linter rules enables the lint, including quoted, escaped and flow items — `lint_enabled_cases`.
+- A plain true boolean under the lint name enables it — `lint_enabled_cases`.
+- An included file can enable a lint even when the governing file sets only its severity — `lint_enabled_cases`.
+- Empty options, comments, unrelated keys, other lints and severity alone do not enable it — `lint_enabled_cases`.
+- False, null or an unknown value defeats a positive declaration — `lint_enabled_cases`.
+- Quoted or string-tagged true does not enable a lint — `lint_enabled_cases`.
+- An unreadable file or duplicate key invalidates the chain's evidence — `lint_enabled_cases`.
+
+## missing_packages
+
+- With package config present a missing URI remains an ordinary diagnostic — `missing_packages_cases`.
+- Without config the first unresolved package import makes analysis unavailable and names the URI and dart pub get — `missing_packages_cases`.
+- A missing options include without config also gives the URI and recovery command — `missing_packages_cases`.
+- A relative import, unrelated diagnostics or empty output do not stop analysis — `missing_packages_cases`.
+- Short lines, unfamiliar messages and unterminated URI quotes are skipped.
+
+## options_suppression
+
+- Clean or empty options, comments and longer words pass — `options_suppression_cases`.
+- An exclude key anywhere fails regardless of case, including in an included file — `options_suppression_cases`.
+- An ignore value fails regardless of case, quoting, escapes or YAML layout — `options_suppression_cases`.
+- An ignore list item also fails and is shown as an item — `options_suppression_cases`.
+- Unreadable YAML fails without an exit code and names the file and line — `options_suppression_cases`.
+- When several files hide findings only the first failing file is reported.
+
+## package_path
+
+- A package URI resolves under the named package's local file root and package directory — `package_path_cases`.
+- A relative root starts at the config directory and keeps parent components on Unix — `package_path_cases`.
+- An absent package directory defaults to lib and percent escapes decode in the root and target — `package_path_cases`.
+- Windows drive roots become native paths, including lowercase drives, encoded colons and the drive root itself — `package_path_cases`.
+- Windows relative roots resolve parent components under a verbatim drive path — `package_path_cases`.
+- Unix keeps the leading slash on a drive-shaped file URI — `package_path_cases`.
+- A non-package URI or one without the separating slash gives no path — `package_path_cases`.
+- Invalid JSON or an unknown package gives no path — `package_path_cases`.
+- A missing or non-array packages field gives no path.
+- A non-string root gives no path — `package_path_cases`.
+- A missing root or a present non-string package directory gives no path.
+- A file authority, four-slash network root or another scheme gives no path — `package_path_cases`.
+- A non-hex escape gives no path — `package_path_cases`.
+- A truncated escape or decoded bytes outside UTF-8 give no path.
+
+## parse_dart
+
+- Matching codes yield ordered hits with decoded path, line, column and message regardless of ASCII case — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- Relative paths resolve from the working directory and paths inside a subfolder become relative to it — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- Outside paths and other codes give no hits — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- Exit 0 accepts both empty output and informational findings — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- A malformed record fails even when its code was not requested — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+- An invalid exit or signal fails even with otherwise usable output — `parse_dart_keeps_the_checks_diagnostics_and_rejects_invalid_output`.
+
+## ProbeDir::drop
+
+- Dropping the probe removes its folder including files added later — `probe_dir_drop_cases`.
+- Cleanup tolerates an already absent folder — `probe_dir_drop_cases`.
+
+## ProbeDir::new
+
+- A fresh probe folder contains each named file with its supplied text — `probe_dir_new_cases`.
+- No files still creates a probe folder.
+- Folder creation failure returns the file error.
+- A failed write returns the error and removes the partially populated folder — `probe_dir_new_cases`.
+
+## probe_files
+
+- The first file declares a dependency-free Dart 3 probe package — `probe_files_cases`.
+- The second configures the check as both an analyzer warning and an enabled lint — `probe_files_cases`.
+
+## pubspec_root
+
+- A manifest in the starting folder identifies that folder, including a link to a file — `pubspec_root_cases`.
+- The search reaches the repository top but never goes above it — `pubspec_root_cases`.
+- A missing manifest or directory named pubspec.yaml does not qualify — `pubspec_root_cases`.
+- With several qualifying manifests the closest one wins.
+
+## read_diagnostic
+
+- Eight fields yield the decoded code, path, line, column and message — `read_diagnostic_cases`.
+- Too few fields give no diagnostic — `read_diagnostic_cases`.
+- Extra unescaped fields give no diagnostic.
+- An invalid line gives no diagnostic — `read_diagnostic_cases`.
+- An invalid column gives no diagnostic — `read_diagnostic_cases`.
+- Line and column accept zero through the unsigned 32-bit maximum and reject overflow.
+
+## run_dart
+
+- Failure to locate the repository stops analysis.
+- No manifest through the repository top makes Dart unavailable — `dart_not_available_and_settling`.
+- An unlistable folder makes analysis unavailable and identifies the folder — `dart_unlistable_folder`.
+- Out-of-repository governing options or local includes fail even through a symlink — `dart_suppressions`, `dart_symlinked_folder_outside`.
+- Suppressions in governing, included or nested options fail the rule — `dart_suppressions`.
+- An unresolved package include makes analysis unavailable with a fetch instruction — `dart_not_available_and_settling`.
+- Probe folder or file creation failure fails the rule without an exit code.
+- A probe process failure or invalid probe exit stops the rule before analysis.
+- An unknown code makes the check unavailable by name — `dart_not_available_and_settling`.
+- A lint without governing options is unavailable — `dart_not_available_and_settling`.
+- A lint missing from any governing chain is unavailable and names the offending file.
+- Enabled lints and diagnostics produce the matching findings or a clean result — `dart_findings`.
+- A path selection narrows the analysis command but not the probe — `the_command_is_narrowed_to_the_paths_given`, `dart_narrow`.
+- An analysis process failure stops the rule.
+- An unfetched package import makes analysis unavailable and suggests dart pub get — `dart_not_available_and_settling`.
+- Analysis leaves the existing package configuration unchanged — `dart_package_config_is_unchanged`.
+- Unreadable analyzer output fails with the analysis exit code.
+
+## detekt_answered
+
+- A rule counts only its matching SARIF result text — `detekt_answered_records`.
+- A set or several checks count all matching results — `detekt_answered_records`.
+- An unreadable result ends the count but preserves earlier matches — `detekt_answered_records`.
+- An unreadable log or no selected rules counts zero.
+
+## detekt_args
+
+- Input files become comma-separated operands in order, even for option-like names — `detekt_args_cases`.
+- A repository config precedes the generated layer and the report path carries the SARIF prefix — `detekt_args_cases`.
+- Without repository config the generated layer stands alone — `detekt_args_cases`.
+- Verbatim drive paths for configs and reports become plain disk paths — `detekt_args_cases`.
+- A comma or semicolon in an input or config path fails with the offending path — `detekt_args_cases`.
+- Exactly 98304 input bytes fit — `detekt_args_cases`.
+- Longer input fails with the byte limit — `detekt_args_cases`.
+
+## detekt_code
+
+- Windows exit 1 becomes 2 with a report and the weighted-issues closing line — `detekt_code_cases`.
+- Without a report Windows exit 1 stays 1 — `detekt_code_cases`.
+- Without the closing line Windows exit 1 stays 1 — `detekt_code_cases`.
+- Other Windows exits and missing codes stay unchanged — `detekt_code_cases`.
+- Off Windows even a report and closing line leave the code unchanged — `detekt_code_cases`.
+
+## detekt_layer
+
+- The layer enables config validation and output reports and clears validation exclusions — `detekt_layer_activates_and_unfilters_each_picked_rule_under_its_set`.
+- Each selected set appears once, active with empty includes and excludes — `detekt_layer_activates_and_unfilters_each_picked_rule_under_its_set`.
+- Selected rules are active under their sets without path or annotation filters — `detekt_layer_activates_and_unfilters_each_picked_rule_under_its_set`.
+- No selected rule leaves only the validation and report settings.
+
+## detekt_output
+
+- Report bytes replace stdout and console stdout precedes stderr on the error stream — `detekt_output_cases`.
+- No report leaves stdout empty and preserves console errors — `detekt_output_cases`.
+- A killed process retains its missing code and stderr — `detekt_output_cases`.
+- On Windows a report and weighted-issues closing line restore exit 2 from exit 1 — `detekt_code_cases`.
+
+## detekt_raw_chars
+
+- Console characters, not bytes, are subtracted from the total — `detekt_raw_chars_excludes_console_text`.
+- Empty console text leaves the total unchanged — `detekt_raw_chars_excludes_console_text`.
+- A console longer than the count leaves zero — `detekt_raw_chars_excludes_console_text`.
+- An absent count stays absent — `detekt_raw_chars_excludes_console_text`.
+
+## detekt_refusal
+
+- Comma-separated rule and set names accept ASCII letters and internal hyphens even for unlisted names — `detekt_refusal_names_the_first_malformed_part`.
+- Digits after an initial ASCII letter are allowed.
+- A nonletter initial character is refused.
+- An empty check or empty part is refused as an empty name — `detekt_refusal_names_the_first_malformed_part`.
+- A qualified or space-containing part is refused by name — `detekt_refusal_names_the_first_malformed_part`.
+
+## detekt_rule_list
+
+- The list gives all 214 built-in set and rule pairs in sorted order without metadata lines — `detekt_rule_list_is_every_rule_detekts_sarif_names_sorted`.
+
+## detekt_unlisted
+
+- Exact rule and set names pass alone or together — `detekt_unlisted_names_the_first_part_not_in_the_list`.
+- The first unlisted part gives NotListed with its name and the list's release — `detekt_unlisted_names_the_first_part_not_in_the_list`.
+- Case mismatches and ALL are not aliases — `detekt_unlisted_names_the_first_part_not_in_the_list`.
+
+## is_kotlin_source
+
+- A final kt extension identifies Kotlin source — `is_kotlin_source_cases`.
+- A final kts extension identifies a Kotlin script — `is_kotlin_source_cases`.
+- Case variants, longer or different extensions and extensionless names are rejected — `is_kotlin_source_cases`.
+
+## kotlin_files
+
+- Regular Kotlin files under the folder are available to analysis — `magic_number_violation`.
+- Git-ignored Kotlin files are omitted — `git_ignored_kotlin_is_not_checked`.
+- A folder without qualifying Kotlin files gives an empty list — `no_kotlin_file_precedes_missing_detekt`.
+- Repository discovery or tracked or untracked listing errors stop collection — `repo_top_resolution_failure`, `source_files_listing_errors`.
+
+## parse_detekt
+
+- Exit 2 returns the selected rule's folder-relative path, position and message — `parse_detekt_reads_the_picked_rules_hits`.
+- A set includes findings from its members — `parse_detekt_reads_the_picked_rules_hits`.
+- A different rule in the same set does not match — `parse_detekt_reads_the_picked_rules_hits`.
+- A clean exit 0 report gives no hits — `parse_detekt_reads_the_picked_rules_hits`.
+- An unreadable report on an accepted exit gives a parse error.
+- Exit 1 and other unexpected exits fail with the code and start of the output — `parse_detekt_reads_the_picked_rules_hits`.
+- Exit 3 fails with the invalid config diagnostic — `parse_detekt_reads_the_picked_rules_hits`.
+- A signal gives a no-answer error with no exit code — `parse_detekt_reads_the_picked_rules_hits`.
+
+## picked_rules
+
+- An exact rule name selects its set and rule pair — `picked_rules_gives_each_picked_rule_once_in_list_order`.
+- A set selects every member including typed rules — `picked_rules_gives_each_picked_rule_once_in_list_order`, `a_set_part_picks_its_rules_that_need_type_resolution_too`.
+- Repeated or overlapping selections yield each pair once in list order — `picked_rules_gives_each_picked_rule_once_in_list_order`.
+- An unknown name selects nothing — `picked_rules_gives_each_picked_rule_once_in_list_order`.
+
+## typed_rule
+
+- A listed bare rule name requires type resolution — `typed_rule_cases`.
+- An untyped rule, set or qualified name does not match — `typed_rule_cases`.
+
+## typed_why
+
+- An untyped rule or set needs no explanation — `typed_why_cases`.
+- A typed rule explains the missing classpath — `typed_why_cases`.
+- Mixed selections and sets name only the typed members in list order — `typed_why_cases`.
+
+## detekt::unknown_rule
+
+- A missing property matching a selected set and rule returns the trimmed warning — `unknown_rule_cases`.
+- Selecting the set also matches the pair — `unknown_rule_cases`.
+- Unselected pairs, typos and deeper option paths do not match — `unknown_rule_cases`.
+- A dash-prefixed repeat or different warning about the same property does not match — `unknown_rule_cases`.
+- When several warnings match only the first is returned.
+
+## above_newest
+
+- A greater major, minor or tested patch is above the newest line by numeric comparison — `above_newest_rows`.
+- Line order does not matter and a gap below the numeric maximum is not above it — `above_newest_rows`.
+- A matching prefix stays in line regardless of additional numeric parts — `above_newest_rows`.
+- An older or shorter version is not above the line — `above_newest_rows`.
+- A nonnumeric part anywhere prevents an above result — `above_newest_rows`.
+- No lines gives false — `above_newest_rows`.
+- Invalid tested lines are skipped and no usable line gives false.
+- A component beyond the unsigned 64-bit range prevents comparison.
+
+## flow_check
+
+- Entries without flow validation accept even non-table input — `the_flows_check_decides_with_the_check_name_and_the_params`.
+- A flow requires a named table and rejects other input as bad params — `the_flows_check_decides_with_the_check_name_and_the_params`.
+- The check name and table together determine acceptance, including an empty table — `the_flows_check_decides_with_the_check_name_and_the_params`.
+- A flow refusal preserves its parameter and reason — `the_flows_check_decides_with_the_check_name_and_the_params`.
+
+## for_entry
+
+- An entry with no tested lines gives no warning — `older_warning_rows`.
+- A version in a tested line or above the newest gives no older warning — `older_warning_rows`.
+- A version below or between lines warns with all tested lines in entry order — `older_warning_rows`.
+- Short or incomparable versions outside the tested lines also warn — `older_warning_rows`.
+
+## lacks_why
+
+- An absent or nonnumeric installed version gives no missing-feature claim — `lacks_why_rows`.
+- The first applicable unmet minimum names the feature and required upgrade — `lacks_why_rows`.
+- Unconditional requirements apply even without a rule — `lacks_why_rows`.
+- A check-specific minimum applies only to the matching check — `lacks_why_rows`.
+- Markdownlint aliases and lowercase IDs use the canonical check's minimum — `lacks_why_rows`.
+- A parameter requirement applies only when that key is present — `lacks_why_rows`.
+- A config requirement applies only with a rule config — `lacks_why_rows`.
+- Equal or newer versions pass, with trailing zero components ignored — `lacks_why_rows`.
+- An unreadable minimum version is skipped.
+
+## entry::line_of
+
+- An exact version or one with extra dot-separated components matches the tested line — `tested_line_rows`.
+- A longer textual prefix within one component is not a match — `tested_line_rows`.
+- Fewer components or a different tested component give no match — `tested_line_rows`.
+- If several lines match, the first listed wins.
+
+## newer_warning
+
+- Above the tested major-minor or patch line the warning names both versions and the tested line — `newer_warning_rows`.
+- In-line and older versions give no warning — `newer_warning_rows`.
+- An engine without tested lines gives no warning — `newer_warning_rows`.
+- An incomparable version gives no newer warning.
+
+## older_warning
+
+- A version below the engine's tested line warns with engine and tool versions — `older_warning_rows`.
+- A short or incomparable version outside the tested line warns — `older_warning_rows`.
+- A version on or above the tested line gives no older warning — `older_warning_rows`.
+- No tested lines gives no older warning — `older_warning_rows`.
+
+## param_args
+
+- Missing parameters produce no arguments — `no_params_give_no_arguments`, `an_empty_list_with_no_params_gives_no_arguments`.
+- Each string joins its flag in item order even when it starts with a dash — `each_item_is_one_argument_joined_to_its_flag_in_order`.
+- Arguments follow the declared parameter order — `params_come_out_in_the_lists_order`.
+- An empty string list contributes no arguments — `empty_params_allow_nothing`.
+- A scalar or a non-string list item fails by parameter name — `a_param_that_is_not_a_list_of_strings_is_bad`.
+- Non-table input fails as bad params — `params_that_are_not_a_table_are_bad`.
+- An unknown key names the allowed arguments — `an_unlisted_key_is_bad_with_clippys_text`, `an_unlisted_key_names_every_listed_param`.
+- An engine taking no parameters refuses any key — `an_empty_list_refuses_any_param_as_taking_no_params`, `a_thresholds_entry_with_both_lists_empty_takes_no_params`.
+- The refusal uses an before a vowel-led engine name — `an_unlisted_key_is_bad_with_an_before_a_vowel_led_engine_name`.
+- Templates produce no arguments regardless of parameters — `template_gives_no_arguments_whatever_the_params`.
+- A flow accepts any table without arguments but rejects a non-table — `a_flow_entry_gives_no_arguments_for_any_table_and_refuses_one_that_is_not`.
+- Thresholds produce no ordinary arguments and leave declared argument lists intact — `a_thresholds_entrys_args_become_arguments_and_its_threshold_gives_none`.
+- Ruff ignore and per-file ignores are accepted without arguments — `a_thresholds_entrys_args_become_arguments_and_its_threshold_gives_none`.
+- Unknown keys list arguments before thresholds and include Ruff's silencer names — `a_key_in_neither_list_is_bad_naming_the_args_then_the_thresholds`.
+
+## entry::param_why
+
+- A bad parameter names the engine, parameter and reason — `a_bad_param_names_the_entry_the_param_and_why`.
+- An unknown parameter names the engine and parameter and says unknown — `an_unknown_param_says_unknown`.
+
+## TempDir::drop
+
+- Dropping the folder removes it and its contents — `drop_removes_the_folder_and_its_contents_even_if_already_removed`.
+- An already removed folder is tolerated — `drop_removes_the_folder_and_its_contents_even_if_already_removed`.
+
+## TempFile::drop
+
+- Dropping the temporary file removes it — `drop_removes_the_file_even_if_already_removed`.
+- An already removed file is tolerated — `drop_removes_the_file_even_if_already_removed`.
+
+## tested_line
+
+- A patch within a tested minor returns the minor line — `tested_line_rows`.
+- An exact tested patch returns the full patch line — `tested_line_rows`.
+- A different minor, longer minor or different tested patch gives no line — `tested_line_rows`.
+- A version shorter than the tested line gives no line — `tested_line_rows`.
+- An engine without tested lines gives no match.
+
+## threshold_of
+
+- An entry without thresholds ignores the parameters — `an_entry_without_thresholds_is_none_whatever_the_params`.
+- A non-table fails as bad params — `params_that_are_not_a_table_are_bad`.
+- No named threshold gives none even with other parameters — `no_threshold_given_is_none`.
+- A matching threshold returns its definition and whole number — `a_threshold_in_range_is_read_with_its_number`, `the_setting_is_given_the_number`.
+- One is accepted — `a_threshold_in_range_is_read_with_its_number`.
+- The declared maximum is accepted — `a_threshold_in_range_is_read_with_its_number`.
+- Zero and negative values fail with the allowed range — `zero_and_past_the_max_are_bad`.
+- One above the maximum fails — `zero_and_past_the_max_are_bad`.
+- Strings and fractions fail — `a_string_or_a_float_is_bad`.
+- Dashes in a check match underscores — `a_dashed_check_matches_an_underscored_threshold_check`.
+- A threshold for another check fails and names the required check — `a_threshold_for_another_check_is_bad`.
+- A second threshold fails by name — `a_second_threshold_is_bad`.
+
+## too_old_why
+
+- A known version accompanies the engine, check and engine's explanation — `the_why_names_the_engine_its_version_and_the_check_then_the_engines_words`.
+- A missing version is identified as unknown — `a_version_not_read_is_unknown`.
+
+## unreadable_warning
+
+- An engine with a version probe warns by name that its findings may differ — `unreadable_warning_rows`.
+- An engine without a version probe gives no warning — `unreadable_warning_rows`.
+
+## version_word
+
+- A successful probe returns the first digit-led word, stripping an optional lowercase v — `the_version_word_of_each_engines_output`.
+- Leading blank lines are skipped — `blank_lines_before_the_first_line_are_skipped`.
+- Later lines cannot supply a missing version — `only_the_first_non_empty_line_is_read`.
+- Trailing commas and closing parentheses are stripped but an opening parenthesis prevents a match — `a_trailing_comma_or_parenthesis_is_trimmed`.
+- Empty output or no digit-led word gives no version — `output_with_no_digit_word_gives_none`.
+- A nonzero exit gives no version — `a_probe_that_did_not_exit_0_gives_none`.
+- A signal gives no version — `a_probe_that_did_not_exit_0_gives_none`.
+
+## whole_in
+
+- A whole number inside the range is returned unchanged — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- The minimum is accepted — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- The maximum is accepted — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- One below the minimum and negative values fail by name with the range — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- One above the maximum fails with the range — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- An integer beyond the unsigned 32-bit range fails rather than wrapping.
+- Fractions and numeric strings are refused — `whole_in_reads_a_whole_number_in_range_and_refuses_the_rest`.
+- A missing key fails with the same named range error — `whole_in_refuses_a_missing_key_the_same_way`.
+
+## eslint_answered
+
+- Counts characters in the raw JSON of messages whose rule ID matches a requested check — `eslint_answered_records`.
+- Includes suppressed messages and counts a Unicode character once — `eslint_answered_records`.
+- Unrequested rule IDs contribute nothing — `eslint_answered_records`.
+- A missing or null rule ID contributes nothing and does not stop counting.
+- An unreadable file list gives zero — `eslint_answered_records`.
+- An unreadable message stops the count at the preceding message — `eslint_answered_records`.
+
+## eslint_reads
+
+- Includes the rule folder's readable `eslint-suppressions.json` — `eslint_reads_lists_applicable_configs`.
+- An explicit config replaces discovery — `eslint_reads_lists_applicable_configs`.
+- An unreadable explicit config adds nothing and does not restore discovery.
+- Otherwise each file directory contributes its nearest readable ancestor or local config, even above the repository — `eslint_reads_lists_applicable_configs`.
+- In one directory `eslint.config.js` wins over `eslint.config.cts` — `eslint_reads_lists_applicable_configs`.
+- The full suffix preference is js, mjs, cjs, ts, mts, cts.
+- Returns distinct paths in sorted order — `eslint_reads_lists_applicable_configs`.
+- No settings found gives an empty list — `eslint_reads_lists_applicable_configs`.
+
+## eslint_refusal
+
+- Accepts core and plugin IDs with an optional leading `@` — `eslint_refusal_refuses_what_is_not_a_rule_id`.
+- Refuses an empty ID or `@` alone — `eslint_refusal_refuses_what_is_not_a_rule_id`.
+- Refuses a later `@` or characters outside ASCII letters, digits and `-_./` — `eslint_refusal_refuses_what_is_not_a_rule_id`.
+
+## eslint_unknown
+
+- Returns the trimmed missing-rule diagnostic naming the quoted check — `eslint_unknown_finds_the_line_naming_the_check`.
+- Recognizes both CLI and raw missing-plugin diagnostics — `eslint_unknown_finds_the_line_naming_the_check`.
+- Another rule, a prefix match or an unrelated error gives no diagnostic — `eslint_unknown_finds_the_line_naming_the_check`.
+- The first matching stderr line wins when several match.
+
+## eslint_version
+
+- Exit zero gives the first nonblank stdout line trimmed and stripped of one optional leading `v` — `eslint_version_reads_the_first_line_without_its_v`.
+- Empty output or a version not starting with an ASCII digit gives no version — `eslint_version_reads_the_first_line_without_its_v`.
+- A nonzero exit gives no version — `eslint_version_reads_the_first_line_without_its_v`.
+- An absent exit code gives no version.
+
+## is_eslint_file
+
+- Accepts js, mjs, cjs and jsx extensions — `is_eslint_file_cases`.
+- Accepts ts, mts, cts and tsx extensions — `is_eslint_file_cases`.
+- Rejects other extensions — `is_eslint_file_cases`.
+- Rejects missing, non-UTF-8 or differently cased extensions.
+
+## linted_files
+
+- Returns in-folder paths relative to the folder in output order — `linted_files_lists_the_files_in_the_folder_or_none`.
+- Omits outside files — `linted_files_lists_the_files_in_the_folder_or_none`.
+- Omits entries with a missing or non-string `filePath`.
+- An empty array gives an empty list — `linted_files_lists_the_files_in_the_folder_or_none`.
+- Output that cannot be read as a JSON array gives no list — `linted_files_lists_the_files_in_the_folder_or_none`.
+
+## parse_eslint
+
+- Keeps only the checked rule's messages in output order with relative path, position and text, including on exit one — `parse_eslint_reads_the_checks_messages_or_fails`.
+- A bulk suppression does not hide a finding — `parse_eslint_reads_the_checks_messages_or_fails`.
+- Within each file ordinary messages precede suppressed ones.
+- Missing line or column stays absent.
+- Outside files contribute no hits — `parse_eslint_reads_the_checks_messages_or_fails`.
+- An empty file array gives no hits — `parse_eslint_reads_the_checks_messages_or_fails`.
+- A fatal message fails the whole answer regardless of rule, naming the relative file or original outside path — `parse_eslint_reads_the_checks_messages_or_fails`.
+- The first fatal message wins even when suppressed.
+- Malformed findings fail with an excerpt of the output — `parse_eslint_reads_the_checks_messages_or_fails`.
+
+## run_eslint
+
+- Returns findings even without a git listing — `eslint_rule_reports_findings_suppressions_errors_and_absence`.
+- A git-ignored hit is omitted without treating the other linted files as absent — `eslint_rule_reports_findings_suppressions_errors_and_absence`.
+- Distinguishes clean files from no linted files — `eslint_rule_reports_findings_suppressions_errors_and_absence`.
+- Reports unknown rules, invalid parameters and lint failures instead of clean results — `eslint_rule_reports_findings_suppressions_errors_and_absence`.
+- A failed repository listing stops the run.
+
+## run_eslint_with
+
+- Listing failure stops before ESLint runs and preserves the error — `run_eslint_with_settles_hits_listing_and_stops`.
+- Unsupported parameters fail without running or recording output — `run_eslint_with_settles_hits_listing_and_stops`.
+- Enables the check at error level after any config and before the folder or named operands — `run_eslint_with_settles_hits_listing_and_stops`.
+- Without a listing all linted files are eligible — `run_eslint_with_settles_hits_listing_and_stops`.
+- With a listing only listed hits survive — `run_eslint_with_settles_hits_listing_and_stops`.
+- No linted file, no listed linted file or none in scope gives NoFiles — `run_eslint_with_settles_hits_listing_and_stops`.
+- A fatal parse diagnostic replaces incidental stderr and retains the exit code — `run_eslint_with_settles_hits_listing_and_stops`.
+- A missing rule remains an unknown check — `run_eslint_with_settles_hits_listing_and_stops`.
+- Without a JSON file array the original run failure stands — `eslint_rule_reports_findings_suppressions_errors_and_absence`.
+- A launch error passes through without a file check.
+
+## change_adds_hit
+
+- Files outside the changed globs or rule scope give no hits — `change_adds_hit_reports_each_missing_pattern_in_scope`.
+- A match anywhere in the added lines satisfies that pattern only — `change_adds_hit_reports_each_missing_pattern_in_scope`.
+- A missing pattern gives a hit at the first added line without a column — `change_adds_hit_reports_each_missing_pattern_in_scope`.
+- No added lines leaves the hit unnumbered — `change_adds_hit_reports_each_missing_pattern_in_scope`.
+- Multiple missing patterns give separate hits in file then pattern order.
+
+## changed_files
+
+- Includes added, copied, modified, type-changed and deleted paths — `lists_every_changed_file_under_the_folder`.
+- A rename includes the destination and the old path only if gone — `lists_every_changed_file_under_the_folder`.
+- Includes untracked files relative to the folder and drops those outside — `lists_every_changed_file_under_the_folder`.
+- Sorts all paths together and removes duplicates — `lists_every_changed_file_under_the_folder`.
+
+## co_change_hit
+
+- Any companion change satisfies the rule even outside scope — `co_change_hit_finds_a_change_that_missed_its_with_files`.
+- No in-scope trigger gives no hit — `co_change_hit_finds_a_change_that_missed_its_with_files`.
+- Without a companion the first trigger carries one hit at its optional line with no column — `co_change_hit_finds_a_change_that_missed_its_with_files`.
+- Multiple triggers add the remaining count and all companion globs appear in order — `co_change_hit_finds_a_change_that_missed_its_with_files`.
+
+## count_change
+
+- Sums half-open added ranges as test for matching paths and code otherwise, including untracked files — `counts_a_change`.
+- Ignores out-of-scope files — `counts_a_change`.
+- No test additions leaves no top file — `counts_a_change`.
+- Chooses the largest test contribution and its smallest range start — `counts_a_change`.
+- Equal contributions favor the smaller path — `counts_a_change`.
+- Empty or reversed ranges contribute zero lines.
+
+## first_added_lines
+
+- Records the first adding hunk's start under the new path, including edited renames — `reads_each_files_first_added_line_from_gits_patch`.
+- Deletions, pure renames and binary-only changes contribute no line — `reads_each_files_first_added_line_from_gits_patch`.
+- Empty input gives an empty map — `reads_hand_written_patches`.
+- Omitted counts mean one and a zero new count leaves the next adding hunk eligible — `reads_hand_written_patches`.
+- Header-like added text stays in the body and no-newline markers consume no body count — `reads_each_files_first_added_line_from_gits_patch`, `reads_hand_written_patches`.
+- Preserves spaces and decodes quoted letter escapes and octal UTF-8 — `reads_each_files_first_added_line_from_gits_patch`, `reads_hand_written_patches`.
+- Rejects an invalid destination prefix, broken quoting, unknown escape or invalid UTF-8 — `reads_hand_written_patches`.
+- Rejects malformed hunk headers and signed or nonnumeric fields — `reads_hand_written_patches`.
+- Rejects a hunk number or combined body count above the unsigned 32-bit maximum.
+- Rejects a truncated body or an empty line before the body is complete — `reads_hand_written_patches`.
+
+## git_params
+
+- test_ratio accepts only max_ratio, floor and test_paths and rejects invalid limits — `each_check_reads_only_its_own_params`.
+- co_change requires valid changed and with glob lists — `each_check_reads_only_its_own_params`, `a_bad_glob_is_bad_with_its_text`.
+- change_adds accepts changed and adds and rejects missing adds — `each_check_reads_only_its_own_params`.
+- line_refs requires valid extensions — `each_check_reads_only_its_own_params`.
+- The first unexpected key fails before required values are checked — `each_check_reads_only_its_own_params`.
+- Other checks impose no parameter restrictions — `each_check_reads_only_its_own_params`.
+
+## git_reads
+
+- System config comes first from GIT_CONFIG_SYSTEM or `/etc/gitconfig`.
+- GIT_CONFIG_NOSYSTEM set to `1`, `true`, `yes` or `on` skips system config.
+- GIT_CONFIG_GLOBAL replaces user defaults — `git_reads_cases`.
+- XDG_CONFIG_HOME selects the user git config directory — `git_reads_cases`.
+- Without XDG_CONFIG_HOME the home `.config/git/config` precedes `.gitconfig` — `git_reads_cases`.
+- An empty XDG_CONFIG_HOME also falls back to home; absent home omits home-derived paths.
+- The repository's `.git/config` follows user settings and absent files are omitted — `git_reads_cases`.
+- A `.git` file starting with `gitdir: ` redirects the repository directory relative to the top.
+- A readable `commondir` redirects config to the shared directory relative to the git directory.
+
+## git_refusal
+
+- Accepts test_ratio, co_change, line_refs and change_adds — `only_implemented_checks_are_not_refused`.
+- Refuses empty, hyphenated and unknown names and lists the supported checks — `only_implemented_checks_are_not_refused`.
+
+## line_refs_files_of
+
+- Orders citations by path then line — `line_refs_files_of_orders_citations_by_path_then_line`.
+- No targets gives no counts — `line_refs_files_of_orders_citations_by_path_then_line`.
+- Returns counts in target order with zero for a target without matches — `line_refs_of_searches_kept_files_and_counts_extension_targets`.
+- A text target's highest line number counts even without a final newline — `line_counts_come_from_ripgrep`.
+- A binary target has no line count rather than zero — `binary_files_are_skipped`.
+
+## line_refs_hit
+
+- No candidate reports the missing path before checking line numbers — `reports_the_first_reason_at_the_citation`.
+- A first line of zero is invalid — `reports_the_first_reason_at_the_citation`.
+- An end before the start reports a backwards range — `reports_the_first_reason_at_the_citation`.
+- A single line or range ending at or before any candidate's last line passes — `reports_the_first_reason_at_the_citation`.
+- Past one file's end the hit names the file and length at the citing line — `reports_the_first_reason_at_the_citation`.
+- Past every possible end the hit gives the number of candidates — `reports_the_first_reason_at_the_citation`.
+
+## line_refs_in
+
+- Keeps references in order with original spelling but without leading delimiters — `reads_every_reference_in_order_as_written`.
+- Reads leading zeros numerically and preserves zero and backwards ranges for validation — `reads_every_reference_in_order_as_written`.
+- A missing end after a dash leaves a single line — `reads_every_reference_in_order_as_written`.
+- Either overflowing endpoint becomes the unsigned 64-bit maximum — `reads_every_reference_in_order_as_written`.
+- No matching reference gives an empty list — `reads_every_reference_in_order_as_written`.
+
+## line_refs_listed
+
+- Returns listed files in path order — `line_refs_listed_states`.
+- A repository error survives with or without a `.git` directory — `line_refs_listed_states`.
+- A failed index listing remains a failure — `git_failure_wins_when_ripgrep_is_absent`.
+- An unavailable listing despite a known repository top fails without an exit code.
+
+## line_refs_pattern
+
+- Treats extensions literally and case-sensitively, including dots and plus signs — `extensions_are_literal_and_case_sensitive`.
+- Matches a path at line start or after a non-path character, keeping slashes and plus signs — `reads_every_reference_in_order_as_written`.
+- Requires a listed extension, colon and decimal line number — `reads_every_reference_in_order_as_written`.
+- Accepts an optional decimal range end; a bare dash stays outside the match — `reads_every_reference_in_order_as_written`.
+
+## line_refs_resolve
+
+- Explicit `./` and `../` paths resolve only from the citing directory — `resolves_in_precedence_order_without_leaving_the_folder`.
+- Folds empty and dot components and parent steps but rejects escape above the root — `resolves_in_precedence_order_without_leaving_the_folder`.
+- Other slash paths prefer the root match, then the citing directory — `resolves_in_precedence_order_without_leaving_the_folder`.
+- Bare names and remaining slash paths collect all whole-component suffix matches sorted and unique — `resolves_in_precedence_order_without_leaving_the_folder`.
+- A missing path or partial filename gives no candidates — `resolves_in_precedence_order_without_leaving_the_folder`.
+
+## ratio_hit
+
+- Below the floor even an excessive ratio gives no hit — `reports_a_change_over_the_ratio`.
+- At the floor or with floor zero an excessive ratio qualifies — `reports_a_change_over_the_ratio`.
+- A ratio below or exactly at the declared decimal limit passes — `reports_a_change_over_the_ratio`.
+- Compares before rounding and reports at the top test line with the ratio rounded half up to tenths — `reports_a_change_over_the_ratio`.
+- Positive test additions with zero code report a test-only change when the floor is met — `reports_a_change_over_the_ratio`.
+- Zero additions or no top test file gives no hit — `reports_a_change_over_the_ratio`.
+
+## read_change_adds
+
+- Requires changed globs before adds — `read_change_adds_checks_changed_then_compiles_patterns_in_order`.
+- Invalid changed globs fail before pattern validation.
+- Missing adds is a required-parameter error — `read_change_adds_checks_changed_then_compiles_patterns_in_order`.
+- Empty or mixed-type pattern lists fail — `read_change_adds_checks_changed_then_compiles_patterns_in_order`.
+- A non-list adds value fails.
+- Valid patterns retain order — `read_change_adds_checks_changed_then_compiles_patterns_in_order`.
+- An invalid regular expression fails the whole list — `read_change_adds_checks_changed_then_compiles_patterns_in_order`.
+
+## read_co_change
+
+- Builds independent changed and with scopes, retains companion spellings and ignores unrelated keys — `good_params_are_read`.
+- Missing changed takes precedence over missing with — `a_missing_or_wrong_param_is_bad`.
+- Empty, non-list or mixed-type globs fail under their parameter name — `a_missing_or_wrong_param_is_bad`.
+- A malformed glob reports its text — `a_bad_glob_is_bad_with_its_text`.
+
+## read_globs
+
+- Preserves one or more globs in order and matches literal text case-sensitively — `a_glob_list_is_read_compiled_or_bad`.
+- Ignores other keys but requires the named parameter — `a_glob_list_is_read_compiled_or_bad`.
+- Rejects empty lists, non-lists and non-string entries — `a_glob_list_is_read_compiled_or_bad`.
+- A bad glob fails the list with its text and parameter name — `a_glob_that_does_not_compile_is_bad_with_its_text`.
+
+## read_line_refs
+
+- Requires extensions — `validates_list_shape_before_extensions_in_order`.
+- Rejects non-lists, empty lists and non-string items before checking individual strings — `validates_list_shape_before_extensions_in_order`.
+- Keeps ASCII letters, digits, underscores, pluses, hyphens and interior dots in input order — `validates_list_shape_before_extensions_in_order`.
+- Rejects an empty extension in list order — `validates_list_shape_before_extensions_in_order`.
+- Reports the first forbidden character before checking edge dots — `validates_list_shape_before_extensions_in_order`.
+- Rejects leading and trailing dots — `validates_list_shape_before_extensions_in_order`.
+
+## read_test_ratio
+
+- Requires max_ratio, floor and test_paths in that order — `a_missing_or_wrong_param_is_bad`.
+- Accepts numeric ratios from 0.1 through 100 inclusive — `good_params_are_read`.
+- Rejects lower, higher or nonnumeric ratios — `a_missing_or_wrong_param_is_bad`.
+- Accepts whole floors from zero through 100000 inclusive — `good_params_are_read`.
+- Rejects negative, excessive and fractional floors — `a_missing_or_wrong_param_is_bad`.
+- Valid test globs classify paths and unrelated keys are ignored — `good_params_are_read`.
+- Empty, non-list or non-string test paths fail — `a_missing_or_wrong_param_is_bad`.
+- A malformed test glob reports its text — `a_bad_glob_is_bad_with_its_text`.
+
+## rule_params
+
+- Preserves names, lists and numeric values in one JSON object — `a_params_table_becomes_one_json_object`.
+- An empty table gives an empty object.
+- A value without a JSON representation fails under params with no exit code.
+
+## run_change_adds_with
+
+- Missing or malformed patterns fail before requiring a base or reading changes — `bad_params_fail_before_the_base_is_required_or_the_change_is_read`.
+- Valid parameters without a base give NotAvailable — `run_git_runs_each_check_by_its_own_flow`.
+- A bad base propagates the change error — `a_base_that_names_no_revision_fails`.
+- A changed document adding the required line passes — `changed_document_with_added_version_is_clean`.
+- Missing additions report tracked and untracked documents — `changed_document_without_added_version_is_reported`, `untracked_document_without_version_is_reported`.
+- Only in-scope changed-glob matches need their added lines read.
+
+## run_co_change_with
+
+- Bad parameters fail without an exit code before reading changes — `a_param_the_flow_cannot_read_fails_before_the_change_is_read`.
+- Valid parameters without a base give NotAvailable — `run_git_runs_each_check_by_its_own_flow`.
+- An invalid base returns the change error — `a_base_that_names_no_revision_fails`.
+- Unreadable untracked files outside the trigger selection are skipped — `unreadable_untracked_files_the_rule_does_not_keep_are_skipped`.
+- Missing companions give one hit at the first trigger — `a_without_b_is_reported_on_the_first_file`.
+- A companion change gives no hits — `a_with_b_is_clean`.
+
+## run_git
+
+- co_change checks for companion changes — `a_without_b_is_reported_on_the_first_file`.
+- change_adds checks required additions — `changed_document_without_added_version_is_reported`.
+- line_refs checks document citations — `document_line_references`.
+- test_ratio compares added test and code lines — `over_ratio_counts_untracked`.
+- Each check reports its own parameter errors — `run_git_runs_each_check_by_its_own_flow`.
+- Any other name reaching this function takes the test_ratio path.
+
+## run_git_with
+
+- Invalid limits or paths fail without an exit code before reading changes — `a_param_the_flow_cannot_read_fails_before_the_change_is_read`.
+- No base gives NotAvailable — `without_base_is_not_available`.
+- An invalid base returns the change error — `a_base_that_names_no_revision_fails`.
+- Unreadable untracked files outside scope do not prevent counting — `unreadable_untracked_file_outside_scope_is_skipped`.
+- Excess test additions including untracked lines give one hit — `over_ratio_counts_untracked`.
+- Below the floor gives no hits — `under_floor_is_clean`.
+
+## run_line_refs_with
+
+- Invalid extensions fail before the base check — `run_line_refs_with_checks_params_and_base_before_reading`.
+- A marked rule without a base is unavailable before listing — `run_line_refs_with_checks_params_and_base_before_reading`.
+- Listing failure takes precedence over missing ripgrep — `run_line_refs_with_checks_params_and_base_before_reading`.
+- Missing ripgrep after a successful listing gives NotAvailable — `ripgrep_absent_is_not_available`.
+- A citation search or target count failure stops the run.
+- A failed base comparison stops a marked rule.
+- Only marked rules restrict citations to added lines — `a_base_narrows_only_a_rule_marked_only_with_base`.
+- Checks only matched fragments and reports multiple bad citations in order — `run_line_refs_with_checks_params_and_base_before_reading`.
+- A citation reaching the last line passes; one beyond it produces a hit — `document_line_references`.
+- A citation with any binary candidate is skipped — `binary_files_are_skipped`.
+
+## allowlist_key
+
+- Recognizes singular and plural allowlist segments in any ASCII case, retaining spelling — `allowlist_key_finds_the_first_allowlist_key`.
+- Splits dotted keys and stops the path at the allowlist segment — `allowlist_key_finds_the_first_allowlist_key`.
+- Nested tables and arrays retain their path and zero-based indices — `allowlist_key_finds_the_first_allowlist_key`.
+- Masks unfamiliar ancestor keys as `<key>` — `allowlist_key_finds_the_first_allowlist_key`.
+- Empty tables, unrelated keys and mentions inside values give no match — `allowlist_key_finds_the_first_allowlist_key`.
+- When several declarations match only the first path is returned.
+
+## config_why
+
+- Invalid TOML fails by filename without quoting config text — `config_why_says_why_or_gives_the_extend_paths`.
+- A global or rule allowlist fails with its key path — `config_why_says_why_or_gives_the_extend_paths`.
+- Reads string extend paths from tables, inline tables and dotted keys regardless of ASCII case — `config_why_says_why_or_gives_the_extend_paths`.
+- Keeps all case variants in table order — `config_why_says_why_or_gives_the_extend_paths`.
+- Empty config, missing paths and non-string paths yield no extensions — `config_why_says_why_or_gives_the_extend_paths`.
+
+## error_lines
+
+- Keeps trimmed ERR and FTL text after one- or two-digit hours, two-digit minutes and AM or PM — `error_lines_keeps_only_err_and_ftl_text`.
+- Removes ANSI coloring before matching and joins retained lines with newlines — `error_lines_keeps_only_err_and_ftl_text`.
+- Drops other levels, untimed errors and verbose finding blocks — `error_lines_keeps_only_err_and_ftl_text`.
+- Empty input gives empty output — `error_lines_keeps_only_err_and_ftl_text`.
+- Invalid UTF-8 in retained text becomes replacement characters.
+
+## extend_chain
+
+- Starts at the explicit config or the rule folder's `.gitleaks.toml` — `gitleaks_reads_cases`.
+- Follows readable extension paths relative to the rule folder — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- Skips missing and repeated paths so cycles terminate — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- A rejected config appears with its reason — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- Visits siblings before descendants and discards pending paths at the first rejection.
+
+## gitleaks_reads
+
+- Lists the folder config unless an explicit config replaces it — `gitleaks_reads_cases`.
+- Includes extended files beyond the third config — `gitleaks_reads_cases`.
+- Includes the folder's readable `.gitleaksignore` — `gitleaks_reads_cases`.
+- Settings only above or below the folder contribute nothing — `gitleaks_reads_cases`.
+- Includes a rejected config before ending the config list and still appends a readable ignore file.
+
+## gitleaks_refusal
+
+- Accepts built-in and custom IDs alone or comma-separated — `gitleaks_refusal_refuses_an_empty_part_and_all`.
+- Refuses an empty check or empty part — `gitleaks_refusal_refuses_an_empty_part_and_all`.
+- Refuses `ALL` alone or in a list — `gitleaks_refusal_refuses_an_empty_part_and_all`.
+
+## gitleaks_sources
+
+- Keeps independent files and folders in input order — `gitleaks_sources_cases`.
+- Keeps only the first copy of an equal path — `gitleaks_sources_cases`.
+- Omits descendants even when the covering path comes later — `gitleaks_sources_cases`.
+- A shared name prefix alone does not imply containment — `gitleaks_sources_cases`.
+
+## ignore_listed
+
+- Any trimmed non-comment entry counts, including an indented entry — `ignore_listed_is_true_for_an_entry`.
+- Empty input, whitespace and indented or plain hash comments alone do not count — `ignore_listed_is_true_for_an_entry`.
+
+## parse_gitleaks
+
+- Matching SARIF results retain path, line and column but replace message and snippet with fixed safe text — `parse_gitleaks_reads_hits_without_gitleaks_text`.
+- Clean logs and other rule IDs give no hits — `parse_gitleaks_reads_hits_without_gitleaks_text`.
+- Invalid SARIF fails without echoing stdout — `parse_gitleaks_reads_hits_without_gitleaks_text`.
+- An outside result fails with the URI and folder, not the secret — `parse_gitleaks_reads_hits_without_gitleaks_text`.
+
+## run_gitleaks
+
+- Invalid configs, allowlists and ignore entries fail instead of hiding findings — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+- No selected paths scans the folder — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
+- Nested ignore settings force a folder scan — `gitleaks_subfolder_ignore_does_not_hide_findings`.
+- A narrowed run without an explicit config gets `--config=.gitleaks.toml` when the folder's `.gitleaks.toml` is a file, a folder or a link to either, but not when it is absent or a dangling link — `gitleaks_narrow_uses_folder_custom_rule`, `run_gitleaks_scans_each_path_given_and_sums_the_count`, `config_held_cases`.
+- An explicit config takes precedence over the folder config when narrowing.
+- Scans each selected source as an operand even when its name starts with a dash — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
+- Removes both GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML — `run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw`.
+- Combines findings and sums raw character counts across runs — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
+- Counts both streams before filtering stderr and keeps failure text without verbose findings — `run_gitleaks_keeps_the_config_cuts_stderr_and_counts_raw`.
+- An unknown rule stops later scans — `run_gitleaks_scans_each_path_given_and_sums_the_count`.
+- A later launch failure returns the error but preserves earlier output counts.
+
+## suppression_why
+
+- Malformed TOML or an allowlist in the primary or extended config gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+- Checks only the first three readable configs, including the third but not the fourth.
+- The first config refusal takes precedence over ignore entries.
+- An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+- Without suppressions a custom rule is allowed — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+
+## unknown_rule_id
+
+- Recognizes an exact missing-rule line for the check or any comma part — `unknown_rule_id_is_gitleaks_words_about_a_part_of_the_check`.
+- Other IDs and prefix matches in either direction do not count — `unknown_rule_id_is_gitleaks_words_about_a_part_of_the_check`.
+- Only the first matching line is returned and extra surrounding text prevents a match.
+
+## go_patterns
+
+- No selected paths gives no patterns — `go_patterns_cases`.
+- A top-level Go file selects `.` — `go_patterns_cases`.
+- A nested Go file selects its containing package only — `go_patterns_cases`.
+- A directory selects its package tree recursively — `go_patterns_cases`.
+- Non-Go files and trees without Go files contribute nothing — `go_patterns_cases`.
+- Emits distinct packages in first-seen order — `go_patterns_cases`.
+
+## golangci_lint_reads
+
+- An explicit config disables discovery — `golangci_lint_reads_cases`.
+- Searches from the rule folder upward, not from individual source directories — `golangci_lint_reads_cases`.
+- The nearest config wins and home is the last fallback — `golangci_lint_reads_cases`.
+- In one folder `.golangci.json` beats `.golangci.yml` — `golangci_lint_reads_cases`.
+- The full same-folder preference is json, toml, yaml, yml.
+- No readable candidate gives an empty list.
+
+## golangci_lint_refusal
+
+- Accepts comma-separated names made of lowercase ASCII letters, digits and underscores — `golangci_lint_refusal_refuses_what_is_not_a_linter_list`.
+- Refuses `typecheck` even inside a list — `golangci_lint_refusal_refuses_what_is_not_a_linter_list`.
+- Refuses empty names and trailing commas — `golangci_lint_refusal_refuses_what_is_not_a_linter_list`.
+- Names the offending part for uppercase checks, spaces or punctuation — `golangci_lint_refusal_refuses_what_is_not_a_linter_list`.
+
+## parse_golangci_lint
+
+- Exit zero with clean or null Issues gives no hits — `parse_golangci_lint_reads_the_checked_linters_issues`.
+- Missing Issues also gives no hits.
+- Exit one keeps the selected linters' issues in output order with relative paths, coordinates and trailing whitespace removed — `parse_golangci_lint_reads_the_checked_linters_issues`.
+- Zero line and column numbers independently become absent.
+- Issues outside the folder give no hits — `parse_golangci_lint_reads_the_checked_linters_issues`.
+- Other exit codes fail even with an empty issue list — `parse_golangci_lint_reads_the_checked_linters_issues`.
+- A missing exit code fails with exit `none`.
+- Invalid JSON or trailing output fails with an excerpt — `parse_golangci_lint_reads_the_checked_linters_issues`.
+- A typecheck issue fails the run with its text even when not requested — `parse_golangci_lint_reads_the_checked_linters_issues`.
+
+## run_golangci_lint
+
+- Without selected paths scans the whole module with `./...` — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
+- Selected paths without a Go package give NoFiles without a run — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
+- A selected Go file narrows the run to its package — `golangci_narrows_by_package`.
+- Uses the local toolchain, disables proxy and checksum lookups, sets PWD to the working directory and removes GOFLAGS — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+- Returns selected findings in output order — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+- An unknown linter gives UnknownCheck — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+- A missing module fails with the exit code and stderr — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+- A process launch error passes through.
+
+## unknown_linters
+
+- Returns the diagnostic when a quoted unknown linter exactly matches any comma part of the check — `unknown_linters_finds_the_line_naming_a_part_of_the_check`.
+- A match later in the quoted list also counts — `unknown_linters_finds_the_line_naming_a_part_of_the_check`.
+- Empty stderr, unrelated names and prefix matches give no diagnostic — `unknown_linters_finds_the_line_naming_a_part_of_the_check`.
+- Ignores an unterminated quoted list.
+- Returns the first matching line trimmed when several match — `unknown_linters_finds_the_line_naming_a_part_of_the_check`, `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+
+## hadolint_answered
+
+- No checks count zero characters even for DL1000 — `hadolint_answered_records`.
+- With checks, matching results and DL1000 count, but unrelated results do not — `hadolint_answered_records`.
+- An unreadable result stops the count at the preceding results — `hadolint_answered_records`.
+
+## hadolint_cmd
+
+- The command runs hadolint in the given folder with color and ignore pragmas disabled, SARIF output, the selected error code and the pinned config — `hadolint_cmd_args_and_env`.
+- Files follow `--` in order, each as one argument even with spaces or a leading dash — `hadolint_cmd_args_and_env`.
+- The command removes the supplied environment names in order — `hadolint_cmd_args_and_env`.
+
+## hadolint_config
+
+- A named config resolves against the folder and wins even if absent — `hadolint_config_cases`.
+- Without a name, local `.hadolint.yaml` wins over `.hadolint.yml` — `hadolint_config_cases`.
+- Only `.hadolint.yml` present selects it — `hadolint_config_cases`.
+- Neither local file gives no config even if a parent has one — `hadolint_config_cases`.
+
+## hadolint_reads
+
+- A readable named config is the only input — `hadolint_reads_lists_applicable_configs`.
+- A missing named config gives no inputs even with a local default — `hadolint_reads_lists_applicable_configs`.
+- Without a name only the local readable default counts, preferring `.yaml` to `.yml` — `hadolint_reads_lists_applicable_configs`.
+- A parent config alone gives no inputs — `hadolint_reads_lists_applicable_configs`.
+
+## hadolint_refusal
+
+- Uppercase DL or SC followed by one or more ASCII digits passes the form check, including DL1000 — `hadolint_refusal_cases`.
+- Empty checks, wrong or lowercase prefixes and ALL are refused by name — `hadolint_refusal_cases`.
+- Missing digits, letters, spaces and lists after the prefix are refused — `hadolint_refusal_cases`.
+
+## hadolint_vars
+
+- Names starting with `HADOLINT_` survive in input order, including unknown variables — `hadolint_vars_picks_the_prefix`.
+- A missing underscore, different case or later occurrence of the prefix does not match — `hadolint_vars_picks_the_prefix`.
+- The bare prefix `HADOLINT_` also matches.
+
+## ignored_listed
+
+- An item under top-level `ignored` stops the rule at its file and line, including quoted, tagged and aliased lists — `ignored_listed_cases`.
+- Quoting or changing the ASCII case of the key does not bypass the refusal — `ignored_listed_cases`.
+- A non-null scalar under `ignored` also stops the rule — `ignored_listed_cases`.
+- Null and empty lists hide nothing — `ignored_listed_cases`.
+- Other top-level keys, even with nested `ignored`, do not stop the rule — `ignored_listed_cases`.
+- Unreadable YAML, duplicate keys and merges stop the rule with the file, line, cause and direction to put exceptions in the rule file — `ignored_listed_cases`.
+
+## is_dockerfile
+
+- Exact file names `Dockerfile` and `Containerfile` match in any folder — `is_dockerfile_cases`.
+- A nonempty name before `.Dockerfile` matches but `.Dockerfile` alone does not — `is_dockerfile_cases`.
+- Different case, extra suffixes and matches only in a directory name do not count — `is_dockerfile_cases`.
+- A missing or non-UTF-8 file name does not match.
+
+## not_listed
+
+- A listed code passes even if off by default — `not_listed_cases`.
+- An unlisted code including DL1000 returns NotListed naming the code and list version — `not_listed_cases`.
+- An unlisted SC code also explains why hadolint has no listed ShellCheck codes — `not_listed_cases`.
+- An unreadable list fails without an exit code and names the list and cause — `not_listed_cases`.
+
+## parse_hadolint
+
+- A SARIF log returns only the requested code's hits with relative paths, positions and messages even on exit 1 — `parse_hadolint_cases`.
+- A clean log or absent code returns no hits — `parse_hadolint_cases`.
+- A config parse error on stderr takes precedence over valid or empty stdout — `parse_hadolint_cases`.
+- DL1000 fails the run with the Dockerfile path, line and diagnostic even for another check — `parse_hadolint_cases`.
+- With several DL1000 hits only the first is reported, without a line suffix if its line is absent.
+- Empty stdout or a second output format fails as invalid SARIF — `parse_hadolint_cases`.
+- A selected or DL1000 result outside the rule folder fails with its URI.
+
+## answered_chars
+
+- Empty input counts zero — `answered_chars_records`.
+- Answering records contribute Unicode characters including newlines, not bytes — `answered_chars_records`.
+- Non-answers contribute nothing and counting continues — `answered_chars_records`.
+- The first unreadable record ends counting, giving zero if first — `answered_chars_records`.
+
+## availability_of
+
+- Without a rule a usable local engine is available in its folder — `availability_in_finds_local_eslint`.
+- An engine without an adapter is unavailable for its rule — `an_engine_without_an_adapter_cannot_run_its_rule`.
+- A missing dependency makes the rule unavailable without probing the engine — `rule_availability_checks_version_and_skips_missing_dependencies`.
+- A supported check is available but a check requiring a newer version is unavailable with a reason — `rule_availability_checks_version_and_skips_missing_dependencies`.
+- A usable Git `line_refs` rule additionally requires ripgrep to be available.
+
+## beside_top
+
+- The top name and exact `base` are excluded — `names_beside_top_exclude_top_and_base_and_are_sorted`.
+- Other names including similar ones come back sorted — `names_beside_top_exclude_top_and_base_and_are_sorted`.
+- Empty input or only excluded names gives an empty list — `names_beside_top_exclude_top_and_base_and_are_sorted`.
+
+## listing_failed
+
+- Missing Git for a non-Git rule becomes a version control failure without an exit code — `listing_failed_fails_a_non_git_rule_on_git_absent`.
+- A Git rule keeps the missing-program stop — `listing_failed_fails_a_non_git_rule_on_git_absent`.
+- Other listing failures pass through unchanged for either engine kind — `listing_failed_fails_a_non_git_rule_on_git_absent`.
+
+## repo_top_or_none
+
+- Successful repository lookup returns the top folder — `listed_in_folder_states`.
+- Failed lookup with a visible `.git` entry preserves the failure — `listed_in_folder_states`.
+- Failed lookup without a visible `.git` here or above returns no top, even for cancellation — `listed_in_folder_states`.
+
+## stop_unless_outside_repository
+
+- A `.git` entry in the folder preserves the stop even for missing Git — `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
+- A `.git` entry in an ancestor also preserves the stop — `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
+- Without either entry the stop clears, even for missing Git or a `.git` elsewhere — `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
+
+## untracked_range_end
+
+- An untracked file's range starts at line 1; the function returns the exclusive end, one more than the line count, so one line gives `1..2` — `untracked_range_end_cases`.
+- An empty file returns end 1 for the empty range `1..1` — `untracked_range_end_cases`.
+- `u32::MAX - 1` lines return the largest end, `u32::MAX` — `untracked_range_end_cases`.
+- `u32::MAX` or more lines return no end, including when adding one would overflow `usize` — `untracked_range_end_cases`.
+
+## layer_hits
+
+- A dependency on a later layer gives a hit at the relative manifest without line or column, naming both folders and layers — `a_dependency_in_a_later_layer_is_a_hit`.
+- Same and earlier layers give no hit — `a_dependency_in_a_later_layer_is_a_hit`.
+- A dependency outside the rule folder or under no layer gives no hit — `a_dependency_in_a_later_layer_is_a_hit`.
+- A package under no layer gives no hit — `a_dependency_in_a_later_layer_is_a_hit`.
+- A manifest outside the rule folder or without a parent gives no hit.
+- Placement overrides apply at either end of a dependency — `a_dependency_in_a_later_layer_is_a_hit`.
+- Repeated hits appear once in package order — `a_dependency_in_a_later_layer_is_a_hit`.
+- Distinct hits within one package keep dependency order.
+
+## layer_of
+
+- A layer folder and its descendants take its zero-based index — `the_deepest_folder_holding_rel_gives_its_layer`.
+- The deepest matching folder wins, including an explicit placement and its descendants — `the_deepest_folder_holding_rel_gives_its_layer`.
+- A partial folder name does not match — `the_deepest_folder_holding_rel_gives_its_layer`.
+- The root and folders outside all layers have no index — `the_deepest_folder_holding_rel_gives_its_layer`.
+
+## layers_refusal
+
+- Both engines accept `layers` — `only_layers_is_let_through`.
+- Any other check is refused naming the engine and its sole check — `only_layers_is_let_through`.
+
+## manifests_in_scope
+
+- Matching Cargo and Swift manifests supply the checked paths — `cargo_lower_depends_on_higher`, `swift_lower_depends_on_higher`.
+- No matching manifests gives an empty list.
+- Manifests outside the rule's path scope are excluded.
+- Multiple retained manifests are sorted by path.
+- A source listing failure stops manifest selection.
+
+## read_layers
+
+- A nonempty ordered list accepts nested folders and normalizes dot components and trailing slashes — `good_params_are_read`.
+- Missing or empty `place` gives no overrides — `good_params_are_read`.
+- Placement keys and targets normalize to folders and targets become zero-based layer indices — `good_params_are_read`.
+- An unknown parameter is refused before missing layers — `each_refusal_names_the_param_and_the_item`.
+- Missing `layers` is refused even with `place` — `each_refusal_names_the_param_and_the_item`.
+- An empty list, non-list or non-string item is refused as `layers` — `each_refusal_names_the_param_and_the_item`.
+- Absolute paths and glob characters are refused by item — `each_refusal_names_the_param_and_the_item`.
+- Empty folders, dot-only paths, empty components and parent steps are refused — `each_refusal_names_the_param_and_the_item`.
+- Duplicate normalized layers fail before an invalid placement table — `each_refusal_names_the_param_and_the_item`.
+- A non-table `place` or non-string target is refused — `each_refusal_names_the_param_and_the_item`.
+- A placement key must itself be a plain folder — `each_refusal_names_the_param_and_the_item`.
+- Repeated placement keys or collisions with layers after normalization are refused — `each_refusal_names_the_param_and_the_item`.
+- An unknown target, even a subfolder of a layer, is refused by name — `each_refusal_names_the_param_and_the_item`.
+
+## applying_configs
+
+- Each file inherits the nearest config up to the rule folder — `applying_configs_cases`.
+- Within one folder JSONC beats JSON, JSON beats YAML and YML beats CJS — `applying_configs_cases`.
+- Shared configs appear once, in first file order — `applying_configs_cases`.
+- No applicable config adds nothing, including configs below the file or in sibling folders — `applying_configs_cases`.
+
+## cctao_options
+
+- The options module has a bare `.markdownlint-cli2.cjs` file name — `cctao_options_names_and_sets_the_module`.
+- The module disables inline configuration, fixing, banners and progress and prints results as JSON — `cctao_options_names_and_sets_the_module`.
+
+## check_off_why
+
+- No settings or only unrelated keys leave the rule on — `check_off_why_cases`.
+- The first case-insensitive `default` sets the baseline — `check_off_why_cases`.
+- The last matching ID, alias or tag overrides any default regardless of ASCII case — `check_off_why_cases`.
+- An off rule names the config, canonical ID and decisive key as written; an on rule gives no reason — `check_off_why_cases`.
+
+## markdownlint_cli2::config_stop
+
+- An options file fails the run before check lookup — `config_stop_cases`.
+- An unknown name or group tag returns NotListed before checking rule settings — `config_stop_cases`.
+- No applicable config or an enabled check lets the run proceed — `config_stop_cases`.
+- Formats other than JSON, YAML and YML fail with the config path — `config_stop_cases`.
+- File read errors fail with the path and cause — `config_stop_cases`.
+- Invalid JSON or ambiguous YAML fails with the path and parse reason — `config_stop_cases`.
+- A top-level `extends` fails rather than following another config — `config_stop_cases`.
+- Any applicable config disabling the check makes it unavailable with the config and deciding key — `config_stop_cases`.
+
+## is_markdown_source
+
+- Lowercase `md` and `markdown` extensions match — `is_markdown_source_cases`.
+- Other extensions including uppercase MD and mdx do not match — `is_markdown_source_cases`.
+- A missing extension or bare `.md` does not match — `is_markdown_source_cases`.
+
+## json_settings
+
+- An empty object gives no settings — `json_settings_cases`.
+- Top-level settings keep file order and distinct case spellings — `json_settings_cases`.
+- False, null and empty strings are off — `json_settings_cases`.
+- Numeric zero including negative and floating zero is off; nonzero numbers are on — `json_settings_cases`.
+- True, nonempty strings and arrays including empty arrays are on — `json_settings_cases`.
+- Rule objects are on unless their direct lowercase `enabled` value is falsy — `json_settings_cases`.
+- A default object is on regardless of `enabled` — `json_settings_cases`.
+- Exact duplicate top-level keys and repeated rule `enabled` keys fail by name — `json_settings_cases`.
+- Repetition inside unrelated nested options is ignored — `json_settings_cases`.
+- A non-object, comments, trailing commas or text after the object fail parsing — `json_settings_cases`.
+
+## markdownlint_answered
+
+- Invalid JSON or no matching rule counts zero — `markdownlint_answered_counts_records`.
+- Matching IDs and aliases ignore ASCII case and count each raw result's characters once, not its bytes or array separators — `markdownlint_answered_counts_records`.
+- An unreadable rule-name list stops counting at the previous result — `markdownlint_answered_counts_records`.
+
+## markdownlint_reads
+
+- A rule naming a config gives no discovered inputs — `markdownlint_reads_lists_applicable_configs`.
+- Otherwise applicable readable configs appear once as full paths in file order — `markdownlint_reads_lists_applicable_configs`.
+- Configs above the rule folder or in unrelated folders are omitted — `markdownlint_reads_lists_applicable_configs`.
+
+## markdownlint_refusal
+
+- Nonempty ASCII letters, digits and hyphens pass even for unlisted names — `markdownlint_refusal_cases`.
+- An empty name is refused — `markdownlint_refusal_cases`.
+- Spaces, underscores, lists and non-ASCII characters are refused by name — `markdownlint_refusal_cases`.
+
+## markdownlint_version
+
+- The first nonblank stdout line may have leading spaces; the CLI banner gives its digit-led version word even on exit 2 — `markdownlint_version_reads_the_banner_whatever_the_exit`.
+- Empty output, another program or a later banner gives no version — `markdownlint_version_reads_the_banner_whatever_the_exit`.
+- A word not starting with an ASCII digit gives no version — `markdownlint_version_reads_the_banner_whatever_the_exit`.
+- A banner ending at `v` without a version word gives no version.
+
+## md_rule_of
+
+- An ID or alias selects its rule ignoring ASCII case — `md_rule_of_cases`.
+- Tags, partial IDs and unknown names select no rule — `md_rule_of_cases`.
+
+## options_file_why
+
+- An options file in the rule folder takes precedence over one below it — `options_file_why_cases`.
+- An options file on the way to a checked file stops the run naming its relative path — `options_file_why_cases`.
+- When several names match in one folder the first preferred name wins — `options_file_why_cases`.
+- Missing options or options only above the root, below a file or in a sibling give no reason — `options_file_why_cases`.
+
+## parse_markdownlint
+
+- IDs and aliases match without regard to ASCII case and give relative paths, lines and the first range column — `parse_markdownlint_cases`.
+- A null range gives no column — `parse_markdownlint_cases`.
+- An empty range also gives no column.
+- The message joins names with slashes and appends only nonempty detail and context to the description — `parse_markdownlint_cases`.
+- A narrower folder rebases included paths and omits outside files — `parse_markdownlint_cases`.
+- A clean array or unreported check gives no hits — `parse_markdownlint_cases`.
+- Empty, banner-only or non-array output fails with the start of the output — `parse_markdownlint_cases`.
+- A malformed result invalidates the entire array even if for another rule.
+
+## run_markdownlint_with
+
+- Listing failure stops before running — `run_markdownlint_with_stops_before_the_run`.
+- No file in rule scope and no file under the requested paths give distinct no-file reasons — `run_markdownlint_with_stops_before_the_run`.
+- Only files in both scopes contribute configs; without a path restriction all in-scope files count — `run_markdownlint_with_stops_before_the_run`.
+- Options conflicts, unlisted checks and disabled checks stop without running or recording output — `run_markdownlint_with_stops_before_the_run`.
+- Failure to write temporary options fails without an exit code and names the cause.
+- Literal file arguments are prefixed with `:` — `run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules`.
+- Files are sorted before the command runs with the temporary options module.
+- The temporary module is discarded even if execution fails and the execution error passes through.
+- Unparseable output becomes a run failure with the engine diagnostics.
+- A successful run returns matching findings or an empty list and ignores inline disables — `markdownlint_rule_reports_findings_configs_and_availability`.
+
+## yaml_settings
+
+- Empty, comment-only or marker-only text gives no settings — `yaml_settings_cases`.
+- Flow text accepts a plain JSON object but rejects JSONC and non-JSON flow YAML — `yaml_settings_cases`.
+- A non-mapping top level fails — `yaml_settings_cases`.
+- Repeated keys and top-level keys containing `=` fail — `yaml_settings_cases`.
+- Mapping settings retain file order and replay aliases — `yaml_settings_cases`.
+- Plain null, false, zero and NaN are off; other plain scalars are on — `yaml_settings_cases`.
+- A number underflowing to zero is off but a nonzero exponent value is on — `yaml_settings_cases`.
+- Empty quoted strings are off and unambiguous nonempty strings are on — `yaml_settings_cases`.
+- Ambiguous quoted or tagged falsy spellings fail at their line even under `enabled` — `yaml_settings_cases`.
+- Only a direct falsy `enabled` turns a rule mapping off; nested options and deeper keys do not — `yaml_settings_cases`.
+- Sequences and default mappings stay on even with a disabled child — `yaml_settings_cases`.
+
+## mypy::config_suppression
+
+- The first silencing setting in file order names the file, section and key — `config_suppression_names_the_first_silencing_setting`.
+- True `ignore_errors` silences every check globally or per module; false does not — `config_suppression_names_the_first_silencing_setting`.
+- Only a per-module disable list containing the exact check silences it, including TOML overrides — `config_suppression_names_the_first_silencing_setting`.
+- Global disable lists and lists of other codes do not silence the check — `config_suppression_names_the_first_silencing_setting`.
+- True `ignore_missing_imports` silences only `import-not-found` and `import-untyped` — `config_suppression_names_the_first_silencing_setting`.
+- Invalid `.toml` fails with the file name and TOML error — `config_suppression_names_the_first_silencing_setting`.
+
+## config_true
+
+- `1`, `yes`, `true` and `on` are true regardless of case — `config_true_reads_configparser_truth_words`.
+- False words, abbreviations, unknown words and empty text are false — `config_true_reads_configparser_truth_words`.
+- Surrounding whitespace prevents a match.
+
+## ini_settings
+
+- `[mypy]` supplies global settings and `[mypy-…]` and `[DEFAULT]` supply per-module settings in file order — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- Keys are lowercased and split at the first `=` or colon; dashes do not substitute for underscores — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- Both ignore flags use truth words and retain inline comment text — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- Disabled codes split at commas and newlines with whitespace and empty entries dropped — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- Deeper indentation continues a value across blank lines and full-line comments — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- Empty input, unsectioned keys, unrelated sections and unknown keys contribute nothing — `ini_settings_reads_mypy_sections_as_configparser_does`.
+- A non-continuation line with neither a valid header nor a separator adds no setting.
+
+## is_python_source
+
+- Lowercase final `py` and `pyi` extensions match — `is_python_source_cases`.
+- Missing, uppercase, compiled and other final extensions do not match — `is_python_source_cases`.
+
+## Message::answers
+
+- An error with a selected code answers — `answers_requires_a_checked_error`.
+- A note does not answer even with the requested code — `answers_requires_a_checked_error`.
+- An absent or unselected code does not answer — `answers_requires_a_checked_error`.
+
+## messages
+
+- Messages keep input order and original lines including any terminating newline — `messages_preserves_lines_and_checks_blocking_errors`.
+- Blank and whitespace-only lines contribute no records.
+- A malformed nonblank line fails the batch rather than returning partial results — `messages_preserves_lines_and_checks_blocking_errors`, `mypy_answered_records`.
+- Exit 2 permits a syntax check when at least one error is present and all errors are syntax errors — `messages_preserves_lines_and_checks_blocking_errors`, `parse_mypy_cases`.
+- Exit 2 blocks other checks or non-syntax errors, naming the blocked check and first error — `parse_mypy_cases`, `mypy_answered_records`.
+- Exit 2 without a readable error reports the start of the output — `parse_mypy_cases`.
+- With no requested checks even exit 2 leaves only JSON validation.
+
+## mypy_answered
+
+- Matching errors count Unicode characters including present newlines across checks on exits 0 and 1 — `mypy_answered_records`.
+- Notes and unmatched errors contribute zero — `mypy_answered_records`.
+- An unreadable record discards the whole count including earlier answers — `mypy_answered_records`.
+- Exit 2 counts syntax-only answers for syntax alone — `mypy_answered_records`.
+- A blocking error or another requested check on exit 2 gives zero — `mypy_answered_records`.
+
+## mypy_cmd
+
+- The command runs mypy in the given folder with JSON output, no cache and the requested error code enabled — `mypy_cmd_cases`.
+- A pinned path follows `--config-file=` in one argument — `mypy_cmd_cases`.
+- No config gives an explicit empty `--config-file=` — `mypy_cmd_cases`.
+- Files follow `--` in order including dash-led names and stubs — `mypy_cmd_cases`.
+
+## mypy_config
+
+- The nearest qualifying folder wins through the repository top inclusive, never above — `mypy_config_finds_the_file_mypy_reads`.
+- Outside the top only the given folder is searched — `mypy_config_finds_the_file_mypy_reads`.
+- In one folder `mypy.ini` precedes `.mypy.ini`, then `pyproject.toml`, then `setup.cfg`; even an empty INI counts — `mypy_config_finds_the_file_mypy_reads`.
+- Invalid TOML or a project without a `tool.mypy` table is skipped — `mypy_config_finds_the_file_mypy_reads`.
+- A trimmed `[mypy]` line qualifies `setup.cfg` but a module section alone does not — `mypy_config_finds_the_file_mypy_reads`.
+- No qualifying file gives no path — `mypy_config_finds_the_file_mypy_reads`.
+
+## mypy_reads
+
+- A named config resolves against the rule folder and blocks discovery — `mypy_reads_lists_the_pinned_config`.
+- A missing named config gives no inputs despite a local default — `mypy_reads_lists_the_pinned_config`.
+- Otherwise only the discovered config within the repository counts — `mypy_reads_lists_the_pinned_config`.
+- No config or a user config alone gives no inputs — `mypy_reads_lists_the_pinned_config`.
+
+## mypy_refusal
+
+- A lowercase ASCII letter followed by lowercase letters or digits in single-hyphen-separated words passes — `mypy_refusal_cases`.
+- Empty text, a leading digit or capitals are refused — `mypy_refusal_cases`.
+- Leading, trailing or repeated hyphens are refused — `mypy_refusal_cases`.
+- Lists, spaces and underscores are refused by name — `mypy_refusal_cases`.
+
+## parse_mypy
+
+- Selected errors yield relative paths, positive lines, one-based columns and message text without hints — `parse_mypy_cases`.
+- Notes, other codes and files outside the rule folder give no hits — `parse_mypy_cases`.
+- Clean output gives no hits — `clean_file_passes`.
+- Nonpositive lines and lines above `u32::MAX` give no line.
+- Negative columns and columns above `u32::MAX` give no column.
+- Column `u32::MAX` overflows when converted to a one-based column.
+- Exit 2 returns syntax hits in order for syntax-only errors but propagates blocking failures otherwise — `parse_mypy_cases`.
+- Malformed JSON fails the entire parse.
+
+## python_files
+
+- Python source files reach the check — `violation_is_found`.
+- Python stub files are also included.
+- No Python sources gives an empty selection.
+- A source listing failure passes through.
+
+## read_message
+
+- A JSON error with a code and a note without one both decode — `read_message_decodes_json_lines`.
+- Non-JSON text fails decoding — `read_message_decodes_json_lines`.
+- Missing required fields or incompatible field types fail decoding.
+
+## toml_settings
+
+- No `tool.mypy` table gives no settings — `toml_settings_reads_tool_mypy_and_its_overrides`.
+- Global settings and per-module overrides retain file order with overrides numbered from one — `toml_settings_reads_tool_mypy_and_its_overrides`.
+- Ignore flags accept booleans and string truth words — `toml_settings_reads_tool_mypy_and_its_overrides`.
+- Disabled codes come from a string array or comma-separated text, trimmed with empty codes dropped — `toml_settings_reads_tool_mypy_and_its_overrides`.
+- Unknown, dashed and differently cased keys are ignored — `toml_settings_reads_tool_mypy_and_its_overrides`.
+- Wrong value types, non-table overrides and non-string array members are ignored.
+- Malformed TOML returns its parse error — `toml_settings_reads_tool_mypy_and_its_overrides`.
+
+## unknown_code
+
+- An exact item in the invalid-code list returns the matching stderr line — `unknown_code_cases`.
+- Other codes and prefix-only matches give no line — `unknown_code_cases`.
+- Empty stderr or no invalid-code marker gives no line — `unknown_code_cases`.
+- Whitespace around a code after a comma is trimmed for matching — `unknown_code_cases`.
+- The returned line is trimmed.
+- Multiple matching lines return only the first.
+
+## answered
+
+- Exit zero returns the tool output even when its contents are not valid manifest JSON — `answered_cases`.
+- A nonzero exit fails with the exit code and stderr in preference to stdout — `answered_cases`.
+- Empty stderr on failure falls back to stdout — `answered_cases`.
+- A process ending without a status fails without an exit code — `answered_cases`.
+- A failure to run the tool passes through unchanged — `answered_cases`.
+
+## build_index_cmd
+
+- The command builds the package and tests at the root with swiftbuild, the supplied scratch path and automatic resolution disabled — `build_index_cmd_cases`.
+
+## describe_package_cmd
+
+- The command requests a JSON package description at the package root with the supplied scratch path — `describe_package_cmd_cases`.
+
+## dump_package_cmd
+
+- The command requests `swift package dump-package` at the package root with the supplied scratch path — `dump_package_cmd_cases`.
+
+## local_dependencies
+
+- File-system paths are returned as printed in manifest order without remote dependencies — `remote_and_local`, `two_local_in_order`.
+- Older Swift `local` entries also supply paths — `older_swift_local`.
+- No local dependencies gives an empty list — `no_local_dependencies`.
+- Non-JSON output fails parsing — `not_json`.
+- Missing dependencies or a malformed local path fails with the start of the output.
+
+## package_subject
+
+- The root is `the package` even at the repository top — `periphery_tidy_root`, `periphery_tidy_root_is_top`.
+- Another package below the top is named relative to it — `periphery_tidy_nested`.
+- A non-root package at the top is `the local package .` — `periphery_tidy_top`.
+- A non-root package outside the repository keeps its full path.
+
+## parse_periphery
+
+- `all` returns every in-folder result in output order with kind, name, hint, line and column — `parse_periphery_cases`.
+- A specific hint selects only matching results and an absent hint gives no hits — `parse_periphery_cases`.
+- Multiple hints appear together separated by commas and spaces.
+- Absolute and working-directory-relative locations become rule-relative paths; outside files are skipped — `parse_periphery_cases`.
+- A selected location missing its position fails the parse — `parse_periphery_cases`.
+- The final two colon-separated fields must fit unsigned 32-bit positions; zero is accepted and earlier colons stay in the path.
+- An unselected result's location text need not be parseable.
+- Invalid JSON and non-array output fail parsing — `parse_periphery_cases`.
+- A malformed result object fails the whole array before hint filtering.
+
+## periphery_answered
+
+- Invalid JSON or no matching hints gives zero — `periphery_answered_counts_records`.
+- `all` counts every readable result — `periphery_answered_counts_records`.
+- Matching hints count each raw result's Unicode characters once even for multiple matches — `periphery_answered_counts_records`.
+- An unreadable hints list stops the count at earlier results — `periphery_answered_counts_records`.
+
+## periphery_cmd
+
+- The command scans quietly in the package root as JSON without building or checking for updates — `periphery_cmd_cases`.
+- The supplied index store, JSON package manifest and config are separate path arguments — `periphery_cmd_cases`.
+
+## periphery_refusal
+
+- `all` and each of the six exact Periphery hints are accepted — `periphery_refusal_cases`.
+- Empty, unknown and differently cased checks are refused with the accepted choices — `periphery_refusal_cases`.
+
+## remote_dependencies
+
+- Source-control identities are returned without local package paths — `remote_dependencies_cases`.
+- Registry identities also count, with package dependencies in manifest order before binary targets.
+- Binary targets with URLs contribute their names and URLs but local binaries do not — `remote_dependencies_cases`.
+- No dependencies or remote binaries gives an empty list — `remote_dependencies_cases`.
+- Non-JSON output fails parsing — `remote_dependencies_cases`.
+- Missing or malformed dependency or target data fails with the start of the output.
+
+## run_periphery
+
+- Failure to find the repository top stops the run.
+- No package manifest at or above the rule folder within the repository makes Periphery unavailable — `no_package_is_not_available`, `bounds_package_above_repo_is_not_available`.
+- Scratch folder creation failure reports its cause without an exit code.
+- Direct or nested remote dependencies and remote binary targets make the package unavailable before building — `remote_dependency_is_not_available`, `local_deps_nested_remote_is_not_available`, `bounds_remote_binary_is_not_available`.
+- A local dependency outside the repository stops the build as unavailable — `local_deps_outside_repo_is_not_available`.
+- A cycle of local dependencies can finish cleanly — `local_deps_cycle_builds_cleanly`.
+- A failed manifest inspection, package description or index build stops the run before scanning.
+- Failure to write the description or empty config fails the run without an exit code.
+- A build without a resolvable index store fails with the expected store path.
+- A scan execution failure passes through.
+- Malformed scan output becomes a run failure.
+- An unused declaration yields a positioned finding without changing the package or leaving scratch files — `found_unused_function`.
+- A clean package returns no hits — `clean_package`.
+
+## is_php_source
+
+- A final extension of `php` selects the file — `is_php_source_cases`.
+- Other extensions, including `PHP`, and names without an extension do not — `is_php_source_cases`.
+
+## no_php_analysed
+
+- A trimmed stderr line ending in `No files found to analyse.` means no file was analysed — `no_php_analysed_cases`.
+- Text after that sentence prevents a match — `no_php_analysed_cases`.
+- Empty or unrelated stderr gives false — `no_php_analysed_cases`.
+
+## parse_phpstan
+
+- A report with findings gives one hit per message in file-key then message order, with relative path, line, no column and message text, even on exit 1 — `parse_phpstan_cases`.
+- A trait key loses its trailing ` (in context of …)` before path matching — `parse_phpstan_cases`.
+- A null line leaves the hit without a line — `parse_phpstan_cases`.
+- Files outside the folder contribute nothing — `parse_phpstan_cases`.
+- A clean report gives no hits — `parse_phpstan_cases`.
+- A top-level error fails the report with the first error text — `parse_phpstan_cases`.
+- Invalid report data fails with the start of stdout, or stderr when stdout is empty — `parse_phpstan_cases`.
+
+## phpstan_config
+
+- The wrapper quotes the supplied path, sets `tmpDir` to `cache` and clears `ignoreErrors` and both exclusion lists — `phpstan_config_cases`.
+- A single quote or percent sign fails with the offending path — `phpstan_config_cases`.
+- A newline or carriage return fails with the offending path — `phpstan_config_cases`.
+- A non-UTF-8 path fails with its display form and the encoding problem — `phpstan_config_refuses_a_path_not_utf8`.
+
+## phpstan_reads
+
+- A readable rule config alone is listed — `phpstan_reads_lists_applicable_configs`.
+- A missing rule config gives no paths even with a default present — `phpstan_reads_lists_applicable_configs`.
+- Without a rule config only the first available default in the folder is listed — `phpstan_reads_lists_applicable_configs`.
+- A config only in a parent folder gives no paths — `phpstan_reads_lists_applicable_configs`.
+- A non-file or unreadable config does not count as an available text file.
+
+## phpstan_refusal
+
+- Nonempty ASCII digits pass, including 0, 10 and levels above 10 — `phpstan_refusal_cases`.
+- Exactly `max` passes; `MAX` does not — `phpstan_refusal_cases`.
+- Empty, signed, padded, comma-separated or other non-level text is refused with the expected levels — `phpstan_refusal_cases`.
+
+## repo_config
+
+- The rule path relative to the folder wins even when absent — `repo_config_cases`.
+- Otherwise the first existing name wins: `.phpstan.neon`, `phpstan.neon`, `.phpstan.neon.dist`, `phpstan.neon.dist`, `.phpstan.dist.neon`, `phpstan.dist.neon` — `repo_config_cases`.
+- No recognized name gives no config — `repo_config_cases`.
+- Both explicit and discovered paths use plain disk form for a verbatim drive folder — `repo_config_cases`.
+
+## unknown_level
+
+- The first trimmed stderr line starting `Level config file ` and ending `config.level<check>.neon was not found.` supplies the reason — `unknown_level_cases`.
+- Another level, even one ending in the requested digits, does not match — `unknown_level_cases`.
+- Empty or unrelated stderr gives no reason — `unknown_level_cases`.
+
+## is_java_source
+
+- A final `java` extension selects the file — `is_java_source_cases`.
+- Uppercase, non-final, other or missing extensions do not — `is_java_source_cases`.
+
+## java_files
+
+- Tracked and untracked Java sources under the folder are eligible — `violation`, `whole_category`.
+- Ignored Java files are omitted — `ignored_java_is_not_checked`.
+- A folder containing only non-Java files gives an empty list — `no_java`.
+- A repository listing failure stops selection rather than giving an empty list — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+
+## parse_pmd
+
+- Exit 0 with a clean SARIF report gives no hits — `parse_pmd_reads_the_log_on_exit_0_or_4_and_fails_otherwise`.
+- Exit 4 gives the SARIF findings even when their bare rule IDs differ from the check — `parse_pmd_reads_the_log_on_exit_0_or_4_and_fails_otherwise`.
+- Invalid SARIF on exit 0 or 4 is a parse error.
+- Exit 5 fails for unchecked files even with a report — `parse_pmd_reads_the_log_on_exit_0_or_4_and_fails_otherwise`.
+- Any other or missing exit code fails with the status and start of the output — `parse_pmd_reads_the_log_on_exit_0_or_4_and_fails_otherwise`.
+
+## pmd_refusal
+
+- A lowercase Java category XML reference passes even for an unknown category — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- An optional rule name starts with an ASCII capital and allows letters and digits only — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- A comma list of valid references passes — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- Empty input or an empty list part is refused — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- A category in another language is refused as non-Java — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- Files, URLs, missing `.xml` and extra path components are refused — `pmd_refusal_refuses_all_but_java_category_and_rule_references`.
+- An empty category or one containing anything but lowercase ASCII letters is refused.
+- With several invalid parts the refusal identifies the first.
+
+## pmd_version
+
+- Exit 0 gives the second word of the first stdout line starting `PMD `, past any banner — `pmd_version_reads_the_pmd_line_past_the_banner`.
+- No PMD line gives no version — `pmd_version_reads_the_pmd_line_past_the_banner`.
+- A PMD line without a second word gives no version.
+- An unsuccessful probe gives no version even with a version line — `pmd_version_reads_the_pmd_line_past_the_banner`.
+
+## run_pmd
+
+- Java files yield the selected rule, category or comma list's findings relative to the folder — `violation`, `whole_category`, `comma_separated_checks`.
+- A clean source gives no findings and an ignored violation adds none — `clean`, `ignored_java_is_not_checked`.
+- A `NOPMD` marker does not hide a violation — `nopmd_is_not_an_exception`.
+- No Java files gives the no-files outcome even without PMD — `no_java`, `no_java_before_missing_pmd`.
+- An unknown rule or category is unavailable — `unknown_rule`, `unknown_category`.
+- With Java files but no PMD the engine is unavailable — `missing_pmd`.
+- A ruleset file in place of a Java reference fails — `ruleset_path_refused`.
+
+## run_pmd_with
+
+- A listing error stops the run unchanged — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- Requested paths restrict the list by whole components; no file under them gives the paths-specific no-files reason — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- No applicable source gives no files without starting PMD — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- The first kept path containing a comma fails before PMD starts — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- Failure to write the temporary file list fails without an exit code and names the write error.
+- PMD receives only applicable paths in order, one per line, without `CLASSPATH`; the list disappears after the run — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- A successful check returns the reported hits — `run_pmd_with_hands_pmd_the_files_the_rule_applies_to`.
+- A missing engine or unknown check remains unavailable — `missing_pmd`, `unknown_rule`, `unknown_category`.
+
+## unknown_ruleset
+
+- An exact no-rules warning for any comma part returns that stderr line — `unknown_ruleset_is_pmd_words_about_a_part_of_the_check`.
+- A cannot-load error naming a part followed by a colon returns the full line — `unknown_ruleset_is_pmd_words_about_a_part_of_the_check`.
+- Prefixes, other references and unrelated diagnostics give no reason — `unknown_ruleset_is_pmd_words_about_a_part_of_the_check`.
+
+## parse_pylint
+
+- Matching JSON messages give relative paths, original lines and text and one-based columns even on nonzero exit — `parse_pylint_reads_the_checks_messages`.
+- A null line or column stays absent.
+- An empty report or another message ID gives no hits — `parse_pylint_reads_the_checks_messages`.
+- `Command line` messages and files outside the folder give no hits — `parse_pylint_reads_the_checks_messages`.
+- Invalid report output, including the no-files notice, fails with the start of the output — `parse_pylint_reads_the_checks_messages`.
+
+## pylint_reads
+
+- An explicit config blocks discovery; no candidates also gives an empty list — `pylint_reads_lists_the_configs_pylint_reads`.
+- A local `pylintrc` takes priority over `.pylintrc` even when empty — `pylint_reads_lists_the_configs_pylint_reads`.
+- Each local rc name is followed by its `.toml` variant, which stops discovery only with a `tool.pylint` key.
+- A `pyproject.toml` without `tool.pylint` stays listed as discovery continues — `pylint_reads_lists_the_configs_pylint_reads`.
+- Malformed TOML stays listed without ending discovery.
+- `setup.cfg` then `tox.ini` count when a section starts with `pylint.`; unrelated sections allow fallback — `pylint_reads_lists_the_configs_pylint_reads`.
+- A trimmed `[pylint]` section alone also ends discovery.
+- A package with `__init__.py` admits a parent rc before a parent project file; a non-package does not — `pylint_reads_lists_the_configs_pylint_reads`.
+- Parent package rc files count even when their TOML lacks `tool.pylint`.
+- Project discovery includes the repository top but not its parent — `pylint_reads_lists_the_configs_pylint_reads`.
+- Only the nearest project file is considered even when it has no pylint settings.
+- A readable `PYLINTRC` wins over home files; a missing target permits home fallback — `pylint_reads_lists_the_configs_pylint_reads`.
+- Home `.pylintrc` precedes `.config/pylintrc` when both exist.
+- `/root` is skipped and `/etc/pylintrc` is the last fallback — `pylint_reads_lists_the_configs_pylint_reads`.
+- An unset home or literal `~` contributes no home files.
+
+## pylint_refusal
+
+- A current ID has an uppercase C, R, W, E, F or I and four ASCII digits; a removed but unrenamed ID also passes — `pylint_refusal_refuses_what_is_not_a_current_message_id`.
+- Empty checks, symbols, categories, checker names and lists are refused — `pylint_refusal_refuses_what_is_not_a_current_message_id`.
+- Lowercase or unknown initials and three or five digits are refused — `pylint_refusal_refuses_what_is_not_a_current_message_id`.
+- An old ID is refused with its replacement or both alternatives — `pylint_refusal_refuses_what_is_not_a_current_message_id`.
+
+## unknown_message
+
+- W0012 or R0022 quoting the exact check returns the diagnostic text — `unknown_message_is_pylints_words_about_the_check`.
+- Another quoted value or a prefix of the value does not match — `unknown_message_is_pylints_words_about_the_check`.
+- Other IDs and non-JSON output give no reason — `unknown_message_is_pylints_words_about_the_check`.
+
+## parse_ripgrep
+
+- Each matching line gives one hit even for several submatches, with relative path, line, no column and `matches <check>:` text — `reads_matching_lines_or_rejects_the_answer`.
+- One LF or CRLF is stripped without dropping trailing spaces — `reads_matching_lines_or_rejects_the_answer`, `drops_matches_for_a_file_marked_binary_at_offset_zero`.
+- Lines without a terminator retain their last character.
+- The excerpt stops at 200 characters, not bytes — `reads_matching_lines_or_rejects_the_answer`.
+- Binary files contribute no hits even at offset zero; other files keep their order — `drops_matches_for_a_file_marked_binary_at_offset_zero`.
+- A no-match report gives no hits — `reads_matching_lines_or_rejects_the_answer`.
+- Search failure, invalid JSON or a malformed match gives a parse error — `reads_matching_lines_or_rejects_the_answer`.
+
+## read_ripgrep_lines
+
+- Exit 0 keeps the full line with terminator, relative path, number and every submatch in order — `reads_full_matching_lines`.
+- Byte-encoded paths, lines and submatches decode to text — `reads_matching_lines_or_rejects_the_answer`, `reads_full_matching_lines`.
+- Exit 1 with only a summary gives empty match and binary lists — `reads_full_matching_lines`.
+- An exit other than 0 or 1 fails before reading records — `reads_full_matching_lines`.
+- Non-UTF-8 stdout fails with the decoding error.
+- Empty lines are skipped.
+- A non-JSON line fails the report — `reads_matching_lines_or_rejects_the_answer`.
+- Records other than matches and ends are ignored when their type is a string — `drops_matches_for_a_file_marked_binary_at_offset_zero`.
+- A missing or non-string type is invalid.
+- A match without a readable path is invalid — `reads_matching_lines_or_rejects_the_answer`.
+- A line number must be an unsigned integer from 0 through 4294967295.
+- Unreadable line text or a missing or non-array submatch list is invalid.
+- An unreadable submatch fails with the offending record — `reads_full_matching_lines`.
+- Invalid-record excerpts stop at 100 characters.
+- An end record needs a readable path even when it reports no binary data.
+- A null binary offset keeps matches; any non-null offset, including zero, removes earlier matches for that path only — `drops_matches_for_a_file_marked_binary_at_offset_zero`.
+- Paths with a non-null binary offset are also listed as binary — `binary_files_are_skipped`.
+
+## ripgrep_batches
+
+- No files give no batches — `groups_whole_paths_in_order_by_byte_length`.
+- Whole paths stay in input order and an exact fit by byte length stays in the batch — `groups_whole_paths_in_order_by_byte_length`.
+- Exceeding the budget starts another batch; an oversized path stands alone even at budget zero — `groups_whole_paths_in_order_by_byte_length`.
+
+## ripgrep_cmd
+
+- `rg` runs in the given folder with JSON output and configuration disabled — `passes_pattern_and_paths_as_separate_arguments`.
+- Only case-insensitive searches add `-i` — `passes_pattern_and_paths_as_separate_arguments`.
+- The pattern follows `-e` and paths follow `--` as separate arguments even with spaces or leading dashes — `passes_pattern_and_paths_as_separate_arguments`.
+
+## ripgrep_params
+
+- No parameters or either boolean value for `ignore_case` passes — `takes_only_an_optional_boolean_ignore_case`.
+- A non-boolean `ignore_case` fails naming that parameter — `takes_only_an_optional_boolean_ignore_case`.
+- Any other parameter fails by name even alongside a valid one — `takes_only_an_optional_boolean_ignore_case`.
+
+## ripgrep_text
+
+- A lone text string passes unchanged — `reads_text_or_standard_base64`.
+- Standard base64 with zero, one or two padding characters decodes as UTF-8 with replacement for invalid bytes — `reads_text_or_standard_base64`.
+- Misplaced padding, incomplete groups, invalid digits or nonzero unused bits give no text — `reads_text_or_standard_base64`.
+- More than two trailing padding characters give no text.
+- Missing data or a non-string text value gives no text — `reads_text_or_standard_base64`.
+- Both keys together or a non-string bytes value give no text.
+
+## run_ripgrep
+
+- Tracked and untracked files of any extension are eligible and binary matches are discarded — `ripgrep_finds_markdown_and_rust_lines_but_skips_binary`.
+- The search is case-sensitive by default and `ignore_case` true admits uppercase matches — `ripgrep_without_ignore_case_does_not_match`, `ripgrep_ignore_case_true_matches`.
+- Environment configuration cannot change the result — `ripgrep_ignores_the_environment_config`.
+- A repository listing failure stops the search.
+- No source matching the rule gives the rule's no-files reason.
+- Requested paths further restrict applicable files and give a distinct no-files reason when none remain.
+- Paths are searched in sorted order and combined hits are sorted by path then line.
+- A failed search or unreadable batch stops the run without partial hits.
+
+## cop_excludes
+
+- An exact cop header selects its block through the next blank line; only consecutive `  - ` entries under `  Exclude:` count, preserving quotes and order — `cop_excludes_reads_one_cops_exclude_entries_as_printed`.
+- Missing blocks, suffix-only names, missing exclusions and other lists give no entries — `cop_excludes_reads_one_cops_exclude_entries_as_printed`.
+
+## inspected_files
+
+- All inspected paths appear in report order, including clean files and files with syntax errors — `inspected_files_lists_every_file_of_the_report_in_order`.
+- An empty file list or invalid report gives no paths — `inspected_files_lists_every_file_of_the_report_in_order`.
+
+## is_rubocop_file
+
+- Exact basenames `Gemfile` and `Rakefile` qualify without extensions — `is_rubocop_file_cases`.
+- Extensions `rb`, `rake`, `gemspec` and `ru` qualify; unrelated files do not — `is_rubocop_file_cases`.
+- Case variants of those names or extensions do not qualify.
+
+## left_out
+
+- The first applicable stock file absent from the inspection is returned — `left_out_names_the_first_stock_file_in_scope_the_check_run_missed`.
+- Complete coverage, extra inspected files or omissions outside rule paths give no missing file — `left_out_names_the_first_stock_file_in_scope_the_check_run_missed`.
+- Requested paths restrict omissions to whole path components, not partial prefixes — `left_out_names_the_first_stock_file_in_scope_the_check_run_missed`.
+- Empty lines in the stock list do not count as files.
+
+## parse_rubocop
+
+- Exit 0 with a clean report gives no hits — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+- Exit 1 keeps offenses of any listed cop in output order with relative path, start line, column and message — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+- Files outside the folder and other cops' nonfatal offenses are skipped — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+- A fatal offense is a hit for a selected cop but fails with file and message for another cop — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+- Other exits and signals fail with the status and output even when a report exists — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+- An invalid report fails quoting the output — `parse_rubocop_reads_the_checked_cops_offenses_or_refuses_the_output`.
+
+## rows
+
+- The test data supplies expected commands, outcomes and character counts for configured and narrowed checks, exclusions, no files, unknown cops and probe failures — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+
+## rubocop_args
+
+- Both platforms disable caching, select JSON and ignore disable comments — `rubocop_args_per_platform`.
+- Only non-Windows commands include `--no-server` — `rubocop_args_per_platform`.
+
+## rubocop_probe
+
+- The probe uses the supplied arguments and folder with options cleared and proxy set, without counting check characters — `rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout`.
+- Exit 0 returns stdout despite stderr — `rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout`.
+- A nonzero exit fails with the status and stderr — `rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout`.
+- A signal fails with no status and the captured stderr.
+- Invalid UTF-8 in the selected stream becomes replacement text.
+- A missing executable gives not on PATH — `rubocop_probe_runs_rubocop_in_the_folder_and_reads_its_stdout`.
+- Other process errors fail with no exit code.
+
+## rubocop_reads
+
+- A readable explicit config alone is listed — `rubocop_reads_lists_applicable_configs`.
+- An unavailable explicit config yields no paths without discovery.
+- Without a config, each file directory contributes its nearest nested `.rubocop.yml` alongside the first project or user config, in sorted order — `rubocop_reads_lists_applicable_configs`.
+- Multiple directories selecting the same config contribute it once — `rubocop_reads_lists_applicable_configs`.
+- The outermost `Gemfile` sets the project boundary, falling back to the outermost `gems.rb` only when no `Gemfile` exists.
+- Project lookup stops at the project root and admits its `.config/.rubocop.yml` or `.config/rubocop/config.yml` — `rubocop_reads_lists_applicable_configs`.
+- Home `.rubocop.yml` wins over the XDG config; no candidate gives no paths — `rubocop_reads_lists_applicable_configs`.
+- Without `XDG_CONFIG_HOME` the user config directory defaults to `.config` under home.
+
+## rubocop_refusal
+
+- One or more comma-separated cop names pass with two or more slash-separated, capitalized ASCII alphanumeric segments — `rubocop_refusal_refuses_any_part_that_is_not_a_full_cop_name`.
+- Empty parts or segments, departments alone and lowercase initials are refused — `rubocop_refusal_refuses_any_part_that_is_not_a_full_cop_name`.
+- Whitespace, options and wildcards are refused with the offending part — `rubocop_refusal_refuses_any_part_that_is_not_a_full_cop_name`.
+
+## run_rubocop_with
+
+- A readable `.rubocop` options file fails before any command — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- Only the check contributes output characters; the check and debug probe both receive the explicit config — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- An unknown cop stops the check without probes — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- A failed debug probe stops the run with its status and stderr — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- A todo file naming a selected cop fails with file, line and cop — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- No exclusions skip the stock cop comparison; stock exclusions pass and an extra exclusion fails naming it and the cop — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- Failure to obtain the stock cop settings or stock file list stops the run.
+- A stock target omitted inside the requested scope fails; omissions elsewhere do not — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- No applicable inspected file gives distinct no-files reasons with and without requested paths — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`.
+- Passing probes preserve the check's hits or clean result — `run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_decides`, `rubocop_rule_reports_findings_clean_todo_and_absence`.
+
+## todo_why
+
+- A referenced `.rubocop_todo.yml` containing any listed cop gives the path, cop and one-based line — `todo_why_names_the_todo_file_line_and_cop`.
+- A mention only in a comment still counts — `todo_why_names_the_todo_file_line_and_cop`.
+- No todo reference, unreadable text or only other cops gives no reason — `todo_why_names_the_todo_file_line_and_cop`.
+- Among several matches the first file, then first line, then first listed cop wins.
+
+## unrecognized_cop
+
+- The trimmed stderr diagnostic naming any comma-separated cop followed by a period is returned — `unrecognized_cop_finds_the_line_naming_a_cop_of_the_check`.
+- A prefix, another cop or empty stderr gives no reason — `unrecognized_cop_finds_the_line_naming_a_cop_of_the_check`.
+
+## with_rubocop_env
+
+- Empty `RUBOCOP_OPTS` and both cases of empty `no_proxy` follow any existing environment — `with_rubocop_env_adds_the_empty_options_and_the_dead_proxy`.
+- Both cases of HTTP and HTTPS proxy point to `http://127.0.0.1:9` without changing program, arguments or folder — `with_rubocop_env_adds_the_empty_options_and_the_dead_proxy`.
+
+## coded_hits
+
+- A JSON array gives code and hit pairs in output order even on exit 1, with folder-relative path, row, column and message — `coded_hits_reads_codes_in_order_and_drops_unusable_diagnostics`.
+- An empty array gives no pairs — `a_clean_run_has_no_hits`.
+- A null code drops only that diagnostic — `a_null_code_diagnostic_matches_no_check_and_does_not_fail_the_run`.
+- An omitted code drops that diagnostic.
+- A file outside the rule folder gives no pair — `coded_hits_reads_codes_in_order_and_drops_unusable_diagnostics`.
+- Invalid JSON gives a parse error quoting stderr — `coded_hits_reads_codes_in_order_and_drops_unusable_diagnostics`.
+- With empty stderr the error quotes at most the first 200 bytes of stdout — `with_stderr_empty_the_error_quotes_the_first_200_bytes_of_stdout`.
+- A non-array or a malformed diagnostic invalidates the whole answer.
+
+## completed_findings
+
+- A completed run returns its findings — `completed_findings_rows`.
+- A clean run returns a present empty list — `completed_findings_rows`.
+- A no-files run gives no list — `completed_findings_rows`.
+- An unavailable rule gives no list — `completed_findings_rows`.
+- A failed rule gives no list — `ruff_run_completed_rows`.
+- No matching rule gives no list — `completed_findings_rows`.
+
+## glob_paths
+
+- Without a glob the result is empty and no command runs.
+- A per-file glob suppresses ALL for that glob while checking its selectors; a selected path that disappears counts as a match — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+- A path still present in the glob run does not match — `group_silenced_rebases_only_the_tao_glob`.
+- A hit outside the silencer's selectors contributes no path.
+- Repeated matching paths appear once in first-hit order.
+- A failed glob run returns the stop reason.
+- Unreadable glob output returns the parse reason — `group_silenced_reports_the_run_or_first_glob_failure`.
+
+## is_ruff_file
+
+- Python scripts, stubs and notebooks with extensions py, pyi and ipynb qualify — `is_ruff_file_cases`.
+- The exact name pyproject.toml qualifies at any depth — `is_ruff_file_cases`.
+- Other extensions, backups and differently cased project names do not qualify — `is_ruff_file_cases`.
+- An extensionless name does not qualify.
+
+## missing_of
+
+- An unreported selected hit in scope gives the rule, code and path with project attribution allowed when project settings win — `missing_of_keeps_only_unreported_selected_hits`.
+- A finding with the same path, line, column and message excludes the hit — `missing_of_keeps_only_unreported_selected_hits`.
+- A difference in any one of those four fields leaves the hit missing — `merge_project_preference`, `merge_tao_preference`, `subfolder_tao_glob_with_project_settings`, `subfolder_tao_glob_with_extended_tao_settings`, `extended_project_glob_resolves_from_the_run_folder`.
+- A code outside the rule's selection is omitted — `group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings`, `merge_project_preference`.
+- The project rule leaves codes selected by Tao to Tao — `missing_of_keeps_only_unreported_selected_hits`.
+- A hit outside the requested paths is omitted — `missing_of_keeps_only_unreported_selected_hits`.
+- A requested file or a file under a requested folder stays eligible.
+- A file outside the rule's own scope is omitted.
+- With Tao preference only the project rule still allows project attribution — `merge_tao_preference`, `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+
+## parse_ruff
+
+- An exact check keeps only its own diagnostics with their reported locations and messages — `only_the_checked_rule_becomes_a_hit`, `the_other_rule_is_read_when_it_is_the_check`, `ruff_reports_e711_but_not_other_rules_or_clean_lines`.
+- A prefix keeps matching codes in output order — `d1_ruff_prefix_keeps_both_captured_hits_in_order`, `d1_ruff_prefix_finds_both_real_diagnostics`, `d1_ruff_f4_selects_only_f401`, `d1_ruff_e71_selects_only_e711`.
+- Comma-separated prefixes select the union in output order — `d1_ruff_comma_separated_prefixes_select_both`.
+- ALL keeps all coded diagnostics in order — `d1_ruff_all_selects_all_coded_diagnostics_in_order`.
+- An empty list part adds no hits — `d1_ruff_empty_list_part_selects_nothing`.
+- A neighbouring code does not match — `d1_ruff_e712_does_not_select_e711`.
+- A clean array yields no hits — `a_clean_run_has_no_hits`.
+- A null code never matches, even under ALL, and does not discard later hits — `d1_ruff_null_code_is_not_selected_by_all_or_prefix`, `a_null_code_diagnostic_matches_no_check_and_does_not_fail_the_run`.
+- Diagnostics outside the rule folder are omitted — `a_diagnostic_in_a_file_outside_the_folder_is_not_a_hit`.
+- Invalid output gives a parse error quoting stderr — `stdout_that_is_not_json_quotes_stderr`.
+- With empty stderr the error quotes the first 200 bytes of stdout at most — `with_stderr_empty_the_error_quotes_the_first_200_bytes_of_stdout`.
+- A remap warning for a selected old code fails even on a clean exit — `d1_ruff_remapped_check_is_an_error`.
+- A remap warning for an unselected code leaves the hits intact — `d1_ruff_remap_of_a_code_the_check_does_not_select_is_not_an_error`.
+- A remap line without a complete backticked code is ignored.
+
+## project_settings_of
+
+- Plain settings retain their path, selected codes and one project ignore per selector with its file and setting — `project_settings_of_reads_chain`.
+- A pyproject supplies only its tool.ruff settings — `project_settings_of_reads_chain`.
+- Empty settings supply neither selectors nor silencers — `project_settings_of_reads_chain`.
+- A relative extend starts at the declaring file's folder and lists the nearer file first — `project_settings_of_reads_chain`.
+- Inherited selectors precede extend-select additions — `project_settings_of_reads_chain`.
+- Within a file lint.select replaces the top-level selection before lint.extend-select adds to it — `project_settings_of_reads_chain`.
+- An inherited per-file ignore retains its declaring file, glob and selectors — `project_settings_of_reads_chain`, `extended_project_glob_resolves_from_the_run_folder`.
+- Both top-level and lint silencers include extend-ignore and extend-per-file-ignores, nearer files first.
+- Wrong-shaped selector and silencer values and non-string list members contribute no selectors.
+- Revisiting a path fails with the repeated settings path — `project_settings_of_reads_chain`.
+- An unreadable chain member fails with its path and read error — `project_settings_of_reads_chain`.
+- Malformed TOML fails with its path and parser error.
+- A non-string extend fails naming the declaring file — `project_settings_of_reads_chain`.
+
+## ruff_answered
+
+- Selected records contribute their raw character counts including internal spacing but not array separators — `ruff_answered_counts_records`.
+- A Unicode character counts once, not once per byte — `ruff_answered_counts_records`.
+- Unselected records and null codes contribute nothing — `ruff_answered_counts_records`.
+- An unreadable array contributes zero — `ruff_answered_counts_records`.
+- A malformed record stops the count at the preceding total — `ruff_answered_counts_records`.
+- Overlapping checks count a matching record only once.
+
+## ruff_folders
+
+- Empty input gives no folders.
+- A named folder stays itself — `ruff_folders_cases`.
+- A nested file contributes its parent — `ruff_folders_cases`.
+- A top-level file contributes dot and subsumes every other folder — `ruff_folders_cases`.
+- Repeated folders appear once in first-seen order — `ruff_folders_cases`.
+- A parent subsumes descendants even when given later, but not a sibling sharing its prefix — `ruff_folders_cases`.
+
+## ruff_merge_of
+
+- The merge records the preference, discovered settings path, selectors and Tao checks — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
+- Without a rule folder there are no discovered or loaded files.
+- A rule-specific config takes precedence over the discovered file — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- Each distinct settings path appears once in first-use order, even when shared by project and Tao rules.
+- Other engines contribute neither settings nor checks.
+- The project rule does not contribute a Tao check — `merge_project_preference`.
+- Tao ignores remain effective under either preference — `merge_project_preference`, `merge_tao_preference`.
+- A failed settings read stays attached to its path without a stripped copy — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
+- With Tao preference a file used by a Tao check and containing silencers gets a stripped copy — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
+- Project preference without silencers produces no copy — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
+- With project preference even settings with silencers get no copy.
+- With Tao preference a project-only file or a file without silencers gets no copy.
+- A copy failure stays attached to the affected path.
+
+## ruff_project_fixed
+
+- A project finding loses the code before the first space and gains it in the fix in place of <code>, preserving rule and raw count — `ruff_project_fixed_rewrites_only_the_project_finding`.
+- A finding for any other rule stays unchanged — `ruff_project_fixed_rewrites_only_the_project_finding`.
+- A project message without a space stays unchanged.
+- A project outcome other than findings stays unchanged.
+
+## ruff_project_rule
+
+- Discovered selectors alone create the unrestricted ruff-project quality warning with the code placeholder in its fix — `ruff_project_rule_uses_only_the_discovered_project_selectors`.
+- No settings within the repository boundary means no project rule — `rule_file_below_top_searches_up_to_repo_top`.
+- Settings without selectors give no rule.
+- A rule-folder or settings read error gives no rule rather than an error.
+
+## ruff_project_rule_read
+
+- Project selectors become a comma-separated check in order — `ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_settings`.
+- The rule is an unrestricted Ruff quality warning named ruff-project with a code placeholder in its fix, independent of rule-specific configs — `ruff_project_rule_uses_only_the_discovered_project_selectors`.
+- No settings file gives no rule — `ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_settings`.
+- A settings file with no selectors gives no rule — `ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_settings`.
+- A missing rule folder fails naming the folder and reason — `ruff_project_rule_read_reports_a_missing_rule_folder`.
+- An unreadable settings chain returns an error naming the failing file — `ruff_project_rule_read_distinguishes_absent_selectors_from_unreadable_settings`.
+- If the repository root cannot be resolved, the supplied path bounds discovery.
+
+## ruff_reads
+
+- No settings in scope gives no paths; files above the top or below the rule folder do not count — `ruff_reads_only_the_pinned_settings_chain`.
+- A qualifying ancestor pyproject counts — `ruff_reads_only_the_pinned_settings_chain`.
+- An explicit config replaces the discovered settings path — `ruff_reads_only_the_pinned_settings_chain`.
+- The chosen file precedes its extended files — `ruff_reads_only_the_pinned_settings_chain`.
+- A missing extended file leaves only the successfully read prefix — `ruff_reads_only_the_pinned_settings_chain`.
+- A readable file that fails to parse still counts as read.
+
+## ruff_refusal
+
+- ALL, uppercase ASCII prefixes and codes with trailing digits are accepted alone or in lists — `codes_prefixes_and_all_are_not_refused`.
+- An empty check is refused — `an_empty_check_is_refused`.
+- Lowercase letters are refused — `lowercase_is_refused`.
+- Leading spaces are not trimmed away — `a_leading_space_is_refused`.
+- A dash is refused — `a_dash_is_refused`.
+- Linter names and categories are refused — `a_linter_name_is_refused`, `a_category_is_refused`.
+- Digits before letters are refused — `digits_before_letters_are_refused`.
+- The refusal identifies the check and its first invalid part — `the_first_bad_part_of_a_list_is_named`.
+- An empty part inside a nonempty list is refused.
+
+## ruff_run_completed
+
+- Even an empty findings list counts as a completed Ruff run — `ruff_run_completed_rows`.
+- One completed Ruff run suffices despite another failure — `ruff_run_completed_rows`.
+- No runs or only other engines gives false — `ruff_run_completed_rows`.
+- An unavailable Ruff run does not count — `ruff_run_completed_rows`.
+- A failed Ruff run does not count — `ruff_run_completed_rows`.
+- A no-files Ruff run does not count — `ruff_run_completed_rows`.
+- A Ruff run with nonempty findings counts as completed.
+
+## ruff_selects
+
+- An exact code selects itself but not its neighbour — `an_exact_code_selects_itself_and_not_its_neighbour`.
+- A prefix selects only codes that start with it — `a_prefix_selects_the_codes_it_starts`, `a_prefix_does_not_select_other_codes`.
+- ALL selects any code even inside a list — `all_selects_anything`.
+- Any matching comma-separated part suffices — `any_part_of_a_list_selects`.
+- An empty check or empty part selects nothing — `an_empty_part_selects_nothing`.
+- Spaces in a part remain significant — `a_part_is_not_trimmed`.
+
+## ruff_settings_file
+
+- A local Ruff settings file is returned — `settings_discovery_and_deeper_file_not_read`.
+- Discovery skips an unrelated pyproject and reaches the top directory — `a_pyproject_without_ruff_gives_the_top_ruff_toml`.
+- A nearer unreadable file wins over a readable ancestor — `ruff_settings_file_prefers_an_unreadable_nearer_file`.
+- No match through the repository top gives no path even when its parent has settings — `rule_file_below_top_searches_up_to_repo_top`.
+
+## ruff_settings_file_in
+
+- The nearest qualifying folder wins — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- Within one folder .ruff.toml precedes ruff.toml, which precedes pyproject.toml — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- A lint subtable alone qualifies a pyproject — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- A pyproject without Ruff settings is skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- A readable but malformed pyproject is skipped.
+- Standalone Ruff files qualify even with malformed TOML.
+- Missing files and directories are skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- Other read failures retain the candidate, including an unreadable pyproject — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- The top is included but its parent is not; no candidate gives no path — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- Outside the top only the starting folder is searched — `ruff_settings_file_in_finds_nearest_by_precedence`.
+
+## ruff_settings_passed
+
+- Completed Ruff checks contribute their explicit or discovered settings once per path in rule order — `ruff_settings_passed_rows`.
+- Isolated checks contribute no file — `ruff_settings_passed_rows`.
+- Unavailable checks contribute no file — `ruff_settings_passed_rows`.
+- No-files checks contribute no file — `ruff_settings_passed_rows`.
+- Failed or absent runs contribute no file.
+- Completed non-Ruff checks contribute no file.
+- An unresolved rule folder returns a resolution error — `ruff_settings_passed_rows`.
+- An unresolved repository root leaves the supplied path as the search limit.
+
+## ruff_settings_verdict
+
+- A successful settings check returns Accepted — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- A rejected file returns Rejected with Ruff's reason — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- A check that cannot run returns NotRun with the reason — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+
+## ruff_settings_verdict_with
+
+- Ruff checks dot in the settings folder with the named config, show-settings and no cache — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- Exit zero accepts the settings — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- Nonzero exit rejects with trimmed stderr — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- Empty stderr falls back to trimmed stdout — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+- Output without an exit code counts as rejection.
+- A spawn failure gives NotRun with the reason — `ruff_settings_verdict_reads_result_and_runs_in_settings_folder`.
+
+## ruff_table
+
+- A standalone file supplies its whole table — `ruff_table_reads_the_correct_table`.
+- A pyproject supplies only tool.ruff, including when only its lint subtable is declared — `ruff_table_reads_the_correct_table`.
+- A missing or non-table tool gives no settings — `ruff_table_reads_the_correct_table`, `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- A missing or non-table ruff under tool gives no settings — `ruff_table_reads_the_correct_table`.
+- Invalid TOML gives a parse error — `ruff_table_reads_the_correct_table`, `stripped_copy_write`.
+
+## ruff_targets
+
+- A whole-folder run in the rule folder keeps dot — `ruff_targets_narrows_and_rebases_operands`.
+- From a parent directory the whole-folder operand names the rule folder relative to that directory — `ruff_targets_narrows_and_rebases_operands`.
+- Narrowed targets become folder operands relative to the working directory without prefixing --force-exclude — `ruff_targets_narrows_and_rebases_operands`.
+- Across drives the operand is the absolute rule folder — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base`.
+
+## ruff_unmerged
+
+- An unmerged check fails without looking up or running Ruff, with no exit code and a reason requiring the settings merge — `the_entry_refuses_to_run_without_the_merge`.
+
+## rule_settings_file
+
+- A rule config is relative to the rule folder and overrides discovery — `rule_settings_file_rows`.
+- Without a rule config the discovered file wins — `rule_settings_file_rows`.
+- With neither source the run has no settings file — `rule_settings_file_rows`.
+
+## settings_not_read
+
+- Only nested settings are listed, relative to the rule folder, excluding a rule's own config — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- An unused nested ruff.toml is reported — `settings_discovery_and_deeper_file_not_read`.
+- An unused nested .ruff.toml is reported.
+- A nested pyproject with Ruff settings is reported when unused.
+- A valid unrelated pyproject is omitted — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- A malformed pyproject is included — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- An unreadable pyproject is included — `settings_not_read_names_unreadable_pyproject`.
+- A link to a regular file is listed by its link name — `settings_not_read_ignores_nonfiles_and_names_links_to_files`.
+- Dangling links and links to folders are excluded — `settings_not_read_ignores_nonfiles_and_names_links_to_files`.
+- An unresolved or redirected parent excludes its files.
+- Every resolved member of a successful settings chain is excluded, including aliases.
+- A broken chain excludes only its initial resolved settings file.
+- An unresolved file identity cannot establish that a candidate was read.
+- Unread paths are returned in sorted order — `settings_not_read_lists_nested_settings_not_used_by_any_rule`.
+- Failure to resolve the rule folder returns the folder error.
+- Failure to resolve the repository root leaves the supplied path as the search limit.
+- A failed Git listing names the folder and includes stderr — `settings_not_read_reports_git_listing_failure`.
+- No repository listing gives a folder-specific error without stderr — `settings_not_read_reports_git_listing_failure`.
+
+## silenced_by_settings
+
+- Project preference reports project and Tao suppressions with their file, setting, entry, rule and count — `merge_project_preference`.
+- Tao preference excludes project suppressions for Tao checks but retains them for the project rule — `merge_tao_preference`.
+- A project-only ignore counts only when the project rule participates — `project_ignore_counts_only_with_project_rule`.
+- An inherited project glob matches from the run folder and names the declaring file — `extended_project_glob_resolves_from_the_run_folder`.
+- A relative Tao glob matches from the rule folder and is reported as written under either preference — `subfolder_tao_glob_with_project_settings`, `subfolder_tao_glob_with_extended_tao_settings`.
+- Without applicable settings the result is empty — `rule_file_below_top_searches_up_to_repo_top`.
+- A path restriction limits the reported suppressions.
+- Failure to resolve the folder or evaluate a settings group returns the error instead of partial counts.
+
+## silenced_by_settings_with
+
+- A completed clean check can still have suppressed hits — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+- With project preference project entries precede Tao entries — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+- Tao preference excludes project ignores for a Tao check — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+- Per-file attribution includes only matching hits — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`, `extended_project_glob_resolves_from_the_run_folder`.
+- No silencers gives no entries and no extra run — `silenced_by_settings_counts_only_hits_attributed_to_applicable_settings`.
+- Other engines and incomplete checks do not participate.
+- Checks sharing a settings path form one group; distinct paths and isolated checks form separate groups.
+- Across groups all project entries precede Tao entries while preserving order within each source.
+- An unresolved rule folder returns the resolution error.
+- An unresolved repository root leaves the supplied path as the search limit.
+- Failure to launch a comparison returns the run reason — `silenced_by_settings_reports_failed_or_unreadable_runs`.
+- Unreadable comparison output returns the parse reason — `silenced_by_settings_reports_failed_or_unreadable_runs`.
+- A later group error discards earlier counts.
+
+## silenced_cmd
+
+- No config gives an isolated, uncached JSON check with one comma-joined selection — `silenced_cmd_builds_the_isolated_or_configured_run`.
+- A supplied config replaces isolation and the target is relative to the run folder — `silenced_cmd_builds_the_isolated_or_configured_run`.
+- Extra overrides follow selection and precede force-exclude and narrowed operands — `silenced_cmd_builds_the_isolated_or_configured_run`.
+
+## silenced_of
+
+- The first covering silencer gets the hit, project before Tao when both apply — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- Tao-only hits skip project silencers — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- A different code does not trigger a glob check — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- A per-file entry needs a matching path; an uncovered hit is omitted — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- Repeated hits for one silencer and rule add to one count — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- Entries follow silencer order then each rule's first hit — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+- Each entry names its source, project file or Tao rule file, setting, glob or ignored selector and rule — `silenced_of_attributes_missing_hits_in_silencer_and_rule_order`.
+
+## silencer_args
+
+- No silencers give no arguments — `silencer_args_forms_one_override`.
+- Global ignores become the first star entry in one lint.extend-per-file-ignores override — `silencer_args_forms_one_override`.
+- An explicit star merges with global ignores without duplicate selectors — `silencer_args_forms_one_override`.
+- Per-file entries alone omit an unused star and quote embedded quotes in globs — `silencer_args_forms_one_override`.
+- Repeated globs merge unique selectors in first-seen order without moving the glob — `silencer_args_forms_one_override`.
+- An empty non-star selector list retains its glob with an empty array.
+
+## SilencerSource::name
+
+- Project is reported as project — `name`.
+- Tao is reported as tao — `name`.
+
+## stop_text
+
+- A missing program gives its name and the PATH reason — `stop_text_reports_the_reason`.
+- A failed run gives its stderr — `stop_text_reports_the_reason`.
+- NotAvailable returns its reason.
+- NoFiles returns its reason.
+- NoCargoProject returns its reason.
+- UnknownCheck returns the reported text.
+- NotListed returns the reported text.
+
+## StrippedCopy::drop
+
+- Dropping a copy removes its temporary folder and all copied files — `stripped_copy_drop`.
+- An already absent folder is harmless — `stripped_copy_drop`.
+- Other removal failures are ignored.
+
+## StrippedCopy::write
+
+- Each chain member gets a numbered stripped file, with the first copy returned and extend pointing to the next copy — `stripped_copy_write`.
+- A pyproject copy contains only Ruff settings and keeps non-silencing values — `stripped_copy_write`.
+- Failure to create the temporary directory returns the creation error.
+- A missing chain member returns its path and read error and cleans up the temporary folder — `stripped_copy_write`.
+- Invalid settings return the file path and parse error and clean up the temporary folder — `stripped_copy_write`.
+- Failure to write a copy returns the write error and attempts to remove the temporary folder.
+
+## stripped_text
+
+- Both top-level and lint tables lose ignore, extend-ignore, per-file-ignores and extend-per-file-ignores but retain other values — `stripped_text_preserves_settings_except_silencers`.
+- A pyproject becomes a standalone Ruff table without unrelated settings — `stripped_text_preserves_settings_except_silencers`.
+- A pyproject without Ruff settings starts with an empty table.
+- A supplied copy path replaces extend — `stripped_text_preserves_settings_except_silencers`.
+- Without a copy path an existing extend is removed.
+- Invalid TOML returns a parse error — `stripped_text_preserves_settings_except_silencers`.
+- Failure to serialize the resulting table returns the formatting error.
+
+## tao_silencers
+
+- Empty input produces no silencers — `tao_silencers_collects_and_deduplicates`.
+- Other engines contribute no ignores — `tao_silencers_collects_and_deduplicates`.
+- Each distinct global selector appears once in first-seen order before per-file entries — `tao_silencers_collects_and_deduplicates`.
+- Each glob appears once with unique selectors combined across rules in first-seen order — `tao_silencers_collects_and_deduplicates`.
+- Entries identify Tao and carry no project file — `tao_silencers_collects_and_deduplicates`.
+
+## toml_quoted
+
+- Empty text gives two double quotes — `quoted_basic_string`.
+- Plain and Unicode text stay intact between double quotes — `quoted_basic_string`.
+- Quotes and backslashes are escaped — `quoted_basic_string`.
+- Newline, carriage return and tab use short escapes — `quoted_basic_string`.
+- Other ASCII controls and DEL use four-digit uppercase Unicode escapes — `quoted_basic_string`.
+
+## unknown_selector
+
+- A matching cause line is returned trimmed — `the_cause_line_ruff_prints_is_that_line_trimmed`.
+- The colon form in an invalid-value message also matches — `the_invalid_value_form_naming_the_check_is_found_too`.
+- Any exact comma-separated part can match — `any_part_of_a_list_check_is_found`.
+- Whitespace within a selector remains significant — `a_part_is_matched_untrimmed`.
+- A different selector gives no match — `a_line_naming_another_selector_is_none`.
+- A prefix alone does not match the reported selector — `a_selector_the_check_only_starts_with_is_none`.
+- Unrelated stderr gives no match — `stderr_without_the_words_is_none`.
+- Empty stderr gives no match — `empty_stderr_is_none`.
+- When several lines match only the first is returned.
+
+## parse_sarif
+
+- A valid log gives hits even on a nonzero exit — `any_exit_code_with_a_sarif_log_is_an_answer`.
+- Each exact comma part selects its results in output order; a prefix does not — `each_comma_part_of_the_check_keeps_its_rule_in_output_order`, `a_rule_id_must_equal_a_part_not_start_it`.
+- `ALL` keeps every identified in-folder result in order — `all_keeps_every_checked_rules_in_folder_hits_in_output_order`.
+- Empty or omitted results give no hits — `an_empty_run_has_no_hits`, `a_run_with_no_results_key_has_no_hits`.
+- A checked result outside the folder fails with the raw URI and folder — `a_checked_result_outside_the_folder_fails_naming_its_raw_uri`, `all_fails_for_the_first_checked_result_outside_the_folder`.
+- Missing runs or invalid output fails quoting stdout or, when empty, stderr — `a_log_with_no_runs_key_is_a_parse_error_quoting_stdout`, `output_that_is_not_json_is_a_parse_error_quoting_stderr`.
+
+## read_sarif
+
+- Invalid stdout gives `NotALog` — `read_sarif_tells_not_a_log_from_unplaced`.
+- Missing or empty results contribute nothing — `a_run_with_no_results_key_has_no_hits`, `an_empty_run_has_no_hits`.
+- A missing `ruleId` falls back to `rule.id` in run order; missing message text becomes empty — `rule_id_falls_back_to_rule_dot_id_and_runs_are_read_in_order`.
+- When both IDs exist `ruleId` wins.
+- Exact comma parts or the whole check `ALL` select results, skipping unidentified ones — `each_comma_part_of_the_check_keeps_its_rule_in_output_order`, `all_keeps_every_checked_rules_in_folder_hits_in_output_order`.
+- Only the first location supplies the relative path, start coordinates and associated message — `the_checked_rule_id_keeps_its_results_with_path_line_col_and_message`.
+- No location gives no hit — `a_checked_rule_with_no_location_and_a_result_with_no_rule_id_are_skipped`.
+- A first location without a physical artifact URI gives no hit even if a later location has one.
+- A missing region leaves both coordinates absent; a missing column leaves the line intact — `a_result_with_no_region_has_no_line_and_no_col`, `rule_id_falls_back_to_rule_dot_id_and_runs_are_read_in_order`.
+- Windows drive URIs match a verbatim folder regardless of drive-letter case — `windows_drive_uris_under_a_verbatim_folder_are_kept_in_order`.
+- An outside checked URI gives `Unplaced`; an unchecked one is ignored — `read_sarif_tells_not_a_log_from_unplaced`.
+
+## sarif_answered
+
+- Matching `ruleId` or fallback `rule.id` counts raw result characters across runs, including comma checks and `ALL` — `sarif_answered_records`.
+- Missing IDs, unmatched results and unreadable logs contribute zero — `sarif_answered_records`.
+- An unreadable result stops counting but preserves the previous total — `sarif_answered_records`.
+
+## sarif_path
+
+- `file://` is stripped and relative paths stay relative — `a_file_uri_is_the_path_after_file_slash_slash`, `a_relative_uri_is_percent_decoded_and_stays_relative`.
+- Two hexadecimal digits after `%` decode a byte in either case — `a_file_uri_is_percent_decoded`, `lowercase_hex_digits_decode`.
+- Incomplete or invalid escapes stay literal — `a_percent_without_two_hex_digits_stays_as_it_is`.
+- Decoded bytes form UTF-8 with replacement for invalid sequences — `percent_escapes_are_bytes_read_as_utf8`, `bytes_that_are_not_utf8_become_the_replacement_character`.
+- Windows drive URIs normalize separators and parents after decoding; Unix keeps the leading slash — `sarif_paths_follow_the_requested_platform`.
+- Windows leaves relative and four-slash share paths in decoded slash form — `sarif_paths_follow_the_requested_platform`.
+
+## check
+
+- The supplied minimum version applies to the named check alone and identifies it in the refusal — `rule_availability_checks_version_and_skips_missing_dependencies`.
+
+## is_parse_failure
+
+- Error codes 1000 through 1999 inclusive are parse failures — `is_parse_failure_matches_records`.
+- Error codes below 1000 are not parse failures.
+- Codes from 2000 up and non-error levels even in range are not parse failures — `is_parse_failure_matches_records`.
+
+## is_shell_shebang
+
+- Only the first line can supply a shebang — `only_the_first_line_counts`.
+- A 256-byte first line counts with or without a newline — `a_first_line_of_256_bytes_counts`, `a_head_of_256_bytes_with_no_newline_counts`.
+- A 257-byte first line does not count with or without a newline — `a_first_line_of_257_bytes_does_not`, `a_head_of_257_bytes_with_no_newline_does_not`.
+- `#!` followed by sh, bash, dash or ksh by basename qualifies with whitespace, arguments or CRLF — `the_shell_forms_are_shell_shebangs`.
+- `env` skips flags and consumes a value for `-u`, `-C` and `-P` before checking the command — `the_shell_forms_are_shell_shebangs`, `other_shells_and_other_heads_are_not`.
+- An unsupported interpreter, missing env command, empty input or non-shebang fails — `other_shells_and_other_heads_are_not`.
+- A bare `#!` with no interpreter fails.
+
+## parse_shellcheck
+
+- Only the requested code gives hits with relative file, line, column and message — `only_the_checked_code_becomes_a_hit`, `another_code_is_read_when_it_is_the_check`, `each_check_of_several_gets_its_own_hit`.
+- Clean output or an unmatched code gives no hits — `a_clean_run_has_no_hits`, `a_code_with_no_comment_has_no_hits`.
+- An error outside the parser range remains a hit — `an_error_level_comment_that_is_no_parse_code_is_a_hit`.
+- Files outside the folder contribute no hits — `a_comment_on_a_file_outside_the_folder_is_not_a_hit`.
+- Unparsed scripts do not prevent hits from other scripts — `an_unparsed_script_does_not_fail_the_read_and_the_other_files_hits_return`.
+- Exit 2 or 3 or a signal fails even with empty comments — `exit_2_with_empty_comments_is_not_an_answer`, `a_bad_option_is_not_an_answer`, `a_run_ended_by_a_signal_is_not_an_answer`.
+- An unreadable rcfile invalidates findings — `an_unread_rcfile_fails_the_run_though_stdout_has_findings`.
+- Invalid JSON fails quoting the output — `stdout_that_is_not_json_is_an_error`.
+
+## read_shellcheck
+
+- Exits 0 and 1 accept JSON comments and select exact SC codes — `a_clean_run_has_no_hits`, `only_the_checked_code_becomes_a_hit`.
+- Other statuses or signals fail with the exit and output — `exit_2_with_empty_comments_is_not_an_answer`, `a_bad_option_is_not_an_answer`, `a_run_ended_by_a_signal_is_not_an_answer`.
+- An `unable to read --rcfile` diagnostic fails with that line despite valid output — `an_unread_rcfile_fails_the_run_though_stdout_has_findings`.
+- An invalid report fails with the start of the output — `stdout_that_is_not_json_is_an_error`.
+- Outside files give no hits — `a_comment_on_a_file_outside_the_folder_is_not_a_hit`.
+- Outside parse failures do not add skipped paths.
+- Each unparsed file appears once with its first error code and message in encounter order — `unparsed_scripts_keep_their_first_error_and_only_matching_parser_hits`.
+- A matching parser error remains a hit; other comments on that script are dropped even when earlier or in the parser range — `unparsed_scripts_keep_their_first_error_and_only_matching_parser_hits`.
+- Other scripts retain their matching hits — `unparsed_scripts_keep_their_first_error_and_only_matching_parser_hits`.
+
+## run_shellcheck
+
+- A listed code on an eligible script yields its finding and counts output — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
+- Requested paths do not narrow the folder's script run — `shellcheck_cannot_runs_over_the_folder`.
+- Listing errors and running outside a repository fail the rule — `shellcheck_failed_listing_and_outside_repository`, `shellcheck_outside_repository_without_git_fails_version_control_unavailable`.
+- Missing ShellCheck gives unavailable with no output count — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
+- No applicable script gives no files before checking the bundled code list for membership.
+- An eligible script with a code absent from the bundled list gives not listed — `a_well_formed_code_off_the_list_is_not_listed_and_nothing_runs`, `shellcheck_unlisted_code_uses_one_version_probe`.
+
+## run_shellcheck_with
+
+- An unreadable code list fails before listing scripts — `a_list_that_cannot_be_read_fails`.
+- A listing failure stops the run unchanged — `a_failed_listing_stops_before_the_check_run`.
+- No scripts or none in the rule's paths gives no files without running — `no_shell_files_is_no_files_and_nothing_runs`, `scripts_outside_the_rules_paths_are_no_files_and_nothing_runs`.
+- No applicable script takes precedence over an unlisted code — `a_code_not_in_the_list_with_no_script_is_no_files_not_not_listed`.
+- An unlisted code, including a leading-zero variant, stops with the code and list version and no run — `a_code_not_in_the_list_is_not_listed_and_nothing_runs`, `a_leading_zero_code_is_not_in_the_list_so_it_is_not_listed_and_nothing_runs`.
+- An applicable script and listed code give one counted run over the scripts and the matching hits — `a_script_inside_the_rules_paths_reaches_the_check_run`, `the_scripts_reach_the_check_run_which_is_read_and_counted_once`.
+- An explicit config becomes the rcfile — `the_rules_config_is_the_rcfile`.
+- A clean script gives no hits and zero counted characters — `tracked_clean_script_has_no_hits_and_counts_output`.
+- A missing program gives unavailable — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
+- An unreadable answer with empty stderr fails with the exit code and parse reason — `a_check_run_that_is_not_json_is_the_parse_failure`.
+- Nonempty stderr replaces the parse reason on an unreadable answer.
+- All unparsed files are recorded as skips, including ones outside the rule's scope — `unparsed_scripts_fail_only_when_the_rule_has_no_other_script`.
+- A parsed script in scope or an empty requested scope prevents an all-unparsed failure — `unparsed_scripts_fail_only_when_the_rule_has_no_other_script`.
+- When every script in a nonempty scope is unparsed the run fails naming only in-scope reasons — `unparsed_scripts_fail_only_when_the_rule_has_no_other_script`.
+- Multiple in-scope failures are separated by semicolons in report order.
+
+## shell_files_with
+
+- Empty input gives no scripts — `nothing_listed_gives_none`.
+- Tracked and untracked scripts retain listing order with folder-relative paths — `an_untracked_script_listed_after_the_tracked_ones_is_kept`, `paths_come_back_relative_to_the_folder`.
+- Outside paths are ignored without inspection — `a_path_outside_the_folder_is_dropped_and_not_probed`.
+- Vanished files and symlinks are omitted without reading symlink targets — `a_vanished_path_is_dropped`, `a_symlinked_script_is_dropped_and_its_target_kept`, `an_extensionless_symlink_is_dropped_and_its_head_never_read`.
+- Only `sh`, `bash`, `ksh` and `dash` extensions qualify; other extensions are skipped without reading their heads — `only_the_shell_extensions_are_kept_and_their_heads_are_read`, `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
+- A shell extension accepts empty content, no shebang or a supported shell — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
+- Another interpreter excludes a shell extension through 256 bytes but not at 257 — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
+- Extensionless files require a supported shebang of at most 256 bytes — `an_extensionless_file_with_a_shell_shebang_is_kept`, `a_shebang_of_another_shell_is_dropped`, `extensionless_shebang_without_newline_is_listed_at_256_bytes_but_not_257`.
+- An unreadable head drops a file with or without a shell extension — `a_file_head_cannot_read_is_dropped`, `a_shell_extension_with_an_unreadable_head_is_dropped`.
+
+## shellcheck_answered
+
+- Each matching raw comment counts in characters, including Unicode and internal whitespace, even without a level — `shellcheck_answered_counts_records`.
+- A parser error counts for a nonempty check list even without a code match — `shellcheck_answered_counts_records`.
+- An empty check list counts nothing even for parser errors.
+- No matches or an unreadable report gives zero — `shellcheck_answered_counts_records`.
+- An unreadable comment stops counting at the previous total — `shellcheck_answered_counts_records`.
+
+## shellcheck_cmd
+
+- ShellCheck runs in the supplied folder without `SHELLCHECK_OPTS` regardless of config — `the_program_is_shellcheck_run_in_the_folder_given`, `shellcheck_opts_is_removed_with_or_without_a_config`.
+- Without a config JSON1 and all checks are enabled with `--norc` and files after `--` — `with_no_config_no_rc_file_is_read_and_the_files_follow_the_double_dash`.
+- A config stays one `--rcfile=` argument even with a leading dash — `a_config_is_one_rcfile_argument_before_the_double_dash`, `a_config_beginning_with_a_dash_stays_one_argument`.
+- Dash-prefixed names follow `--`; a lone dash becomes `./-` — `a_file_beginning_with_a_dash_comes_after_the_double_dash`, `a_file_named_dash_is_passed_as_a_path_not_as_stdin`.
+
+## shellcheck_refusal
+
+- `SC` plus one or more ASCII digits passes, including zero and leading zeros — `one_code_is_not_refused`.
+- Empty, prefix-only, lowercase, unprefixed, signed, mixed and comma-separated checks are refused — `anything_but_one_code_is_refused`.
+- The refusal names the check and gives an example of one code — `the_reason_names_the_check`.
+
+## shellcheck_version
+
+- Exit 0 gives the trimmed text after `version:` in stdout — `the_version_line_of_a_real_probe_is_read`.
+- Leading indentation is ignored and the first version line wins even if empty.
+- A missing or whitespace-only version gives none — `stdout_with_no_version_line_gives_none`, `an_empty_version_gives_none`.
+- An unsuccessful probe gives no version even with a version line — `a_probe_that_did_not_exit_0_gives_none`.
+
+## is_sql_source
+
+- A filename ending in `.sql`, `.sql.j2`, `.dml`, `.ddl` or `.pkb` matches in any ASCII case — `is_sql_source_cases`.
+- A different ending, including plain `.j2` or a backup suffix, does not match — `is_sql_source_cases`.
+- A missing or non-UTF-8 filename does not match.
+
+## no_dialect
+
+- Stderr containing `No dialect was specified` gives instructions to set `dialect` under `[sqlfluff]` in `.sqlfluff` — `no_dialect_cases`.
+- Empty or unrelated stderr gives no reason — `no_dialect_cases`.
+
+## parse_sqlfluff
+
+- Exit 1 with violations gives hits in report order with relative path, start line and column and `code: description` — `parse_sqlfluff_cases`.
+- A named check keeps violations reported under a different code — `name_finds_spacing`.
+- Exit 0 keeps warnings as hits — `parse_sqlfluff_cases`.
+- A clean report gives no hits — `parse_sqlfluff_cases`.
+- A narrower folder drops outside paths and shortens those inside — `parse_sqlfluff_cases`.
+- A PRS or TMP violation fails the report with file, line, code and description — `parse_sqlfluff_cases`.
+- LXR also fails the report, even outside the selected folder.
+- An exit other than 0 or 1 fails with the start of the output — `parse_sqlfluff_cases`.
+- A signal fails even with valid JSON.
+- Missing or invalid report JSON on an accepted exit fails quoting the output — `parse_sqlfluff_cases`.
+
+## run_sqlfluff
+
+- A source listing error stops the rule.
+- No applicable SQL file gives no files even when sqlfluff is absent — `no_sql_file_precedes_missing_engine`.
+- A path selection restricts the checked files and findings — `sqlfluff_narrow`.
+- A selection missing every applicable file gives no files under the requested paths.
+- The repository top supplies the home directory, falling back to the rule folder if the top cannot be determined.
+- An absent executable makes the check unavailable — `missing_engine_is_not_available`.
+- Other launch errors stop the run.
+- A code or rule name returns the matching findings — `code_finds_spacing`, `name_finds_spacing`.
+- A clean file returns no hits — `clean_file`.
+- Inline noqa, ignore files and excluded rules do not hide violations — `inline_noqa_does_not_suppress`, `ignore_file_does_not_suppress`, `exclude_rules_does_not_suppress`.
+- A missing dialect makes the check unavailable even with a dialect above the repository — `missing_dialect_is_not_available`, `above_top_dialect_is_not_loaded`.
+- An unknown reference stops as an unknown check — `unknown_check_is_not_available`.
+- An omitted input fails with the engine's explanation — `large_file_fails`.
+- An unreadable report or SQL parse error fails the rule — `dbt_templater_fails`, `ignored_parsing_error_fails`.
+
+## sqlfluff_cmd
+
+- Without a config the JSON lint command selects the check, disables suppressions and puts ordered filenames, including leading dashes, after `--` — `sqlfluff_cmd_cases`.
+- A supplied config adds `--config=<path>` before `--` — `sqlfluff_cmd_cases`.
+- The command runs in the supplied folder, sets HOME and on Windows USERPROFILE to the supplied home, and clears XDG_CONFIG_HOME, PYTHONPATH and PYTHONUSERBASE — `sqlfluff_cmd_cases`.
+
+## sqlfluff_reads
+
+- The rule folder through the repository top and ancestors of checked files contribute setup.cfg, tox.ini, pep8.ini, .sqlfluff and pyproject.toml — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- Unchecked subfolders, paths above the top, the real home and .sqlfluffignore contribute nothing — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- A rule config does not replace discovery — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- The top's `.config/sqlfluff` takes precedence over the macOS fallback in `Library/Application Support/sqlfluff` — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- On Windows an empty primary search falls back to `LOCALAPPDATA/sqlfluff/sqlfluff` when set.
+- No config gives an empty list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+
+## sqlfluff_refusal
+
+- One reference of ASCII letters, digits, underscores and noninitial dots passes — `sqlfluff_refusal_cases`.
+- Empty and dot-led references are refused — `sqlfluff_refusal_cases`.
+- Lists, spaces, dashes and glob characters are refused with the offending check — `sqlfluff_refusal_cases`.
+
+## sqlfluff::unknown_rule
+
+- An exact single-quoted item anywhere in the unknown-reference list returns the trimmed stderr warning — `unknown_rule_cases`.
+- A different reference, prefix or case does not match — `unknown_rule_cases`.
+- Empty or unrelated stderr gives no warning — `unknown_rule_cases`.
+
+## unreported_files
+
+- Missing inputs are named in input order with trimmed stderr, even for an empty report — `unreported_files_cases`.
+- The same basename in another folder does not count as reported — `unreported_files_cases`.
+- A complete report gives no reason — `unreported_files_cases`.
+- Unreadable report JSON gives no missing-file diagnosis — `unreported_files_cases`.
+
+## configs_stop
+
+- A check enabled for every file proceeds — `configs_stop_settles_on_every_files_config`.
+- A check enabled nowhere is unavailable — `configs_stop_settles_on_every_files_config`.
+- An empty file list also makes the check unavailable.
+- Mixed settings fail naming the first disabled file regardless of order — `configs_stop_settles_on_every_files_config`.
+- A probe or config error stops immediately without probing later files — `configs_stop_settles_on_every_files_config`.
+
+## is_css_source
+
+- A final `css` extension matches in any ASCII case — `is_css_source_cases`.
+- Other or missing extensions, including SCSS and source maps, do not match — `is_css_source_cases`.
+
+## parse_stylelint
+
+- A report keeps only the requested rule's warnings in file order with relative path, line, column and text — `parse_stylelint_reads_the_checks_warnings_or_fails`.
+- Missing positions remain absent.
+- A clean file or a file outside the folder contributes no hits — `parse_stylelint_reads_the_checks_warnings_or_fails`.
+- Another unknown rule does not hide the requested findings — `parse_stylelint_reads_the_checks_warnings_or_fails`.
+- Ignored files and CSS syntax errors fail the report — `parse_stylelint_reads_the_checks_warnings_or_fails`.
+- A rewritten file, parse error entry or invalid option also fails the report at the first affected file.
+- No readable report fails quoting the output — `parse_stylelint_reads_the_checks_warnings_or_fails`.
+
+## printed_config
+
+- A non-null rule setting counts as enabled, including an empty options array — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- An absent or null rule is off — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- A failed probe preserves exit code and stderr — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- Exit 0 without a JSON object fails naming the file and quoting output — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- Enabling fix fails without an exit code because it rewrites files — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- Enabling quiet fails without an exit code because it hides warnings — `printed_config_reads_the_check_fix_quiet_and_failures`.
+- Null, false, zero and empty strings turn these options off; nonzero numbers, nonempty strings, arrays and objects turn them on.
+
+## report_line
+
+- The last trimmed line starting with `[` wins even before trailing text — `report_line_cases`.
+- A bracket only within a line gives no report — `report_line_cases`.
+
+## report_why
+
+- An ignored file gives an ignoreFiles error with its relative name or the original outside path — `report_why_says_why_a_result_is_no_answer`.
+- An autofixed file gives a rewrite error — `report_why_says_why_a_result_is_no_answer`.
+- A CssSyntaxError warning gives a parse failure with the warning text — `report_why_says_why_a_result_is_no_answer`.
+- Without that warning a parseErrors entry gives the parse failure — `report_why_says_why_a_result_is_no_answer`.
+- An invalid option gives a config error naming the file and option problem — `report_why_says_why_a_result_is_no_answer`.
+- Ordinary findings and clean results give no reason — `report_why_says_why_a_result_is_no_answer`.
+
+## run_stylelint
+
+- CSS files give the rule's findings or a clean result — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- No applicable CSS gives no files before engine availability matters — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- Source listing errors stop the rule.
+- Config failures, unavailable checks and unreadable CSS reach the caller as stops — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+
+## run_stylelint_with
+
+- A failed listing stops before probes.
+- No applicable file gives no files even without stylelint — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- Only files under the requested paths are checked — `stylelint_narrow`.
+- A selection covering no applicable file gives no files under the requested paths.
+- A supplied rule config applies to each file's probe — `run_stylelint_with_probes_runs_and_settles`.
+- Missing stylelint or a check enabled nowhere makes the rule unavailable — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- A broken config or a check disabled for just some files fails the rule — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- Fix, including nested fix, and quiet stop the run without rewriting sources — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- Failure to write empty suppressions fails without an exit code.
+- Inline disables, .stylelintignore and saved suppressions do not hide findings — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- An unknown rule gives the engine's unknown-rule warning — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- A failed run with a report gives the specific ignored-file or syntax diagnosis — `stylelint_rule_reports_findings_suppressions_errors_and_absence`.
+- Without a more specific report error the original failure stands.
+
+## stylelint_counted
+
+- Without a report all stderr characters count — `stylelint_counted_records`.
+- Text outside the trimmed report counts even with no matching warning — `stylelint_counted_records`.
+- Only selected warning records add their raw character lengths, counting Unicode characters once — `stylelint_counted_records`.
+- An unreadable report contributes nothing inside the report line — `stylelint_counted_records`.
+- An unreadable warning stops counting at the preceding total — `stylelint_counted_records`.
+
+## stylelint_reads
+
+- An explicit config replaces all discovery — `stylelint_reads_lists_applicable_configs`.
+- An unreadable explicit config gives no paths and no fallback.
+- Each file contributes its nearest config, with shared paths listed once in sorted order — `stylelint_reads_lists_applicable_configs`.
+- A package.json with a stylelint key wins over a sibling rc file — `stylelint_reads_lists_applicable_configs`.
+- A package without that key and blank configs are skipped — `stylelint_reads_lists_applicable_configs`.
+- Search includes HOME but not its parents, falling back to the platform global config — `stylelint_reads_lists_applicable_configs`.
+- Without APPDATA on Windows or XDG_CONFIG_HOME on other non-macOS systems the global search uses the home directory when available.
+- No config gives no paths — `stylelint_reads_lists_applicable_configs`.
+
+## stylelint_refusal
+
+- Lowercase ASCII names with digits, hyphens, slashes and an optional leading `@` pass — `stylelint_refusal_refuses_what_is_not_a_rule_name`.
+- Empty names and `@` alone are refused — `stylelint_refusal_refuses_what_is_not_a_rule_name`.
+- Capitals, including CssSyntaxError, embedded `@`, spaces and other punctuation are refused — `stylelint_refusal_refuses_what_is_not_a_rule_name`.
+
+## stylelint_report
+
+- A JSON report on stderr gives file results even after Node warnings — `stylelint_report_reads_the_last_report_line_of_stderr`.
+- Empty stderr, config errors and stdout-only reports give no report — `stylelint_report_reads_the_last_report_line_of_stderr`.
+- Malformed JSON on the last bracket-led line gives no report even after valid JSON.
+
+## stylelint_unknown
+
+- An exact rule match with text starting `Unknown rule ` gives the warning including suggestions — `stylelint_unknown_finds_the_checks_unknown_rule_warning`.
+- A different rule or prefix gives no warning — `stylelint_unknown_finds_the_checks_unknown_rule_warning`.
+- Ordinary findings or no report give no warning — `stylelint_unknown_finds_the_checks_unknown_rule_warning`.
+
+## is_swift_manifest
+
+- Exactly `Package.swift` matches at the root or below — `is_swift_manifest_cases`.
+- Different case, a backup suffix and Package.resolved do not match — `is_swift_manifest_cases`.
+
+## swift_version
+
+- On exit 0 the word after `Swift version` on stdout gives the version, not the driver's version — `swift_version_cases`.
+- When stdout supplies no version, a version on stderr is used.
+- Driver output alone gives no version — `swift_version_cases`.
+- A marker without a following word on either stream gives no version.
+- An unsuccessful exit gives no version even with version text — `swift_version_cases`.
+
+## parse_swiftlint
+
+- Only the requested rule gives hits in output order with relative path, line, character and reason — `only_the_checked_rule_becomes_hits_in_output_order`.
+- A null character leaves the column absent — `a_null_character_is_no_column`.
+- A clean array gives no hits — `a_clean_run_has_no_hits`.
+- A private temporary folder accepts paths with or without the leading `/private` — `private_path_tmp_folder_keeps_a_printed_tmp_finding`, `private_path_tmp_folder_keeps_a_printed_private_tmp_finding`.
+- A checked path outside both forms fails naming the path and folder — `private_path_checked_violation_outside_the_folder_is_an_error`, `private_path_checked_finding_outside_both_tmp_forms_is_an_error`.
+- An outside path for another rule is ignored — `private_path_outside_finding_of_another_rule_is_filtered_before_placement`.
+- An invalid-identifier warning for the check fails even beside an empty array — `d1_swiftlint_invalid_identifier_warning_is_an_error`.
+- Invalid JSON quotes stderr or, when empty, the first 200 bytes of stdout — `stdout_that_is_not_json_quotes_stderr`, `with_stderr_empty_the_error_quotes_the_first_200_bytes_of_stdout`.
+
+## swiftlint_reads
+
+- An explicit config leaves no discovered paths with or without parameters — `swiftlint_reads_cases`.
+- With parameters only the rule folder's own .swiftlint.yml counts when present — `swiftlint_reads_cases`.
+- Without parameters the rule folder's config and nearest nested config for each source count, never one above the folder — `swiftlint_reads_cases`.
+
+## swiftlint_refusal
+
+- `custom_rules` is refused in favor of the custom rule's own identifier — `custom_rules_is_refused_with_the_reason`.
+- Other identifiers pass — `other_checks_are_not_refused`.
+
+## swiftlint::unknown_rule
+
+- The matching invalid-identifier warning returns only its trimmed line, including on CRLF input — `the_warning_amid_the_identifier_list_is_that_line`, `a_crlf_line_loses_its_carriage_return`.
+- A comma list matches only as the entire quoted value — `a_list_check_is_matched_as_the_whole_quoted_value`.
+- Another identifier, unrelated stderr and empty stderr give no warning — `a_warning_naming_another_id_is_none`, `stderr_without_the_warning_is_none`, `empty_stderr_is_none`.
+
+## hits_tessera
+
+- Every rule is unavailable for lack of an adapter without looking up or running a program — `a_tessera_rule_is_not_available_and_touches_no_program`.
+
+## vale::config_stop
+
+- A named style with configs inside the repository proceeds — `config_stop_cases`.
+- An outside config takes precedence over style selection and makes the check unavailable, including a sibling prefix or escaping `..` — `config_stop_cases`.
+- An unrooted config is treated as outside.
+- On Windows a plain path is judged against a verbatim repository top — `config_stop_windows_cases`.
+- A missing style or prefix-only match makes the check unavailable naming the root config and style — `config_stop_cases`.
+- With no file to name the missing-style reason refers to the repository's Vale config.
+
+## is_vale_source
+
+- Supported lowercase markup and text extensions select prose files — `is_vale_source_cases`.
+- Supported lowercase code extensions select files for comment checking — `is_vale_source_cases`.
+- Other cases, unsupported formats and names without an extension, including `.md` alone, do not match — `is_vale_source_cases`.
+- A non-UTF-8 extension does not match.
+
+## parse_vale
+
+- Exact check matches give hits in path then alert order with line, span start and message — `parse_vale_cases`.
+- Other checks, prefixes and clean reports give no matching hits — `parse_vale_cases`.
+- Paths inside the folder become relative and outside paths are dropped — `parse_vale_cases`.
+- W101 alone does not hide findings — `parse_vale_cases`.
+- An error object fails with code and text even beside findings — `parse_vale_cases`.
+- Invalid stdout fails quoting the output — `parse_vale_cases`.
+
+## ValeConfig::read
+
+- Global styles precede section styles in glob order, keeping each style once — `vale_config_read_cases`.
+- Section styles alone suffice and unset vocabulary gives an empty list — `vale_config_read_cases`.
+- The resolved vocabulary, paths and root config are retained — `vale_config_read_cases`.
+- An empty root is omitted and additional config files follow in first-occurrence order.
+- `no config file found` on stderr makes the check unavailable naming the accepted config names — `vale_config_read_cases`.
+- The same phrase on stdout also makes the check unavailable before JSON decoding.
+- An unreadable config result fails with the exit code and trimmed stderr, falling back to stdout for blank stderr — `vale_config_read_cases`.
+
+## vale_errors
+
+- Error objects starting with a lone opening brace return Code and Text in order even after W101 — `vale_errors_cases`.
+- Human text and empty stderr give no errors — `vale_errors_cases`.
+- A malformed object is skipped without losing later valid objects.
+
+## vale_filter
+
+- One filter argument selects the exact rule and includes a failing integer conversion when no loaded rule matches — `vale_filter_cases`.
+
+## vale_reads
+
+- A named config replaces discovery — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- An unreadable named config gives no fallback.
+- The nearest config wins even above the repository top — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- Within a folder the preference is `.vale`, `_vale`, `vale.ini`, `.vale.ini`, `_vale.ini` — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- No config gives no paths — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+
+## vale_refusal
+
+- `Style.Rule` with ASCII letters, digits, underscores or hyphens in each part passes — `vale_refusal_cases`.
+- A missing or extra dot or an empty part is refused — `vale_refusal_cases`.
+- Whitespace, quotes, slashes and non-ASCII letters are refused — `vale_refusal_cases`.
+
+## vale_unknown
+
+- A stderr error starting `invalid operation: int(unknown)` and quoting the exact check in the name comparison gives its trimmed text — `vale_unknown_cases`.
+- Another rule, a prefix or another error does not match — `vale_unknown_cases`.
+- Findings alone or an error on stdout only give no unknown check — `vale_unknown_cases`.
+
+## vale_wrapper
+
+- The wrapper enables suggestions and applies just the requested style to every file — `vale_wrapper_cases`.
+- Only the first styles path is emitted, with no setting when absent — `vale_wrapper_cases`.
+- Vocabulary names are comma-separated in order and an empty list is omitted — `vale_wrapper_cases`.
+- A newline or carriage return in a written path, vocabulary or style fails naming the value — `vale_wrapper_cases`.
+- A non-UTF-8 styles path fails naming the path — `vale_wrapper_refuses_a_styles_path_not_utf8`.
+
+## code_of
+
+- Unused attribute, class, function, import, method, property and variable prefixes map respectively to V101 through V107 — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- Unreachable code after a statement, an unsatisfiable if and an unreachable else block map to V201 — `code_of_cases`, `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- Redundant if conditions, impossible ternary or while conditions and unreachable else expressions also map to V201.
+- An unknown prefix gives no code — `code_of_cases`.
+
+## exclude_arg
+
+- An empty list gives no argument — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- One comma-separated argument keeps path order, appending `/*` to folders and bracketing the last file character — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- A multibyte final character is bracketed whole.
+- Literal `[`, `*` and `?` are escaped as single-character classes — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- Windows verbatim drive paths become plain drive paths — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- A comma fails naming the path — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- An argument of exactly 98,304 bytes is accepted.
+- More than 98,304 bytes fails with advice to shorten the list — `exclude_arg_encodes_paths_or_reports_unrepresentable_input`.
+- Non-Unicode paths retain their bytes on Unix and fail off Unix — `exclude_arg_of_a_path_not_unicode`.
+
+## finding_of
+
+- A path may contain colons before the decimal line number; the result strips the confidence suffix — `finding_of_cases`.
+- Missing or nondigit confidence gives no finding — `finding_of_cases`, `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- An empty confidence value gives no finding.
+- Without a valid unsigned 32-bit line followed by colon and space there is no finding.
+
+## ignored_entries
+
+- Slash-terminated folders and `.py` files become full paths with folder flags in listing order — `ignored_entries_filters_and_preserves_listing_order`.
+- The checked folder itself and paths outside it are omitted — `ignored_entries_filters_and_preserves_listing_order`.
+- Empty entries, replacement characters and other file suffixes are skipped — `ignored_entries_filters_and_preserves_listing_order`.
+- An empty listing gives no exclusions — `ignored_entries_filters_and_preserves_listing_order`.
+
+## is_vulture_file
+
+- Exactly the lowercase `py` extension matches — `is_vulture_file_cases`.
+- Stubs, notebooks and uppercase extensions do not match — `is_vulture_file_cases`.
+- A name without an extension does not match.
+
+## parse_vulture
+
+- Exit 3 gives only the requested kind in output order with relative path, line, no column and message without confidence — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- Outside files are omitted and paths from a parent working directory become folder-relative — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- Exit 0 with empty output gives no hits — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- Empty lines between findings are skipped.
+- Exit codes other than 0 and 3 fail — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- A signal fails with a signal diagnosis.
+- Any stderr fails even beside findings — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- A malformed line fails the report — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+- An unrecognized message kind fails rather than being filtered out — `parse_vulture_selects_kinds_and_rejects_invalid_output`.
+
+## run_vulture
+
+- A scan excludes ignored Python trees but reports a tracked broken file as a failure — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
+- Missing git or a broken index prevents a clean result — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
+- The scan returns findings or a clean result and reports absent vulture as unavailable — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
+
+## run_vulture_with
+
+- An ignored-path lookup failure stops the scan — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
+- No ignored paths leaves the arguments unchanged — `run_vulture_with_adds_exclusions_or_stops_before_running`.
+- Representable exclusions precede the final operand and Python warnings are silenced — `run_vulture_with_adds_exclusions_or_stops_before_running`.
+- An unrepresentable path fails before launch without an exit code — `run_vulture_with_adds_exclusions_or_stops_before_running`.
+- A successful scan returns the selected findings — `run_vulture_with_adds_exclusions_or_stops_before_running`.
+- A broken source fails and a missing executable gives unavailable — `vulture_rule_reports_findings_clean_config_warnings_and_absence`.
+
+## vulture_answered
+
+- Selected kinds count the original characters including newlines and Unicode — `vulture_answered_records`.
+- Other kinds contribute nothing — `vulture_answered_records`.
+- Empty lines are skipped without ending the count.
+- A malformed line stops at the preceding count — `vulture_answered_records`.
+- A well-formed finding of unknown kind also stops the count.
+
+## vulture_refusal
+
+- Exactly V101 through V107 and V201 pass — `vulture_refusal_accepts_only_supported_codes`.
+- F401 is refused with V104 as the replacement — `vulture_refusal_accepts_only_supported_codes`.
+- F841 is refused with V107 as the replacement — `vulture_refusal_accepts_only_supported_codes`.
+- Unknown, lowercase, empty and multiple codes are refused with the supported list — `vulture_refusal_accepts_only_supported_codes`.
+
+## config_data
+
+- No base extends `default` and a supplied base extends the quoted path — `config_data_cases`.
+- The config clears global ignore and the rule's ignore-from-file and quotes the check even for `yes` — `config_data_cases`.
+- Spaces and ordinary Unicode survive while quotes and backslashes are escaped — `config_data_cases`.
+- Controls below U+0020 and U+007F through U+009F use two-digit hex escapes — `config_data_cases`.
+- A non-UTF-8 base fails naming the path — `config_data_refuses_a_path_not_utf8`.
+
+## is_yaml_source
+
+- Lowercase `.yaml` and `.yml` endings count even as the entire name — `is_yaml_source_cases`.
+- Exactly `.yamllint` counts but not as a suffix of another name — `is_yaml_source_cases`.
+- Other suffixes, uppercase and extensionless ordinary names do not match — `is_yaml_source_cases`.
+- A non-UTF-8 filename still matches by its ending bytes.
+- A path with no filename does not match.
+
+## yamllint::line_of
+
+- A warning yields path, decimal line and column, message and final rule, preserving path colons and message parentheses — `line_of_cases`.
+- Error-level findings have the same fields — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- Other levels give no finding — `line_of_cases`.
+- A missing parenthesized rule gives no finding — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- An empty rule or characters outside lowercase ASCII letters, digits and hyphens give no finding.
+- Missing or invalid coordinates or separators give no finding.
+
+## no_such_rule
+
+- An exact `invalid config: no such rule:` line quoting the requested id is returned even after other lines — `no_such_rule_cases`.
+- A different id or prefix does not match — `no_such_rule_cases`.
+- Other diagnostics and empty stderr give no match — `no_such_rule_cases`.
+
+## number
+
+- Initial decimal digits followed immediately by a colon give the number and remaining text — `number_cases`.
+- A nondigit before the colon fails — `number_cases`.
+- Input without digits fails.
+- A missing colon immediately after the digits fails — `number_cases`.
+- Zero and 4,294,967,295 are accepted.
+- 4,294,967,296 exceeds the range and fails — `number_cases`.
+
+## parse_yamllint
+
+- Exit 1 keeps selected errors and warnings in order with relative path, line, column and message alone — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- Exit 0 keeps warnings and gives no hits for clean output — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- Other checks and outside paths are omitted — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- Empty lines between findings are skipped.
+- Any other exit fails naming the code — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- A signal fails naming the signal termination — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- Stderr fails even with valid findings — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- A syntax finding fails naming file and line regardless of the requested rule — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+- A malformed line fails quoting the line — `parse_yamllint_selects_the_check_and_rejects_invalid_output`.
+
+## yamllint_answered
+
+- Selected records count original characters including CRLF and Unicode — `yamllint_answered_records`.
+- Other rules add nothing — `yamllint_answered_records`.
+- Empty lines are skipped without ending the count.
+- A malformed line stops at the preceding total — `yamllint_answered_records`.
+
+## yamllint_config
+
+- An explicit path wins even when absent and is resolved from the rule folder — `yamllint_config_cases`.
+- The nearest folder wins through the repository top inclusive — `yamllint_config_cases`.
+- Within a folder `.yamllint` precedes `.yamllint.yaml` then `.yamllint.yml` — `yamllint_config_cases`.
+- No matching file, a different name or only a config above the top gives no base — `yamllint_config_cases`.
+
+## yamllint_reads
+
+- A readable explicit config is the sole path — `yamllint_reads_lists_the_base_config`.
+- A missing explicit config blocks discovery and gives no paths — `yamllint_reads_lists_the_base_config`.
+- Otherwise the nearest recognized config through the repository top is listed — `yamllint_reads_lists_the_base_config`.
+- A user config, a config above the top or no config gives no paths — `yamllint_reads_lists_the_base_config`.
+
+## yamllint_refusal
+
+- A lowercase ASCII letter followed by lowercase letters, digits or hyphens passes even for `yes` — `yamllint_refusal_cases`.
+- Empty ids, initial capitals and leading hyphens are refused — `yamllint_refusal_cases`.
+- A leading digit is refused.
+- Underscores, lists, whitespace, colons, quotes and backslashes are refused — `yamllint_refusal_cases`.

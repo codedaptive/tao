@@ -26,6 +26,8 @@ mod phpstan_refusal_tests;
 #[cfg(test)]
 mod repo_config_tests;
 #[cfg(test)]
+mod run_phpstan_tests;
+#[cfg(test)]
 mod unknown_level_tests;
 
 pub(crate) use is_php_source::is_php_source;

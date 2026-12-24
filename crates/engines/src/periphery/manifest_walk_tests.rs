@@ -47,3 +47,29 @@ cases! {
         &["x", ""]
     ),
 }
+
+#[test]
+fn manifest_walk_stops_on_bad_dumps_and_missing_packages() {
+    let top = Path::new(crate::fake_top::FAKE_TOP);
+    let env = ports::PathEnv { path: Some(top.into()), pathext: None };
+    let swift = top.join(if cfg!(windows) { "swift.exe" } else { "swift" });
+    for (code, stdout, token) in [
+        (2, "bad package", "bad package"),
+        (0, "not-json", "not-json"),
+        (0, r#"{"dependencies":[{"fileSystem":[{"path":"missing"}]}],"targets":[]}"#, "missing"),
+    ] {
+        let processes = ports_fakes::FakeProcesses::new().with_program(&swift, move |_| {
+            Ok(Output { code: Some(code), stdout: stdout.into(), stderr: vec![] })
+        });
+        let ports = EnginePorts { processes: &processes, env: &env, ..crate::fake_ports::fake_ports() };
+        let result = crate::check_host::check_host(ports, None, |host| manifest_walk(top, top, Path::new("scratch"), host));
+        match result {
+            Err(Stop::NotAvailable { why }) if token == "missing" => assert!(why.contains("missing")),
+            Err(Stop::Failed { code: status, stderr }) if token != "missing" => {
+                assert_eq!(status, Some(code));
+                assert!(stderr.contains(token), "{stderr}");
+            }
+            other => panic!("{token}: {other:?}"),
+        }
+    }
+}

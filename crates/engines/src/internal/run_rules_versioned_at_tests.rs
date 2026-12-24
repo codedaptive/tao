@@ -40,3 +40,18 @@ fn no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base() {
         assert_eq!(run_rules_versioned_at(&file, repo, &[], base, crate::fake_ports::fake_ports()), want, "base {base:?}");
     }
 }
+
+#[test]
+fn folder_failure_has_empty_files_and_reads() {
+    let top = Path::new(crate::fake_top::FAKE_TOP);
+    let env = ports::PathEnv { path: Some(top.into()), pathext: None };
+    let processes = ports_fakes::FakeProcesses::new()
+        .with_program(top.join(if cfg!(windows) { "ruff.exe" } else { "ruff" }), |_| unreachable!());
+    let ports = crate::EnginePorts { processes: &processes, env: &env, ..crate::fake_ports::fake_ports() };
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new("missing")).unwrap();
+    let checked = run_rules_versioned_at(&file, top, &[], None, ports);
+    let run = &checked.runs[0];
+    assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. } if stderr.contains("missing")), "{run:?}");
+    assert_eq!(run.files, Some(vec![]));
+    assert_eq!(run.reads, Some(vec![]));
+}

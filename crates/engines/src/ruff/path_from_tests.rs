@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn path_from_rebases_normalized_folders() {
     for (cwd, folder, expected) in [
+        ("/repo", "/../repo/tmp/../src", PathBuf::from("src")),
         ("/repo", "/repo/sub", PathBuf::from("sub")),
         ("/repo", "/repo/sub/src", Path::new("sub").join("src")),
         ("/repo/sub/cfg", "/repo/sub", PathBuf::from("..")),

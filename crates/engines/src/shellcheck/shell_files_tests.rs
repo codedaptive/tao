@@ -16,3 +16,20 @@ fn shell_files_cases() {
     let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
     assert_eq!(shell_files(top, ports), Ok(vec![std::path::PathBuf::from("run")]));
 }
+
+#[test]
+fn checked_out_scripts_require_a_readable_head() {
+    use ports::{FileError, Oid, RevisionEntryKind, TrackedEntry, WorkTreeState};
+    use ports_fakes::FilesOp;
+    use std::path::PathBuf;
+
+    let top = Path::new(FAKE_TOP);
+    let tracked = TrackedEntry { path: "checked.sh".into(), kind: RevisionEntryKind::File, state: WorkTreeState::CheckedOut };
+    let repo = fake_copy(&[]).with_copy(top.into(), Oid("abc".into()), vec![tracked], vec![], vec![], vec![]);
+    for (readable, expected) in [(true, vec![PathBuf::from("checked.sh")]), (false, vec![])] {
+        let files = FakeFiles::new().with_file(top.join("checked.sh"), "#!/bin/sh\n");
+        let files = if readable { files } else { files.with_failing_call(FilesOp::ReadHead, 1, FileError::NotFound) };
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        assert_eq!(shell_files(top, ports), Ok(expected), "readable: {readable}");
+    }
+}

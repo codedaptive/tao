@@ -17,6 +17,8 @@ mod scratch_dir;
 mod scratch_dir_drop;
 
 #[cfg(test)]
+mod answered_tests;
+#[cfg(test)]
 mod build_index_cmd_tests;
 #[cfg(test)]
 mod describe_package_cmd_tests;

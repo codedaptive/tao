@@ -21,6 +21,8 @@ fn git_stop_reads_each_error_as_its_stop() {
         (RepoError::Failed { message: "fatal: x".into(), exit_status: Some(128) }, &present, failed(Some(128), "fatal: x")),
         (RepoError::Failed { message: "bad output".into(), exit_status: None }, &present, failed(None, "bad output")),
         (RepoError::Failed { message: "fatal: y".into(), exit_status: Some(1) }, &absent, failed(Some(1), "fatal: y")),
+        (RepoError::Failed { message: "git terminated by signal 9\n".into(), exit_status: None }, &absent,
+            failed(None, "git terminated by signal 9\n")),
         (RepoError::Stopped { message: "stopped: deadline passed".into() }, &absent, failed(None, "stopped: deadline passed")),
     ] {
         let ports = EnginePorts { processes, env: &env, ..fake_ports() };

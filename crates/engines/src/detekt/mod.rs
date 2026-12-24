@@ -56,6 +56,8 @@ mod parse_detekt_tests;
 #[cfg(test)]
 mod picked_rules_tests;
 #[cfg(test)]
+mod run_detekt_tests;
+#[cfg(test)]
 mod typed_rule_tests;
 #[cfg(test)]
 mod typed_why_tests;

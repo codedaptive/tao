@@ -14,3 +14,14 @@ fn write_creates_distinct_files_with_the_given_text() {
         assert_eq!(files.read_text(path).as_deref(), Ok(text), "{path:?}");
     }
 }
+
+#[test]
+fn failed_temp_file_creation_leaves_no_entry() {
+    use ports_fakes::FilesOp;
+    let root = std::path::Path::new(if cfg!(windows) { r"C:\fake-temp" } else { "/fake-temp" });
+    let op = FilesOp::MakeTempFile;
+    let files = FakeFiles::new().with_failing_call(op, 1, ports::FileError::Changed);
+    let result = TempFile::write(&files, "lint", "txt", "text");
+    assert_eq!(result.err(), Some(ports::FileError::Changed), "{op:?}");
+    assert_eq!(files.list(root), Ok(vec![]), "{op:?}");
+}

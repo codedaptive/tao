@@ -1,12 +1,9 @@
 // codechi:test zut
-//! ZUT for run_gitleaks.rs: `run_gitleaks(&GITLEAKS, ..)` on a recording host: the environment removed from the
-//! command, the outcome read from captured gitleaks 8.30.1 output (fixtures/, see fixtures.txt) and literal stderr,
-//! and the raw count left in `raw_chars`. Nothing runs. The folder does not exist, so the suppression guard's only
-//! touch of the disk is failing to find files there, and every row reaches the run.
-
 use super::{run_gitleaks, GITLEAKS};
+use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
+use ports_fakes::FakeFiles;
 use procio::{Cmd, Output};
 use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
@@ -85,17 +82,22 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
     let found = Output { code: Some(1), stdout: include_bytes!("fixtures/aws_access_token.sarif").to_vec(), stderr: Vec::new() };
     let unknown = Output { code: Some(1), stdout: Vec::new(), stderr: include_bytes!("fixtures/unknown_rule.txt").to_vec() };
     let said = "Requested rule no-such-rule not found in rules".to_string();
-    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize); 5] = [
-        ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667),
-        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667),
-        ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667),
-        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334),
-        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["./config.py"], 110),
+    let rows: [(&str, &[&str], Output, Result<Vec<Hit>, Stop>, &[&str], usize, bool); 6] = [
+        ("no paths: the folder", &[], found.clone(), Ok(vec![hit.clone()]), &["."], 49667, false),
+        ("a file: it alone", &["config.py"], found.clone(), Ok(vec![hit.clone()]), &["./config.py"], 49667, false),
+        ("folder at the config name", &["lib"], found.clone(), Ok(vec![hit.clone()]), &["./lib"], 49667, true),
+        ("an option-like file: an operand", &["-x.txt"], found.clone(), Ok(vec![hit.clone()]), &["./-x.txt"], 49667, false),
+        ("two paths: a run each, hits together", &["config.py", "lib"], found, Ok(vec![hit.clone(), hit]), &["./config.py", "./lib"], 99334, false),
+        ("the first stop ends the rule", &["config.py", "lib"], unknown, Err(Stop::UnknownCheck { said }), &["./config.py"], 110, false),
     ];
-    for (case, only, answer, want, lasts, raw) in rows {
+    let top = Path::new(FAKE_TOP);
+    for (case, only, answer, want, lasts, raw, config_folder) in rows {
         let check = if want.is_ok() { "aws-access-token" } else { "no-such-rule" };
         let text = format!("version = 1\n[[rule]]\nid = \"aws\"\nengine = \"gitleaks\"\ncheck = \"{check}\"\nfix = \"f\"\n");
-        let file = RuleFile::parse(&text, Path::new(DIR)).unwrap();
+        let file = RuleFile::parse(&text, top).unwrap();
+        let files = FakeFiles::new();
+        let files = if config_folder { files.with_folder(top.join(".gitleaks.toml")) } else { files };
+        let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| {
             seen.borrow_mut().push(cmd.clone());
@@ -104,12 +106,16 @@ fn run_gitleaks_scans_each_path_given_and_sums_the_count() {
         let on_path = |_: &str| -> bool { panic!("gitleaks' run looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
-        let got = run_gitleaks(&GITLEAKS, &file.rules[0], Path::new(DIR), &host);
+        let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+        let got = run_gitleaks(&GITLEAKS, &file.rules[0], top, &host);
         assert_eq!(got, want, "{case}");
         assert_eq!(raw_chars.get(), Some(raw), "{case}");
+        let commands = seen.into_inner();
+        for cmd in &commands {
+            assert_eq!(cmd.args.contains(&OsString::from("--config=.gitleaks.toml")), config_folder, "{case}");
+        }
         let ran: Vec<String> =
-            seen.into_inner().iter().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned()).collect();
+            commands.iter().map(|cmd| cmd.args.last().unwrap().to_string_lossy().into_owned()).collect();
         assert_eq!(ran, lasts, "{case}");
     }
 }

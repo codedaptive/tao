@@ -23,6 +23,8 @@ mod no_such_rule_tests;
 #[cfg(test)]
 mod parse_yamllint_tests;
 #[cfg(test)]
+mod run_yamllint_tests;
+#[cfg(test)]
 mod yamllint_config_tests;
 #[cfg(test)]
 mod yamllint_entry_tests;

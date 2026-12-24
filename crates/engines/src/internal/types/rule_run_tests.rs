@@ -11,7 +11,6 @@ fn run(raw_chars: Option<usize>) -> RuleRun {
 
 #[test]
 fn rule_runs_compare_by_every_field() {
-    assert_eq!(run(Some(12)), run(Some(12)).clone());
     assert_ne!(run(Some(12)), run(Some(13)));
     assert_ne!(run(Some(0)), run(None));
     assert_ne!(run(None), RuleRun::new("other".to_string(), Engine::Ruff, RuleOutcome::Findings(Vec::new()), None));

@@ -75,3 +75,29 @@ fn package_cmd_cases() {
         assert_eq!(raw_chars.get(), None, "{case}: the probe is not counted");
     }
 }
+
+#[test]
+fn metadata_errors_stop_package_selection() {
+    let folder = Path::new(W);
+    for (missing, expected) in [
+        (true, Stop::NotOnPath { program: "cargo".into() }),
+        (false, Stop::Failed { code: Some(101), stderr: "invalid manifest".into() }),
+    ] {
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &|cmd| {
+                assert_eq!(cmd.args[0], "metadata");
+                if missing {
+                    return Err(ProcError::NotFound { program: cmd.program.clone() });
+                }
+                Ok(Output { code: Some(101), stdout: vec![], stderr: b"invalid manifest".to_vec() })
+            },
+            on_path: &|_| true,
+            raw_chars: &Cell::new(None),
+            skipped: &Default::default(),
+            base: None,
+            only: &[RelPath::new("one/src/lib.rs")],
+        };
+        assert_eq!(package_cmd(Cmd::new("cargo"), folder, folder, &host).err(), Some(expected));
+    }
+}

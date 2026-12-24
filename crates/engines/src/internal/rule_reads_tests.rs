@@ -32,13 +32,18 @@ fn rule_reads_discovers_engine_configs_without_explicit_config() {
 #[test]
 fn explicit_and_discovered_reads_are_sorted_and_unique() {
     let mut rule = rules::Rule::new("js", Engine::Eslint, "no-var");
-    rule.config = Some("own.js".into());
     let folder = Path::new(if cfg!(windows) { "C:/repo" } else { "/repo" });
     let at = ReadsAt {
         folder, top: folder, files: &[], env: &|_| None,
         fs: &FakeFiles::new().with_file(folder.join("eslint-suppressions.json"), "").with_file(folder.join("own.js"), ""),
     };
-    assert_eq!(rule_reads(&rule, &at), [RelPath::new("eslint-suppressions.json"), RelPath::new("own.js")]);
+    for (config, expected) in [
+        ("own.js", vec![RelPath::new("eslint-suppressions.json"), RelPath::new("own.js")]),
+        ("eslint-suppressions.json", vec![RelPath::new("eslint-suppressions.json")]),
+    ] {
+        rule.config = Some(config.into());
+        assert_eq!(rule_reads(&rule, &at), expected, "{config}");
+    }
 }
 
 #[test]

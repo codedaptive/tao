@@ -1,8 +1,10 @@
 mod gitleaks_reads;
 mod extend_chain;
 mod allowlist_key;
+mod config_held;
 mod config_why;
 mod error_lines;
+mod gitleaks_config;
 mod gitleaks_entry;
 mod gitleaks_refusal;
 mod gitleaks_sources;
@@ -19,6 +21,8 @@ mod gitleaks_reads_tests;
 mod extend_chain_tests;
 #[cfg(test)]
 mod allowlist_key_tests;
+#[cfg(test)]
+mod config_held_tests;
 #[cfg(test)]
 mod config_why_tests;
 #[cfg(test)]
@@ -43,8 +47,10 @@ mod unknown_rule_id_tests;
 pub(crate) use gitleaks_reads::gitleaks_reads;
 pub(crate) use extend_chain::extend_chain;
 pub(crate) use allowlist_key::allowlist_key;
+pub(crate) use config_held::config_held;
 pub(crate) use config_why::config_why;
 pub(crate) use error_lines::error_lines;
+pub(crate) use gitleaks_config::GITLEAKS_CONFIG;
 pub use gitleaks_entry::GITLEAKS;
 pub(crate) use gitleaks_refusal::gitleaks_refusal;
 pub(crate) use gitleaks_sources::gitleaks_sources;

@@ -29,6 +29,8 @@ mod is_cargo_manifest_tests;
 #[cfg(test)]
 mod parse_cargo_metadata_tests;
 #[cfg(test)]
+mod run_cargo_metadata_tests;
+#[cfg(test)]
 mod workspace_manifests_tests;
 
 pub(crate) use cargo_inputs::cargo_inputs;

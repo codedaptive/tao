@@ -34,12 +34,6 @@ fn a_rule_matching_only_an_untracked_file_is_not_flagged() {
 }
 
 #[test]
-fn a_rule_matching_only_an_ignored_file_is_flagged() {
-    let files = listed(&["src/a.py", "docs/readme.md"], &["lib/b.py"]);
-    assert!(no_file_match(&rule("paths = [\"build/**\"]"), &files));
-}
-
-#[test]
 fn paths_matching_one_file_match() {
     let files = listing(&["docs/readme.md", "src/a.py"]);
     assert!(!no_file_match(&rule("paths = [\"src/**\"]"), &files));

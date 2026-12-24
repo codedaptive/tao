@@ -51,6 +51,7 @@ fn cleanup_stops_at_the_first_failed_link() {
     let root = Path::new(FAKE_TOP);
     let copy = root.join("copy");
     let files = FakeFiles::new().with_file(root.join("marker"), "outside")
+        .with_file(copy.join("owned"), "inside")
         .with_link(copy.join("first"), "../marker").with_link(copy.join("last"), "../marker");
     let mut sink = std::io::sink();
     let mut guard = BaseCopyGuard::new(&files, &mut sink);
@@ -59,5 +60,6 @@ fn cleanup_stops_at_the_first_failed_link() {
     guard.links.extend([copy.join("first"), copy.join("missing"), copy.join("last")]);
     drop(guard);
     assert_eq!(files.read_link_info(&copy.join("first")), Err(FileError::NotFound));
+    assert_eq!(files.read_text(&copy.join("owned")).unwrap(), "inside");
     assert_eq!(files.read_text(&copy.join("last")).unwrap(), "outside");
 }

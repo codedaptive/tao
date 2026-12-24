@@ -13,6 +13,8 @@ fn skipped_paths_keep_input_order_within_rule_and_only() {
         ("", vec![], vec![entry("src/z.sh"), entry("bin/a.sh")]),
         ("paths = [\"src/**\"]", vec![], vec![entry("src/z.sh")]),
         ("", vec![RelPath::new("bin")], vec![entry("bin/a.sh")]),
+        ("paths = [\"src/**\"]", vec![RelPath::new("bin")], vec![]),
+        ("paths = [\"src/**\"]", vec![RelPath::new("src")], vec![entry("src/z.sh")]),
     ] {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"shellcheck\"\ncheck = \"SC2086\"\nfix = \"f\"\n{paths}\n");
         let file = RuleFile::parse(&text, Path::new(".")).unwrap();

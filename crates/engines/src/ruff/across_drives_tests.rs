@@ -11,6 +11,10 @@ fn across_drives_without_prefixes() {
 #[test]
 fn across_drives_compares_windows_prefixes() {
     let rows = [
+        (r"C:\repo", r"\repo", false),
+        ("repo", r"D:\repo", false),
+        (r"\\.\pipe\repo", r"\\.\other\repo", true),
+        (r"\\?\volume\repo", r"\\?\VOLUME\other", false),
         (r"C:\repo", r"D:\x", true),
         (r"\\?\C:\repo", r"c:\x", false),
         (r"C:\repo", r"\\server\share\x", true),

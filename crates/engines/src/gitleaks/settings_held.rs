@@ -1,12 +1,12 @@
-use ports::Files;
+use super::config_held;
+use ports::{FileKind, Files};
 use rules::RelPath;
 use std::path::Path;
-
-const SETTINGS: [&str; 2] = [".gitleaks.toml", ".gitleaksignore"];
 
 pub(crate) fn settings_held(folder: &Path, only: &[RelPath], files: &dyn Files) -> bool {
     only.iter().any(|entry| {
         let dir = folder.join(entry.as_str());
-        SETTINGS.iter().any(|name| files.read_info(&dir.join(name)).is_ok())
+        config_held(&dir, files)
+            || files.read_info(&dir.join(".gitleaksignore")).is_ok_and(|info| info.kind == FileKind::File)
     })
 }

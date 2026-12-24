@@ -13,3 +13,9 @@ fn creates_periphery_folder() {
     assert_eq!(scratch.path, folder);
     assert_eq!(files.read_info(&folder).unwrap().kind, FileKind::Folder);
 }
+
+#[test]
+fn scratch_creation_reports_failure() {
+    let files = FakeFiles::new().with_failing_call(ports_fakes::FilesOp::MakeTempDir, 1, ports::FileError::Exists);
+    assert!(matches!(ScratchDir::new(&files), Err(ports::FileError::Exists)));
+}

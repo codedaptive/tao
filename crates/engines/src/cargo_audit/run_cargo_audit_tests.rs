@@ -41,3 +41,22 @@ fn run_cargo_audit_uses_the_supplied_home_and_database() {
         });
     }
 }
+
+#[test]
+fn run_cargo_audit_rejects_invalid_report() {
+    let folder = Path::new(FAKE_TOP);
+    let vars = EnvVars(vec![("CARGO_HOME".into(), folder.into())]);
+    let files = FakeFiles::new().with_folder(folder.join("advisory-db/crates"));
+    let env = PathEnv { path: Some(folder.into()), pathext: None };
+    let program = if cfg!(windows) { "cargo-audit.exe" } else { "cargo-audit" };
+    let processes = FakeProcesses::new().with_program(folder.join(program), |_| {
+        Ok(Output { code: Some(0), stdout: b"broken".to_vec(), stderr: vec![] })
+    });
+    let ports = EnginePorts { vars: &vars, files: &files, processes: &processes, env: &env, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let rule = Rule::new("audit", Engine::CargoAudit, "vulnerability");
+        let result = run_cargo_audit(&CARGO_AUDIT, &rule, folder, host);
+        assert!(matches!(&result, Err(Stop::Failed { code: Some(0), stderr })
+            if stderr.contains("JSON")), "{result:?}");
+    });
+}

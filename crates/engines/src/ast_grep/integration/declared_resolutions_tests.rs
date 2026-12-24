@@ -55,9 +55,9 @@ impl Repo {
             ("share/land.py", "def land():\n    pass\n\ndef _helper():\n    pass\n"),
             ("share/hold.py", "@decorator\nasync def hold():\n    def nested():\n        pass\n\nclass Thing:\n    def method(self):\n        pass\n"),
             ("bin/land_v55/deep/sub/push.py", "def push():\n    pass\n"),
-            ("bin/land_v55/.hidden/send.py", "def send():\n    pass\n"),
+            ("bin/land_v55/.hidden/send.py", "def send():\n    pass\n\ndef extra():\n    pass\n"),
             (".gitignore", "bin/land_v55/ignored/\n"),
-            ("bin/land_v55/ignored/keep.py", "def keep():\n    pass\n"),
+            ("bin/land_v55/ignored/keep.py", "def keep():\n    pass\n\ndef extra():\n    pass\n"),
         ] {
             let full = repo.0.join(path);
             fs::create_dir_all(full.parent().unwrap()).unwrap();
@@ -95,6 +95,8 @@ fn declared_resolutions_report_duplicate_names_and_extra_module_functions() {
     let mut actual: Vec<_> = findings.iter().map(|finding| (finding.path.as_str(), finding.line, finding.what.as_str())).collect();
     actual.sort();
     assert_eq!(actual, vec![
+        ("bin/land_v55/.hidden/send.py", Some(1), "resolve entry 1 (host.<name>) declares send here, but the file defines send, extra"),
+        ("bin/land_v55/ignored/keep.py", Some(1), "resolve entry 1 (host.<name>) declares keep here, but the file defines keep, extra"),
         ("bin/land_v55/steps/die.py", None, "resolve entry 1 (host.<name>) declares die in 2 files (share/die.py); Ting binds none of them"),
         ("share/die.py", None, "resolve entry 1 (host.<name>) declares die in 2 files (bin/land_v55/steps/die.py); Ting binds none of them"),
         ("share/land.py", Some(1), "resolve entry 1 (host.<name>) declares land here, but the file defines land, _helper"),

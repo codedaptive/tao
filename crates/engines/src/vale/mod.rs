@@ -21,6 +21,8 @@ mod is_vale_source_tests;
 #[cfg(test)]
 mod parse_vale_tests;
 #[cfg(test)]
+mod run_vale_tests;
+#[cfg(test)]
 mod vale_config_read_tests;
 #[cfg(test)]
 mod vale_entry_tests;

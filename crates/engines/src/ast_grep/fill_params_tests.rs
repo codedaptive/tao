@@ -33,8 +33,10 @@ fn every_document_of_a_multi_document_rule_is_filled() {
 
 #[test]
 fn a_name_not_in_params_is_unknown() {
-    let got = fill_params("a {{ missing }} b", &json!({"names": ["x"]}));
-    assert_eq!(got, Err(ParamError::Unknown { name: "missing".to_string() }));
+    for (yaml, name) in [("a {{ missing }} b", "missing"), ("{{}}", ""), ("{{   }}", "")] {
+        let got = fill_params(yaml, &json!({"names": ["x"]}));
+        assert_eq!(got, Err(ParamError::Unknown { name: name.into() }), "{yaml}");
+    }
 }
 
 #[test]
@@ -96,4 +98,14 @@ fn a_param_given_to_a_yaml_with_no_placeholders_is_bad() {
 fn an_unknown_placeholder_is_reported_before_an_unused_param() {
     let got = fill_params("a {{missing}} b", &json!({"extra": "1"}));
     assert_eq!(got, Err(ParamError::Unknown { name: "missing".to_string() }));
+}
+
+#[test]
+fn boolean_and_null_params_are_bad() {
+    for value in [json!(true), json!(false), json!(null)] {
+        let got = fill_params("{{flag}}", &json!({"flag": value}));
+        assert_eq!(got, Err(ParamError::Bad {
+            name: "flag".into(), why: "not a string or a list of strings".into(),
+        }), "{value}");
+    }
 }

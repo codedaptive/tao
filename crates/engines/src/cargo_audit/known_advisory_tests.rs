@@ -10,6 +10,7 @@ fn known_advisory_cases() {
     let files = FakeFiles::new()
         .with_file(top.join("db/crates/foo/RUSTSEC-2025-0001.md"), b"")
         .with_file(top.join("db/rust/bar/RUSTSEC-2025-0002.md"), b"")
+        .with_folder(top.join("db/crates/foo/RUSTSEC-2025-0003.md"))
         .with_folder(top.join("empty"));
     for (db, id, expected) in [
         ("db", "RUSTSEC-2025-0001", true),

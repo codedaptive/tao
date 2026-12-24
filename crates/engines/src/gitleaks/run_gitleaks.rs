@@ -1,15 +1,13 @@
-use super::{error_lines, gitleaks_sources, settings_held, suppression_why};
+use super::{config_held, error_lines, gitleaks_sources, settings_held, suppression_why, GITLEAKS_CONFIG};
 use crate::entry::{run_plain, Entry};
 use crate::host::Host;
 use crate::operand::operand;
 use crate::types::{Hit, Stop};
-use ports::{Cmd, FileKind, Output, ProcError};
+use ports::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule};
 use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::Path;
-
-const CONFIG: &str = ".gitleaks.toml";
 
 pub(crate) fn run_gitleaks(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let files = host.ports.files;
@@ -18,10 +16,8 @@ pub(crate) fn run_gitleaks(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
     }
     let narrowed = (!host.only.is_empty() && !settings_held(folder, host.only, files)).then(|| gitleaks_sources(host.only));
     let rule = match &narrowed {
-        Some(_) if rule.config.is_none()
-            && files.read_info(&folder.join(CONFIG)).is_ok_and(|info| info.kind == FileKind::File) =>
-        {
-            Rule { config: Some(CONFIG.to_string()), ..rule.clone() }
+        Some(_) if rule.config.is_none() && config_held(folder, files) => {
+            Rule { config: Some(GITLEAKS_CONFIG.to_string()), ..rule.clone() }
         }
         _ => rule.clone(),
     };

@@ -17,7 +17,8 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     let sub = Path::new(".").join("sub");
     let down = sub.display().to_string();
     let first = format!("--config={}", folder.join("cfg/one.toml").display());
-    let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 10] = [
+    let rows: [(&str, Option<&str>, Option<&str>, bool, bool, bool, bool, &[&str], &[&str], &str, &[&str]); 11] = [
+        ("isolated with Tao ignore", None, None, false, true, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", r#"--config=lint.extend-per-file-ignores = {"*" = ["E741"]}"#, "."]),
         ("isolated", None, None, false, false, false, false, &[], &[], "/repo/sub", &["check", "--no-cache", "--output-format", "json", "--isolated", "--select=E711", "."]),
         ("own config without selectors", Some("cfg/one.toml"), None, false, false, false, false, &[], &[], "/repo/sub/cfg", &["check", "--no-cache", "--output-format", "json", &first, "--select=E711", &up]),
         ("found selectors", None, Some("/repo/ruff.toml"), true, false, false, false, &[], &[], "/repo", &["check", "--no-cache", "--output-format", "json", "--config=/repo/ruff.toml", "--extend-select=E711", &down]),
@@ -79,20 +80,32 @@ fn merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite() {
         (r"D:\cfg\ruff.toml", "tests/*", Some(r#"cannot rewrite per_file_ignores glob "tests/*" from C:\repo to D:\cfg: they are on different drives or shares"#)),
         (r"\\server\share\cfg\ruff.toml", "tests/*", Some(r#"cannot rewrite per_file_ignores glob "tests/*" from C:\repo to \\server\share\cfg: they are on different drives or shares"#)),
         (r"D:\cfg\ruff.toml", "*.pyi", None),
+        (r"D:\cfg\ruff.toml", "/abs/*", None),
+        (r"\\server\share\cfg\ruff.toml", "/abs/*", None),
     ];
     for (settings_path, glob, expected) in rows {
         let path = PathBuf::from(settings_path);
-        let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+        let mut settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
+        let mut tao = vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }];
+        if expected.is_some() {
+            settings.silencers.push(silencer(SilencerSource::Project, "E501"));
+            tao.push(Silencer { glob: Some("later/*".into()), ..tao[0].clone() });
+        }
         let merge = RuffMerge {
-            settings_win: SettingsWin::Project,
+            settings_win: SettingsWin::Tao,
             found: Some(path.clone()),
             settings: vec![(path.clone(), Ok(settings))],
-            tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
+            tao,
             tao_checks: vec![],
             stripped: vec![],
         };
         let result = merged_cmd(&rule, folder, &[], &merge, &[], &FakeFiles::new());
-        assert_eq!(result.err().as_deref(), expected, "{settings_path}: {glob}");
+        if let Some(reason) = expected {
+            assert_eq!(result.err().as_deref(), Some(reason), "{settings_path}: {glob}");
+        } else {
+            let arg = format!(r#"--config=lint.extend-per-file-ignores = {{"{glob}" = ["F401"]}}"#);
+            assert!(result.unwrap().args.contains(&OsString::from(arg)), "{settings_path}: {glob}");
+        }
     }
 }
 
@@ -101,6 +114,7 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
     let own_config = Path::new("/repo/sub").join("cfg/one.toml").display().to_string();
     let unreadable_own = format!("cannot make the stripped copy of the ruff settings {own_config}: unreadable");
     let rows = [
+        ("ruff-project keeps project settings", "ruff-project", None, true, true, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao relative", "r", None, true, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao slashless", "r", None, true, false, false, "*.pyi", Ok(("/repo", "/repo/ruff.toml", "*.pyi"))),
         ("tao star", "r", None, true, false, false, "*", Ok(("/repo", "/repo/ruff.toml", "*"))),
@@ -136,6 +150,10 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
                     let args: Vec<String> = cmd.args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
                     assert_eq!(cmd.cwd.as_deref(), Some(Path::new(cwd)), "{name}");
                     assert!(args.contains(&format!("--config={config}")), "{name}: {args:?}");
+                    if id == "ruff-project" && project_silencer {
+                        assert!(args.contains(&r#"--config=lint.extend-per-file-ignores = {"*" = ["E501"], "sub/tests/*" = ["F401"]}"#.to_string()));
+                        return;
+                    }
                     assert!(args.contains(&format!("--config=lint.extend-per-file-ignores = {{\"{rewritten}\" = [\"F401\"]}}")), "{name}: {args:?}");
                 }
             }
