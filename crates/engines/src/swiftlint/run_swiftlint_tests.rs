@@ -42,18 +42,33 @@ fn run_swiftlint_fails_before_launch_when_the_check_command_is_too_long() {
 }
 
 #[test]
+fn run_swiftlint_stops_before_launch_when_the_rule_covers_no_swift_file() {
+    let folder = Path::new(FAKE_TOP);
+    for (name, path) in [("outside scope", "Other.swift"), ("not Swift", "Src/A.py")] {
+        let repo = fake_copy(&[path]);
+        let files = FakeFiles::new().with_folder(folder.join("Src")).with_file(folder.join(path), "");
+        let mut rule = Rule::new("casts", Engine::SwiftLint, "force_cast");
+        rule.paths = vec!["Src/*".into()];
+        rule.scope = Scope::build(&rule.paths, &[], None).unwrap();
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let got = check_host(ports, None, |host| {
+            let host = Host { run: &|cmd| panic!("{name}: unexpected command: {cmd:?}"), ..*host };
+            (SWIFTLINT.run)(&SWIFTLINT, &rule, folder, &host)
+        });
+        assert_eq!(got, Err(crate::types::Stop::NoFiles { why: "no file its engine checks".into() }), "{name}");
+    }
+}
+
+#[test]
 fn run_swiftlint_appends_only_covered_swift_files_to_the_check() {
     let folder = Path::new(FAKE_TOP);
     let helper = Entry { args: &["version"], pick: Pick::None, ..SWIFTLINT };
-    let check = ["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast"];
     for (name, entry, paths, config, expected) in [
         (
             "sorted after config", &SWIFTLINT, &["Src/B.swift", "Src/A.swift"][..], Some("lint.yml"),
             &["lint", "--reporter", "json", "--quiet", "--only-rule=force_cast", "--config=lint.yml",
                 "./Src/A.swift", "./Src/B.swift"][..],
         ),
-        ("outside scope", &SWIFTLINT, &["Other.swift"], None, &check),
-        ("not Swift", &SWIFTLINT, &["Src/A.py"], None, &check),
         ("helper", &helper, &["Src/A.swift"], None, &["version"]),
     ] {
         let repo = fake_copy(paths);

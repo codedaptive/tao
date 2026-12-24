@@ -94,8 +94,8 @@ fn tessera_is_not_available_even_with_everything_on_path_and_runs_nothing() {
 
 #[test]
 fn ruff_and_swiftlint_go_to_their_flows() {
-    let repo = fake_copy(&[]);
-    let files = FakeFiles::new().with_folder(FAKE_TOP);
+    let repo = fake_copy(&["A.swift"]);
+    let files = FakeFiles::new().with_folder(FAKE_TOP).with_file(Path::new(FAKE_TOP).join("A.swift"), "");
     let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
     for program in ["ruff", "swiftlint"] {
         let (got, ran) = hits_in(program, "E711", true, ports, Path::new(FAKE_TOP));

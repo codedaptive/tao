@@ -32,7 +32,7 @@ impl Drop for TempFolder {
 fn no_file_rules_lists_the_rule_folder_without_running_engines() {
     let repo = TempFolder::new("repo");
     git_support::git(&repo.0, &["init", "-q"], b"");
-    for dir in ["kit", "kit/docs", "kit/build", "kit/scripts", "kit/new", "src"] {
+    for dir in ["kit", "kit/docs", "kit/build", "kit/scripts", "kit/new", "kit/swift", "src"] {
         fs::create_dir(repo.0.join(dir)).unwrap();
     }
     fs::write(repo.0.join(".gitignore"), "kit/build/\n").unwrap();
@@ -40,8 +40,9 @@ fn no_file_rules_lists_the_rule_folder_without_running_engines() {
     fs::write(repo.0.join("kit/docs/readme.md"), "docs\n").unwrap();
     fs::write(repo.0.join("kit/scripts/check.sh"), "#!/bin/sh\n").unwrap();
     fs::write(repo.0.join("kit/new/untracked.py"), "pass\n").unwrap();
+    fs::write(repo.0.join("kit/swift/a.swift"), "let a = 1\n").unwrap();
     fs::write(repo.0.join("src/decoy.py"), "pass\n").unwrap();
-    git_support::git(&repo.0, &["add", ".gitignore", "kit/docs/readme.md", "kit/scripts/check.sh", "src/decoy.py"], b"");
+    git_support::git(&repo.0, &["add", ".gitignore", "kit/docs/readme.md", "kit/scripts/check.sh", "kit/swift/a.swift", "src/decoy.py"], b"");
     let text = r#"version = 1
 [[rule]]
 id = "no-script"
@@ -100,6 +101,18 @@ engine = "vale"
 check = "Vale.Spelling"
 paths = ["docs/**"]
 fix = "f"
+[[rule]]
+id = "swiftlint-no-file"
+engine = "swiftlint"
+check = "force_cast"
+paths = ["docs/**"]
+fix = "f"
+[[rule]]
+id = "swiftlint-has-file"
+engine = "swiftlint"
+check = "force_cast"
+paths = ["swift/**"]
+fix = "f"
 "#;
     let file = RuleFile::parse(text, Path::new("kit")).unwrap();
     assert_eq!(no_file_rules(&file, &repo.0, disk_ports::disk_ports()), vec![
@@ -107,6 +120,7 @@ fix = "f"
         NoFileRule { rule: "ignored".into(), engine: Engine::Ruff, why: "its paths match no file in the rule file's folder".into() },
         NoFileRule { rule: "base-no-file".into(), engine: Engine::Ruff, why: "its paths match no file in the rule file's folder".into() },
         NoFileRule { rule: "vale-no-file".into(), engine: Engine::Vale, why: "no file its engine checks".into() },
+        NoFileRule { rule: "swiftlint-no-file".into(), engine: Engine::SwiftLint, why: "no file its engine checks".into() },
     ]);
 }
 

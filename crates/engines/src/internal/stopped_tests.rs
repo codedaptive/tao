@@ -35,8 +35,8 @@ fn a_swiftlint_rule_swiftlint_does_not_know_is_not_available_naming_engine_and_c
         })
     };
     let folder = Path::new(crate::fake_top::FAKE_TOP);
-    let repo = crate::fake_copy::fake_copy(&[]);
-    let files = ports_fakes::FakeFiles::new().with_folder(folder);
+    let repo = crate::fake_copy::fake_copy(&["A.swift"]);
+    let files = ports_fakes::FakeFiles::new().with_folder(folder).with_file(folder.join("A.swift"), "");
     let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
     let host = Host { ports, run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stop = engine_hits(&rule, Ok(folder), &host, &[]).unwrap_err();

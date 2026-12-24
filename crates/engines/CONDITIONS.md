@@ -915,6 +915,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Ruff does not request a script list — `no_file_listed_cases`
 - An ast-grep rule with no listed file of its language gets the same no-file reason as its run: "no file its engine checks" over the whole folder, `NO_FILE_UNDER_PATHS_WHY` when paths are given — `no_file_listed_ast_grep_cases`
+- A SwiftLint rule with no listed Swift file it covers gets "no file its engine checks"; with one, no reason (SPEC-engines-common, SwiftLint) — `no_file_listed_swiftlint_cases`
 - No in-scope script supplies a no-files reason — `no_file_rules_listed_cases`
 - A matching script, failed listing or absent folder gives no reason — `no_file_rules_listed_cases`
 - An engine with a source filter reports missing matching sources — `no_file_rules_lists_the_rule_folder_without_running_engines`
@@ -947,6 +948,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A matching engine file leaves the rule out — `no_file_rules_listed_cases`
 - An unknown listing or failed script lookup proves no absence — `no_file_rules_listed_cases`
 - Base-only rules participate in rule-file order — `no_file_rules_listed_cases`
+- A SwiftLint rule whose paths match files but no Swift file is listed with "no file its engine checks" (SPEC-engines-common, SwiftLint) — `no_file_rules_listed_swiftlint_without_a_swift_file`
 
 ## no_file_under
 
@@ -5013,7 +5015,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_swiftlint
 
-- The check run names every covered Swift file, sorted, after the pick and config arguments; a Swift file outside the rule's paths and a non-Swift file are not named; other commands get no operands — `run_swiftlint_appends_only_covered_swift_files_to_the_check`.
+- The check run names every covered Swift file, sorted, after the pick and config arguments; other commands get no operands — `run_swiftlint_appends_only_covered_swift_files_to_the_check`.
+- A rule that covers no Swift file stops with NoFiles "no file its engine checks" before SwiftLint runs (SPEC-engines-common, SwiftLint) — `run_swiftlint_stops_before_launch_when_the_rule_covers_no_swift_file`.
 - A check command past the 32,767-character limit is Failed with the command-line why before SwiftLint runs (SPEC-engines, batching) — `run_swiftlint_fails_before_launch_when_the_check_command_is_too_long`.
 - A folder with no working copy stops with the listing's Failed before anything runs (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `run_swiftlint_fails_before_launch_without_a_working_copy`.
 - `excluded` and `included` in the folder's `.swiftlint.yml` hide no covered file; `--only-rule` overrides the folder's `disabled_rules` and `only_rules` and a nested `only_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `swiftlint_config_silencers_are_turned_off`.

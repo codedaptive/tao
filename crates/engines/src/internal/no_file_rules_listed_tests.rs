@@ -95,3 +95,18 @@ fn no_file_rules_listed_cases() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+#[test]
+fn no_file_rules_listed_swiftlint_without_a_swift_file() {
+    let text = "version = 1\n[[rule]]\nid = \"casts\"\nengine = \"swiftlint\"\ncheck = \"force_cast\"\nfix = \"f\"\npaths = [\"docs/**\"]\n";
+    let file = RuleFile::parse(text, Path::new(".")).unwrap();
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let repo = crate::fake_copy::fake_copy(&["docs/readme.md"]);
+    let files = ports_fakes::FakeFiles::new().with_file(folder.join("docs/readme.md"), "");
+    let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
+    let listed = [RelPath::new("docs/readme.md")];
+    let got = no_file_rules_listed(&file, Some(folder), Ok(Some(&listed)), &|_| panic!("unexpected script listing"), ports);
+    assert_eq!(got, vec![NoFileRule {
+        rule: "casts".into(), engine: Engine::SwiftLint, why: "no file its engine checks".into(),
+    }]);
+}

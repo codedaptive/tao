@@ -27,8 +27,8 @@ fn base_contract_engine_hits() {
     for (name, engine, check, mark, base, found, expected, calls) in cases {
         let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n{mark}\n");
         let folder = Path::new(crate::fake_top::FAKE_TOP);
-        let repo = crate::fake_copy::fake_copy(&[]);
-        let files = ports_fakes::FakeFiles::new().with_folder(folder);
+        let repo = crate::fake_copy::fake_copy(&["A.swift"]);
+        let files = ports_fakes::FakeFiles::new().with_folder(folder).with_file(folder.join("A.swift"), "");
         let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
         let rule = RuleFile::parse(&text, folder).unwrap().rules.remove(0);
         let seen = RefCell::new(Vec::new());

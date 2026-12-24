@@ -39,3 +39,16 @@ fn no_file_listed_ast_grep_cases() {
         assert_eq!(got.as_deref(), expected, "{path} {only:?}");
     }
 }
+
+#[test]
+fn no_file_listed_swiftlint_cases() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let rule = Rule::new("casts", Engine::SwiftLint, "force_cast");
+    for (path, expected) in [("src/b.py", Some("no file its engine checks")), ("src/a.swift", None)] {
+        let files = FakeFiles::new().with_file(folder.join(path), "");
+        let repo = crate::fake_copy::fake_copy(&[path]);
+        let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
+        let got = no_file_listed(&rule, Some(folder), &[], &|_| panic!("unexpected script listing"), ports);
+        assert_eq!(got.as_deref(), expected, "{path}");
+    }
+}
