@@ -248,8 +248,14 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
   are handled as the rule folder's are.
 - ast-grep: `.ignore` and `.gitignore` files beyond what git ignores, and `ast-grep-ignore` comments.
 - markdownlint-cli2: `.markdownlintignore`, where it applies to the files cctao hands over.
-- git, through ccvcslib: `textconv`, `-diff` and external diff drivers in `.gitattributes` or git config, for the
-  diff against `--base`.
+- git diffs and `.gitattributes` (ADR 0109). Every diff cctao uses comes from ccvcslib (`added_lines` and `changes`,
+  for `--base` and for the git engine's change checks). They pass `--no-ext-diff` and `--no-textconv`, so no
+  external driver or textconv runs. What is left is an attribute that marks a text file `-diff`, `binary` or
+  `diff=<driver>`: git then gives the file no added lines. It is stated, in SPEC-report, because ccvcslib takes no
+  option for it and cctao reaches git only through ccvcslib (SPEC-layers). It is turned off once ccvcslib passes
+  git's attribute source set to an empty tree (`--attr-source=<empty tree>` or `GIT_ATTR_SOURCE`). That leaves
+  every attribute unspecified, while git's own check still treats a real binary file as binary. `--text` is not
+  the switch: it turns real binary files into text diffs.
 - Comments, 1 or 3: ruff's `# noqa`, ShellCheck's `# shellcheck disable=` (in scripts and in actionlint and hadolint
   runs), clang-tidy's `NOLINT`, golangci-lint's `//nolint`, pylint's `# pylint: disable=`, SwiftLint's
   `// swiftlint:disable`.

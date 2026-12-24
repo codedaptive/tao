@@ -182,6 +182,10 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   finding is kept when its path (re-rooted to the repository top) is in that map and its line lies in an added
   range. A finding under an untracked `dir/` entry (a nested repository) counts as wholly added. A finding in an
   untouched line is dropped, not counted.
+- **A stated limit** (ADR 0109): a text file that `.gitattributes` marks `-diff`, `binary` or `diff=<driver>` gets
+  no added lines from git. So under `--base` its new findings are dropped as if its lines were untouched, and the
+  git engine's change checks (SPEC-scripted-checks) see no added lines in it. ccvcslib's `added_lines` and
+  `changes` take no option to set git's attribute source to an empty tree yet. When they pass it, this limit goes.
 - A finding whose engine is `git` is kept whatever its line: its check judged the change itself
   (SPEC-scripted-checks, WO-report-git-findings).
 - A finding with no line, from any other engine, is kept when its file has at least one added line since the base,
