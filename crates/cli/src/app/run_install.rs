@@ -10,6 +10,7 @@ use crate::install::{
 use crate::write_through_temp::write_through_temp;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
 
+use super::cannot::cannot;
 use super::cannot_write_report::cannot_write_report;
 use super::unrecorded_next::unrecorded_next;
 
@@ -43,7 +44,8 @@ pub(crate) fn run_install_with(
     };
     let plan = plan_install(args, host, &targets);
     if let Some(path) = unrecordable_path(&plan, &paths.record) {
-        return failed(
+        return cannot(
+            "install",
             &format!(
                 "the path {path:?} is not valid UTF-8 or holds a newline, carriage return or tab, which the install \
                  record cannot hold"
@@ -61,29 +63,31 @@ pub(crate) fn run_install_with(
     }
     let mut looked = match check_state_folders(&host.home, &paths.state_dir, look) {
         Ok(looked) => looked,
-        Err(e) => return failed(&e.to_string(), UNREAD, err),
+        Err(e) => return cannot("install", &e.to_string(), UNREAD, err),
     };
     let mut placed = match read_record(&paths.record) {
         Ok(placed) => placed,
-        Err(e) => return failed(&e.to_string(), UNREAD, err),
+        Err(e) => return cannot("install", &e.to_string(), UNREAD, err),
     };
     if let Err(e) = recheck_state_folders(&mut looked, look) {
-        return failed(&e.to_string(), UNREAD, err);
+        return cannot("install", &e.to_string(), UNREAD, err);
     }
     let earlier = placed.clone();
     let made = make_dirs(&paths.state_dir, &mut placed);
     if let Err(e) = recheck_state_folders(&mut looked, look) {
-        return failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err);
+        return cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
     let applied = made.and_then(|()| apply_install(files, &plan, &host.exe, &mut placed, out));
     if let Err(e) = recheck_state_folders(&mut looked, look) {
-        return failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err);
+        return cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
     let written = write_through_temp(files, &paths.record, record_text(&placed).as_bytes(), Some(RECORD_MODE));
     match (applied, written) {
         (Ok(()), Ok(())) => 0,
-        (Err(e), Ok(())) => failed(&e.to_string(), AGAIN, err),
-        (Err(e), Err(_)) | (Ok(()), Err(e)) => failed(&e.to_string(), &unrecorded_next(&earlier, &placed), err),
+        (Err(e), Ok(())) => cannot("install", &e.to_string(), AGAIN, err),
+        (Err(e), Err(_)) | (Ok(()), Err(e)) => {
+            cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err)
+        }
     }
 }
 
@@ -99,9 +103,3 @@ const UNREAD: &str = "Fix the cause above and run cctao install again; nothing w
 
 /// The `next:` line after a disk step fails and the record holding what was placed is written.
 const AGAIN: &str = "Fix the cause above and run cctao install again; cctao uninstall removes what was placed.";
-
-/// Writes `cctao: cannot install: <what>` and `next: <next>` on `err`; returns 1.
-pub(super) fn failed(what: &str, next: &str, err: &mut dyn Write) -> u8 {
-    let _ = writeln!(err, "cctao: cannot install: {what}\nnext: {next}");
-    1
-}

@@ -18,6 +18,7 @@ mod rule_availability_real;
 mod ruff_settings_merge_real;
 mod ruff_settings_proof_real;
 mod ruff_settings_subfolder_real;
+mod ruff_settings_unreadable_real;
 mod rules_loosened_real;
 mod rules_not_applicable_real;
 mod rules_world_real;

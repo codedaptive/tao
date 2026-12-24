@@ -628,6 +628,7 @@ struct RuffRow {
 
 #[test]
 fn run_check_ruff_settings_rows() {
+    let folder_why = "cannot resolve the rule file's folder /repo: denied";
     let why = "cannot make the stripped copy of the ruff settings /repo/pyproject.toml: denied";
     let entry = SettingsSilenced {
         source: SilencerSource::Project,
@@ -660,13 +661,13 @@ fn run_check_ruff_settings_rows() {
     let none = RuffNotRead::default();
     let rows = [
         row("no project selectors, nothing silenced, nothing unread", None, Ok(false), Ok(vec![]), &none),
-        row(
-            "project folder cannot be resolved",
-            None,
-            Err("cannot resolve the rule file's folder /repo: denied".into()),
-            Ok(vec![]),
-            &none,
-        ),
+        RuffRow {
+            seams_asked: 0,
+            exit: 5,
+            findings: vec![],
+            failed: json!([{"rule": "q", "engine": "ruff", "code": null, "stderr_tail": folder_why}]),
+            ..row("project folder cannot be resolved", None, Err(folder_why.into()), Ok(vec![]), &none)
+        },
         RuffRow { run_ids: vec!["q", "s", "ruff-project"], ..row("ruff-project reaches the run", None, Ok(true), Ok(vec![]), &none) },
         RuffRow {
             run_ids: vec!["s"],
@@ -734,6 +735,8 @@ fn run_check_ruff_settings_rows() {
         ];
         if r.seams_asked == 1 {
             expected_asked.push(("silenced_by_settings", PathBuf::from("/repo"), PathBuf::from("/repo/tao.toml")));
+        }
+        if r.run_ids.contains(&"q") {
             expected_asked.push(("ruff_not_read", PathBuf::from("/repo"), PathBuf::new()));
         }
         assert_eq!(*asked.borrow(), expected_asked, "{}", r.name);

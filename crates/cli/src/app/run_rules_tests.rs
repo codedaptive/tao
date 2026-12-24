@@ -587,11 +587,21 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
     let line =
         "  ruff-project  ruff  quality  warning  paths: all files  available  (from the project's ruff settings)\n";
     let rows = [
-        ("project selectors", Ok(true), 2, line),
-        ("no project selectors", Ok(false), 1, ""),
-        ("project folder cannot be resolved", Err("cannot resolve the rule file's folder /repo: denied"), 1, ""),
+        ("project selectors", Ok(true), 2, line, None),
+        ("no project selectors", Ok(false), 1, "", None),
+        (
+            "project folder cannot be resolved",
+            Err("cannot resolve the rule file's folder /repo: denied"),
+            1,
+            "",
+            Some("cctao: warning: ruff project settings not read: cannot resolve the rule file's folder /repo: denied"),
+        ),
     ];
-    for (row, selects, count, project_line) in rows {
+    let project_warnings = |err: &str| -> Vec<String> {
+        err.lines().filter(|l| l.starts_with("cctao: warning: ruff project settings not read: ")).map(str::to_string).collect()
+    };
+    for (row, selects, count, project_line, warning) in rows {
+        let warning: Vec<String> = warning.into_iter().map(str::to_string).collect();
         let project = |rf: &RuleFile, repo: &Path| -> Result<Option<Rule>, String> {
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["lint-all"], "{row}");
             assert_eq!(repo, Path::new("/repo"), "{row}");
@@ -603,11 +613,11 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
             assert_eq!(rf.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), expected, "{row}");
             Vec::new()
         };
-        let (code, out, _) = rules_in_world(
+        let (code, out, err) = rules_in_world(
             RulesArgs::default(), &repo_top, &there, &good, &all_available, &all_installed, &no_version, &pinned_now, &no_files,
             &project,
         );
-        assert_eq!(code, 0, "{row}");
+        assert_eq!((code, project_warnings(&err)), (0, warning.clone()), "{row}");
         assert_eq!(
             out,
             format!(
@@ -625,10 +635,10 @@ fn the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one() 
             ),
             "{row}"
         );
-        let (code, out, _) = rules_in_world(
+        let (code, out, err) = rules_in_world(
             json_args(), &repo_top, &there, &good, &all_available, &all_installed, &no_version, &pinned_now, &no_files, &project,
         );
-        assert_eq!(code, 0, "{row}");
+        assert_eq!((code, project_warnings(&err)), (0, warning.clone()), "{row}");
         let value: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(value["rules"][0]["from_project_settings"], json!(false), "{row}");
         assert_eq!(value["rules"].as_array().unwrap().len(), count, "{row}");

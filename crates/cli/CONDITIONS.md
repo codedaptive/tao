@@ -299,6 +299,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Stage failure names git add: `src/app/integration/baseline_world_real_tests.rs::baseline_io_failures`
 - Commit error after staging identifies git commit: `src/app/integration/baseline_world_real_tests.rs::conditions_commit_lock`
 
+## cannot
+- Install path refusal preserves reason and next step with exit one: `src/app/cannot_tests.rs::an_unrecordable_path_refusal_is_written_as_given_and_returns_1`
+- Install disk failure gets the install prefix and retry guidance: `src/app/cannot_tests.rs::a_disk_error_is_written_after_the_prefix_and_returns_1`
+- Uninstall with the record kept returns one with the retry step: `src/app/cannot_tests.rs::with_the_record_kept_it_writes_the_error_and_run_uninstall_again`
+- Uninstall with the record removed returns one with the manual cleanup step: `src/app/cannot_tests.rs::with_the_record_removed_it_writes_the_error_and_the_by_hand_step`
+
 ## cannot_write_report
 - Write the report error and its cause to stderr with a final newline and return 2: `src/app/cannot_write_report_tests.rs::cannot_write_report_rows`
 - Return 2 even when stderr also fails: `src/app/cannot_write_report_tests.rs::cannot_write_report_rows`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
@@ -409,7 +415,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## CheckWorld::real
 - The real world's now is the report ports' clock: `src/app/integration/check_world_real_tests.rs::real_world_uses_report_ports_clock`
-- One ReportPorts reaches both report builds (no test: refactor candidate, a counting clock through ReportPorts in a ZIT)
+- One ReportPorts reaches both report builds: `src/app/integration/check_world_real_tests.rs::both_report_builds_read_the_one_report_ports_clock`
 - Only regular files exist for discovery: `tests/world/check_world_real.rs::exists_is_true_for_a_file_only`
 - Read rules from disk: `tests/world/check_world_real.rs::read_reads_a_rule_file_from_disk`
 - Missing repository errors propagate: `tests/world/check_world_real.rs::toplevel_and_rev_parse_of_a_missing_folder_are_errors`
@@ -1679,8 +1685,6 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Folder link returns None: `src/home_files/integration/read_under_home_tests.rs::read_refuses_folder_link`
 - Intermediate junction returns None: `src/home_files/integration/reparse_look_tests.rs::reparse_folder_is_refused_at_the_look` (cfg(windows))
 - File link returns None: `src/home_files/integration/read_under_home_tests.rs::read_refuses_file_link` (cfg(unix))
-- Regular file substituted between lookup and open returns None (no test: refactor candidate, a seam between read_under_home's lookup and its open) (cfg(unix))
-- Junction substituted after lookup returns None (no test: refactor candidate, a seam between read_under_home's lookup and its open) (cfg(windows))
 - Regular file in place of a folder returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`file at folder`)
 - Invalid UTF-8 returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`not UTF-8`)
 - Folder in place of the requested file returns None: `src/home_files/integration/read_under_home_tests.rs::read_regular_and_missing_without_creating` (`folder at file`)
@@ -2174,7 +2178,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - No-file reasons retain run order: `src/app/run_check_tests.rs::the_rules_with_no_files_reach_the_report_as_rule_and_why_in_run_order`
 - Base commit reaches engine and selected report mode: `src/app/run_check_tests.rs::the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report`
 - no project selectors, nothing silenced, nothing unread: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`no project selectors, nothing silenced, nothing unread`)
-- project folder cannot be resolved: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`project folder cannot be resolved`)
+- project folder cannot be resolved fails the completed ruff rule with the folder's why: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`project folder cannot be resolved`)
+- an unreadable ruff project chain fails the completed ruff rules with its why and the other engines still run: `tests/world/ruff_settings_unreadable_real.rs::check_fails_ruff_on_unreadable_project_chain_and_runs_other_engine`
 - ruff-project reaches the run: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`ruff-project reaches the run`)
 - --kind security drops ruff-project, no ruff rule asks nothing of ruff: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`--kind security drops ruff-project; no ruff rule asks nothing of ruff`)
 - the not-read line on err: `src/app/run_check_tests.rs::run_check_ruff_settings_rows` (`the not-read line on err`)
@@ -2274,10 +2279,6 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reinstall record failure names new uncovered paths: `tests/install/record.rs::reinstall_failed_record_names_new_skill_paths_as_uncovered`
 - Simultaneous application and record failures report the application error first, naming the binary path: `src/app/integration/run_install_tests.rs::conditions_application_error_first`
 
-## run_install::failed
-- Path refusal preserves reason and next step with exit one: `src/app/run_install_tests.rs::an_unrecordable_path_refusal_is_written_as_given_and_returns_1`
-- Disk failure gets install prefix and retry guidance: `src/app/run_install_tests.rs::a_disk_error_is_written_after_the_prefix_and_returns_1`
-
 ## run_install_with
 - State changes before directory creation: `src/app/integration/state_swap_install_tests.rs::conditions_state_changes_before_directory_creation`
 - State changes immediately after directory creation: `src/app/integration/state_swap_install_tests.rs::conditions_state_changes_immediately_after_directory_creation`
@@ -2334,6 +2335,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Version queried once per installed engine: `src/app/run_rules_tests.rs::listing_warns_once_per_engine_without_changing_output` (`newer text`)
 - Warnings leave JSON intact: `src/app/run_rules_tests.rs::listing_warns_once_per_engine_without_changing_output` (`newer json`)
 - Expiration includes UTC expiry date: `src/app/run_rules_tests.rs::an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_the_day_after`
+- whenever the project's ruff settings cannot be read, ruff-project is left off, the other rules are listed, the exit is kept and one stderr warning gives the check's why: `tests/world/ruff_settings_unreadable_real.rs::rules_warns_once_with_check_why_and_keeps_listing_and_exit`
+- a rule-file folder that does not resolve gives the same one stderr warning with the folder's why, and stdout and exit as with no project selectors: `src/app/run_rules_tests.rs::the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one` (`project folder cannot be resolved`)
 
 ## run_state
 - Show text is read-only: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`off, json=false`)
@@ -2377,10 +2380,6 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Remaining local folder named after record removal: `tests/install/uninstall.rs::a_failed_local_folder_removal_names_the_remaining_folder`
 - Running binary removal failure exits one, names cctao uninstall and keeps the record: `src/app/integration/run_uninstall_tests.rs::conditions_running_binary_error`
 - A locked running binary stays in place and the next step names a copy outside the bin folder: `src/app/integration/run_uninstall_tests.rs::conditions_running_binary_error` (cfg(windows))
-
-## run_uninstall::failed
-- Kept record error returns one with retry step: `src/app/run_uninstall_tests.rs::with_the_record_kept_it_writes_the_error_and_run_uninstall_again`
-- Removed record error returns one with manual cleanup step: `src/app/run_uninstall_tests.rs::with_the_record_removed_it_writes_the_error_and_the_by_hand_step`
 
 ## run_uninstall_with
 - State changes between reading record and first removal: `src/app/integration/state_swap_uninstall_tests.rs::conditions_state_changes_between_reading_record_and_first_removal`

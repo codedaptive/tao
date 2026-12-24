@@ -37,13 +37,12 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
         Ok(path) => path,
         Err(e) => return write_failure(&e, args.json, out, err),
     };
-    let rf = match (world.read)(&path) {
-        Ok(mut rf) => {
-            rf.rules.extend((world.ruff_project_rule)(&rf, &repo).ok().flatten());
-            select_rules(&rf, args.kind)
-        }
+    let mut rf = match (world.read)(&path) {
+        Ok(rf) => rf,
         Err(problems) => return write_problems(&path, &problems, args.json, out),
     };
+    let project = (world.ruff_project_rule)(&rf, &repo).map(|rule| rf.rules.extend(rule));
+    let rf = select_rules(&rf, args.kind);
     let only = match only_paths(&args.paths, cwd, &rf.folder) {
         Ok(only) => only,
         Err(e) => return write_failure(&e, args.json, out, err),
@@ -67,7 +66,11 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     let causes: HashMap<String, NotAvailableCause> =
         checked.runs.iter().filter_map(|r| Some((r.rule.clone(), r.not_available_cause?))).collect();
     let has_ruff = rf.rules.iter().any(|rule| rule.engine == Engine::Ruff);
-    let counted = if has_ruff { (world.silenced_by_settings)(&rf, &path, &repo, &only, &checked) } else { Ok(vec![]) };
+    let counted = match project {
+        Err(why) => Err(why),
+        Ok(()) if has_ruff => (world.silenced_by_settings)(&rf, &path, &repo, &only, &checked),
+        Ok(()) => Ok(vec![]),
+    };
     let not_read = has_ruff.then(|| not_read_line(&(world.ruff_not_read)(&rf, &repo, &checked))).flatten();
     let (runs, entries) = match counted {
         Ok(entries) => (checked.runs, settings_silencers(entries)),

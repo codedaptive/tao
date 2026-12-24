@@ -41,9 +41,7 @@ fn rules_body(
         Ok(rf) => rf,
         Err(problems) => return write_problems(&path, &problems, args.json, out),
     };
-    if let Ok(Some(rule)) = (world.ruff_project_rule)(&rf, &repo) {
-        rf.rules.push(rule);
-    }
+    let project = (world.ruff_project_rule)(&rf, &repo).map(|rule| rf.rules.extend(rule));
     let not_applicable = rules_not_applicable(&rf, &(world.no_file_rules)(&rf, &repo));
     let folder = cwd.join(&rf.folder);
     let availability = |rule: &rules::Rule| (world.availability)(rule, &folder);
@@ -64,6 +62,9 @@ fn rules_body(
         .map(|engine| report::EngineVersion::new(engine, (world.version)(engine, &folder)))
         .collect();
     write_newer_warnings(&versions, err);
+    if let Err(why) = project {
+        let _ = writeln!(err, "cctao: warning: ruff project settings not read: {why}");
+    }
     exit
 }
 

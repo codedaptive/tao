@@ -3,6 +3,7 @@ mod approval_check_at;
 mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
+mod cannot;
 mod cannot_write_report;
 mod canonical_folder;
 mod rule_availability_at;
@@ -145,6 +146,8 @@ mod write_usage_error;
 mod failing_out;
 #[cfg(test)]
 mod report_to_tests;
+#[cfg(test)]
+mod cannot_tests;
 #[cfg(test)]
 mod cannot_write_report_tests;
 #[cfg(test)]
@@ -294,13 +297,9 @@ mod run_check_tests;
 #[cfg(test)]
 mod run_import_tests;
 #[cfg(test)]
-mod run_install_tests;
-#[cfg(test)]
 mod run_rules_tests;
 #[cfg(test)]
 mod run_tests;
-#[cfg(test)]
-mod run_uninstall_tests;
 #[cfg(test)]
 mod select_rules_tests;
 #[cfg(test)]

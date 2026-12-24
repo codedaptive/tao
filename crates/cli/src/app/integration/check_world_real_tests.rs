@@ -2,6 +2,25 @@
 use super::real_ports::real_ports;
 use super::real_report_ports::real_report_ports;
 use crate::app::CheckWorld;
+use std::cell::Cell;
+use std::time::Duration;
+
+struct CountingClock {
+    calls: Cell<u32>,
+}
+
+impl ports::Clock for CountingClock {
+    fn now(&self) -> Duration {
+        Duration::ZERO
+    }
+
+    fn sleep(&self, _period: Duration) {}
+
+    fn wall_secs(&self) -> u64 {
+        self.calls.set(self.calls.get() + 1);
+        1_795_680_000
+    }
+}
 
 #[test]
 fn conditions_absent_variable() {
@@ -15,6 +34,30 @@ fn real_world_uses_report_ports_clock() {
     let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: &clock };
     let world = CheckWorld::real(ports, None, &report_ports);
     assert_eq!((world.now)(), 1_795_680_000);
+}
+
+#[test]
+fn both_report_builds_read_the_one_report_ports_clock() {
+    let home = super::home::Home::new();
+    let counting = CountingClock { calls: Cell::new(0) };
+    let ports = real_ports();
+    let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: &counting };
+    let world = CheckWorld::real(ports, None, &report_ports);
+    let rules = rules::RuleFile::new(home.0.clone());
+
+    (world.build_report)(&rules, Vec::new(), None, Vec::new(), &report::ApprovalCheck::default()).unwrap();
+    assert_eq!(counting.calls.get(), 1);
+
+    let oid = report::Oid::parse("c4013cd6f64973bd3ac76121db5d4d5ba8ec4268").unwrap();
+    let _result = (world.build_report_compared)(
+        &rules,
+        Vec::new(),
+        (&home.0, &oid),
+        Vec::new(),
+        Vec::new(),
+        &report::ApprovalCheck::default(),
+    );
+    assert_eq!(counting.calls.get(), 2);
 }
 
 #[test]

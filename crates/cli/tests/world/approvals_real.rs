@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! ZIT: approval checks and loosening provenance through the built cctao on disposable git histories.
 
 use serde_json::{json, Value};
