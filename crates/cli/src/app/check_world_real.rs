@@ -15,6 +15,7 @@ use crate::StateBound;
 use report::{ApprovalCheck, Oid};
 use rules::{RelPath, RuleFile};
 use std::ffi::OsStr;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 impl<'a> CheckWorld<'a> {
@@ -34,8 +35,10 @@ impl<'a> CheckWorld<'a> {
             run_rules: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, only: &[RelPath], base: Option<&str>| {
                 engines::run_rules_versioned_at(file, repo, only, base, ports)
             })),
-            run_rules_at_base: Box::leak(Box::new(move |file: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]| {
-                engines::run_rules_at_base(file, repo, only, base, ids, ports)
+            run_rules_at_base: Box::leak(Box::new(move |
+                file: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String], err: &mut dyn Write,
+            | {
+                engines::run_rules_at_base(file, repo, only, base, ids, ports, err)
             })),
             availability: Box::leak(Box::new(move |engine, folder: &Path| {
                 availability_at(engine, folder, ports)

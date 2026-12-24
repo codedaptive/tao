@@ -61,6 +61,58 @@ fn both_report_builds_read_the_one_report_ports_clock() {
 }
 
 #[test]
+fn base_copy_cleanup_error_reaches_escaped_stderr() {
+    use crate::app::{check_report::check_report, report_to::report_to};
+    use ports::{CommitDetails, FileError, Oid, PathEnv, Person};
+    use ports_fakes::{FakeFiles, FakeProcesses, FakeRepo, FilesOp};
+    use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, RuleOutcome, Severity};
+    use std::path::Path;
+
+    let top = Path::new(if cfg!(windows) { "C:/work" } else { "/work" });
+    let hex = "0123456789abcdef0123456789abcdef01234567";
+    let revision = Oid(hex.into());
+    let person = Person { name: "A".into(), email: "a@example.invalid".into(), date: "2026-01-01".into() };
+    let details = CommitDetails {
+        tree: Oid("def".into()), parents: vec![], author: person.clone(), committer: person, message: "base".into(),
+    };
+    let repo = FakeRepo::new().with_commit(revision.clone(), details, vec![])
+        .with_copy(top.into(), revision.clone(), vec![], vec![], vec![], vec![])
+        .with_name(hex, revision);
+    let files = FakeFiles::new().with_folder(top.join("kit"))
+        .with_failing_call(FilesOp::RemoveTempDir, 1, FileError::Other("busy\u{1b}".into()));
+    let processes = FakeProcesses::new();
+    let env = PathEnv::default();
+    let memo = engines::ProbeMemo::default();
+    let vars = engines::EnvVars::default();
+    let ports = engines::EnginePorts { repo: &repo, files: &files, processes: &processes, env: &env, memo: &memo, vars: &vars };
+    let clock = ports_fakes::FakeClock::new(0);
+    let report_ports = report::ReportPorts { repo: &repo, files: &files, clock: &clock };
+    let world = CheckWorld {
+        build_report_compared: &|_, _, (folder, _), _, _, _| {
+            Err(report::ReportError::Folder { folder: folder.into(), why: "fixture".into() })
+        },
+        ..CheckWorld::real(ports, None, &report_ports)
+    };
+    let mut rules = RuleFile::new(top.into());
+    rules.rules.push(Rule::new("first", Engine::Ruff, "E711"));
+    let finding = Finding::new("first", (Engine::Ruff, Kind::Quality, Severity::Error), RelPath::new("a.py"), 1, None, "found", "fix");
+    let runs = vec![engines::RuleRun::new("first".into(), Engine::Ruff, RuleOutcome::Findings(vec![finding]), None)];
+    let oid = report::Oid::parse(hex).unwrap();
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    report_to(&mut out, &mut err, |_, e| {
+        let _ = check_report(&world, &rules, (top, &[]), Some((top, &oid)), false, runs, &report::ApprovalCheck::default(), e);
+        0
+    });
+    let expected = if cfg!(windows) {
+        &b"cctao: cannot remove the base copy C:\\fake-temp\\cctao-base-0: busy\\u{1b}\n"[..]
+    } else {
+        &b"cctao: cannot remove the base copy /fake-temp/cctao-base-0: busy\\u{1b}\n"[..]
+    };
+    assert!(err.windows(expected.len()).any(|window| window == expected), "{err:?}");
+    assert!(!err.contains(&0x1b));
+}
+
+#[test]
 fn real_world_resolves_repository_and_revision() {
     let home = super::home::Home::new();
     #[cfg(unix)]

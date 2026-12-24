@@ -66,7 +66,7 @@ fn world() -> CheckWorld<'static> {
         read: &read,
         rev_parse: &|_, _| unreachable!("rev_parse"),
         run_rules: &no_runs,
-        run_rules_at_base: &|_, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
+        run_rules_at_base: &|_, _, _, _, _, _| CheckedRules { runs: vec![], engines: vec![] },
         availability: &|_, _| engines::Availability::Available,
         ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| super::RuffNotRead::default(),
@@ -337,8 +337,9 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         let run = RuleRun::new("q".into(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None);
         CheckedRules { runs: vec![run], engines: vec![] }
     };
-    let run_rules_at_base = |_: &RuleFile, repo: &Path, _: &[RelPath], _: &str, _: &[String]| {
+    let run_rules_at_base = |_: &RuleFile, repo: &Path, _: &[RelPath], _: &str, _: &[String], err: &mut dyn std::io::Write| {
         base_repos.borrow_mut().push(repo.to_path_buf());
+        let _ = err.write_all(b"base \x1b\n");
         CheckedRules { runs: vec![], engines: vec![] }
     };
     let plain = RefCell::new(Vec::new());
@@ -365,8 +366,6 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
     let at = || (PathBuf::from("/repo"), HEX.to_string());
     type Row = (&'static str, Option<&'static str>, bool, usize, Vec<(PathBuf, String)>, Option<String>);
     type Reports = (Vec<Option<(PathBuf, String)>>, Vec<(PathBuf, String)>);
-    // This test asserts the base and flag run_check hands to check_report, seen as which builder gets which base;
-    // check_report_tests asserts what check_report builds from them.
     let rows: Vec<(Row, Reports)> = vec![
         (("no base: git asked only for the rule file", None, false, 1, vec![], None), (vec![None], vec![])),
         (("--base main", Some("main"), false, 2, main(), Some(HEX.to_string())), (vec![], vec![at()])),
@@ -380,8 +379,11 @@ fn the_base_resolves_at_the_top_and_its_commit_reaches_the_run_and_the_report() 
         plain.borrow_mut().clear();
         compared.borrow_mut().clear();
         let args = CheckArgs { base: base.map(str::to_string), added_lines, ..CheckArgs::default() };
-        assert_eq!(check_in(&args, &w, Path::new("/repo/src")).0, 0, "{name}");
+        let result = check_in(&args, &w, Path::new("/repo/src"));
+        assert_eq!(result.0, 0, "{name}");
         let expected_base_repos = if base.is_some() && !added_lines { vec![PathBuf::from("/repo")] } else { vec![] };
+        let expected_err = if expected_base_repos.is_empty() { "" } else { "base \\u{1b}\n" };
+        assert_eq!(result.2, expected_err, "{name}");
         assert_eq!(*base_repos.borrow(), expected_base_repos, "{name}");
         assert_eq!(tops.get(), expected_tops, "{name}");
         assert_eq!(*revs.borrow(), expected_revs, "{name}");
@@ -397,7 +399,7 @@ fn a_rule_failed_on_the_base_exits_5_and_names_added_lines_next() {
         let q = RuleRun::new("q".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![quality_error()]), None);
         CheckedRules { runs: vec![q], engines: vec![] }
     };
-    let run_rules_at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| {
+    let run_rules_at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String], _: &mut dyn std::io::Write| {
         let outcome = RuleOutcome::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
         CheckedRules { runs: vec![RuleRun::new("q".to_string(), Engine::Ruff, outcome, None)], engines: vec![] }
     };

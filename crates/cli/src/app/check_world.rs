@@ -5,6 +5,7 @@ use engines::{Availability, CheckedRules};
 use ports::RepoError;
 use report::{ApprovalCheck, Oid, Report, ReportError};
 use rules::{Engine, Finding, Problem, RelPath, Rule, RuleFile, RuleOutcome};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 pub struct CheckWorld<'a> {
@@ -20,11 +21,7 @@ pub struct CheckWorld<'a> {
     /// characters its counted run printed; and each distinct engine the rules name, once, with its version (None when
     /// it could not be read).
     pub run_rules: &'a dyn Fn(&RuleFile, &Path, &[RelPath], Option<&str>) -> CheckedRules,
-    /// The rules of the ids given (the last argument) run on a copy of the base commit (the fourth, its full id),
-    /// for the comparison: the rule file, the folder and the paths are those the head run got. Each held rule's run
-    /// in rule-file order, then a failed run for each id the rule file lacks, and each engine they name with its
-    /// version.
-    pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String]) -> CheckedRules,
+    pub run_rules_at_base: &'a dyn Fn(&RuleFile, &Path, &[RelPath], &str, &[String], &mut dyn Write) -> CheckedRules,
     pub availability: &'a dyn Fn(Engine, &Path) -> Availability,
     pub ruff_project_rule: &'a dyn Fn(&RuleFile, &Path) -> Result<Option<Rule>, String>,
     pub ruff_not_read: &'a dyn Fn(&RuleFile, &Path, &CheckedRules) -> RuffNotRead,

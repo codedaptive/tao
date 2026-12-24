@@ -86,7 +86,7 @@ pub(in crate::app) fn world() -> CheckWorld<'static> {
         files: &host::Disk,
         toplevel: &top, exists: &|_| true, read: &read, rev_parse: &|_, _| unreachable!(),
         run_rules: &|_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![]),
-        run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| checked(vec![]),
+        run_rules_at_base: &|_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String], _: &mut dyn std::io::Write| checked(vec![]),
         availability: &|_, _| engines::Availability::Available, build_report: &clean, build_report_compared: &compared,
         ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| crate::app::RuffNotRead::default(),
@@ -292,7 +292,7 @@ fn a_base_run_adds_no_savings_and_no_session_key() {
     let home = super::home::Home::new();
     let home_path = || Some(home.0.clone());
     let base_runs = std::cell::Cell::new(0);
-    let at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String]| {
+    let at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String], _: &mut dyn std::io::Write| {
         base_runs.set(base_runs.get() + 1);
         checked(vec![run("q", Engine::Ruff, Some(2_161_007)).with_files(vec![]).with_reads(vec![])])
     };

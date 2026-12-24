@@ -46,7 +46,7 @@ fn check(entries: Vec<(NotAvailable, NotAvailableCause)>, json: bool) -> (u8, St
         },
         rev_parse: &|_, _| unreachable!("rev_parse"),
         run_rules: &run_rules,
-        run_rules_at_base: &|_, _, _, _, _| unreachable!("run_rules_at_base"),
+        run_rules_at_base: &|_, _, _, _, _, _| unreachable!("run_rules_at_base"),
         availability: &|_, _| engines::Availability::Available,
         ruff_project_rule: &|_, _| Ok(None),
         ruff_not_read: &|_, _, _| crate::app::RuffNotRead::default(),
