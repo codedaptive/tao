@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::rule_params;
+use crate::rule_params::rule_params;
 use rules::RuleFile;
 use serde_json::{json, Value};
 use std::path::Path;

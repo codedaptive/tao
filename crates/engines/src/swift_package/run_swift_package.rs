@@ -1,6 +1,6 @@
 use super::is_swift_manifest;
 use crate::entry::{param_why, Entry};
-use crate::git::rule_params;
+use crate::rule_params::rule_params;
 use crate::host::Host;
 use crate::layers::{layer_hits, manifests_in_scope, read_layers, LayerPackage};
 use crate::parse_failed::parse_failed;

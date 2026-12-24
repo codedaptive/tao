@@ -1,6 +1,7 @@
-use super::{change_adds_hit, read_change_adds, rule_params};
+use super::{change_adds_hit, read_change_adds};
 use crate::entry::{param_why, Entry};
 use crate::host::Host;
+use crate::rule_params::rule_params;
 use crate::types::{Hit, Stop};
 use rules::{RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::path::Path;

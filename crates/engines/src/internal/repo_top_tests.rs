@@ -9,27 +9,24 @@ use ports_fakes::FakeFiles;
 use std::path::PathBuf;
 
 #[test]
-fn repo_top_resolution_failure() {
+fn a_nested_folder_resolves_to_its_repository_top() {
     let repo = fake_copy(&[]);
     let nested = PathBuf::from(FAKE_TOP).join("a/b");
-    for (label, files, folder, expected) in [
-        (
-            "nested folder",
-            FakeFiles::new().with_folder(&nested),
-            nested,
-            Ok(PathBuf::from(FAKE_TOP)),
-        ),
-        (
-            "missing repository top",
-            FakeFiles::new(),
-            PathBuf::from(FAKE_TOP),
-            Err(Stop::Failed {
-                code: None,
-                stderr: format!("cannot resolve the repository top {FAKE_TOP}: no such file or folder"),
-            }),
-        ),
-    ] {
-        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
-        assert_eq!(repo_top(&folder, ports), expected, "{label}");
-    }
+    let files = FakeFiles::new().with_folder(&nested);
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    assert_eq!(repo_top(&nested, ports), Ok(PathBuf::from(FAKE_TOP)));
+}
+
+#[test]
+fn an_unresolvable_top_is_named_without_an_exit_code() {
+    let repo = fake_copy(&[]);
+    let files = FakeFiles::new();
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    assert_eq!(
+        repo_top(&PathBuf::from(FAKE_TOP), ports),
+        Err(Stop::Failed {
+            code: None,
+            stderr: format!("cannot resolve the repository top {FAKE_TOP}: no such file or folder"),
+        })
+    );
 }

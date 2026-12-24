@@ -1,8 +1,9 @@
 //! `run_git_with`: a git `test_ratio` rule's flow, with the change read by a given reader.
 
-use super::{count_change, ratio_hit, read_test_ratio, rule_params};
+use super::{count_change, ratio_hit, read_test_ratio};
 use crate::entry::{param_why, Entry};
 use crate::host::Host;
+use crate::rule_params::rule_params;
 use crate::types::{Hit, Stop};
 use rules::{RelPath, Rule, ONLY_WITH_BASE_WHY};
 use std::ops::Range;

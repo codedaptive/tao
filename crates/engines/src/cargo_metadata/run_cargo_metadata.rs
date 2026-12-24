@@ -1,6 +1,6 @@
 use super::{cargo_metadata_cmd, is_cargo_manifest, parse_cargo_metadata, CargoPackage};
 use crate::entry::{param_why, Entry};
-use crate::git::rule_params;
+use crate::rule_params::rule_params;
 use crate::host::Host;
 use crate::layers::{layer_hits, manifests_in_scope, read_layers, LayerPackage};
 use crate::parse_failed::parse_failed;

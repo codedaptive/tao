@@ -360,7 +360,8 @@ Each function or method visible outside its own file, with one line per conditio
 - An unarmed guard leaves the folder alone — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Return and unwind remove the owned copy without following links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`.
 - Inaccessible copy metadata skips cleanup — `a_missing_copy_leaves_the_registered_link_alone`.
-- A failed cleanup writes one line to the guard's sink (stderr in a run), and the guard ignores a failed write — `guard_writes_a_failed_cleanup_as_one_line`.
+- A failed cleanup writes one line to the guard's sink (stderr in a run) — `guard_writes_a_failed_cleanup_as_one_line`.
+- The guard ignores a failed write to its sink — `guard_ignores_a_refused_write_of_a_failed_cleanup`.
 
 ## base_only
 
@@ -1100,9 +1101,9 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## repo_top
 
-- A nested folder resolves to its repository root — `repo_top_resolution_failure`
+- A nested folder resolves to its repository root — `a_nested_folder_resolves_to_its_repository_top`
 - Git lookup errors stop listing — `no_file_rules_outside_a_repository_settles_nothing`
-- Canonicalization failure names the top without an exit code — `repo_top_resolution_failure`.
+- Canonicalization failure names the top without an exit code — `an_unresolvable_top_is_named_without_an_exit_code`.
 
 ## rewritten_compile_commands
 
@@ -1729,7 +1730,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## resolved_top
 
-- A failed directory resolution names the reported repository top — `repo_top_resolution_failure`.
+- A failed directory resolution names the reported repository top — `an_unresolvable_top_is_named_without_an_exit_code`.
 
 ## process_stop
 
@@ -2526,7 +2527,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Regular Kotlin files under the folder are available to analysis — `magic_number_violation`.
 - Git-ignored Kotlin files are omitted — `git_ignored_kotlin_is_not_checked`.
 - A folder without qualifying Kotlin files gives an empty list — `no_kotlin_file_precedes_missing_detekt`.
-- Repository discovery or tracked or untracked listing errors stop collection — `repo_top_resolution_failure`, `source_files_listing_errors`.
+- Repository discovery or tracked or untracked listing errors stop collection — `an_unresolvable_top_is_named_without_an_exit_code`, `source_files_listing_errors`.
 
 ## parse_detekt
 
@@ -2598,14 +2599,14 @@ Each function or method visible outside its own file, with one line per conditio
 - A check-specific minimum is matched against the name the entry's alias hook gives for the check, or the check itself when the hook gives none — `lacks_why_rows`.
 - Markdownlint's canonical ID, lowercase ID and named alias use the same minimum — `lacks_why_rows`.
 - With no alias hook, a named alias does not match its canonical check's minimum — `lacks_why_rows`.
-
-## no_alias
-
-- A check gives no alias — `lacks_why_rows`.
 - A parameter requirement applies only when that key is present — `lacks_why_rows`.
 - A config requirement applies only with a rule config — `lacks_why_rows`.
 - Equal or newer versions pass, with trailing zero components ignored — `lacks_why_rows`.
 - An unreadable minimum version is skipped — `lacks_why_rows`.
+
+## no_alias
+
+- A check gives no alias — `no_alias_returns_none`.
 
 ## entry::line_of
 
