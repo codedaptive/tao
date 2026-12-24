@@ -128,10 +128,12 @@ exit code: that is report's and cli's.
   workspace's packages; otherwise it runs alone. A `warnings` rule, and a rule whose
   `allow` list differs, run apart (SPEC-engines-common, WO-engines-shared-runs).
 - **ast-grep check path:** a `check` path outside the rule file's folder (absolute, `..`, a symlink out)
-  is Failed before reading. On every platform the YAML is opened part by part from the root (`/`; on Windows the
-  drive root) down through the rule file's folder without following any link, and what was opened is checked: a path
-  that meets a link, or a part replaced by something that is not a folder, while it is opened is Failed; a folder on
-  that walk that cannot be opened (a traverse-only ancestor) is Failed naming that folder; a rule YAML that is not a
+  is Failed before reading. On every platform the YAML is opened part by part, without following any link, from the
+  rule file's folder made canonical down to the YAML (ADR 0108). That folder is the one the rule file itself is read
+  through (`Files::resolve_dir`), so links above it, such as macOS's `/var` and `/tmp` or a link in the repository
+  on the way to it, are followed once, there. What was opened is checked: a path that meets a link, or a part
+  replaced by something that is not a folder, while it is opened is Failed; a folder on that walk that cannot be
+  opened (a traverse-only folder) is Failed naming that folder; a rule YAML that is not a
   regular file (a FIFO, a folder) is Failed without blocking; a file unlinked while it was opened, or with more than
   one hard link (any second name, inside the folder too), is Failed (rule 12). On Windows a link here is a symbolic
   link or a junction, what std's `is_symlink` reports; a file or folder that is another kind of reparse point, such as
