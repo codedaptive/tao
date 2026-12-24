@@ -1,4 +1,5 @@
 use super::discover_rule_file::discover_rule_file;
+use super::json_controls::json_controls;
 use super::rules_not_applicable::rules_not_applicable;
 use super::run_loosened::run_loosened;
 use super::write_failure::write_failure;
@@ -74,12 +75,11 @@ fn write_text(out: &mut dyn Write, text: &str, exit: u8, fix: Option<&str>, rule
     exit
 }
 
-/// The object with `exit` and `next` (for the rule file at `rule_file`) added, on one line; returns `exit`.
 fn write_json(out: &mut dyn Write, mut value: Value, exit: u8, fix: Option<&str>, rule_file: &Path) -> u8 {
     if let Some(object) = value.as_object_mut() {
         object.insert("exit".to_string(), json!(exit));
         object.insert("next".to_string(), json!(next_step(exit, fix, rule_file, &[], true)));
     }
-    let _ = writeln!(out, "{value}");
+    let _ = writeln!(out, "{}", json_controls(&value.to_string()));
     exit
 }

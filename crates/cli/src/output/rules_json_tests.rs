@@ -57,6 +57,56 @@ expires = "2099-12-31"
 "#;
 
 #[test]
+fn rules_json_escapes_control_characters() {
+    for (control, input, raw, escaped) in [
+        ("esc", "a\u{1b}b", '\u{1b}', r"\u001b"),
+        ("nul", "a\0b", '\0', r"\u0000"),
+        ("cr", "a\rb", '\r', r"\r"),
+    ] {
+        for field in ["rule file", "id", "check", "paths", "exclude", "kits", "outside_kits", "exception rule", "exception path", "what", "reason", "approved", "availability why", "not applicable rule", "not applicable why"] {
+            let case = format!("{control} in {field}");
+            let mut rf = rules::RuleFile::new(".".into());
+            let mut rule = rules::Rule::new("rule", Engine::Ruff, "check");
+            let mut exception = rules::Exception::new("rule", "path", "reason", "approved");
+            let mut entry = report::NotApplicable { rule: "rule".into(), engine: Engine::Ruff, why: "why".into() };
+            let pointer = match field {
+                "rule file" => "/rule_file",
+                "id" => { rule.id = input.into(); "/rules/0/id" }
+                "check" => { rule.check = input.into(); "/rules/0/check" }
+                "paths" => { rule.paths = vec![input.into()]; "/rules/0/paths/0" }
+                "exclude" => { rule.exclude = vec![input.into()]; "/rules/0/exclude/0" }
+                "kits" => { rule.kits = vec![input.into()]; "/rules/0/kits/0" }
+                "outside_kits" => { rule.outside_kits = vec![input.into()]; "/rules/0/outside_kits/0" }
+                "exception rule" => { exception.rule = input.into(); "/exceptions/0/rule" }
+                "exception path" => { exception.path = rules::RelPath::new(input); "/exceptions/0/path" }
+                "what" => { exception.what = Some(input.into()); "/exceptions/0/what" }
+                "reason" => { exception.reason = input.into(); "/exceptions/0/reason" }
+                "approved" => { exception.approved = input.into(); "/exceptions/0/approved" }
+                "availability why" => "/rules/0/why",
+                "not applicable rule" => { entry.rule = input.into(); "/not_applicable/0/rule" }
+                "not applicable why" => { entry.why = input.into(); "/not_applicable/0/why" }
+                _ => unreachable!(),
+            };
+            rf.rules.push(rule);
+            rf.exceptions.push(exception);
+            let availability = |_: &rules::Rule| {
+                if field == "availability why" {
+                    Availability::NotAvailable { why: input.into() }
+                } else {
+                    Availability::Available
+                }
+            };
+            let path = if field == "rule file" { input } else { "tao.toml" };
+            let text = rules_json(Path::new(path), &rf, &availability, day(), &[entry]).to_string();
+            assert!(text.contains(escaped), "{case}: {text:?}");
+            assert!(!text.contains(raw), "{case}: {text:?}");
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|error| panic!("{case}: {error}"));
+            assert_eq!(parsed.pointer(pointer).unwrap(), input, "{case}");
+        }
+    }
+}
+
+#[test]
 fn rules_exceptions_and_count_in_file_order() {
     assert_eq!(
         rules_json(Path::new("repo/tao.toml"), &parse(FULL), &all_available, day(), &[]),

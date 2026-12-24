@@ -220,6 +220,47 @@ fn baseline_test_reports_output_failure() {
 }
 
 #[test]
+fn json_next_escapes_not_available_why() {
+    for (name, raw, escaped) in [
+        ("esc in next why", "\u{1b}", r"\u001b"),
+        ("nul in next why", "\0", r"\u0000"),
+        ("cr in next why", "\r", r"\r"),
+        ("del in next why", "\u{7f}", r"\u007f"),
+        ("csi in next why", "\u{9b}", r"\u009b"),
+    ] {
+        let why = format!("before{raw}after");
+        let run_rules = |rf: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| {
+            let rule = &rf.rules[0];
+            let outcome = RuleOutcome::NotAvailable { rule: rule.id.clone(), engine: rule.engine, why: why.clone() };
+            CheckedRules { runs: vec![RuleRun::new(rule.id.clone(), rule.engine, outcome, None)], engines: vec![] }
+        };
+        let repo = ports_fakes::FakeRepo::new();
+        let files = ports_fakes::FakeFiles::new();
+        let world = BaselineWorld {
+            repo: &repo,
+            files: &files,
+            report_ports: &report::ReportPorts { repo: &repo, files: &files, clock: &ports_fakes::FakeClock::new(0) },
+            default_sets: &[("house@1".to_string(), true)],
+            rules_of: &test_set,
+            make_folder: &|| Ok(PathBuf::from("/case")),
+            write_file: &|_, _| Ok(()),
+            commit_all: &|_| Ok("base".to_string()),
+            remove_folder: &|_| Ok(()),
+            run_rules: &run_rules,
+        };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let exit = run_baseline_test(&BaselineArgs { json: true, ..BaselineArgs::default() }, &world, &mut out, &mut err);
+        assert_eq!(exit, 3, "{name}");
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains(&format!(r#""next":"before{escaped}after""#)), "{name}: missing escape in next");
+        assert!(!text.contains(raw), "{name}: raw control character");
+        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert!(parsed["next"].as_str().unwrap().contains(&why), "{name}: next does not contain why");
+        assert_eq!(parsed["rules"][0]["failing"]["why"], why, "{name}: failing why round trip");
+    }
+}
+
+#[test]
 fn run_baseline_test_rows() {
     let text = BaselineArgs::default();
     let json = BaselineArgs { json: true, ..BaselineArgs::default() };

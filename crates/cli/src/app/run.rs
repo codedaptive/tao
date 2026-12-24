@@ -1,3 +1,5 @@
+use super::escaped_writer::EscapedWriter;
+use super::pick_escaped::pick_escaped;
 use super::report_to::report_to;
 use super::run_baseline_test::run_baseline_test;
 use super::import_world::ImportWorld;
@@ -11,7 +13,6 @@ use super::run_uninstall::run_uninstall;
 use super::write_usage_error::write_usage_error;
 use super::{ports_of, BaselineWorld, CheckWorld, ProcessValues, RulesWorld, StatsWorld};
 use crate::args::command_help;
-use crate::install::pick_harnesses;
 use crate::{parse_args, version_text, Command, InstallHost, USAGE};
 use std::io::Write;
 use std::path::Path;
@@ -26,7 +27,7 @@ pub fn run(
     let command = match parse_args(args) {
         Ok(command) => command,
         Err(e) => {
-            write_usage_error(err, &e);
+            write_usage_error(&mut EscapedWriter { inner: err }, &e);
             return 2;
         }
     };
@@ -55,7 +56,7 @@ pub fn run(
                 &install_args,
                 &host,
                 &host::Disk,
-                &mut |detected| pick_harnesses(detected, &mut std::io::stdin().lock(), &mut std::io::stderr()),
+                &mut |detected| pick_escaped(detected, &mut std::io::stdin().lock(), &mut std::io::stderr()),
                 out,
                 err,
             ),
@@ -82,7 +83,7 @@ fn real_host(process: ProcessValues<'_>, cwd: &Path, err: &mut dyn Write) -> Res
     InstallHost::real(
         process.home, process.vars.get("PATH").map(Into::into), process.exe, cwd, process.interactive,
     ).map_err(|e| {
-        write_usage_error(err, &e);
+        write_usage_error(&mut EscapedWriter { inner: err }, &e);
         2
     })
 }

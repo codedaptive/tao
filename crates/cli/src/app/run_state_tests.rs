@@ -4,6 +4,20 @@ use crate::args::StateArgs;
 use std::path::Path;
 
 #[test]
+fn control_escape_show_json_home_round_trip() {
+    let home = "/missing-\u{7f}\u{9b}";
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run_state(&StateArgs::Show { json: true }, Some(Path::new(home)), &ports_fakes::FakeFiles::new(), &mut out, &mut err);
+    assert_eq!(code, 0);
+    assert!(err.is_empty());
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("\\u007f\\u009b"), "{out:?}");
+    assert!(!out.contains('\u{7f}') && !out.contains('\u{9b}'), "{out:?}");
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(value["state_folder"], Path::new(home).join(".local/state/cctao").display().to_string());
+}
+
+#[test]
 fn show_reports_output_failure() {
     for json in [false, true] {
         let mut out = super::failing_out::FailingOut::after(0);

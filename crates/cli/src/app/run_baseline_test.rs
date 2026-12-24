@@ -1,4 +1,5 @@
 use super::case_rule::case_rule;
+use super::json_controls::json_controls;
 use super::run_case::run_case;
 use super::run_change_case::run_change_case;
 use super::write_failure::write_failure;
@@ -67,7 +68,7 @@ fn baseline_test_body(args: &BaselineArgs, world: &BaselineWorld, out: &mut dyn 
             map.insert("exit".to_string(), Value::from(exit));
             map.insert("next".to_string(), Value::from(next));
         }
-        let _ = writeln!(out, "{object}");
+        let _ = writeln!(out, "{}", json_controls(&object.to_string()));
     } else {
         let _ = writeln!(out, "{}next: {next}", baseline_text(&results));
     }

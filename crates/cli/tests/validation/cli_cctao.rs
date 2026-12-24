@@ -49,7 +49,7 @@ fix = "Fix Swift lint."
 
 [[rule]]
 id = "slop"
-engine = "tessera"
+engine = "ting"
 check = "slop"
 fix = "Fix slop."
 "#;

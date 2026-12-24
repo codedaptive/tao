@@ -68,6 +68,53 @@ fn none_read(why: Option<&str>) -> Value {
 }
 
 #[test]
+fn state_json_escapes_control_characters() {
+    for (control, input, raw, escaped) in [
+        ("esc", "a\u{1b}b", '\u{1b}', r"\u001b"),
+        ("nul", "a\0b", '\0', r"\u0000"),
+        ("cr", "a\rb", '\r', r"\r"),
+    ] {
+        for field in ["state folder", "config path", "savings path", "telemetry path", "telemetry file path", "sessions path", "installed path", "imports path", "ignored", "not_read", "last.folder", "last.time"] {
+            let case = format!("{control} in {field}");
+            let mut facts = everything();
+            let kept = facts.kept.as_mut().unwrap();
+            let pointer = match field {
+                "state folder" => { kept.folder.path = input.into(); "/state_folder" }
+                "config path" => { kept.config.path = input.into(); "/config/path" }
+                "savings path" => { kept.savings.path = input.into(); "/savings/path" }
+                "telemetry path" => { kept.telemetry.path = input.into(); "/telemetry/path" }
+                "telemetry file path" => {
+                    let Seen::Read(files) = &mut kept.telemetry.seen else { panic!("{case}") };
+                    files[0].path = input.into();
+                    "/telemetry/files/0/path"
+                }
+                "sessions path" => { kept.sessions.path = input.into(); "/sessions/path" }
+                "installed path" => { kept.installed.path = input.into(); "/installed/path" }
+                "imports path" => { kept.imports.path = input.into(); "/imports/path" }
+                "ignored" => { kept.config.seen = Seen::NotRead(input.to_string()); "/config/ignored" }
+                "not_read" => { kept.savings.seen = Seen::NotRead(input.to_string()); "/savings/not_read" }
+                "last.folder" => {
+                    let Seen::Read(log) = &mut kept.savings.seen else { panic!("{case}") };
+                    log.last.as_mut().unwrap().folder = input.to_string();
+                    "/savings/last/folder"
+                }
+                "last.time" => {
+                    let Seen::Read(log) = &mut kept.savings.seen else { panic!("{case}") };
+                    log.last.as_mut().unwrap().time = input.to_string();
+                    "/savings/last/time"
+                }
+                _ => unreachable!(),
+            };
+            let text = state_json(&facts).to_string();
+            assert!(text.contains(escaped), "{case}: {text:?}");
+            assert!(!text.contains(raw), "{case}: {text:?}");
+            let parsed: Value = serde_json::from_str(&text).unwrap_or_else(|error| panic!("{case}: {error}"));
+            assert_eq!(parsed.pointer(pointer).unwrap(), input, "{case}");
+        }
+    }
+}
+
+#[test]
 fn state_json_given_sizes_and_lines() {
     let why = "/h/.local is a symbolic link";
     let mut sparse = all_there();

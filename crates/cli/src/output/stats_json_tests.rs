@@ -7,6 +7,22 @@ fn repository(folder: &str, checks: u64, tokens_saved: u64) -> RepositoryTotal {
 }
 
 #[test]
+fn stats_json_escapes_control_characters() {
+    for (case, input, raw, escaped) in [
+        ("esc in repository folder", "a\u{1b}b", '\u{1b}', r"\u001b"),
+        ("nul in repository folder", "a\0b", '\0', r"\u0000"),
+        ("cr in repository folder", "a\rb", '\r', r"\r"),
+    ] {
+        let totals = StatsTotals { since: 0, repositories: vec![repository(input, 1, 2)], checks: 1, tokens_saved: 2 };
+        let text = stats_json(&totals);
+        assert!(text.contains(escaped), "{case}: {text:?}");
+        assert!(!text.contains(raw), "{case}: {text:?}");
+        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|error| panic!("{case}: {error}"));
+        assert_eq!(parsed["repositories"][0]["folder"], input, "{case}");
+    }
+}
+
+#[test]
 fn stats_json_prints_one_object_in_key_order() {
     let two = StatsTotals {
         since: 1_795_680_000,

@@ -1,4 +1,5 @@
 use super::gather_state::gather_state;
+use super::json_controls::json_controls;
 use super::write_usage_error::write_usage_error;
 use crate::args::StateArgs;
 use crate::home_files::{config_path, write_state_switch};
@@ -32,7 +33,7 @@ fn state_body(
             0
         }
         StateArgs::Show { json: true } => {
-            let _ = writeln!(out, "{}", state_json(&gather_state(home, files)));
+            let _ = writeln!(out, "{}", json_controls(&state_json(&gather_state(home, files)).to_string()));
             0
         }
         StateArgs::Set { on } => match home {

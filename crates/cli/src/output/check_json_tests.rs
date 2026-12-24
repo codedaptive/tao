@@ -180,3 +180,120 @@ fn a_findings_fields_come_through() {
     assert_eq!(f["line"], 7);
     assert_eq!(f["fix"], "use logging");
 }
+
+#[test]
+fn outside_strings_escape_control_characters() {
+    for (control, raw, escaped) in [("esc", "\u{1b}", r"\u001b"), ("nul", "\0", r"\u0000"), ("cr", "\r", r"\r")] {
+        for (field, pointer) in [
+            ("finding rule", "/findings/0/rule"), ("finding path", "/findings/0/path"),
+            ("finding what", "/findings/0/what"), ("finding fix", "/findings/0/fix"),
+            ("finding owner", "/findings/0/owner"), ("finding library", "/findings/0/library"),
+            ("finding sample", "/findings/0/sample"),
+            ("silenced finding rule", "/silenced/0/finding/rule"), ("silenced finding path", "/silenced/0/finding/path"),
+            ("silenced finding what", "/silenced/0/finding/what"), ("silenced finding fix", "/silenced/0/finding/fix"),
+            ("silenced finding owner", "/silenced/0/finding/owner"), ("silenced finding library", "/silenced/0/finding/library"),
+            ("silenced finding sample", "/silenced/0/finding/sample"), ("failed rule", "/failed/0/rule"),
+            ("failed stderr_tail", "/failed/0/stderr_tail"), ("exception rule", "/silenced/0/exception/rule"),
+            ("exception path", "/silenced/0/exception/path"), ("exception what", "/silenced/0/exception/what"),
+            ("exception reason", "/silenced/0/exception/reason"), ("exception approved", "/silenced/0/exception/approved"),
+            ("not_available rule", "/not_available/0/rule"), ("not_available why", "/not_available/0/why"),
+            ("skipped rule", "/skipped/0/rule"), ("skipped path", "/skipped/0/path"), ("skipped why", "/skipped/0/why"),
+            ("covers_nothing rule", "/covers_nothing/0/rule"), ("not_applicable rule", "/not_applicable/0/rule"),
+            ("not_applicable why", "/not_applicable/0/why"),
+            ("expired rule", "/expired/0/rule"), ("expired path", "/expired/0/path"),
+            ("expired what", "/expired/0/what"), ("expired reason", "/expired/0/reason"),
+            ("expired approved", "/expired/0/approved"), ("unverified rule", "/unverified/0/rule"),
+            ("unverified path", "/unverified/0/path"), ("unverified what", "/unverified/0/what"),
+            ("unverified reason", "/unverified/0/reason"), ("unverified approved", "/unverified/0/approved"),
+            ("unverified why", "/unverified/0/why"), ("silenced_by_rule rule", "/silenced_by_rule/0/rule"),
+            ("settings_silenced file", "/settings_silenced/0/file"), ("settings_silenced setting", "/settings_silenced/0/setting"),
+            ("settings_silenced entry", "/settings_silenced/0/entry"), ("settings_silenced rule", "/settings_silenced/0/rule"),
+            ("engines version", "/engines/0/version"), ("next", "/next"),
+        ] {
+            let case = format!("{control} in {field}");
+            let input = format!("before{raw}after");
+            let mut row = report(None);
+            row.failed.push(report::Failed { rule: "rule".into(), engine: Engine::Ruff, code: None, stderr_tail: "error".into() });
+            row.silenced.push(report::Silenced {
+                finding: row.findings[0].clone(),
+                exception: rules::Exception::new("rule", "path", "reason", "approved"),
+            });
+            row.not_available.push(report::NotAvailable { rule: "rule".into(), engine: Engine::Ruff, why: "why".into() });
+            row.skipped.push(report::Skipped { rule: "rule".into(), engine: Engine::Ruff, path: RelPath::new("path"), why: "why".into() });
+            row.covers_nothing.push(report::CoversNothing { rule: "rule".into(), engine: Engine::Ruff });
+            row.not_applicable.push(report::NotApplicable { rule: "rule".into(), engine: Engine::Ruff, why: "why".into() });
+            row.expired.push(report::Expired {
+                rule: "rule".into(), path: RelPath::new("path"), what: None, expires: "2025-01-01".into(),
+                reason: "reason".into(), approved: "approved".into(),
+            });
+            row.unverified.push(report::Unverified {
+                rule: "rule".into(), path: RelPath::new("path"), what: None, expires: "2025-01-01".into(),
+                reason: "reason".into(), approved: "approved".into(), why: "why".into(),
+            });
+            row.silenced_by_rule.push(report::RuleCount { rule: "rule".into(), count: 1 });
+            row.settings_silenced.push(report::SettingsSilencer {
+                source: report::SettingsSource::Project, file: "file".into(), setting: "setting".into(),
+                entry: "entry".into(), rule: "rule".into(), silenced: 1,
+            });
+            row.engines.push(report::EngineVersion::new(Engine::Ruff, Some("version".into())));
+            let finding = &mut row.findings[0];
+            let silenced = &mut row.silenced[0];
+            let exception = &mut silenced.exception;
+            match field {
+                "finding rule" => finding.rule = input.clone(),
+                "finding path" => finding.path = RelPath::new(&input),
+                "finding what" => finding.what = input.clone(),
+                "finding fix" => finding.fix = input.clone(),
+                "finding owner" => finding.owner = Some(input.clone()),
+                "finding library" => finding.library = Some(input.clone()),
+                "finding sample" => finding.sample = Some(input.clone()),
+                "silenced finding rule" => silenced.finding.rule = input.clone(),
+                "silenced finding path" => silenced.finding.path = RelPath::new(&input),
+                "silenced finding what" => silenced.finding.what = input.clone(),
+                "silenced finding fix" => silenced.finding.fix = input.clone(),
+                "silenced finding owner" => silenced.finding.owner = Some(input.clone()),
+                "silenced finding library" => silenced.finding.library = Some(input.clone()),
+                "silenced finding sample" => silenced.finding.sample = Some(input.clone()),
+                "failed rule" => row.failed[0].rule = input.clone(),
+                "failed stderr_tail" => row.failed[0].stderr_tail = input.clone(),
+                "exception rule" => exception.rule = input.clone(),
+                "exception path" => exception.path = RelPath::new(&input),
+                "exception what" => exception.what = Some(input.clone()),
+                "exception reason" => exception.reason = input.clone(),
+                "exception approved" => exception.approved = input.clone(),
+                "not_available rule" => row.not_available[0].rule = input.clone(),
+                "not_available why" => row.not_available[0].why = input.clone(),
+                "skipped rule" => row.skipped[0].rule = input.clone(),
+                "skipped path" => row.skipped[0].path = RelPath::new(&input),
+                "skipped why" => row.skipped[0].why = input.clone(),
+                "covers_nothing rule" => row.covers_nothing[0].rule = input.clone(),
+                "not_applicable rule" => row.not_applicable[0].rule = input.clone(),
+                "not_applicable why" => row.not_applicable[0].why = input.clone(),
+                "expired rule" => row.expired[0].rule = input.clone(),
+                "expired path" => row.expired[0].path = RelPath::new(&input),
+                "expired what" => row.expired[0].what = Some(input.clone()),
+                "expired reason" => row.expired[0].reason = input.clone(),
+                "expired approved" => row.expired[0].approved = input.clone(),
+                "unverified rule" => row.unverified[0].rule = input.clone(),
+                "unverified path" => row.unverified[0].path = RelPath::new(&input),
+                "unverified what" => row.unverified[0].what = Some(input.clone()),
+                "unverified reason" => row.unverified[0].reason = input.clone(),
+                "unverified approved" => row.unverified[0].approved = input.clone(),
+                "unverified why" => row.unverified[0].why = input.clone(),
+                "silenced_by_rule rule" => row.silenced_by_rule[0].rule = input.clone(),
+                "settings_silenced file" => row.settings_silenced[0].file = input.clone(),
+                "settings_silenced setting" => row.settings_silenced[0].setting = input.clone(),
+                "settings_silenced entry" => row.settings_silenced[0].entry = input.clone(),
+                "settings_silenced rule" => row.settings_silenced[0].rule = input.clone(),
+                "engines version" => row.engines[0].version = Some(input.clone()),
+                _ => {}
+            }
+            let next = if field == "next" { input.as_str() } else { "next" };
+            let text = check_json(&row, 1, next).to_string();
+            assert!(text.contains(escaped), "{case}: missing escape");
+            assert!(!text.contains(raw), "{case}: raw control character");
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(parsed.pointer(pointer).and_then(|v| v.as_str()), Some(input.as_str()), "{case}: round trip");
+        }
+    }
+}

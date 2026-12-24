@@ -4,6 +4,7 @@ mod approval_check_of;
 mod approval_verdict;
 mod availability_at;
 mod cannot;
+mod cannot_read_cwd;
 mod cannot_write_report;
 mod canonical_folder;
 mod rule_availability_at;
@@ -27,8 +28,12 @@ mod check_report;
 mod check_world;
 mod check_world_real;
 mod env_text;
+mod env_vars_of;
 mod cut_pyproject_facts;
 mod discover_rule_file;
+mod escape_controls;
+mod escaped_writer;
+mod escaped_writer_write;
 mod exception_pick;
 mod exception_verdict;
 mod file_bytes_at_pick;
@@ -57,6 +62,7 @@ mod import_world;
 mod import_world_real;
 mod imports_folders;
 mod imports_path;
+mod json_controls;
 mod judge_case;
 mod left_folders;
 mod leftover_folders_next;
@@ -70,6 +76,7 @@ mod only_paths;
 mod outside_copy_next;
 mod parse_rule_file_at;
 mod pick_commit;
+mod pick_escaped;
 mod plan_import;
 mod ports_of;
 mod process_values;
@@ -149,6 +156,8 @@ mod report_to_tests;
 #[cfg(test)]
 mod cannot_tests;
 #[cfg(test)]
+mod cannot_read_cwd_tests;
+#[cfg(test)]
 mod cannot_write_report_tests;
 #[cfg(test)]
 mod run_stats_tests;
@@ -199,6 +208,10 @@ mod check_report_tests;
 #[cfg(test)]
 mod discover_rule_file_tests;
 #[cfg(test)]
+mod escape_controls_tests;
+#[cfg(test)]
+mod escaped_writer_write_tests;
+#[cfg(test)]
 mod exception_pick_tests;
 #[cfg(test)]
 mod exception_verdict_tests;
@@ -219,6 +232,8 @@ mod find_ruff_settings_tests;
 #[cfg(test)]
 mod first_parent_root_tests;
 #[cfg(test)]
+mod json_controls_tests;
+#[cfg(test)]
 mod judge_case_tests;
 #[cfg(test)]
 mod left_folders_tests;
@@ -230,6 +245,8 @@ mod make_folder_tests;
 mod not_read_line_tests;
 #[cfg(test)]
 mod env_text_tests;
+#[cfg(test)]
+mod env_vars_of_tests;
 #[cfg(test)]
 mod git_commits_between_tests;
 #[cfg(test)]
@@ -244,6 +261,8 @@ mod outside_copy_next_tests;
 mod parse_rule_file_at_tests;
 #[cfg(test)]
 mod pick_commit_tests;
+#[cfg(test)]
+mod pick_escaped_tests;
 #[cfg(test)]
 mod ports_of_tests;
 #[cfg(test)]
@@ -331,8 +350,10 @@ mod write_usage_error_tests;
 
 pub use base_error::BaseError;
 pub use baseline_world::BaselineWorld;
+pub use cannot_read_cwd::cannot_read_cwd;
 pub use check_world::CheckWorld;
 pub use discover_rule_file::discover_rule_file;
+pub use env_vars_of::env_vars_of;
 pub use ports_of::ports_of;
 pub use process_values::ProcessValues;
 pub use ruff_not_read::RuffNotRead;

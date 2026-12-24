@@ -30,6 +30,19 @@ impl Write for SpecialOut {
 }
 
 #[test]
+fn control_escape_report_to_both_streams() {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = report_to(&mut out, &mut err, |out, err| {
+        out.write_all("a\u{1b}b\u{9b}\n".as_bytes()).unwrap();
+        err.write_all("a\u{1b}b\u{9b}\n".as_bytes()).unwrap();
+        0
+    });
+    assert_eq!(code, 0);
+    assert_eq!(out, b"a\\u{1b}b\\u{9b}\n");
+    assert_eq!(err, b"a\\u{1b}b\\u{9b}\n");
+}
+
+#[test]
 fn report_to_reports_the_first_output_failure() {
     for (case, limit, body_code, expected_code, expected_out, expected_err) in [
         ("success", 6, 1, 1, Some(&b"hello\n"[..]), ""),

@@ -5,6 +5,32 @@ use super::failing_out::FailingOut;
 use super::write_failure::write_failure;
 use crate::UsageError;
 
+#[test]
+fn json_failure_escapes_control_characters() {
+    for (control, input, raw, escaped) in [
+        ("esc", "a\u{1b}b", '\u{1b}', r"\u001b"),
+        ("nul", "a\0b", '\0', r"\u0000"),
+        ("cr", "a\rb", '\r', r"\r"),
+        ("del", "a\u{7f}b", '\u{7f}', r"\u007f"),
+        ("csi", "a\u{9b}b", '\u{9b}', r"\u009b"),
+    ] {
+        for field in ["error", "next"] {
+            let case = format!("{control} in {field}");
+            let usage = UsageError {
+                what: if field == "error" { input } else { "error" }.to_string(),
+                fix: if field == "next" { input } else { "fix" }.to_string(),
+            };
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            assert_eq!(write_failure(&usage, true, &mut out, &mut err), 2, "{case}");
+            let text = String::from_utf8(out).unwrap();
+            assert!(text.contains(escaped), "{case}: missing escape");
+            assert!(!text.contains(raw), "{case}: raw control character");
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(parsed[field], input, "{case}: round trip");
+        }
+    }
+}
+
 fn usage_error() -> UsageError {
     UsageError { what: "no rule file at /repo/tao.toml".to_string(), fix: "Write tao.toml.".to_string() }
 }

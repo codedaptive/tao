@@ -6,6 +6,31 @@ use super::write_problems::write_problems;
 use rules::Problem;
 use std::path::Path;
 
+#[test]
+fn json_problems_escape_control_characters() {
+    for (case, path, what, raw, escaped) in [
+        ("esc in next path", "before\u{1b}after", "version must be 1", '\u{1b}', r"\u001b"),
+        ("nul in next path", "before\0after", "version must be 1", '\0', r"\u0000"),
+        ("cr in next path", "before\rafter", "version must be 1", '\r', r"\r"),
+        ("del in next path", "before\u{7f}after", "version must be 1", '\u{7f}', r"\u007f"),
+        ("csi in next path", "before\u{9b}after", "version must be 1", '\u{9b}', r"\u009b"),
+        ("del in what", "/repo/tao.toml", "before\u{7f}after", '\u{7f}', r"\u007f"),
+        ("csi in what", "/repo/tao.toml", "before\u{9b}after", '\u{9b}', r"\u009b"),
+    ] {
+        let mut problems = one_problem();
+        problems[0].what = what.to_string();
+        let mut out = Vec::new();
+        assert_eq!(write_problems(Path::new(path), &problems, true, &mut out), 2, "{case}");
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains(escaped), "{case}: missing escape");
+        assert!(!text.contains(raw), "{case}: raw control character");
+        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(parsed["next"], format!("fix each problem listed for {path}"), "{case}: next round trip");
+        assert_eq!(parsed["rule_file"], path, "{case}: rule_file round trip");
+        assert_eq!(parsed["problems"][0]["what"], what, "{case}: what round trip");
+    }
+}
+
 fn one_problem() -> Vec<Problem> {
     vec![Problem { line: 1, col: 11, what: "version must be 1".to_string(), fix: "Write version = 1.".to_string() }]
 }

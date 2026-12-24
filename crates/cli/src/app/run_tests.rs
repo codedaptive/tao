@@ -66,6 +66,31 @@ fn version_prints_cctao_the_workspace_version_and_the_commit() {
 }
 
 #[test]
+fn control_escape_parse_failure_on_stderr() {
+    let (code, out, err) = run_with(&["bad\u{1b}command"]);
+    assert_eq!(code, 2);
+    assert_eq!(out, "");
+    assert!(err.contains("bad\\u{1b}command"), "{err:?}");
+    assert!(!err.contains('\u{1b}'), "{err:?}");
+}
+
+#[test]
+fn control_escape_real_host_error_on_stderr() {
+    let clock = FakeClock::new(0);
+    let process = ProcessValues {
+        home: Some(std::path::PathBuf::from("rel\u{1b}home")),
+        ..process(&clock)
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run(&["install".to_string()], Path::new("/nowhere"), process, &mut out, &mut err);
+    let err = String::from_utf8(err).unwrap();
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
+    assert!(err.contains("rel\\u{1b}home"), "{err:?}");
+    assert!(!err.contains('\u{1b}'), "{err:?}");
+}
+
+#[test]
 fn a_usage_error_goes_to_stderr_with_exit_2() {
     let (code, out, err) = run_with(&["frobnicate"]);
     assert_eq!(code, 2);

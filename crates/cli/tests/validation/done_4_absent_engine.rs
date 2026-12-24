@@ -16,7 +16,7 @@ const RULES: &str = r#"version = 1
 
 [[rule]]
 id = "tessera-erosion"
-engine = "tessera"
+engine = "ting"
 check = "erosion"
 severity = "warning"
 fix = "Split the file along its seams."

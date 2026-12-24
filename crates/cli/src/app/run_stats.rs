@@ -1,3 +1,4 @@
+use super::json_controls::json_controls;
 use super::stats_totals_of::stats_totals_of;
 use super::StatsWorld;
 use crate::args::{Since, StatsArgs};
@@ -22,7 +23,7 @@ fn stats_body(args: &StatsArgs, world: &StatsWorld, out: &mut dyn Write, err: &m
         let _ = writeln!(err, "cctao: skipped {skipped} savings log line(s) that did not parse");
     }
     let _ = if args.json {
-        writeln!(out, "{}", stats_json(&totals))
+        writeln!(out, "{}", json_controls(&stats_json(&totals)))
     } else {
         out.write_all(stats_text(&totals).as_bytes())
     };

@@ -131,6 +131,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Replacing a directory fails without leaving a temporary file: `tests/install/placement.rs::failed_reinstall_cleans_up_the_temporary_file`
 - A blocked skill parent fails after the binary is copied: `src/app/integration/run_install_tests.rs::install_reports_output_failure`
 - A failed skill write stops wiring later harnesses: `tests/install/harnesses.rs::a_failed_skill_write_stops_wiring_later_harnesses` (cfg(unix))
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## apply_uninstall
 - Remove recorded files and empty folders without disturbing pre-existing contents: `tests/install/uninstall.rs::uninstall_restores_home_snapshot_and_preserves_preexisting_bin`
@@ -150,6 +151,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A file at a recorded folder path is kept: `tests/install/uninstall.rs::uninstall_skips_recorded_paths_that_do_not_match_or_are_not_empty` (`file at folder`)
 - A recorded folder containing an unrelated file is kept with its contents unchanged: `tests/install/uninstall.rs::uninstall_skips_recorded_paths_that_do_not_match_or_are_not_empty` (`nonempty folder`)
 - Failure to list a recorded folder propagates the permission error and leaves the record: `tests/install/uninstall.rs::uninstall_reports_permission_errors_and_keeps_the_record` (`unreadable folder`) (cfg(unix))
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## approval_check_at
 - A present base rule file without approvals gives the default approval check without looking up HEAD: `src/app/approval_check_at_tests.rs::approval_check_at_reads_the_base_as_loosened_does_and_checks_the_brought_exceptions` (`base file present, no [approvals]`)
@@ -244,6 +246,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Unavailable uses not_available and retains reason: `src/output/baseline_json_tests.rs::baseline_json_object` (`mixed, in the order given`)
 - Inapplicable uses not_applicable and retains reason: `src/output/baseline_json_tests.rs::baseline_json_object` (`mixed, in the order given`)
 - Count rules and each overall verdict, not cases: `src/output/baseline_json_tests.rs::baseline_json_object` (`mixed, in the order given`)
+- ESC, NUL and CR in set are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/baseline_json_tests.rs::baseline_json_escapes_control_characters` (`esc in set`, `nul in set`, `cr in set`)
+- ESC, NUL and CR in rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/baseline_json_tests.rs::baseline_json_escapes_control_characters` (`esc in rule`, `nul in rule`, `cr in rule`)
+- ESC, NUL and CR in why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/baseline_json_tests.rs::baseline_json_escapes_control_characters` (`esc in why`, `nul in why`, `cr in why`)
+- ESC, NUL and CR in not_available why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/baseline_json_tests.rs::baseline_json_escapes_control_characters` (`esc in not_available why`, `nul in not_available why`, `cr in not_available why`)
+- ESC, NUL and CR in not_applicable why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/baseline_json_tests.rs::baseline_json_escapes_control_characters` (`esc in not_applicable why`, `nul in not_applicable why`, `cr in not_applicable why`)
+- ESC, NUL, CR, DEL and U+009B in a not-available why inside the exit-3 next are written as `\u001b`, `\u0000`, `\r`, `\u007f` and `\u009b`, never raw, and parse back, as does the failing why: `src/app/run_baseline_test_tests.rs::json_next_escapes_not_available_why` (`esc in next why`, `nul in next why`, `cr in next why`, `del in next why`, `csi in next why`)
 
 ## baseline_next
 - Exit 0 needs no action: `src/output/baseline_next_tests.rs::baseline_next_text` (`nothing to do`)
@@ -305,10 +313,16 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Install disk failure gets the install prefix and retry guidance: `src/app/cannot_tests.rs::a_disk_error_is_written_after_the_prefix_and_returns_1`
 - Uninstall with the record kept returns one with the retry step: `src/app/cannot_tests.rs::with_the_record_kept_it_writes_the_error_and_run_uninstall_again`
 - Uninstall with the record removed returns one with the manual cleanup step: `src/app/cannot_tests.rs::with_the_record_removed_it_writes_the_error_and_the_by_hand_step`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
+
+## cannot_read_cwd
+- Controls in the error are escaped: `src/app/cannot_read_cwd_tests.rs::cannot_read_cwd_escapes_controls_in_the_error` (`controls`)
+- Plain error text is the line unchanged: `src/app/cannot_read_cwd_tests.rs::cannot_read_cwd_escapes_controls_in_the_error` (`plain text`)
 
 ## cannot_write_report
 - Write the report error and its cause to stderr with a final newline and return 2: `src/app/cannot_write_report_tests.rs::cannot_write_report_rows`
 - Return 2 even when stderr also fails: `src/app/cannot_write_report_tests.rs::cannot_write_report_rows`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## canonical_folder
 - Existing folder with a parent segment resolves to its canonical path: `src/app/integration/canonical_folder_tests.rs::canonical_folder_rows` (`existing folder with parent segment`)
@@ -370,6 +384,53 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Comparison mode preserved: `src/output/check_json_tests.rs::with_a_base_required_fields_include_its_hex_text` (`compare`)
 - Added-lines mode preserved: `src/output/check_json_tests.rs::with_a_base_required_fields_include_its_hex_text` (`added_lines`)
 - Report serializes to a JSON value across all variants, optional fields, collections and custom serializers: `src/output/check_json_tests.rs::every_report_variant_serializes_to_a_value`
+- ESC, NUL and CR in finding rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding rule`, `nul in finding rule`, `cr in finding rule`)
+- ESC, NUL and CR in finding path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding path`, `nul in finding path`, `cr in finding path`)
+- ESC, NUL and CR in finding what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding what`, `nul in finding what`, `cr in finding what`)
+- ESC, NUL and CR in finding fix are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding fix`, `nul in finding fix`, `cr in finding fix`)
+- ESC, NUL and CR in finding owner are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding owner`, `nul in finding owner`, `cr in finding owner`)
+- ESC, NUL and CR in finding library are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding library`, `nul in finding library`, `cr in finding library`)
+- ESC, NUL and CR in finding sample are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in finding sample`, `nul in finding sample`, `cr in finding sample`)
+- ESC, NUL and CR in failed rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in failed rule`, `nul in failed rule`, `cr in failed rule`)
+- ESC, NUL and CR in failed stderr_tail are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in failed stderr_tail`, `nul in failed stderr_tail`, `cr in failed stderr_tail`)
+- ESC, NUL and CR in exception rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in exception rule`, `nul in exception rule`, `cr in exception rule`)
+- ESC, NUL and CR in exception path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in exception path`, `nul in exception path`, `cr in exception path`)
+- ESC, NUL and CR in exception what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in exception what`, `nul in exception what`, `cr in exception what`)
+- ESC, NUL and CR in exception reason are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in exception reason`, `nul in exception reason`, `cr in exception reason`)
+- ESC, NUL and CR in exception approved are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in exception approved`, `nul in exception approved`, `cr in exception approved`)
+- ESC, NUL and CR in not_available rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in not_available rule`, `nul in not_available rule`, `cr in not_available rule`)
+- ESC, NUL and CR in not_available why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in not_available why`, `nul in not_available why`, `cr in not_available why`)
+- ESC, NUL and CR in skipped rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in skipped rule`, `nul in skipped rule`, `cr in skipped rule`)
+- ESC, NUL and CR in skipped path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in skipped path`, `nul in skipped path`, `cr in skipped path`)
+- ESC, NUL and CR in skipped why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in skipped why`, `nul in skipped why`, `cr in skipped why`)
+- ESC, NUL and CR in covers_nothing rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in covers_nothing rule`, `nul in covers_nothing rule`, `cr in covers_nothing rule`)
+- ESC, NUL and CR in not_applicable rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in not_applicable rule`, `nul in not_applicable rule`, `cr in not_applicable rule`)
+- ESC, NUL and CR in not_applicable why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in not_applicable why`, `nul in not_applicable why`, `cr in not_applicable why`)
+- ESC, NUL and CR in expired rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in expired rule`, `nul in expired rule`, `cr in expired rule`)
+- ESC, NUL and CR in expired path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in expired path`, `nul in expired path`, `cr in expired path`)
+- ESC, NUL and CR in expired what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in expired what`, `nul in expired what`, `cr in expired what`)
+- ESC, NUL and CR in expired reason are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in expired reason`, `nul in expired reason`, `cr in expired reason`)
+- ESC, NUL and CR in expired approved are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in expired approved`, `nul in expired approved`, `cr in expired approved`)
+- ESC, NUL and CR in unverified rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified rule`, `nul in unverified rule`, `cr in unverified rule`)
+- ESC, NUL and CR in unverified path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified path`, `nul in unverified path`, `cr in unverified path`)
+- ESC, NUL and CR in unverified what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified what`, `nul in unverified what`, `cr in unverified what`)
+- ESC, NUL and CR in unverified reason are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified reason`, `nul in unverified reason`, `cr in unverified reason`)
+- ESC, NUL and CR in unverified approved are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified approved`, `nul in unverified approved`, `cr in unverified approved`)
+- ESC, NUL and CR in unverified why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in unverified why`, `nul in unverified why`, `cr in unverified why`)
+- ESC, NUL and CR in silenced_by_rule rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced_by_rule rule`, `nul in silenced_by_rule rule`, `cr in silenced_by_rule rule`)
+- ESC, NUL and CR in settings_silenced file are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in settings_silenced file`, `nul in settings_silenced file`, `cr in settings_silenced file`)
+- ESC, NUL and CR in settings_silenced setting are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in settings_silenced setting`, `nul in settings_silenced setting`, `cr in settings_silenced setting`)
+- ESC, NUL and CR in settings_silenced entry are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in settings_silenced entry`, `nul in settings_silenced entry`, `cr in settings_silenced entry`)
+- ESC, NUL and CR in settings_silenced rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in settings_silenced rule`, `nul in settings_silenced rule`, `cr in settings_silenced rule`)
+- ESC, NUL and CR in engines version are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in engines version`, `nul in engines version`, `cr in engines version`)
+- ESC, NUL and CR in silenced finding rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding rule`, `nul in silenced finding rule`, `cr in silenced finding rule`)
+- ESC, NUL and CR in silenced finding path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding path`, `nul in silenced finding path`, `cr in silenced finding path`)
+- ESC, NUL and CR in silenced finding what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding what`, `nul in silenced finding what`, `cr in silenced finding what`)
+- ESC, NUL and CR in silenced finding fix are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding fix`, `nul in silenced finding fix`, `cr in silenced finding fix`)
+- ESC, NUL and CR in silenced finding owner are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding owner`, `nul in silenced finding owner`, `cr in silenced finding owner`)
+- ESC, NUL and CR in silenced finding library are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding library`, `nul in silenced finding library`, `cr in silenced finding library`)
+- ESC, NUL and CR in silenced finding sample are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in silenced finding sample`, `nul in silenced finding sample`, `cr in silenced finding sample`)
+- ESC, NUL and CR in next are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/check_json_tests.rs::outside_strings_escape_control_characters` (`esc in next`, `nul in next`, `cr in next`)
 
 ## check_report
 - Run selected ids and deliver base findings: `src/app/check_report_tests.rs::check_report_compares_against_the_base_unless_added_lines_or_no_base` (`compare: the rules with findings run on the base, their findings reach the compared report`)
@@ -532,6 +593,47 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Valid text is unchanged: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily` (`abc`)
 - An empty but present variable stays present as empty text: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily` (`""`)
 - An invalid byte between a and b becomes U+FFFD: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily` (`0xff`) (cfg(unix))
+
+## env_vars_of
+- Every name in `engines::READ_NAMES` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`READ_NAMES: <name>`)
+- `CARGO_HOME` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`cargo home`)
+- `HOME` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`home`)
+- `USERPROFILE` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`user profile`)
+- A name starting with `HADOLINT_` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`hadolint prefix`)
+- `PATH` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`path`)
+- `PATHEXT` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`pathext`)
+- `CCTAO_SESSION` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`cctao session`)
+- `CODETEAM_SESSION` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`codeteam session`)
+- `CCTAO_TOKENS_SAVED` is kept: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`tokens saved`)
+- An unlisted name is dropped: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`unlisted`)
+- `HADOLINT` without the underscore is dropped: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`prefix without underscore`)
+- `HADOLINT_` inside a name does not match: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`prefix not at start`)
+- `PATH` does not match `PATHX`: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`name is not prefix`)
+- `Path` is kept with its original spelling: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`mixed case path windows`) (cfg(windows))
+- `Path` is dropped: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`mixed case path other`) (cfg(not(windows)))
+- `hadolint_x` is kept with its original spelling: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`mixed case prefix windows`) (cfg(windows))
+- `hadolint_x` is dropped: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`mixed case prefix other`) (cfg(not(windows)))
+- Kept pairs retain input order, duplicate names and unchanged values: `src/app/env_vars_of_tests.rs::env_vars_of_keeps_only_the_listed_names` (`order and unchanged values`)
+
+## escape_controls
+- C0 controls other than tab and LF use lowercase hex without leading zeros: `src/app/escape_controls_tests.rs::control_escape_rows` (`nul`, `backspace`, `vertical tab`, `unit separator`)
+- Tab and LF stay unchanged: `src/app/escape_controls_tests.rs::control_escape_rows` (`tab`, `line feed`)
+- DEL and C1 use `\u{7f}` through `\u{9f}`: `src/app/escape_controls_tests.rs::control_escape_rows` (`del`, `c1 first`, `c1 last`)
+- Tilde (U+007E) and nonbreaking space (U+00A0) stay unchanged: `src/app/escape_controls_tests.rs::control_escape_rows` (`tilde`, `nonbreaking space`)
+- Other Unicode text stays unchanged: `src/app/escape_controls_tests.rs::control_escape_rows` (`unicode text`)
+- ESC, carriage return, bell and CSI become `\u{1b}`, `\u{d}`, `\u{7}` and `\u{9b}` even among other characters: `src/app/escape_controls_tests.rs::control_escape_rows` (`escape`, `carriage return`, `bell`, `csi`, `mixed`)
+
+## EscapedWriter::flush
+- Flushing after a write leaves the written bytes unchanged: `src/app/escaped_writer_write_tests.rs::control_escape_writer_rows` (`flush`)
+
+## EscapedWriter::write
+- The returned count is the input byte count, not the longer escaped count: `src/app/escaped_writer_write_tests.rs::control_escape_writer_rows` (`write length`)
+
+## EscapedWriter::write_all
+- ESC is written as `\u{1b}`: `src/app/escaped_writer_write_tests.rs::control_escape_writer_rows` (`escape`)
+- CSI is written as `\u{9b}`: `src/app/escaped_writer_write_tests.rs::control_escape_writer_rows` (`csi`)
+- An invalid UTF-8 byte is written as U+FFFD: `src/app/escaped_writer_write_tests.rs::control_escape_writer_rows` (`invalid`)
+- The inner writer's error is returned: `src/app/escaped_writer_write_tests.rs::control_escape_writer_returns_inner_error`
 
 ## exception_pick
 - Empty history not committed: `src/app/exception_pick_tests.rs::exception_pick_finds_the_newest_plain_commit_that_added_it` (`no steps`)
@@ -898,6 +1000,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Plan refusal on stderr leaves files untouched: `src/app/integration/import_restore_tests.rs::rejected_settings_import_refuses_without_changes`
 - Preview rename or cut without writes: `src/app/integration/import_restore_tests.rs::dry_run_describes_move_without_changes`
 - Read-back problems go to stderr after restoring rules: `src/app/integration/import_ruff_tests.rs::conditions_import_read_back`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## import_rule_text
 - Preserve comments and append a named rule with config and both params: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`appended after a file with comments and no last line ending`)
@@ -940,6 +1043,13 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - ASCII case differences prevent a match: `src/install/is_placed_tests.rs::is_placed_compares_canonical_paths` (`ASCII case differs`) (cfg(unix))
 - ASCII case differences still match: `src/install/is_placed_tests.rs::is_placed_compares_canonical_paths` (`ASCII case differs`) (cfg(windows))
 
+## json_controls
+- DEL and C1 become four-digit JSON escapes from `\u007f` through `\u009f`: `src/app/json_controls_tests.rs::control_escape_json_rows` (`del`, `c1 first`, `c1 last`)
+- Tilde and nonbreaking space stay unchanged: `src/app/json_controls_tests.rs::control_escape_json_rows` (`tilde`, `nonbreaking space`)
+- An existing `\u001b` escape stays unchanged: `src/app/json_controls_tests.rs::control_escape_json_rows` (`already escaped`)
+- DEL and CSI among letters become `\u007f` and `\u009b` without changing the letters: `src/app/json_controls_tests.rs::control_escape_json_rows` (`mixed`)
+- The serialized string contains no raw controls and parses back to the original string: `src/app/json_controls_tests.rs::control_escape_json_rows` (`escape`, `carriage return`, `bell`, `nul`, `del`, `c1 first`, `csi`, `c1 last`)
+
 ## judge_case
 - An unavailable rule with no cause gives NotAvailable with no cause: `src/app/judge_case_tests.rs::judge_case_rows` (`not available without a cause`)
 - A failed rule with no exit code and non-empty stderr gives Broken with the last non-blank stderr line: `src/app/judge_case_tests.rs::judge_case_rows` (`failed with no code, non-empty stderr`)
@@ -965,6 +1075,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A recorded file is not kept and produces no output: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`recorded`)
 - Keep an unrecorded file and report its path and the instruction to move it away and reinstall: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`unrecorded`)
 - Return a link-information error other than NotFound, naming the path, without writing a kept notice: `src/install/disk/kept_foreign_tests.rs::kept_foreign_reports_only_unrecorded_files` (`link info failed`)
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## key_line_of
 - Read a string id for the rule gaining params: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`own rule with no params: lines after its last key`)
@@ -1090,6 +1201,15 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Only include supplied reasons: `src/output/loosened_json_tests.rs::every_kind_with_only_the_values_it_has`
 - Only include supplied approvals: `src/output/loosened_json_tests.rs::every_kind_with_only_the_values_it_has`
 - Every loosening kind serializes to a JSON value with present and absent before and after fields: `src/output/loosened_json_tests.rs::every_loosening_serializes_to_a_value`
+- ESC, NUL and CR in rule file path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in rule file path`, `nul in rule file path`, `cr in rule file path`)
+- ESC, NUL and CR in base are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in base`, `nul in base`, `cr in base`)
+- ESC, NUL and CR in commit are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in commit`, `nul in commit`, `cr in commit`)
+- ESC, NUL and CR in author are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in author`, `nul in author`, `cr in author`)
+- ESC, NUL and CR in about are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in about`, `nul in about`, `cr in about`)
+- ESC, NUL and CR in before are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in before`, `nul in before`, `cr in before`)
+- ESC, NUL and CR in after are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in after`, `nul in after`, `cr in after`)
+- ESC, NUL and CR in why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in why`, `nul in why`, `cr in why`)
+- ESC, NUL and CR in approval are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/loosened_json_tests.rs::outside_strings_escape_control_characters` (`esc in approval`, `nul in approval`, `cr in approval`)
 
 ## loosened_text
 - No loosening gives count zero and no entries: `tests/world/rules_loosened_real.rs::unchanged_is_not_loosened` (`TIGHT_BASE`)
@@ -1481,6 +1601,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Only merge gives merge verdict: `src/app/pick_commit_tests.rs::pick_commit_finds_the_newest_non_merge_step_that_made_it` (`only a merge made it`)
 - Held without maker gives merge verdict: `src/app/pick_commit_tests.rs::pick_commit_finds_the_newest_non_merge_step_that_made_it` (`held but made by none`)
 
+## pick_escaped
+- The install pick prompt's stderr escapes controls in a typed answer that is not a choice: `src/app/pick_escaped_tests.rs::pick_escaped_escapes_controls_in_invalid_answer`
+
 ## pick_harnesses
 - Number detected harnesses from one in the prompt: `src/install/plan/pick_harnesses_tests.rs::the_prompt_numbers_the_detected_harnesses_from_one`
 - Return a write failure with no prompt bytes written: `src/install/plan/pick_harnesses_tests.rs::prompt_write_or_flush_failure_is_returned` (`fail_write=true`)
@@ -1498,6 +1621,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A trailing comma reports an empty token and cancels the selection: `src/install/plan/pick_harnesses_tests.rs::a_bad_token_is_none_and_names_the_token` (`1,`)
 - An unreadable answer wires no harness and writes nothing after the prompt: `src/install/plan/pick_harnesses_tests.rs::an_unreadable_answer_wires_nothing_without_a_note`
 - Return a failure writing the invalid-token diagnostic after the full prompt: `src/install/plan/pick_harnesses_tests.rs::prompt_write_or_flush_failure_is_returned` (`invalid token write`)
+- Output reaches the terminal through the escape: `src/app/pick_escaped_tests.rs::pick_escaped_escapes_controls_in_invalid_answer`
 
 ## pick_session
 - Both variables absent give no session: `src/home_files/pick_session_tests.rs::pick_session_prefers_cctao_session_and_drops_names_that_are_not_plain` (`nothing set`)
@@ -1585,6 +1709,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## problems_json
 - Keep file and ordered line, column, what and fix objects: `src/output/problems_json_tests.rs::problems_in_order_with_their_fields`
 - No problems give empty array: `src/output/problems_json_tests.rs::no_problems_is_an_empty_list`
+- ESC, NUL and CR in rule file path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/problems_json_tests.rs::outside_strings_escape_control_characters` (`esc in rule file path`, `nul in rule file path`, `cr in rule file path`)
+- ESC, NUL and CR in problem what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/problems_json_tests.rs::outside_strings_escape_control_characters` (`esc in problem what`, `nul in problem what`, `cr in problem what`)
+- ESC, NUL and CR in problem fix are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/problems_json_tests.rs::outside_strings_escape_control_characters` (`esc in problem fix`, `nul in problem fix`, `cr in problem fix`)
 
 ## push_new
 - Skip a code already present and append a new one after existing codes: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`union into a one-line params.ignore, comment kept`)
@@ -1626,6 +1753,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A failed output write still returns success and restores [tool.ruff] before [project]: `src/app/put_tables_back_tests.rs::put_tables_back_rows`
 - Cut file gone after preflight names path with NotFound: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`gone`)
 - Cut file reread fails after preflight: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`unreadable`)
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## read_base_rule_file
 - Resolve revision in rule folder and parse named blob: `src/app/read_base_rule_file_tests.rs::loosened_base_is_asked_of_git_in_the_folder_and_parsed`
@@ -1775,6 +1903,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A running image moves to temporary name zero and reports the destination and deletion instruction: `tests/install/uninstall.rs::uninstall_moves_the_running_image_to_the_first_free_temp_name` (`free`) (cfg(windows))
 - An occupied temporary name zero is preserved and the running image moves to name one: `tests/install/uninstall.rs::uninstall_moves_the_running_image_to_the_first_free_temp_name` (`occupied`) (cfg(windows))
 - A failed lookup of a temporary name is returned, the binary kept and no line written: `src/app/integration/remove_running_binary_tests.rs::a_failed_temp_name_lookup_is_returned` (cfg(windows))
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## report_engines
 - Empty input produces no entries: `src/app/report_engines_tests.rs::report_engines_tested_rows`
@@ -1787,6 +1916,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Retained engines stay in input order: `src/app/report_engines_tests.rs::the_first_use_order_is_kept`
 
 ## report_to
+- Both stdout and stderr escape controls and keep LF: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 - Writing after a successful flush causes a second flush at the end: `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure` (`write after flush`)
 - A successful final flush by the body is not repeated: `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure` (`ends with flush`)
 - A complete write keeps the body’s exit 1 and leaves stderr empty: `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure` (`success`)
@@ -1844,6 +1974,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Rename fails after preflight: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`rename`)
 - Mode lookup or temporary replacement fails: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`replace`)
 - Unchanged generated config removal fails: `src/app/integration/restore_import_tests.rs::conditions_restore_read_only` (`remove`)
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## restore_open_imports
 - Missing record succeeds: `src/app/integration/restore_import_tests.rs::unreadable_record_stops_restore` (`missing`)
@@ -1852,6 +1983,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Unrelated pyproject untouched: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`restore with pyproject`)
 - Gone project skipped and named: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`project gone`)
 - Refusal names project and prevents uninstall: `src/app/integration/uninstall_restore_tests.rs::uninstall_restores_or_reports_each_import` (`refused`)
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## restore_record_line
 - One restore object records the folder, import time and distinct restore time without a trailing newline: `src/home_files/restore_record_line_tests.rs::restore_record_line_is_the_exact_json_line` (`/work/repo`)
@@ -2047,6 +2179,21 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Expired entries move out of active and carry expiry: `src/output/rules_json_tests.rs::an_expired_exception_moves_to_expired_with_its_expires_date`
 - Report separate counts: `src/output/rules_json_tests.rs::an_expired_exception_moves_to_expired_with_its_expires_date`
 - Count skipped rules and preserve their order, engines and reasons: `src/output/rules_json_tests.rs::not_applicable_lists_the_entries_in_the_given_order_with_their_count`
+- ESC, NUL and CR in rule file are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in rule file`, `nul in rule file`, `cr in rule file`)
+- ESC, NUL and CR in id are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in id`, `nul in id`, `cr in id`)
+- ESC, NUL and CR in check are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in check`, `nul in check`, `cr in check`)
+- ESC, NUL and CR in paths are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in paths`, `nul in paths`, `cr in paths`)
+- ESC, NUL and CR in exclude are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in exclude`, `nul in exclude`, `cr in exclude`)
+- ESC, NUL and CR in kits are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in kits`, `nul in kits`, `cr in kits`)
+- ESC, NUL and CR in outside_kits are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in outside_kits`, `nul in outside_kits`, `cr in outside_kits`)
+- ESC, NUL and CR in exception rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in exception rule`, `nul in exception rule`, `cr in exception rule`)
+- ESC, NUL and CR in exception path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in exception path`, `nul in exception path`, `cr in exception path`)
+- ESC, NUL and CR in what are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in what`, `nul in what`, `cr in what`)
+- ESC, NUL and CR in reason are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in reason`, `nul in reason`, `cr in reason`)
+- ESC, NUL and CR in approved are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in approved`, `nul in approved`, `cr in approved`)
+- ESC, NUL and CR in availability why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in availability why`, `nul in availability why`, `cr in availability why`)
+- ESC, NUL and CR in not applicable rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in not applicable rule`, `nul in not applicable rule`, `cr in not applicable rule`)
+- ESC, NUL and CR in not applicable why are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/rules_json_tests.rs::rules_json_escapes_control_characters` (`esc in not applicable why`, `nul in not applicable why`, `cr in not applicable why`)
 
 ## rules_not_applicable
 - Unrelated flags and reasons omitted: `src/app/rules_not_applicable_tests.rs::rules_not_applicable_lists_set_aside_then_flagged_baseline_rules_in_rule_file_order` (`nothing listed`)
@@ -2087,6 +2234,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Revision, blob and history readers attribute committed changes: `tests/world/approvals_real.rs::separate_loosenings_name_their_own_commits`
 
 ## run
+- A parse failure escapes controls in the usage error on stderr: `src/app/run_tests.rs::control_escape_parse_failure_on_stderr`
+- `real_host` writes its usage error through the escaping stderr writer: `src/app/run_tests.rs::control_escape_real_host_error_on_stderr`
+- Help and version output pass the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 - Help writes usage and exits zero: `src/app/run_tests.rs::help_prints_the_usage_and_exits_0`
 - No arguments selects help: `src/app/run_tests.rs::no_arguments_is_help`
 - Command help prints only that command: `src/app/run_tests.rs::command_help_prints_only_its_usage_and_exits_0`
@@ -2134,6 +2284,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Version for engine with empty files and no raw count excluded: `src/app/integration/run_baseline_test_tests.rs::conditions_empty_files_version` (`no count`)
 - An empty file list with a raw count of zero still gives the Ruff version warning: `src/app/integration/run_baseline_test_tests.rs::conditions_empty_files_version` (`zero count`)
 - Each built-in comments@1 rule holds when the supplied runner returns its expected finding on the failing case: `tests/world/baseline_world_real.rs::real_comments_rules_run_both_cases`
+- Text output passes the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_case
 - held: `src/app/run_case_tests.rs::run_case_removes_the_folder_whatever_the_case_came_to` (`held`)
@@ -2145,6 +2296,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Creation failure skips run and cleanup: `src/app/run_case_tests.rs::a_folder_that_cannot_be_made_runs_and_removes_nothing`
 - Cleanup failure warns without replacing verdict: `src/app/run_case_tests.rs::a_folder_that_cannot_be_removed_is_a_line_on_err_and_keeps_the_verdict`
 - No matching rule run is broken: `src/app/integration/run_case_tests.rs::conditions_no_matching_run`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_change_case
 - A failed run after the change gives a broken verdict with its exit code and stderr: `src/app/integration/run_change_case_tests.rs::run_change_case_rows` (`a failed run after the change is judged with its exit code and stderr`)
@@ -2166,8 +2318,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Change write failure prevents second run: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`change write`)
 - Comparison error breaks verdict: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`compare`)
 - Removal error warns without replacing verdict: `src/app/integration/run_change_case_tests.rs::conditions_change_failures` (`cleanup`)
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_check
+- Text output escapes controls in a finding's `what`: `src/app/run_check_tests.rs::control_escape_finding_text_and_json` (`text`)
+- JSON contains no raw controls in a finding's `what` and parses back to the original string: `src/app/run_check_tests.rs::control_escape_finding_text_and_json` (`json`)
+- The text report escapes the failed engine's stderr tail on stdout and leaves stderr empty: `src/app/run_check_tests.rs::control_escape_failed_engine_stderr`
 - If a report write or flush fails at the start or partway through, `report_to` writes `cctao: cannot write the report: <error>` to stderr and returns exit 2. Nothing is appended after the failure: no savings log line, no session keys, no telemetry: `src/app/integration/run_check_home_tests.rs::failed_report_appends_neither_savings_nor_telemetry`, `src/app/run_check_tests.rs::json_usage_error_reports_output_failure_after_usage`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
 - Discovery failure gives usage error: `src/app/run_check_tests.rs::outside_a_repository_is_a_usage_error`
 - Rule file problems exit two: `src/app/run_check_tests.rs::rule_file_problems_are_listed_with_exit_2`
@@ -2250,6 +2406,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - With ruff on PATH, text prints use/see line after the fix: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`  use: HouseLog; see src/good.py`)
 - With ruff on PATH, a blank line immediately follows the fix for a rule without library or sample: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`plain: blank line after its fix`)
 - An unresolved base exits two without creating telemetry: `tests/world/telemetry_real.rs::unresolved_base_writes_no_telemetry`
+- Output on stderr reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_import
 - Missing rules stops discovery: `src/app/integration/run_import_tests.rs::import_preconditions_and_empty_restore` (`no rules`)
@@ -2265,6 +2422,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Restore needs no rule file: `src/app/integration/import_restore_tests.rs::restore_without_rule_file`
 - Restore refusal exits one: `src/app/integration/import_restore_tests.rs::restore_refusals_leave_files_unchanged` (`missing old`)
 - An existing matching Ruff rule receives tao-ruff.toml without changing its check, severity or fix: `src/app/integration/import_restore_tests.rs::import_existing_rule_receives_settings_config`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_install
 - Non-UTF-8 path rejected before placement: `tests/install/record.rs::a_home_that_is_not_utf8_refuses_install`
@@ -2282,6 +2440,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reinstall record failure with no additions keeps prior coverage: `tests/install/record.rs::reinstall_failed_record_with_nothing_added_remains_covered`
 - Reinstall record failure names new uncovered paths: `tests/install/record.rs::reinstall_failed_record_names_new_skill_paths_as_uncovered`
 - Simultaneous application and record failures report the application error first, naming the binary path: `src/app/integration/run_install_tests.rs::conditions_application_error_first`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_install_with
 - State changes before directory creation: `src/app/integration/state_swap_install_tests.rs::conditions_state_changes_before_directory_creation`
@@ -2300,6 +2459,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Moving a path between lists changes the key: `src/app/run_key_tests.rs::run_key_serializes_fields_and_reads_listed_files`
 
 ## run_loosened
+- JSON writes DEL and the C1 control CSI in the loosenings report as `\u007f` and `\u009b`; both parse back unchanged: `src/app/integration/run_loosened_tests.rs::loosened_json_escapes_controls_in_exception_text`
 - Missing rule file exits two before base lookup: `src/app/integration/run_loosened_tests.rs::loosened_needs_a_rule_file_before_it_reads_the_base`
 - rev names nothing: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev names nothing`)
 - rev_parse git error: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`rev_parse git error`)
@@ -2318,8 +2478,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Nonempty JSON lists loosenings with exit one and next step: `tests/world/rules_loosened_real.rs::rule_and_exception_kinds_in_order`
 - Empty JSON gives exit zero and nothing to do: `tests/world/rules_loosened_real.rs::unchanged_is_not_loosened`
 - Tighter rules give zero loosenings and exit zero in text and JSON: `tests/world/rules_loosened_real.rs::tighter_is_not_loosened` (`TIGHT_NOW`)
+- ESC, NUL and CR in loosened next path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/app/run_rules_tests.rs::loosened_json_next_escapes_control_characters` (`esc in loosened next path`, `nul in loosened next path`, `cr in loosened next path`)
+- Text output passes the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_rules
+- Text output escapes controls in an exception's `reason`: `src/app/run_rules_tests.rs::control_escape_reason_text_and_json` (`text`)
+- JSON contains no raw controls in an exception's `reason` and parses back to the original string: `src/app/run_rules_tests.rs::control_escape_reason_text_and_json` (`json`)
 - Base selects comparison instead of listing: `src/app/integration/run_loosened_tests.rs::each_outcome_with_its_exit_and_text` (`something loosened`)
 - Discovery failure text stays on stderr: `src/app/run_rules_tests.rs::outside_a_repository_is_an_error_on_stderr_and_nothing_on_stdout`
 - Missing rule file also yields JSON error: `src/app/run_rules_tests.rs::a_missing_rule_file_under_json_is_also_an_object_on_stdout`
@@ -2341,8 +2505,10 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Expiration includes UTC expiry date: `src/app/run_rules_tests.rs::an_exception_holds_through_its_expires_day_in_utc_and_is_listed_expired_from_the_day_after`
 - whenever the project's ruff settings cannot be read, ruff-project is left off, the other rules are listed, the exit is kept and one stderr warning gives the check's why: `tests/world/ruff_settings_unreadable_real.rs::rules_warns_once_with_check_why_and_keeps_listing_and_exit`
 - a rule-file folder that does not resolve gives the same one stderr warning with the folder's why, and stdout and exit as with no project selectors: `src/app/run_rules_tests.rs::the_project_ruff_rule_is_listed_marked_and_counted_when_the_seam_gives_one` (`project folder cannot be resolved`)
+- Output on stderr reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_state
+- JSON writes DEL and the C1 control CSI in `state_folder` as `\u007f` and `\u009b`; both parse back unchanged: `src/app/run_state_tests.rs::control_escape_show_json_home_round_trip`
 - Show text is read-only: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`off, json=false`)
 - Show JSON is read-only: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`off, json=true`)
 - Missing home refuses switch: `src/app/run_state_tests.rs::switch_requires_home` (`missing`)
@@ -2354,8 +2520,10 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Blocked folder named in remedy: `src/app/integration/state_switch_tests.rs::state_switch_names_a_linked_folder_without_writing_through_it`
 - Show reads recording off through a config link and names the link rather than its target: `src/app/integration/state_link_check_tests.rs::linked_config_controls_checks_and_state_show` (`off`)
 - Switching a linked config exits 2 with the config path and leaves both link and target unchanged: `src/app/integration/state_switch_tests.rs::state_switch_refuses_a_linked_config_without_writing_through_it`
+- Text output passes the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_stats
+- JSON writes DEL and the C1 control CSI in a repository's `folder` as `\u007f` and `\u009b`; both parse back unchanged: `src/app/run_stats_tests.rs::control_escape_stats_json_folder_round_trip`
 - 7 days: both files, the edge counts: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`7 days: both files, the edge counts`)
 - 30 days: everything, most saved first: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`30 days: everything, most saved first`)
 - 1 hour: the edge counts: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`1 hour: the edge counts`)
@@ -2366,6 +2534,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - bad lines in both files: one count: `src/app/integration/run_stats_tests.rs::run_stats_prints_the_totals_of_both_logs` (`bad lines in both files: one count`)
 - Day span overflowing or predating epoch clamps to zero: `src/app/integration/run_stats_tests.rs::conditions_stats_epoch` (`days before epoch`, `days overflow`)
 - Hour span overflowing or predating epoch clamps to zero: `src/app/integration/run_stats_tests.rs::conditions_stats_epoch` (`hours before epoch`, `hours overflow`)
+- Text output passes the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
+- Output on stderr reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_uninstall
 - Unsafe state folder stops removal: `tests/install/state_folders.rs::uninstall_state_file`
@@ -2384,6 +2554,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Remaining local folder named after record removal: `tests/install/uninstall.rs::a_failed_local_folder_removal_names_the_remaining_folder`
 - Running binary removal failure exits one, names cctao uninstall and keeps the record: `src/app/integration/run_uninstall_tests.rs::conditions_running_binary_error`
 - A locked running binary stays in place and the next step names a copy outside the bin folder: `src/app/integration/run_uninstall_tests.rs::conditions_running_binary_error` (cfg(windows))
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## run_uninstall_with
 - State changes between reading record and first removal: `src/app/integration/state_swap_uninstall_tests.rs::conditions_state_changes_between_reading_record_and_first_removal`
@@ -2399,6 +2570,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Preserve counted order and rule, engine and chars without ran: `src/output/saved_json_tests.rs::savings_contract_emits_counted_rules_in_order_without_ran_and_all_totals`
 - Keep run, character, token and percentage totals: `src/output/saved_json_tests.rs::savings_contract_emits_counted_rules_in_order_without_ran_and_all_totals`
 - Empty counts give empty array and zero totals: `src/output/saved_json_tests.rs::savings_contract_empty_counts_are_an_empty_array`
+- ESC, NUL and CR in rule are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/saved_json_tests.rs::counted_strings_escape_control_characters` (`esc in rule`, `nul in rule`, `cr in rule`)
+- ESC, NUL and CR in engine are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/saved_json_tests.rs::counted_strings_escape_control_characters` (`esc in engine`, `nul in engine`, `cr in engine`)
 
 ## savings_from
 - Round both totals down below half: `src/output/savings_from_tests.rs::savings_contract_rounds_character_counts_half_up_for_both_totals`
@@ -2437,6 +2610,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - JSON fields in order give UTC time, folder, check verb, output and baseline tokens and session without a trailing newline: `src/home_files/savings_log_line_tests.rs::savings_contract_line_has_exact_keys_order_values_and_escaping` (`session-1`)
 - Quotes and backslashes in folder and session round-trip through JSON: `src/home_files/savings_log_line_tests.rs::savings_contract_line_has_exact_keys_order_values_and_escaping` (`/work/a"b`)
 - Missing session is JSON null: `src/home_files/savings_log_line_tests.rs::savings_contract_line_has_exact_keys_order_values_and_escaping` (`None`)
+- ESC, NUL and CR in folder are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/home_files/savings_log_line_tests.rs::savings_log_line_escapes_control_characters` (`esc in folder`, `nul in folder`, `cr in folder`)
+- ESC, NUL and CR in session are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/home_files/savings_log_line_tests.rs::savings_log_line_escapes_control_characters` (`esc in session`, `nul in session`, `cr in session`)
 
 ## select_rules
 - No kind retains both lists: `src/app/select_rules_tests.rs::no_kind_keeps_both_lists_whole`
@@ -2578,6 +2753,18 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Last log includes folder: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`everything there`)
 - Installed bytes have null last and lines: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`everything there`)
 - Absent older size is null: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`everything there`)
+- ESC, NUL and CR in state folder are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in state folder`, `nul in state folder`, `cr in state folder`)
+- ESC, NUL and CR in config path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in config path`, `nul in config path`, `cr in config path`)
+- ESC, NUL and CR in savings path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in savings path`, `nul in savings path`, `cr in savings path`)
+- ESC, NUL and CR in telemetry path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in telemetry path`, `nul in telemetry path`, `cr in telemetry path`)
+- ESC, NUL and CR in telemetry file path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in telemetry file path`, `nul in telemetry file path`, `cr in telemetry file path`)
+- ESC, NUL and CR in sessions path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in sessions path`, `nul in sessions path`, `cr in sessions path`)
+- ESC, NUL and CR in installed path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in installed path`, `nul in installed path`, `cr in installed path`)
+- ESC, NUL and CR in imports path are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in imports path`, `nul in imports path`, `cr in imports path`)
+- ESC, NUL and CR in ignored are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in ignored`, `nul in ignored`, `cr in ignored`)
+- ESC, NUL and CR in not_read are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in not_read`, `nul in not_read`, `cr in not_read`)
+- ESC, NUL and CR in last.folder are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in last.folder`, `nul in last.folder`, `cr in last.folder`)
+- ESC, NUL and CR in last.time are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in last.time`, `nul in last.time`, `cr in last.time`)
 
 ## state_text
 - No home prints only absent variable and no-state line: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`no home folder`)
@@ -2620,6 +2807,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Escape folder quotes and backslashes: `src/output/stats_json_tests.rs::stats_json_prints_one_object_in_key_order` (`two repositories`)
 - Keep repository order and numeric counts: `src/output/stats_json_tests.rs::stats_json_prints_one_object_in_key_order` (`two repositories`)
 - Ordered total, estimate and method fields: `src/output/stats_json_tests.rs::stats_json_prints_one_object_in_key_order` (`two repositories`)
+- ESC, NUL and CR in repository folder are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/stats_json_tests.rs::stats_json_escapes_control_characters` (`esc in repository folder`, `nul in repository folder`, `cr in repository folder`)
 
 ## stats_text
 - No repositories still prints zero total and method: `src/output/stats_text_tests.rs::stats_text_prints_each_repository_the_total_and_the_method` (`nothing in the period`)
@@ -2810,6 +2998,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Output counts Unicode characters rather than bytes: `src/app/integration/run_check_savings_tests.rs::json_counts_unicode_report_characters_not_bytes`
 - Null remains unchanged with savings returned: `src/app/write_check_json_tests.rs::non_object_keeps_its_shape` (`null`)
 - Array remains unchanged with savings returned: `src/app/write_check_json_tests.rs::non_object_keeps_its_shape` (`array`)
+- ESC, NUL, CR, DEL and U+009B in object value are written as `\u001b`, `\u0000`, `\r`, `\u007f` and `\u009b`, never raw, and parse back: `src/app/write_check_json_tests.rs::object_strings_escape_control_characters` (`esc in object value`, `nul in object value`, `cr in object value`, `del in object value`, `csi in object value`)
+- A top-level string holding DEL and U+009B is written as `\u007f` and `\u009b` and parses back: `src/app/write_check_json_tests.rs::non_object_keeps_its_shape` (`del and csi`)
 
 ## write_check_text
 - Writing only the body reports five output characters and zero engine runs: `src/app/write_check_text_tests.rs::write_check_text_propagates_write_errors` (`body`)
@@ -2821,11 +3011,14 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Disabled line keeps body and returned savings: `src/app/integration/run_check_home_tests.rs::disabled_line_leaves_text_json_and_logging_available`
 - Body measured in Unicode characters: `src/app/integration/run_check_savings_tests.rs::text_counts_unicode_report_characters_not_bytes`
 - Output over baseline floors savings at zero: `src/app/integration/run_check_savings_tests.rs::savings_floor_at_zero_when_output_exceeds_baseline`
+- Output reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## write_failure
 - Failed JSON output preserves the usage error and next step on stderr and returns 2: `src/app/write_failure_tests.rs::failed_json_output_preserves_the_usage_error`
 - Text error only on stderr, exit two: `src/app/write_failure_tests.rs::text_writes_the_error_on_stderr_only_and_returns_2`
 - JSON additionally writes error, exit and remedy on stdout: `src/app/write_failure_tests.rs::json_also_writes_the_one_line_object_on_stdout`
+- ESC, NUL, CR, DEL and U+009B in error are written as `\u001b`, `\u0000`, `\r`, `\u007f` and `\u009b`, never raw, and parse back: `src/app/write_failure_tests.rs::json_failure_escapes_control_characters` (`esc in error`, `nul in error`, `cr in error`, `del in error`, `csi in error`)
+- ESC, NUL, CR, DEL and U+009B in next are written as `\u001b`, `\u0000`, `\r`, `\u007f` and `\u009b`, never raw, and parse back: `src/app/write_failure_tests.rs::json_failure_escapes_control_characters` (`esc in next`, `nul in next`, `cr in next`, `del in next`, `csi in next`)
 
 ## write_import
 - Valid edit installs config, records and moves settings: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`ruff.toml`)
@@ -2856,12 +3049,16 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Unreadable version warns: `src/app/write_newer_warnings_tests.rs::write_newer_warnings_rows` (`unreadable`)
 - No probe stays silent: `src/app/write_newer_warnings_tests.rs::write_newer_warnings_rows` (`no probe`)
 - Warnings retain first occurrence order: `src/app/write_newer_warnings_tests.rs::write_newer_warnings_rows` (`first seen order`)
+- Output on stderr reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 
 ## write_problems
 - Partial text output keeps the problem line prefix and returns 2: `src/app/write_problems_tests.rs::partial_output_still_returns_2` (`false`)
 - Partial JSON output keeps the object prefix and returns 2: `src/app/write_problems_tests.rs::partial_output_still_returns_2` (`true`)
 - Text prints each problem and next step with exit two: `src/app/write_problems_tests.rs::text_is_each_problem_line_then_the_next_line`
 - Single JSON object includes problems, exit and next: `src/app/write_problems_tests.rs::json_is_the_problems_object_with_exit_and_next_on_one_line`
+- ESC, NUL, CR, DEL and U+009B in next path are written as `\u001b`, `\u0000`, `\r`, `\u007f` and `\u009b`, never raw, and parse back: `src/app/write_problems_tests.rs::json_problems_escape_control_characters` (`esc in next path`, `nul in next path`, `cr in next path`, `del in next path`, `csi in next path`)
+- Text output passes the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
+- DEL and U+009B in a problem's `what` are written as `\u007f` and `\u009b`, never raw, and parse back: `src/app/write_problems_tests.rs::json_problems_escape_control_characters` (`del in what`, `csi in what`)
 
 ## write_state_switch
 - Folder at the config path is named and its contents stay intact: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_refuses_folder_and_invalid_utf8` (`folder`)
@@ -2870,6 +3067,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Existing config keeps its read_info mode when state is enabled, `0600` and `0640` alike: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`existing config`, `group-readable config`) (cfg(unix))
 - Existing config at `04600` ends with its permission bits `0600` and no setuid, setgid or sticky bit: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`setuid config`) (cfg(unix))
 - Temporary write failure names the config path and preserves its contents: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_reports_temporary_write_failure_at_config_path` (cfg(unix))
+- Config swapped after the look is refused: `src/home_files/integration/write_state_switch_tests.rs::switched_refuses_only_a_config_swapped_after_the_look` (`swapped after the look`) (cfg(unix))
+- Config looked at after the swap is switched: `src/home_files/integration/write_state_switch_tests.rs::switched_refuses_only_a_config_swapped_after_the_look` (`looked after the swap`) (cfg(unix))
 - Existing config is switched and keeps its other bytes: `src/app/integration/state_switch_tests.rs::state_switch_preserves_config_bytes_except_the_state_value` (`insert before table`)
 - Missing config and parents are created with `state = false` and LF: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home` (`off`)
 - Missing config gets `state = true` and LF when enabled: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home` (`on`)
@@ -2894,3 +3093,4 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## write_usage_error
 - A partial write failure is ignored and the bytes written are the start of the usage error: `src/app/write_usage_error_tests.rs::writes_what_then_next_each_on_its_own_line`
 - Prefixed error then next step on separate terminated lines: `src/app/write_usage_error_tests.rs::writes_what_then_next_each_on_its_own_line`
+- Output on stderr reaches the terminal through the escape: `src/app/run_tests.rs::control_escape_parse_failure_on_stderr`

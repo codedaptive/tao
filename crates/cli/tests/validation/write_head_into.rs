@@ -219,7 +219,7 @@ params = { layers = ["libs"] }
 
 [[rule]]
 id = "head-tessera"
-engine = "tessera"
+engine = "ting"
 check = "erosion"
 fix = "none"
 "#;

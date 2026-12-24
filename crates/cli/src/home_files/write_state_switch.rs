@@ -1,9 +1,9 @@
-use super::{config_path, ensure_folder, set_state_line};
+use super::{config_path, ensure_folder, open_looked, set_state_line};
 use crate::file_error_io::file_error_io;
 use crate::metadata_refusal::metadata_refusal;
 use crate::write_through_temp::write_through_temp;
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 const NEW_MODE: u32 = 0o644;
@@ -26,7 +26,7 @@ fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), S
         Ok(looked) => match metadata_refusal(&looked, false) {
             Some(why) => return Err(why.to_string()),
             None => (
-                switched(path, on)?,
+                switched(path, &looked, on)?,
                 files.read_info(path).map_err(|error| file_error_io(path, &error).to_string())?.mode,
             ),
         },
@@ -34,7 +34,8 @@ fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), S
     write_through_temp(files, path, text.as_bytes(), mode).map_err(|error| error.to_string())
 }
 
-fn switched(path: &Path, on: bool) -> Result<String, String> {
-    let bytes = fs::read(path).map_err(|error| error.to_string())?;
+pub(super) fn switched(path: &Path, looked: &fs::Metadata, on: bool) -> Result<String, String> {
+    let mut bytes = Vec::new();
+    open_looked(path, looked).and_then(|mut file| file.read_to_end(&mut bytes)).map_err(|error| error.to_string())?;
     set_state_line(&String::from_utf8(bytes).map_err(|error| error.to_string())?, on)
 }

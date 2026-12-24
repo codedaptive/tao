@@ -150,6 +150,63 @@ fn json_args() -> RulesArgs {
 }
 
 #[test]
+fn loosened_json_next_escapes_control_characters() {
+    let base = r#"version = 1
+[[rule]]
+id = "lint-all"
+engine = "clippy"
+check = "clippy::all"
+fix = "Do what clippy says."
+"#;
+    for (case, raw, escaped) in [
+        ("esc in loosened next path", "\u{1b}", r"\u001b"),
+        ("nul in loosened next path", "\0", r"\u0000"),
+        ("cr in loosened next path", "\r", r"\r"),
+    ] {
+        let name = format!("before{raw}after.toml");
+        let path = Path::new("/repo/src").join(&name);
+        let world = RulesWorld {
+            toplevel: &repo_top,
+            exists: &there,
+            read: &|p| {
+                assert_eq!(p, path.as_path());
+                RuleFile::parse("version = 1\n", Path::new("/repo/src"))
+            },
+            availability: &all_available,
+            installed: &all_installed,
+            version: &tested_clippy,
+            now: &pinned_now,
+            rev_parse: &|_, _| Ok(Oid::parse("0123456789abcdef0123456789abcdef01234567")),
+            blob_at: &|_, _, file| {
+                assert_eq!(file, name);
+                Ok(Some(base.as_bytes().to_vec()))
+            },
+            commits_between: &|_, _, _| Ok(Vec::new()),
+            commit_details: &|_, _| unreachable!(),
+            commit_signature: &|_, _| unreachable!(),
+            now_bytes: &|_| None,
+            no_file_rules: &none_no_file,
+            ruff_project_rule: &no_project,
+        };
+        let args = RulesArgs {
+            loosened: true, base: Some("v1".into()), json: true, rules: Some(PathBuf::from(&name)),
+            ..RulesArgs::default()
+        };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = run_rules(&args, Path::new("/repo/src"), &world, &mut out, &mut err);
+        let text = String::from_utf8(out).unwrap();
+        assert_eq!(code, 1, "{case}: {text}");
+        assert!(err.is_empty(), "{case}");
+        assert!(text.contains(&format!("undo it in {}", path.display()).replace(raw, escaped)), "{case}: missing escape in next");
+        assert!(!text.contains(raw), "{case}: raw control character");
+        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(parsed["exit"], 1, "{case}");
+        assert_eq!(parsed["loosened"].as_array().unwrap().len(), 1, "{case}");
+        assert_eq!(parsed["next"].as_str(), Some(format!("have each loosening in loosened approved, or undo it in {}", path.display()).as_str()), "{case}");
+    }
+}
+
+#[test]
 fn rules_reports_output_failure() {
     let world = RulesWorld {
         toplevel: &repo_top, exists: &there, read: &good, availability: &all_available,
@@ -166,6 +223,29 @@ fn rules_reports_output_failure() {
         assert_eq!(code, 2, "json={json}");
         assert_eq!(err, b"cctao: cannot write the report: disk full\n", "json={json}");
         assert_eq!(out.written.len(), 5, "json={json}");
+    }
+}
+
+#[test]
+fn control_escape_reason_text_and_json() {
+    let original = "a\u{1b}b\rc\u{7}d\u{7f}e\u{9b}f";
+    let read = |_: &Path| {
+        let mut file = RuleFile::parse(GOOD, Path::new(".")).unwrap();
+        file.exceptions[0].reason = original.to_owned();
+        Ok(file)
+    };
+    for (name, json) in [("text", false), ("json", true)] {
+        let (code, out, err) = rules_in_repo(RulesArgs { json, ..RulesArgs::default() }, &repo_top, &there, &read);
+        assert_eq!((code, err.as_str()), (0, ""), "{name}");
+        for ch in ['\u{1b}', '\r', '\u{7}', '\u{7f}', '\u{9b}'] {
+            assert!(!out.contains(ch), "{name}: {out:?}");
+        }
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(value["exceptions"][0]["reason"], original, "{name}");
+        } else {
+            assert!(out.contains("a\\u{1b}b\\u{d}c\\u{7}d\\u{7f}e\\u{9b}f"), "{out:?}");
+        }
     }
 }
 

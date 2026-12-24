@@ -42,8 +42,8 @@ mod write_through_temp_tests;
 pub use accept_head_line::accept_head_line;
 pub use accept_row::accept_row;
 pub use app::{
-    discover_rule_file, ports_of, run, run_baseline_test, run_check, run_install, run_rules, run_uninstall, BaseError,
-    BaselineWorld, CheckWorld, ProcessValues, RuffNotRead, RulesWorld,
+    cannot_read_cwd, discover_rule_file, env_vars_of, ports_of, run, run_baseline_test, run_check, run_install,
+    run_rules, run_uninstall, BaseError, BaselineWorld, CheckWorld, ProcessValues, RuffNotRead, RulesWorld,
 };
 pub use args::{
     parse_args, BaselineArgs, CheckArgs, Command, ImportArgs, ImportMode, InstallArgs, RulesArgs, Since, StateArgs,

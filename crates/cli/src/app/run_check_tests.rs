@@ -447,6 +447,47 @@ fn a_clean_report_is_the_counts_then_nothing_to_do() {
 }
 
 #[test]
+fn control_escape_finding_text_and_json() {
+    let original = "a\u{1b}b\rc\u{7}d\u{7f}e\u{9b}f";
+    let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
+        let mut finding = quality_error();
+        finding.what = original.to_owned();
+        Ok(report(vec![finding], vec![]))
+    };
+    let w = CheckWorld { build_report: &found, ..world() };
+    for (name, json) in [("text", false), ("json", true)] {
+        let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (1, ""), "{name}");
+        for ch in ['\u{1b}', '\r', '\u{7}', '\u{7f}', '\u{9b}'] {
+            assert!(!out.contains(ch), "{name}: {out:?}");
+        }
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(value["findings"][0]["what"], original, "{name}");
+        } else {
+            assert!(out.contains("a\\u{1b}b\\u{d}c\\u{7}d\\u{7f}e\\u{9b}f"), "{out:?}");
+        }
+    }
+}
+
+#[test]
+fn control_escape_failed_engine_stderr() {
+    let failed = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {
+        let mut r = report(vec![], vec![]);
+        r.failed.push(Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2),
+            stderr_tail: "a\u{1b}b\rc\u{7}d\u{7f}e\u{9b}f".into() });
+        r.counts.failed = 1;
+        Ok(r)
+    };
+    let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { build_report: &failed, ..world() });
+    assert_eq!((code, err.as_str()), (5, ""));
+    assert!(out.contains("a\\u{1b}b\\u{d}c\\u{7}d\\u{7f}e\\u{9b}f"), "{out:?}");
+    for ch in ['\u{1b}', '\r', '\u{7}', '\u{7f}', '\u{9b}'] {
+        assert!(!out.contains(ch), "{out:?}");
+    }
+}
+
+#[test]
 fn a_quality_error_exits_1_and_names_the_rule_file() {
     let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| Ok(report(vec![quality_error()], vec![]));
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { build_report: &found, ..world() });

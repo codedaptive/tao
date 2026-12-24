@@ -268,3 +268,30 @@ fn settings_win_and_the_project_ruff_settings_are_listed() {
                (&"config_file_changed".into(), &"lines".into()));
     assert_eq!(value["loosened"][0]["after"], "ruff.toml");
 }
+
+#[test]
+fn loosened_json_escapes_controls_in_exception_text() {
+    let now = r#"version = 1
+[[rule]]
+id = "lint-all"
+engine = "clippy"
+check = "clippy::all"
+fix = "Do what clippy says."
+[[exception]]
+rule = "lint-all"
+path = "src/a.rs"
+what = "x\u007f\u009by"
+reason = "legacy"
+approved = "Bob"
+expires = "2099-12-31"
+"#;
+    let (exit, out, err) = loosened_with(Base::Text(ONE_RULE), Some(now), true, [None, None], true);
+    assert_eq!((exit, err.as_str()), (1, ""));
+    assert!(out.contains("\\u007f"));
+    assert!(out.contains("\\u009b"));
+    assert!(!out.contains('\u{7f}'));
+    assert!(!out.contains('\u{9b}'));
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(value["loosened"][0]["kind"], "exception_added");
+    assert_eq!(value["loosened"][0]["after"], "src/a.rs (x\u{7f}\u{9b}y)");
+}

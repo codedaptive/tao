@@ -94,3 +94,37 @@ fn every_kind_with_only_the_values_it_has() {
         })
     );
 }
+
+#[test]
+fn outside_strings_escape_control_characters() {
+    for (control, raw, escaped) in [("esc", "\u{1b}", r"\u001b"), ("nul", "\0", r"\u0000"), ("cr", "\r", r"\r")] {
+        for (field, pointer) in [
+            ("rule file path", "/rule_file"), ("base", "/base"),
+            ("commit", "/loosened/0/who/commit"), ("author", "/loosened/0/who/author"),
+            ("about", "/loosened/0/about"), ("before", "/loosened/0/before"),
+            ("after", "/loosened/0/after"), ("why", "/loosened/0/why"),
+            ("approval", "/loosened/0/approval"),
+        ] {
+            let case = format!("{control} in {field}");
+            let input = format!("before{raw}after");
+            let mut entry = every_kind().remove(0);
+            match field {
+                "commit" => entry.who.as_mut().unwrap().commit = input.clone(),
+                "author" => entry.who.as_mut().unwrap().author = input.clone(),
+                "about" => entry.loosening.about = input.clone(),
+                "before" => entry.loosening.before = Some(input.clone()),
+                "after" => entry.loosening.after = Some(input.clone()),
+                "why" => entry.why = Some(input.clone()),
+                "approval" => entry.approval = Some(input.clone()),
+                _ => {}
+            }
+            let path = if field == "rule file path" { input.as_str() } else { "tao.toml" };
+            let base = if field == "base" { input.as_str() } else { "main" };
+            let text = loosened_json(Path::new(path), base, &[entry]).to_string();
+            assert!(text.contains(escaped), "{case}: missing escape");
+            assert!(!text.contains(raw), "{case}: raw control character");
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(parsed.pointer(pointer).and_then(|v| v.as_str()), Some(input.as_str()), "{case}: round trip");
+        }
+    }
+}

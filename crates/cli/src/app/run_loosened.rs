@@ -2,6 +2,7 @@
 
 use super::base_error::BaseError;
 use super::discover_rule_file::discover_rule_file;
+use super::json_controls::json_controls;
 use super::loosened_entries::loosened_entries;
 use super::read_base_rule_file::read_base_rule_file;
 use super::write_failure::write_failure;
@@ -48,8 +49,6 @@ pub(crate) fn run_loosened(
     }
 }
 
-/// Prints `list` for the rule file at `path` against `rev`, as text then its `next:` line or, when `json`, as one
-/// object with `exit` and `next` added; returns the exit, 0 when `list` is empty and 1 when it is not.
 fn write_list(path: &Path, rev: &str, list: &[LooseningEntry], json: bool, out: &mut dyn Write) -> u8 {
     let exit = u8::from(!list.is_empty());
     let next = match (exit, json) {
@@ -63,7 +62,7 @@ fn write_list(path: &Path, rev: &str, list: &[LooseningEntry], json: bool, out: 
             object.insert("exit".to_string(), json!(exit));
             object.insert("next".to_string(), json!(next));
         }
-        let _ = writeln!(out, "{value}");
+        let _ = writeln!(out, "{}", json_controls(&value.to_string()));
     } else {
         let _ = writeln!(out, "{}next: {next}", loosened_text(path, rev, list));
     }

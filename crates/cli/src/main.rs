@@ -5,12 +5,12 @@ fn main() {
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(e) => {
-            eprintln!("cctao: cannot read the current directory: {e}\nnext: run cctao from a folder that exists");
+            cli::cannot_read_cwd(&e, &mut io::stderr().lock());
             std::process::exit(2);
         }
     };
     let clock = host::SystemClock::new();
-    let vars = engines::EnvVars(std::env::vars_os().collect());
+    let vars = cli::env_vars_of(std::env::vars_os());
     let process = cli::ProcessValues {
         home: cli::home_from(vars.get(engines::HOME_VAR).map(Into::into)),
         vars,

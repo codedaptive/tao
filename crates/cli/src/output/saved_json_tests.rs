@@ -26,3 +26,25 @@ fn savings_contract_empty_counts_are_an_empty_array() {
         "baseline_tokens":0, "output_tokens":0, "tokens_saved":0, "percent":0
     }));
 }
+
+#[test]
+fn counted_strings_escape_control_characters() {
+    for (control, raw, escaped) in [("esc", "\u{1b}", r"\u001b"), ("nul", "\0", r"\u0000"), ("cr", "\r", r"\r")] {
+        for field in ["rule", "engine"] {
+            let case = format!("{control} in {field}");
+            let input = format!("before{raw}after");
+            let count = RuleCount {
+                rule: (if field == "rule" { input.as_str() } else { "rule" }).to_string(),
+                engine: (if field == "engine" { input.as_str() } else { "engine" }).to_string(),
+                chars: 1, ran: true,
+            };
+            let savings = Savings { engine_runs: 1, baseline_chars: 1, output_chars: 0,
+                baseline_tokens: 1, output_tokens: 0, tokens_saved: 1, percent: 100 };
+            let text = saved_json(&[count], &savings).to_string();
+            assert!(text.contains(escaped), "{case}: missing escape");
+            assert!(!text.contains(raw), "{case}: raw control character");
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(parsed["counted"][0][field].as_str(), Some(input.as_str()), "{case}: round trip");
+        }
+    }
+}

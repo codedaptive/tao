@@ -1,4 +1,5 @@
 use super::cannot_write_report::cannot_write_report;
+use super::escaped_writer::EscapedWriter;
 use std::io::{self, Write};
 
 struct ReportWriter<'a> {
@@ -41,13 +42,15 @@ pub(crate) fn report_to(
     err: &mut dyn Write,
     body: impl FnOnce(&mut dyn Write, &mut dyn Write) -> u8,
 ) -> u8 {
-    let mut guarded = ReportWriter { inner: out, failure: None, flushed: false };
-    let code = body(&mut guarded, err);
+    let mut escaped_out = EscapedWriter { inner: out };
+    let mut escaped_err = EscapedWriter { inner: err };
+    let mut guarded = ReportWriter { inner: &mut escaped_out, failure: None, flushed: false };
+    let code = body(&mut guarded, &mut escaped_err);
     if !guarded.flushed {
         let _ = guarded.flush();
     }
     if let Some(error) = guarded.failure {
-        return cannot_write_report(&error, err);
+        return cannot_write_report(&error, &mut escaped_err);
     }
     code
 }

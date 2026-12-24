@@ -1,3 +1,4 @@
+use super::json_controls::json_controls;
 use crate::{next_step, problem_line, problems_json};
 use serde_json::json;
 use std::io::Write;
@@ -12,7 +13,7 @@ pub(crate) fn write_problems(path: &Path, problems: &[rules::Problem], json: boo
             object.insert("exit".to_string(), json!(2));
             object.insert("next".to_string(), json!(next));
         }
-        let _ = writeln!(out, "{value}");
+        let _ = writeln!(out, "{}", json_controls(&value.to_string()));
     } else {
         let lines: String = problems.iter().map(|p| problem_line(path, p) + "\n").collect();
         let _ = writeln!(out, "{lines}next: {next}");

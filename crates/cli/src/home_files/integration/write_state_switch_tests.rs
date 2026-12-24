@@ -92,3 +92,25 @@ fn write_state_switch_reports_temporary_write_failure_at_config_path() {
     assert_eq!(failed_path, path);
     assert_eq!(fs::read(path).unwrap(), b"state = false\n");
 }
+
+#[cfg(unix)]
+#[test]
+fn switched_refuses_only_a_config_swapped_after_the_look() {
+    for (name, look_after_swap) in [("swapped after the look", false), ("looked after the swap", true)] {
+        let home = Home::new();
+        let path = home.config();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, b"state = false\n").unwrap();
+        let before = if look_after_swap { None } else { Some(fs::symlink_metadata(&path).unwrap()) };
+        let decoy = path.with_file_name("decoy.toml");
+        fs::write(&decoy, b"state = false\n# decoy\n").unwrap();
+        fs::rename(decoy, &path).unwrap();
+        let looked = before.unwrap_or_else(|| fs::symlink_metadata(&path).unwrap());
+        let result = crate::home_files::write_state_switch::switched(&path, &looked, true);
+        if look_after_swap {
+            assert_eq!(result, Ok("state = true\n# decoy\n".to_string()), "{name}");
+        } else {
+            assert!(result.is_err(), "{name}: got {result:?}");
+        }
+    }
+}
