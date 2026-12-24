@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::install_host_real_tests::{abs, gone};
+use super::host_from_tests::{abs, gone};
 use super::is_placed::is_placed;
 
 #[test]

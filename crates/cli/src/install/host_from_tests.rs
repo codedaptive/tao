@@ -4,7 +4,7 @@ use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::install_host_real::host_from;
+use super::host_from::host_from;
 use super::InstallHost;
 use crate::UsageError;
 
@@ -56,7 +56,6 @@ fn home_not_absolute() -> UsageError {
     }
 }
 
-/// The package-manager prefixes SPEC-platforms names: none on Windows.
 #[cfg(not(windows))]
 fn prefixes() -> Vec<PathBuf> {
     vec![PathBuf::from("/opt/homebrew"), PathBuf::from("/usr/local")]

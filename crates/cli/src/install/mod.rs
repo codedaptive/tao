@@ -8,6 +8,7 @@ mod harness_folder;
 mod harness_from_name;
 mod harness_name;
 mod harness_skill_file;
+mod host_from;
 mod install_host;
 mod install_host_real;
 mod install_paths;
@@ -30,7 +31,7 @@ mod harness_name_tests;
 #[cfg(test)]
 mod harness_skill_file_tests;
 #[cfg(test)]
-mod install_host_real_tests;
+mod host_from_tests;
 #[cfg(test)]
 mod install_paths_under_tests;
 #[cfg(test)]

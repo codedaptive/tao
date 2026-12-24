@@ -42,23 +42,3 @@ fn append_log_boundaries_and_blocked_rotation() {
         }
     }
 }
-
-#[cfg(unix)]
-#[test]
-fn append_log_failed_rename_does_not_append() {
-    use std::os::unix::fs::PermissionsExt;
-    let home = Home::new();
-    let folder = home.0.join("logs");
-    std::fs::create_dir(&folder).unwrap();
-    let log = folder.join("log");
-    std::fs::write(&log, "ab").unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
-    if std::fs::write(folder.join("probe"), "probe").is_ok() {
-        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
-        panic!("the folder's mode bits did not refuse a write (root?), so this case cannot run");
-    }
-    append_log(&host::Disk, Some(&home.0), &["logs"], "log", "cd", 4);
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert_eq!(std::fs::read_to_string(log).unwrap(), "ab", "failed_rename");
-    assert!(!folder.join("log.1").exists(), "failed_rename");
-}

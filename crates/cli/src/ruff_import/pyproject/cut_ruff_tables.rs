@@ -7,11 +7,6 @@ use super::header_lines::header_lines;
 use super::ruff_cut::RuffCut;
 use toml::{Table, Value};
 
-/// The text's ruff tables cut out: Ok(None) when it holds no `tool.ruff`. A table's span runs from its header line
-/// to the next header line's lead (the comment lines directly above that header stay with it); a run of ruff tables
-/// with no other table between them is one piece. Err, in one line, when the text does not parse or the cut does
-/// not leave exactly the other settings and hold exactly the ruff ones (ruff settings by dotted keys or inline
-/// under `[tool]`, or a line inside a value taken for a header).
 pub(crate) fn cut_ruff_tables(text: &str) -> Result<Option<RuffCut>, String> {
     let original = parse(text, "the text")?;
     let Some(ruff) = ruff_of(&original) else { return Ok(None) };
@@ -30,11 +25,11 @@ pub(crate) fn cut_ruff_tables(text: &str) -> Result<Option<RuffCut>, String> {
                     move them into [tool.ruff] tables"
             .to_string());
     }
-    if others(left) != others(original.clone()) {
+    if !same_settings(&Value::Table(others(left)), &Value::Table(others(original.clone()))) {
         return Err("cutting the [tool.ruff] tables would change other settings".to_string());
     }
     let cut: String = pieces.iter().map(|piece| piece.bytes.as_str()).collect();
-    if ruff_of(&parse(&cut, "the cut tables")?) != Some(ruff) {
+    if !ruff_of(&parse(&cut, "the cut tables")?).is_some_and(|value| same_settings(value, ruff)) {
         return Err("the cut tables do not hold the same [tool.ruff] settings as the text".to_string());
     }
     Ok(Some(RuffCut { kept, pieces }))
@@ -66,11 +61,23 @@ fn is_ruff(header: &HeaderLine) -> bool {
     header.path.len() >= 2 && header.path[0] == "tool" && header.path[1] == "ruff"
 }
 
-/// The parsed document, or why it does not parse, in one line.
+fn same_settings(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Float(a), Value::Float(b)) if a.is_nan() && b.is_nan() => true,
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same_settings(x, y))
+        }
+        (Value::Table(a), Value::Table(b)) => {
+            a.len() == b.len() && a.iter().all(|(key, x)| b.get(key).is_some_and(|y| same_settings(x, y)))
+        }
+        _ => left == right,
+    }
+}
+
 fn parse(text: &str, what: &str) -> Result<Table, String> {
     text.parse::<Table>().map_err(|error| {
         let at = error.span().map_or(String::new(), |span| format!(" at byte {}", span.start));
-        format!("{what} does not parse as TOML{at}: {}", error.message().replace('\n', " "))
+        format!("could not parse {what} as TOML{at}: {}", error.message().replace('\n', " "))
     })
 }
 

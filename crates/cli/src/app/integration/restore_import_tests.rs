@@ -73,8 +73,8 @@ fn restore_handles_cut_read_and_cleanup_errors() {
 }
 
 #[test]
-fn restore_leaves_missing_or_unreadable_recorded_ruff_config_alone() {
-    for case in ["deleted", "directory"] {
+fn restore_is_silent_for_a_gone_ruff_config_and_names_an_unreadable_one() {
+    for (case, expected_error) in [("deleted", None), ("directory", Some("not a regular file"))] {
         let f = Fixture::new();
         let settings = "line-length = 88\n";
         f.write("ruff.toml", settings);
@@ -86,7 +86,9 @@ fn restore_leaves_missing_or_unreadable_recorded_ruff_config_alone() {
         if case == "directory" { fs::create_dir(&config).unwrap(); }
         let (code, out, err) = f.call(crate::args::ImportMode::Restore, None);
         assert_eq!(code, 0, "{case}: {err}");
-        assert!(!out.lines().any(|line| line.starts_with("kept ") && line.contains("tao-ruff.toml")), "{case}: {out}");
+        let kept: Vec<_> = out.lines().filter(|line| line.starts_with("kept ") && line.contains("tao-ruff.toml")).collect();
+        let expected = expected_error.map(|why| format!("kept {}: {why}", config.display()));
+        assert_eq!(kept, expected.iter().map(String::as_str).collect::<Vec<_>>(), "{case}: {out}");
         assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), settings.as_bytes(), "{case}");
         if case == "directory" { assert!(config.is_dir()); } else { assert!(!config.exists()); }
         assert!(read_imports(&f.home).unwrap().is_empty(), "{case}");

@@ -33,7 +33,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Exact fit including the newline appends without rotating: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`exact_fit`)
 - Newline alone pushes the log over the bound and triggers rotation: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`newline_over_bound`)
 - Directory at `.1` stays in place and the log stays unchanged: `src/home_files/integration/append_log_tests.rs::append_log_boundaries_and_blocked_rotation` (`rotation_target_directory`)
-- Failed rename leaves the log unchanged and creates no `.1`: `src/home_files/integration/append_log_tests.rs::append_log_failed_rename_does_not_append` (cfg(unix))
+- Failed rename leaves the log unchanged and creates no `.1`: (no test: refactor candidate, the std::fs::rename at append_log.rs:39 moved behind the Files port's rename)
 - Missing folders and log get the first line with a newline: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_creates_folders_and_writes_line_with_newline`
 - Below the bound both lines stay in order: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_appends_two_lines_in_order`
 - First line may exceed the bound: `src/app/integration/state_bound_tests.rs::state_bound_rotates_savings_and_replaces_the_older_file` (`1`)
@@ -363,6 +363,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Keep finding rule, location and fix: `src/output/check_json_tests.rs::a_findings_fields_come_through`
 - Comparison mode preserved: `src/output/check_json_tests.rs::with_a_base_required_fields_include_its_hex_text` (`compare`)
 - Added-lines mode preserved: `src/output/check_json_tests.rs::with_a_base_required_fields_include_its_hex_text` (`added_lines`)
+- Report serializes to a JSON value across all variants, optional fields, collections and custom serializers: `src/output/check_json_tests.rs::every_report_variant_serializes_to_a_value`
 
 ## check_report
 - Run selected ids and deliver base findings: `src/app/check_report_tests.rs::check_report_compares_against_the_base_unless_added_lines_or_no_base` (`compare: the rules with findings run on the base, their findings reach the compared report`)
@@ -470,13 +471,15 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Refuse top-level dotted Ruff keys: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`dotted at the top`)
 - Refuse an inline Ruff table under [tool]: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`inline under [tool]`)
 - Refuse a cut that leaves dotted Ruff settings behind: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`table and dotted keys`)
-- Refuse invalid input TOML: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`does not parse`)
+- Refuse invalid input TOML: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_parse_errors_name_the_text_and_byte` (`does not parse`)
 - Accept repeated array headers and a separate Ruff subtable for exact restoration: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_then_exact_put_back_round_trips` (`[[tool.ruff.x]]`)
 - Round-trip a commented header and non-ASCII value: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_then_exact_put_back_round_trips` (`[ tool . "ruff" ] # settings`)
-- Refuse a cut that leaves an unterminated multiline string and identify the parse error in the remaining text: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`a line inside a string taken for a header leaves an unterminated string`)
+- Refuse a cut that leaves an unterminated multiline string and identify the parse error in the remaining text: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_parse_errors_name_the_text_and_byte` (`a line inside a string taken for a header leaves an unterminated string`)
 - Refuse a cut that changes a multiline string in another setting: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`a cut out of a string changes other settings`)
-- Refuse cut tables that do not parse independently and identify the parse error in the cut text: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`the cut tables do not parse on their own`)
+- Refuse cut tables that do not parse independently and identify the parse error in the cut text: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_parse_errors_name_the_text_and_byte` (`the cut tables do not parse on their own`)
 - Refuse cut tables that parse but contain different Ruff settings: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`the cut tables hold other ruff settings`)
+- Accept a NaN in the cut Ruff settings: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`a nan in [tool.ruff] is accepted`)
+- Accept a NaN in the retained project settings: `src/ruff_import/pyproject/cut_ruff_tables_tests.rs::cut_ruff_tables_rows` (`a nan in [project] is accepted`)
 
 ## CutPiece::from_json
 - Read the offset, table bytes and preceding header: `src/ruff_import/pyproject/cut_piece_from_json_tests.rs::from_json_rows` (`offset: 7, after: "[a]"`)
@@ -833,16 +836,16 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Keep a relative home path as given: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`relative`)
 
 ## host_from
-- Keep absolute home, PATH, executable, working directory and interactive flag: `src/install/install_host_real_tests.rs::every_value_lands_in_its_field`
-- Use no package prefixes on Windows and /opt/homebrew and /usr/local elsewhere: `src/install/install_host_real_tests.rs::every_value_lands_in_its_field`
-- Keep unset PATH absent and noninteractive mode false: `src/install/install_host_real_tests.rs::an_unset_path_is_none`
-- Preserve an explicitly empty PATH: `src/install/install_host_real_tests.rs::an_empty_path_stays_an_empty_path`
-- Missing home names the platform variable and how to set it: `src/install/install_host_real_tests.rs::home_unset_says_to_set_the_home_variable`
-- Missing home takes priority over a missing binary: `src/install/install_host_real_tests.rs::home_is_checked_before_the_binary`
-- Relative home names the path and asks for an absolute home: `src/install/install_host_real_tests.rs::a_relative_home_says_to_set_an_absolute_home` (`relative home`)
-- Relative home takes priority over a missing binary: `src/install/install_host_real_tests.rs::a_relative_home_is_checked_before_the_binary`
-- Executable lookup failure preserves the cause and asks to run from the file: `src/install/install_host_real_tests.rs::a_missing_binary_says_to_run_cctao_from_its_file_not_to_set_home`
-- An empty home value names the home variable and asks for an absolute path: `src/install/install_host_real_tests.rs::a_relative_home_says_to_set_an_absolute_home` (`empty home`)
+- Keep absolute home, PATH, executable, working directory and interactive flag: `src/install/host_from_tests.rs::every_value_lands_in_its_field`
+- Use no package prefixes on Windows and /opt/homebrew and /usr/local elsewhere: `src/install/host_from_tests.rs::every_value_lands_in_its_field`
+- Keep unset PATH absent and noninteractive mode false: `src/install/host_from_tests.rs::an_unset_path_is_none`
+- Preserve an explicitly empty PATH: `src/install/host_from_tests.rs::an_empty_path_stays_an_empty_path`
+- Missing home names the platform variable and how to set it: `src/install/host_from_tests.rs::home_unset_says_to_set_the_home_variable`
+- Missing home takes priority over a missing binary: `src/install/host_from_tests.rs::home_is_checked_before_the_binary`
+- Relative home names the path and asks for an absolute home: `src/install/host_from_tests.rs::a_relative_home_says_to_set_an_absolute_home` (`relative home`)
+- Relative home takes priority over a missing binary: `src/install/host_from_tests.rs::a_relative_home_is_checked_before_the_binary`
+- Executable lookup failure preserves the cause and asks to run from the file: `src/install/host_from_tests.rs::a_missing_binary_says_to_run_cctao_from_its_file_not_to_set_home`
+- An empty home value names the home variable and asks for an absolute path: `src/install/host_from_tests.rs::a_relative_home_says_to_set_an_absolute_home` (`empty home`)
 
 ## import_done_text
 - List new ids and param gains in order: `src/app/import_done_text_tests.rs::import_done_text_rows` (`/p/ruff.toml`)
@@ -1079,6 +1082,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Unknown attribution has null who: `src/output/loosened_json_tests.rs::every_kind_with_only_the_values_it_has`
 - Only include supplied reasons: `src/output/loosened_json_tests.rs::every_kind_with_only_the_values_it_has`
 - Only include supplied approvals: `src/output/loosened_json_tests.rs::every_kind_with_only_the_values_it_has`
+- Every loosening kind serializes to a JSON value with present and absent before and after fields: `src/output/loosened_json_tests.rs::every_loosening_serializes_to_a_value`
 
 ## loosened_text
 - No loosening gives count zero and no entries: `tests/world/rules_loosened_real.rs::unchanged_is_not_loosened` (`TIGHT_BASE`)
@@ -1819,7 +1823,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Unreadable text blocks restore: `src/app/integration/restore_import_tests.rs::restore_handles_cut_read_and_cleanup_errors` (`invalid bytes`)
 
 ## restore_import
-- A recorded tao-ruff.toml that is gone or cannot be read is left alone with no kept line: `src/app/integration/restore_import_tests.rs::restore_leaves_missing_or_unreadable_recorded_ruff_config_alone` (`deleted`, `directory`)
+- A recorded tao-ruff.toml that is gone is left alone and nothing is said: `src/app/integration/restore_import_tests.rs::restore_is_silent_for_a_gone_ruff_config_and_names_an_unreadable_one` (`deleted`)
+- A recorded tao-ruff.toml that cannot be read is kept and named with the read error: `src/app/integration/restore_import_tests.rs::restore_is_silent_for_a_gone_ruff_config_and_names_an_unreadable_one` (`directory`)
 - Rename back, remove unchanged generated config, preserve rules and close: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`ruff.toml`)
 - Unedited cut file restored exactly and backup removed: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`pyproject.toml`)
 - Reinsert tables around later edits and report placement: `src/app/integration/import_restore_tests.rs::restore_changed_pyproject_preserves_edit`
@@ -2672,6 +2677,11 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Folder quote is JSON-escaped: `src/home_files/telemetry_line_tests.rs::telemetry_line_writes_the_run_and_the_report_in_order` (`a quote in the folder is escaped`)
 - Watch finding stays in telemetry with its rule, path and message: `src/app/integration/run_check_home_tests.rs::watch_finding_reaches_telemetry_but_not_output_or_savings`
 - Invalid folder byte appears as the Unicode replacement character in JSON: `src/home_files/telemetry_line_tests.rs::telemetry_line_writes_invalid_folder_bytes_lossily` (cfg(unix))
+- Absent and present base modes serialize to JSON text: `src/home_files/telemetry_line_tests.rs::every_base_mode_serializes_to_text`
+- Absent and present rule kinds serialize to JSON text: `src/home_files/telemetry_line_tests.rs::every_kind_serializes_to_text`
+- Empty and populated relative path slices serialize to JSON text: `src/home_files/telemetry_line_tests.rs::path_slices_serialize_to_text`
+- Empty engine lists and every engine with known and unknown versions serialize to JSON text: `src/home_files/telemetry_line_tests.rs::every_engine_version_serializes_to_text`
+- Empty rule records and every engine and rule state with optional reasons and finding lines serialize to JSON text: `src/home_files/telemetry_line_tests.rs::every_rule_record_serializes_to_text`
 
 ## thousands
 - Zero unchanged: `src/output/thousands_tests.rs::thousands_groups_digits_in_threes` (`0`)

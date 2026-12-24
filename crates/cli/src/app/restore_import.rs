@@ -28,11 +28,18 @@ pub(crate) fn restore_import(
     }
     let tao_ruff = Path::new(&record.rules).with_file_name("tao-ruff.toml");
     let recorded = record.written.iter().find(|file| Path::new(&file.path) == tao_ruff);
-    if let (Some(recorded), Ok(bytes)) = (recorded, files.read_bytes(&tao_ruff)) {
-        if import_hash(&bytes) == recorded.hash {
-            files.remove_entry(&tao_ruff).map_err(|e| failed(&format!("{}: {e}", tao_ruff.display())))?;
-        } else {
-            let _ = writeln!(out, "kept {}: it changed since the import", tao_ruff.display());
+    if let Some(recorded) = recorded {
+        match files.read_bytes(&tao_ruff) {
+            Ok(bytes) if import_hash(&bytes) == recorded.hash => {
+                files.remove_entry(&tao_ruff).map_err(|e| failed(&format!("{}: {e}", tao_ruff.display())))?;
+            }
+            Ok(_) => {
+                let _ = writeln!(out, "kept {}: it changed since the import", tao_ruff.display());
+            }
+            Err(FileError::NotFound) => {}
+            Err(e) => {
+                let _ = writeln!(out, "kept {}: {e}", tao_ruff.display());
+            }
         }
     }
     let _ = writeln!(out, "the rule file's rules are left as they are: {}", record.rules);

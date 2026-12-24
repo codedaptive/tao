@@ -11,6 +11,48 @@ use serde_json::json;
 use std::path::Path;
 
 #[test]
+fn every_loosening_serializes_to_a_value() {
+    use rules::LooseningKind::*;
+
+    for (kind, before, after) in [
+        (RuleGone, None, None),
+        (RuleNotApplicable, None, Some("missing parameter")),
+        (SeverityLowered, Some("error"), Some("warning")),
+        (PathRemoved, Some("src/**"), None),
+        (PathsLimited, None, Some("src/**")),
+        (ExcludeAdded, None, Some("gen/**")),
+        (KitRemoved, Some("cli"), None),
+        (KitsLimited, None, Some("core")),
+        (OutsideKitAdded, None, Some("vendor")),
+        (ExceptionAdded, None, Some("a.py")),
+        (ExpiryLater, Some("2026-01-01"), Some("2027-01-01")),
+        (SetDropped, Some("1"), None),
+        (SetOlder, Some("2"), Some("1")),
+        (ThresholdRaised, Some("max_lines = 10"), Some("max_lines = 20")),
+        (AllowAdded, None, Some("unwrap_used")),
+        (ParamsChanged, Some("style = \"strict\""), None),
+        (CheckChanged, Some("E1"), Some("E2")),
+        (EngineChanged, Some("ruff"), Some("pylint")),
+        (ConfigChanged, Some("ruff.toml"), None),
+        (CheckFileChanged, None, Some("check.yml")),
+        (ConfigFileChanged, None, Some("ruff.toml")),
+        (KindToSecurity, Some("quality"), Some("security")),
+        (OnlyWithBaseAdded, None, None),
+        (KitChanged, Some("src/**"), Some("lib/**")),
+        (ApprovalsWeakened, Some("signature"), Some("author")),
+        (SettingsWinChanged, Some("project"), Some("tao")),
+    ] {
+        let loosening = rules::Loosening {
+            kind,
+            about: "example".into(),
+            before: before.map(str::to_owned),
+            after: after.map(str::to_owned),
+        };
+        assert!(serde_json::to_value(&loosening).is_ok(), "{kind:?}");
+    }
+}
+
+#[test]
 fn every_kind_with_only_the_values_it_has() {
     let value = loosened_json(Path::new("/repo/tao.toml"), "main", &every_kind());
     let nc = "not committed";

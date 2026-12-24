@@ -69,26 +69,19 @@ fn cut_ruff_tables_rows() {
         ("inline under [tool]", "[tool]\nruff = { line-length = 88 }\n", Err(outside.into())),
         ("table and dotted keys", "[tool.ruff.lint]\na = 1\n[tool]\nruff.b = 2\n", Err(outside.into())),
         (
-            "does not parse",
-            "[tool.ruff]\na = \n",
-            Err("the text does not parse as TOML at byte 16: string values must be quoted, expected literal string".into()),
+            "a nan in [tool.ruff] is accepted",
+            "[tool.ruff]\nx = nan\n",
+            cut("", vec![piece(0, "[tool.ruff]\nx = nan\n", None)]),
         ),
         (
-            "a line inside a string taken for a header leaves an unterminated string",
-            "[project]\ndesc = \"\"\"\n[tool.ruff]\nx = 1\n\"\"\"\n[tool.ruff.lint]\ny = 2\n",
-            Err("the text left after the cut does not parse as TOML at byte 21: \
-                 invalid multi-line basic string, expected `\"`".into()),
+            "a nan in [project] is accepted",
+            "[project]\nx = nan\n[tool.ruff]\na = 1\n",
+            cut("[project]\nx = nan\n", vec![piece(18, "[tool.ruff]\na = 1\n", Some("[project]"))]),
         ),
         (
             "a cut out of a string changes other settings",
             "[project]\ndesc = \"\"\"\n[tool.ruff]\nx = 1\n[tool.black]\n\"\"\"\n[tool.ruff.lint]\ny = 2\n",
             Err("cutting the [tool.ruff] tables would change other settings".into()),
-        ),
-        (
-            "the cut tables do not parse on their own",
-            "[tool.ruff]\nx = '''\n[tool]\n# '''\n",
-            Err("the cut tables does not parse as TOML at byte 20: \
-                 invalid multi-line literal string, expected `'`".into()),
         ),
         (
             "the cut tables hold other ruff settings",
@@ -98,6 +91,27 @@ fn cut_ruff_tables_rows() {
     ];
     for (name, text, want) in rows {
         assert_eq!(cut_ruff_tables(text), want, "{name}");
+    }
+}
+
+#[test]
+fn cut_ruff_tables_parse_errors_name_the_text_and_byte() {
+    let rows = [
+        ("does not parse", "[tool.ruff]\na = \n", "could not parse the text as TOML at byte 16: "),
+        (
+            "a line inside a string taken for a header leaves an unterminated string",
+            "[project]\ndesc = \"\"\"\n[tool.ruff]\nx = 1\n\"\"\"\n[tool.ruff.lint]\ny = 2\n",
+            "could not parse the text left after the cut as TOML at byte 21: ",
+        ),
+        (
+            "the cut tables do not parse on their own",
+            "[tool.ruff]\nx = '''\n[tool]\n# '''\n",
+            "could not parse the cut tables as TOML at byte 20: ",
+        ),
+    ];
+    for (name, text, prefix) in rows {
+        let error = cut_ruff_tables(text).expect_err(name);
+        assert!(error.starts_with(prefix), "{name}: {error}");
     }
 }
 

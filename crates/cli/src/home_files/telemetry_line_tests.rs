@@ -28,6 +28,85 @@ fn split_engines(line: &str) -> (&str, EngineFields, &str) {
 }
 
 #[test]
+fn every_base_mode_serializes_to_text() {
+    for mode in [None, Some(BaseMode::Compare), Some(BaseMode::AddedLines)] {
+        assert!(serde_json::to_string(&mode).is_ok(), "base_mode {mode:?}");
+    }
+}
+
+#[test]
+fn every_kind_serializes_to_text() {
+    for kind in [None, Some(Kind::Quality), Some(Kind::Security)] {
+        assert!(serde_json::to_string(&kind).is_ok(), "kind {kind:?}");
+    }
+}
+
+#[test]
+fn path_slices_serialize_to_text() {
+    let paths = [RelPath::new("src/a.py"), RelPath::new("src/β\".py")];
+    for (name, row) in [("empty", &paths[..0]), ("multiple paths", &paths[..])] {
+        assert!(serde_json::to_string(row).is_ok(), "{name}");
+    }
+}
+
+const ENGINES: [Engine; 31] = {
+    use Engine::*;
+    [
+        Clippy, SwiftLint, Ruff, AstGrep, Tessera, GolangciLint, Pylint, ClangTidy, ShellCheck, Git, Vulture,
+        Periphery, Gitleaks, CargoAudit, Eslint, Mypy, Pmd, Detekt, Rubocop, Phpstan, Dart, Markdownlint, Yamllint,
+        Actionlint, Hadolint, Vale, Stylelint, Sqlfluff, CargoMetadata, SwiftPackage, Ripgrep,
+    ]
+};
+
+#[test]
+fn every_engine_version_serializes_to_text() {
+    let empty = Vec::<EngineVersion>::new();
+    assert!(serde_json::to_string(&empty).is_ok(), "empty engines");
+    for engine in ENGINES {
+        for (name, engines) in [
+            ("unknown", vec![EngineVersion::new(engine, None)]),
+            ("untested", vec![EngineVersion::new(engine, Some("1.0".into())).with_tested(false)]),
+        ] {
+            assert!(serde_json::to_string(&engines).is_ok(), "{engine:?} {name}");
+        }
+    }
+}
+
+#[test]
+fn every_rule_record_serializes_to_text() {
+    use RuleState::*;
+
+    let empty = Vec::<RuleRecord>::new();
+    assert!(serde_json::to_string(&empty).is_ok(), "empty record");
+    for engine in ENGINES {
+        for (state, why) in [
+            (Ran, None),
+            (NotAvailable, Some("missing engine")),
+            (Failed, None),
+            (NotApplicable, Some("missing parameter")),
+            (CoversNothing, Some("no files")),
+        ] {
+            let record = vec![RuleRecord {
+                rule: "no-eval".into(),
+                engine,
+                severity: "error".into(),
+                state,
+                why: why.map(str::to_owned),
+                findings: if state == Ran {
+                    [None, Some(3)]
+                        .map(|line| RecordFinding { path: RelPath::new("a.py"), line, what: "eval".into() })
+                        .into()
+                } else {
+                    vec![]
+                },
+                silenced: 0,
+            }];
+            assert!(serde_json::to_string(&record).is_ok(), "{engine:?} {state:?}");
+        }
+    }
+}
+
+#[test]
 fn telemetry_line_writes_the_run_and_the_report_in_order() {
     let two_paths = [RelPath::new("src/a.py"), RelPath::new("src/b.py")];
     let one_rule = Report {
