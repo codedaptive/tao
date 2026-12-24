@@ -112,6 +112,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reject a per-file table whose glob maps to a string instead of a list: `src/ruff_import/settings/import_rule_text_tests.rs::import_rule_text_rows` (`per-file glob has a string value`)
 
 ## apply_install
+- Make the binary's and skill's missing parent folders through the files port: `src/install/disk/apply_install_tests.rs::apply_install_creates_and_records_missing_folders` (`made`)
 - Copy the executable bytes to an independent regular file: `tests/install/placement.rs::places_executable_with_source_bytes`
 - Report the placed binary by path: `tests/install/placement.rs::places_executable_with_source_bytes`
 - Place only the platform's cctao executable in bin: `tests/install/placement.rs::default_install_places_only_cctao`
@@ -1102,6 +1103,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Twelve characters stay intact: `src/output/loosened_text_tests.rs::every_kind_one_line_each_in_order` (`exact`)
 
 ## make_dirs
+- Make each missing folder through the files port, outermost first, and record only those it made: `src/install/disk/apply_install_tests.rs::apply_install_creates_and_records_missing_folders` (`made`)
+- A folder the port cannot make stops install with the folder's path and records nothing: `src/install/disk/apply_install_tests.rs::apply_install_creates_and_records_missing_folders` (`make dir fails`)
 - Create missing state ancestors and report each newly made folder if recording fails: `tests/install/record.rs::first_install_failed_record_names_every_uncovered_path`
 - Record a newly created bin for removal: `tests/install/uninstall.rs::uninstall_removes_bin_directory_created_by_install`
 - Exclude an existing harness directory from newly created skill folders: `tests/install/record.rs::reinstall_failed_record_names_new_skill_paths_as_uncovered`
@@ -1618,6 +1621,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## put_tables_back
 - A matching hash restores the cut text and prints only the restoration line: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`matching hash`)
 - A changed hash restores the table and prints its placement after the restoration line: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`changed hash`)
+- Rewrite pyproject.toml with the mode read_info gives for it: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`matching hash`, `changed hash`)
 - A failed file write returns an error, preserves pyproject.toml and prints nothing: `src/app/put_tables_back_tests.rs::put_tables_back_rows`
 - A failed output write still returns success and restores [tool.ruff] before [project]: `src/app/put_tables_back_tests.rs::put_tables_back_rows`
 - Cut file gone after preflight names path with NotFound: `src/app/put_tables_back_tests.rs::put_tables_back_rows` (`gone`)
@@ -2834,12 +2838,14 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Initial rule replacement fails: `src/app/integration/write_import_tests.rs::conditions_initial_rule_errors` (`directory`)
 - Invalid edit rollback fails and names rule file: `src/app/write_import_tests.rs::write_import_rows` (`rollback fails`)
 - Rollback error appended when original cannot be rewritten: `src/app/write_import_tests.rs::write_import_rows` (`put back fails after config write fails`)
+- Rewrite the rule file with the mode read_info gives for it: `src/app/write_import_tests.rs::write_import_rows` (`rollback fails`, `put back fails after config write fails`)
 - Rollback error appended when generated config cannot be removed: `src/app/integration/write_import_tests.rs::blocked_record_reports_config_removal_failure`
 - Failed move followed by failed close names record: `src/app/integration/write_import_tests.rs::failed_move_and_close_names_record`
 
 ## write_new
 - Fresh backup contains complete cut text: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`pyproject.toml`)
 - Existing path causes named error without truncation: `src/app/integration/write_import_tests.rs::failed_import_undoes_only_its_own_writes` (`occupied config`)
+- Write a new file with no mode: `src/app/write_new_tests.rs::write_new_rows` (`fresh`)
 - Partial write failure leaves no file and names path: `src/app/write_new_tests.rs::write_new_rows` (`short write`)
 
 ## write_newer_warnings
@@ -2861,7 +2867,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Folder at the config path is named and its contents stay intact: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_refuses_folder_and_invalid_utf8` (`folder`)
 - Invalid UTF-8 names the config path and leaves its bytes intact: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_refuses_folder_and_invalid_utf8` (`invalid UTF-8`)
 - New config enables state with mode `0644`: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`new config`) (cfg(unix))
-- Existing config keeps mode `0600` when state is enabled: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`existing config`) (cfg(unix))
+- Existing config keeps its read_info mode when state is enabled, `0600` and `0640` alike: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`existing config`, `group-readable config`) (cfg(unix))
+- Existing config at `04600` ends with its permission bits `0600` and no setuid, setgid or sticky bit: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_sets_new_mode_and_keeps_existing_mode` (`setuid config`) (cfg(unix))
 - Temporary write failure names the config path and preserves its contents: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_reports_temporary_write_failure_at_config_path` (cfg(unix))
 - Existing config is switched and keeps its other bytes: `src/app/integration/state_switch_tests.rs::state_switch_preserves_config_bytes_except_the_state_value` (`insert before table`)
 - Missing config and parents are created with `state = false` and LF: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home` (`off`)
@@ -2874,8 +2881,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Invalid TOML leaves the file unchanged and names the config path: `src/app/integration/state_switch_tests.rs::state_switch_refuses_invalid_toml_without_modifying_it`
 
 ## write_through_temp
-- Replace longer contents with the exact new bytes and requested mode: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`replace`)
-- Keep the occupied first temporary file and place the new bytes and mode: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`collision`)
+- Replace longer contents with the exact new bytes, passing the requested mode to write_new_file: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`replace`)
+- Keep the occupied first temporary file and place the new bytes through the next temporary name with the requested mode: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`collision`)
+- Pass no mode to write_new_file when the caller asks for none: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`no mode`)
 - Refuse a folder at the destination, name it, and leave it intact: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`folder`)
 - Name the destination in the rename error: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`rename and cleanup fail`)
 - A failed temporary write names the destination and leaves the original bytes alone: `src/write_through_temp_tests.rs::write_through_temp_replaces_only_after_a_complete_write` (`write`)

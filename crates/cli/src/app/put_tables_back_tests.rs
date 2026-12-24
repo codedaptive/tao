@@ -59,15 +59,24 @@ fn put_tables_back_rows() {
             "put [tool.ruff] back before the first table\n",
         ),
     ] {
-        let files = FakeFiles::new().with_file(&pyproject, now);
-        let mut out = Vec::new();
-        put_tables_back(&files, &record, &pyproject, &mut out).expect(case);
-        assert_eq!(files.read_text(&pyproject).unwrap(), expected, "{case}");
-        assert_eq!(
-            String::from_utf8(out).unwrap(),
-            format!("put the [tool.ruff] tables back into {}\n{detail}", pyproject.display()),
-            "{case}"
-        );
+        for seed in [0o640, 0o604] {
+            let files = FakeFiles::new().with_folder(folder);
+            files.write_new_file(folder, "pyproject.toml", now.as_bytes(), Some(seed)).unwrap();
+            let mut out = Vec::new();
+            put_tables_back(&files, &record, &pyproject, &mut out)
+                .unwrap_or_else(|error| panic!("{case} {seed:o}: {error}"));
+            assert_eq!(files.read_text(&pyproject).unwrap(), expected, "{case} {seed:o}");
+            assert_eq!(
+                files.write_new_mode(folder.join(format!(".pyproject.toml.{}.0.installing", std::process::id()))),
+                Some(Some(seed)),
+                "{case} {seed:o}"
+            );
+            assert_eq!(
+                String::from_utf8(out).unwrap(),
+                format!("put the [tool.ruff] tables back into {}\n{detail}", pyproject.display()),
+                "{case} {seed:o}"
+            );
+        }
     }
 
     let files = FakeFiles::new().with_file(&pyproject, "[project]\n")

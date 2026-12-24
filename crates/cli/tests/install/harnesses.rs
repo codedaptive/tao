@@ -126,7 +126,7 @@ fn local_install_leaves_a_dangling_harness_link_untouched() {
     std::os::unix::fs::symlink(&target, &link).unwrap();
     let (status, _, err) = f.install(&InstallArgs { yes: true, local: true, ..Default::default() });
     assert_eq!(status, 1, "{err}");
-    assert!(err.starts_with("cctao: cannot install: File exists"), "{err}");
+    assert!(err.starts_with(&format!("cctao: cannot install: {}: already exists", link.display())), "{err}");
     assert_eq!(fs::read_link(link).unwrap(), target);
     assert!(!target.exists());
 }

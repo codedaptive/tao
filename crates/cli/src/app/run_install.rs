@@ -73,7 +73,7 @@ pub(crate) fn run_install_with(
         return cannot("install", &e.to_string(), UNREAD, err);
     }
     let earlier = placed.clone();
-    let made = make_dirs(&paths.state_dir, &mut placed);
+    let made = make_dirs(files, &paths.state_dir, &mut placed);
     if let Err(e) = recheck_state_folders(&mut looked, look) {
         return cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }

@@ -26,5 +26,8 @@ fn write_new_rows() {
             assert!(error.contains(&file.display().to_string()), "{case}: {error}");
         }
         assert_eq!(files.read_text(&file), expected, "{case}");
+        if case == "fresh" {
+            assert_eq!(files.write_new_mode(&file), Some(None), "{case}");
+        }
     }
 }

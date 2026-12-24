@@ -11,6 +11,8 @@ mod recheck_state_folders;
 mod remove_running_binary;
 
 #[cfg(test)]
+mod apply_install_tests;
+#[cfg(test)]
 mod check_state_folders_tests;
 #[cfg(test)]
 mod kept_foreign_tests;

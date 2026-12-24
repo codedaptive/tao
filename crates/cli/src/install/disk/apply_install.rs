@@ -18,7 +18,7 @@ pub(crate) fn apply_install(
     out: &mut dyn Write,
 ) -> io::Result<()> {
     if let Some(place) = &plan.place {
-        make_parent(place, placed)?;
+        make_parent(files, place, placed)?;
         if !kept_foreign(files, place, placed, out)? {
             let bytes = files.read_bytes(exe).map_err(|e| file_error_io(exe, &e))?;
             write_through_temp(files, place, &bytes, Some(BINARY_MODE))?;
@@ -27,7 +27,7 @@ pub(crate) fn apply_install(
         }
     }
     for skill in &plan.skills {
-        make_parent(skill, placed)?;
+        make_parent(files, skill, placed)?;
         if kept_foreign(files, skill, placed, out)? {
             continue;
         }
@@ -38,9 +38,9 @@ pub(crate) fn apply_install(
     Ok(())
 }
 
-fn make_parent(path: &Path, placed: &mut Vec<RecordEntry>) -> io::Result<()> {
+fn make_parent(files: &dyn ports::Files, path: &Path, placed: &mut Vec<RecordEntry>) -> io::Result<()> {
     match path.parent() {
-        Some(parent) => make_dirs(parent, placed),
+        Some(parent) => make_dirs(files, parent, placed),
         None => Ok(()),
     }
 }

@@ -48,16 +48,24 @@ fn write_state_switch_refuses_folder_and_invalid_utf8() {
 #[test]
 fn write_state_switch_sets_new_mode_and_keeps_existing_mode() {
     use std::os::unix::fs::PermissionsExt;
-    for (name, existing, expected_mode) in [("new config", false, 0o644), ("existing config", true, 0o600)] {
+    for (name, starting_mode, expected_mode) in [
+        ("new config", None, 0o644),
+        ("existing config", Some(0o600), 0o600),
+        ("group-readable config", Some(0o640), 0o640),
+        ("setuid config", Some(0o4600), 0o600),
+    ] {
         let home = Home::new();
         let path = home.config();
-        if existing {
+        if let Some(mode) = starting_mode {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, b"state = false\n").unwrap();
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o7777, mode, "{name}");
         }
         assert_eq!(write_state_switch(&host::Disk, &home.0, true).unwrap(), path, "{name}");
-        assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o7777, expected_mode, "{name}");
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, expected_mode, "{name}");
+        assert_eq!(mode & 0o7000, 0, "{name}");
         assert_eq!(fs::read(&path).unwrap(), b"state = true\n", "{name}");
     }
 }

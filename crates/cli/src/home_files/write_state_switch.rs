@@ -1,7 +1,8 @@
 use super::{config_path, ensure_folder, set_state_line};
+use crate::file_error_io::file_error_io;
 use crate::metadata_refusal::metadata_refusal;
 use crate::write_through_temp::write_through_temp;
-use std::fs::{self, Metadata};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -24,7 +25,10 @@ fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), S
         Err(error) => return Err(error.to_string()),
         Ok(looked) => match metadata_refusal(&looked, false) {
             Some(why) => return Err(why.to_string()),
-            None => (switched(path, on)?, kept_mode(&looked)),
+            None => (
+                switched(path, on)?,
+                files.read_info(path).map_err(|error| file_error_io(path, &error).to_string())?.mode,
+            ),
         },
     };
     write_through_temp(files, path, text.as_bytes(), mode).map_err(|error| error.to_string())
@@ -33,14 +37,4 @@ fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), S
 fn switched(path: &Path, on: bool) -> Result<String, String> {
     let bytes = fs::read(path).map_err(|error| error.to_string())?;
     set_state_line(&String::from_utf8(bytes).map_err(|error| error.to_string())?, on)
-}
-
-#[cfg(unix)]
-fn kept_mode(looked: &Metadata) -> Option<u32> {
-    Some(std::os::unix::fs::PermissionsExt::mode(&looked.permissions()) & 0o7777)
-}
-
-#[cfg(not(unix))]
-fn kept_mode(_looked: &Metadata) -> Option<u32> {
-    None
 }
