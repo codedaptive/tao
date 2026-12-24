@@ -27,6 +27,21 @@ fn read_from(text: &str, params: toml::Table, from_set: bool) -> (Option<Rule>, 
 }
 
 #[test]
+fn globs_that_compile_alone_but_not_together_are_a_problem_at_the_rule_header_and_leave_the_rule_out() {
+    let globs: Vec<String> = (0..3).map(|i| format!("d{i}/*/{}*", "a".repeat(120_000))).collect();
+    let text = format!(
+        "[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"c\"\nfix = \"f\"\npaths = [\"{}\"]\n",
+        globs.join("\", \"")
+    );
+    let (rule, out) = read(&text, toml::Table::new());
+    assert!(rule.is_none());
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_eq!((out[0].line, out[0].col), (1, 1));
+    assert!(out[0].what.starts_with("rule \"r\": "));
+    assert_eq!(out[0].fix, "Correct the rule's globs.");
+}
+
+#[test]
 fn a_check_starting_with_a_dash_is_rejected_at_its_string() {
     let text = "[[rule]]\nid = \"r\"\nengine = \"clippy\"\ncheck = \"-x\"\nfix = \"f\"\n";
     let (rule, out) = read(text, toml::Table::new());

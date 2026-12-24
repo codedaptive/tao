@@ -410,7 +410,7 @@
 - Treat a blank owner as absent: `src/rule_file/read_kits_tests.rs::a_blank_kit_owner_counts_as_none`
 - Locate a non-string owner at its value: `src/rule_file/read_kits_tests.rs::a_kit_owner_that_is_not_a_string_is_a_problem_at_the_value`
 - A kit without paths has no scope: `src/rule_file/read_kits_tests.rs::a_kit_with_no_paths_has_no_scope`
-- Report paths that compile alone but not together at the kit's key, and give the kit no scope: (no test: refactor candidate, a scope builder read_kit takes as a parameter so a test can hand it a failing build; today only globset's 10 MiB size limit reaches it)
+- Report paths that compile alone but not together at the kit's key, and give the kit no scope: `src/rule_file/read_kits_tests.rs::paths_that_compile_alone_but_not_together_are_a_problem_at_the_kit_key_and_no_scope`
 - An absent section gives no kits: `src/rule_file/read_kits_tests.rs::absent_is_no_kits`
 - Keep the kit and valid patterns after a bad glob: `src/rule_file/read_kits_tests.rs::a_kit_with_problems_stays_defined_with_its_good_globs`
 - Reject a non-table kits section: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value`
@@ -420,7 +420,7 @@
 
 - Reject a non-string config: `src/rule_file/read_rule_tests.rs::invalid_local_rule_fields_are_rejected` (`config`)
 - Read library and sample as strings on local and set rules, and reject other types: `src/rule_file/read_rule_tests.rs::library_and_sample_on_own_and_set_rules`
-- Report rule globs that compile alone but not together at the rule header and leave the rule out: (no test: refactor candidate, a scope builder read_rule takes as a parameter so a test can hand it a failing build; today only globset's 10 MiB size limit reaches it)
+- Report rule globs that compile alone but not together at the rule header and leave the rule out: `src/rule_file/read_rule_tests.rs::globs_that_compile_alone_but_not_together_are_a_problem_at_the_rule_header_and_leave_the_rule_out`
 - Reject a dashed check at its string: `src/rule_file/read_rule_tests.rs::a_check_starting_with_a_dash_is_rejected_at_its_string`
 - Reject dashed configuration: `src/rule_file/read_rule_tests.rs::a_config_starting_with_a_dash_is_rejected_at_its_string`
 - Reject a dashed allowance: `src/rule_file/read_rule_tests.rs::an_allow_value_starting_with_a_dash_is_rejected_at_its_string`
@@ -1110,7 +1110,10 @@
 - A struct variant is its tag over an object of its fields: `src/types/rule_outcome_tests.rs::not_available_serializes_with_its_snake_case_tag`
 - A unit variant is its name as a string: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
 - An empty list is `[]`: `src/types/rule_outcome_tests.rs::no_findings_serializes_as_an_empty_list`
-- A `"` in a string is written with a backslash: `src/types/rule_outcome_tests.rs::failed_with_an_exit_code_serializes_the_number`
+- A `"` in a string is written with a backslash: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
+- A `\` in a string is written as `\\`: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
+- A newline, carriage return and tab in a string are written as `\n`, `\r` and `\t`: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
+- Any other character below U+0020 in a string is written as `\u00XX` in lowercase hex: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
 
 ## ONLY_WITH_BASE_WHY
 

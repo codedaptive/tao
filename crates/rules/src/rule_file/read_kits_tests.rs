@@ -16,6 +16,21 @@ fn names(kits: &[Kit]) -> Vec<&str> {
 }
 
 #[test]
+fn paths_that_compile_alone_but_not_together_are_a_problem_at_the_kit_key_and_no_scope() {
+    let globs: Vec<String> = (0..3).map(|i| format!("d{i}/*/{}*", "a".repeat(120_000))).collect();
+    let text = format!("[kits.big]\npaths = [\"{}\"]\n", globs.join("\", \""));
+    let (kits, out) = read(&text);
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_eq!((out[0].line, out[0].col), (1, 7));
+    assert!(out[0].what.starts_with("kit \"big\": its paths do not compile together: "));
+    assert_eq!(out[0].fix, "Split this kit's paths into smaller kits.");
+    assert_eq!(kits.len(), 1);
+    assert_eq!(kits[0].name, "big");
+    assert_eq!(kits[0].paths, globs);
+    assert!(kits[0].scope.is_none());
+}
+
+#[test]
 fn kits_are_read_with_their_paths() {
     let (kits, out) = read("[kits.core]\npaths = [\"a/**\", \"b/**\"]\n[kits.web]\npaths = [\"w/**\"]\n");
     assert_eq!(out, vec![]);
