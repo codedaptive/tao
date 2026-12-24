@@ -64,6 +64,14 @@ case "$arch" in
   x86_64|amd64)  arch="x86_64" ;;
   *) echo "cctao: unsupported architecture '$arch'." >&2; exit 1 ;;
 esac
+if [ "$os" = "macos" ] && [ "$arch" = "x86_64" ]; then
+  if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then
+    arch="arm64"
+  else
+    echo "cctao: Intel Macs are not supported; cctao for macOS needs Apple Silicon (arm64)." >&2
+    exit 1
+  fi
+fi
 target="${os}-${arch}"
 
 # Calculate and verify release checksums before extracting downloaded archives.

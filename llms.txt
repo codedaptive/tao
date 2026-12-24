@@ -36,13 +36,16 @@ sources.
 
 ## Get it
 
+- 1.2.0 has no download archives yet. Build it from its tag: git clone --branch v1.2.0
+  https://github.com/codedaptive/tao, then cargo build --release --locked --bin cctao (the binary is
+  target/release/cctao). The installers below fetch the latest release, 1.1.1, until 1.2.0's archives exist.
 - macOS or Linux: curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh
 - macOS or Linux with Homebrew: brew install codedaptive/codechi/cctao
 - Windows (PowerShell): download https://raw.githubusercontent.com/codedaptive/tao/main/install.ps1, read it, then
   powershell -ExecutionPolicy Bypass -File .\install.ps1
 - Verify: cctao --version prints "cctao 1.2.0 (<commit>)", the version and the first 12 characters of the commit it
   was built from.
-- A release holds cctao-<version>-macos-arm64.tar.gz, -macos-x86_64.tar.gz, -linux-x86_64.tar.gz,
+- A release holds cctao-<version>-macos-arm64.tar.gz (Apple Silicon only; Intel Macs are not supported), -linux-x86_64.tar.gz,
   -linux-arm64.tar.gz, -windows-x64.zip and -windows-arm64.zip, with checksums.txt, checksums.txt.minisig and SLSA
   build provenance (.intoto.jsonl), at https://github.com/codedaptive/tao/releases/download/<version>/<file>
   (<version> as v1.2.0).
@@ -453,6 +456,7 @@ Works with MOOT (https://github.com/codedaptive/mootx01-ce).
 
 ## Version note
 
-This is version 1.2.0. Install it with the curl script, Homebrew or the Windows script, or build it from source (see the
-README). It is for macOS, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay
+This is version 1.2.0. It has no download archives yet, so build it from the v1.2.0 tag (see Get it); the curl script,
+Homebrew and the Windows script install the latest release, 1.1.1, until 1.2.0's archives exist. It is for macOS on Apple
+Silicon, Linux and Windows. cctao has no network code; its local records (docs/reference/STATE.md) stay
 on the machine.

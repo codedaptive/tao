@@ -8,7 +8,19 @@ Windows (gammaAI) so the README's platform line can drop 'macOS today'"): the wh
 portable by design, and nothing blocks on proving it. That replaces the proof runs asked for before it: PLAN-finish-tao
 step 3's "real Windows run", milestone tao 10's whole suite run on Windows and on Linux (2026-12-01), and the GitHub
 Actions run that was to make it (2026-12-02). ADRs 0010, 0019 and 0025 record why. Where another spec does something
-different on Windows, that spec says so too and names this one.
+different on Windows, that spec says so too and names this one. Bob, 2026-12-23 (through creator #13700, #13702 and
+#13696; ADR 0087): "macOS targets Apple Silicon arm64 only ... Local verified builds govern internal use. No external
+release." See "Targets" and "Release" below.
+
+## Targets
+- **macOS is Apple Silicon only:** `aarch64-apple-darwin`. Intel Macs (`x86_64-apple-darwin`) are not supported. No
+  release builds, checks, notarizes or retries for them, and a release carries no `macos-x86_64` archive.
+- **install.sh refuses an Intel Mac** for every version, `CCTAO_VERSION` included, before it downloads anything. It
+  exits non-zero with a line that says Intel Macs are not supported and that cctao runs on Apple Silicon Macs.
+- **Releases already published keep their assets and tags.** The Intel archives up to v1.1.1 stay on their release
+  pages, and nothing rewrites those releases.
+- **Linux and Windows are unchanged:** `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+  `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`, as release.yml builds them.
 
 ## Portable by design, run on the Mac
 Bob, 2026-12-03: "it is possible to write code that works on Windows without a Windows box ... design good code,
@@ -148,8 +160,19 @@ Each is decided in the spec of the part that changes and listed here.
 - v0.7.0 is cut from a develop commit at which the whole suite passes on this Mac, `make accept` is green there and
   `make check-cross` is clean. Its record names the commit and the `make accept` report. A later release is cut the
   same way. No release waits for a Windows or Linux run.
+- **Internal use comes from a locally verified build** (Bob, 2026-12-23). A release is verified for internal use
+  when, on this Mac, all of these hold at its tagged revision:
+  - the binary is built from that revision;
+  - `make accept` is green on that tree, and the make tests that apply to the change pass there;
+  - the built `cctao --version` names the release's version and that revision (`cctao <version> (<commit>)`).
+  The build installed for internal use is that verified one. A report of the release gives the local version, the
+  evidence and the installed revision on their own, apart from any public asset.
+- **GitHub publication waits for Bob.** No release page, public asset or GitHub run is required for a release to be
+  used internally, and none is retried until Bob says so. No external release or rollout is made of a build that was
+  not verified as above.
 - The README's platform text says what was run at the released commit: the whole suite on macOS, and that Windows
   and Linux are written for but not tested by a run. It claims no run that was not made and carries no badge for one.
+  It and install.sh claim no public asset that is not published, and name macOS as Apple Silicon only (Targets).
   That text is the Backporter's.
 
 ## Tests

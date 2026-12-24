@@ -18,8 +18,10 @@ ast-grep and 25 more) as programs, reads their answers into one report, and neve
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Status:** version 1.2.0, for macOS, Linux and Windows. Every archive is covered by a minisign-signed
-> `checksums.txt`. MIT licensed (see [Status and license](#status-and-license)).
+> **Status:** version 1.2.0, for macOS on Apple Silicon, Linux and Windows. 1.2.0 has no download archives yet:
+> build it from the `v1.2.0` tag ([Get it](#get-it)); the installers fetch the latest release, 1.1.1, until 1.2.0's
+> archives exist. Every archive is covered by a minisign-signed `checksums.txt`. MIT licensed (see
+> [Status and license](#status-and-license)).
 
 ## First run
 
@@ -111,7 +113,8 @@ scratch clone, never pushes, and reports measured bytes and time against the pla
 
 ## What it needs and what it touches
 
-- **Platforms.** macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
+- **Platforms.** macOS on Apple Silicon (arm64), Linux (x86_64 and arm64) and Windows (x64 and arm64). Intel Macs
+  are not supported.
 - **Required.** git: `cctao` finds the rule file at the top of a git repository. Each engine is optional: only the
   rules that name an engine need it, and a rule whose engine is missing is reported "not available" (exit 3), never
   clean. `cctao` installs no engine.
@@ -150,6 +153,18 @@ Every file, its lines and the switch: [`docs/reference/STATE.md`](docs/reference
 
 `cctao` is one program, with no service and no account. Take it one of three ways.
 
+**Version 1.2.0 has no download archives yet.** To use it now, build it from its tag (it needs git and a stable Rust
+toolchain with cargo):
+
+```
+git clone --branch v1.2.0 https://github.com/codedaptive/tao
+cd tao
+cargo build --release --locked --bin cctao     # the binary: target/release/cctao
+```
+
+The curl, Homebrew and Windows installers below fetch the latest release, which is 1.1.1 until 1.2.0's archives
+exist, so `cctao --version` after them prints 1.1.1.
+
 **macOS or Linux, with curl:**
 
 ```
@@ -183,7 +198,7 @@ That is the version and the commit it was built from, its first 12 characters. N
 ### What each installer does
 
 - **The curl installer** picks the release archive for your system, `cctao-<version>-<os>-<arch>.tar.gz` (`macos` or
-  `linux`; `arm64` or `x86_64`). It verifies the minisign signature on the release's `checksums.txt`, then the
+  `linux`; `arm64`, or `x86_64` on Linux; it refuses an Intel Mac). It verifies the minisign signature on the release's `checksums.txt`, then the
   archive's SHA-256 sum against that file, and on macOS that the binary is signed by Codedaptive and that Gatekeeper
   accepts it. Then it puts the binary in `~/.cctao/bin` and links it into `~/.local/bin`. When `minisign` is not
   installed it fetches a pinned copy, minisign 0.12, checked against its SHA-256 sum; only when that fails does it
@@ -713,7 +728,8 @@ Tao runs other programs with your privileges, and the rule file decides what the
 
 ## Status and license
 
-- **Version:** 1.2.0, the one `cctao --version` prints. See [`CHANGELOG.md`](CHANGELOG.md).
+- **Version:** 1.2.0, the one `cctao --version` prints, tagged `v1.2.0` with no download archives yet: build it from
+  the tag ([Get it](#get-it)); the installers fetch 1.1.1, the latest release. See [`CHANGELOG.md`](CHANGELOG.md).
 - **Proven:** the acceptance checks (`make accept`) run the built binary against every engine `cctao` runs, each
   real: clippy, SwiftLint, ruff, ast-grep, ShellCheck, git, golangci-lint, pylint, clang-tidy, vulture, Periphery,
   gitleaks, cargo-audit, ESLint, mypy, PMD, detekt, RuboCop, PHPStan, dart, actionlint, sqlfluff, hadolint,
@@ -726,7 +742,7 @@ Tao runs other programs with your privileges, and the rule file decides what the
   `@2`, 10 each; `house@1` and `@2`, 36 and 39; `standard@1`, `@2` and `@3`, 53, 63 and 63) must hold on their own
   failing and passing cases. The tested version of each engine is in
   [`docs/reference/ENGINES.md`](docs/reference/ENGINES.md#what-holds-for-every-engine).
-- **Platforms:** macOS (arm64 and x86_64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
+- **Platforms:** macOS on Apple Silicon (arm64), Linux (x86_64 and arm64) and Windows (x64 and arm64).
 - **Not available today:** rules with `engine = "ting"`, for Code Chi Ting, which `cctao` does not run yet (see
   [Engines](#engines)).
 - **License:** MIT; see [`LICENSE`](LICENSE).
