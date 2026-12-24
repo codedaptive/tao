@@ -1,17 +1,15 @@
-//! `read_record_text`: the text of the install record, refusing anything at its path that is not a plain file.
-//!
-//! No sibling ZUT: it reads the disk, which a unit test may not (rule 11), so the zone integration target
-//! `tests/install` (record.rs, uninstall.rs) proves it on a temporary home folder.
-
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Read};
 use std::path::Path;
 
 use crate::metadata_refusal::metadata_refusal;
 #[cfg(windows)]
-use host::{is_reparse_point, OPEN_REPARSE_POINT};
+use host::is_reparse_point;
 
-pub(crate) fn read_record_text(record: &Path) -> io::Result<Option<String>> {
+pub(crate) fn read_record_text(
+    record: &Path,
+    open: impl FnOnce(&Path) -> io::Result<fs::File>,
+) -> io::Result<Option<String>> {
     let looked = match fs::symlink_metadata(record) {
         Ok(looked) => looked,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -20,7 +18,7 @@ pub(crate) fn read_record_text(record: &Path) -> io::Result<Option<String>> {
     if let Some(what) = metadata_refusal(&looked, false) {
         return Err(refusal(record, what));
     }
-    let mut file = read_options().open(record)?;
+    let mut file = open(record)?;
     if !opened_as_looked(&looked, &file.metadata()?) {
         return Err(refusal(record, "changed while it was being read"));
     }
@@ -35,14 +33,6 @@ fn refusal(record: &Path, what: &str) -> io::Error {
         io::ErrorKind::Other,
         format!("{} {what}, not the install record cctao install writes", record.display()),
     )
-}
-
-fn read_options() -> OpenOptions {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(windows)]
-    std::os::windows::fs::OpenOptionsExt::custom_flags(&mut options, OPEN_REPARSE_POINT);
-    options
 }
 
 /// Whether the opened handle is the file looked at: the same device and inode.

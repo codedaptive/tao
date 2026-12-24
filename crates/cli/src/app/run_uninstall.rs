@@ -2,8 +2,8 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use crate::install::{
-    apply_uninstall, check_state_folders, look_folder, parse_record, read_record_text, recheck_state_folders,
-    remove_running_binary, uninstall_order, FolderLook,
+    apply_uninstall, check_state_folders, look_folder, open_record, parse_record, read_record_text,
+    recheck_state_folders, remove_running_binary, uninstall_order, FolderLook,
 };
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
@@ -41,7 +41,7 @@ pub(crate) fn run_uninstall_with(
     if let Err(e) = restore_open_imports(files, &host.home, clock.wall_secs(), out) {
         return failed(&e, AGAIN, err);
     }
-    let text = match read_record_text(&paths.record) {
+    let text = match read_record_text(&paths.record, open_record) {
         Ok(Some(text)) => text,
         Ok(None) => {
             let _ = writeln!(out, "nothing to remove: no install record at {}", paths.record.display());
@@ -62,7 +62,7 @@ pub(crate) fn run_uninstall_with(
         record_by_hand_next(&paths.record, &left_folders(files, rest.iter().chain(&second), None))
     };
     if let Some(at) = running {
-        if let Err(e) = remove_running_binary(&host.exe, out) {
+        if let Err(e) = remove_running_binary(&host.exe, &std::env::temp_dir(), out) {
             let next = if cfg!(windows) { outside_copy_next(&paths.bin_dir) } else { AGAIN.to_string() };
             return failed(&e.to_string(), &next, err);
         }
