@@ -6,7 +6,7 @@ mod git;
 use std::fs;
 
 use engines::{availability_in, ast_grep::{fill_params, parse_ast_grep, AST_GREP}, entry_cmd, run_rules_versioned_at, Availability, TempFile};
-use rules::{Engine, RelPath, RuleFile, RuleOutcome};
+use rules::{Engine, RelPath, RuleFile, RuleOutcome, NO_FILE_UNDER_PATHS_WHY};
 
 #[path = "support/read_rule_file.rs"]
 mod read_rule_file;
@@ -92,6 +92,59 @@ fn ast_grep_scans_a_tracked_gitignored_file_named_on_its_command_line() {
     assert_eq!(hits[0].col, Some(13));
 }
 
+fn tracked_gitignored_finding(tag: &str, only: &[RelPath]) {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep-{tag}", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    git::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join(".gitignore"), "a.js\n").unwrap();
+    fs::create_dir(folder.join("build")).unwrap();
+    fs::write(folder.join("build/a.js"), "console.log(foo);\n").unwrap();
+    git::git(&folder, &["add", "-f", "build/a.js", ".gitignore"], b"");
+    git::git(&folder, &["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"], b"");
+    fs::write(folder.join("notes.txt"), "notes\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'names'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n", &folder).unwrap();
+    let outcomes: Vec<_> = run_rules_versioned_at(&file, &folder, only, None, disk_ports::disk_ports())
+        .runs.into_iter().map(|run| run.outcome).collect();
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(outcomes.len(), 1, "{outcomes:?}");
+    let RuleOutcome::Findings(findings) = &outcomes[0] else { panic!("expected finding: {outcomes:?}") };
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].path, RelPath::new("build/a.js"));
+    assert_eq!(findings[0].line(), Some(1));
+    assert_eq!(findings[0].col, Some(13));
+}
+
+#[test]
+fn ast_grep_whole_run_scans_a_tracked_gitignored_file() {
+    tracked_gitignored_finding("gitignored-whole", &[]);
+}
+
+#[test]
+fn ast_grep_folder_run_scans_a_tracked_gitignored_file() {
+    tracked_gitignored_finding("gitignored-folder", &[RelPath::new("build")]);
+}
+
+#[test]
+fn a_narrowed_own_ast_grep_rule_with_no_file_of_its_language_is_not_applicable() {
+    let folder = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep-narrowed-no-language", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
+    git::git(&folder, &["init", "-q"], b"");
+    fs::create_dir(folder.join("src")).unwrap();
+    fs::write(folder.join("src/b.py"), "foo = 1\n").unwrap();
+    fs::create_dir(folder.join("src/.h")).unwrap();
+    fs::write(folder.join("src/.h/a.js"), "console.log(foo);\n").unwrap();
+    fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
+    let file = RuleFile::parse("version = 1\n[[rule]]\nid = 'names'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n", &folder).unwrap();
+    let runs = run_rules_versioned_at(&file, &folder, &[RelPath::new("src")], None, disk_ports::disk_ports()).runs;
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    assert_eq!(runs[0].outcome, RuleOutcome::Findings(vec![]));
+    assert_eq!(runs[0].no_files.as_deref(), Some(NO_FILE_UNDER_PATHS_WHY));
+}
+
 #[test]
 fn run_rules_rejects_ast_grep_yaml_outside_the_rule_folder() {
     let root = std::env::temp_dir().join(format!("engines-zit-{}-ast-grep-outside", std::process::id()));
@@ -123,6 +176,7 @@ fn embedded_outcomes(tag: &str, rule: &str, yaml: &'static str, repository_yaml:
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
     assert_eq!(availability_in(Engine::AstGrep, &folder, disk_ports::disk_ports()), Availability::Available);
+    git::git(&folder, &["init", "-q"], b"");
     fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
     if let Some(text) = repository_yaml {
         fs::write(folder.join("baseline.yml"), text).unwrap();
@@ -160,6 +214,7 @@ fn clean_sgconfig_allows_ast_grep_finding() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-clean", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
+    git::git(&folder, &["init", "-q"], b"");
     fs::write(folder.join("sgconfig.yml"), "ruleDirs: []\n").unwrap();
     fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();
     fs::write(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^foo$'\n").unwrap();
@@ -224,6 +279,7 @@ fn a_case_folded_sgconfig_is_found_where_the_file_system_folds_case() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-sgconfig-case", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
+    git::git(&folder, &["init", "-q"], b"");
     fs::write(folder.join("SGCONFIG.YML"), "customLanguages: {}\n").unwrap();
     let folded = folder.join("sgconfig.yml").exists();
     fs::write(folder.join("example.js"), "console.log(foo);\n").unwrap();

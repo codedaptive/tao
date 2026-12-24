@@ -9,7 +9,7 @@ use rules::Engine;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-const PINNED: [&str; 12] = [
+const PINNED: [&str; 17] = [
     "run",
     "--output.json.path=stdout",
     "--output.text.path=stderr",
@@ -22,6 +22,11 @@ const PINNED: [&str; 12] = [
     "--path-mode=abs",
     "--path-prefix=",
     "--fix=false",
+    "--tests=true",
+    "--new=false",
+    "--new-from-rev=",
+    "--new-from-patch=",
+    "--new-from-merge-base=",
 ];
 
 #[test]

@@ -1,6 +1,8 @@
 mod added_in_folder;
 mod ast_grep_entry;
+mod ast_grep_files;
 mod ast_grep_keeps;
+mod ast_grep_listed;
 mod ast_grep_reads;
 mod ast_grep_parse_error;
 mod count_ast_grep;
@@ -16,6 +18,7 @@ mod parse_ast_grep;
 mod parse_count_matches;
 mod read_rule_yaml;
 mod rule_yaml_path;
+mod rule_yaml_text;
 mod rule_yaml_why;
 mod setup_heavier_hits;
 mod split_count_params;
@@ -36,7 +39,11 @@ mod sgconfig_refusal;
 #[cfg(test)]
 mod ast_grep_entry_tests;
 #[cfg(test)]
+mod ast_grep_files_tests;
+#[cfg(test)]
 mod ast_grep_keeps_tests;
+#[cfg(test)]
+mod ast_grep_listed_tests;
 #[cfg(test)]
 mod ast_grep_reads_tests;
 #[cfg(test)]
@@ -49,6 +56,8 @@ mod hits_ast_grep_tests;
 mod read_rule_yaml_tests;
 #[cfg(test)]
 mod rule_yaml_path_tests;
+#[cfg(test)]
+mod rule_yaml_text_tests;
 #[cfg(test)] mod rule_yaml_why_tests;
 #[cfg(test)]
 mod fill_count_rule_tests;
@@ -91,7 +100,9 @@ mod sgconfig_refusal_tests;
 
 pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
+pub(crate) use ast_grep_files::ast_grep_files;
 pub(crate) use ast_grep_keeps::ast_grep_keeps;
+pub(crate) use ast_grep_listed::ast_grep_listed;
 pub(crate) use ast_grep_reads::ast_grep_reads;
 pub(crate) use ast_grep_parse_error::ast_grep_parse_error;
 pub(crate) use count_ast_grep::count_ast_grep;
@@ -107,6 +118,7 @@ pub use parse_ast_grep::parse_ast_grep;
 pub(crate) use parse_count_matches::parse_count_matches;
 pub(crate) use read_rule_yaml::read_rule_yaml;
 pub(crate) use rule_yaml_path::rule_yaml_path;
+pub(crate) use rule_yaml_text::rule_yaml_text;
 pub(crate) use rule_yaml_why::rule_yaml_why;
 pub(crate) use setup_heavier_hits::setup_heavier_hits;
 pub(crate) use split_count_params::split_count_params;

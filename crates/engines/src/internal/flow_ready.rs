@@ -14,7 +14,7 @@ pub(crate) fn flow_ready<'a>(
     versions: &[EngineVersion],
     scripts: &dyn Fn(&Path) -> Result<Vec<PathBuf>, Stop>,
 ) -> Result<&'a Path, Stop> {
-    if let Some(why) = no_file_listed(rule, folder.ok(), scripts, host.ports) {
+    if let Some(why) = no_file_listed(rule, folder.ok(), host.only, scripts, host.ports) {
         return Err(Stop::NoFiles { why });
     }
     if rule.only_with_base && host.base.is_none() {

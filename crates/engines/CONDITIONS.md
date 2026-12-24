@@ -15,11 +15,21 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The ast-grep engine requires the ast-grep program — `the_entry_is_ast_grep_needing_ast_grep`.
 - The scan uses the rule file and stream JSON from the rule folder — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`.
-- Every scan passes `--custom-languages ignore` right after `scan` — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`, `narrowing_keeps_folders_even_without_a_language_extension`, `resolve_scan_passes_custom_languages_ignore`, `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
+- Every scan passes `--custom-languages ignore` right after `scan` — `the_command_scans_with_the_rule_file_in_stream_json_from_the_folder`, `narrowing_lists_only_the_named_files_of_the_rule_language`, `resolve_scan_passes_custom_languages_ignore`, `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
 - Supplied paths narrow the scan after its options — `the_command_is_narrowed_to_the_paths_given`.
 - The scan passes no config and leaves the process settings alone — `the_command_sets_nothing_else_and_passes_no_config`.
 - The reader converts match lines to hits with one-based positions — `the_reader_reads_match_lines_whatever_the_check`.
 - The version probe passes `--custom-languages ignore` before `--version` and reads the version from its output — `the_version_is_read_from_ast_grep_version_with_custom_languages_ignored`.
+
+## ast_grep_files
+
+- A path with any dot-named part is left out — `ast_grep_files_cases`.
+- A whole run lists every other tracked or untracked file as an operand, whatever its language, leaving the choice by language to ast-grep — `ast_grep_files_cases`.
+- A narrowed run lists only the files of the rule's language under the paths given — `ast_grep_files_cases`.
+- A whole run with no listed file of the rule's language (only dot-named files among them) gives NoFiles with "no file its engine checks", never an empty list — `ast_grep_files_cases`.
+- A narrowed run with no listed file of the rule's language under the paths given (none in the folder, only dot-named ones, or only ones elsewhere) gives NoFiles with `NO_FILE_UNDER_PATHS_WHY`, never "no file its engine checks" or an empty list — `ast_grep_files_cases`.
+- A folder outside git fails the rule, as the other engines given listed files do — `ast_grep_files_cases`.
+- A tracked submodule's path and an untracked nested repository's entry are not operands; git's listing names neither one's files — `ast_grep_files_cases`.
 
 ## ast_grep_keeps
 
@@ -32,6 +42,14 @@ Each function or method visible outside its own file, with one line per conditio
 - No rule documents keep every path — `ast_grep_keeps_cases`.
 - An unknown, missing, nested-only or non-scalar language keeps every path — `ast_grep_keeps_cases`.
 - An unreadable document keeps every path — `ast_grep_keeps_cases`.
+
+## ast_grep_listed
+
+- An sgconfig the run refuses gives no prediction, so the run's refusal stands — `ast_grep_listed_cases`.
+- Resolve mode lists its own files and gives no prediction — `ast_grep_listed_cases`.
+- Unreadable YAML or a failed parameter fill gives no prediction — `ast_grep_listed_cases`.
+- Embedded or filled repository YAML gives the no-file outcome of `ast_grep_files` only when no listed file qualifies — `ast_grep_listed_cases`.
+- The paths given reach `ast_grep_files`, so a narrowed check with no file of the rule's language gives `NO_FILE_UNDER_PATHS_WHY` — `ast_grep_listed_cases`.
 
 ## ast_grep_parse_error
 
@@ -54,6 +72,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An absent engine leaves no temporary copy — `ast_grep_absent_in_count_mode_is_not_available_and_the_copy_is_gone`.
 - Bad output preserves the exit code and stderr and leaves no copy — `output_that_is_not_an_answer_fails_with_its_exit_code_after_a_run_of_the_filled_yaml`.
 - Failure to read the change stops the rule — `ast_grep_modes_report_rule_write_and_change_failures`.
+- The count runs over the listed files, so a tracked file a .gitignore matches is counted — `base_reports_a_tracked_gitignored_heavy_test_file`.
 - Only changed heavy test files outside shared setup produce hits — `base_reports_only_changed_non_shared_heavy_test_file`.
 - A new untracked heavy file reports at line one — `base_reports_untracked_heavy_test_file_at_line_one`.
 
@@ -146,7 +165,9 @@ Each function or method visible outside its own file, with one line per conditio
 - Unknown placeholders prevent launch for either source — `a_param_the_rule_does_not_give_is_failed_and_nothing_runs`, `an_embedded_param_the_rule_does_not_give_is_failed_and_nothing_runs`.
 - Bad values fail with the param and check name — `a_param_that_cannot_fill_is_failed_and_nothing_runs`.
 - A temporary rule write failure stops the run — `ast_grep_modes_report_rule_write_and_change_failures`.
-- Narrowing keeps folders regardless of extension and files matching the rule language — `narrowing_keeps_folders_even_without_a_language_extension`, `ast_grep_narrow`, `the_scan_is_narrowed_to_the_paths_given`.
+- Narrowing scans only the listed files of the rule language that are named or under a named folder — `narrowing_lists_only_the_named_files_of_the_rule_language`, `ast_grep_narrow`, `the_scan_is_narrowed_to_the_paths_given`.
+- A tracked file a .gitignore matches is scanned in a whole run and in a folder run — `ast_grep_whole_run_scans_a_tracked_gitignored_file`, `ast_grep_folder_run_scans_a_tracked_gitignored_file`.
+- A repository's own rule narrowed to paths with no file of its language gives no findings and the flag `NO_FILE_UNDER_PATHS_WHY`, so it is not applicable rather than covering nothing — `a_narrowed_own_ast_grep_rule_with_no_file_of_its_language_is_not_applicable`.
 - Findings survive removal of the filled copy — `findings_come_through_from_a_filled_copy_that_is_gone_after`, `the_temporary_file_is_gone_after_findings`.
 - A missing engine leaves no copy — `ast_grep_not_found_is_not_available_and_the_copy_is_gone`, `the_temporary_file_is_gone_after_a_run_error`.
 - Rejected output preserves the exit code and removes the copy — `garbage_output_is_failed_with_the_exit_code_and_the_copy_is_gone`, `the_temporary_file_is_gone_after_rejected_output`.
@@ -257,6 +278,12 @@ Each function or method visible outside its own file, with one line per conditio
 - A symlinked subfolder leading outside meets a link and fails — `symlinked_subfolder_to_outside_is_refused` (Unix only, same reason).
 - A linked folder inside the rule file's folder, a symbolic link or on Windows a junction, meets a link and fails — `linked_folder_inside_is_refused`.
 - A folder alias or a parent step in the rule file's folder path gives the same canonical rule path; a link in the check fails — `rule_yaml_path_cases`.
+
+## rule_yaml_text
+
+- Embedded text wins over a repository file of the same name — `rule_yaml_text_cases`.
+- Without embedded text the repository file is read — `rule_yaml_text_cases`.
+- A missing repository file is the read error — `rule_yaml_text_cases`.
 
 ## rule_yaml_why
 
@@ -887,6 +914,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## no_file_listed
 
 - Ruff does not request a script list — `no_file_listed_cases`
+- An ast-grep rule with no listed file of its language gets the same no-file reason as its run: "no file its engine checks" over the whole folder, `NO_FILE_UNDER_PATHS_WHY` when paths are given — `no_file_listed_ast_grep_cases`
 - No in-scope script supplies a no-files reason — `no_file_rules_listed_cases`
 - A matching script, failed listing or absent folder gives no reason — `no_file_rules_listed_cases`
 - An engine with a source filter reports missing matching sources — `no_file_rules_lists_the_rule_folder_without_running_engines`
@@ -3257,6 +3285,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Non-Go files and trees without Go files contribute nothing — `go_patterns_cases`.
 - Emits distinct packages in first-seen order — `go_patterns_cases`.
 
+## GOLANGCI_LINT
+
+- A config's `run.tests: false`, `issues.new*`, `issues.max-issues-per-linter` and `issues.max-same-issues` hide no finding: the command line overrides them — `golangci_lint_reports_findings_and_unavailable_or_failed_runs`.
+- The command line overrides `issues.uniq-by-line` so findings on the same line remain visible — `golangci_lint_reports_findings_and_unavailable_or_failed_runs`.
+
 ## golangci_lint_reads
 
 - An explicit config disables discovery — `golangci_lint_reads_cases`.
@@ -3265,6 +3298,75 @@ Each function or method visible outside its own file, with one line per conditio
 - In one folder `.golangci.json` beats `.golangci.yml` — `golangci_lint_reads_cases`.
 - The full same-folder preference is json, toml, yaml, yml — `golangci_lint_reads_cases`.
 - No readable candidate gives an empty list — `golangci_lint_reads_cases`.
+
+## config_silencer_why
+
+- Looks up `linters.settings` paths in `LINTER_SILENCER_KEYS` only for linters named in the comma-separated check: `gocritic.disabled-checks` is not refused for staticcheck, and `govet.disable` is refused for `staticcheck,govet` — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses each setting in `LINTER_SILENCER_KEYS` at a value that leaves out what the linter's default reports, and accepts it at the default or at a value that leaves nothing out; each key has its own row — `each_listed_setting_is_refused_only_past_its_default`.
+- Refuses a threshold past the linter's default in the direction that reports less: above it or below zero for `funlen.lines` and `funlen.statements`, above it for `lll.line-length` and `gocritic.settings.hugeParam.sizeThreshold`, below it for `maintidx.under`, `goconst.max`, `lll.tab-width` and `varnamelen.min-name-length`; the default itself is accepted — `each_listed_setting_is_refused_only_past_its_default`.
+- Refuses a list that exempts code once it names anything outside the linter's default: any entry for `exhaustruct.allow-empty-rx`, `exhaustruct_v5.allow-empty-patterns`, `staticcheck.dot-import-whitelist`, `unqueryvet.allow`, `unqueryvet.allowed-patterns` and `wsl.allow-cuddle-with-rhs`, an entry besides `anon`, `error`, `empty` and `stdlib` for `ireturn.allow`, and one besides `main` for `testpackage.allow-packages`; the default list itself is accepted — `each_listed_setting_is_refused_only_past_its_default`.
+- Matches one key per `*`: `thelper.*.begin` is refused as `thelper.test.begin` and `unqueryvet.sql-builders.*` as `unqueryvet.sql-builders.gorm` — `each_listed_setting_is_refused_only_past_its_default`.
+- Accepts a dependency policy: `depguard.rules` (row `dependency rules`), `gomodguard.allowed.modules` (row `allowed modules`) and `gomoddirectives.replace-allow-list` (row `allowed replacements`) — `config_silencer_why_names_the_first_key_that_leaves_out_findings`; the boolean allowances beside them are not lists, so `gomoddirectives.replace-allow-all`, `replace-local` and `retract-allow-no-explanation` are refused when true — `each_listed_setting_is_refused_only_past_its_default`; `gomodguard.blocked.local-replace-directives` and `gomodguard_v2.local-replace-directives` at false are the default and are accepted (rows `local replacements unblocked`, `local replacements unblocked, v2`) — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Accepts a value equal to the default (`errcheck.disable-default-exclusions: false`, `errorlint.errorf-multi: true`, `nilnil.only-two: true`, `lll.line-length: 120`) and a measure (`funlen.ignore-comments`) — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses a value it cannot tell: `goconst.ignore-tests: "yes"`, and `revive.rules` holding a mapping, reported as `revive.rules` — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses a revive setting under which revive runs no rules, once no key is refused on its own: `revive.severity` in YAML, `revive.max-open-files` in JSON and `revive.confidence` below its default in TOML; `revive.severity` beside `enable-default-rules: true` is accepted; the why names the key and says it is written without `enable-default-rules: true` or `enable-all-rules: true`, so revive runs none of its rules — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses a bidichk block that sets some but not all nine of its characters true, once no key is refused on its own: `bidichk.right-to-left-override: true` alone in YAML; all nine true in JSON and `right-to-left-override: false` alone are accepted; the why names the key and says it is written without all nine of bidichk's characters set true, so bidichk checks only the characters set true — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `staticcheck.checks` written as an empty string, in YAML — `each_listed_setting_is_refused_only_past_its_default` — and in JSON — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Reads linter settings in JSON (`errorlint.asserts`) and TOML (`goconst.ignore-tests`) as well as YAML — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Matches settings without regard to ASCII case and reports `Linters.Settings.StaticCheck.Checks` as written — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Names `linters.exclusions` rather than its nested `paths` in YAML — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `formatters.exclusions` even for an empty mapping — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `issues.exclude` and `issues.exclude-rules` — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `issues.exclude-use-default` even when false — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `exclude-rules` at the root and inside an array item without adding an index to the path — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Refuses `run.skip-dirs` and `run.skip-files` — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Finds `linters.exclusions` in a TOML table and a JSON object — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Matches ASCII case variants and reports the spelling in the file — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Allows enabled linters, `issues.max-same-issues` and `run.timeout` — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Empty text gives no refusal — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- Invalid YAML, JSON or TOML names the file and format without quoting parser output — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+
+## silences
+
+- Null keeps the linter's default, so it is refused at no kind of setting — `silences_refuses_only_a_value_past_the_default`; `errorlint.errorf: null` and `cyclop.max-complexity: ~` are accepted — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- A boolean setting is refused at its silencing value and at anything that is not a boolean; an empty text counts as false — `silences_refuses_only_a_value_past_the_default`; `errorlint.errorf: ""` is refused — `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- An exclude list is refused when it holds an item its default does not; the default, a part of it and an empty list are not refused — `silences_refuses_only_a_value_past_the_default`.
+- A selection is refused when a default item is absent; one that only adds and an empty one are not refused — `silences_refuses_only_a_value_past_the_default`.
+- A checks list is refused when its default holds `all` and it does not, or when it takes out a check the default keeps; an empty list or an empty text, which runs no checks, is refused whatever the default holds, and null, which keeps the default, is not refused — `silences_refuses_only_a_value_past_the_default`; `staticcheck.checks` at `[]` and at an empty string is refused in YAML and JSON and `checks: null` is accepted — `each_listed_setting_is_refused_only_past_its_default`, `config_silencer_why_names_the_first_key_that_leaves_out_findings`.
+- An enum is refused at its silencing values in any ASCII case, a boolean or a number counting as its text — `silences_refuses_only_a_value_past_the_default`.
+- An `Above` level is refused above its default and a `Below` level below it; the default and the other side, a negative number at an `Above` level included, are not refused. A `Limit` is refused above its default or below zero, where a negative switches the limit off; the default and zero are not refused. Anything that is not a number, NaN included, is refused at all three — `silences_refuses_only_a_value_past_the_default`.
+- A single scalar counts as a one-item list, and an empty text as an empty list — `silences_refuses_only_a_value_past_the_default`.
+- A mapping is refused everywhere, a nested item is refused in every list kind, and a list is refused at an enum — `silences_refuses_only_a_value_past_the_default`.
+
+## json_setting
+
+- A boolean, a number and a text, an empty one included, keep their kind; null is Null, an empty mapping is an empty list as the YAML reader gives it, and any other mapping is Other — `json_setting_cases`.
+- A list keeps each scalar item as its text, null as an empty one, and a nested item as None — `json_setting_cases`.
+
+## yaml_setting_values
+
+- Gives one value per entry that is not a sequence item, in order — `yaml_setting_values_cases`.
+- A plain scalar is read by the YAML core schema as a boolean, a number or text; a quoted one is text, an empty one included; null is Null — `yaml_setting_values_cases`.
+- A sequence is the list of its own items' texts, with None for a nested item, and stops before the next key — `yaml_setting_values_cases`.
+- The same key in two items of a sequence gives each its own list — `yaml_setting_values_cases`.
+- A mapping with keys is Other; an empty mapping or sequence is an empty list, since the entries do not tell them apart — `yaml_setting_values_cases`.
+
+## revive_without_rules
+
+- Names the first key directly under `linters.settings.revive` whose value is not zero, since revive then drops its default rules; a negative number, a list with items and a mapping are not zero — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+- False, zero, an empty text, null and an empty list are zero values, under which revive keeps its default rules — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+- `enable-default-rules: true` or `enable-all-rules: true` beside the other keys gives none; `enable-default-rules: false` does not — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+- Gives none when `revive` is not a comma part of the check, and passes over other linters' settings — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+- A key nested deeper than the direct settings does not count — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+- Matches keys without regard to ASCII case and gives the path as written — `revive_without_rules_names_the_first_setting_that_drops_the_default_rules`.
+
+## bidichk_subset
+
+- Names the first of the nine character keys under `linters.settings.bidichk` set true when fewer than all nine are true, since bidichk then checks only the true ones; eight true and one false is refused — `bidichk_subset_names_a_true_key_that_leaves_the_others_out`.
+- All nine true, or none true, gives none: bidichk then checks all nine characters; false and null do not count as true — `bidichk_subset_names_a_true_key_that_leaves_the_others_out`.
+- A value that is not a boolean, null or an empty text cannot be told, so its key is named: `right-to-left-override: "yes"` — `bidichk_subset_names_a_true_key_that_leaves_the_others_out`.
+- Gives none when `bidichk` is not a comma part of the check, and passes over other linters' settings — `bidichk_subset_names_a_true_key_that_leaves_the_others_out`.
+- Matches keys without regard to ASCII case and gives the path as written — `bidichk_subset_names_a_true_key_that_leaves_the_others_out`.
 
 ## golangci_lint_refusal
 
@@ -3287,6 +3389,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_golangci_lint
 
+- A config golangci-lint reads that sets a key leaving out findings or files fails the rule before it runs, naming the file and the key; `staticcheck.checks` at `[]` or an empty string, under which the engine runs no checks, is one such key (rows `empty checks`, `empty string checks`), and `revive.severity` without `enable-default-rules`, under which revive runs no rules, is another (row `revive severity`), as is `bidichk.right-to-left-override: true` without the other eight characters, under which bidichk checks only that one (row `bidichk subset`) — `golangci_lint_reports_findings_and_unavailable_or_failed_runs`.
 - Selected packages run in batches in order without `./...` — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
 - Hits come back in batch order — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.
 - Without selected paths scans the whole module with `./...` — `the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths`.

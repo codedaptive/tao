@@ -1,9 +1,4 @@
 // codechi:test zit
-//! ZIT for hits_ast_grep.rs with a rule whose baseline set carries its YAML (`Rule::embedded_yaml`). Integration, not
-//! unit: each test makes a real canonical temp folder to run in, and `hits_ast_grep` writes the filled YAML to a real
-//! temporary file that exists while the host runs and is gone after. The embedded text is used in place of any file
-//! at the check path; with no embedded text the repository file is read. The host is a fake; no engine runs. Each
-//! test removes its folder.
 
 use super::super::{hits_ast_grep, AST_GREP};
 use crate::host::Host;
@@ -13,6 +8,9 @@ use rules::RuleFile;
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::PathBuf;
+
+#[path = "../../../tests/support/git.rs"]
+mod git_support;
 
 const PLAIN: &str = "id: plain\nlanguage: JavaScript\nrule:\n  regex: '^foo$'\n";
 const EMBEDDED: &str = "id: names\nlanguage: JavaScript\nrule:\n  regex: '^(?:{{names}})$'\n";
@@ -45,6 +43,9 @@ fn run_embedded(
     let root = std::env::temp_dir().join(format!("engines-zit-{}-hits-ast-grep-embedded-{test}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let folder = fs::canonicalize(root).unwrap();
+    git_support::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join("a.js"), "foo\n").unwrap();
+    fs::write(folder.join("b.py"), "foo = 1\n").unwrap();
     if let Some(text) = repository {
         fs::write(folder.join("names.yml"), text).unwrap();
     }

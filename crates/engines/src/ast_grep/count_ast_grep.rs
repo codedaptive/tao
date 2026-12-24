@@ -1,9 +1,10 @@
-use super::{added_in_folder, parse_count_matches, setup_heavier_hits, CountMode};
-use crate::check_run::check_run;
+use super::{added_in_folder, ast_grep_files, parse_count_matches, setup_heavier_hits, CountMode};
+use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, Entry, TempFile};
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
 use crate::types::{Hit, Stop};
+use crate::with_paths::with_paths;
 use rules::{Rule, ONLY_WITH_BASE_WHY};
 use std::path::Path;
 
@@ -19,13 +20,17 @@ pub(crate) fn count_ast_grep(
         return Err(Stop::NotAvailable { why: ONLY_WITH_BASE_WHY.to_string() });
     };
     let check = &rule.check;
+    let paths = ast_grep_files(filled, rule, folder, &[], host.ports)?;
     let temp = TempFile::write(host.ports.files, "ast-grep", "yml", filled).map_err(|err| Stop::Failed {
         code: None,
         stderr: format!("cannot write the filled ast-grep rule {check}: {err}"),
     })?;
-    let out = check_run(&entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports), host, rule)?;
+    let cmd = entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports);
+    let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
+        parse_count_matches(out).map_err(|err| parse_failed(out, err))
+    })?;
     drop(temp);
-    let matches = parse_count_matches(&out).map_err(|err| parse_failed(&out, err))?;
+    let matches: Vec<_> = batches.into_iter().flatten().collect();
     let added = added_in_folder(folder, base, &|path| rule.applies(path), host.ports)?;
     Ok(setup_heavier_hits(&matches, folder, folder, &added, mode.shared_setup.as_ref()))
 }

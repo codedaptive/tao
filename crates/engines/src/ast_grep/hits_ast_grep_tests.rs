@@ -69,17 +69,20 @@ fn embedded_mode_errors_precede_io() {
 }
 
 #[test]
-fn narrowing_keeps_folders_even_without_a_language_extension() {
-    let files = FakeFiles::new().with_folder("w/src").with_file("w/run.py", "").with_file("w/main.rs", "");
+fn narrowing_lists_only_the_named_files_of_the_rule_language() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let listed = ["src/a.py", "main.rs", "run.py", "lib/b.py"];
+    let files = listed.iter().fold(FakeFiles::new(), |files, path| files.with_file(folder.join(path), ""));
+    let repo = crate::fake_copy::fake_copy(&listed);
     let mut rule = Rule::new("own", Engine::AstGrep, "names.yml");
     rule.embedded_text = Some("id: names\nlanguage: Python\n");
     let only = ["src", "main.rs", "run.py"].map(rules::RelPath::new);
     let ran = Cell::new(false);
     let host = Host {
-        ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+        ports: crate::EnginePorts { files: &files, repo: &repo, ..crate::fake_ports::fake_ports() },
         run: &|cmd| {
             assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"]);
-            assert_eq!(cmd.args[8..], ["./src", "./run.py"]);
+            assert_eq!(cmd.args[8..], ["./src/a.py", "./run.py"]);
             ran.set(true);
             Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
         },
@@ -89,7 +92,7 @@ fn narrowing_keeps_folders_even_without_a_language_extension() {
         base: None,
         only: &only,
     };
-    assert_eq!(hits_ast_grep(&AST_GREP, &rule, Path::new("/w"), &host), Ok(vec![]));
+    assert_eq!(hits_ast_grep(&AST_GREP, &rule, folder, &host), Ok(vec![]));
     assert!(ran.get());
 }
 
@@ -169,9 +172,13 @@ fn resolve_scan_passes_custom_languages_ignore() {
 
 #[test]
 fn clean_nearest_sgconfig_allows_scan() {
+    let top = Path::new(crate::fake_top::FAKE_TOP);
+    let folder = top.join("rules");
+    let repo = crate::fake_copy::fake_copy(&["rules/run.py"]);
+    let clean = || FakeFiles::new().with_file(folder.join("run.py"), "").with_file(folder.join("sgconfig.yml"), "ruleDirs: []\n");
     let cases = [
-        ("yml shadows yaml", FakeFiles::new().with_file("w/rules/sgconfig.yml", "ruleDirs: []\n").with_file("w/rules/sgconfig.yaml", "customLanguages: {}\n")),
-        ("nearer shadows ancestor", FakeFiles::new().with_file("w/rules/sgconfig.yml", "ruleDirs: []\n").with_file("w/sgconfig.yml", "customLanguages: {}\n")),
+        ("yml shadows yaml", clean().with_file(folder.join("sgconfig.yaml"), "customLanguages: {}\n")),
+        ("nearer shadows ancestor", clean().with_file(top.join("sgconfig.yml"), "customLanguages: {}\n")),
     ];
     let mut failed = Vec::new();
     for (label, files) in cases {
@@ -180,7 +187,7 @@ fn clean_nearest_sgconfig_allows_scan() {
             rule.embedded_text = Some("id: names\nlanguage: Python\n");
             let ran = Cell::new(false);
             let host = Host {
-                ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+                ports: crate::EnginePorts { files: &files, repo: &repo, ..crate::fake_ports::fake_ports() },
                 run: &|cmd| {
                     assert_eq!(cmd.args[..3], ["scan", "--custom-languages", "ignore"], "{label}");
                     ran.set(true);
@@ -188,7 +195,7 @@ fn clean_nearest_sgconfig_allows_scan() {
                 },
                 on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
             };
-            assert_eq!(hits_ast_grep(&AST_GREP, &rule, Path::new("/w/rules"), &host), Ok(vec![]), "{label}");
+            assert_eq!(hits_ast_grep(&AST_GREP, &rule, &folder, &host), Ok(vec![]), "{label}");
             assert!(ran.get(), "{label}");
         }));
         if result.is_err() { failed.push(label); }
@@ -201,11 +208,14 @@ fn hits_ast_grep_keeps_scan_batch_order() {
     let case = "two 17,000-character Python names exceed 32,767";
     let names = [format!("{}.py", "z".repeat(17_000)), format!("{}.py", "a".repeat(17_000))];
     let only = names.each_ref().map(|name| rules::RelPath::new(name));
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let files = names.iter().fold(FakeFiles::new(), |files, name| files.with_file(folder.join(name), ""));
+    let repo = crate::fake_copy::fake_copy(&names.each_ref().map(String::as_str));
     let mut rule = Rule::new("own", Engine::AstGrep, "names.yml");
     rule.embedded_text = Some("id: names\nlanguage: Python\n");
     let seen = std::cell::RefCell::new(Vec::new());
     let host = Host {
-        ports: crate::fake_ports::fake_ports(),
+        ports: crate::EnginePorts { files: &files, repo: &repo, ..crate::fake_ports::fake_ports() },
         run: &|cmd| {
             let index = seen.borrow().len();
             seen.borrow_mut().push(cmd.args[8..].to_vec());
@@ -215,7 +225,7 @@ fn hits_ast_grep_keeps_scan_batch_order() {
         },
         on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
     };
-    let hits = hits_ast_grep(&AST_GREP, &rule, Path::new(crate::fake_top::FAKE_TOP), &host).unwrap();
+    let hits = hits_ast_grep(&AST_GREP, &rule, folder, &host).unwrap();
     assert_eq!(seen.into_inner(), names.map(|name| vec![std::ffi::OsString::from(format!("./{name}"))]), "{case}");
     assert_eq!(hits, vec![
         crate::Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },

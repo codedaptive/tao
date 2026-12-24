@@ -19,7 +19,17 @@ fn the_command_runs_one_message_as_json2_over_the_folder() {
         (
             "no config",
             None,
-            &["--persistent=n", "--output-format=json2", "--disable=all", "--enable=unknown-option-value,useless-option-value", "--enable=C0121", "."],
+            &[
+                "--persistent=n",
+                "--output-format=json2",
+                "--disable=all",
+                "--enable=unknown-option-value,useless-option-value",
+                "--ignore=CVS",
+                "--ignore-patterns=^\\.#",
+                "--ignore-paths=",
+                "--enable=C0121",
+                ".",
+            ],
         ),
         (
             "with config",
@@ -29,6 +39,9 @@ fn the_command_runs_one_message_as_json2_over_the_folder() {
                 "--output-format=json2",
                 "--disable=all",
                 "--enable=unknown-option-value,useless-option-value",
+                "--ignore=CVS",
+                "--ignore-patterns=^\\.#",
+                "--ignore-paths=",
                 "--enable=C0121",
                 "--rcfile=lint/pylint.rc",
                 ".",
@@ -46,7 +59,16 @@ fn the_command_runs_one_message_as_json2_over_the_folder() {
 
 #[test]
 fn the_command_is_narrowed_to_the_paths_given() {
-    let fixed = ["--persistent=n", "--output-format=json2", "--disable=all", "--enable=unknown-option-value,useless-option-value", "--enable=C0121"];
+    let fixed = [
+        "--persistent=n",
+        "--output-format=json2",
+        "--disable=all",
+        "--enable=unknown-option-value,useless-option-value",
+        "--ignore=CVS",
+        "--ignore-patterns=^\\.#",
+        "--ignore-paths=",
+        "--enable=C0121",
+    ];
     let rows: [(&str, Option<&str>, &[&str], &[&str]); 4] = [
         ("no paths: the folder", None, &[], &["."]),
         ("paths in place of the folder", None, &["src/a.py", "b.py"], &["./src/a.py", "./b.py"]),

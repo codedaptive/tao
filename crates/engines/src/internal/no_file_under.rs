@@ -1,4 +1,4 @@
-use crate::ast_grep::{ast_grep_keeps, fill_count_rule, read_rule_yaml};
+use crate::ast_grep::{ast_grep_keeps, fill_count_rule, rule_yaml_text};
 use crate::covers::covers;
 use crate::narrow_keep::narrow_keep;
 use rules::{Engine, RelPath, Rule};
@@ -20,9 +20,10 @@ pub(crate) fn no_file_under(
     match rule.engine {
         Engine::ShellCheck => !candidates.any(|file| scripts.is_none_or(|list| list.contains(file))),
         Engine::AstGrep => {
-            let yaml = rule.embedded_yaml().map(Cow::Borrowed).or_else(|| {
-                read_rule_yaml(file_port, folder?, &rule.check).ok().map(Cow::Owned)
-            });
+            let yaml = match folder {
+                Some(folder) => rule_yaml_text(rule, folder, file_port).ok(),
+                None => rule.embedded_yaml().map(Cow::Borrowed),
+            };
             let filled = yaml.and_then(|text| {
                 fill_count_rule(&text, &rule.params, &rule.check).ok().map(|(_, filled)| filled)
             });

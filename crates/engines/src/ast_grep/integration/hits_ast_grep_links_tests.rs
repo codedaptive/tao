@@ -1,5 +1,4 @@
 // codechi:test zit
-//! ZIT for ast-grep rule YAML hard links on real temporary trees, with a fake host.
 
 use super::super::{hits_ast_grep, AST_GREP};
 use crate::host::Host;
@@ -8,6 +7,9 @@ use procio::{Cmd, Output};
 use rules::RuleFile;
 use std::cell::{Cell, RefCell};
 use std::fs;
+
+#[path = "../../../tests/support/git.rs"]
+mod git_support;
 
 const YAML: &str = "id: names\nlanguage: JavaScript\nrule:\n  regex: 'foo'\n";
 const RULE: &str = "version = 1\n[[rule]]\nid = \"names\"\nengine = \"ast-grep\"\ncheck = \"link.yml\"\nfix = \"f\"\n";
@@ -18,6 +20,8 @@ fn run_case(name: &str, source_inside: bool, hard_link: bool) -> (Result<Vec<Hit
     let root = fs::canonicalize(root).unwrap();
     let folder = root.join("rules");
     fs::create_dir(&folder).unwrap();
+    git_support::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join("a.js"), "foo\n").unwrap();
     if hard_link {
         let source = if source_inside { folder.join("source.yml") } else { root.join("source.yml") };
         fs::write(&source, YAML).unwrap();

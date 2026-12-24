@@ -53,15 +53,30 @@ fn pylint_rule_reports_findings_clean_config_and_absence() {
     let violation = "import os\nvalue = None\nif value == None:\n    pass\n";
     let clean = "\"\"\"Doc.\"\"\"\nVALUE = None\nif VALUE is None:\n    pass\n";
     let cases = [
-        ("violation", violation, false, false, 1),
-        ("clean", clean, false, false, 0),
-        ("config disables C0121", violation, true, false, 1),
-        ("pylint absent", violation, false, true, 0),
+        ("violation", violation, false, false, 1, None, "example.py"),
+        ("clean", clean, false, false, 0, None, "example.py"),
+        ("config disables C0121", violation, true, false, 1, None, "example.py"),
+        ("pylint absent", violation, false, true, 0, None, "example.py"),
+        ("pyproject ignore", violation, false, false, 1, Some("[tool.pylint.main]\nignore = [\"example.py\"]\n"), "example.py"),
+        ("pyproject ignore-paths", violation, false, false, 1, Some("[tool.pylint.main]\nignore-paths = ['.*pkg.*']\n"), "pkg/example.py"),
+        ("pyproject ignore-patterns", violation, false, false, 1, Some("[tool.pylint.main]\nignore-patterns = ['^example']\n"), "example.py"),
     ];
     let mut failed = Vec::new();
-    for (name, source, config, absent, count) in cases {
+    for (name, source, config, absent, count, pyproject, at) in cases {
         let result = std::panic::catch_unwind(|| {
-            fs::write(folder.0.join("example.py"), source).unwrap();
+            let pyproject_path = folder.0.join("pyproject.toml");
+            if let Some(text) = pyproject {
+                fs::write(&pyproject_path, text).unwrap();
+            } else if pyproject_path.exists() {
+                fs::remove_file(&pyproject_path).unwrap();
+            }
+            for old in ["example.py", "pkg/example.py"] {
+                if folder.0.join(old).exists() {
+                    fs::remove_file(folder.0.join(old)).unwrap();
+                }
+            }
+            fs::create_dir_all(folder.0.join(at).parent().unwrap()).unwrap();
+            fs::write(folder.0.join(at), source).unwrap();
             fs::write(folder.0.join("tao.toml"), format!(
                 "version = 1\n[[rule]]\nid = \"none-comparison\"\nengine = \"pylint\"\ncheck = \"C0121\"\nfix = \"Use identity for None.\"\n{}",
                 if config { "config = \"pylint.rc\"\n" } else { "" }
@@ -90,7 +105,7 @@ fn pylint_rule_reports_findings_clean_config_and_absence() {
             if count == 1 {
                 let finding = &findings[0];
                 assert_eq!(finding.rule, "none-comparison", "{name}");
-                assert_eq!(finding.path, RelPath::new("example.py"), "{name}");
+                assert_eq!(finding.path, RelPath::new(at), "{name}");
                 assert_eq!(finding.line(), Some(3), "{name}");
                 assert_eq!(finding.col, Some(4), "{name}");
                 assert_eq!(finding.what, "Comparison 'value == None' should be 'value is None'", "{name}");

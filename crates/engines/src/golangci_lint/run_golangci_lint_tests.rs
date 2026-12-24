@@ -136,15 +136,15 @@ fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_
     ]), "{case}");
     assert_eq!(*seen.borrow(), names.map(|name| vec![OsString::from(format!("./{name}"))]), "{case}");
 
-    let case = "15 quoted program + 244 fixed arguments + 13 spaces + 2 × (1 space + 2 for ./ + 16,244) + 1 NUL = 32,767: one batch";
-    let names = ["a".repeat(16_244), "b".repeat(16_244)];
+    let case = "15 quoted program + 321 fixed arguments + 18 spaces + 2 × (1 space + 2 for ./ + 16,203) + 1 NUL = 32,767: one batch";
+    let names = ["a".repeat(16_203), "b".repeat(16_203)];
     let only = names.each_ref().map(|name| RelPath::new(&format!("{name}/main.go")));
     let files = ports_fakes::FakeFiles::new()
         .with_file(folder.join(only[0].as_str()), b"")
         .with_file(folder.join(only[1].as_str()), b"");
     let seen = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| {
-        seen.borrow_mut().push(cmd.args[13..].to_vec());
+        seen.borrow_mut().push(cmd.args[18..].to_vec());
         Ok(Output { code: Some(0), stdout: br#"{"Issues":[]}"#.to_vec(), stderr: vec![] })
     };
     let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };

@@ -113,6 +113,18 @@ fn base_reports_untracked_heavy_test_file_at_line_one() {
 }
 
 #[test]
+fn base_reports_a_tracked_gitignored_heavy_test_file() {
+    let (repo, base) = Repo::new("count-tracked-gitignored");
+    assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);
+    fs::write(repo.0.join(".gitignore"), "new_tests.rs\n").unwrap();
+    fs::write(repo.0.join("tests/new_tests.rs"), HEAVY).unwrap();
+    git_support::git(&repo.0, &["add", "-f", "tests/new_tests.rs"], b"");
+    let outcomes = repo.run(Some(&base));
+    drop(repo);
+    assert_finding(outcomes, "tests/new_tests.rs", 1, "5 lines of setup, 3 lines of tests");
+}
+
+#[test]
 fn count_without_base_is_not_available() {
     let (repo, _base) = Repo::new("count-no-base");
     assert_eq!(availability_in(Engine::AstGrep, &repo.0, disk_ports::disk_ports()), Availability::Available);

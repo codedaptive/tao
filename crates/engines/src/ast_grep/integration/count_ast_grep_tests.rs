@@ -1,9 +1,4 @@
 // codechi:test zit
-//! ZIT for count_ast_grep.rs, through `hits_ast_grep` with a rule in count mode. Integration, not unit: each test makes
-//! a real canonical temp folder to run in, and the filled YAML is written to a real temporary file that exists while
-//! the host runs and is gone after. The host is a fake; no engine runs, and no test here reaches git: every run either
-//! stops before ast-grep or gives output that is not an answer. Reporting on a real change is tests/ast_grep_count.rs.
-//! Each test removes its folder.
 
 use super::super::{hits_ast_grep, AST_GREP};
 use crate::host::Host;
@@ -14,11 +9,13 @@ use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::PathBuf;
 
+#[path = "../../../tests/support/git.rs"]
+mod git_support;
+
 const PLAIN: &str = "id: root\nlanguage: Rust\nrule:\n  kind: source_file\n";
 const NAMES: &str = "id: names\nlanguage: Rust\nrule:\n  regex: '^(?:{{names}})$'\n";
 const NAMES_FILLED: &str = "id: names\nlanguage: Rust\nrule:\n  regex: '^(?:foo|a\\.b)$'\n";
 
-/// What the fake run saw: the temp rule it was named and that file's text at run time.
 struct Seen {
     rule: PathBuf,
     text: Option<String>,
@@ -35,6 +32,8 @@ fn run_count(
     let root = std::env::temp_dir().join(format!("engines-zit-{}-count-ast-grep-{test}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let folder = fs::canonicalize(root).unwrap();
+    git_support::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join("a.rs"), "fn foo() {}\n").unwrap();
     let text = format!(
         "version = 1\n[[rule]]\nid = \"count\"\nengine = \"ast-grep\"\ncheck = \"names.yml\"\nfix = \"f\"\nparams = {params}\n"
     );

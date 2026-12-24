@@ -93,11 +93,8 @@ fn engine_case(case: Case) {
     };
     let file = repo.rule(case.name, case.check, &scope);
     let cannot = matches!(case.engine, Engine::SwiftLint | Engine::Phpstan | Engine::ShellCheck | Engine::ClangTidy | Engine::Mypy);
-    let folder_walk = case.engine == Engine::Ruff;
-    if case.excluded && (cannot || folder_walk) {
+    if case.excluded {
         assert_narrow(&file, &repo.0, &[&inside, &excluded], &[&excluded, &inside, &outside], &inside, &outside, Some(&excluded));
-    } else if case.excluded {
-        assert_narrow(&file, &repo.0, &[&inside, &excluded], &[&excluded, &inside], &inside, &outside, Some(&excluded));
     } else if cannot {
         assert_narrow(&file, &repo.0, &[&inside], &[&inside, &outside], &inside, &outside, None);
     } else {
@@ -126,7 +123,17 @@ fn ruff_named_file_checks_siblings_in_its_folder() {
     let file = repo.rule("ruff", "E711", "paths = [\"**/*.py\"]\n");
     assert_narrow(&file, &repo.0, &["sub/a.py"], &["sub/a.py", "sub/b.py"], "sub/a.py", "outside.py", None);
 }
-case!(pylint_narrow, Pylint, "pylint", "C0121", "py", "value = None\nif value == None:\n    pass\n", Some((".pylintrc", "[MAIN]\nignore=excluded.py\n")), true);
+#[test]
+fn pylint_narrow() {
+    let repo = Repo::new("pylint");
+    assert_eq!(availability_in(Engine::Pylint, &repo.0, disk_ports::disk_ports()), Availability::Available);
+    repo.write(".pylintrc", "[MAIN]\nignore=excluded.py\n");
+    for path in ["inside.py", "excluded.py", "outside.py"] {
+        repo.write(path, "value = None\nif value == None:\n    pass\n");
+    }
+    let file = repo.rule("pylint", "C0121", "paths = [\"*.py\"]\n");
+    assert_narrow(&file, &repo.0, &["inside.py", "excluded.py"], &["excluded.py", "inside.py"], "excluded.py", "outside.py", None);
+}
 #[test]
 fn swiftlint_cannot_runs_over_the_folder() {
     let source = "func example(_ value: Any) {\n    let text = value as! String\n    print(text)\n}\n";

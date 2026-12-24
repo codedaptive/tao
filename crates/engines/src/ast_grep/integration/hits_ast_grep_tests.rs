@@ -1,11 +1,4 @@
 // codechi:test zit
-//! ZIT for hits_ast_grep.rs. These are integration, not unit: each test makes a real canonical temp folder that
-//! `hits_ast_grep` reads the rule YAML from through the real `read_rule_yaml`, fills it from the rule's params into a
-//! real temporary copy that exists while the host runs and is gone after, on every path; the scan narrowed to the paths
-//! given; param and read errors; a check that names a file outside the folder is refused and nothing runs; garbage
-//! output and an absent ast-grep.
-//! The host is a fake; no engine runs. Matches come from the captured fixtures (see parse_ast_grep_tests.rs), whose
-//! paths are relative to where ast-grep ran. Each test removes its folder.
 
 use super::super::{hits_ast_grep, AST_GREP};
 use crate::host::Host;
@@ -15,6 +8,9 @@ use rules::{RelPath, RuleFile};
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path, PathBuf};
+
+#[path = "../../../tests/support/git.rs"]
+mod git_support;
 
 const YAML: &str = "id: names\nlanguage: JavaScript\nrule:\n  regex: '^(?:{{names}})$'\n";
 const FILLED: &str = "id: names\nlanguage: JavaScript\nrule:\n  regex: '^(?:foo|a\\.b)$'\n";
@@ -43,6 +39,12 @@ fn run_rule(
     let root = std::env::temp_dir().join(format!("engines-zit-{}-hits-ast-grep-{test}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let folder = fs::canonicalize(root).unwrap();
+    git_support::git(&folder, &["init", "-q"], b"");
+    for path in ["a.js", "b.js"].into_iter().chain(only.iter().map(RelPath::as_str)) {
+        let full = folder.join(path);
+        fs::create_dir_all(full.parent().unwrap()).unwrap();
+        fs::write(full, "foo\n").unwrap();
+    }
     if let Some(yaml) = yaml {
         fs::write(folder.join("names.yml"), yaml).unwrap();
     }
@@ -68,6 +70,8 @@ fn counted_ast_grep(
     let root = std::env::temp_dir().join(format!("engines-zit-{}-ast-counted-{test}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let folder = fs::canonicalize(root).unwrap();
+    git_support::git(&folder, &["init", "-q"], b"");
+    fs::write(folder.join("a.js"), "foo\n").unwrap();
     fs::write(folder.join("names.yml"), YAML).unwrap();
     let file = RuleFile::parse(&rule_text("names.yml", extra), &folder).unwrap();
     let raw_chars = Cell::new(None);
@@ -144,7 +148,7 @@ fn the_scan_is_narrowed_to_the_paths_given() {
     let seen = seen.unwrap();
     assert_eq!(got.map(|hits| hits.len()), Ok(4));
     let rule = seen.rule.to_str().unwrap();
-    assert_eq!(seen.cmd.args, ["scan", "--custom-languages", "ignore", "--no-ignore", "dot", "--rule", rule, "--json=stream", "./src/a.js", "./a.js"]);
+    assert_eq!(seen.cmd.args, ["scan", "--custom-languages", "ignore", "--no-ignore", "dot", "--rule", rule, "--json=stream", "./a.js", "./src/a.js"]);
 }
 
 #[test]
