@@ -1,5 +1,5 @@
-use super::{glob_paths, missing_of, rebased_silencer, silenced_cmd, silenced_of};
-use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, StrippedCopy};
+use super::{glob_paths, missing_of, rebased_silencer, rebased_tao, silenced_cmd, silenced_of};
+use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, SilencerSource, StrippedCopy};
 use crate::ruff::{coded_hits, stop_text};
 use crate::host::Host;
 use crate::ran::ran;
@@ -29,9 +29,7 @@ pub(super) fn group_silenced(
         return Ok(Vec::new());
     }
     let cwd = path.and_then(Path::parent).unwrap_or(folder);
-    let tao = merge.tao.iter()
-        .map(|silencer| rebased_silencer(silencer, folder, cwd).map(|rebased| (silencer, rebased)))
-        .collect::<Result<Vec<_>, String>>()?;
+    rebased_tao(&merge.tao, folder, cwd)?;
     let copy = settings.filter(|_| !project.is_empty()).map(|settings| {
         let why = |err| {
             format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display())
@@ -50,8 +48,11 @@ pub(super) fn group_silenced(
     let mut first_err: Option<String> = None;
     let mut glob_matches = |silencer: &Silencer, file: &RelPath| {
         let at = matched.iter().position(|(seen, _)| seen == silencer).unwrap_or_else(|| {
-            let rebased = tao.iter().find(|(seen, _)| *seen == silencer).map_or(silencer, |(_, value)| value);
-            let paths = glob_paths(rebased, &hits, folder, only, config, cwd, host);
+            let paths = match silencer.source {
+                SilencerSource::Project => glob_paths(silencer, &hits, folder, only, config, cwd, host),
+                SilencerSource::Tao => rebased_silencer(silencer, folder, cwd)
+                    .and_then(|rebased| glob_paths(&rebased, &hits, folder, only, config, cwd, host)),
+            };
             first_err = first_err.take().or_else(|| paths.as_ref().err().cloned());
             matched.push((silencer.clone(), paths));
             matched.len() - 1

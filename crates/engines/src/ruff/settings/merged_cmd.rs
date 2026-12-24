@@ -1,4 +1,4 @@
-use super::{rebased_silencer, rule_settings_file, silencer_args, RuffMerge, Silencer};
+use super::{rebased_tao, rule_settings_file, silencer_args, RuffMerge, Silencer};
 use crate::ruff::{ruff_targets, RUFF, RUFF_PROJECT};
 use ports::Cmd;
 use rules::{RelPath, Rule, SettingsWin};
@@ -24,9 +24,7 @@ pub(crate) fn merged_cmd(
         return Ok(built(folder, folder, only, lead, threshold, &merge.tao, files));
     };
     let cwd = path.parent().unwrap_or(folder);
-    let tao = merge.tao.iter()
-        .map(|silencer| rebased_silencer(silencer, folder, cwd))
-        .collect::<Result<Vec<Silencer>, String>>()?;
+    let tao = rebased_tao(&merge.tao, folder, cwd)?;
     let (given, silencers) = if merge.settings_win == SettingsWin::Project || rule.id == RUFF_PROJECT {
         let project = settings.silencers.iter().filter(|silencer| silencer.glob.is_none()).cloned();
         (path.clone(), project.chain(tao).collect())

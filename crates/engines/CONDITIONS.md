@@ -1582,6 +1582,10 @@ Each function or method visible outside its own file, with one line per conditio
 - A Tao glob with a / that does not start with / moves from the rule file's folder to the run's folder; other silencers come back as given — `rebased_silencer_moves_tao_globs_to_the_run_folder`.
 - Across drives or shares, a Tao glob with a / cannot be rewritten and fails with `cannot rewrite per_file_ignores glob "<glob>" from <rule file's folder> to <settings file's folder>: they are on different drives or shares` — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
 
+## rebased_tao
+
+- Each Tao silencer is rebased in merge.tao order by rebased_silencer; the first refusal is the error, and the list comes back only when every silencer rebases — `rebased_tao_preserves_order_and_returns_the_first_error` (Windows for the refusal row).
+
 ## merged_cmd
 
 - Every Tao silencer is rebased in order before any copy or run; the first refusal is the error, and a glob without / across drives is passed as written — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite` (Windows).
@@ -1593,4 +1597,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## group_silenced
 
-- A cross-drive refusal comes before the stripped copy and the silenced run; neither is made — `group_silenced_refuses_cross_drive_globs_without_running` (Windows).
+- A settings file the check did not read is refused before any run — `group_silenced_refuses_settings_not_read_in_this_check`.
+- A cross-drive refusal of a Tao glob comes before the stripped copy, the silenced run and every glob run; none is made — `group_silenced_refuses_cross_drive_globs_without_running` (Windows).
+- A project glob is run as written; a Tao glob is run only as rebased_silencer rebases it, never unrebased — `group_silenced_rebases_only_the_tao_glob`.
+- Each silencer entry that took out findings is listed once per rule, with its count — `group_silenced_rebases_only_the_tao_glob`.

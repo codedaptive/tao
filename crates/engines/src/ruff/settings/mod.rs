@@ -19,6 +19,7 @@ mod missing_of;
 mod project_settings;
 mod project_settings_of;
 mod rebased_silencer;
+mod rebased_tao;
 mod ruff_merge;
 mod ruff_merge_of;
 mod ruff_run_completed;
@@ -60,6 +61,8 @@ mod project_settings_of_tests;
 #[cfg(test)]
 mod rebased_silencer_tests;
 #[cfg(test)]
+mod rebased_tao_tests;
+#[cfg(test)]
 mod ruff_run_completed_tests;
 #[cfg(test)]
 mod ruff_settings_file_in_tests;
@@ -94,6 +97,7 @@ pub(crate) use missing_of::missing_of;
 pub(crate) use project_settings::ProjectSettings;
 pub(crate) use project_settings_of::project_settings_of;
 pub(crate) use rebased_silencer::rebased_silencer;
+pub(crate) use rebased_tao::rebased_tao;
 pub(crate) use ruff_merge::RuffMerge;
 pub(crate) use ruff_merge_of::ruff_merge_of;
 pub use ruff_run_completed::ruff_run_completed;
