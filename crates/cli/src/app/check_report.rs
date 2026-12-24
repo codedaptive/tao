@@ -4,6 +4,7 @@ use super::CheckWorld;
 use engines::RuleRun;
 use report::{ApprovalCheck, Oid, Report, ReportError};
 use rules::{RelPath, RuleFile};
+use std::io::Write;
 use std::path::Path;
 
 pub(crate) fn check_report(
@@ -14,6 +15,7 @@ pub(crate) fn check_report(
     added_lines: bool,
     mut runs: Vec<RuleRun>,
     check: &ApprovalCheck,
+    err: &mut dyn Write,
 ) -> Result<(Report, bool), ReportError> {
     let no_files = runs.iter().filter_map(|r| Some((r.rule.clone(), r.no_files.clone()?))).collect();
     let skipped = runs
@@ -30,7 +32,7 @@ pub(crate) fn check_report(
     };
     let ids = base_ids(rules, &runs);
     let base_runs =
-        if ids.is_empty() { Vec::new() } else { (world.run_rules_at_base)(rules, head.0, head.1, oid.as_str(), &ids).runs };
+        if ids.is_empty() { Vec::new() } else { (world.run_rules_at_base)(rules, head.0, head.1, oid.as_str(), &ids, err).runs };
     let outcomes = runs.into_iter().map(|run| (run.rule, run.outcome)).collect();
     let (outcomes, base_findings, failed) = base_compared(outcomes, base_runs, oid);
     (world.build_report_compared)(rules, outcomes, (top, oid), base_findings, no_files, check)

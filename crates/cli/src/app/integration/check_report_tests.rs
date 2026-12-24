@@ -18,6 +18,6 @@ fn conditions_compared_error() {
         ..CheckWorld::real(real_ports(), None, real_report_ports())
     };
     let result = check_report(&world, &RuleFile::new(top.into()), (top, &[]), Some((top, &id("a"))), false,
-        vec![], &ApprovalCheck::default());
+        vec![], &ApprovalCheck::default(), &mut std::io::sink());
     assert!(matches!(result, Err(ReportError::Folder { folder, why }) if folder == top && why == "outside"));
 }

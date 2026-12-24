@@ -441,6 +441,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Forward approvals and no-files and attach ordered skipped entries: `src/app/check_report_tests.rs::check_report_compares_against_the_base_unless_added_lines_or_no_base` (`no base: the report gets none`)
 - Plain builder errors propagate: `src/app/run_check_tests.rs::a_report_that_cannot_be_built_is_a_usage_error`
 - Compared builder errors propagate: `src/app/integration/check_report_tests.rs::conditions_compared_error` (`outside`)
+- The base run writes to the err given, so the base-copy guard's cannot-remove line reaches stderr escaped: `src/app/integration/check_world_real_tests.rs::base_copy_cleanup_error_reaches_escaped_stderr`
 
 ## check_restore
 - Refuse missing backup reference: `src/app/check_restore_tests.rs::check_restore_rows` (`no .old recorded`)
@@ -490,6 +491,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - The telemetry file under the home folder records time in YYYY-MM-DDTHH:MM:SSZ form: `tests/world/telemetry_real.rs::merged_history_records_first_parent_root_and_fields`
 - An empty environment key returns None: `src/app/integration/check_world_real_tests.rs::conditions_absent_variable`
 - Non-UTF-8 value decoded lossily: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily`
+- The base run forwards its err to the engines, so the base-copy guard's cannot-remove line reaches the escaped stderr: `src/app/integration/check_world_real_tests.rs::base_copy_cleanup_error_reaches_escaped_stderr`
 
 ## choose_targets
 - Explicit targets override -y and the picker, retaining first occurrences in requested order: `src/install/plan/choose_targets_tests.rs::targets_keep_the_detected_ones_in_order_deduped` (`detected in order`)
@@ -2324,6 +2326,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Text output escapes controls in a finding's `what`: `src/app/run_check_tests.rs::control_escape_finding_text_and_json` (`text`)
 - JSON contains no raw controls in a finding's `what` and parses back to the original string: `src/app/run_check_tests.rs::control_escape_finding_text_and_json` (`json`)
 - The text report escapes the failed engine's stderr tail on stdout and leaves stderr empty: `src/app/run_check_tests.rs::control_escape_failed_engine_stderr`
+- The base run gets report_to's escaped err through check_report, so the base-copy guard's cannot-remove line reaches stderr escaped: `src/app/integration/check_world_real_tests.rs::base_copy_cleanup_error_reaches_escaped_stderr` (through report_to and check_report)
 - If a report write or flush fails at the start or partway through, `report_to` writes `cctao: cannot write the report: <error>` to stderr and returns exit 2. Nothing is appended after the failure: no savings log line, no session keys, no telemetry: `src/app/integration/run_check_home_tests.rs::failed_report_appends_neither_savings_nor_telemetry`, `src/app/run_check_tests.rs::json_usage_error_reports_output_failure_after_usage`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
 - Discovery failure gives usage error: `src/app/run_check_tests.rs::outside_a_repository_is_a_usage_error`
 - Rule file problems exit two: `src/app/run_check_tests.rs::rule_file_problems_are_listed_with_exit_2`

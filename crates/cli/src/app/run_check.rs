@@ -78,7 +78,7 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     };
     let base_at = base.as_ref().map(|(top, oid)| (top.as_path(), oid));
     let (mut report, base_failed) =
-        match check_report(world, &rf, (&repo, &only), base_at, args.added_lines, runs, &check) {
+        match check_report(world, &rf, (&repo, &only), base_at, args.added_lines, runs, &check, err) {
             Ok(built) => built,
             Err(r) => {
                 let e = UsageError {

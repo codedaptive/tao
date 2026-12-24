@@ -127,7 +127,7 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
     let oid = Oid::parse(HEX).unwrap();
     for (name, with_base, added_lines, lines, base_outcome, base_calls, report_calls, compared_calls, failed) in rows {
         let asked_base = RefCell::new(Vec::new());
-        let run_rules_at_base = |_: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String]| {
+        let run_rules_at_base = |_: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String], _: &mut dyn std::io::Write| {
             asked_base.borrow_mut().push((repo.to_path_buf(), only.to_vec(), base.to_string(), ids.to_vec()));
             let runs = vec![RuleRun::new("q".to_string(), Engine::Ruff, base_outcome.clone(), None)
                 .with_skipped(vec![skipped("q", "base.py", "bad syntax")])];
@@ -155,7 +155,8 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
         let base = with_base.then_some((Path::new("/repo"), &oid));
         let only = [RelPath::new("a.py")];
         let head = (Path::new("/repo/sub"), &only[..]);
-        let (report, actual_failed) = check_report(&w, &rules(), head, base, added_lines, head_runs(&lines), &check()).expect(name);
+        let (report, actual_failed) =
+            check_report(&w, &rules(), head, base, added_lines, head_runs(&lines), &check(), &mut std::io::sink()).expect(name);
         assert_eq!(actual_failed, failed, "{name}");
         assert_eq!(report.counts.skipped, 2, "{name}");
         assert_eq!(
