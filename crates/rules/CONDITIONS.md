@@ -397,7 +397,7 @@
 - Return None without a table: `src/rule_file/read_approvals_tests.rs::an_absent_table_is_none_without_a_problem`
 - Reject an unknown method at its value: `src/rule_file/read_approvals_tests.rs::another_by_word_is_a_problem_at_the_value`
 - Reject an unknown table key: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`who`)
-- Locate a missing method at the header: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]`)
+- Locate a missing method at the header: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`"[approvals]\n"`)
 - Reject a non-table approval setting: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`approvals = 1`)
 - Reject a non-string method: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]\nby = 7\n`)
 
@@ -797,10 +797,10 @@
 - Report each rule lacking a passing case: `src/rule_file/read_set_cases_tests.rs::every_rule_without_a_case_is_its_own_problem`
 - Omit a rule with a faulty case: `src/rule_file/read_set_cases_tests.rs::a_problem_in_a_case_leaves_its_rule_out`
 - Skip a non-string id: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`id = 1`)
-- Skip a missing id: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`engine = "ruff"`)
+- Skip a missing id: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`[[rule]]\nengine = \"ruff\"`)
 - Leave a malformed rule section to rule validation: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`rule = "tm-a"`)
 - Skip non-table rules: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`rule = [1]`)
-- Return no cases without rules: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`version = 1`)
+- Return no cases without rules: `src/rule_file/read_set_cases_tests.rs::rules_read_rules_reports_give_nothing_here` (`"version = 1\n"`)
 
 ## check_set_carried
 
@@ -861,7 +861,7 @@
 - Load standard@3 fields in order: `src/rule_file/standard_3_tests.rs::standard_3_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@3 id: `src/rule_file/standard_3_tests.rs::every_standard_3_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@3 ast-grep rules: `src/rule_file/standard_3_tests.rs::every_standard_3_ast_grep_rule_and_only_those_carry_yaml`
-- Pass each standard@3 comment rule's level line on line one: `src/rule_file/standard_3_tests.rs::each_comment_rule_passes_its_level_line_on_line_one`
+- Pass each standard@3 `tm-change-adds-comment-*` rule's level line on line one: `src/rule_file/standard_3_tests.rs::each_comment_rule_passes_its_level_line_on_line_one`
 - Preserve all ten comments@2 rules from standard@3: `src/rule_file/comments_2_tests.rs::comments_2_holds_only_the_ten_comment_rules_unchanged_from_standard_3`
 - Load standard@4 fields in order, the ten comment rules at warning: `src/rule_file/standard_4_tests.rs::standard_4_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@4 id: `src/rule_file/standard_4_tests.rs::every_standard_4_rule_carries_both_cases_for_itself`
@@ -871,13 +871,13 @@
 - Load standard@5 fields in order, the ten comment rules at error: `src/rule_file/standard_5_tests.rs::standard_5_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@5 id: `src/rule_file/standard_5_tests.rs::every_standard_5_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@5 ast-grep rules: `src/rule_file/standard_5_tests.rs::every_standard_5_ast_grep_rule_and_only_those_carry_yaml`
-- Pass each standard@5 comment rule's level lines: `src/rule_file/standard_5_tests.rs::standard_5_comment_rules_pass_their_level_lines`
-- Differ from standard@3 only by the Swift directives (swift-tools-version:, swift-format-ignore) and the Package.swift passing case: `src/rule_file/standard_5_tests.rs::standard_5_adds_only_the_swift_directives_to_standard_3`
+- Pass each standard@5 `tm-change-adds-comment-*` rule's level lines: `src/rule_file/standard_5_tests.rs::standard_5_comment_rules_pass_their_level_lines`
+- Differ from standard@3 only in tm-change-adds-comment-swift: its YAML regex gains swift-tools-version: and swift-format-ignore, its enforces names both, and it gains the Package.swift passing case: `src/rule_file/standard_5_tests.rs::standard_5_adds_only_the_swift_directives_to_standard_3`
 - Load standard@6 fields in order, the ten comment rules at warning: `src/rule_file/standard_6_tests.rs::standard_6_rules_come_back_in_set_order_as_written`
 - Keep both cases tied to each standard@6 id: `src/rule_file/standard_6_tests.rs::every_standard_6_rule_carries_both_cases_for_itself`
 - Attach YAML to exactly the standard@6 ast-grep rules: `src/rule_file/standard_6_tests.rs::every_standard_6_ast_grep_rule_and_only_those_carry_yaml`
 - Give each standard@6 comment rule's ast-grep YAML severity warning: `src/rule_file/standard_6_tests.rs::standard_6_ast_grep_yaml_gives_the_comment_rules_as_warnings`
-- Differ from standard@4 only by the Swift directives (swift-tools-version:, swift-format-ignore) and the Package.swift passing case: `src/rule_file/standard_6_tests.rs::standard_6_adds_only_the_swift_directives_to_standard_4`
+- Differ from standard@4 only in tm-change-adds-comment-swift: its YAML regex gains swift-tools-version: and swift-format-ignore, its enforces names both, and it gains the Package.swift passing case: `src/rule_file/standard_6_tests.rs::standard_6_adds_only_the_swift_directives_to_standard_4`
 - Preserve all ten comments@4 rules from standard@5: `src/rule_file/comments_4_tests.rs::comments_4_holds_only_the_ten_comment_rules_unchanged_from_standard_5`
 - Preserve all ten comments@5 rules from standard@6: `src/rule_file/comments_5_tests.rs::comments_5_holds_only_the_ten_comment_rules_unchanged_from_standard_6`
 - Read each of standard@5, standard@6, comments@4 and comments@5 alone with no Problem, its comment rules at its severity and the Swift rule allowing both directives: `src/rule_file/integration/swift_directives_rule_file_tests.rs::swift_directives_sets_parse_with_comment_severity_and_both_directives`
@@ -886,7 +886,7 @@
 - Load paths@1's eight rules in order with their paths, excludes, warning severity and failing case: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
 - Give every paths@1 ast-grep YAML severity warning: `src/rule_file/paths_1_tests.rs::paths_1_yaml_warns_for_every_language`
 - Mark each paths@1 rule only_with_base, reporting only what a change adds: `src/rule_file/paths_1_tests.rs::paths_1_loads_the_eight_rules_in_order_with_their_scopes_and_cases`
-- Hold paths@1's cases on the real ast-grep, one hit per failing case at its line and none on the passing files in scope (Swift raw string, Python docstring): `tests/paths_1_cases.rs::paths_1_cases_match_real_ast_grep`
+- Hold paths@1's cases on the real ast-grep, one hit per failing case at its line and none on the passing files in scope (Swift comment and string interpolation, Python docstring): `tests/paths_1_cases.rs::paths_1_cases_match_real_ast_grep`
 - Read paths@1 alone as eight warnings in order with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::paths_1_reads_with_the_eight_warning_rules_in_order`
 - Read standard@3 with paths@1 as 71 rules, paths last, with no Problem: `src/rule_file/integration/paths_1_rule_file_tests.rs::standard_3_with_paths_1_reads_with_71_rules`
 
@@ -1050,7 +1050,7 @@
 - Strip repeated leading dot and slash pairs: `src/types/rel_path_new_tests.rs::every_leading_dot_slash_is_removed`
 - Keep a clean path: `src/types/rel_path_new_tests.rs::a_clean_path_is_unchanged`
 - Keep internal dot segments: `src/types/rel_path_new_tests.rs::inner_dot_segments_and_dotfiles_are_kept`
-- Keep a leading dot in a file name: `src/types/rel_path_new_tests.rs::inner_dot_segments_and_dotfiles_are_kept`
+- Keep a leading dot in a file or directory name: `src/types/rel_path_new_tests.rs::inner_dot_segments_and_dotfiles_are_kept`
 - Normalized paths compare equal: `src/types/rel_path_new_tests.rs::both_spellings_compare_equal`
 - An empty path stays empty: `src/types/rel_path_new_tests.rs::a_clean_path_is_unchanged` (`empty path`)
 - A lone `./` becomes empty: `src/types/rel_path_new_tests.rs::every_leading_dot_slash_is_removed` (`lone dot slash`)
@@ -1308,12 +1308,7 @@
 
 ## Rule::applies
 
-- A double star includes root files: `src/scope/scope_matches_tests.rs::double_star_matches_root_and_nested_files`
-- A double star includes nested files: `src/scope/scope_matches_tests.rs::double_star_matches_root_and_nested_files`
-- A single star stays within one component: `src/scope/scope_matches_tests.rs::single_star_does_not_cross_a_separator`
 - Answer as its scope does, exclusion winning over inclusion: `src/scope/rule_applies_tests.rs::exclude_wins_over_include`
-- Restrict matches to the named kits: `src/scope/scope_matches_tests.rs::kits_limit_the_paths`
-- Without paths include every file: `src/scope/scope_matches_tests.rs::empty_paths_cover_every_file`
 
 ## Rule::cases
 
@@ -1607,12 +1602,12 @@
 - Normalize exception paths: `src/rule_file/read_exceptions_tests.rs::an_exception_is_read_with_its_path_made_relative`
 - Require a table for approvals: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`approvals = 1`)
 - Reject an unknown approvals key: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`who`)
-- Reject a missing approval method: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`[approvals]`)
+- Reject a missing approval method: `src/rule_file/read_approvals_tests.rs::a_problem_in_the_table_gives_none` (`"[approvals]\n"`)
 - Reject a non-string approval method: `src/rule_file/rule_file_parse_tests.rs::a_value_of_the_wrong_type_is_a_problem_at_the_value` (`[approvals]\nby = 3`)
 - Reject unknown approval methods: `src/rule_file/read_approvals_tests.rs::another_by_word_is_a_problem_at_the_value`
 - Accept an email under approvals: `src/rule_file/rule_file_parse_tests.rs::the_approvals_table_is_read_and_none_without_it` (`author with ana@example.com`)
 - Reject a non-array baseline: `src/rule_file/read_baseline_tests.rs::a_baseline_that_is_not_an_array_is_the_wrong_type`
-- Reject non-string set entries: `src/rule_file/string_list_tests.rs::strings_come_back_with_offsets_and_each_non_string_is_a_problem`
+- Reject non-string set entries: `src/rule_file/read_baseline_tests.rs::a_non_string_entry_is_a_problem_and_left_out`
 - Reject a missing set name: `src/rule_file/read_baseline_tests.rs::malformed_entries_are_problems_and_left_out` (`@1`)
 - Reject a missing version suffix: `src/rule_file/read_baseline_tests.rs::malformed_entries_are_problems_and_left_out` (`standard@`)
 - Reject a version above the u32 limit: `src/rule_file/rule_file_parse_tests.rs::baseline_problem_malformed_entry` (`standard@4294967296`)
@@ -1666,7 +1661,7 @@
 - Match a substring in the finding message: `src/rule_file/rule_file_exception_on_tests.rs::an_exception_with_what_covers_only_findings_whose_what_contains_it` (`what contained`)
 - Reject a different message: `src/rule_file/rule_file_exception_on_tests.rs::an_exception_with_what_covers_only_findings_whose_what_contains_it` (`what not contained`)
 - Reject a different path: `src/rule_file/rule_file_exception_on_tests.rs::an_expired_exception_is_passed_over_for_a_later_one_that_holds` (`none covers`)
-- Reject a different rule on the same path: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other rule`)
+- Reject a different rule on the same path: `src/rule_file/rule_file_exception_on_tests.rs::an_expired_exception_is_passed_over_for_a_later_one_that_holds` (`other rule`)
 - Return None without exceptions: `src/rule_file/rule_file_exception_on_tests.rs::no_exceptions_give_no_match`
 
 ## RuleFile::exceptions_expired
@@ -1842,7 +1837,7 @@
 - Ignore a changed exception reason alone: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`reason alone`)
 - Use the latest covering expiry: `src/loosened/exception_loosenings_tests.rs::exceptions_no_base_exception_covers_are_found` (`past the latest coverer`)
 - Ignore set entries without an at sign: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`missing separator`)
-- Do not order nonnumeric versions: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`nonnumeric version`)
+- Do not order nonnumeric versions: `src/loosened/loosened_tests.rs::tightened_or_unchanged_files_give_nothing` (`nonnumeric version`), `src/loosened/set_loosenings_tests.rs::sets_dropped_or_older_are_found` (`negative now`)
 - Ignore reordered kit paths: `src/loosened/kit_loosenings_tests.rs::kits_whose_paths_differ_are_found` (`reordered only`)
 - Ignore added or removed kits: `src/loosened/kit_loosenings_tests.rs::kits_whose_paths_differ_are_found` (`kit added`, `kit deleted`)
 - Report removal of approvals: `src/loosened/approvals_loosenings_tests.rs::approvals_removed_or_softened_are_found` (`author removed`, `signature removed`)

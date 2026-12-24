@@ -24,6 +24,7 @@ fn a_clean_path_is_unchanged() {
 fn inner_dot_segments_and_dotfiles_are_kept() {
     assert_eq!(RelPath::new("a/./b").as_str(), "a/./b");
     assert_eq!(RelPath::new(".github/x.yml").as_str(), ".github/x.yml");
+    assert_eq!(RelPath::new("a/.hidden.yml").as_str(), "a/.hidden.yml");
 }
 
 #[test]

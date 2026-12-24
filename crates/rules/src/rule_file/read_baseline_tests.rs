@@ -67,6 +67,21 @@ fn a_baseline_that_is_not_an_array_is_the_wrong_type() {
 }
 
 #[test]
+fn a_non_string_entry_is_a_problem_and_left_out() {
+    let (taken, out) = read("baseline = [3, \"standard@1\"]\n");
+    assert_eq!(taken, vec![(STANDARD_1, 15)]);
+    assert_eq!(
+        out,
+        vec![problem(
+            1,
+            13,
+            "`baseline` must be an array of strings, not integer",
+            "Write `baseline` as an array of strings."
+        )]
+    );
+}
+
+#[test]
 fn malformed_entries_are_problems_and_left_out() {
     let text = "baseline = [\n  \"standard\",\n  \"@1\",\n  \"standard@\",\n  \"standard@x1\",\n  \"standard@1@2\",\n  \
                 \"standard@4294967296\",\n  \"standard@+1\",\n]\n";

@@ -29,6 +29,7 @@ fn another_separator_is_refused() {
 #[test]
 fn anything_before_or_after_is_refused() {
     assert_eq!(Date::parse(" 2026-02-03"), None);
+    assert_eq!(Date::parse("x2026-02-03"), None);
     assert_eq!(Date::parse("2026-02-03 "), None);
     assert_eq!(Date::parse("2026-02-03T00:00"), None);
 }

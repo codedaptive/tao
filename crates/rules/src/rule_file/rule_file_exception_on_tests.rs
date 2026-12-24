@@ -54,9 +54,10 @@ fn a_covering_exception_holds_through_its_expires_day() {
 fn an_expired_exception_is_passed_over_for_a_later_one_that_holds() {
     let rules = file(vec![dated("startup only", Date::new(2026, 1, 1)), dated("until the rewrite", None)]);
     let expected = dated("until the rewrite", None);
-    let rows: [(&str, Finding, Option<&Exception>); 2] = [
+    let rows: [(&str, Finding, Option<&Exception>); 3] = [
         ("later one holds", finding("no-unwrap", "src/a.rs"), Some(&expected)),
         ("none covers", finding("no-unwrap", "src/b.rs"), None),
+        ("other rule", finding("no-expect", "src/a.rs"), None),
     ];
     for (name, hit, want) in rows {
         assert_eq!(rules.exception_on(&hit, day(2026, 11, 21)), want, "{name}");

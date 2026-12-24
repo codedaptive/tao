@@ -6,14 +6,14 @@ use toml::de::DeTable;
 
 #[test]
 fn strings_come_back_with_offsets_and_each_non_string_is_a_problem() {
-    // `k = [` is 5 bytes: "a" at 5, 2 at 10, "b" at 13.
-    let text = "k = [\"a\", 2, \"b\"]\n";
+    let text = "k = [\"a\", 2, \"b\", 3]\n";
     let doc = DeTable::parse(text).unwrap();
     let mut out = Vec::new();
     let list = string_list(text, doc.get_ref(), "k", &mut out);
     assert_eq!(list, vec![("a".to_string(), 5), ("b".to_string(), 13)]);
-    assert_eq!(out.len(), 1);
+    assert_eq!(out.len(), 2);
     assert_eq!((out[0].line, out[0].col), (1, 11));
+    assert_eq!((out[1].line, out[1].col), (1, 19));
 }
 
 #[test]
