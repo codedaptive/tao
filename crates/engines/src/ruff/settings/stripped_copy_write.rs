@@ -5,10 +5,9 @@ use std::path::{Path, PathBuf};
 impl<'a> StrippedCopy<'a> {
     pub(crate) fn write(settings: &ProjectSettings, files: &'a dyn Files) -> Result<Self, String> {
         let folder = files.make_temp_dir("ruff-settings").map_err(|err| err.to_string())?;
-        let path = write_chain(&settings.chain, &folder, files).inspect_err(|_| {
-            let _ = files.remove_temp_dir(&folder);
-        })?;
-        Ok(Self { path, folder, files })
+        let mut copy = Self { path: PathBuf::new(), folder, files };
+        copy.path = write_chain(&settings.chain, &copy.folder, files)?;
+        Ok(copy)
     }
 }
 

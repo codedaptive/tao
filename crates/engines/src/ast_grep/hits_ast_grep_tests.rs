@@ -9,10 +9,13 @@ use std::path::Path;
 
 #[test]
 fn repository_yaml_open_errors() {
+    let folder = Path::new("/w/rules");
+    let unreadable = format!("cannot read {}: cannot open folder /w; cctao does not run ast-grep there",
+        folder.join("sgconfig.yml").display());
     let cases = [
         ("hard link", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n").with_hard_link("w/other.yml", "w/rules/names.yml"), "names.yml", "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"),
         ("fifo", FakeFiles::new().with_fifo("w/rules/names.yml"), "names.yml", "ast-grep rule names.yml is not a regular file"),
-        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", "cannot read /w/rules/sgconfig.yml: cannot open folder /w; cctao does not run ast-grep there"),
+        ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", unreadable.as_str()),
         ("named folder", FakeFiles::new().with_file("w/rules/sub/names.yml", "id: names\n")
             .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, ports::FileError::FolderUnreadable("/w/rules/sub".into())),
             "sub/names.yml", "cannot read ast-grep rule sub/names.yml: cannot open folder /w/rules/sub"),
@@ -34,7 +37,7 @@ fn repository_yaml_open_errors() {
             only: &[],
         };
         let rule = Rule::new("own", Engine::AstGrep, check);
-        assert_eq!(hits_ast_grep(&AST_GREP, &rule, Path::new("/w/rules"), &host),
+        assert_eq!(hits_ast_grep(&AST_GREP, &rule, folder, &host),
             Err(Stop::Failed { code: None, stderr: expected.into() }), "{label}");
     }
 }
@@ -93,29 +96,33 @@ fn narrowing_keeps_folders_even_without_a_language_extension() {
 fn sgconfig_refusals_precede_rule_reads_and_spawns() {
     let declared = "customLanguages: {}\n";
     let why = "declares customLanguages, which can load native code; cctao does not run ast-grep there";
+    let root = Path::new(if cfg!(windows) { r"C:\" } else { "/" });
+    let w = root.join("w");
+    let rules = w.join("rules");
+    let yml = rules.join("sgconfig.yml").display().to_string();
     let cases = [
-        ("yml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "", format!("/w/rules/sgconfig.yml {why}")),
-        ("yaml", FakeFiles::new().with_file("w/rules/sgconfig.yaml", declared), "/w/rules", "", format!("/w/rules/sgconfig.yaml {why}")),
-        ("above repository", FakeFiles::new().with_file("sgconfig.yml", declared).with_folder("w/repo/rules"), "/w/repo/rules", "", format!("/sgconfig.yml {why}")),
-        ("yml before yaml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared).with_file("w/rules/sgconfig.yaml", "ruleDirs: []\n"), "/w/rules", "", format!("/w/rules/sgconfig.yml {why}")),
-        ("second document", FakeFiles::new().with_file("w/rules/sgconfig.yml", "a: 1\n---\nb: 2\n"), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: line 2: a second YAML document; cctao does not run ast-grep there".to_string()),
-        ("non UTF-8", FakeFiles::new().with_file("w/rules/sgconfig.yml", [0xff]), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: not UTF-8 text; cctao does not run ast-grep there".to_string()),
-        ("symlink", FakeFiles::new().with_file("w/rules/target.yml", declared).with_link("w/rules/sgconfig.yml", "target.yml"), "/w/rules", "", "cannot read /w/rules/sgconfig.yml: a link, not followed; cctao does not run ast-grep there".to_string()),
-        ("resolve", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "resolve", format!("/w/rules/sgconfig.yml {why}")),
-        ("count", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "count", format!("/w/rules/sgconfig.yml {why}")),
-        ("missing rule YAML", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), "/w/rules", "missing", format!("/w/rules/sgconfig.yml {why}")),
+        ("yml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), &rules, "", format!("{yml} {why}")),
+        ("yaml", FakeFiles::new().with_file("w/rules/sgconfig.yaml", declared), &rules, "", format!("{} {why}", rules.join("sgconfig.yaml").display())),
+        ("above repository", FakeFiles::new().with_file("sgconfig.yml", declared).with_folder("w/repo/rules"), &w.join("repo").join("rules"), "", format!("{} {why}", root.join("sgconfig.yml").display())),
+        ("yml before yaml", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared).with_file("w/rules/sgconfig.yaml", "ruleDirs: []\n"), &rules, "", format!("{yml} {why}")),
+        ("second document", FakeFiles::new().with_file("w/rules/sgconfig.yml", "a: 1\n---\nb: 2\n"), &rules, "", format!("cannot read {yml}: line 2: a second YAML document; cctao does not run ast-grep there")),
+        ("non UTF-8", FakeFiles::new().with_file("w/rules/sgconfig.yml", [0xff]), &rules, "", format!("cannot read {yml}: not UTF-8 text; cctao does not run ast-grep there")),
+        ("symlink", FakeFiles::new().with_file("w/rules/target.yml", declared).with_link("w/rules/sgconfig.yml", "target.yml"), &rules, "", format!("cannot read {yml}: a link, not followed; cctao does not run ast-grep there")),
+        ("resolve", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), &rules, "resolve", format!("{yml} {why}")),
+        ("count", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), &rules, "count", format!("{yml} {why}")),
+        ("missing rule YAML", FakeFiles::new().with_file("w/rules/sgconfig.yml", declared), &rules, "missing", format!("{yml} {why}")),
     ];
     let mut failed = Vec::new();
     for (label, files, folder, mode, expected) in cases {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let files = if mode == "missing" { files } else { files.with_file(Path::new(folder).join("names.yml"), "id: names\nlanguage: Python\n") };
+            let files = if mode == "missing" { files } else { files.with_file(folder.join("names.yml"), "id: names\nlanguage: Python\n") };
             let params = match mode {
                 "resolve" => "params = { resolve = 'ting.json' }\n",
                 "count" => "params = { count = 'setup-vs-tests' }\n",
                 _ => "",
             };
             let text = format!("version = 1\n[[rule]]\nid = 'own'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n{params}");
-            let mut file = RuleFile::parse(&text, Path::new(folder)).unwrap();
+            let mut file = RuleFile::parse(&text, folder).unwrap();
             if mode == "resolve" { file.rules[0].embedded_text = Some("id: {{resolve}}\n"); }
             if mode == "count" { file.rules[0].embedded_text = Some("id: names\nlanguage: Python\n"); }
             let host = Host {
@@ -124,7 +131,7 @@ fn sgconfig_refusals_precede_rule_reads_and_spawns() {
                 on_path: &|_| panic!("unexpected lookup: {label}"),
                 raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[],
             };
-            assert_eq!(hits_ast_grep(&AST_GREP, &file.rules[0], Path::new(folder), &host),
+            assert_eq!(hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host),
                 Err(Stop::Failed { code: None, stderr: expected }), "{label}");
         }));
         if result.is_err() { failed.push(label); }

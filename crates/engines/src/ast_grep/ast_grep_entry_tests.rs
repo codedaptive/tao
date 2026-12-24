@@ -57,9 +57,9 @@ fn the_reader_reads_match_lines_whatever_the_check() {
 }
 
 #[test]
-fn the_version_is_read_from_ast_grep_dash_dash_version() {
+fn the_version_is_read_from_ast_grep_version_with_custom_languages_ignored() {
     let probe = AST_GREP.version.unwrap();
-    assert_eq!(probe.args, ["--version"]);
+    assert_eq!(probe.args, ["--custom-languages", "ignore", "--version"]);
     let out = Output { code: Some(0), stdout: b"ast-grep 0.39.6\n".to_vec(), stderr: Vec::new() };
     assert_eq!((probe.read)(&out), Some("0.39.6".to_string()));
 }

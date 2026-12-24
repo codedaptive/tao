@@ -43,6 +43,40 @@ fn suppression_why_refuses_an_unreadable_chain_member() {
 }
 
 #[test]
+fn suppression_why_refuses_a_non_utf8_chain_member() {
+    let files = FakeFiles::new()
+        .with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"b.toml\"\n")
+        .with_file("/r/f/b.toml", b"# \xff\n");
+    assert_eq!(
+        suppression_why(Path::new("/r/f"), None, &files),
+        Some("gitleaks config `b.toml` cannot be read (not UTF-8 text), so cctao cannot tell whether it declares an allowlist and reads no findings under it".into())
+    );
+}
+
+#[test]
+fn suppression_why_refuses_an_unreadable_ignore_file() {
+    let files = FakeFiles::new()
+        .with_file("/r/f/.gitleaksignore", "x:y:1\n")
+        .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into()));
+    assert_eq!(
+        suppression_why(Path::new("/r/f"), None, &files),
+        Some("`.gitleaksignore` in the rule's folder cannot be read (permission denied), so cctao cannot tell whether it lists findings to ignore and reads no findings under it".into())
+    );
+}
+
+#[test]
+fn suppression_why_ignores_an_ignore_file_gitleaks_skips() {
+    let path = "/r/f/.gitleaksignore";
+    for (label, files) in [
+        ("absent", FakeFiles::new()),
+        ("folder", FakeFiles::new().with_folder(path)),
+        ("dangling link", FakeFiles::new().with_link(path, "missing")),
+    ] {
+        assert_eq!(suppression_why(Path::new("/r/f"), None, &files), None, "{label}");
+    }
+}
+
+#[test]
 fn suppression_why_ignores_an_absent_chain_member() {
     let files = FakeFiles::new().with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"b.toml\"\n");
     assert_eq!(suppression_why(Path::new("/r/f"), None, &files), None);

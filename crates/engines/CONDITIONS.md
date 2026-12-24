@@ -19,7 +19,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Supplied paths narrow the scan after its options — `the_command_is_narrowed_to_the_paths_given`.
 - The scan passes no config and leaves the process settings alone — `the_command_sets_nothing_else_and_passes_no_config`.
 - The reader converts match lines to hits with one-based positions — `the_reader_reads_match_lines_whatever_the_check`.
-- The version probe reads the version from `ast-grep --version` — `the_version_is_read_from_ast_grep_dash_dash_version`.
+- The version probe passes `--custom-languages ignore` before `--version` and reads the version from its output — `the_version_is_read_from_ast_grep_version_with_custom_languages_ignored`.
 
 ## ast_grep_keeps
 
@@ -999,10 +999,11 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A PATH program supplies its reported version — `run_rules_versioned_at_reports_engines`
 - A folder-local executable can supply the probe — `availability_in_finds_local_eslint`
-- Within one command's memo, an engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable`
+- Within one command's memo, an engine and canonical executable reuse the first version or absence — `probes_cache_versions_and_failures_by_canonical_executable` (Unix only: it makes a symbolic link, which Windows makes only in Developer Mode or with admin rights, `tests/probed_version.rs:11`, `tests/probed_version.rs:59`)
 - Each port bundle with a separate memo probes its own version, even when another bundle found none — `independent_ports_probe_their_own_versions`.
-- Different resolved executables get distinct probes — `probes_cache_versions_and_failures_by_canonical_executable`
+- Different resolved executables get distinct probes — `probes_cache_versions_and_failures_by_canonical_executable` (Unix only: it makes a symbolic link, which Windows makes only in Developer Mode or with admin rights, `tests/probed_version.rs:11`, `tests/probed_version.rs:59`)
 - Failed lookup or canonicalization uses the unresolved path — `probed_version_keys_the_unresolved_path_when_lookup_or_canonicalization_fails`
+- A failed lookup is not reused once the program resolves in the same memo — `unresolved_cargo_does_not_mask_a_later_resolved_probe`.
 
 ## proc_error_copy
 
@@ -1513,7 +1514,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## version_in
 
 - Engines without adapters have no version — `an_engine_without_an_adapter_has_no_version`
-- The supplied host probes an available engine for its version or none on failure — `probes_cache_versions_and_failures_by_canonical_executable`
+- The supplied host probes an available engine for its version or none on failure — `probes_cache_versions_and_failures_by_canonical_executable` (Unix only: it makes a symbolic link, which Windows makes only in Developer Mode or with admin rights, `tests/probed_version.rs:11`, `tests/probed_version.rs:59`)
 - Missing programs have no version — `rule_availability_checks_version_and_skips_missing_dependencies`
 
 ## version_with
@@ -2600,7 +2601,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## no_alias
 
-- A check gives no alias — `no_alias_returns_none`.
+- A check gives no alias — `lacks_why_rows`.
 - A parameter requirement applies only when that key is present — `lacks_why_rows`.
 - A config requirement applies only with a rule config — `lacks_why_rows`.
 - Equal or newer versions pass, with trailing zero components ignored — `lacks_why_rows`.
@@ -3039,7 +3040,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A file gives its text; a path that is not there gives nothing — `config_text_cases`.
 - A folder, or any read error other than not found, gives the error's text — `config_text_cases`.
-- Invalid UTF-8 becomes replacement characters — `config_text_cases`.
+- Bytes that are not UTF-8 give `not UTF-8 text`, so a lossy read never changes a key — `config_text_cases`.
 
 ## config_why
 
@@ -3071,7 +3072,10 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Lists the folder config unless an explicit config replaces it — `gitleaks_reads_cases`.
 - Includes every extended file, four configs deep — `gitleaks_reads_cases`.
-- Includes the folder's readable `.gitleaksignore` — `gitleaks_reads_cases`.
+- Includes the folder's `.gitleaksignore` when it is a file, readable or not; not when it is absent or a folder — `gitleaks_reads_cases`, `gitleaks_reads_lists_what_it_cannot_read`.
+- Lists `.gitleaks.toml` even when it is a folder — `gitleaks_reads_lists_what_it_cannot_read`.
+- Lists an unreadable chain member and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
+- Lists a chain member whose bytes are not UTF-8 and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
 - Settings only above or below the folder contribute nothing — `gitleaks_reads_cases`.
 - Includes a rejected config before ending the config list and still appends a readable ignore file — `gitleaks_reads_cases`.
 
@@ -3092,6 +3096,12 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Any trimmed non-comment entry counts, including an indented entry — `ignore_listed_is_true_for_an_entry`.
 - Empty input, whitespace and indented or plain hash comments alone do not count — `ignore_listed_is_true_for_an_entry`.
+
+## ignore_text
+
+- A file gives its text; invalid UTF-8 becomes replacement characters — `ignore_text_cases`.
+- A path that is not there, a dangling link, a folder or a link to a folder gives nothing — `ignore_text_cases`.
+- A failed read of the file or of its information gives the error's text — `ignore_text_cases`.
 
 ## parse_gitleaks
 
@@ -3119,9 +3129,12 @@ Each function or method visible outside its own file, with one line per conditio
 - Malformed TOML or an allowlist in the primary or extended config gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - Checks every config in the extend chain, with no depth bound: an allowlist in the fourth config is refused — `suppression_why_cases`.
 - A config in the extend chain that is there but cannot be read gives a refusal naming the file and the read error — `suppression_why_refuses_an_unreadable_chain_member`.
+- A config in the extend chain whose bytes are not UTF-8 gives the same refusal, its error `not UTF-8 text` — `suppression_why_refuses_a_non_utf8_chain_member`.
 - A config in the extend chain that is not there gives no refusal — `suppression_why_ignores_an_absent_chain_member`.
 - The first config refusal takes precedence over ignore entries — `suppression_why_cases`.
 - An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+- A `.gitleaksignore` in the rule's folder that is a file and cannot be read gives a refusal naming the read error — `suppression_why_refuses_an_unreadable_ignore_file`.
+- A `.gitleaksignore` that is absent, a folder or a dangling link gives no refusal — `suppression_why_ignores_an_ignore_file_gitleaks_skips`.
 - Without suppressions a custom rule is allowed — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 
 ## unknown_rule_id

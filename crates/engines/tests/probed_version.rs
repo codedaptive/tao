@@ -1,5 +1,4 @@
 // codechi:test zit
-#![cfg(unix)]
 
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
@@ -8,6 +7,7 @@ use env_guard::EnvGuard;
 use fake_program::fake_program;
 use rules::{Engine, Rule};
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -40,11 +40,17 @@ impl Drop for Repo {
 
 fn counting_program(dir: &Path, name: &str, banner: &str, code: i32) {
     fake_program(dir, name, &[banner], code);
-    let path = dir.join(name);
+    let path = if cfg!(windows) { dir.join(format!("{name}.cmd")) } else { dir.join(name) };
     let script = fs::read_to_string(&path).unwrap();
-    fs::write(path, script.replacen('\n', "\necho probe >> calls\n", 1)).unwrap();
+    let (first, inserted) = if cfg!(windows) {
+        ("\r\n", "\r\necho probe >> calls\r\n")
+    } else {
+        ("\n", "\necho probe >> calls\n")
+    };
+    fs::write(path, script.replacen(first, inserted, 1)).unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn probes_cache_versions_and_failures_by_canonical_executable() {
     let _lock = LOCK.lock().unwrap();
@@ -82,9 +88,10 @@ fn unresolved_cargo_does_not_mask_a_later_resolved_probe() {
     for name in ["cargo-clippy", "clippy-driver"] {
         fake_program(root, name, &[], 0);
     }
-    assert_eq!(version_in(Engine::Clippy, root, disk_ports::disk_ports()), None);
+    let memo = ProbeMemo::default();
+    assert_eq!(version_in(Engine::Clippy, root, EnginePorts { memo: &memo, ..disk_ports::disk_ports() }), None);
     fake_program(root, "cargo", &["clippy 0.1.95"], 0);
-    assert_eq!(version_in(Engine::Clippy, root, disk_ports::disk_ports()).as_deref(), Some("0.1.95"));
+    assert_eq!(version_in(Engine::Clippy, root, EnginePorts { memo: &memo, ..disk_ports::disk_ports() }).as_deref(), Some("0.1.95"));
 }
 
 #[test]

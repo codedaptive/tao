@@ -17,7 +17,7 @@ fn config_text_cases() {
                 .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into())),
             Err("permission denied".into()),
         ),
-        ("invalid UTF-8", FakeFiles::new().with_file(path, b"\xffx"), Ok(Some("\u{FFFD}x".into()))),
+        ("invalid UTF-8", FakeFiles::new().with_file(path, b"\xffx"), Err("not UTF-8 text".into())),
     ] {
         assert_eq!(config_text(path, &files), expected, "{label}");
     }

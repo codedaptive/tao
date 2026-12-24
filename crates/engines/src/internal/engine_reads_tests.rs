@@ -6,6 +6,7 @@ use std::path::Path;
 
 #[test]
 fn each_reader_returns_its_own_inputs() {
+    let root = Path::new(if cfg!(windows) { r"C:\" } else { "/" });
     let folder = Path::new("/repo");
     for (engine, input, config) in [
         (Engine::Actionlint, "ci.yml", ".github/actionlint.yaml"),
@@ -35,6 +36,10 @@ fn each_reader_returns_its_own_inputs() {
             folder, top: folder, files: &[RelPath::new(input)],
             fs: &ports_fakes::FakeFiles::new().with_file(folder.join(config), "[settings]"), env: &|_| None,
         };
-        assert_eq!(engine_reads(&Rule::new("r", engine, "check"), &at), [folder.join(config)], "{engine:?}");
+        let expected = match engine {
+            Engine::AstGrep => root.join(folder).join(config),
+            _ => folder.join(config),
+        };
+        assert_eq!(engine_reads(&Rule::new("r", engine, "check"), &at), [expected], "{engine:?}");
     }
 }

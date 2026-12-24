@@ -14,7 +14,11 @@ pub static AST_GREP: Entry = Entry {
     config: None,
     after: &["--json=stream"],
     narrow: Narrow::Paths { whole: &[], flags: &[] },
-    version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
+    version: Some(VersionProbe {
+        args: &["--custom-languages", "ignore", "--version"],
+        read: version_word,
+        wrap: None,
+    }),
     lines: &["0.51"],
     since: &[
         Since { what: "--json=stream", version: "0.10.0", uses: Uses::Every },

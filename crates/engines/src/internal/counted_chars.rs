@@ -2,20 +2,6 @@ use crate::ruff::RUFF_PROJECT;
 use ports::{Cmd, Output};
 use rules::{Engine, Rule};
 
-const STDOUT_ANSWERED: [(Engine, fn(&str, &[&str]) -> usize); 11] = [
-    (Engine::Clippy, crate::clippy::clippy_answered),
-    (Engine::Markdownlint, crate::markdownlint_cli2::markdownlint_answered),
-    (Engine::ShellCheck, crate::shellcheck::shellcheck_answered),
-    (Engine::Actionlint, crate::actionlint::actionlint_answered),
-    (Engine::Periphery, crate::periphery::periphery_answered),
-    (Engine::CargoAudit, crate::cargo_audit::cargo_audit_answered),
-    (Engine::Vulture, crate::vulture::vulture_answered),
-    (Engine::Eslint, crate::eslint::eslint_answered),
-    (Engine::Yamllint, crate::yamllint::yamllint_answered),
-    (Engine::Hadolint, crate::hadolint::hadolint_answered),
-    (Engine::Detekt, crate::detekt::detekt_answered),
-];
-
 pub(crate) fn counted_chars(rule: &Rule, cmd: &Cmd, out: &Output, checks: &[&str]) -> usize {
     let stderr = String::from_utf8_lossy(&out.stderr);
     if rule.engine == Engine::Stylelint {
@@ -33,9 +19,20 @@ fn answered(rule: &Rule, cmd: &Cmd, out: &Output, stdout: &str, checks: &[&str])
         Engine::Ruff => (rule.id == RUFF_PROJECT
             || cmd.args.iter().any(|arg| arg.as_encoded_bytes().starts_with(b"--extend-select=")))
             .then(|| crate::ruff::ruff_answered(stdout, checks)),
-        engine => STDOUT_ANSWERED
-            .iter()
-            .find(|(candidate, _)| *candidate == engine)
-            .map(|(_, count)| count(stdout, checks)),
+        Engine::Clippy => Some(crate::clippy::clippy_answered(stdout, checks)),
+        Engine::Markdownlint => Some(crate::markdownlint_cli2::markdownlint_answered(stdout, checks)),
+        Engine::ShellCheck => Some(crate::shellcheck::shellcheck_answered(stdout, checks)),
+        Engine::Actionlint => Some(crate::actionlint::actionlint_answered(stdout, checks)),
+        Engine::Periphery => Some(crate::periphery::periphery_answered(stdout, checks)),
+        Engine::CargoAudit => Some(crate::cargo_audit::cargo_audit_answered(stdout, checks)),
+        Engine::Vulture => Some(crate::vulture::vulture_answered(stdout, checks)),
+        Engine::Eslint => Some(crate::eslint::eslint_answered(stdout, checks)),
+        Engine::Yamllint => Some(crate::yamllint::yamllint_answered(stdout, checks)),
+        Engine::Hadolint => Some(crate::hadolint::hadolint_answered(stdout, checks)),
+        Engine::Detekt => Some(crate::detekt::detekt_answered(stdout, checks)),
+        Engine::SwiftLint | Engine::AstGrep | Engine::Tessera | Engine::GolangciLint
+        | Engine::Pylint | Engine::ClangTidy | Engine::Git | Engine::Gitleaks | Engine::Pmd
+        | Engine::Rubocop | Engine::Phpstan | Engine::Vale | Engine::Sqlfluff
+        | Engine::CargoMetadata | Engine::SwiftPackage | Engine::Ripgrep | Engine::Stylelint => None,
     }
 }

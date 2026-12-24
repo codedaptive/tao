@@ -11,6 +11,7 @@ mod gitleaks_ignore;
 mod gitleaks_refusal;
 mod gitleaks_sources;
 mod ignore_listed;
+mod ignore_text;
 mod parse_gitleaks;
 mod run_gitleaks;
 mod settings_held;
@@ -40,6 +41,8 @@ mod gitleaks_sources_tests;
 #[cfg(test)]
 mod ignore_listed_tests;
 #[cfg(test)]
+mod ignore_text_tests;
+#[cfg(test)]
 mod parse_gitleaks_tests;
 #[cfg(test)]
 mod run_gitleaks_tests;
@@ -63,6 +66,7 @@ pub(crate) use gitleaks_ignore::GITLEAKS_IGNORE;
 pub(crate) use gitleaks_refusal::gitleaks_refusal;
 pub(crate) use gitleaks_sources::gitleaks_sources;
 pub(crate) use ignore_listed::ignore_listed;
+pub(crate) use ignore_text::ignore_text;
 pub use parse_gitleaks::parse_gitleaks;
 pub(crate) use run_gitleaks::run_gitleaks;
 pub(crate) use settings_held::settings_held;

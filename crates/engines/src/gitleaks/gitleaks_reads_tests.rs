@@ -1,7 +1,8 @@
 // codechi:test zut
 use super::gitleaks_reads;
 use crate::reads_at::ReadsAt;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -57,5 +58,40 @@ fn gitleaks_reads_cases() {
         let want: Vec<PathBuf> = expected.into_iter().map(PathBuf::from).collect();
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Gitleaks, "x") };
         assert_eq!(gitleaks_reads(&rule, &at), want, "{label}");
+    }
+}
+
+#[test]
+fn gitleaks_reads_lists_what_it_cannot_read() {
+    let chain = || FakeFiles::new()
+        .with_file("/r/f/.gitleaks.toml", "[extend]\npath = 'b.toml'\n")
+        .with_file("/r/f/c.toml", "");
+    let rule = Rule::new("r", Engine::Gitleaks, "x");
+    for (label, fs, expected) in [
+        (
+            "unreadable ignore file",
+            FakeFiles::new().with_file("/r/f/.gitleaksignore", "x:y:1\n")
+                .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into())),
+            vec!["/r/f/.gitleaksignore"],
+        ),
+        ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), vec![]),
+        ("config folder", FakeFiles::new().with_folder("/r/f/.gitleaks.toml"), vec!["/r/f/.gitleaks.toml"]),
+        (
+            "unreadable chain member",
+            chain().with_file("/r/f/b.toml", "[extend]\npath = 'c.toml'\n")
+                .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into())),
+            vec!["/r/f/.gitleaks.toml", "/r/f/b.toml"],
+        ),
+        (
+            "non-UTF-8 chain member",
+            chain().with_file("/r/f/b.toml", b"# \xff\n[extend]\npath = 'c.toml'\n"),
+            vec!["/r/f/.gitleaks.toml", "/r/f/b.toml"],
+        ),
+    ] {
+        let at = ReadsAt {
+            files: &[], folder: Path::new("/r/f"), top: Path::new("/r"),
+            fs: &fs, env: &|_: &str| None,
+        };
+        assert_eq!(gitleaks_reads(&rule, &at), expected.into_iter().map(PathBuf::from).collect::<Vec<_>>(), "{label}");
     }
 }

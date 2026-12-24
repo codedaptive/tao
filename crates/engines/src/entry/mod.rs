@@ -59,8 +59,6 @@ mod narrow_paths_tests;
 #[cfg(test)]
 mod newer_warning_tests;
 #[cfg(test)]
-mod no_alias_tests;
-#[cfg(test)]
 mod param_args_tests;
 #[cfg(test)]
 mod param_why_tests;
