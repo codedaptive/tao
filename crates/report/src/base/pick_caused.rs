@@ -1,5 +1,6 @@
 //! `pick_caused`: the comparison's pure part, the head findings a change caused, told by key against the base's.
 
+use super::ranges_hold;
 use rules::{Engine, Finding};
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -53,11 +54,8 @@ fn pick(ordered: &[usize], new: usize, on_added: impl Fn(usize) -> bool) -> Vec<
     picked
 }
 
-/// True when the finding has a line and `added` holds it for the finding's path.
 fn on_added(finding: &Finding, added: &BTreeMap<String, Vec<Range<u32>>>) -> bool {
-    finding.line().is_some_and(|line| {
-        added.get(finding.path.as_str()).is_some_and(|ranges| ranges.iter().any(|range| range.contains(&line)))
-    })
+    finding.line().is_some_and(|line| added.get(finding.path.as_str()).is_some_and(|ranges| ranges_hold(ranges, line)))
 }
 
 /// The finding's key under `path`. The line's text is trimmed of ASCII white space at both ends, so a changed indent
@@ -87,7 +85,6 @@ fn digits_as_hash(what: &str) -> String {
     out
 }
 
-/// The report's order of a finding: path, line, column (none first), rule.
-fn place(finding: &Finding) -> (&str, Option<u32>, Option<u32>, &str) {
-    (finding.path.as_str(), finding.line(), finding.col, &finding.rule)
+fn place(finding: &Finding) -> (Option<u32>, Option<u32>) {
+    (finding.line(), finding.col)
 }

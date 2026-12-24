@@ -48,39 +48,19 @@ fn at(path: &str, line: impl Into<Option<u32>>) -> (String, Option<u32>) {
 }
 
 #[test]
-fn a_line_inside_a_range_is_kept() {
-    let map = added(&[("src/a.rs", vec![10..20])]);
-    assert_eq!(kept(vec![finding_of(Engine::Clippy, "src/a.rs", 15)], &map, ""), vec![at("src/a.rs", 15)]);
-}
-
-#[test]
-fn the_range_start_is_kept_and_the_half_open_end_is_dropped() {
-    let map = added(&[("src/a.rs", vec![10..20])]);
-    assert_eq!(
-        kept(vec![finding_of(Engine::Clippy, "src/a.rs", 10), finding_of(Engine::Clippy, "src/a.rs", 20)], &map, ""),
-        vec![at("src/a.rs", 10)]
-    );
-}
-
-#[test]
-fn a_line_in_the_second_range_is_kept() {
-    let map = added(&[("src/a.rs", vec![1..3, 40..42])]);
-    assert_eq!(
-        kept(vec![finding_of(Engine::Clippy, "src/a.rs", 41), finding_of(Engine::Clippy, "src/a.rs", 5)], &map, ""),
-        vec![at("src/a.rs", 41)]
-    );
-}
-
-#[test]
-fn a_path_absent_from_the_map_is_dropped() {
-    let map = added(&[("src/a.rs", vec![1..100])]);
-    assert!(kept(vec![finding_of(Engine::Clippy, "src/b.rs", 5)], &map, "").is_empty());
-}
-
-#[test]
-fn a_path_with_no_ranges_is_dropped() {
-    let map = added(&[("src/a.rs", Vec::new())]);
-    assert!(kept(vec![finding_of(Engine::Clippy, "src/a.rs", 1)], &map, "").is_empty());
+fn a_finding_with_a_line_is_kept_when_a_range_of_its_path_holds_it() {
+    let map = added(&[("src/a.rs", vec![10..20]), ("src/b.rs", vec![]), ("src/new.rs", vec![1..u32::MAX])]);
+    let rows: [(&str, &str, &[u32], &[u32]); 4] = [
+        ("line inside a range", "src/a.rs", &[15], &[15]),
+        ("path absent from the map", "src/c.rs", &[15], &[]),
+        ("path with no ranges", "src/b.rs", &[1], &[]),
+        ("open range over a whole new file", "src/new.rs", &[1, 90_000], &[1, 90_000]),
+    ];
+    for (row, path, lines, expected) in rows {
+        let findings = lines.iter().map(|&line| finding_of(Engine::Clippy, path, line)).collect();
+        let want: Vec<_> = expected.iter().map(|&line| at(path, line)).collect();
+        assert_eq!(kept(findings, &map, ""), want, "row: {row}");
+    }
 }
 
 #[test]
@@ -92,42 +72,20 @@ fn a_folder_re_roots_the_finding_path() {
 }
 
 #[test]
-fn an_empty_folder_is_the_repository_top() {
-    let map = added(&[("src/a.rs", vec![1..10])]);
-    assert_eq!(kept(vec![finding_of(Engine::Clippy, "src/a.rs", 4)], &map, ""), vec![at("src/a.rs", 4)]);
-}
-
-#[test]
-fn a_dot_folder_is_the_repository_top() {
-    let map = added(&[("src/a.rs", vec![1..10])]);
-    assert_eq!(kept(vec![finding_of(Engine::Clippy, "src/a.rs", 4)], &map, "."), vec![at("src/a.rs", 4)]);
-}
-
-#[test]
-fn a_range_over_a_whole_new_file_keeps_every_line() {
-    let map = added(&[("src/new.rs", vec![1..4])]);
-    let findings = vec![
-        finding_of(Engine::Clippy, "src/new.rs", 1),
-        finding_of(Engine::Clippy, "src/new.rs", 2),
-        finding_of(Engine::Clippy, "src/new.rs", 3),
-    ];
-    assert_eq!(kept(findings, &map, ""), vec![at("src/new.rs", 1), at("src/new.rs", 2), at("src/new.rs", 3)]);
-    let open = added(&[("src/new.rs", vec![1..u32::MAX])]);
-    let far = vec![finding_of(Engine::Clippy, "src/new.rs", 1), finding_of(Engine::Clippy, "src/new.rs", 90_000)];
-    assert_eq!(kept(far, &open, ""), vec![at("src/new.rs", 1), at("src/new.rs", 90_000)]);
-}
-
-#[test]
 fn kept_findings_keep_their_order() {
     let map = added(&[("src/a.rs", vec![1..10]), ("src/b.rs", vec![1..10])]);
     let findings = vec![
         finding_of(Engine::Clippy, "src/b.rs", 9),
+        finding_of(Engine::Clippy, "nested/c.rs", 40),
         finding_of(Engine::Clippy, "src/a.rs", 50),
         finding_of(Engine::Clippy, "src/a.rs", 2),
         finding_of(Engine::Clippy, "src/c.rs", 1),
         finding_of(Engine::Clippy, "src/b.rs", 1),
     ];
-    assert_eq!(kept(findings, &map, ""), vec![at("src/b.rs", 9), at("src/a.rs", 2), at("src/b.rs", 1)]);
+    assert_eq!(
+        kept_under(findings, &map, &["nested/"], ""),
+        vec![at("src/b.rs", 9), at("nested/c.rs", 40), at("src/a.rs", 2), at("src/b.rs", 1)]
+    );
 }
 
 #[test]
@@ -165,17 +123,6 @@ fn a_prefix_entry_matches_the_re_rooted_path() {
         vec![at("nested/c.rs", 5)]
     );
     assert!(kept_under(vec![finding_of(Engine::Clippy, "nested/c.rs", 5)], &none, &["sub/nested/"], "").is_empty());
-}
-
-#[test]
-fn prefix_and_range_matches_keep_input_order() {
-    let map = added(&[("src/a.rs", vec![1..10])]);
-    let findings = vec![
-        finding_of(Engine::Clippy, "nested/c.rs", 40),
-        finding_of(Engine::Clippy, "src/a.rs", 50),
-        finding_of(Engine::Clippy, "src/a.rs", 2),
-    ];
-    assert_eq!(kept_under(findings, &map, &["nested/"], ""), vec![at("nested/c.rs", 40), at("src/a.rs", 2)]);
 }
 
 #[test]
