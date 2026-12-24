@@ -465,7 +465,10 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
 
   A rewritten file keeps its mode, read with `read_info`. A file cli read through a looked open, checked against
   the look (`cctao state`'s config), keeps instead the mode of the handle that open returned: the file the look
-  checked, permission bits only, on unix, and no mode elsewhere (ADR 0118). The rename replaces a file or a link to a file at the path,
+  checked, permission bits only, on unix, and no mode elsewhere (ADR 0118). That the handle is read, not the path,
+  owes no test row and is checked in review: the two give different modes only when the file at the path is
+  replaced between the open and the read. A test could arrange that only through a seam the product does not use
+  (house design rule 8; ADR 0123). The rename replaces a file or a link to a file at the path,
   and never writes through it. A folder, or a link to a folder, at the path refuses the write, naming the path, and
   the temporary file is removed. cli's link looks at the home folder's folders (WO-cli-5's state-folder look and
   its rechecks), and its reads under that folder (the install record's included), stay on std. There WO-cli-5
