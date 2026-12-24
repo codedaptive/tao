@@ -1,5 +1,7 @@
 mod fake_files;
 mod fake_files_append;
+mod fake_files_append_identity;
+mod fake_files_append_to_links;
 mod fake_files_bytes_at;
 mod fake_files_copy;
 mod fake_files_create;
@@ -54,6 +56,8 @@ mod files_contract_modes;
 mod files_contract_read;
 mod files_contract_rename_append;
 mod files_contract_single_link;
+#[cfg(test)]
+mod fake_files_append_tests;
 #[cfg(test)]
 mod fake_files_create_tests;
 #[cfg(test)]

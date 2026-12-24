@@ -21,7 +21,6 @@ fn append_file_refuses_a_swap_after_the_look() {
         ("link", Err(FileError::Link)),
         #[cfg(unix)]
         ("file", Err(FileError::Changed)),
-        #[cfg(unix)]
         ("folder", Err(FileError::NotAFile)),
     ] {
         let root = Fixture(Disk.make_temp_dir("host-append-look").unwrap());

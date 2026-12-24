@@ -6,6 +6,8 @@ mod command_from;
 mod first_in_dir;
 mod has_path_separator;
 mod is_executable;
+#[cfg(windows)]
+mod job_from;
 #[cfg(unix)]
 mod kill_group_cmd;
 mod joined_outcome;
@@ -32,6 +34,7 @@ mod spawn_reader;
 mod spawn_writer;
 mod stop;
 mod stopped;
+mod timed_tree;
 mod tree;
 mod tree_kill;
 mod tree_start;
@@ -57,6 +60,8 @@ mod checked_tests;
 mod command_from_tests;
 #[cfg(test)]
 mod has_path_separator_tests;
+#[cfg(all(test, windows))]
+mod job_from_tests;
 #[cfg(all(test, unix))]
 mod kill_group_cmd_tests;
 #[cfg(test)]

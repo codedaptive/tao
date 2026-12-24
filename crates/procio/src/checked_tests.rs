@@ -5,11 +5,15 @@ use std::io;
 #[test]
 fn checked_cases() {
     let mut failed = Vec::new();
-    for (name, value, ok) in [("zero", 0, false), ("one", 1, true), ("negative", -1, true), ("maximum", i32::MAX, true)] {
-        let last_error = io::Error::last_os_error().raw_os_error();
-        let result = checked(value);
-        if result.is_ok() != ok || (!ok && result.err().and_then(|error| error.raw_os_error()) != last_error) {
-            failed.push(name);
+    for (value, code, expected) in [
+        (0, 5, Err(Some(5))),
+        (0, 87, Err(Some(87))),
+        (1, 5, Ok(())),
+        (-1, 5, Ok(())),
+        (i32::MAX, 5, Ok(())),
+    ] {
+        if checked(value, || io::Error::from_raw_os_error(code)).map_err(|e| e.raw_os_error()) != expected {
+            failed.push((value, code));
         }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");

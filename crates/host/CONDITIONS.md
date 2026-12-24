@@ -265,7 +265,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - Parent folder missing: NotFound. (test: `files_contract::disk_obeys_contract`)
 - Parent is a file: NotAFolder. (test: `files_contract::disk_obeys_contract`)
 - Existing file: bytes added, Ok. (test: `files_contract::disk_obeys_contract`)
-- Swapped after the look: Link / Changed (unix) / NotAFile. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, `opened_append_refusal_tests::opened_append_refusal_cases`)
+- After the look, a path swapped into a link gives Link; one swapped for a folder gives NotAFile on unix and Windows; one swapped for another file gives Changed on unix. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`, `opened_append_refusal_tests::opened_append_refusal_cases`)
 
 ## file_info_of
 
@@ -341,8 +341,8 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 ## open_entry_itself
 
 - On Windows a regular file opens for reading. (test: `files_contract::disk_obeys_contract`)
-- On Windows, if WOF staging fails and Windows reports no WOF tag, the file opens with one handle and its contents read back. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`)
-- If the WOF probe reports `Unproven`, the file still opens as an entry. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`)
+- On Windows, if WOF staging fails and the WOF probe reports `Unproven` or `Untagged`, the plain file opens with one handle (`held` is `None`) and its contents read back. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`)
+- On Windows, if WOF staging succeeds and the probe reports `Unproven`, the file opens as an entry. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`) It holds a second handle only when its first handle shows the reparse attribute. (test: `open_entry_with_tests::open_entry_with_decides_by_the_reparse_attribute`)
 - An untagged WOF file opens with one handle and its contents read back. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`)
 - A tagged WOF file reads through a second handle, whether or not staging reported a failure. After the read handle closes, the held reparse handle still prevents deletion. (test: `open_entry_itself_tests::a_wof_backed_file_is_opened_as_windows_reports_it`) The tagged, second-handle branch has not been seen on gammaAI and is owed until it is.
 - On Windows a failure to read the first handle's metadata gives that error. (test: `open_entry_with_tests::open_entry_with_returns_the_metadata_and_reopen_errors`, row "metadata fails"; Windows)
@@ -449,7 +449,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## append_file
 
-- The look is a parameter; Disk::append passes Path::symlink_metadata. A path swapped into a link between the look and the open gives Link; on unix a path swapped for another file gives Changed and one swapped for a folder gives NotAFile; nothing is appended in any of them. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`)
+- The look is a parameter; Disk::append passes Path::symlink_metadata. A path swapped into a link between the look and the open gives Link; one swapped for a folder gives NotAFile on unix and Windows; on unix one swapped for another file gives Changed. Nothing is appended in any of these cases. (test: `integration::append_file_tests::append_file_refuses_a_swap_after_the_look`)
 - Carries `Disk::append` conditions: create only a missing file, extend an existing file and reject live and dangling links, folders, unix FIFOs, marked paths and invalid parents. (test: `files_contract::disk_obeys_contract`)
 - Carries the opened-file checks for `Disk::append`: reject non-files and mismatched identities. (test: `opened_append_refusal_tests::opened_append_refusal_cases`)
 

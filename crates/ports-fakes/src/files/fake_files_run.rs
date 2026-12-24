@@ -29,6 +29,8 @@ impl FakeFiles {
             Err(error.clone())
         } else if let Some((_, _, k)) = self.short_writes.iter().find(|&&(o, i, _)| (o, i) == (op, n)) {
             Err(FileError::Other(format!("short write after {k} bytes")))
+        } else if op == FilesOp::Append {
+            return body();
         } else {
             body()
         };
@@ -36,7 +38,7 @@ impl FakeFiles {
         result
     }
 
-    fn apply_changes(&self, op: FilesOp, n: u64) {
+    pub(super) fn apply_changes(&self, op: FilesOp, n: u64) {
         for (operation, call, path, entry) in &self.changes {
             if (*operation, *call) != (op, n) {
                 continue;

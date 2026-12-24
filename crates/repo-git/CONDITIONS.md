@@ -32,6 +32,7 @@
 - An unknown commit gives Failed. (`git_repo_contract`, the unknown commit rows)
 
 ## GitRepo::file_bytes_at_revision
+- An unknown full id gives None. (`git_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)
 - Returns the requested revision's bytes. (`git_repo_contract`)
 - A missing path gives None. (`git_repo_contract`)
 

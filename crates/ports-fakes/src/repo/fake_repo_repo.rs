@@ -56,17 +56,14 @@ impl Repo for FakeRepo {
 
     fn file_bytes_at_revision(&self, dir: &Path, revision: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
         self.injected(RepoCall::FileBytesAtRevision)?;
-        self.copy(dir)?;
-        Ok(self.commit(revision)?.files.get(path).map(|(_, bytes)| bytes.clone()))
+        Ok(self.revision_entry(dir, revision, path)?.map(|(_, bytes)| bytes.clone()))
     }
 
     fn read_no_follow_at_revision(
         &self, dir: &Path, revision: &Oid, path: &str,
     ) -> Result<Option<Vec<u8>>, RepoError> {
         self.injected(RepoCall::ReadNoFollowAtRevision)?;
-        self.copy(dir)?;
-        let commit = self.commit(revision)?;
-        Ok(match commit.files.get(path) {
+        Ok(match self.revision_entry(dir, revision, path)? {
             Some((RevisionEntryKind::File | RevisionEntryKind::ExecutableFile, bytes)) => Some(bytes.clone()),
             _ => None,
         })

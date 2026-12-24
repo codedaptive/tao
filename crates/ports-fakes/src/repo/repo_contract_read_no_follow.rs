@@ -33,11 +33,16 @@ pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip
         }
     }
     let unknown = Oid("4".repeat(40));
+    assert_eq!(
+        r.file_bytes_at_revision(repo, &unknown, "f.txt"),
+        Ok(None),
+        "unknown full id: file_bytes_at_revision: f.txt"
+    );
     for path in ["f.txt", "-run"] {
         assert_eq!(
             r.read_no_follow_at_revision(repo, &unknown, path),
-            r.file_bytes_at_revision(repo, &unknown, "f.txt"),
-            "unknown full id: {path}"
+            Ok(None),
+            "unknown full id: read_no_follow_at_revision: {path}"
         );
     }
 }

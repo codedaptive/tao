@@ -1,24 +1,19 @@
 // codechi:test zut
 use crate::resume_outcome::resume_outcome;
-use std::fs::File;
+use std::io;
 
 #[test]
 fn resume_outcome_cases() {
     let mut failed = Vec::new();
-    for (name, previous, ok) in [
-        ("zero", 0, true),
-        ("one", 1, true),
-        ("below maximum", u32::MAX - 1, true),
-        ("maximum", u32::MAX, false),
+    for (previous, code, expected) in [
+        (u32::MAX, 6, Err(Some(6))),
+        (u32::MAX, 87, Err(Some(87))),
+        (0, 6, Ok(())),
+        (1, 6, Ok(())),
+        (u32::MAX - 1, 6, Ok(())),
     ] {
-        let primed = File::open("").unwrap_err().raw_os_error();
-        let wrong = !matches!(primed, Some(code) if code != 0)
-            || match resume_outcome(previous) {
-                Ok(()) => !ok,
-                Err(error) => ok || error.raw_os_error() != primed,
-            };
-        if wrong {
-            failed.push(name);
+        if resume_outcome(previous, || io::Error::from_raw_os_error(code)).map_err(|e| e.raw_os_error()) != expected {
+            failed.push((previous, code));
         }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");

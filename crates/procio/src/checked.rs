@@ -1,8 +1,8 @@
 use std::io;
 
-pub(crate) fn checked(result: i32) -> io::Result<()> {
+pub(crate) fn checked(result: i32, last_error: impl FnOnce() -> io::Error) -> io::Result<()> {
     match result {
-        0 => Err(io::Error::last_os_error()),
+        0 => Err(last_error()),
         _ => Ok(()),
     }
 }

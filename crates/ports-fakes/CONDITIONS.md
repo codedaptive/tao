@@ -397,7 +397,7 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 - Parent folder missing: NotFound. (test: `files::files_contract_tests::fake_files_contract`)
 - Parent is a file: NotAFolder. (test: `files::files_contract_tests::fake_files_contract`)
 - Existing file: bytes added, Ok. (test: `files::files_contract_tests::fake_files_contract`)
-- The fake looks and appends in one step, so nothing can swap the path after the look, and it never gives Disk's Link / Changed (unix) / NotAFile for that case. (no test: refactor candidate, a FakeFiles seam that swaps the path between the look and the append; Disk's case is `opened_append_refusal_tests::opened_append_refusal_cases`)
+- A change scripted on Append lands between the look and the append. The fake gives Disk's Unix answers: replacing a file with another file gives Changed, a link gives Link, a folder gives NotAFile, and removal gives NotFound. If the path was absent, any entry appearing gives Exists. No bytes are appended on refusal. A FIFO cannot be scripted with ScenarioEntry. (test: `files::fake_files_append_tests::append_checks_the_entry_after_the_look`; Disk's case: `opened_append_refusal_tests::opened_append_refusal_cases`)
 
 ## FakeFiles::insert
 
@@ -571,8 +571,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `file_bytes_at_revision`: At base, `a.txt` contains `one\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At the tip, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision`: An unknown full id gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `read_no_follow_at_revision`: The kinds commit holds a file, an executable file, `-run`, `dir/inner.txt`, a link and a nested repository. Read from the top and from a subfolder, the files give their bytes; the link, a path under it, the folder, the nested repository and a missing path give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)
-- `read_no_follow_at_revision`: A folder that is not a working copy and a bad revision give `file_bytes_at_revision`'s error on `f.txt` and `-run`; the bad revision's error is `Failed`. An unknown full id answers as `file_bytes_at_revision` does. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `read_no_follow_at_revision`: A folder that is not a working copy and a bad revision give `file_bytes_at_revision`'s error on `f.txt` and `-run`; the bad revision's error is `Failed`. For an unknown full id, both methods give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Against the base revision, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Against `LastRevision`, only `a.txt` (changed) and `b.txt` (added) appear. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `changes`: Both comparisons include a patch. (test: `repo::repo_contract_tests::fake_repo_contract`)
@@ -680,7 +681,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FakeRepo::commits_between, FakeRepo::commit_details, FakeRepo::commit_signature, FakeRepo::file_bytes_at_revision, FakeRepo::read_no_follow_at_revision, FakeRepo::changes, FakeRepo::added_lines, FakeRepo::make_working_copy_at
 
-- An unknown commit in a working copy gives `Failed` with message `unknown commit` and exit status 128. (test: `repo::fake_repo_repo_tests::repository_errors`)
+- An unknown commit in a working copy gives `Failed` with message `unknown commit` and exit status 128. For `file_bytes_at_revision` and `read_no_follow_at_revision`, this applies only when the unknown id is not a full id. (tests: `repo::fake_repo_repo_tests::repository_errors`, `repo::repo_contract_tests::fake_repo_contract`)
 - Folders outside every working copy give `NotAWorkingCopy`, even for an unknown commit. (test: `repo::fake_repo_repo_tests::repository_errors`)
 
 ## FakeRepo::resolve_revision, FakeRepo::tracked_entries, FakeRepo::untracked_entries, FakeRepo::ignored_folders, FakeRepo::nested_repository_pins

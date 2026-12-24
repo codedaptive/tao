@@ -100,7 +100,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Missing folder gives None — `missing_dir`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
-- Empty name gives None: on unix `executable_dir_with_empty_name` shows the None, which rejecting the folder as a program would also give; on Windows `which_in_dir_cases` proves the empty-name guard, since its folder holds `.EXE`.
+- Empty name gives None — `which_in_dir_cases` (Windows): its folder holds `.EXE`, so only the empty-name guard gives None.
 - A separator in the name gives None — `name_with_separator`, `which_in_dir_cases`.
 - Relative folder gives None — `relative_dir`, `which_in_dir_cases`.
 
@@ -162,7 +162,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Missing folder gives None — `missing_dir`.
 - A directory is not a program — `directory_named_tool`, `which_in_dir_cases`.
 - A non-executable file gives None — `non_executable_file`.
-- Empty name gives None: on unix `executable_dir_with_empty_name` shows the None, which rejecting the folder as a program would also give; on Windows `which_in_dir_cases` proves the empty-name guard, since its folder holds `.EXE`.
+- Empty name gives None — `which_in_dir_cases` (Windows): its folder holds `.EXE`, so only the empty-name guard gives None.
 - A separator in the name gives None — `name_with_separator`, `which_in_dir_cases`.
 - Relative folder gives None — `relative_dir`, `which_in_dir_cases`.
 - On Windows a listed suffix needs no second extension — `which_in_dir_cases`.
@@ -276,7 +276,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 ## create_job
 
 - Windows creates a job for a timed command — `timeout_kills_cmd`.
-- A null handle from `CreateJobObjectW` is an error. (no test: refactor candidate, win32::create_job's null handle injected through ProcOs)
+- A null handle from `CreateJobObjectW` is an error — `job_from_cases`.
 
 ## assign_to_job
 
@@ -296,7 +296,8 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## run_with
 
-- On Windows, when creating the job, assigning the child to it or resuming its threads fails, `run_with` stops the child and gives `ProcError::Spawn` — `run_with_os_failure_cases`, `stopped_cases`.
+- On Windows, when creating the job, assigning the child to it or resuming its threads fails, `run_with` gives `ProcError::Spawn` — `run_with_os_failure_cases`.
+- `run_with` starts the tree through `timed_tree`, which stops the child when starting the tree fails — `timed_tree_cases`; no test observes `run_with`'s own call.
 - For a program containing a separator, `program_at` bases the path on the child’s working directory and preserves `..` — `program_path::program_at_tests::program_starts_from_the_child_folder`.
 - For a relative program with a relative or absent `cwd`, `separator_program` propagates a current-folder error — `program_path::separator_program_tests::only_relative_bases_need_the_current_folder`.
 - Only `NotFound` and `NotADirectory` from the metadata read count as absence in `found` — `program_path::found_tests::only_absence_errors_mean_not_found`.
@@ -321,13 +322,23 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 ## checked
 
-- Zero gives the last OS error — `checked_cases`.
+- Zero gives the error from its last-error source — `checked_cases`.
 - Any nonzero value succeeds — `checked_cases`.
 
 ## resume_outcome
 
-- `u32::MAX` gives the last OS error — `resume_outcome_cases`.
+- `u32::MAX` gives the error from its last-error source — `resume_outcome_cases`.
 - Every smaller suspend count succeeds — `resume_outcome_cases`.
+
+## job_from
+
+- A null handle gives the error from its last-error source — `job_from_cases`.
+
+## timed_tree
+
+- Without a timeout no tree starts and the child is left alone — `timed_tree_cases`.
+- A started tree is returned and the child is left alone — `timed_tree_cases`.
+- When starting the tree fails, the child is killed and waited and the error is `ProcError::Spawn` — `timed_tree_cases`.
 
 ## resumed
 

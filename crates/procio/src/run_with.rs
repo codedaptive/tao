@@ -10,6 +10,7 @@ use crate::pipe_threads::PipeThreads;
 use crate::proc_os::ProcOs;
 use crate::spawn_failed::spawn_failed;
 use crate::stopped::stopped;
+use crate::timed_tree::timed_tree;
 use crate::tree::Tree;
 use crate::wait_bounded::wait_bounded;
 use crate::wait_child::wait_child;
@@ -44,10 +45,7 @@ pub(crate) fn run_with(
     }
     .ok_or_else(|| ProcError::NotFound { program: cmd.program.clone() })?;
     let mut child = command_from(cmd, program.as_os_str()).spawn().map_err(|io| spawn_failed(cmd, io))?;
-    let tree = match cmd.timeout {
-        None => None,
-        Some(_) => Some(start_tree(os, &child).map_err(|io| stopped(&mut child, None, cmd, io, clock))?),
-    };
+    let tree = timed_tree(&mut child, cmd, clock, |child| start_tree(os, child))?;
     let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take())
     else {
         return Err(stopped(&mut child, tree.as_ref(), cmd, io::Error::other("a standard stream was not piped"), clock));

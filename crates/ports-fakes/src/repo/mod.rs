@@ -8,6 +8,7 @@ mod fake_repo_history;
 mod fake_repo_injected;
 mod fake_repo_new;
 mod fake_repo_repo;
+mod fake_repo_revision_entry;
 mod fake_repo_top_of;
 mod fake_repo_with_added_lines;
 mod fake_repo_with_changes;

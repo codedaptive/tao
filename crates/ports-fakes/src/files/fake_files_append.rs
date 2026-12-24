@@ -1,30 +1,24 @@
-use super::{FakeFiles, ScenarioEntry};
+use super::{FakeFiles, FilesOp, ScenarioEntry};
 use ports::FileError;
 use std::path::Path;
 
 impl FakeFiles {
     pub(super) fn append_in(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
-        self.refuse_marked_new(path)?;
-        let path = self.entry_path(path)?;
-        if self.fifos.borrow().contains(&path) {
-            return Err(FileError::NotAFile);
+        let look = self
+            .refuse_marked_new(path)
+            .and_then(|()| self.entry_path(path))
+            .and_then(|path| self.append_identity(&path).map(|identity| (path, identity)));
+        if self.depth.get() == 1 {
+            self.apply_changes(FilesOp::Append, self.calls.borrow()[&FilesOp::Append]);
         }
-        let mut tree = self.tree.borrow_mut();
-        match tree.entry(path.clone()).or_insert_with(|| ScenarioEntry::File(Vec::new())) {
-            ScenarioEntry::Link(_) => return Err(FileError::Link),
-            ScenarioEntry::Folder => return Err(FileError::NotAFile),
-            ScenarioEntry::File(data) => data.extend_from_slice(bytes),
+        let (path, looked) = look?;
+        let Some(identity) = looked else {
+            return self.insert_new(path, ScenarioEntry::File(bytes.to_vec()));
+        };
+        if self.append_identity(&path)?.ok_or(FileError::NotFound)? != identity {
+            return Err(FileError::Changed);
         }
-        let nodes = self.nodes.borrow();
-        if let Some(node) = nodes.get(&path) {
-            for (name, key) in nodes.iter() {
-                if name != &path && key == node {
-                    if let Some(ScenarioEntry::File(data)) = tree.get_mut(name) {
-                        data.extend_from_slice(bytes);
-                    }
-                }
-            }
-        }
+        self.append_to_links(&path, bytes);
         Ok(())
     }
 }

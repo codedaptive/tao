@@ -1,4 +1,5 @@
 use crate::checked::checked;
+use crate::job_from::job_from;
 use crate::resume_outcome::resume_outcome;
 use crate::resumed::resumed;
 use std::ffi::c_void;
@@ -39,23 +40,25 @@ extern "system" {
     fn ResumeThread(thread: RawHandle) -> u32;
 }
 
-/// A new job object with no name and no limits: a process in it lives on when the job's handle closes.
 pub(crate) fn create_job() -> io::Result<OwnedHandle> {
-    // SAFETY: both pointers are null, which CreateJobObjectW takes as "default security, no name".
-    let job = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
-    OwnedHandle::try_from(job).map_err(|_| io::Error::last_os_error())
+    job_from(
+        // SAFETY: both pointers are null, which CreateJobObjectW takes as "default security, no name".
+        unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) },
+        io::Error::last_os_error,
+    )
 }
 
-/// Puts `process` in `job`; every process it starts from then on is in the job too.
 pub(crate) fn assign_to_job(job: &OwnedHandle, process: RawHandle) -> io::Result<()> {
-    // SAFETY: `job` is a live owned handle; `process` is the caller's live child's handle.
-    checked(unsafe { AssignProcessToJobObject(job.as_raw_handle(), process) })
+    checked(
+        // SAFETY: `job` is a live owned handle; `process` is the caller's live child's handle.
+        unsafe { AssignProcessToJobObject(job.as_raw_handle(), process) },
+        io::Error::last_os_error,
+    )
 }
 
-/// Ends every process in `job`, each with exit code 1.
 pub(crate) fn terminate_job(job: &OwnedHandle) -> io::Result<()> {
     // SAFETY: `job` is a live owned handle.
-    checked(unsafe { TerminateJobObject(job.as_raw_handle(), 1) })
+    checked(unsafe { TerminateJobObject(job.as_raw_handle(), 1) }, io::Error::last_os_error)
 }
 
 pub(crate) fn resume_threads_of(pid: u32) -> io::Result<()> {
@@ -90,5 +93,5 @@ fn resume_thread(tid: u32) -> io::Result<()> {
     let thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, tid) };
     let thread = OwnedHandle::try_from(thread).map_err(|_| io::Error::last_os_error())?;
     // SAFETY: `thread` is a live owned handle opened with THREAD_SUSPEND_RESUME.
-    resume_outcome(unsafe { ResumeThread(thread.as_raw_handle()) })
+    resume_outcome(unsafe { ResumeThread(thread.as_raw_handle()) }, io::Error::last_os_error)
 }

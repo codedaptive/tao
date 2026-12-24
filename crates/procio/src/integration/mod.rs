@@ -1,4 +1,5 @@
 mod stop_tests;
+mod timed_tree_tests;
 mod stopped_tests;
 mod wait_bounded_tests;
 mod wait_child_tests;
