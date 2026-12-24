@@ -1,10 +1,11 @@
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
+use crate::var_names::CARGO_HOME;
 use crate::HOME_VAR;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn cargo_inputs(at: &ReadsAt, cwd: &Path, manifests: &[PathBuf]) -> Vec<PathBuf> {
-    let home = (at.env)("CARGO_HOME").filter(|s| !s.is_empty()).map(|dir| cwd.join(dir))
+    let home = (at.env)(CARGO_HOME).filter(|s| !s.is_empty()).map(|dir| cwd.join(dir))
         .or_else(|| (at.env)(HOME_VAR).map(|dir| cwd.join(dir).join(".cargo")));
     let mut paths = Vec::new();
     for dir in cwd.ancestors().map(|dir| dir.join(".cargo")).chain(home) {

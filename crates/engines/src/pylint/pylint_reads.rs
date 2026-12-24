@@ -1,5 +1,6 @@
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
+use crate::var_names::{HOME, PYLINTRC};
 use rules::Rule;
 use std::path::{Path, PathBuf};
 use toml::Table;
@@ -52,10 +53,10 @@ fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
 }
 
 fn user_files(at: &ReadsAt) -> Vec<PathBuf> {
-    if let Some(path) = (at.env)("PYLINTRC").map(|name| at.folder.join(name)).filter(|path| regular_text(path, at.fs).is_some()) {
+    if let Some(path) = (at.env)(PYLINTRC).map(|name| at.folder.join(name)).filter(|path| regular_text(path, at.fs).is_some()) {
         return vec![path];
     }
-    let home = (at.env)("HOME").filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));
+    let home = (at.env)(HOME).filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));
     home.into_iter().flat_map(|home| [home.join(".pylintrc"), home.join(".config/pylintrc")]).collect()
 }
 

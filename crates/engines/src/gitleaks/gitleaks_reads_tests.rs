@@ -75,6 +75,7 @@ fn gitleaks_reads_lists_what_it_cannot_read() {
             vec!["/r/f/.gitleaksignore"],
         ),
         ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), vec![]),
+        ("pipe ignore file", FakeFiles::new().with_fifo("/r/f/.gitleaksignore"), vec!["/r/f/.gitleaksignore"]),
         ("config folder", FakeFiles::new().with_folder("/r/f/.gitleaks.toml"), vec!["/r/f/.gitleaks.toml"]),
         (
             "unreadable chain member",

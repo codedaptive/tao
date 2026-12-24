@@ -14,6 +14,9 @@ fn settings_held_cases() {
         .with_folder(top.join("directory/.gitleaks.toml"))
         .with_folder(top.join("ignore-dir/.gitleaksignore"))
         .with_folder(top.join("plain"))
+        .with_file(top.join("notes.txt"), b"x")
+        .with_fifo(top.join("pipe/.gitleaksignore"))
+        .with_unreadable_folder(top.join("locked"))
         .with_link(top.join("config-file-link/.gitleaks.toml"), "../configured/.gitleaks.toml")
         .with_link(top.join("config-dir-link/.gitleaks.toml"), "../plain")
         .with_link(top.join("config-dangling/.gitleaks.toml"), "missing")
@@ -25,6 +28,9 @@ fn settings_held_cases() {
         (&["sub", "inside.txt"], false),
         (&["plain", "configured"], true),
         (&["plain"], false),
+        (&["notes.txt"], false),
+        (&["pipe"], true),
+        (&["locked"], true),
         (&["configured"], true),
         (&["directory"], true),
         (&["config-file-link"], true),

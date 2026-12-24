@@ -213,7 +213,6 @@ fn refuses_parent_check_outside_folder() {
     assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule ../outside.yml is outside the rule file's folder".to_string() }));
 }
 
-// Unix only: it makes the link with std::os::unix::fs::symlink, and a Windows symlink needs a privilege.
 #[cfg(unix)]
 #[test]
 fn refuses_symlink_check_outside_folder() {
@@ -221,5 +220,5 @@ fn refuses_symlink_check_outside_folder() {
         std::os::unix::fs::symlink(folder.parent().unwrap().join("outside.yml"), folder.join("link.yml")).unwrap();
         "link.yml".to_string()
     });
-    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule link.yml is outside the rule file's folder".to_string() }));
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule link.yml meets a link: cctao opens a rule YAML without following links".to_string() }));
 }

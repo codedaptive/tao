@@ -1,6 +1,4 @@
 // codechi:test zit
-//! ZIT for rule_yaml_path: canonical containment across real files and symlinks, and a check under a folder that does
-//! not exist cannot be read.
 
 use super::super::rule_yaml_path::rule_yaml_path;
 use std::fs;
@@ -54,7 +52,7 @@ fn parent_file_outside_folder_is_refused() {
 fn symlink_to_file_outside_folder_is_refused() {
     let tree = Tree::new("symlink-outside");
     std::os::unix::fs::symlink(tree.root.join("outside.yml"), tree.folder.join("link.yml")).unwrap();
-    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Err("ast-grep rule link.yml is outside the rule file's folder".to_string()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Err("ast-grep rule link.yml meets a link: cctao opens a rule YAML without following links".to_string()));
 }
 
 #[cfg(unix)]
@@ -64,15 +62,25 @@ fn symlinked_subfolder_to_outside_is_refused() {
     fs::create_dir(tree.root.join("elsewhere")).unwrap();
     fs::write(tree.root.join("elsewhere/names.yml"), "id: names\n").unwrap();
     std::os::unix::fs::symlink(tree.root.join("elsewhere"), tree.folder.join("sub")).unwrap();
-    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "sub/names.yml"), Err("ast-grep rule sub/names.yml is outside the rule file's folder".to_string()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "sub/names.yml"), Err("ast-grep rule sub/names.yml meets a link: cctao opens a rule YAML without following links".to_string()));
 }
 
 #[cfg(unix)]
 #[test]
-fn symlink_to_file_inside_folder_resolves_to_canonical_path() {
+fn symlink_to_file_inside_folder_is_refused() {
     let tree = Tree::new("symlink-inside");
     std::os::unix::fs::symlink(tree.folder.join("names.yml"), tree.folder.join("link.yml")).unwrap();
-    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Ok(fs::canonicalize(tree.folder.join("names.yml")).unwrap()));
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "link.yml"), Err("ast-grep rule link.yml meets a link: cctao opens a rule YAML without following links".to_string()));
+}
+
+#[test]
+fn linked_folder_inside_is_refused() {
+    let tree = Tree::new("linked-folder-inside");
+    let target = tree.folder.join("real");
+    fs::create_dir(&target).unwrap();
+    fs::write(target.join("names.yml"), "id: names\n").unwrap();
+    ports::Files::make_link(&host::Disk, &target, &tree.folder.join("sub")).unwrap();
+    assert_eq!(rule_yaml_path(&host::Disk, &tree.folder, "sub/names.yml"), Err("ast-grep rule sub/names.yml meets a link: cctao opens a rule YAML without following links".to_string()));
 }
 
 #[test]

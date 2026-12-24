@@ -1,5 +1,6 @@
 use crate::reads_at::ReadsAt;
 use crate::regular_text::regular_text;
+use crate::var_names::{HOME, XDG_CONFIG_HOME};
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -23,8 +24,8 @@ pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     let dot_config = root.into_iter().flat_map(|base| [
         base.join(".config/.rubocop.yml"), base.join(".config/rubocop/config.yml"),
     ]);
-    let home = (at.env)("HOME").map(PathBuf::from);
-    let xdg = (at.env)("XDG_CONFIG_HOME").map(|dir| at.folder.join(dir)).or_else(|| Some(home.as_ref()?.join(".config")));
+    let home = (at.env)(HOME).map(PathBuf::from);
+    let xdg = (at.env)(XDG_CONFIG_HOME).map(|dir| at.folder.join(dir)).or_else(|| Some(home.as_ref()?.join(".config")));
     let user = home.map(|dir| dir.join(".rubocop.yml")).into_iter().chain(xdg.map(|dir| dir.join("rubocop/config.yml")));
     reads.extend(project.chain(dot_config).chain(user).find(exists));
     reads.into_iter().collect()

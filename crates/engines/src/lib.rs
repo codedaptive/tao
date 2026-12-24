@@ -35,11 +35,15 @@ pub mod vulture;
 pub mod yamllint;
 
 mod home_var;
+mod read_names;
+mod read_prefixes;
 mod internal;
 mod layers;
 
 #[cfg(test)]
 mod home_var_tests;
+#[cfg(test)]
+mod read_names_tests;
 
 pub use availability_in::availability_in;
 pub use rule_availability_in::rule_availability_in;
@@ -49,6 +53,8 @@ pub use entry::{
 };
 pub use entry_of::entry_of;
 pub use home_var::HOME_VAR;
+pub use read_names::READ_NAMES;
+pub use read_prefixes::READ_PREFIXES;
 pub use no_file_rules::no_file_rules;
 pub use run_rules_at_base::run_rules_at_base;
 pub use run_rules_versioned_at::run_rules_versioned_at;

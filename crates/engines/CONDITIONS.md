@@ -130,11 +130,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Embedded text works alone and overrides a repository copy — `embedded_text_reaches_ast_grep_through_a_temporary_file_with_no_repository_file`, `embedded_text_beats_a_repository_file_of_the_same_name`.
 - Embedded placeholders receive the rule params — `params_are_filled_into_the_embedded_text`.
 - An unreadable rule stops before launch — `a_rule_yaml_that_cannot_be_read_is_failed_and_nothing_runs`.
-- Parent and symlink escapes fail — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder`.
+- A parent escape is outside and a symlink check meets a link; both fail — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder` (Unix only: it makes a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
 - A second hard link anywhere prevents launch — `hard_link_to_outside_yaml_is_refused_without_running`, `hard_link_with_both_names_inside_is_refused_without_running`.
 - A second hard link or a FIFO makes the rule YAML read fail before launch — `repository_yaml_open_errors`.
 - A folder that cannot be opened during the rule read is named in the failure before launch — `repository_yaml_open_errors`.
-- A link leading out or an absolute check fails before launch — `repository_yaml_open_errors`.
+- A link (leading out or not) or an absolute check fails before launch — `repository_yaml_open_errors`.
 - A middle part that is a file counts as changed and fails before launch — `repository_yaml_open_errors`.
 - The folder itself, non-UTF-8 text or a missing file gives Failed before launch — `repository_yaml_open_errors`.
 - A single-link rule runs once — `plain_yaml_inside_folder_still_runs`.
@@ -204,6 +204,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An inside file returns its text — `file_inside_folder_is_read`.
 - A file in a real subfolder is read — `file_in_subfolder_is_read_through_disk`.
+- A linked folder on the walk, a symbolic link or on Windows a junction, meets a link and fails — `a_linked_folder_on_the_walk_is_refused`.
 - Windows: a compressed rule YAML (a reparse point that is not a link) is read as the file it is — `compressed_file_is_read_through_disk`.
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
@@ -218,6 +219,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A missing config gives no files — `resolve_checks_the_config_and_file_list_before_scanning`.
 - An unreadable config fails with its name — `resolve_checks_the_config_and_file_list_before_scanning`.
+- A resolve config reached through a linked folder meets a link and fails with its name — `a_resolve_config_through_a_linked_folder_is_refused`.
 - Invalid config structure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
 - File enumeration failure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
 - Only in-scope declarations reach the scan — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
@@ -243,14 +245,16 @@ Each function or method visible outside its own file, with one line per conditio
 ## rule_yaml_path
 
 - An inside file returns its canonical path — `file_inside_folder_resolves_to_canonical_path`.
-- A parent step can resolve inside — `subdirectory_parent_component_can_resolve_inside_folder`.
+- A parent step is folded by names first, so it can resolve inside and a link it removes is not met — `subdirectory_parent_component_can_resolve_inside_folder`, `rule_yaml_path_cases`.
+- A check that ends in a separator names a folder and fails as changed while it was opened — `rule_yaml_path_cases`, `repository_yaml_open_errors`.
 - A parent escape fails — `rule_yaml_path_tests::parent_file_outside_folder_is_refused`.
-- An inside symlink resolves to its target — `symlink_to_file_inside_folder_resolves_to_canonical_path`.
-- An outside symlink fails — `symlink_to_file_outside_folder_is_refused`.
+- A file symlink inside the folder meets a link and fails; no link is followed — `symlink_to_file_inside_folder_is_refused` (Unix only: a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
+- An outside symlink meets a link and fails — `symlink_to_file_outside_folder_is_refused` (Unix only, same reason).
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
 - A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
-- A symlinked subfolder leading outside is outside the folder — `symlinked_subfolder_to_outside_is_refused`.
-- A folder alias or a parent step in the folder path gives the same canonical rule path — `rule_yaml_path_compares_canonical_forms`.
+- A symlinked subfolder leading outside meets a link and fails — `symlinked_subfolder_to_outside_is_refused` (Unix only, same reason).
+- A linked folder inside the rule file's folder, a symbolic link or on Windows a junction, meets a link and fails — `linked_folder_inside_is_refused`.
+- A folder alias or a parent step in the rule file's folder path gives the same canonical rule path; a link in the check fails — `rule_yaml_path_cases`.
 
 ## rule_yaml_why
 
@@ -556,11 +560,13 @@ Each function or method visible outside its own file, with one line per conditio
 - The first value whose name matches is returned — `get_finds_the_first_value_by_name`.
 - A missing name gives None — `get_finds_the_first_value_by_name`.
 - Name matching ignores ASCII case on Windows only — `get_finds_the_first_value_by_name`.
+- Holding only the listed names, it gives every adapter the variable it reads — `each_adapter_finds_its_variable_in_the_listed_names`.
 
 ## EnvVars::iter
 
 - Every pair is given in stored order — `iter_gives_every_pair_in_order`.
 - An empty snapshot gives nothing — `iter_gives_every_pair_in_order`.
+- Holding only the listed names and prefixes, it gives hadolint its HADOLINT_ variables — `each_adapter_finds_its_variable_in_the_listed_names`.
 
 ## failed
 
@@ -810,8 +816,9 @@ Each function or method visible outside its own file, with one line per conditio
 - An empty path has no replacement — `a_path_under_a_head_is_named_under_the_copy`
 - A head root becomes the copy root — `a_path_under_a_head_is_named_under_the_copy`
 - Any listed head contributes its relative suffix — `a_path_under_a_head_is_named_under_the_copy`
-- Relative paths start at the folder. Folding drops `.`, removes the name before each `..` and stops at the root. With no preceding name or root, `..` stays and the path lies under no head — `a_path_under_a_head_is_named_under_the_copy`
+- Relative paths start at the folder. Folding drops `.`, removes the name before each `..` and stops at the root. With no preceding name or root, `..` stays and the path lies under no absolute head — `a_path_under_a_head_is_named_under_the_copy`
 - Outside paths and prefix lookalikes have no replacement — `a_path_under_a_head_is_named_under_the_copy`
+- A relative head with a leading `..` is matched only when the `..` is kept (SPEC-layers.md:73-79) — `a_relative_head_with_a_leading_parent_matches_only_the_kept_parent`
 
 ## narrow_keep
 
@@ -1036,6 +1043,14 @@ Each function or method visible outside its own file, with one line per conditio
 - Missing source is an error — `a_list_with_no_source_line_is_an_error`
 - Missing version is an error — `a_list_with_no_version_line_is_an_error`
 
+## READ_NAMES
+
+- Every name an adapter reads through EnvVars is listed, HOME and USERPROFILE both, PATH and PATHEXT not — `each_adapter_finds_its_variable_in_the_listed_names`.
+
+## READ_PREFIXES
+
+- HADOLINT_ is the one listed prefix — `each_adapter_finds_its_variable_in_the_listed_names`.
+
 ## refused
 
 - Engines without config support reject even empty config — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
@@ -1050,7 +1065,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## regular_text
 
-- Reads follow links and decode bytes lossily — `regular_text_cases`.
+- Reads follow links, for the config names an adapter looks for because its engine reads them (SPEC-engines-common, Links in what cctao reads from the repository), and decode bytes lossily — `regular_text_cases`.
 - A readable regular file yields text with invalid bytes replaced — `regular_text_reads_lossily_or_returns_none`
 - Non-files and failed reads give no text — `regular_text_reads_lossily_or_returns_none`
 
@@ -1402,7 +1417,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## settings_held
 
 - A `.gitleaks.toml` under any supplied path counts as settings if it is a file, a folder or a link to either, but not a dangling link — `settings_held_cases`.
-- A `.gitleaksignore` under any supplied path counts as settings if it is a file or a link to a file, but not a folder, a link to a folder or a dangling link — `settings_held_cases`.
+- A `.gitleaksignore` under any supplied path counts as settings if it is a file, a link to a file, or anything `ignore_text` refuses as `not a regular file` (a pipe here), but not when it is absent, a folder, a link to a folder or a dangling link, nor when the supplied path is itself a file — `settings_held_cases`.
+- A `.gitleaksignore` under a supplied path also counts as settings when the look at it fails for any reason other than nothing being there — `settings_held_cases`.
 
 ## shared_cmd
 
@@ -3073,7 +3089,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Lists the folder config unless an explicit config replaces it — `gitleaks_reads_cases`.
 - Includes every extended file, four configs deep — `gitleaks_reads_cases`.
-- Includes the folder's `.gitleaksignore` when it is a file, readable or not; not when it is absent or a folder — `gitleaks_reads_cases`, `gitleaks_reads_lists_what_it_cannot_read`.
+- Includes the folder's `.gitleaksignore` when it is a file, readable or not, or anything `ignore_text` refuses as `not a regular file` (a pipe here); not when it is absent or a folder — `gitleaks_reads_cases`, `gitleaks_reads_lists_what_it_cannot_read`.
 - Lists `.gitleaks.toml` even when it is a folder — `gitleaks_reads_lists_what_it_cannot_read`.
 - Lists an unreadable chain member and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
 - Lists a chain member whose bytes are not UTF-8 and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
@@ -3101,7 +3117,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## ignore_text
 
 - A file gives its text; invalid UTF-8 becomes replacement characters — `ignore_text_cases`.
-- A path that is not there, a dangling link, a folder or a link to a folder gives nothing — `ignore_text_cases`.
+- A path that is not there, a path under a file, a dangling link, a folder or a link to a folder gives nothing — `ignore_text_cases`.
+- A pipe, or a link to one, gives the error `not a regular file` — `ignore_text_cases`. A socket or a device, or a link to one, takes the same arm (`ignore_text.rs:8`) with no row, since `FakeFiles` makes only a pipe.
 - A failed read of the file or of its information gives the error's text — `ignore_text_cases`.
 
 ## parse_gitleaks
@@ -3135,6 +3152,8 @@ Each function or method visible outside its own file, with one line per conditio
 - The first config refusal takes precedence over ignore entries — `suppression_why_cases`.
 - An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - A `.gitleaksignore` in the rule's folder that is a file and cannot be read gives a refusal naming the read error — `suppression_why_refuses_an_unreadable_ignore_file`.
+- A `.gitleaksignore` in the rule's folder that `ignore_text` refuses as `not a regular file` (a pipe here) gives the same refusal, its error `not a regular file` — `suppression_why_refuses_an_unreadable_ignore_file`.
+- A `.gitleaksignore` in the rule's folder whose read an ACL entry denies fails the rule with that refusal, and gitleaks does not run — `a_gitleaksignore_denied_read_by_an_acl_fails_the_rule_before_gitleaks_runs` (Windows only: it denies read with an `icacls` ACL entry, which macOS and Linux lack, `tests/gitleaks_windows.rs:2`).
 - A `.gitleaksignore` that is absent, a folder or a dangling link gives no refusal — `suppression_why_ignores_an_ignore_file_gitleaks_skips`.
 - Without suppressions a custom rule is allowed — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 
@@ -3658,8 +3677,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Absolute and working-directory-relative locations become rule-relative paths; outside files are skipped — `parse_periphery_cases`.
 - A selected location missing its position fails the parse — `parse_periphery_cases`.
 - The final two colon-separated fields must fit unsigned 32-bit positions; zero is accepted — `parse_periphery_cases`.
-- On Unix, earlier colons stay in the path — `parse_periphery_colon_path`.
-- On Windows the colon-path case does not run, because NTFS forbids ':' in a file name outside alternate data streams, which Periphery does not report — `parse_periphery_colon_path`.
+- Earlier colons stay in the path — `parse_periphery_colon_path`.
 - An unselected result's location text need not be parseable — `parse_periphery_cases`.
 - Invalid JSON and non-array output fail parsing — `parse_periphery_cases`.
 - A malformed result object fails the whole array before hint filtering — `parse_periphery_cases`.

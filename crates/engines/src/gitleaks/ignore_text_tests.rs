@@ -14,6 +14,9 @@ fn ignore_text_cases() {
         ("folder", FakeFiles::new().with_folder(path), Ok(None)),
         ("folder link", FakeFiles::new().with_folder("/r/dir").with_link(path, "dir"), Ok(None)),
         ("dangling link", FakeFiles::new().with_link(path, "missing"), Ok(None)),
+        ("under a file", FakeFiles::new().with_file("/r", "x"), Ok(None)),
+        ("pipe", FakeFiles::new().with_fifo(path), Err("not a regular file".into())),
+        ("pipe link", FakeFiles::new().with_fifo("/r/pipe").with_link(path, "pipe"), Err("not a regular file".into())),
         (
             "unreadable bytes",
             file().with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into())),

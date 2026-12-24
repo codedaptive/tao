@@ -14,7 +14,7 @@ pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         #[cfg(target_os = "macos")]
         reads.extend(configs(&at.top.join("Library/Application Support/sqlfluff")));
         #[cfg(windows)]
-        if let Some(local) = (at.env)("LOCALAPPDATA") {
+        if let Some(local) = (at.env)(crate::var_names::LOCALAPPDATA) {
             reads.extend(configs(&at.folder.join(local).join("sqlfluff/sqlfluff")));
         }
     }

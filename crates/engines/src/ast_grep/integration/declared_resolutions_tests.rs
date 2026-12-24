@@ -150,6 +150,30 @@ fn resolve_checks_the_config_and_file_list_before_scanning() {
 }
 
 #[test]
+fn a_resolve_config_through_a_linked_folder_is_refused() {
+    use super::super::{resolve_ast_grep, AST_GREP};
+    use crate::types::Stop;
+
+    let repo = Repo::new("linked-config");
+    fs::create_dir(repo.0.join("real")).unwrap();
+    fs::copy(repo.0.join("ccting.json"), repo.0.join("real/ccting.json")).unwrap();
+    ports::Files::make_link(&host::Disk, &repo.0.join("real"), &repo.0.join("sub")).unwrap();
+    let file = RuleFile::parse(RULE, &repo.0).unwrap();
+    let host = crate::host::Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &|_| panic!("no scan expected"), on_path: &|_| panic!("unexpected lookup"),
+        raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+    };
+    assert_eq!(
+        resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "sub/ccting.json"),
+        Err(Stop::Failed {
+            code: None,
+            stderr: "cannot read resolve config sub/ccting.json: ast-grep rule sub/ccting.json meets a link: cctao opens a rule YAML without following links".into(),
+        })
+    );
+}
+
+#[test]
 fn resolve_scans_only_scoped_declarations_and_propagates_scan_errors() {
     use crate::types::Stop;
     let repo = Repo::new("scans");

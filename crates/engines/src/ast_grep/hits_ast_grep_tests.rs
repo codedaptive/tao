@@ -19,10 +19,11 @@ fn repository_yaml_open_errors() {
         ("named folder", FakeFiles::new().with_file("w/rules/sub/names.yml", "id: names\n")
             .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, ports::FileError::FolderUnreadable("/w/rules/sub".into())),
             "sub/names.yml", "cannot read ast-grep rule sub/names.yml: cannot open folder /w/rules/sub"),
-        ("outside link", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_link("w/rules/names.yml", "../outside.yml"), "names.yml", "ast-grep rule names.yml is outside the rule file's folder"),
+        ("link", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_link("w/rules/names.yml", "../outside.yml"), "names.yml", "ast-grep rule names.yml meets a link: cctao opens a rule YAML without following links"),
         ("file in middle", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/inner.yml", "ast-grep rule names.yml/inner.yml changed while it was opened"),
         ("absolute", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_folder("w/rules"), "/w/outside.yml", "ast-grep rule /w/outside.yml is outside the rule file's folder"),
         ("folder", FakeFiles::new().with_folder("w/rules"), ".", "ast-grep rule . is not a regular file"),
+        ("folder marked", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/", "ast-grep rule names.yml/ changed while it was opened"),
         ("invalid utf8", FakeFiles::new().with_file("w/rules/names.yml", [0xff]), "names.yml", "cannot read ast-grep rule names.yml: not UTF-8 text"),
         ("missing", FakeFiles::new().with_folder("w/rules"), "missing.yml", "cannot read ast-grep rule missing.yml: no such file or folder"),
     ];
