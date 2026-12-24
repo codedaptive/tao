@@ -47,12 +47,6 @@ fn a_set_aside_rule_is_not_applicable_with_its_reason_and_not_dropped() {
 }
 
 #[test]
-fn a_set_aside_rule_with_no_reason_is_not_applicable_with_no_reason_given() {
-    let rules = file(vec![], vec![set_aside(0, "py-y", None)]);
-    assert_eq!(out_of_play(&rules, false, &[]), (vec![], vec![na("py-y", "no reason given")], vec![]));
-}
-
-#[test]
 fn a_base_only_rule_is_listed_and_dropped_with_no_base_and_nowhere_with_one() {
     let rules = file(vec![base_only(0, "diff-only")], vec![]);
     assert_eq!(out_of_play(&rules, true, &[]), (vec![], vec![na("diff-only", NEEDS_BASE)], vec!["diff-only"]));

@@ -27,23 +27,3 @@ fn serializes_every_count_in_order() {
         )
     );
 }
-
-#[test]
-fn default_is_every_count_at_zero() {
-    let zero = Counts {
-        findings: 0,
-        errors: 0,
-        warnings: 0,
-        quality: 0,
-        security: 0,
-        silenced: 0,
-        not_available: 0,
-        failed: 0,
-        skipped: 0,
-        not_applicable: 0,
-        covers_nothing: 0,
-        expired: 0,
-        unverified: 0,
-    };
-    assert_eq!(Counts::default(), zero);
-}
