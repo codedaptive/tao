@@ -14,6 +14,7 @@ impl FakeFiles {
             counter: Default::default(),
             identities: Default::default(),
             modes: Default::default(),
+            write_new_modes: Default::default(),
             next_identity: Default::default(),
             calls: Default::default(),
             depth: Default::default(),

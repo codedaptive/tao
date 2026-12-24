@@ -14,6 +14,7 @@ impl FakeFiles {
         }
         let path = resolved.join(file);
         self.insert_new(path.clone(), ScenarioEntry::File(bytes.to_vec()))?;
+        self.write_new_modes.borrow_mut().insert(dir.join(name), mode);
         if let Some(mode) = mode {
             self.modes.borrow_mut().insert(path, mode & 0o777);
         }

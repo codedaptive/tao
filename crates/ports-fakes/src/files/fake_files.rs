@@ -13,6 +13,7 @@ pub struct FakeFiles {
     pub(super) counter: Cell<u64>,
     pub(super) identities: RefCell<BTreeMap<PathBuf, u64>>,
     pub(super) modes: RefCell<BTreeMap<PathBuf, u32>>,
+    pub(super) write_new_modes: RefCell<BTreeMap<PathBuf, Option<u32>>>,
     pub(super) next_identity: Cell<u64>,
     pub(super) calls: RefCell<BTreeMap<FilesOp, u64>>,
     pub(super) depth: Cell<u32>,

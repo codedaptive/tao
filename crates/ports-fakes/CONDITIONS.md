@@ -304,6 +304,13 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 
 - `with_change_after`: The nth call inserts or replaces the path (creating missing parents and assigning a new identity) or removes it and everything under it. `Append` applies the change between the look and the append; other operations apply it at the end of the call. (tests: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`, `files::fake_files_append_tests::append_checks_the_entry_after_the_look`)
 
+## FakeFiles::write_new_mode
+
+- After `write_new_file` with `None`, `write_new_mode(path)` gives `Some(None)`. (test: `files::fake_files_write_new_mode_tests::write_new_mode_records_the_mode_as_passed`)
+- After `write_new_file` with `Some(m)`, it gives `Some(Some(m))` with `m` as passed, unmasked; `read_info` still reports `m & 0o777`. (tests: `files::fake_files_write_new_mode_tests::write_new_mode_records_the_mode_as_passed`, `files::fake_files_write_new_tests::write_new_file_modes`)
+- A path `write_new_file` never wrote, including one made by `with_file`, gives `None`. (test: `files::fake_files_write_new_mode_tests::write_new_mode_records_the_mode_as_passed`)
+- Removing the file does not clear its record. (test: `files::fake_files_write_new_mode_tests::write_new_mode_records_the_mode_as_passed`)
+
 ## FakeFiles::identity
 
 - The fake reports `Some((0, n))` on every platform, with distinct counters for distinct files and the same counter for hard links. (test: `files::fake_files_identity_of_tests::fake_identity_is_zero_and_a_counter`)

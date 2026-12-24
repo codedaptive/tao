@@ -44,6 +44,7 @@ mod fake_files_with_link;
 mod fake_files_with_short_write;
 mod fake_files_with_unreadable_folder;
 mod fake_files_write_new;
+mod fake_files_write_new_mode;
 mod files_contract;
 #[cfg(unix)]
 mod files_contract_identity;
@@ -80,6 +81,8 @@ mod fake_files_with_short_write_tests;
 mod fake_files_with_unreadable_folder_tests;
 #[cfg(test)]
 mod fake_files_write_new_tests;
+#[cfg(test)]
+mod fake_files_write_new_mode_tests;
 #[cfg(test)]
 mod files_contract_tests;
 mod files_contract_trailing;
