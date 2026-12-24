@@ -7,10 +7,6 @@ mod fake_processes_with_unreadable;
 mod processes_contract;
 mod processes_contract_separator_rows;
 mod processes_scenario;
-mod without_dot_dot;
-
-#[cfg(test)]
-mod without_dot_dot_tests;
 
 pub use fake_processes::FakeProcesses;
 pub use processes_contract::processes_contract;

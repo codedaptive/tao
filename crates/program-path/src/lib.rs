@@ -1,5 +1,6 @@
 mod dot_marked;
 mod effective_path;
+mod folded;
 mod folder_marked;
 mod found;
 mod joined_parts;
@@ -11,6 +12,7 @@ mod strip_verbatim_disk;
 
 pub use dot_marked::dot_marked;
 pub use effective_path::effective_path;
+pub use folded::folded;
 pub use folder_marked::folder_marked;
 pub use found::found;
 pub use joined_parts::joined_parts;
@@ -24,6 +26,8 @@ pub use strip_verbatim_disk::strip_verbatim_disk;
 mod dot_marked_tests;
 #[cfg(test)]
 mod effective_path_tests;
+#[cfg(test)]
+mod folded_tests;
 #[cfg(test)]
 mod folder_marked_tests;
 #[cfg(test)]

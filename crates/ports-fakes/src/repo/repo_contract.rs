@@ -1,4 +1,4 @@
-use super::{repo_contract_read_no_follow::check_read_no_follow, RepoScenario};
+use super::{repo_contract_read_no_follow::check_read_no_follow, repo_contract_upper_case::check_upper_case, RepoScenario};
 use ports::RevisionEntryKind::{ExecutableFile, File, Link, NestedRepository};
 use ports::{
     AddedLines, ChangeKind, ChangedPath, ChangesSince, CommitSignature, LineRange, Oid, Person, Repo,
@@ -71,6 +71,7 @@ pub fn repo_contract<R: Repo>(make: impl FnOnce(&RepoScenario) -> (R, PathBuf)) 
     assert_eq!(r.file_bytes_at_revision(&repo, &base, "b.txt"), Ok(None), "base lacks b.txt");
     let kinds = resolve("kinds");
     check_read_no_follow(&r, &place, &repo, &tip, &kinds);
+    check_upper_case(&r, &repo, &tip);
     check_changes(&r, &repo, &base, &tip);
     let entries = r.tracked_entries(&repo).unwrap_or_else(|e| panic!("repo tracked: {e}"));
     let mut paths = Vec::new();

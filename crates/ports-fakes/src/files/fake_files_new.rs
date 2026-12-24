@@ -17,6 +17,7 @@ impl FakeFiles {
             next_identity: Default::default(),
             calls: Default::default(),
             depth: Default::default(),
+            applied: Default::default(),
             failing: Default::default(),
             short_writes: Default::default(),
             changes: Default::default(),

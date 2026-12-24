@@ -3,6 +3,7 @@ use std::path::Path;
 
 pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip: &Oid, kinds: &Oid) {
     let sub = repo.join("sub");
+    let upper = Oid(tip.0.to_ascii_uppercase());
     for (dir, revision, path, expected) in [
         (repo, kinds, "f.txt", Ok(Some(b"plain\n".to_vec()))),
         (repo, kinds, "-run", Ok(Some(b"#run\n".to_vec()))),
@@ -14,6 +15,7 @@ pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip
         (repo, kinds, "sub", Ok(None)),
         (repo, kinds, "missing.txt", Ok(None)),
         (repo, tip, "a.txt", Ok(Some(b"one\ntwo\n".to_vec()))),
+        (repo, &upper, "a.txt", Ok(Some(b"one\ntwo\n".to_vec()))),
         (&sub, kinds, "f.txt", Ok(Some(b"plain\n".to_vec()))),
         (&sub, kinds, "-run", Ok(Some(b"#run\n".to_vec()))),
         (&sub, kinds, "dir/inner.txt", Ok(Some(b"inner\n".to_vec()))),
@@ -22,6 +24,11 @@ pub(super) fn check_read_no_follow(r: &impl Repo, place: &Path, repo: &Path, tip
     ] {
         assert_eq!(r.read_no_follow_at_revision(dir, revision, path), expected, "{dir:?} {revision:?}: {path}");
     }
+    assert_eq!(
+        r.file_bytes_at_revision(repo, &upper, "a.txt"),
+        Ok(Some(b"one\ntwo\n".to_vec())),
+        "upper-case tip: file_bytes_at_revision: a.txt"
+    );
     for (dir, revision, bad) in [(place, kinds, false), (repo, &Oid("no-such".into()), true)] {
         let expected = r.file_bytes_at_revision(dir, revision, "f.txt");
         assert!(expected.is_err(), "file_bytes_at_revision: {dir:?} {revision:?}");

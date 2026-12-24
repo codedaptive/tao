@@ -29,12 +29,12 @@ impl FakeFiles {
             Err(error.clone())
         } else if let Some((_, _, k)) = self.short_writes.iter().find(|&&(o, i, _)| (o, i) == (op, n)) {
             Err(FileError::Other(format!("short write after {k} bytes")))
-        } else if op == FilesOp::Append {
-            return body();
         } else {
             body()
         };
-        self.apply_changes(op, n);
+        if self.applied.take() != Some((op, n)) {
+            self.apply_changes(op, n);
+        }
         result
     }
 

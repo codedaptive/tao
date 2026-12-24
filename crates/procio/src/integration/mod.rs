@@ -1,3 +1,4 @@
+mod run_child_tests;
 mod stop_tests;
 mod timed_tree_tests;
 mod stopped_tests;

@@ -16,6 +16,7 @@ pub struct FakeFiles {
     pub(super) next_identity: Cell<u64>,
     pub(super) calls: RefCell<BTreeMap<FilesOp, u64>>,
     pub(super) depth: Cell<u32>,
+    pub(super) applied: Cell<Option<(FilesOp, u64)>>,
     pub(super) failing: Vec<(FilesOp, u64, FileError)>,
     pub(super) short_writes: Vec<(FilesOp, u64, usize)>,
     pub(super) changes: Vec<(FilesOp, u64, PathBuf, Option<ScenarioEntry>)>,

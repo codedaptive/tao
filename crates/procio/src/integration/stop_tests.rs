@@ -14,6 +14,23 @@ pub(crate) struct Script {
 }
 
 impl ChildProcess for Script {
+    type Stdin = io::Sink;
+    type Stdout = io::Empty;
+    type Stderr = io::Empty;
+
+    fn id(&self) -> u32 {
+        123
+    }
+
+    #[cfg(windows)]
+    fn raw_handle(&self) -> usize {
+        0
+    }
+
+    fn take_pipes(&mut self) -> Option<(Self::Stdin, Self::Stdout, Self::Stderr)> {
+        None
+    }
+
     fn kill(&mut self) -> io::Result<()> {
         self.calls.push("kill");
         if self.kill_error {

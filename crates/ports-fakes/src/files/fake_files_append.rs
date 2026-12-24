@@ -8,9 +8,9 @@ impl FakeFiles {
             .refuse_marked_new(path)
             .and_then(|()| self.entry_path(path))
             .and_then(|path| self.append_identity(&path).map(|identity| (path, identity)));
-        if self.depth.get() == 1 {
-            self.apply_changes(FilesOp::Append, self.calls.borrow()[&FilesOp::Append]);
-        }
+        let n = self.calls.borrow().get(&FilesOp::Append).copied().unwrap_or_default();
+        self.apply_changes(FilesOp::Append, n);
+        self.applied.set(Some((FilesOp::Append, n)));
         let (path, looked) = look?;
         let Some(identity) = looked else {
             return self.insert_new(path, ScenarioEntry::File(bytes.to_vec()));

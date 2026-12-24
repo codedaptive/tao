@@ -24,7 +24,7 @@ fn fake_repo_contract() {
         assert_eq!(paths.ignored_folders(), ["out/", "build/"]);
         let repo = place.join("repo");
         let base = Oid("1".repeat(40));
-        let tip = Oid("2".repeat(40));
+        let tip = Oid("b".repeat(40));
         let kinds = Oid("3".repeat(40));
         let details = |tree: &str, parents, message| CommitDetails {
             tree: Oid(tree.repeat(40)),

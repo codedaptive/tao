@@ -4,6 +4,7 @@ mod fake_repo_commit;
 mod fake_repo_commit_of;
 mod fake_repo_copy;
 mod fake_repo_copy_mut;
+mod fake_repo_full_hex;
 mod fake_repo_history;
 mod fake_repo_injected;
 mod fake_repo_new;
@@ -23,6 +24,7 @@ mod fake_repo_with_signature;
 mod fake_repo_working_copy;
 mod repo_contract;
 mod repo_contract_read_no_follow;
+mod repo_contract_upper_case;
 mod repo_scenario;
 mod repo_scenario_ignored_folders;
 mod repo_scenario_untracked_paths;
@@ -34,6 +36,8 @@ pub use repo_scenario::RepoScenario;
 
 #[cfg(test)]
 mod repo_contract_tests;
+#[cfg(test)]
+mod fake_repo_full_hex_tests;
 #[cfg(test)]
 mod fake_repo_repo_tests;
 #[cfg(test)]

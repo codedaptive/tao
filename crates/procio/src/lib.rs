@@ -28,6 +28,7 @@ mod resume_outcome;
 #[cfg(any(windows, test))]
 mod resumed;
 mod run;
+mod run_child;
 mod run_with;
 mod spawn_failed;
 mod spawn_reader;

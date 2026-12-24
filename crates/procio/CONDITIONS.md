@@ -297,7 +297,6 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 ## run_with
 
 - On Windows, when creating the job, assigning the child to it or resuming its threads fails, `run_with` gives `ProcError::Spawn` — `run_with_os_failure_cases`.
-- `run_with` starts the tree through `timed_tree`, which stops the child when starting the tree fails — `timed_tree_cases`; no test observes `run_with`'s own call.
 - For a program containing a separator, `program_at` bases the path on the child’s working directory and preserves `..` — `program_path::program_at_tests::program_starts_from_the_child_folder`.
 - For a relative program with a relative or absent `cwd`, `separator_program` propagates a current-folder error — `program_path::separator_program_tests::only_relative_bases_need_the_current_folder`.
 - Only `NotFound` and `NotADirectory` from the metadata read count as absence in `found` — `program_path::found_tests::only_absence_errors_mean_not_found`.
@@ -319,6 +318,11 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Joining a pipe reader or writer that panicked gives `ProcError::Spawn` — `run_with_pipe_panic_cases`.
 - Timeout ends the child and reports the original program and duration — `timeout_kills_and_reaps_the_child`, `timeout_kills_cmd`.
 - Timeout ends descendants holding a pipe after child exit — `timeout_kills_a_grandchild_holding_stdout`.
+
+## run_child
+
+- If a standard stream is not piped, `run_child` kills the child and waits for it, with or without a timeout — `run_child_cases` (Unix).
+- On Windows, if `timed_tree` fails to start the tree because job creation fails, `run_child` kills the child and waits for it — `run_child_cases` (Windows).
 
 ## checked
 
@@ -344,6 +348,19 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 
 - Finding a child thread succeeds — `resumed_cases`.
 - Finding none reports that no child thread could be resumed — `resumed_cases`.
+
+## ChildProcess::id
+
+- On Unix, the timed tree starts with the child’s ID and uses it to kill the process group — `run_child_cases` (Unix, `timeout`).
+
+## ChildProcess::raw_handle
+
+- On Windows, the tree uses the child’s process handle to assign it to the job so a timeout also ends its descendants — `timeout_kills_a_grandchild_holding_stdout` (Windows).
+
+## ChildProcess::take_pipes
+
+- A piped `Child` supplies stdin, stdout and stderr; the echo program returns its input on stdout with empty stderr — `procio_obeys_processes_contract`.
+- If `take_pipes` gives no streams, `run_child` kills and waits for the child and reports `a standard stream was not piped` — `run_child_cases` (stand-in child).
 
 ## ChildProcess::wait
 

@@ -60,10 +60,9 @@ The fake resolves programs with program-path's `effective_path`, `names_to_try` 
 
 - On unix an unregistered program below the marked folder gives `Spawn` with `PermissionDenied` rather than `NotFound`. (test: `processes::processes_contract_tests::fake_processes_obey_contract`)
 
-## without_dot_dot
+## program_path::folded
 
-- The fake folds `.` and `..` out of the joined path by text, retaining leading `..` in relative paths. (test: `processes::without_dot_dot_tests::resolves_dot_components_by_text`)
-- At the root, `..` stays at the root. (test: `processes::without_dot_dot_tests::resolves_dot_components_by_text`)
+- The fake resolves `..` in a program path relative to the child’s working directory or in an absolute path without a working directory. `program_path::folded` keeps leading `..` in relative paths, including after a bare Windows drive prefix, but never climbs above a root. (test: `processes::processes_contract_tests::fake_processes_obey_contract`, `program_path::folded_tests::folds_dot_components_by_text`)
 
 ## clock_contract
 
@@ -304,7 +303,7 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 
 ## FakeFiles::with_change_after
 
-- with_change_after(op, n, path, Option<ScenarioEntry>): after the nth call returns, path is inserted/replaced (missing parents made) or removed with everything under it; the changed entry gets a new identity. (test: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`)
+- `with_change_after`: The nth call inserts or replaces the path (creating missing parents and assigning a new identity) or removes it and everything under it. `Append` applies the change between the look and the append; other operations apply it at the end of the call. (tests: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`, `files::fake_files_append_tests::append_checks_the_entry_after_the_look`)
 
 ## FakeFiles::identity
 
@@ -518,7 +517,7 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 - Carries `with_failing_call`: count only outermost calls and inject the selected failure without side effects. (test: `files::fake_files_with_failing_call_tests::failing_call_counts_outermost_calls_and_leaves_no_effect`, `files::fake_files_with_failing_call_tests::each_op_fails_its_own_method`)
 - Carries `with_short_write`: return the short-write error without creating an entry. (test: `files::fake_files_with_short_write_tests::short_write_on_write_new_file_make_temp_file_copy_file_not_append`)
-- Carries `with_change_after`: replace, remove or insert entries after the selected call. (test: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`)
+- Carries `with_change_after`: replace, remove or insert entries on the selected call. (test: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`)
 
 ## create
 
@@ -568,8 +567,9 @@ Every maker a contract suite is given hands back an absolute, resolved (canonica
 - `commit_details`: The base has no parents. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `commit_details`: The base message is `base\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `commit_signature`: The tip is `Unsigned` with neither signer nor key. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- The fake lowercases full hex IDs for every commit lookup. `commit_details` and `commit_signature` return the same results for the full tip ID in upper- and lower-case hex. (test: `repo::repo_contract_tests::fake_repo_contract`, `repo_contract::git_repo_contract`)
 - `file_bytes_at_revision`: At base, `a.txt` contains `one\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
-- `file_bytes_at_revision`: At the tip, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
+- `file_bytes_at_revision` and `read_no_follow_at_revision`: With the full tip id in lower- or upper-case hex, `a.txt` contains `one\ntwo\n`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: At base, `b.txt` gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `file_bytes_at_revision`: An unknown full id gives `None`. (test: `repo::repo_contract_tests::fake_repo_contract`)
 - `read_no_follow_at_revision`: The kinds commit holds a file, an executable file, `-run`, `dir/inner.txt`, a link and a nested repository. Read from the top and from a subfolder, the files give their bytes; the link, a path under it, the folder, the nested repository and a missing path give `None`. (test: `repo::repo_contract_tests::fake_repo_contract`, through `repo_contract_read_no_follow::check_read_no_follow`)

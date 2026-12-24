@@ -1,4 +1,3 @@
-use super::without_dot_dot::without_dot_dot;
 use super::FakeProcesses;
 use ports::{Cmd, Output, PathEnv, ProcError, Processes};
 use program_path::{effective_path, names_to_try, pathext};
@@ -56,7 +55,7 @@ impl Processes for FakeProcesses {
                 std::env::current_dir(),
             )
             .map_err(spawn)?;
-            let at = without_dot_dot(&at);
+            let at = program_path::folded(&at);
             let read = if self.unreadable.iter().any(|folder| at.starts_with(folder) && at != *folder) {
                 Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied))
             } else if exists(self, &at) {

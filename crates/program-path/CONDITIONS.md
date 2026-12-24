@@ -58,6 +58,14 @@ program-path reads no environment variable; callers pass PATH, `Cmd.env`, `Cmd.e
 - A verbatim disk path (`\\?\X:\...`, X an ASCII letter, either case) gives its plain `X:\...` form. (test: `strip_verbatim_disk_tests::strips_verbatim_disk_paths`)
 - Any other path is returned as given: a bare `\\?\X:`, a verbatim UNC path, `\\?\X:/x`, a non-letter drive, a plain, unix or relative path. (test: `strip_verbatim_disk_tests::strips_verbatim_disk_paths`)
 
+## folded
+
+- Skip `.` components. (test: `folded_tests::folds_dot_components_by_text`)
+- `..` cancels the preceding name. (test: `folded_tests::folds_dot_components_by_text`)
+- Leading `..` components in a relative path are kept. (test: `folded_tests::folds_dot_components_by_text`)
+- At a root, `..` stays at the root. (test: `folded_tests::folds_dot_components_by_text`)
+- On Windows, `..` after a bare drive prefix such as `C:` is kept. (test: `folded_tests::folds_dot_components_by_text`)
+
 ## folder_marked
 
 - A trailing separator or `.` component (`a/`, `a/.`, `a/./`) gives `true`. (test: `folder_marked_tests::only_a_trailing_separator_or_dot_component_marks_a_folder`)
