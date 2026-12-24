@@ -203,7 +203,7 @@ narrow check runs a narrow engine; say per engine which cannot."
 | Dart | the paths as arguments, in place of `.` |
 | golangci-lint | the Go packages that hold the paths (`./<folder>` each, `./<folder>/...` for a folder), in place of `./...`: Go is checked a package at a time. A pattern that matches no Go file is left out; when none is left, the rule is not applicable |
 | clippy | the packages holding the paths among those a run with no `-p` lints: the workspace default members `cargo metadata --no-deps` lists (in a member's folder, that member alone), `-p <package>` each. A path only in another member is left out, as the whole run leaves it out; when no path lies in such a package, the rule is not applicable. A cargo that lists no `workspace_default_members` fails the rule. A check finer than a package cannot be narrowed, and cargo still builds what they depend on |
-| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when anything is there but a folder, a link to one, or a dangling link (gitleaks skips those): a file, a link to one, or a pipe, socket or device. It also counts when cctao's look at it fails for any reason other than nothing being there, since cctao cannot tell. A look that answers not found, or not a folder (the path is a file, so nothing can be under it), means nothing is there (ADR 0101) |
+| gitleaks | each path given to `gitleaks dir`, one run per path. A run with no config of its own is given `--config=.gitleaks.toml` when the folder has one; a path holding its own `.gitleaks.toml` or `.gitleaksignore` cannot, and the rule runs over the folder. The folder has a `.gitleaks.toml`, and a path holds its own settings, when gitleaks, run there, would read them. gitleaks follows a link at either name. So a `.gitleaks.toml` counts when it is a file or a folder, or a link to either (gitleaks takes a folder as its config and fails), and not when it is a dangling link. A `.gitleaksignore` counts when anything is there but a folder, a link to one, or a dangling link (gitleaks skips those): a file, a link to one, or a pipe, socket or device. In a path, either name also counts when cctao's look at it fails for any reason other than nothing being there, such as permission denied or an I/O error, since cctao cannot tell; the rule then runs over the folder, where gitleaks does not read it (ADR 0111). The folder's own `.gitleaks.toml` is read by the gitleaks guard above before any of this, and a read that fails there fails the rule. A look that answers not found, or not a folder (the path is a file, so nothing can be under it), means nothing is there (ADR 0101) |
 | markdownlint-cli2, yamllint, actionlint, Hadolint, Vale, stylelint, SQLFluff | the file list cctao already hands them, cut to the paths |
 | SwiftLint | **cannot:** given no Swift file it says `No lintable files found`, and it lints a named file its `included` leaves out |
 | PHPStan | **cannot:** a function in a file it is not given goes unresolved |
@@ -226,8 +226,9 @@ narrow check runs a narrow engine; say per engine which cannot."
   characters, counting the program and every other argument. The same limit holds on every OS.
   - A batch takes the paths in order until the next one would pass the limit. A path that passes it alone runs
     alone, and the system's refusal fails the rule.
-  - The batches of a run make one counted run, whose key holds every file they checked. Their findings are merged in
-    batch order.
+  - The batches of a run make one counted run. Its key is SPEC-savings' run key ("A run counts once per session"),
+    made from the files the run lists, not from its command lines, so it holds every file the batches checked. No
+    other key is made. Their findings are merged in batch order.
   - The first batch that fails fails the run with its why, and no later batch runs.
   - Batching gives the same answer as one run, because each of these engines judges a named file on its own. A rule
     that judges across files cannot narrow (the rows above), so it is never batched.
@@ -235,6 +236,9 @@ narrow check runs a narrow engine; say per engine which cannot."
     paths (ADR 0102). vulture is such an engine: its `--exclude=` names every git-ignored Python path, and splitting the run
     would split the program it judges. When such a command line would pass the limit, the rule is Failed before the
     engine runs, with a why naming the limit. That is the only bound on the argument's length.
+  - The same holds for an engine handed cctao's file list that cannot narrow (ADR 0110): mypy, Clang-Tidy,
+    ShellCheck, PHPStan and SwiftLint (ADR 0112). Their runs are never batched. When the command line would pass the limit, the rule is
+    Failed before the engine runs, with vulture's why naming the limit, on every OS.
 
 - **A rule that cannot narrow, of an engine that can,** runs apart, in a run of its own over the folder, as before,
   and its findings are cut to `only`. pylint's `duplicate-code` and `cyclic-import` rules are such rules. They never

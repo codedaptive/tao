@@ -241,11 +241,15 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
 - pylint: `ignore`, `ignore-paths` and `ignore-patterns` in the config it finds, where pylint applies them to the
   files it is given.
 - SwiftLint: `disabled_rules` and `only_rules` that leave out the check, and `excluded` and `included` that leave
-  out a file the rule covers, in a `.swiftlint.yml` that applies.
+  out a file the rule covers, in a `.swiftlint.yml` that applies. `excluded` and `included` are turned off: the run
+  names every Swift file the rule covers, as git lists them, and passes no `--force-exclude`, so SwiftLint 0.65.1
+  lints each named file whatever they say. A folder whose files git cannot list fails the rule (ADR 0071). The run
+  is never batched and takes the command-line limit of SPEC-engines' batching bullet (ADR 0112).
 - clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
   the code (1 or 3).
 - RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s
-  are handled as the rule folder's are.
+  are refused, as the rule folder's are. The subfolder config is not dropped with `--config`: that would turn off
+  every setting in it, not only the silencers.
 - ast-grep: `.ignore` and `.gitignore` files beyond what git ignores, and `ast-grep-ignore` comments.
 - markdownlint-cli2: `.markdownlintignore`, where it applies to the files cctao hands over.
 - git diffs and `.gitattributes` (ADR 0109). Every diff cctao uses comes from ccvcslib (`added_lines` and `changes`,
