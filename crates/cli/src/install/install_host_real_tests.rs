@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for install_host_real.rs: `host_from`, the decision `InstallHost::real` makes from the values it reads (no
-//! environment is read here): each value in its field, and each cause's own `what` and `fix`, naming the platform's
-//! home variable (HOME; USERPROFILE on Windows). An empty home variable is `home_folder`'s None (home_folder_tests).
 
 use std::ffi::OsString;
 use std::io;
@@ -11,8 +8,7 @@ use super::install_host_real::host_from;
 use super::InstallHost;
 use crate::UsageError;
 
-/// `path`, a unix absolute path, made absolute on this platform: Windows needs a drive before the root.
-fn abs(path: &str) -> PathBuf {
+pub(super) fn abs(path: &str) -> PathBuf {
     if cfg!(windows) {
         PathBuf::from(format!("C:{path}"))
     } else {
@@ -24,7 +20,7 @@ fn exe() -> io::Result<PathBuf> {
     Ok(abs("/opt/tools/cctao"))
 }
 
-fn gone() -> io::Result<PathBuf> {
+pub(super) fn gone() -> io::Result<PathBuf> {
     Err(io::Error::new(io::ErrorKind::NotFound, "gone"))
 }
 
@@ -99,8 +95,16 @@ fn home_is_checked_before_the_binary() {
 
 #[test]
 fn a_relative_home_says_to_set_an_absolute_home() {
-    let host = host_from(Some(PathBuf::from("home/ann")), None, exe(), Path::new("/w"), false);
-    assert_eq!(host, Err(home_not_absolute()));
+    for (case, home, expected) in [
+        ("relative home", "home/ann", home_not_absolute()),
+        ("empty home", "", UsageError {
+            what: format!("{} is not an absolute path: ", engines::HOME_VAR),
+            ..home_not_absolute()
+        }),
+    ] {
+        let host = host_from(Some(PathBuf::from(home)), None, exe(), Path::new("/w"), false);
+        assert_eq!(host, Err(expected), "{case}");
+    }
 }
 
 #[test]

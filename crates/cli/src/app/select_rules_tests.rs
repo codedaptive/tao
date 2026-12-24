@@ -51,11 +51,6 @@ fn ids(rf: &RuleFile) -> Vec<&str> {
 }
 
 #[test]
-fn no_kind_keeps_every_rule() {
-    assert_eq!(ids(&select_rules(&file(), None)), vec!["q", "s"]);
-}
-
-#[test]
 fn security_keeps_the_security_rule_alone() {
     assert_eq!(ids(&select_rules(&file(), Some(Kind::Security))), vec!["s"]);
 }

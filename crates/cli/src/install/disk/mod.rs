@@ -1,16 +1,20 @@
-//! The install steps that touch the disk: finding harnesses, checking the state folders and looking at them again,
-//! making folders, reading the install record, placing and removing.
-//! None has a ZUT (each reads or writes the disk); the zone integration target `tests/install` covers them.
-
 mod apply_install;
 mod apply_uninstall;
 mod check_state_folders;
 mod detect_harnesses;
+mod kept_foreign;
 mod look_folder;
 mod make_dirs;
 mod read_record_text;
 mod recheck_state_folders;
 mod remove_running_binary;
+
+#[cfg(test)]
+mod check_state_folders_tests;
+#[cfg(test)]
+mod kept_foreign_tests;
+#[cfg(test)]
+mod recheck_state_folders_tests;
 
 pub(crate) use apply_install::apply_install;
 pub(crate) use apply_uninstall::apply_uninstall;

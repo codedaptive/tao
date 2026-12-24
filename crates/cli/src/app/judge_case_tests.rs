@@ -23,6 +23,21 @@ fn judge_case_rows() {
         code,
         stderr: stderr.to_string(),
     };
+    let unavailable = RuleOutcome::NotAvailable {
+        rule: "tm-zeta".to_string(),
+        engine: Engine::Ruff,
+        why: "ruff not found on PATH".to_string(),
+    };
+    for (name, cause, want) in [
+        ("not available", Some(EngineNotOnPath), Some(EngineNotOnPath)),
+        ("not available without a cause", None, None),
+    ] {
+        assert_eq!(
+            judge_case(true, &unavailable, cause, &expected),
+            CaseVerdict::NotAvailable { why: "ruff not found on PATH".to_string(), cause: want },
+            "{name}"
+        );
+    }
     let rows = [
         ("failing held", true, found(vec![finding("tm-zeta", "pkg/a.py", 3)]), CaseVerdict::Holds),
         ("failing gave none", true, found(vec![]), broken("gave no finding; expected tm-zeta at pkg/a.py:3")),
@@ -70,14 +85,10 @@ fn judge_case_rows() {
             broken("gave tm-zeta at pkg/a.py:3; expected no finding"),
         ),
         (
-            "not available",
+            "failed with no code, non-empty stderr",
             true,
-            RuleOutcome::NotAvailable {
-                rule: "tm-zeta".to_string(),
-                engine: Engine::Ruff,
-                why: "ruff not found on PATH".to_string(),
-            },
-            CaseVerdict::NotAvailable { why: "ruff not found on PATH".to_string(), cause: Some(EngineNotOnPath) },
+            failed(None, "warning: first\ninterrupted\n  \n"),
+            broken("the rule failed, no exit code: interrupted"),
         ),
         (
             "failed with a code, stderr's last non-blank line",

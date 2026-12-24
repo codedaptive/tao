@@ -23,8 +23,13 @@ fn read_regular_and_missing_without_creating() {
     let home = Home::new();
     fs::create_dir(home.0.join("state")).unwrap();
     fs::write(home.0.join("state/keys"), "one\ntwo\n").unwrap();
+    fs::write(home.0.join("state/binary"), b"\xff").unwrap();
+    fs::create_dir(home.0.join("state/folder")).unwrap();
     for (name, base, folders, file, expected) in [
-        ("file", Some(home.0.as_path()), & ["state"][..], "keys", Some("one\ntwo\n")),
+        ("file", Some(home.0.as_path()), &["state"][..], "keys", Some("one\ntwo\n")),
+        ("file at folder", Some(home.0.as_path()), &["state", "keys"][..], "child", None),
+        ("not UTF-8", Some(home.0.as_path()), &["state"][..], "binary", None),
+        ("folder at file", Some(home.0.as_path()), &["state"][..], "folder", None),
         ("missing file", Some(home.0.as_path()), &["state"][..], "missing", None),
         ("missing folder", Some(home.0.as_path()), &["missing"][..], "keys", None),
         ("no home", None, &["state"][..], "keys", None),

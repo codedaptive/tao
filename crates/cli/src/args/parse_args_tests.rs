@@ -122,10 +122,31 @@ fn baseline_command() {
 
 #[test]
 fn sub_parser_errors_come_through() {
-    assert_eq!(
-        parse(&["rules", "--base", "main"]),
-        Err(error("--base is only for cctao rules --loosened", "Add --loosened, or leave --base out."))
-    );
+    let rows: &[(&str, &[&str], UsageError)] = &[
+        (
+            "base without loosened",
+            &["rules", "--base", "main"],
+            error("--base is only for cctao rules --loosened", "Add --loosened, or leave --base out."),
+        ),
+        (
+            "unknown command before help",
+            &["frobnicate", "--help"],
+            error("unknown command 'frobnicate'", "Run cctao help to see the commands."),
+        ),
+        (
+            "stats error before duplicate flag",
+            &["stats", "--json", "--json", "--bogus"],
+            error("unknown argument '--bogus' for cctao stats", "Run cctao stats [--since <period>] [--json]."),
+        ),
+        (
+            "first occurrence among repeated flags",
+            &["stats", "--since", "1h", "--json", "--json", "--since", "2h"],
+            error("--since given twice", "Give --since once."),
+        ),
+    ];
+    for (case, args, expected) in rows {
+        assert_eq!(parse(args).as_ref(), Err(expected), "{case}");
+    }
 }
 
 #[test]

@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for windows_names_folder.rs: a PATH entry against the bin folder, as Windows compares folder names.
 
 use std::ffi::OsStr;
 
@@ -14,6 +13,7 @@ fn an_entry_names_the_folder_as_windows_compares_names() {
         ("trailing backslash", r"C:\Users\Ann\.local\bin\", folder, true),
         ("trailing slash", r"C:\Users\Ann\.local\bin/", folder, true),
         ("trailing backslash on the folder", r"C:\Users\Ann\.local\bin", r"C:\Users\Ann\.local\bin\", true),
+        ("two trailing separators", r"C:\a\bin\\", r"C:\a\bin", false),
         ("a different folder", r"C:\Users\Ann\.cargo\bin", folder, false),
         ("a longer name", r"C:\Users\Ann\.local\bin2", folder, false),
         ("non-ASCII letters differ only in case", r"C:\Users\Émile\bin", r"C:\Users\émile\bin", false),

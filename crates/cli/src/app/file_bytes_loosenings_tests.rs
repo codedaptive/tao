@@ -37,7 +37,11 @@ fn lr(kind: K, about: &str, after: &str, read: &str) -> (Loosening, String) {
 
 fn inside(path: &str) -> Result<Option<String>, RepoError> {
     if path == "/broken" { return Err(RepoError::Failed { message: "no top".into(), exit_status: None }); }
-    Ok((path == "/repo/rules/x.yml").then(|| "rules/x.yml".to_string()))
+    Ok(match path {
+        "/repo/rules/x.yml" => Some("rules/x.yml".into()),
+        "/repo/ruff.toml" => Some("ruff.toml".into()),
+        _ => None,
+    })
 }
 
 type Files = &'static [(&'static str, &'static str)];
@@ -105,6 +109,11 @@ fn file_bytes_loosenings_finds_each_named_file_whose_bytes_changed() {
          vec![rule("shape", Engine::AstGrep, "rules/x.yml", None, set_yaml)], x_old, x_new, Ok(vec![])),
         ("config moved", vec![rule("q", Engine::Ruff, "E1", Some("ruff.toml"), None)],
          vec![rule("q", Engine::Ruff, "E1", Some("other.toml"), None)], x_old, x_new, Ok(vec![])),
+        ("absolute config inside", vec![rule("q", Engine::Ruff, "E1", Some("/repo/ruff.toml"), None)],
+         vec![rule("q", Engine::Ruff, "E1", Some("/repo/ruff.toml"), None)], x_old, x_new,
+         Ok(vec![lr(K::ConfigFileChanged, "q", "/repo/ruff.toml", "ruff.toml")])),
+        ("absolute config inside unchanged", vec![rule("q", Engine::Ruff, "E1", Some("/repo/ruff.toml"), None)],
+         vec![rule("q", Engine::Ruff, "E1", Some("/repo/ruff.toml"), None)], x_old, x_old, Ok(vec![])),
         ("absolute check inside", vec![ast("shape", "/repo/rules/x.yml")], vec![ast("shape", "/repo/rules/x.yml")],
          x_old, x_new, Ok(vec![lr(K::CheckFileChanged, "shape", "/repo/rules/x.yml", "rules/x.yml")])),
         ("absolute check outside", vec![ast("shape", "/elsewhere/x.yml")], vec![ast("shape", "/elsewhere/x.yml")],

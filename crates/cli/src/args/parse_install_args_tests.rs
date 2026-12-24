@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_install_args.rs: each flag of cctao install, the one value --mode and --location take, the --target
-//! list, and the usage errors.
-
 use super::parse_install_args::parse_install_args;
 use super::{InstallArgs, UsageError};
 use crate::Harness;
@@ -49,7 +46,12 @@ fn a_target_list_is_kept_in_order_once_each() {
 
 #[test]
 fn cursor_is_no_longer_offered() {
-    assert_eq!(parse(&["--target", "claude,cursor"]), error("cursor is no longer offered", TARGET_FIX));
+    for (case, targets) in [
+        ("cursor after a known harness", "claude,cursor"),
+        ("cursor after an unknown harness", "vscode,cursor"),
+    ] {
+        assert_eq!(parse(&["--target", targets]), error("cursor is no longer offered", TARGET_FIX), "{case}");
+    }
 }
 
 #[test]

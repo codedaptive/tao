@@ -12,6 +12,7 @@ fn each_command_gets_its_usage_lines() {
         ("uninstall", &[6]),
         ("state", &[7, 8]),
         ("stats", &[9]),
+        ("stat", &[]),
         ("import", &[10]),
         ("help", &[11]),
         ("--version", &[12]),

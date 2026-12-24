@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for split_ruff_settings.rs: settings as ruff.toml holds them, split into selectors, silencers and the rest.
 
 use std::collections::BTreeMap;
 
@@ -48,6 +47,17 @@ fn split_ruff_settings_rows() {
                 &[("__init__.py", &["F401"]), ("tests/*", &["S101", "E402"])],
                 "line-length = 100\nlint.isort = { known-first-party = [\"x\"] }",
             )),
+        ),
+        ("integer lint", "lint = 1", Ok(parts(&[], &[], &[], "lint = 1"))),
+        (
+            "format table",
+            "[format]\nquote-style = \"single\"\n",
+            Ok(parts(&[], &[], &[], "format.quote-style = \"single\"")),
+        ),
+        (
+            "a per-file code not in a list",
+            "[per-file-ignores]\n\"a.py\" = \"E1\"\n",
+            Err("per-file-ignores is not a table of lists of strings".to_string()),
         ),
         ("lint left with nothing else is dropped", "[lint]\nselect = [\"E\"]\n", Ok(parts(&["E"], &[], &[], ""))),
         ("a selector not a list", "lint.select = \"E\"\n", Err("lint.select is not a list of strings".to_string())),

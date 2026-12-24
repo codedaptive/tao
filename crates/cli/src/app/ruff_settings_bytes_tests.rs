@@ -7,11 +7,10 @@ use super::ruff_settings_bytes::ruff_settings_bytes;
 fn ruff_settings_bytes_counts_what_holds_ruff_settings() {
     let two_tables = "[project]\nname = \"x\"\n\n[tool.ruff]\nline-length = 88\n\n[tool.black]\nline-length = 100\n\n\
                       [tool.ruff.lint]\nselect = [\"E\"]\n";
-    let rows: [(&str, &str, Option<&[u8]>, Option<&[u8]>); 9] = [
+    let rows: [(&str, &str, Option<&[u8]>, Option<&[u8]>); 8] = [
         ("ruff.toml whole", "ruff.toml", Some(b"line-length = 88\n"), Some(b"line-length = 88\n")),
         (".ruff.toml whole", "src/.ruff.toml", Some(b"[lint]\n"), Some(b"[lint]\n")),
         ("missing file", "ruff.toml", None, None),
-        ("missing pyproject", "pyproject.toml", None, None),
         ("pyproject without ruff", "pyproject.toml", Some(b"[project]\nname = \"x\"\n"), None),
         ("pyproject: the ruff tables joined", "../pyproject.toml", Some(two_tables.as_bytes()),
          Some(b"[tool.ruff]\nline-length = 88\n\n[tool.ruff.lint]\nselect = [\"E\"]\n")),

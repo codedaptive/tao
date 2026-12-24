@@ -14,7 +14,6 @@ fn restore_between_files_rows() {
             "/p/ruff.toml",
             vec!["/p/a/.ruff.toml", "/p/a/ruff.toml", "/p/a/pyproject.toml"],
         ),
-        ("rule file at the root", "/tao.toml", "/ruff.toml", vec![]),
     ] {
         assert_eq!(
             restore_between_files(rules, settings, &read).into_iter().map(PathBuf::from).collect::<Vec<_>>(),

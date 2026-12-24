@@ -92,6 +92,25 @@ fn a_symlink_at_the_first_temp_name_is_not_followed_and_install_moves_on() {
     assert_eq!(fs::read(&binary).unwrap(), EXE_BYTES);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_home_alias_resolving_to_the_running_binary_takes_the_placed_spelling() {
+    let f = Fixture::new();
+    let placed = f.host.home.join(".local/bin/cctao");
+    executable(&placed, EXE_BYTES);
+    let alias = f.root.join("home-alias");
+    std::os::unix::fs::symlink(&f.host.home, &alias).unwrap();
+    let other = fs::canonicalize(&f.host.exe).unwrap();
+
+    for (exe, expected) in [
+        (fs::canonicalize(&placed).unwrap(), alias.join(".local/bin/cctao")),
+        (other.clone(), other),
+    ] {
+        let host = cli::InstallHost::real(Some(alias.clone()), f.host.path_var.clone(), Ok(exe), &f.root, false).unwrap();
+        assert_eq!(host.exe, expected);
+    }
+}
+
 #[test]
 fn default_install_places_only_cctao() {
     let f = Fixture::new();

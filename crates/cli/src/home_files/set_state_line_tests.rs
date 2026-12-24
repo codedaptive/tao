@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for set_state_line: the value replaced or a line inserted, every other byte kept, and the texts it refuses.
 
 use super::set_state_line;
 
@@ -7,11 +6,13 @@ const NOT_ONE_LINE: &str = "state is not a one-line key cctao can set";
 
 #[test]
 fn set_state_line_sets_only_the_state_value() {
-    let cases: [(&str, &str, bool, Result<&str, &str>); 15] = [
+    let cases: [(&str, &str, bool, Result<&str, &str>); 17] = [
         ("empty", "", false, Ok("state = false\n")),
         ("insert above other keys", "# c\nsavings_line = false\n", true, Ok("state = true\n# c\nsavings_line = false\n")),
         ("insert keeps CRLF", "savings_line = true\r\n", false, Ok("state = false\r\nsavings_line = true\r\n")),
         ("insert above a table", "[later]\nvalue = 2\n", false, Ok("state = false\n[later]\nvalue = 2\n")),
+        ("state inside table", "[t]\nstate = 1\n", true, Ok("state = true\n[t]\nstate = 1\n")),
+        ("stateful is another key", "stateful = 1\n", true, Ok("state = true\nstateful = 1\n")),
         ("replace bare", "state = true\n", false, Ok("state = false\n")),
         ("same value kept", "state = true\n", true, Ok("state = true\n")),
         ("indent, blanks and comment kept", "  state\t=  true   # keep\n", false, Ok("  state\t=  false   # keep\n")),

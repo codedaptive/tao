@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for rebase_kept_paths.rs: the kept settings' paths and per-file globs, rebased by literal rows for 0, 1 and 2
-//! folders up.
 
 use super::rebase_kept_paths::rebase_kept_paths;
 use super::ruff_settings_parts::RuffSettingsParts;
@@ -29,11 +27,29 @@ const GLOBS: [&str; 4] = ["tests/**", "./scripts/*.py", "conftest.py", "**/test_
 
 #[test]
 fn rebase_kept_paths_rows() {
-    let rows: Vec<(&str, usize, RuffSettingsParts)> = vec![
-        ("0 folders up changes nothing", 0, parts(KEPT, &GLOBS)),
+    let rows = vec![
+        ("0 folders up changes nothing", 0, parts(KEPT, &GLOBS), parts(KEPT, &GLOBS)),
+        (
+            "two globs rebase to one path",
+            1,
+            RuffSettingsParts {
+                per_file_ignores: BTreeMap::from([
+                    ("./src/a.py".into(), vec!["E7".into()]),
+                    ("src/a.py".into(), vec!["E1".into()]),
+                ]),
+                ..RuffSettingsParts::default()
+            },
+            RuffSettingsParts {
+                per_file_ignores: BTreeMap::from([("../src/a.py".into(), vec!["E7".into(), "E1".into()])]),
+                ..RuffSettingsParts::default()
+            },
+        ),
+        ("mixed src list", 1, parts("src = [1, \"x\"]", &[]), parts("src = [1, \"../x\"]", &[])),
+        ("integer src", 1, parts("src = 1", &[]), parts("src = 1", &[])),
         (
             "1 folder up",
             1,
+            parts(KEPT, &GLOBS),
             parts(
                 r#"
 extend = "../base.toml"
@@ -50,6 +66,7 @@ exclude = ["../gen/*.py", "../scripts/x.py"]
         (
             "2 folders up",
             2,
+            parts(KEPT, &GLOBS),
             parts(
                 r#"
 extend = "../../base.toml"
@@ -64,7 +81,7 @@ exclude = ["../../gen/*.py", "../../scripts/x.py"]
             ),
         ),
     ];
-    for (name, up, want) in rows {
-        assert_eq!(rebase_kept_paths(parts(KEPT, &GLOBS), up), want, "{name}");
+    for (name, up, input, want) in rows {
+        assert_eq!(rebase_kept_paths(input, up), want, "{name}");
     }
 }

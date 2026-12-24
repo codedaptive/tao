@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for import_rule_text.rs: rule-file texts edited for given import plans, compared whole as literals.
 
 use std::collections::BTreeMap;
 
@@ -49,6 +48,97 @@ again.";
 fn import_rule_text_rows() {
     let with_comments = "# My rules\nversion = 1 # the version\n\n[[rule]]\nid = \"a\" # mine\nengine = \"clippy\"";
     let rows: Vec<(&str, &str, ImportRules, Result<(String, Vec<&str>), String>)> = vec![
+        (
+            "first rule in an empty file",
+            "",
+            new("ruff-e", "E", &[], &[], None),
+            Ok((RULE_E.to_string(), vec!["rule ruff-e"])),
+        ),
+        (
+            "glob keys with quotes and a control character",
+            "",
+            new("ruff-e", "E", &[], &[("a\"b", &["E3"]), ("a\"'b", &["E2"]), ("a\u{1}b", &["E1"])], None),
+            Ok((
+                format!(
+                    "{RULE_E}{}\n",
+                    r#"params.per_file_ignores = { "a\u0001b" = ["E1"], "a\"'b" = ["E2"], 'a"b' = ["E3"] }"#
+                ),
+                vec!["rule ruff-e"],
+            )),
+        ),
+        (
+            "gain for an absent rule",
+            "version = 1\n",
+            gain("absent", false, &["E7"], &[]),
+            Err("the rule file has no [[rule]] with id \"absent\".".to_string()),
+        ),
+        (
+            "ignore is a string",
+            "[[rule]]\nid = \"mine\"\nparams.ignore = \"E501\"\n",
+            gain("mine", false, &["E7"], &[]),
+            Err("rule mine: params.ignore is not a list of strings.".to_string()),
+        ),
+        (
+            "per-file ignores is an array",
+            "[[rule]]\nid = \"mine\"\nparams.per_file_ignores = [\"a\"]\n",
+            gain("mine", false, &[], &[("a/*", &["E7"])]),
+            Err("rule mine: params.per_file_ignores is not a table of lists of strings.".to_string()),
+        ),
+        (
+            "per-file glob has a string value",
+            "[[rule]]\nid = \"mine\"\nparams.per_file_ignores = { \"a/*\" = \"E1\" }\n",
+            gain("mine", false, &[], &[("a/*", &["E7"])]),
+            Err("rule mine: params.per_file_ignores is not a table of lists of strings.".to_string()),
+        ),
+        (
+            "only the second rule matches",
+            "[[rule]]\nid = \"other\"\n[[rule]]\nid = \"mine\"\n",
+            gain("mine", false, &["E7"], &[]),
+            Ok((
+                "[[rule]]\nid = \"other\"\n[[rule]]\nid = \"mine\"\nparams.ignore = [\"E7\"]\n".to_string(),
+                vec!["params of mine"],
+            )),
+        ),
+        (
+            "invalid TOML with an empty plan",
+            "a = ]\n",
+            ImportRules::default(),
+            Err("the edited rule file does not parse: TOML parse error at line 1, column 5".to_string()),
+        ),
+        (
+            "invalid key inside a multiline fix",
+            "[[rule]]\nid = \"mine\"\nfix = \"\"\"\nparams.ignore x = [\"E1\"]\n\"\"\"\n",
+            gain("mine", false, &["E7"], &[]),
+            Ok((
+                "[[rule]]\nid = \"mine\"\nfix = \"\"\"\nparams.ignore x = [\"E1\"]\n\"\"\"\nparams.ignore = [\"E7\"]\n"
+                    .to_string(),
+                vec!["params of mine"],
+            )),
+        ),
+        (
+            "hash in a code before a comment",
+            "[[rule]]\nid = \"mine\"\nparams.ignore = [\"E#1\"] # c\n",
+            gain("mine", false, &["E7"], &[]),
+            Ok(("[[rule]]\nid = \"mine\"\nparams.ignore = [\"E#1\", \"E7\"] # c\n".to_string(), vec!["params of mine"])),
+        ),
+        (
+            "empty params table",
+            "[[rule]]\nid = \"mine\"\n\n[rule.params]\n",
+            gain("mine", false, &["E7"], &[]),
+            Ok(("[[rule]]\nid = \"mine\"\n\n[rule.params]\nignore = [\"E7\"]\n".to_string(), vec!["params of mine"])),
+        ),
+        (
+            "params alone after an unterminated id line",
+            "[[rule]]\nid = \"mine\"",
+            gain("mine", false, &["E7"], &[]),
+            Ok(("[[rule]]\nid = \"mine\"\nparams.ignore = [\"E7\"]\n".to_string(), vec!["params of mine"])),
+        ),
+        (
+            "empty ignore list",
+            "[[rule]]\nid = \"mine\"\nparams.ignore = []\n",
+            gain("mine", false, &["E7"], &[]),
+            Ok(("[[rule]]\nid = \"mine\"\nparams.ignore = [\"E7\"]\n".to_string(), vec!["params of mine"])),
+        ),
         (
             "appended after a file with comments and no last line ending",
             with_comments,

@@ -25,7 +25,6 @@ fn case_rel_path_rows() {
         ("src\\a.rs", Ok("src/a.rs".to_string())),
         ("./a.py", Ok("a.py".to_string())),
         ("src//./a.rs", Ok("src/a.rs".to_string())),
-        ("src//./a.py", Ok("src/a.py".to_string())),
         ("a..b.py", Ok("a..b.py".to_string())),
         ("ab:c.rs", Ok("ab:c.rs".to_string())),
     ];

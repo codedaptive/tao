@@ -29,8 +29,15 @@ fn ruff_config_naming_lists_the_ruff_rules_whose_config_is_the_file() {
             vec!["r1", "tm-r3"],
         ),
     ];
-    for (name, rules, set_aside, file, want) in rows {
-        let rule_file = RuleFile { rules, not_applicable_rules: set_aside, ..RuleFile::new(PathBuf::from("/r")) };
+    let relative = (
+        "leading .. distinguishes the parent from the relative root",
+        vec![rule("parent", Engine::Ruff, Some("../x.toml")), rule("local", Engine::Ruff, Some("x.toml"))],
+        vec![],
+        "../x.toml",
+        vec!["parent"],
+    );
+    for (folder, (name, rules, set_aside, file, want)) in rows.into_iter().map(|row| ("/r", row)).chain([(".", relative)]) {
+        let rule_file = RuleFile { rules, not_applicable_rules: set_aside, ..RuleFile::new(PathBuf::from(folder)) };
         assert_eq!(ruff_config_naming(&rule_file, Path::new(file)), want, "{name}");
     }
 }

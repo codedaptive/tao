@@ -1,15 +1,7 @@
-//! `telemetry_line`: one check's line in the telemetry file.
-
 use serde_json::Value;
 
 use super::{TelemetryRun, utc_rfc3339};
 
-/// One JSON object, without a newline, keys in this order: `format` (1), `time` (UTC RFC 3339 to the second, `Z`),
-/// `version`, `folder` (lossy UTF-8), `head`, `base` (null without one), `base_mode` (the report's: `compare`,
-/// `added_lines` or null), `kind` (`quality`, `security` or null), `paths` (`[]` for the whole tree), `exit`,
-/// `engines` (the report's engines) and `rules` (the report's record). Strings are JSON-escaped. A value that cannot
-/// be serialized is written as null (`base_mode`, `kind`) or `[]` (`paths`, `engines`, `rules`), so the line is
-/// still one JSON object.
 pub(crate) fn telemetry_line(
     run: &TelemetryRun,
     unix_secs: u64,
@@ -17,14 +9,15 @@ pub(crate) fn telemetry_line(
     head: &str,
     report: &report::Report,
 ) -> String {
-    // Built by hand so the keys keep this order; serde_json's map would sort them.
     let folder = Value::String(run.folder.to_string_lossy().into_owned());
     let base = run.base.map_or(Value::Null, |base| Value::String(base.to_owned()));
-    let base_mode = serde_json::to_string(&report.base_mode).unwrap_or_else(|_| "null".to_owned());
-    let kind = serde_json::to_string(&run.kind).unwrap_or_else(|_| "null".to_owned());
-    let paths = serde_json::to_string(run.paths).unwrap_or_else(|_| "[]".to_owned());
-    let engines = serde_json::to_string(&report.engines).unwrap_or_else(|_| "[]".to_owned());
-    let rules = serde_json::to_string(&report.record).unwrap_or_else(|_| "[]".to_owned());
+    let base_mode = serde_json::to_string(&report.base_mode).expect("BaseMode derives Serialize as a unit enum");
+    let kind = serde_json::to_string(&run.kind).expect("Kind derives Serialize as a unit enum");
+    let paths = serde_json::to_string(run.paths).expect("RelPath derives Serialize as a transparent String");
+    let engines = serde_json::to_string(&report.engines)
+        .expect("EngineVersion derives Serialize over Engine, optional text and a boolean");
+    let rules = serde_json::to_string(&report.record)
+        .expect("RuleRecord and RecordFinding derive Serialize over plain JSON fields");
     format!(
         "{{\"format\":1,\"time\":\"{}\",\"version\":{},\"folder\":{folder},\"head\":{},\"base\":{base},\
          \"base_mode\":{base_mode},\"kind\":{kind},\"paths\":{paths},\"exit\":{},\"engines\":{engines},\

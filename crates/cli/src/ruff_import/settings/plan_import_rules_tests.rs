@@ -1,8 +1,4 @@
 // codechi:test zut
-//! ZUT for plan_import_rules.rs: selectors and silencers planned against rule files parsed from text; the baseline
-//! set standard@1 gives, in this order, the ruff rules tm-python-unused-import (F401), tm-python-unused-variable,
-//! tm-python-blanket-noqa (PGH004), tm-python-complexity, tm-python-print, tm-python-bare-except,
-//! tm-python-blind-except and tm-python-commented-out-code.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -40,11 +36,38 @@ fn parts(selectors: &[&str], ignore: &[&str], per_file: &[(&str, &[&str])]) -> R
 #[test]
 fn plan_import_rules_rows() {
     let silencers = |selectors: &[&str]| parts(selectors, &["E501", "W291", "F401"], &[("tests/*", &["E402", "S101"])]);
-    let rows: Vec<(&str, RuffSettingsParts, &str, Option<&str>, Result<ImportRules, String>)> = vec![
+    let parse = |text: &str| rules::RuleFile::parse(text, Path::new(".")).unwrap();
+    let mut inactive = parse("version = 1\n[[rule]]\nid = \"ruff-e501\"\nengine = \"ruff\"\ncheck = \"E7\"\nfix = \"x\"\n");
+    inactive.not_applicable_rules = std::mem::take(&mut inactive.rules);
+    let rows: Vec<(&str, RuffSettingsParts, rules::RuleFile, Option<&str>, Result<ImportRules, String>)> = vec![
+        (
+            "same check under clippy",
+            parts(&["E501"], &["E501"], &[]),
+            parse("version = 1\n[[rule]]\nid = \"mine\"\nengine = \"clippy\"\ncheck = \"E501\"\nfix = \"x\"\n"),
+            None,
+            Ok(ImportRules {
+                new_rules: vec![new("ruff-e501", "E501", &["E501"], &[], None)],
+                ..ImportRules::default()
+            }),
+        ),
+        (
+            "a not-applicable rule holds the new id",
+            parts(&["E501"], &[], &[]),
+            inactive,
+            None,
+            Err("the rule file already has a rule \"ruff-e501\"; rename that rule, then import again.".to_string()),
+        ),
+        (
+            "matching config already set",
+            parts(&["E501"], &[], &[]),
+            parse("version = 1\n[[rule]]\nid = \"mine\"\nengine = \"ruff\"\ncheck = \"E501\"\nconfig = \"tao-ruff.toml\"\nfix = \"x\"\n"),
+            Some("tao-ruff.toml"),
+            Ok(ImportRules::default()),
+        ),
         (
             "new rules take the entries they cover; the rest is not carried",
             silencers(&["E", "F4"]),
-            "version = 1\n",
+            parse("version = 1\n"),
             Some("tao-ruff.toml"),
             Ok(ImportRules {
                 new_rules: vec![
@@ -59,7 +82,7 @@ fn plan_import_rules_rows() {
         (
             "a silencer broader than its selector, or ALL, is carried; one that does not overlap is not",
             parts(&["E501"], &["E5", "ALL", "F401"], &[("tests/*", &["E", "S101"])]),
-            "version = 1\n",
+            parse("version = 1\n"),
             Some("tao-ruff.toml"),
             Ok(ImportRules {
                 new_rules: vec![new("ruff-e501", "E501", &["E5", "ALL"], &[("tests/*", &["E"])], Some("tao-ruff.toml"))],
@@ -71,7 +94,7 @@ fn plan_import_rules_rows() {
         (
             "ALL covers every code",
             silencers(&["ALL"]),
-            "version = 1\n",
+            parse("version = 1\n"),
             None,
             Ok(ImportRules {
                 new_rules: vec![new(
@@ -89,8 +112,8 @@ fn plan_import_rules_rows() {
         (
             "same check gains: own rule, a set's rule, none for a rule gaining nothing",
             silencers(&["E5", "F401", "PGH004", "W"]),
-            "version = 1\nbaseline = [\"standard@1\"]\n[[rule]]\nid = \"mine\"\nengine = \"ruff\"\ncheck = \"E5\"\n\
-fix = \"x\"\n",
+            parse("version = 1\nbaseline = [\"standard@1\"]\n[[rule]]\nid = \"mine\"\nengine = \"ruff\"\ncheck = \"E5\"\n\
+fix = \"x\"\n"),
             None,
             Ok(ImportRules {
                 new_rules: vec![new("ruff-w", "W", &["W291"], &[], None)],
@@ -105,11 +128,11 @@ fix = \"x\"\n",
         (
             "with a config file, own rules with no config of their own gain it; the rest are named without it",
             silencers(&["C90", "E5", "E4", "F401"]),
-            "version = 1\nbaseline = [\"standard@1\"]\n\
+            parse("version = 1\nbaseline = [\"standard@1\"]\n\
 [[rule]]\nid = \"bare\"\nengine = \"ruff\"\ncheck = \"C90\"\nfix = \"x\"\n\
 [[rule]]\nid = \"long\"\nengine = \"ruff\"\ncheck = \"E5\"\nfix = \"x\"\n\
 [[rule]]\nid = \"elsewhere\"\nengine = \"ruff\"\ncheck = \"E4\"\nconfig = \"other.toml\"\nfix = \"x\"\n\
-[[rule]]\nid = \"untouched\"\nengine = \"ruff\"\ncheck = \"T20\"\nfix = \"x\"\n",
+[[rule]]\nid = \"untouched\"\nengine = \"ruff\"\ncheck = \"T20\"\nfix = \"x\"\n"),
             Some("tao-ruff.toml"),
             Ok(ImportRules {
                 new_rules: vec![],
@@ -137,13 +160,12 @@ fix = \"x\"\n",
         (
             "a new id the rule file already holds",
             silencers(&["E"]),
-            "version = 1\n[[rule]]\nid = \"ruff-e\"\nengine = \"ruff\"\ncheck = \"E7\"\nfix = \"x\"\n",
+            parse("version = 1\n[[rule]]\nid = \"ruff-e\"\nengine = \"ruff\"\ncheck = \"E7\"\nfix = \"x\"\n"),
             None,
             Err("the rule file already has a rule \"ruff-e\"; rename that rule, then import again.".to_string()),
         ),
     ];
-    for (name, parts, text, config, expected) in rows {
-        let existing = rules::RuleFile::parse(text, Path::new(".")).unwrap();
+    for (name, parts, existing, config, expected) in rows {
         assert_eq!(plan_import_rules(&parts, &existing, config), expected, "{name}");
     }
 }

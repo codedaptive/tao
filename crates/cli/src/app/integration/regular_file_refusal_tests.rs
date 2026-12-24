@@ -16,3 +16,21 @@ fn refusal_names_the_obstruction() {
         }
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn refusal_names_a_directory_junction_as_a_reparse_point() {
+    use std::path::{Path, PathBuf};
+    let home = Home::new();
+    let target = home.0.join("target");
+    let link = home.0.join("junction");
+    fs::create_dir(&target).unwrap();
+    let native = |path: &Path| path.components().collect::<PathBuf>().into_os_string();
+    let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(&link), native(&target)];
+    let made = procio::run(
+        &procio::Cmd { args, ..procio::Cmd::new("cmd") },
+        &host::SystemClock::new(),
+    ).unwrap();
+    assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
+    assert_eq!(regular_file_refusal(&link), Some(format!("{} is a reparse point", link.display())));
+}

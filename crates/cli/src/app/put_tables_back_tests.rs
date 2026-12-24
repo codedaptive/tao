@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::failing_out::FailingOut;
 use super::put_tables_back::put_tables_back;
-use crate::home_files::ImportRecord;
+use crate::home_files::{ImportRecord, WrittenFile};
 use crate::ruff_import::pyproject::CutPiece;
 use ports::{FileError, Files};
 use ports_fakes::{FakeFiles, FilesOp};
@@ -45,4 +45,36 @@ fn put_tables_back_rows() {
     let mut out = FailingOut::after(0);
     put_tables_back(&files, &record, &pyproject, &mut out).unwrap();
     assert_eq!(files.read_text(&pyproject).unwrap(), "[tool.ruff]\nline-length = 88\n[project]\n");
+
+    let record = ImportRecord {
+        written: vec![WrittenFile { path: record.settings.clone(), hash: "fnv1a64:cbf29ce484222325".into() }],
+        ..record
+    };
+    for (case, now, expected, detail) in [
+        ("matching hash", "", "[tool.ruff]\nline-length = 88\n", ""),
+        (
+            "changed hash",
+            "[project]\n",
+            "[tool.ruff]\nline-length = 88\n[project]\n",
+            "put [tool.ruff] back before the first table\n",
+        ),
+    ] {
+        let files = FakeFiles::new().with_file(&pyproject, now);
+        let mut out = Vec::new();
+        put_tables_back(&files, &record, &pyproject, &mut out).expect(case);
+        assert_eq!(files.read_text(&pyproject).unwrap(), expected, "{case}");
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            format!("put the [tool.ruff] tables back into {}\n{detail}", pyproject.display()),
+            "{case}"
+        );
+    }
+
+    let files = FakeFiles::new().with_file(&pyproject, "[project]\n")
+        .with_failing_call(FilesOp::WriteNewFile, 1, FileError::Other("disk full".into()));
+    let mut out = Vec::new();
+    let error = put_tables_back(&files, &record, &pyproject, &mut out).expect_err("write fails");
+    assert!(error.to_string().contains("disk full"), "write fails: {error}");
+    assert_eq!(files.read_text(&pyproject).unwrap(), "[project]\n", "write fails");
+    assert!(out.is_empty(), "write fails");
 }

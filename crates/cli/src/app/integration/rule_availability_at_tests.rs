@@ -1,9 +1,32 @@
 // codechi:test zit
 use super::real_ports::real_ports;
 use super::super::rule_availability_at::rule_availability_at;
-use engines::Availability;
+use engines::{Availability, EnginePorts, EnvVars, ProbeMemo};
+use ports::{Output, PathEnv};
+use ports_fakes::{FakeFiles, FakeProcesses, FakeRepo};
 use rules::{Engine, Rule};
 use std::path::Path;
+
+#[test]
+fn rule_availability_at_returns_available_for_ruff_on_path() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let program = if cfg!(windows) { "ruff.exe" } else { "ruff" };
+    let processes = FakeProcesses::new().with_program(folder.join(program), |_| {
+        Ok(Output { code: Some(0), stdout: b"ruff 0.17.4\n".to_vec(), stderr: vec![] })
+    });
+    let ports = EnginePorts {
+        repo: &FakeRepo::new(),
+        files: &FakeFiles::new(),
+        processes: &processes,
+        env: &PathEnv { path: Some(folder.into()), pathext: None },
+        memo: &ProbeMemo::default(),
+        vars: &EnvVars::default(),
+    };
+    assert_eq!(
+        rule_availability_at(&Rule::new("q", Engine::Ruff, "F401"), folder, ports),
+        Availability::Available,
+    );
+}
 
 #[test]
 fn rule_availability_at_answers_without_a_path_lookup() {

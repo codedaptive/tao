@@ -26,8 +26,6 @@ mod check_args_tests;
 #[cfg(test)]
 mod command_help_tests;
 #[cfg(test)]
-mod command_tests;
-#[cfg(test)]
 mod flag_value_tests;
 #[cfg(test)]
 mod install_args_tests;
@@ -49,12 +47,6 @@ mod parse_state_args_tests;
 mod parse_stats_args_tests;
 #[cfg(test)]
 mod rules_args_tests;
-#[cfg(test)]
-mod since_tests;
-#[cfg(test)]
-mod stats_args_tests;
-#[cfg(test)]
-mod usage_error_tests;
 #[cfg(test)]
 mod usage_tests;
 

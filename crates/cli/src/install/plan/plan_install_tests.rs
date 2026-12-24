@@ -109,7 +109,7 @@ fn a_path_entry_in_other_case_with_a_trailing_separator_names_the_bin_folder_on_
 }
 
 #[test]
-fn nothing_in_the_bin_folder_needs_no_path_note() {
+fn empty_path_with_a_package_owned_binary_gives_only_the_prefix_note() {
     let exe = native(&format!("/usr/local/bin/{BIN}"));
     let host = InstallHost { exe: PathBuf::from(&exe), path_var: Some(OsString::new()), ..host() };
     let plan = plan_install(&InstallArgs::default(), &host, &[]);

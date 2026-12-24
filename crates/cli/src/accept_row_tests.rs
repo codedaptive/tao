@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for accept_row.rs: the `engine|lines|version|line` row for each kind of version cctao reports.
-
 use super::accept_row::accept_row;
 use rules::Engine;
 
@@ -10,6 +8,7 @@ fn accept_row_rows() {
     let cases = [
         ("in line", Engine::Ruff, Some(Ok("0.17.4")), "ruff|0.17|0.17.4|0.17"),
         ("in no line", Engine::Git, Some(Ok("2.55.0")), "git|2.56|2.55.0|untested"),
+        ("empty version", Engine::Ruff, Some(Ok("")), "ruff|0.17||untested"),
         ("not read", Engine::Ruff, Some(Err("no version printed")), "ruff|0.17|unreadable|untested"),
         ("not available", Engine::Ruff, None, "ruff|0.17|none|untested"),
         ("word with bar", Engine::Ruff, Some(Ok("0.17|4")), "ruff|0.17|unreadable|untested"),

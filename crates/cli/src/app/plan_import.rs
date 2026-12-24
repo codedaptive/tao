@@ -66,7 +66,7 @@ pub(crate) fn plan_import(
         None
     } else {
         let text = toml::to_string(&parts.others)
-            .map_err(|e| not_settings(format!("its other settings do not write as TOML: {e}")))?;
+            .expect("the retained TOML table has only string keys and TOML values");
         Some((folder.join(TAO_RUFF), text))
     };
     let planned = plan_import_rules(&parts, rule_file, tao_ruff.as_ref().map(|_| TAO_RUFF))
@@ -77,10 +77,10 @@ pub(crate) fn plan_import(
         taken(file)?;
     }
     let (old, cut) = if found.pyproject {
-        match cut_ruff_tables(&found.text).map_err(not_settings)? {
-            Some(cut) => (settings.with_file_name("pyproject.toml.ruff.old"), Some(cut)),
-            None => return Err(not_settings("it holds no [tool.ruff] table".to_string())),
-        }
+        let cut = cut_ruff_tables(&found.text)
+            .map_err(not_settings)?
+            .expect("the settings search found a tool.ruff table in this same pyproject.toml text");
+        (settings.with_file_name("pyproject.toml.ruff.old"), Some(cut))
     } else {
         (old_name(&settings), None)
     };

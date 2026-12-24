@@ -1,5 +1,4 @@
 // codechi:test zit
-//! Ensures folders under a test-owned home, refusing files.
 
 use super::super::ensure_folder;
 use std::fs;
@@ -37,4 +36,25 @@ fn ensure_folder_makes_or_accepts_folders_and_refuses_files() {
             assert!(path.is_dir(), "{name}");
         }
     }
+}
+
+#[test]
+fn ensure_folder_returns_not_found_when_parent_is_missing() {
+    let home = Home::new();
+    let parent = home.0.join("missing");
+    let child = parent.join("child");
+    assert_eq!(ensure_folder(&child).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+    assert!(!parent.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn ensure_folder_returns_metadata_error_for_a_file_parent() {
+    let home = Home::new();
+    let parent = home.0.join("file");
+    fs::write(&parent, b"unchanged").unwrap();
+    let child = parent.join("child");
+    assert_eq!(ensure_folder(&child).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
+    assert_eq!(fs::read(&parent).unwrap(), b"unchanged");
+    assert!(!child.exists());
 }

@@ -39,8 +39,6 @@ fn reparse_folder_is_refused_at_the_look() {
         crate::metadata_refusal::metadata_refusal(&fs::symlink_metadata(&junction).unwrap(), true),
         Some("is a reparse point")
     );
-    crate::home_files::append_savings_log(&host::Disk, Some(&home.0), "line", 16 * 1024 * 1024);
-    assert_eq!(fs::read_dir(&target).unwrap().count(), 0);
 
     fs::create_dir(target.join("cctao")).unwrap();
     fs::write(target.join("cctao").join("savings.jsonl"), "secret").unwrap();

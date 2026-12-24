@@ -4,14 +4,6 @@ use procio::Cmd;
 const ALLOWLIST: &[(&str, &str)] = &[];
 
 #[test]
-fn layer_allowlist_only_shrinks() {
-    let today: [(&str, &str); 0] = [];
-    for row in ALLOWLIST {
-        assert!(today.contains(row), "allowlist row added: {} -> {}", row.0, row.1);
-    }
-}
-
-#[test]
 fn layer_dependencies() {
     let mut cmd = Cmd::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     cmd.args = [

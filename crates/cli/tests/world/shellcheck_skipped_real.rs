@@ -65,7 +65,7 @@ fix = "Quote the expansion."
                 cwd: Some(self.0.clone()),
                 env_remove: std::env::vars_os().map(|(name, _)| name).collect(),
                 env: vec![
-                    ("PATH".into(), std::env::join_paths([self.0.join("stubs"), "/usr/bin".into(), "/bin".into()]).unwrap()),
+                    ("PATH".into(), self.0.join("stubs").into_os_string()),
                     ("HOME".into(), self.0.join("home").into_os_string()),
                     ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
                     ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),

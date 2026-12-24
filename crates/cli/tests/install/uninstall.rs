@@ -17,7 +17,6 @@ fn hold(path: &std::path::Path, folder: bool) -> io::Result<fs::File> {
     options.open(path)
 }
 
-// Unix file mode: it restores the mode a_failed_local_folder_removal_names_the_remaining_folder takes away.
 #[cfg(unix)]
 struct RestoreMode {
     path: std::path::PathBuf,
@@ -298,4 +297,157 @@ fn uninstall_run_by_the_placed_binary_removes_it_once() {
     assert!(fs::symlink_metadata(&binary).is_err_and(|e| e.kind() == io::ErrorKind::NotFound));
     let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
     assert!(fs::symlink_metadata(&record).is_err_and(|e| e.kind() == io::ErrorKind::NotFound));
+}
+
+fn record_entry(f: &Fixture, kind: &str, path: &std::path::Path) {
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    let contents = fs::read_to_string(&record).unwrap();
+    fs::write(record, format!("{contents}{kind} {}\n", path.display())).unwrap();
+}
+
+#[test]
+fn uninstall_skips_recorded_paths_that_do_not_match_or_are_not_empty() {
+    for (row, kind) in [
+        ("missing file", "file"),
+        ("directory at file", "file"),
+        ("missing folder", "dir"),
+        ("file at folder", "dir"),
+        ("nonempty folder", "dir"),
+    ] {
+        let f = Fixture::new();
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        let parent = f.host.home.join("entries");
+        fs::create_dir(&parent).unwrap();
+        let path = parent.join(row);
+        record_entry(&f, kind, &path);
+        match row {
+            "directory at file" => fs::create_dir(&path).unwrap(),
+            "file at folder" => fs::write(&path, b"keep").unwrap(),
+            "nonempty folder" => {
+                fs::create_dir(&path).unwrap();
+                fs::write(path.join("unrelated"), b"keep").unwrap();
+            }
+            _ => {}
+        }
+        let before = snapshot(&parent);
+        let (status, out, err) = f.uninstall();
+        assert_eq!(status, 0, "{row}: {out}{err}");
+        let removed = format!("removed {}", path.display());
+        assert!(!out.lines().any(|line| line == removed), "{row}: {out}");
+        assert_eq!(snapshot(&parent), before, "{row}");
+    }
+}
+
+#[test]
+fn uninstall_skips_a_missing_running_binary_or_directory() {
+    for row in ["missing", "directory"] {
+        let mut f = Fixture::new();
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        f.host.exe = binary(&f.host.home);
+        fs::remove_file(&f.host.exe).unwrap();
+        if row == "directory" {
+            fs::create_dir(&f.host.exe).unwrap();
+        }
+        let (status, out, err) = f.uninstall();
+        assert_eq!(status, 0, "{row}: {out}{err}");
+        let removed = format!("removed {}", f.host.exe.display());
+        assert!(!out.lines().any(|line| line == removed), "{row}: {out}");
+        assert_eq!(f.host.exe.is_dir(), row == "directory", "{row}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn uninstall_removes_only_the_link_at_the_binary_path() {
+    for row in ["recorded file", "running binary"] {
+        let mut f = Fixture::new();
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        let placed = binary(&f.host.home);
+        let target = f.host.home.join("target");
+        fs::write(&target, b"keep").unwrap();
+        fs::remove_file(&placed).unwrap();
+        std::os::unix::fs::symlink(&target, &placed).unwrap();
+        if row == "running binary" {
+            f.host.exe = placed.clone();
+        }
+        let (status, out, err) = f.uninstall();
+        assert_eq!(status, 0, "{row}: {out}{err}");
+        let removed = format!("removed {}", placed.display());
+        assert_eq!(out.lines().filter(|line| *line == removed).count(), 1, "{row}: {out}");
+        assert!(fs::symlink_metadata(&placed).is_err_and(|e| e.kind() == io::ErrorKind::NotFound), "{row}");
+        assert_eq!(fs::read(target).unwrap(), b"keep", "{row}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn uninstall_reports_permission_errors_and_keeps_the_record() {
+    use std::os::unix::fs::PermissionsExt;
+
+    for (row, mode) in [("unreadable folder", 0o000), ("running binary", 0o555)] {
+        let mut f = Fixture::new();
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        let path = if row == "running binary" {
+            f.host.exe = binary(&f.host.home);
+            f.host.exe.parent().unwrap().to_owned()
+        } else {
+            let dir = f.host.home.join("unreadable");
+            fs::create_dir(&dir).unwrap();
+            record_entry(&f, "dir", &dir);
+            dir
+        };
+        let _restore = RestoreMode { original: fs::metadata(&path).unwrap().permissions(), path: path.clone() };
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+        let (status, out, err) = f.uninstall();
+        assert_eq!(status, 1, "{row}: {out}{err}");
+        let denied = format!("cctao: cannot uninstall: {}", io::Error::from_raw_os_error(13));
+        assert!(err.lines().any(|line| line == denied), "{row}: {err}");
+        assert!(f.host.home.join(".local").join("state").join("cctao").join("installed").is_file(), "{row}");
+        if row == "running binary" {
+            assert!(f.host.exe.is_file());
+        }
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn uninstall_moves_the_running_image_to_the_first_free_temp_name() {
+    use std::process::{id, Command, Stdio};
+
+    let temp = std::env::temp_dir();
+    let first = temp.join(format!("cctao-uninstalled-{}-0.exe", id()));
+    let second = temp.join(format!("cctao-uninstalled-{}-1.exe", id()));
+    for (row, destination) in [("free", &first), ("occupied", &second)] {
+        let mut f = Fixture::new();
+        assert_eq!(f.install(&InstallArgs::default()).0, 0);
+        f.host.exe = binary(&f.host.home);
+        let system = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        fs::copy(system.join("sort.exe"), &f.host.exe).unwrap();
+        assert!(!destination.try_exists().unwrap(), "{row}: {destination:?}");
+        if row == "occupied" {
+            fs::File::create_new(&first).unwrap();
+        }
+        let mut child = Command::new(&f.host.exe).stdin(Stdio::piped()).spawn().unwrap();
+        let (status, out, err) = f.uninstall();
+        let moved = destination.is_file();
+        let gone = !f.host.exe.try_exists().unwrap();
+        child.kill().unwrap();
+        child.wait().unwrap();
+        if moved {
+            fs::remove_file(destination).unwrap();
+        }
+        if row == "occupied" {
+            let contents = fs::read(&first).unwrap();
+            fs::remove_file(&first).unwrap();
+            assert!(contents.is_empty(), "{row}: {out}{err}");
+        }
+        assert_eq!(status, 0, "{row}: {out}{err}");
+        assert!(gone && moved, "{row}: {out}");
+        let expected = format!(
+            "moved {} to {}: Windows does not delete a running program; delete it once this run ends",
+            f.host.exe.display(),
+            destination.display()
+        );
+        assert!(out.lines().any(|line| line == expected), "{row}: {out}");
+    }
 }

@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::left_folders::left_folders;
 use crate::RecordEntry::{Dir, File};
 use ports::FileError;
@@ -15,6 +16,12 @@ fn left_folders_rows() {
     for (case, files, default, expected) in [
         ("present", FakeFiles::new().with_folder(&app).with_folder(&bin), fallback, vec![&bin, &app]),
         ("missing", FakeFiles::new().with_folder(&app), None, vec![&app]),
+        (
+            "present file skipped",
+            FakeFiles::new().with_folder(&bin).with_file(bin.join("cctao"), "binary"),
+            None,
+            vec![&bin],
+        ),
         (
             "unreadable",
             FakeFiles::new().with_failing_call(FilesOp::ReadLinkInfo, 1, FileError::Other("denied".into())),

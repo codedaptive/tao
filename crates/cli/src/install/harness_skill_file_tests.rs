@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for harness_skill_file.rs: the skill file is under the harness folder in the base given.
 
 use std::path::{Path, PathBuf};
 
@@ -7,12 +6,11 @@ use super::Harness;
 
 #[test]
 fn the_skill_file_is_under_the_folder_in_base() {
-    assert_eq!(
-        Harness::Claude.skill_file(Path::new("/home/ann")),
-        PathBuf::from("/home/ann/.claude/skills/cctao/SKILL.md")
-    );
-    assert_eq!(
-        Harness::Grok.skill_file(Path::new("/work/project")),
-        PathBuf::from("/work/project/.grok/skills/cctao/SKILL.md")
-    );
+    for (case, harness, base, expected) in [
+        ("Claude", Harness::Claude, "/home/ann", "/home/ann/.claude/skills/cctao/SKILL.md"),
+        ("Codex", Harness::Codex, "base", "base/.codex/skills/cctao/SKILL.md"),
+        ("Grok", Harness::Grok, "/work/project", "/work/project/.grok/skills/cctao/SKILL.md"),
+    ] {
+        assert_eq!(harness.skill_file(Path::new(base)), PathBuf::from(expected), "{case}");
+    }
 }

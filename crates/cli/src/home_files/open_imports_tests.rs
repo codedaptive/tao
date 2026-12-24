@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for open_imports: which import lines stay open, newest first, bad lines skipped, and the round trip from
-//! import_record_line.
 
 use super::{ImportRecord, WrittenFile, import_record_line, open_imports};
 use crate::ruff_import::pyproject::CutPiece;
@@ -44,10 +42,35 @@ const RESTORE_OTHER_FOLDER: &str = r#"{"folder":"/work/other","import":"2026-12-
 fn open_imports_keeps_the_imports_no_later_restore_closes() {
     let renamed = import_record_line(&renamed_import());
     let cut = import_record_line(&cut_import());
+    let mut unknown: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    unknown["kind"] = serde_json::json!("unknown");
+    let unknown = unknown.to_string();
+    let mut engine: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    engine["engine"] = serde_json::json!("other");
+    let engine = engine.to_string();
+    let mut bad_cut: serde_json::Value = serde_json::from_str(&cut).unwrap();
+    bad_cut["cut"][0]["offset"] = serde_json::json!("invalid");
+    let bad_cut = bad_cut.to_string();
+    let mut bad_written: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    bad_written["written"][0].as_object_mut().unwrap().remove("hash");
+    let bad_written = bad_written.to_string();
+    let mut missing_renamed: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    missing_renamed.as_object_mut().unwrap().remove("renamed");
+    let missing_renamed = missing_renamed.to_string();
+    let mut numeric_cut_to: serde_json::Value = serde_json::from_str(&renamed).unwrap();
+    numeric_cut_to["cut_to"] = serde_json::json!(1);
+    let numeric_cut_to = numeric_cut_to.to_string();
     for (name, lines, expected) in [
         ("none", vec![], vec![]),
         ("one open", vec![renamed.as_str()], vec![renamed_import()]),
         ("one closed", vec![renamed.as_str(), RESTORE_RENAMED], vec![]),
+        ("restore closes duplicate imports", vec![renamed.as_str(), renamed.as_str(), RESTORE_RENAMED], vec![]),
+        ("unknown kind", vec![unknown.as_str()], vec![]),
+        ("other engine", vec![engine.as_str()], vec![]),
+        ("malformed cut piece", vec![bad_cut.as_str()], vec![]),
+        ("written file missing hash", vec![bad_written.as_str()], vec![]),
+        ("missing renamed", vec![missing_renamed.as_str()], vec![]),
+        ("numeric cut_to", vec![numeric_cut_to.as_str()], vec![]),
         ("a restore of another folder", vec![renamed.as_str(), RESTORE_OTHER_FOLDER], vec![renamed_import()]),
         ("a restore before the import", vec![RESTORE_RENAMED, renamed.as_str()], vec![renamed_import()]),
         ("two imports one closed", vec![renamed.as_str(), cut.as_str(), RESTORE_RENAMED], vec![cut_import()]),

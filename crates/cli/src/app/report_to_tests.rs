@@ -3,10 +3,12 @@ use super::failing_out::FailingOut;
 use super::report_to::report_to;
 use std::io::{self, Write};
 
+#[derive(Default)]
 struct SpecialOut {
     zero: bool,
     fail_flush: bool,
     calls: usize,
+    flushes: usize,
     written: Vec<u8>,
 }
 
@@ -22,6 +24,7 @@ impl Write for SpecialOut {
     }
 
     fn flush(&mut self) -> io::Result<()> {
+        self.flushes += 1;
         if self.fail_flush { Err(io::Error::other("disk full")) } else { Ok(()) }
     }
 }
@@ -53,11 +56,25 @@ fn report_to_reports_the_first_output_failure() {
     });
     assert_eq!(code, 2, "stdout and stderr fail");
 
+    for (case, write_again, expected) in [("ends with flush", false, 1), ("write after flush", true, 2)] {
+        let mut out = SpecialOut::default();
+        let code = report_to(&mut out, &mut Vec::new(), |out, _| {
+            out.write_all(b"first").unwrap();
+            out.flush().unwrap();
+            if write_again {
+                out.write_all(b"second").unwrap();
+            }
+            0
+        });
+        assert_eq!(code, 0, "{case}");
+        assert_eq!(out.flushes, expected, "{case}");
+    }
+
     for (case, zero, fail_flush, expected) in [
         ("write zero", true, false, "cctao: cannot write the report: failed to write whole buffer\n"),
         ("flush", false, true, "cctao: cannot write the report: disk full\n"),
     ] {
-        let mut out = SpecialOut { zero, fail_flush, calls: 0, written: Vec::new() };
+        let mut out = SpecialOut { zero, fail_flush, ..SpecialOut::default() };
         let mut err = Vec::new();
         let code = report_to(&mut out, &mut err, |out, _| {
             let _ = out.write_all(b"hello\n");

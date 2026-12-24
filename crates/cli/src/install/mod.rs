@@ -13,6 +13,7 @@ mod install_host_real;
 mod install_paths;
 mod install_paths_under;
 mod install_plan;
+mod is_placed;
 mod package_prefixes;
 mod plan;
 mod record_entry;
@@ -32,6 +33,8 @@ mod harness_skill_file_tests;
 mod install_host_real_tests;
 #[cfg(test)]
 mod install_paths_under_tests;
+#[cfg(test)]
+mod is_placed_tests;
 #[cfg(test)]
 mod skill_text_tests;
 

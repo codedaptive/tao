@@ -33,6 +33,61 @@ fn a_home_that_is_not_utf8_refuses_install() {
     assert_eq!(snapshot(&f.root), before);
 }
 
+#[test]
+fn a_directory_at_the_record_path_is_refused_by_install_and_uninstall() {
+    let f = Fixture::new();
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    fs::create_dir_all(&record).unwrap();
+    fs::write(record.join("keep"), b"keep").unwrap();
+    let before = snapshot(&f.host.home);
+    let why = format!("{} is not a file, not the install record cctao install writes", record.display());
+    for command in ["install", "uninstall"] {
+        let (status, _, err) = if command == "install" { f.install(&InstallArgs::default()) } else { f.uninstall() };
+        assert_eq!(status, 1, "{command}: {err}");
+        assert!(err.lines().any(|line| line == format!("cctao: cannot {command}: {why}")), "{err}");
+        assert_eq!(snapshot(&f.host.home), before, "{command}");
+    }
+}
+
+#[test]
+fn non_utf8_record_stops_uninstall_without_removing_anything() {
+    let f = Fixture::new();
+    assert_eq!(f.install(&InstallArgs::default()).0, 0);
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    fs::write(record, [0xff, 0xfe]).unwrap();
+    let before = snapshot(&f.host.home);
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 1, "{err}");
+    assert!(err.contains("UTF-8"), "{err}");
+    assert_eq!(snapshot(&f.host.home), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn record_open_denied_stops_uninstall_without_removing_anything() {
+    let f = Fixture::new();
+    assert_eq!(f.install(&InstallArgs::default()).0, 0);
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    let before = snapshot(&f.host.home);
+    let (status, _, err) = crate::support::with_mode(&record, 0o000, || f.uninstall());
+    assert_eq!(status, 1, "{err}");
+    assert!(err.starts_with("cctao: cannot uninstall: Permission denied"), "{err}");
+    assert_eq!(snapshot(&f.host.home), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn record_metadata_denied_stops_install_before_placement() {
+    let f = Fixture::new();
+    let state = f.host.home.join(".local").join("state").join("cctao");
+    fs::create_dir_all(&state).unwrap();
+    let before = snapshot(&f.host.home);
+    let (status, _, err) = crate::support::with_mode(&state, 0o600, || f.install(&InstallArgs::default()));
+    assert_eq!(status, 1, "{err}");
+    assert!(err.starts_with("cctao: cannot install: Permission denied"), "{err}");
+    assert_eq!(snapshot(&f.host.home), before);
+}
+
 struct BlockRecord {
     record: PathBuf,
     saved: PathBuf,

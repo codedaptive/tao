@@ -88,6 +88,7 @@ mod restore_import;
 mod restore_open_imports;
 mod restore_refusal;
 mod ruff_config_naming;
+mod ruff_files_there;
 mod ruff_not_read;
 mod ruff_not_read_at;
 mod ruff_runs_failed;
@@ -177,8 +178,6 @@ mod approval_verdict_tests;
 #[cfg(test)]
 mod base_compared_tests;
 #[cfg(test)]
-mod base_error_tests;
-#[cfg(test)]
 mod base_ids_tests;
 #[cfg(test)]
 mod base_rule_file_from_bytes_tests;
@@ -249,6 +248,8 @@ mod put_tables_back_tests;
 #[cfg(test)]
 mod read_base_rule_file_tests;
 #[cfg(test)]
+mod read_history_tests;
+#[cfg(test)]
 mod record_by_hand_next_tests;
 #[cfg(test)]
 mod report_engines_tests;
@@ -258,6 +259,8 @@ mod resolve_base_tests;
 mod restore_between_files_tests;
 #[cfg(test)]
 mod ruff_config_naming_tests;
+#[cfg(test)]
+mod ruff_files_there_tests;
 #[cfg(test)]
 mod ruff_runs_failed_tests;
 #[cfg(test)]

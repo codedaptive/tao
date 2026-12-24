@@ -1,6 +1,4 @@
 // codechi:test zit
-//! Integration test for read_user_config, on a home folder the test made: the config read, the defaults, one-line
-//! errors, and the file left as it was.
 
 use crate::home_files::{read_user_config, UserConfig};
 use std::path::PathBuf;
@@ -25,7 +23,6 @@ impl Drop for Home {
     fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
 }
 
-/// What a row expects: the config, the exact why, or a one-line why of any words (the parser's or the OS's).
 enum Expected {
     Config(UserConfig),
     Why(&'static str),
@@ -35,16 +32,20 @@ enum Expected {
 #[test]
 fn read_user_config_reads_the_file_under_home_and_never_changes_it() {
     let config = |savings_line, state| Expected::Config(UserConfig { savings_line, state });
-    let cases: [(&str, Option<&[u8]>, Expected); 6] = [
-        ("missing file", None, config(None, true)),
-        ("savings line off", Some(b"savings_line = false\n"), config(Some(false), true)),
-        ("state off", Some(b"state = false\n"), config(None, false)),
-        ("unknown key", Some(b"colour = 1\n"), Expected::Why("unknown key `colour`")),
-        ("not TOML", Some(b"savings_line = "), Expected::SomeWhy),
-        ("not UTF-8", Some(b"\xff"), Expected::SomeWhy),
+    let cases: [(&str, Option<&[u8]>, bool, Expected); 7] = [
+        ("missing file", None, false, config(None, true)),
+        ("savings line off", Some(b"savings_line = false\n"), false, config(Some(false), true)),
+        ("state off", Some(b"state = false\n"), false, config(None, false)),
+        ("unknown key", Some(b"colour = 1\n"), false, Expected::Why("unknown key `colour`")),
+        ("not TOML", Some(b"savings_line = "), false, Expected::SomeWhy),
+        ("not UTF-8", Some(b"\xff"), false, Expected::SomeWhy),
+        ("folder at config path", None, true, Expected::SomeWhy),
     ];
-    for (name, bytes, expected) in cases {
+    for (name, bytes, folder, expected) in cases {
         let home = Home::new();
+        if folder {
+            std::fs::create_dir_all(home.0.join(".config/cctao/config.toml")).unwrap();
+        }
         let path = bytes.map(|bytes| home.config(bytes));
         let read = read_user_config(Some(&home.0));
         match expected {

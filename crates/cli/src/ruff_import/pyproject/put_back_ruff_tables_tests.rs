@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for put_back_ruff_tables.rs: exact put-back at the offsets, and a changed pyproject.toml's put-back after the
-//! preceding table, before the first table, or at the end, with what it says.
 
 use super::cut_piece::CutPiece;
 use super::put_back::PutBack;
@@ -26,6 +24,31 @@ fn put_back_ruff_tables_rows() {
             "[project]\nname = \"x\"\n\n[tool.ruff]\nline-length = 88\n\n[tool.black]\nline-length = 100\n\n\
              [tool.ruff.lint]\nselect = [\"E\"]\n",
             vec![],
+        ),
+        (
+            "exact: pieces given out of offset order",
+            "[project]\nname = \"x\"\n\n[tool.black]\nline-length = 100\n\n",
+            two.iter().rev().cloned().collect(),
+            true,
+            "[project]\nname = \"x\"\n\n[tool.ruff]\nline-length = 88\n\n[tool.black]\nline-length = 100\n\n\
+             [tool.ruff.lint]\nselect = [\"E\"]\n",
+            vec![],
+        ),
+        (
+            "changed: no after and no table goes at the end",
+            "name = 1\n",
+            one(None),
+            false,
+            "name = 1\n[tool.ruff]\na = 1\n",
+            vec!["put [tool.ruff] back at the end"],
+        ),
+        (
+            "changed: after the last table",
+            "[a]\nx = 1\n",
+            one(Some("[a]")),
+            false,
+            "[a]\nx = 1\n[tool.ruff]\na = 1\n",
+            vec!["put [tool.ruff] back after [a]"],
         ),
         (
             "changed: after the preceding tables",

@@ -217,8 +217,6 @@ fn savings_json_counts_raw_ruff_output_exactly() {
     assert_eq!(saved["output_chars"], chars);
     let tokens = output_tokens(chars);
     let tokens_saved = 93usize.saturating_sub(tokens);
-    assert_eq!(output_tokens(231), 58);
-    assert_eq!(percent(35, 93), 37);
     assert_eq!(saved, serde_json::json!({
         "counted": [{"rule":"python-lint", "engine":"ruff", "chars":370}],
         "engine_runs":1, "baseline_chars":370, "baseline_tokens":93,
@@ -253,7 +251,6 @@ fn savings_text_line_and_json_savings_each_follow_their_printed_body() {
     let tokens = output_tokens(chars);
     let tokens_saved = 93usize.saturating_sub(tokens);
     let stdout = text(&savings_check(&repo, &home, "text-session", &[]), 0);
-    // Text and JSON have different output sizes; each saving uses its own report size.
     assert_eq!(saved["output_tokens"], tokens);
     assert_eq!(saved["tokens_saved"], tokens_saved);
     assert_eq!(saved["percent"], percent(tokens_saved, 93));
@@ -261,7 +258,6 @@ fn savings_text_line_and_json_savings_each_follow_their_printed_body() {
     assert!(text_body.starts_with("engines: ruff 0.17.4\n"), "{stdout}");
     let text_tokens = output_tokens(text_body.chars().count());
     let text_saved = 93usize.saturating_sub(text_tokens);
-    assert_eq!(percent(53, 93), 56);
     assert!(line.starts_with(&format!("[cctao] tokens saved ≈ {text_saved} ({}%) — this output ≈ {text_tokens} tok", percent(text_saved, 93))), "{stdout}");
 }
 

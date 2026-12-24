@@ -1,12 +1,9 @@
 // codechi:test zut
-//! ZUT for rfc3339_secs.rs: stamps in utc_rfc3339's form to Unix seconds, each expected value worked out by hand, and
-//! the forms and dates it refuses.
-
 use super::rfc3339_secs::rfc3339_secs;
 
 #[test]
 fn rfc3339_secs_reads_the_utc_second() {
-    let rows: [(&str, &str, Option<u64>); 21] = [
+    let rows: [(&str, &str, Option<u64>); 25] = [
         ("epoch", "1970-01-01T00:00:00Z", Some(0)),
         ("non-midnight", "2026-11-26T08:00:00Z", Some(1_795_680_000)),
         ("leap day", "2000-02-29T00:00:00Z", Some(951_782_400)),
@@ -23,6 +20,10 @@ fn rfc3339_secs_reads_the_utc_second() {
         ("minute 60", "2026-01-01T00:60:00Z", None),
         ("second 60", "2026-01-01T00:00:60Z", None),
         ("before 1970", "1969-12-31T23:59:59Z", None),
+        ("wrong date separator", "2024-01/02T00:00:00Z", None),
+        ("wrong date-time separator", "2024-01-02 00:00:00Z", None),
+        ("wrong time separator", "2024-01-02T00-00:00Z", None),
+        ("wrong final byte", "2024-01-02T00:00:00X", None),
         ("no Z", "2026-01-01T00:00:00", None),
         ("an offset", "2026-01-01T00:00:00+00:00", None),
         ("fractional seconds", "2026-01-01T00:00:00.5Z", None),

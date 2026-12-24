@@ -133,6 +133,13 @@ fn state_race(command: &str, link: bool, running: bool) {
     assert!(out.result.is_some(), "hook did not fire");
     assert!(matches!(out.result, Some(Ok(()))), "hook failed: {:?}", out.result);
     let err = String::from_utf8(err).unwrap();
+    #[cfg(windows)]
+    if command == "install" && !link {
+        assert_eq!(status, 0, "{err}");
+        assert!(blocked.join("installed").is_file());
+        assert!(binary.is_file());
+        return;
+    }
     assert_eq!(status, 1, "{command}: {err}");
     let what = if !link {
         "changed while cctao was using it"
@@ -181,9 +188,24 @@ macro_rules! state_race_cases {
 state_race_cases! {
     state_race_install_link: ("install", true, false);
     #[cfg(unix)] state_race_install_other_folder: ("install", false, false);
+    #[cfg(windows)] state_race_install_accepts_other_plain_folder: ("install", false, false);
     state_race_uninstall_running_link: ("uninstall", true, true);
     #[cfg(unix)] state_race_uninstall_running_other_folder: ("uninstall", false, true);
     state_race_uninstall_not_running_link: ("uninstall", true, false);
+}
+
+#[cfg(unix)]
+#[test]
+fn state_folder_metadata_denied_stops_install_before_placement() {
+    let f = Fixture::new();
+    let local = f.host.home.join(".local");
+    fs::create_dir(&local).unwrap();
+    let before = snapshot(&f.host.home);
+    let (status, _, err) = crate::support::with_mode(&local, 0o000, || f.install(&InstallArgs::default()));
+    assert_eq!(status, 1, "{err}");
+    assert!(err.starts_with("cctao: cannot install: Permission denied"), "{err}");
+    assert!(err.contains("next: Fix the cause above and run cctao install again; nothing was placed."), "{err}");
+    assert_eq!(snapshot(&f.host.home), before);
 }
 
 #[test]

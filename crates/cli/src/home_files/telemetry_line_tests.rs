@@ -76,3 +76,17 @@ fn telemetry_line_writes_the_run_and_the_report_in_order() {
         assert_eq!(split_engines(&line), split_engines(expected), "{case}: {line}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn telemetry_line_writes_invalid_folder_bytes_lossily() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let folder = Path::new(OsStr::from_bytes(b"/work/\xff"));
+    let run = TelemetryRun { folder, base: None, kind: None, paths: &[], exit: 0 };
+    assert_eq!(
+        telemetry_line(&run, 0, "0.5.0", "def456", &Report::default()),
+        r#"{"format":1,"time":"1970-01-01T00:00:00Z","version":"0.5.0","folder":"/work/�","head":"def456","base":null,"base_mode":null,"kind":null,"paths":[],"exit":0,"engines":[],"rules":[]}"#
+    );
+}

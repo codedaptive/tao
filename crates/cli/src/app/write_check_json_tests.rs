@@ -4,7 +4,13 @@ use serde_json::json;
 
 #[test]
 fn non_object_keeps_its_shape() {
-    for (case, input, expected) in [("null", json!(null), "null\n"), ("array", json!([42]), "[42]\n")] {
+    for (case, input, expected) in [
+        ("null", json!(null), "null\n"),
+        ("array", json!([42]), "[42]\n"),
+        ("number", json!(42), "42\n"),
+        ("string", json!("ok"), "\"ok\"\n"),
+        ("boolean", json!(true), "true\n"),
+    ] {
         let mut out = Vec::new();
         let saved = write_check_json(input, &[], &mut out).unwrap();
         assert_eq!(out, expected.as_bytes(), "{case}");

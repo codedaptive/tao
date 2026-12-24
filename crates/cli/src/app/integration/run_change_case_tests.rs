@@ -210,6 +210,21 @@ fn run_change_case_rows() {
             ran(&["make", base, "commit /case", ruled, "remove /case"]),
         ),
         (
+            "a failed run after the change is judged with its exit code and stderr",
+            ok(
+                found(&[]),
+                RuleOutcome::Failed {
+                    rule: "tm-sleep".to_string(),
+                    engine: Engine::AstGrep,
+                    code: Some(2),
+                    stderr: "bad pattern\n".to_string(),
+                },
+            ),
+            true,
+            broken("the rule failed, exit 2: bad pattern"),
+            ran(&["make", base, "commit /case", ruled, change, ruled, "remove /case"]),
+        ),
+        (
             "a run after the change with no findings is judged as it is, with the run's cause",
             Setup { cause: Some(NotAvailableCause::EngineNotOnPath), ..ok(found(&[]), absent()) },
             true,

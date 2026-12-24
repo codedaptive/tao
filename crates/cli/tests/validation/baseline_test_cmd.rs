@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use crate::cctao_env::cctao_env;
+use crate::on_cctao_path::on_cctao_path;
 use crate::run_clean::run_clean;
 use crate::temp_home::TempHome;
 
@@ -28,9 +29,22 @@ fn baseline_test_on_the_built_binary() {
     let value: Value =
         serde_json::from_str(&stdout).unwrap_or_else(|e| panic!("--json is not JSON ({e}): {stdout}\n{stderr}"));
     assert_eq!(value["exit"].as_i64(), Some(i64::from(code)), "--json: {stdout}\n{stderr}");
-    let rules = value["rules"].as_array().unwrap_or_else(|| panic!("--json: no rules list: {stdout}")).len();
+    let rules = value["rules"].as_array().unwrap_or_else(|| panic!("--json: no rules list: {stdout}"));
+    assert!(!rules.is_empty(), "comments@1: no rules: {stdout}");
     let counted = value["counts"]["rules"].as_u64().and_then(|n| usize::try_from(n).ok());
-    assert_eq!(counted, Some(rules), "--json: counts.rules against rules: {stdout}");
+    assert_eq!(counted, Some(rules.len()), "--json: counts.rules against rules: {stdout}");
+    if on_cctao_path("ast-grep") {
+        assert!(
+            rules.iter().any(|rule| {
+                rule["result"] == "holds"
+                    && rule["failing"]["result"] == "holds"
+                    && rule["passing"]["result"] == "holds"
+            }),
+            "comments@1: no rule held for both cases: {stdout}"
+        );
+    } else {
+        assert!(rules.iter().all(|rule| rule["result"] == "not_available"), "comments@1 without ast-grep: {stdout}");
+    }
 
     let (_, stdout, stderr) = cctao(&["baseline", "test", "--set", "comments@1"]);
     let last = stdout.lines().last().unwrap_or("");

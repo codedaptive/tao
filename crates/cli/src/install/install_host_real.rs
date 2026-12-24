@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use engines::HOME_VAR;
 
+use super::is_placed::is_placed;
 use super::{InstallHost, InstallPaths, PACKAGE_PREFIXES};
 use crate::UsageError;
 
@@ -18,23 +19,10 @@ impl InstallHost {
     ) -> Result<InstallHost, UsageError> {
         let mut host = host_from(home, path_var, exe, cwd, interactive)?;
         let placed = InstallPaths::under(&host.home).binary;
-        if is_placed(&placed, &host.exe) {
+        if is_placed(fs::canonicalize(&placed), &host.exe) {
             host.exe = placed;
         }
         Ok(host)
-    }
-}
-
-/// Whether the canonical `exe` is the file at `placed`: `placed` canonicalizes and names the same path. On Windows
-/// the two canonical forms (each beginning `\\?\`) are compared with ASCII case ignored, as Windows compares names.
-fn is_placed(placed: &Path, exe: &Path) -> bool {
-    let Ok(placed) = fs::canonicalize(placed) else {
-        return false;
-    };
-    if cfg!(windows) {
-        placed.as_os_str().eq_ignore_ascii_case(exe)
-    } else {
-        placed == exe
     }
 }
 

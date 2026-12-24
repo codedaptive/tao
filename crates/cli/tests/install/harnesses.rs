@@ -58,7 +58,8 @@ fn undetected_explicit_target_is_not_wired_and_is_noted() {
     assert!(!skill(&f.host.home, ".claude").exists());
     assert!(!skill(&f.host.home, ".grok").exists());
     assert!(!f.host.home.join(".codex").exists());
-    assert!(out.to_lowercase().contains("codex"), "{out}");
+    let note = format!("codex not found (no .codex folder in {}); not wired", engines::HOME_VAR);
+    assert!(out.lines().any(|line| line == note), "{out}");
 }
 
 #[test]
@@ -98,6 +99,51 @@ fn noninteractive_without_yes_or_targets_wires_nothing_and_explains_how() {
     assert!(!skill(&f.host.home, ".claude").exists());
     assert!(!skill(&f.host.home, ".grok").exists());
     assert!(!f.host.home.join(".codex").exists());
-    assert!(out.contains("--target"), "{out}");
-    assert!(out.contains("-y"), "{out}");
+    let note = "no terminal to ask which harnesses to wire, so none was; to wire them, run cctao install --target claude,grok -y";
+    assert!(out.lines().any(|line| line == note), "{out}");
+}
+
+#[test]
+fn a_regular_file_is_not_a_detected_harness() {
+    let f = Fixture::new();
+    let file = f.host.home.join(".claude");
+    fs::write(&file, b"keep").unwrap();
+    let (status, out, err) = f.install(&InstallArgs { yes: true, ..Default::default() });
+    assert_eq!(status, 0, "{err}");
+    let note = format!("no harness found (looked for .claude, .codex, .grok in {}); no skill wired", engines::HOME_VAR);
+    assert!(out.lines().any(|line| line == note), "{out}");
+    assert_eq!(fs::read(file).unwrap(), b"keep");
+    assert!(!skill(&f.host.home, ".claude").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn local_install_leaves_a_dangling_harness_link_untouched() {
+    let f = Fixture::new();
+    fs::create_dir(f.host.home.join(".claude")).unwrap();
+    let link = f.host.cwd.join(".claude");
+    let target = f.host.cwd.join("missing");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let (status, _, err) = f.install(&InstallArgs { yes: true, local: true, ..Default::default() });
+    assert_eq!(status, 1, "{err}");
+    assert!(err.starts_with("cctao: cannot install: File exists"), "{err}");
+    assert_eq!(fs::read_link(link).unwrap(), target);
+    assert!(!target.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_skill_write_stops_wiring_later_harnesses() {
+    let f = Fixture::new();
+    detected(&f);
+    let first = skill(&f.host.home, ".claude");
+    let parent = first.parent().unwrap();
+    fs::create_dir_all(parent).unwrap();
+    let (status, _, err) = crate::support::with_mode(parent, 0o555, || {
+        f.install(&InstallArgs { yes: true, ..Default::default() })
+    });
+    assert_eq!(status, 1, "{err}");
+    assert!(err.starts_with(&format!("cctao: cannot install: {}:", first.display())), "{err}");
+    assert!(!first.exists());
+    assert!(!skill(&f.host.home, ".grok").exists());
 }

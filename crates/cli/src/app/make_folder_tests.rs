@@ -1,5 +1,6 @@
+// codechi:test zut
 use super::make_folder::make_folder;
-use ports::{FileError, Files, RepoError};
+use ports::{FileError, Files, Repo, RepoError};
 use ports_fakes::{FakeFiles, FakeRepo, FilesOp, RepoCall};
 use std::path::Path;
 
@@ -8,6 +9,13 @@ fn make_folder_rows() {
     let temp = Path::new(if cfg!(windows) { r"C:\" } else { "/" }).join("fake-temp");
     let first = temp.join("cctao-baseline-0");
     let rows = [
+        ("first name free", {
+            let files = FakeFiles::new();
+            let repo = FakeRepo::new().with_folder(first.clone());
+            make_folder(&files, &repo).is_ok_and(|folder| folder == first)
+                && files.list(&first).is_ok()
+                && repo.top(&first) == Ok(first.clone())
+        }),
         ("taken name", {
             let files = FakeFiles::new().with_folder(&first);
             let next = temp.join("cctao-baseline-1");

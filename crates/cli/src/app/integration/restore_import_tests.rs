@@ -73,13 +73,40 @@ fn restore_handles_cut_read_and_cleanup_errors() {
 }
 
 #[test]
+fn restore_leaves_missing_or_unreadable_recorded_ruff_config_alone() {
+    for case in ["deleted", "directory"] {
+        let f = Fixture::new();
+        let settings = "line-length = 88\n";
+        f.write("ruff.toml", settings);
+        let (code, _, err) = f.call(crate::args::ImportMode::Import, None);
+        assert_eq!(code, 0, "{case}: {err}");
+        let config = f.project.join("tao-ruff.toml");
+        assert!(config.is_file(), "{case}");
+        fs::remove_file(&config).unwrap();
+        if case == "directory" { fs::create_dir(&config).unwrap(); }
+        let (code, out, err) = f.call(crate::args::ImportMode::Restore, None);
+        assert_eq!(code, 0, "{case}: {err}");
+        assert!(!out.lines().any(|line| line.starts_with("kept ") && line.contains("tao-ruff.toml")), "{case}: {out}");
+        assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), settings.as_bytes(), "{case}");
+        if case == "directory" { assert!(config.is_dir()); } else { assert!(!config.exists()); }
+        assert!(read_imports(&f.home).unwrap().is_empty(), "{case}");
+    }
+}
+
+#[test]
 fn unreadable_record_stops_restore() {
-    for case in ["missing", "invalid bytes", "directory"] {
+    for case in ["missing", "invalid bytes", "directory", #[cfg(unix)] "symbolic link"] {
         let f = Fixture::new();
         fs::create_dir_all(f.record().parent().unwrap()).unwrap();
         match case {
             "invalid bytes" => fs::write(f.record(), [255]).unwrap(),
             "directory" => fs::create_dir(f.record()).unwrap(),
+            #[cfg(unix)]
+            "symbolic link" => {
+                let target = f.home.join("record-target");
+                fs::write(&target, "").unwrap();
+                std::os::unix::fs::symlink(target, f.record()).unwrap();
+            }
             _ => (),
         }
         let result = restore_open_imports(&host::Disk, &f.home, 0, &mut Vec::new());
@@ -88,6 +115,7 @@ fn unreadable_record_stops_restore() {
             assert!(read_imports(&f.home).unwrap().is_empty());
         } else {
             assert!(result.unwrap_err().contains("imports.jsonl"), "{case}");
+            assert!(read_imports(&f.home).unwrap_err().contains("imports.jsonl"), "{case}");
         }
     }
 }

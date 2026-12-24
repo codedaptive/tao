@@ -83,7 +83,7 @@ fn head_errors() {
     let repo = Home((BaselineWorld::real(real_ports(), real_report_ports()).make_folder)().unwrap());
     let base = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     let rules = RuleFile::new(repo.0.clone());
-    for (label, file, token) in [("unborn", "tao.toml", "HEAD"), ("missing folder", "missing/tao.toml", "old")] {
+    for (label, file, token) in [("unborn", "tao.toml", "HEAD"), ("missing folder", "missing/tao.toml", "'old'")] {
         let got = loosened_entries(&RulesWorld::real(real_ports(), real_clock()), &repo.0.join(file), (&base, "old"), (&rules, &rules));
         let Err(error) = got else { panic!("{label}") };
         assert!(error.what.contains(token) && error.fix.contains("--base"), "{label}");

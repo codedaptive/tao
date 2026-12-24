@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for choose_targets.rs: --target, -y, the picker and the no-terminal case, with their notes. The notes name the
-//! home folder's variable: HOME, and USERPROFILE on Windows (SPEC-platforms, The home folder).
 
 use super::choose_targets;
 use crate::{Harness, InstallArgs};
@@ -13,25 +11,31 @@ fn never(_: &[Harness]) -> std::io::Result<Vec<Harness>> {
 
 #[test]
 fn targets_keep_the_detected_ones_in_order_deduped() {
-    let args = InstallArgs {
-        targets: Some(vec![Harness::Grok, Harness::Claude, Harness::Grok]),
-        yes: true,
-        ..Default::default()
-    };
-    assert_eq!(choose_targets(&args, &BOTH, true, &mut never).unwrap(), (vec![Harness::Grok, Harness::Claude], vec![]));
+    for (case, targets, yes, expected) in [
+        (
+            "detected in order",
+            vec![Harness::Grok, Harness::Claude, Harness::Grok],
+            true,
+            vec![Harness::Grok, Harness::Claude],
+        ),
+        ("empty interactive targets", vec![], false, vec![]),
+    ] {
+        let args = InstallArgs { targets: Some(targets), yes, ..Default::default() };
+        assert_eq!(choose_targets(&args, &BOTH, true, &mut never).unwrap(), (expected, vec![]), "{case}");
+    }
 }
 
 #[test]
 fn an_undetected_target_is_noted_by_name_and_not_wired() {
-    let args = InstallArgs { targets: Some(vec![Harness::Codex, Harness::Claude]), ..Default::default() };
-    let (chosen, notes) = choose_targets(&args, &BOTH, false, &mut never).unwrap();
-    assert_eq!(chosen, vec![Harness::Claude]);
-    let want = if cfg!(windows) {
-        "codex not found (no .codex folder in USERPROFILE); not wired"
-    } else {
-        "codex not found (no .codex folder in HOME); not wired"
-    };
-    assert_eq!(notes, vec![want.to_string()]);
+    for (case, targets, expected) in [
+        ("one missing", vec![Harness::Codex, Harness::Claude], vec![Harness::Claude]),
+        ("repeated missing Codex", vec![Harness::Codex, Harness::Codex], vec![]),
+    ] {
+        let args = InstallArgs { targets: Some(targets), ..Default::default() };
+        let (chosen, notes) = choose_targets(&args, &BOTH, false, &mut never).unwrap();
+        assert_eq!(chosen, expected, "{case}");
+        assert_eq!(notes, vec![format!("codex not found (no .codex folder in {}); not wired", engines::HOME_VAR)], "{case}");
+    }
 }
 
 #[test]

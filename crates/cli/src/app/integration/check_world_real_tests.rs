@@ -7,3 +7,38 @@ use crate::app::CheckWorld;
 fn conditions_absent_variable() {
     assert_eq!((CheckWorld::real(real_ports(), None, real_report_ports()).env)(""), None);
 }
+
+#[test]
+fn real_world_resolves_repository_and_revision() {
+    let home = super::home::Home::new();
+    #[cfg(unix)]
+    let root = std::fs::canonicalize(&home.0).unwrap();
+    #[cfg(not(unix))]
+    let root = home.0.clone();
+    let mut cmd = procio::Cmd::new("git");
+    cmd.cwd = Some(root.clone());
+    cmd.env_remove = std::env::vars_os().map(|(name, _)| name).collect();
+    cmd.env = vec![
+        ("PATH".into(), std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into())),
+        ("HOME".into(), root.clone().into_os_string()),
+        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+    ];
+    cmd.args = ["init", "-q"].iter().map(|arg| (*arg).into()).collect();
+    let init = procio::run(&cmd, &host::SystemClock::new()).unwrap();
+    assert_eq!(init.code, Some(0), "git init: {}", String::from_utf8_lossy(&init.stderr));
+    cmd.args = ["hash-object", "-t", "commit", "-w", "--stdin"].iter().map(|arg| (*arg).into()).collect();
+    cmd.stdin = b"tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\nauthor Test <test@example.invalid> 1000000000 +0000\ncommitter Test <test@example.invalid> 1000000000 +0000\n\nfixture\n".to_vec();
+    let written = procio::run(&cmd, &host::SystemClock::new()).unwrap();
+    assert_eq!(written.code, Some(0), "git hash-object: {}", String::from_utf8_lossy(&written.stderr));
+    cmd.stdin.clear();
+    cmd.args = ["update-ref", "refs/heads/fixture", "c4013cd6f64973bd3ac76121db5d4d5ba8ec4268"]
+        .iter().map(|arg| (*arg).into()).collect();
+    let reference = procio::run(&cmd, &host::SystemClock::new()).unwrap();
+    assert_eq!(reference.code, Some(0), "git update-ref: {}", String::from_utf8_lossy(&reference.stderr));
+    let world = CheckWorld::real(real_ports(), None, real_report_ports());
+    assert_eq!((world.toplevel)(&root).unwrap(), root);
+    assert_eq!(
+        (world.rev_parse)(&root, "fixture").unwrap(),
+        Some(report::Oid::parse("c4013cd6f64973bd3ac76121db5d4d5ba8ec4268").unwrap()),
+    );
+}

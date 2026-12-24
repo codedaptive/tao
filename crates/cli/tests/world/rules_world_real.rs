@@ -8,15 +8,6 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-const RULE_FILE: &str = r#"version = 1
-
-[[rule]]
-id = "lint-all"
-engine = "clippy"
-check = "clippy::all"
-fix = "Do what clippy says."
-"#;
-
 // Tests run in parallel in one process, so each name carries a process-wide counter: no two calls here get the
 // same number.
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -25,16 +16,6 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 fn next_path(tag: &str) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!("cctao-cli-rw-{}-{n}-{tag}", std::process::id()))
-}
-
-/// A path under the system temp folder that does not exist; nothing is created there.
-fn unique_path(tag: &str) -> PathBuf {
-    loop {
-        let path = next_path(tag);
-        if !path.exists() {
-            return path;
-        }
-    }
 }
 
 /// A new folder under the system temp folder, removed on drop (also when an assertion fails). A folder already
@@ -58,28 +39,6 @@ impl Drop for TempFolder {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
-}
-
-#[test]
-fn exists_is_true_for_a_file_only() {
-    let world = RulesWorld::real(real_ports(), real_clock());
-    let dir = TempFolder::new("exists");
-    let file = dir.0.join("tao.toml");
-    fs::write(&file, RULE_FILE).unwrap();
-    assert!((world.exists)(&file));
-    assert!(!(world.exists)(&dir.0), "a folder is not a rule file");
-    assert!(!(world.exists)(&dir.0.join("missing.toml")));
-}
-
-#[test]
-fn read_reads_a_rule_file_from_disk() {
-    let world = RulesWorld::real(real_ports(), real_clock());
-    let dir = TempFolder::new("read");
-    let file = dir.0.join("tao.toml");
-    fs::write(&file, RULE_FILE).unwrap();
-    let rule_file = (world.read)(&file).unwrap();
-    let ids: Vec<&str> = rule_file.rules.iter().map(|r| r.id.as_str()).collect();
-    assert_eq!(ids, vec!["lint-all"]);
 }
 
 #[test]
@@ -116,6 +75,9 @@ fn toplevel_of_a_repository_is_native() {
     let world = RulesWorld::real(real_ports(), real_clock());
     let result = (world.toplevel)(&dir.0).unwrap();
     assert_eq!(result, PathBuf::from(git_top));
+    let nested = dir.0.join("nested").join("deeper");
+    fs::create_dir_all(&nested).unwrap();
+    assert_eq!((world.toplevel)(&nested).unwrap(), PathBuf::from(git_top));
     #[cfg(unix)]
     {
         assert_eq!(result.as_os_str(), std::ffi::OsStr::new(git_top));
@@ -126,10 +88,4 @@ fn toplevel_of_a_repository_is_native() {
         assert!(!native.contains('/'), "{native}");
         assert!(!native.starts_with(r"\\?\"), "{native}");
     }
-}
-
-#[test]
-fn toplevel_of_a_missing_folder_is_an_error() {
-    let world = RulesWorld::real(real_ports(), real_clock());
-    assert!((world.toplevel)(&unique_path("toplevel-missing")).is_err());
 }

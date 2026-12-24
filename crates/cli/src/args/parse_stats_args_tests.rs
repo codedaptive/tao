@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for parse_stats_args.rs: the default period, each period form (0d and 0h included), `--json`, both orders,
-//! and the usage errors for a bad period, a missing period and an unknown argument.
-
 use super::parse_stats_args::parse_stats_args;
 use super::{Since, StatsArgs, UsageError};
 
@@ -33,6 +30,16 @@ fn parse_stats_args_reads_the_period_and_json() {
         ("a plus sign", &["--since", "+7d"], bad("bad --since '+7d'", SINCE_FIX)),
         ("no unit", &["--since", "7"], bad("bad --since '7'", SINCE_FIX)),
         ("too many days for seconds", &["--since", "213503982334602d"], bad("bad --since '213503982334602d'", SINCE_FIX)),
+        (
+            "hour count exceeds u64",
+            &["--since", "99999999999999999999h"],
+            bad("bad --since '99999999999999999999h'", SINCE_FIX),
+        ),
+        (
+            "too many hours for seconds",
+            &["--since", "18446744073709551615h"],
+            bad("bad --since '18446744073709551615h'", SINCE_FIX),
+        ),
         ("a date that does not exist", &["--since", "2026-02-30"], bad("bad --since '2026-02-30'", SINCE_FIX)),
         ("a date with a time", &["--since", "2026-12-01T00:00:00Z"], bad("bad --since '2026-12-01T00:00:00Z'", SINCE_FIX)),
         ("since last", &["--since"], bad("--since needs a period", SINCE_FIX)),

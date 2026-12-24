@@ -1,5 +1,4 @@
 // codechi:test zut
-//! ZUT for header_path.rs: which lines are table headers, their key paths, and whether each is an array of tables.
 
 use super::header_path::header_path;
 
@@ -11,6 +10,7 @@ fn header_path_rows() {
         ("nested array of tables", "[[tool.ruff.x]]", Some((vec!["tool", "ruff", "x"], true))),
         ("spaced quoted", "  [ tool . \"ruff\" ]  \n", Some((vec!["tool", "ruff"], false))),
         ("trailing comment", "[a] # note", Some((vec!["a"], false))),
+        ("trailing text after the header", "[a] b", None),
         ("array item inside a value", "  [\"a\"],", None),
         ("key line", "a = 1", None),
         ("blank", "", None),

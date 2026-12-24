@@ -110,7 +110,23 @@ fn approval_check_at_reads_the_base_as_loosened_does_and_checks_the_brought_exce
         ..Exception::new("q", "a.py", "legacy", "Ann <ann@example.org>")
     };
     let git_fix = "Check that git runs here and that v1 and HEAD are commits of this repository.";
-    let rows: [(&str, &str, Blob, &str, Result<ApprovalCheck, BaseError>, bool); 7] = [
+    let rows: [(&str, &str, Blob, &str, Result<ApprovalCheck, BaseError>, bool); 9] = [
+        (
+            "base file present, no [approvals]",
+            "/repo/tao.toml",
+            Blob::Bytes(RULE.as_bytes()),
+            RULE,
+            Ok(ApprovalCheck::default()),
+            false,
+        ),
+        (
+            "base [approvals] by author, no exception brought",
+            "/repo/tao.toml",
+            Blob::Bytes(brought.as_bytes()),
+            &brought,
+            Ok(ApprovalCheck { by: Some(ApprovalsBy::Author), checked: true, unverified: vec![] }),
+            true,
+        ),
         (
             "base file missing, no [approvals]",
             "/repo/tao.toml",

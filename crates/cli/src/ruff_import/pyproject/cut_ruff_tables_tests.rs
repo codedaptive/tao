@@ -1,6 +1,4 @@
 // codechi:test zut
-//! ZUT for cut_ruff_tables.rs: literal cuts (kept text and pieces), refusals, and the round trip rule: a cut then an
-//! exact put-back gives the input byte for byte.
 
 use super::cut_piece::CutPiece;
 use super::cut_ruff_tables::cut_ruff_tables;
@@ -11,13 +9,15 @@ fn piece(offset: usize, bytes: &str, after: Option<&str>) -> CutPiece {
     CutPiece { offset, bytes: bytes.into(), after: after.map(Into::into) }
 }
 
-fn cut(kept: &str, pieces: Vec<CutPiece>) -> Result<Option<RuffCut>, ()> {
+fn cut(kept: &str, pieces: Vec<CutPiece>) -> Result<Option<RuffCut>, String> {
     Ok(Some(RuffCut { kept: kept.into(), pieces }))
 }
 
 #[test]
 fn cut_ruff_tables_rows() {
-    let rows: Vec<(&str, &str, Result<Option<RuffCut>, ()>)> = vec![
+    let outside = "ruff settings are given outside [tool.ruff] tables (dotted keys or inline under [tool]); \
+                   move them into [tool.ruff] tables";
+    let rows: Vec<(&str, &str, Result<Option<RuffCut>, String>)> = vec![
         (
             "ruff only",
             "[tool.ruff]\nline-length = 88\n",
@@ -64,14 +64,40 @@ fn cut_ruff_tables_rows() {
             cut("name = 1\n", vec![piece(9, "[ tool . \"ruff\" ]\na = 1", None)]),
         ),
         ("no ruff", "[tool.black]\nb = 1\n", Ok(None)),
-        ("dotted under [tool]", "[tool]\nruff.line-length = 88\n", Err(())),
-        ("dotted at the top", "tool.ruff.line-length = 88\n[tool.black]\nb = 1\n", Err(())),
-        ("inline under [tool]", "[tool]\nruff = { line-length = 88 }\n", Err(())),
-        ("table and dotted keys", "[tool.ruff.lint]\na = 1\n[tool]\nruff.b = 2\n", Err(())),
-        ("does not parse", "[tool.ruff]\na = \n", Err(())),
+        ("dotted under [tool]", "[tool]\nruff.line-length = 88\n", Err(outside.into())),
+        ("dotted at the top", "tool.ruff.line-length = 88\n[tool.black]\nb = 1\n", Err(outside.into())),
+        ("inline under [tool]", "[tool]\nruff = { line-length = 88 }\n", Err(outside.into())),
+        ("table and dotted keys", "[tool.ruff.lint]\na = 1\n[tool]\nruff.b = 2\n", Err(outside.into())),
+        (
+            "does not parse",
+            "[tool.ruff]\na = \n",
+            Err("the text does not parse as TOML at byte 16: string values must be quoted, expected literal string".into()),
+        ),
+        (
+            "a line inside a string taken for a header leaves an unterminated string",
+            "[project]\ndesc = \"\"\"\n[tool.ruff]\nx = 1\n\"\"\"\n[tool.ruff.lint]\ny = 2\n",
+            Err("the text left after the cut does not parse as TOML at byte 21: \
+                 invalid multi-line basic string, expected `\"`".into()),
+        ),
+        (
+            "a cut out of a string changes other settings",
+            "[project]\ndesc = \"\"\"\n[tool.ruff]\nx = 1\n[tool.black]\n\"\"\"\n[tool.ruff.lint]\ny = 2\n",
+            Err("cutting the [tool.ruff] tables would change other settings".into()),
+        ),
+        (
+            "the cut tables do not parse on their own",
+            "[tool.ruff]\nx = '''\n[tool]\n# '''\n",
+            Err("the cut tables does not parse as TOML at byte 20: \
+                 invalid multi-line literal string, expected `'`".into()),
+        ),
+        (
+            "the cut tables hold other ruff settings",
+            "[tool.ruff]\nx = '''\n[tool]\n# '''\n[tool.ruff.lint]\ny = 1 # '''\n",
+            Err("the cut tables do not hold the same [tool.ruff] settings as the text".into()),
+        ),
     ];
     for (name, text, want) in rows {
-        assert_eq!(cut_ruff_tables(text).map_err(|_| ()), want, "{name}");
+        assert_eq!(cut_ruff_tables(text), want, "{name}");
     }
 }
 

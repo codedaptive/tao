@@ -116,7 +116,7 @@ fn state_text_given_sizes_and_lines() {
         "config: /h/.config/cctao/config.toml (missing: defaults)\n",
         "savings log: /h/.local/state/cctao/savings.jsonl, 1200 lines, 312 KB, older 16.0 MiB, last 2026-11-26T08:00:00Z\n",
         SAVINGS,
-        "telemetry: /h/.local/state/cctao/telemetry, 3 repositories, 1.5 MiB in all\n",
+        "telemetry: /h/.local/state/cctao/telemetry, 3 repositories, 1.6 MiB in all\n",
         "  aaaa  40 lines, 1.5 MiB, last 2026-11-25T10:00:00Z  /work/tao\n",
         "  bbbb  (not read: is a symbolic link)\n",
         "  cccc  0 lines, 0 B\n",
@@ -176,9 +176,13 @@ fn state_text_given_sizes_and_lines() {
         BOUND,
     ];
     let no_home_line = ["state folder: none (no USERPROFILE set): cctao keeps nothing\n"];
+    let mut full = everything();
+    let Seen::Read(files) = &mut full.kept.as_mut().unwrap().telemetry.seen else { panic!("missing telemetry") };
+    let Seen::Read(cccc) = &mut files[2].seen else { panic!("missing cccc log") };
+    cccc.older = Seen::Read(60_000);
     for (name, facts, expected) in [
         ("sparse", sparse(), sparse_lines.concat()),
-        ("everything there", everything(), all_there.concat()),
+        ("everything there", full, all_there.concat()),
         ("nothing there", under_folder(Seen::Missing), none_there.concat()),
         ("state folder refused", under_folder(Seen::NotRead(why.to_string())), refused.concat()),
         ("no home folder", no_home(), no_home_line.concat()),

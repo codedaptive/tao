@@ -102,6 +102,16 @@ pub fn binary(home: &Path) -> PathBuf {
     home.join(".local").join("bin").join(if cfg!(windows) { "cctao.exe" } else { "cctao" })
 }
 
+#[cfg(unix)]
+pub fn with_mode<T>(path: &Path, mode: u32, run: impl FnOnce() -> T) -> T {
+    use std::os::unix::fs::PermissionsExt;
+    let original = fs::metadata(path).unwrap().permissions();
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    let result = run();
+    fs::set_permissions(path, original).unwrap();
+    result
+}
+
 pub fn detected(fixture: &Fixture) {
     fs::create_dir(fixture.host.home.join(".claude")).unwrap();
     fs::create_dir(fixture.host.home.join(".grok")).unwrap();

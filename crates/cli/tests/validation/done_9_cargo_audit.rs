@@ -8,7 +8,8 @@
 //! network: `cctao` runs with the platform's home variable set to a folder the test made, whose .cargo/advisory-db
 //! links to the folder TAO_TEST_ADVISORY_DB names (a fetched cargo-audit advisory database), and no CARGO_HOME. The
 //! link is a junction on Windows; engines finds the database from the test home and writes nothing to the real home.
-//! With TAO_TEST_ADVISORY_DB unset or empty the reported case fails naming it. cctao runs with PATH the folder that
+//! With TAO_TEST_ADVISORY_DB unset or empty the reported case fails naming it only when cargo-audit is on the PATH
+//! `cctao` gets. With cargo-audit absent the case is NOT RUN whatever the variable holds. cctao runs with PATH the folder that
 //! gives it cargo-audit (`cctao_path_for`) then the system folders. The reported case runs on every platform and is
 //! NOT RUN, with `cctao`'s reason, never PASS, when cargo-audit is not on the PATH `cctao` gets (`on_cctao_path`,
 //! which runs nothing) or the named folder has no `crates` folder; `cctao` must then report the rule not available.
@@ -92,11 +93,12 @@ fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
     let repo = lock_repo();
     let advisory_db = std::env::var_os("TAO_TEST_ADVISORY_DB")
         .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| panic!("TAO_TEST_ADVISORY_DB is unset or empty: set it to a fetched cargo-audit advisory database folder"));
+        .map(PathBuf::from);
     let home = TempHome::new();
     std::fs::create_dir(home.path().join(".cargo")).expect("make the test HOME's .cargo");
-    link_folder(&advisory_db, &home.path().join(".cargo").join("advisory-db"));
+    if let Some(db) = &advisory_db {
+        link_folder(db, &home.path().join(".cargo").join("advisory-db"));
+    }
     let path = cctao_path_for(&["cargo-audit"]);
     let args = ["check", "--json"];
     let out = run_cctao(&repo, &args, &path, home.path());
@@ -117,6 +119,9 @@ fn a_cargo_audit_advisory_is_reported_on_cargo_lock_with_no_line() {
         check.not_run(why);
         return;
     }
+    let advisory_db = advisory_db.unwrap_or_else(|| {
+        panic!("TAO_TEST_ADVISORY_DB is unset or empty: set it to a fetched cargo-audit advisory database folder")
+    });
     if !advisory_db.join("crates").is_dir() {
         let why = a.json["not_available"]
             .as_array()

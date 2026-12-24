@@ -49,6 +49,12 @@ fn import_record_of_rows() {
     };
     let rows = [
         (
+            "rename without tao-ruff",
+            plan("/p/ruff.toml", "/p/ruff.toml.old", None, false),
+            record(Some("/p/ruff.toml.old"), None, "/p/ruff.toml", Vec::new(), &[("/p/sub/tao.toml", A)]),
+        ),
+        (
+            "rename with tao-ruff",
             plan("/p/ruff.toml", "/p/ruff.toml.old", None, true),
             record(
                 Some("/p/ruff.toml.old"),
@@ -59,6 +65,28 @@ fn import_record_of_rows() {
             ),
         ),
         (
+            "cut with tao-ruff",
+            plan(
+                "/p/pyproject.toml",
+                "/p/pyproject.toml.ruff.old",
+                Some(RuffCut { kept: "a".into(), pieces: pieces.clone() }),
+                true,
+            ),
+            record(
+                None,
+                Some("/p/pyproject.toml.ruff.old"),
+                "/p/pyproject.toml",
+                pieces.clone(),
+                &[
+                    ("/p/sub/tao.toml", A),
+                    ("/p/sub/tao-ruff.toml", EMPTY),
+                    ("/p/pyproject.toml.ruff.old", FOOBAR),
+                    ("/p/pyproject.toml", A),
+                ],
+            ),
+        ),
+        (
+            "cut without tao-ruff",
             plan(
                 "/p/pyproject.toml",
                 "/p/pyproject.toml.ruff.old",
@@ -74,7 +102,7 @@ fn import_record_of_rows() {
             ),
         ),
     ];
-    for (plan, want) in rows {
-        assert_eq!(import_record_of(&plan, 1_700_000_000), want);
+    for (case, plan, want) in rows {
+        assert_eq!(import_record_of(&plan, 1_700_000_000), want, "{case}");
     }
 }

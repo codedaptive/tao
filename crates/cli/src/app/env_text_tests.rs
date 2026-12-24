@@ -7,6 +7,7 @@ fn env_text_reads_the_value_lossily() {
     let rows = [
         (None, None),
         (Some(OsString::from("abc")), Some("abc")),
+        (Some(OsString::new()), Some("")),
         #[cfg(unix)]
         (Some({
             use std::os::unix::ffi::OsStringExt;

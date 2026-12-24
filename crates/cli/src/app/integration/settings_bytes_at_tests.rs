@@ -35,8 +35,14 @@ impl Drop for TempFolder {
 fn settings_bytes_at_reads_files_and_distinguishes_errors() {
     let root = TempFolder::new();
     fs::write(root.0.join("file"), b"line-length = 88\n").unwrap();
+    fs::create_dir(root.0.join("folder")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.0.join("missing"), root.0.join("dangling")).unwrap();
     let rows = [
         ("absent", "missing", Ok(None)),
+        ("folder", "folder", Ok(None)),
+        #[cfg(unix)]
+        ("dangling symbolic link", "dangling", Ok(None)),
         (
             "file bytes",
             "file",
