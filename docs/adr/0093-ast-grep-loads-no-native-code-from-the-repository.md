@@ -1,8 +1,9 @@
 # 0093. ast-grep loads no native code from the repository
 
 - Date: 2026-12-24
-- Decided by: the designer while Bob was away, on engines' question (#14500, #14511) for finding ozpl#27, severity 1
-  security.
+- Decided by: the designer while Bob was away, on engines' question (#14500, #14511) for security finding ozpl#27.
+  Orc rated it severity 2 (#14517): loading the library also needs a setting from outside the repository, such as
+  a user flag, a global config or a trust ast-grep remembers.
 - Spec change: SPEC-engines gains "ast-grep loads no native code from the repository".
   - The ast-grep row's command gains `--custom-languages ignore`.
   - Every ast-grep rule is refused, Failed before anything runs, when the sgconfig ast-grep would read declares

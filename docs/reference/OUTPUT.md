@@ -158,10 +158,12 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
       "engine": "ruff",
       "fix": "Compare with `is None`.",
       "kind": "quality",
+      "library": null,
       "line": 2,
       "owner": "payments",
       "path": "src/new.py",
       "rule": "no-none-compare",
+      "sample": null,
       "severity": "error",
       "what": "Comparison to `None` should be `cond is None`"
     }
@@ -186,10 +188,12 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
         "engine": "ruff",
         "fix": "Compare with `is None`.",
         "kind": "quality",
+        "library": null,
         "line": 2,
         "owner": "payments",
         "path": "legacy.py",
         "rule": "no-none-compare",
+        "sample": null,
         "severity": "error",
         "what": "Comparison to `None` should be `cond is None`"
       }
@@ -203,7 +207,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 
 | Field | Meaning |
 |---|---|
-| `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)) |
+| `findings` | The kept findings: covered by no exception and, with `--base`, new since that commit (see [New findings only](#new-findings-only---base)). Each carries `rule`, `engine`, `kind`, `severity`, `path`, `line` (`null` when the engine gives none), `what`, `fix`, `library` and `sample` (the rule's, the same as the text's `use:` and `see:` lines; `null` when the rule has none), and `owner` and `col` only when they have a value |
 | `silenced` | Each finding an exception covered, with that exception |
 | `silenced_by_rule` | The silenced findings (exceptions, and `settings_silenced` entries of rules that are not `watch` rules) counted by rule: `rule` and `count`, in rule-file order, only rules with any. Always present, `[]` when nothing was silenced |
 | `settings_silenced` | Each entry of an engine's settings that took out at least one finding: `source` (`"project"`, the project's own settings, or `"tao"`, the settings `cctao` writes from the rule file), `file` (the settings file), `setting` (the key the entry is under), `entry` (the glob or selector), `rule` (the rule whose findings it took out) and `silenced` (how many). An entry that took out none is not listed. Each entry counts once in `exceptions_in_force`, and its `silenced` in `counts.silenced` and that rule's `silenced_by_rule`, unless the rule is a watch rule. Always present, `[]` with none |
