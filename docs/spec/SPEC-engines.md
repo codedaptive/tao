@@ -168,6 +168,22 @@ narrow check runs a narrow engine; say per engine which cannot."
 | git | **cannot:** `co_change` and `test_ratio` judge the whole change |
 | ting | never available |
 
+- **Paths on a command line go in batches** (ADR 0092). This covers every run that names files or folders as
+  arguments:
+  - each engine the table narrows by its paths;
+  - each engine handed cctao's file list;
+  - ripgrep.
+
+  Such a run passes its paths in batches, so that each command line stays within Windows' limit of 32,767
+  characters, counting the program and every other argument. The same limit holds on every OS.
+  - A batch takes the paths in order until the next one would pass the limit. A path that passes it alone runs
+    alone, and the system's refusal fails the rule.
+  - The batches of a run make one counted run, whose key holds every file they checked. Their findings are merged in
+    batch order.
+  - The first batch that fails fails the run with its why, and no later batch runs.
+  - Batching gives the same answer as one run, because each of these engines judges a named file on its own. A rule
+    that judges across files cannot narrow (the rows above), so it is never batched.
+
 - **A rule that cannot narrow, of an engine that can,** runs apart, in a run of its own over the folder, as before,
   and its findings are cut to `only`. pylint's `duplicate-code` and `cyclic-import` rules are such rules. They never
   share the narrowed run of the engine's other rules, so the narrowed run gives those rules the same answer and the

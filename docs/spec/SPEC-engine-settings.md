@@ -71,7 +71,12 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   severity warning, owner as `owner_for` gives, fix `Follow ruff's advice for <code>, or turn it off in tao.toml.`.
   `cctao rules` lists it, marked `(from the project's ruff settings)`, when the project has selectors. When the
   rule file's folder does not resolve, the selectors cannot be read and it is not listed; the listing still says
-  why, since every rule's engine there is NotAvailable naming the folder (SPEC-engines, `availability_in`). Under
+  why, since every rule's engine there is NotAvailable naming the folder (SPEC-engines, `availability_in`). When the
+  folder resolves but the project's ruff settings cannot be read, it is not listed either. That covers a settings
+  file or a file it `extend`s that is not there, cannot be read or does not parse, and a chain that extends itself.
+  The other rules are listed as always, and the exit code does not change. `cctao rules` says why on stderr in one
+  line, in the form of the other warnings: `cctao: warning: ruff project settings not read: <why>`. The why is the
+  one a check gives when its count fails on the same settings. Under
   `--json` every rule object carries `"from_project_settings"`, `true` on `ruff-project` and `false` on the rest. An
   `[[exception]]` may name it.
 - **What the settings silenced is counted.** A finding the run would have reported with every silencer emptied, and
@@ -114,7 +119,9 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     - The settings file passed is already absolute, so cctao makes nothing absolute against a working folder. Before
       any run, cctao resolves the rule file's folder through the file system to its absolute real folder. A rule's
       `config` is joined to that folder, and a project settings file is found under it. ruff makes a relative
-      `--config` absolute against its working folder; an absolute one it takes as written.
+      `--config` absolute against its working folder; an absolute one it takes as written. On Windows, resolving
+      gives the verbatim form `\\?\X:\...`. `--config` gets the plain `X:\...` form, made by program-path's
+      `strip_verbatim_disk`, as the paths a run targets are (ADR 0092).
     - Each `extend` is joined to the folder of the file that names it.
     - Every path is folded by its names alone: a `.` is dropped, and a `..` removes the name before it. No link is
       resolved, so `link/../x` is the `x` beside `link`, wherever the link leads.
