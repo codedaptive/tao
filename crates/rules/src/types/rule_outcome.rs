@@ -2,12 +2,8 @@
 //! report must not depend on engines.
 
 use super::{Engine, Finding};
-use serde::{Deserialize, Serialize};
 
-/// The outcome of one rule. Serde's external tagging with snake_case tags: `{"findings":[...]}`,
-/// `{"not_available":{...}}`, `{"failed":{...}}`. Internal tagging cannot carry the newtype `Findings`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuleOutcome {
     /// The engine ran; these are its findings, possibly none.
     Findings(Vec<Finding>),

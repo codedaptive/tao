@@ -1091,25 +1091,12 @@
 - Keep zero: `src/types/finding_line_tests.rs::line_reads_back_as_stored` (`Some(0)`)
 - Return None for an absent line: `src/types/finding_line_tests.rs::line_reads_back_as_stored` (`None`)
 
-## RuleOutcome (serialized form)
-
-- Write the list under `findings` with a numeric or null `line`: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
-- Write no findings as `{"findings":[]}`: `src/types/rule_outcome_tests.rs::no_findings_serializes_as_an_empty_list`
-- Write `not_available` with rule, engine and reason in `why`: `src/types/rule_outcome_tests.rs::not_available_serializes_with_its_snake_case_tag`
-- Write a numeric exit `code` under `failed`: `src/types/rule_outcome_tests.rs::failed_with_an_exit_code_serializes_the_number`
-- Write `"code":null` under `failed` without an exit code: `src/types/rule_outcome_tests.rs::failed_without_an_exit_code_serializes_code_as_null`
-- Read every variant back unchanged through TOML: `src/types/rule_outcome_tests.rs::every_variant_reads_back_equal_through_toml`
-
 ## to_json (test-only)
 
-- A struct is an object of its fields in declaration order: `src/types/rule_outcome_tests.rs::not_available_serializes_with_its_snake_case_tag`
-- `None` is `null`: `src/types/rule_outcome_tests.rs::failed_without_an_exit_code_serializes_code_as_null`
-- A `u32` is a number: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
-- An `i32` is a number: `src/types/rule_outcome_tests.rs::failed_with_an_exit_code_serializes_the_number`
-- A newtype variant is an object with its tag as the one key: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
-- A struct variant is its tag over an object of its fields: `src/types/rule_outcome_tests.rs::not_available_serializes_with_its_snake_case_tag`
-- A unit variant is its name as a string: `src/types/rule_outcome_tests.rs::findings_serializes_as_a_findings_tag_over_the_list`
-- An empty list is `[]`: `src/types/rule_outcome_tests.rs::no_findings_serializes_as_an_empty_list`
+- A struct is an object of its fields in declaration order: `src/types/finding_tests.rs::library_and_sample_in_json_and_toml`
+- `None` is `null`: `src/types/finding_tests.rs::library_and_sample_in_json_and_toml`
+- A `u32` is a number: `src/types/finding_tests.rs::library_and_sample_in_json_and_toml`
+- A unit variant is its name as a string: `src/types/finding_tests.rs::library_and_sample_in_json_and_toml`
 - A `"` in a string is written with a backslash: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
 - A `\` in a string is written as `\\`: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
 - A newline, carriage return and tab in a string are written as `\n`, `\r` and `\t`: `src/types/test_json_tests.rs::a_string_escapes_quote_backslash_and_control_characters`
@@ -1308,7 +1295,7 @@
 
 ## Rule::applies
 
-- Answer as its scope does, exclusion winning over inclusion: `src/scope/rule_applies_tests.rs::exclude_wins_over_include`
+- Answer as its scope does: `src/scope/rule_applies_tests.rs::applies_answers_as_its_scope_does`
 
 ## Rule::cases
 

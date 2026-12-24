@@ -82,15 +82,15 @@ fn reads_back_a_security_finding_with_its_owner() {
 
 #[test]
 fn library_and_sample_in_json_and_toml() {
-    for (library, sample, suffix) in [
-        (Some("BitmapKit"), Some("Sources/Core/Order.swift"), r#""library":"BitmapKit","sample":"Sources/Core/Order.swift"}"#),
-        (None, None, r#""library":null,"sample":null}"#),
+    for (library, sample, expected) in [
+        (Some("BitmapKit"), Some("Sources/Core/Order.swift"), r#"{"rule":"no-bool","engine":"ast-grep","kind":"quality","severity":"warning","path":"src/a.rs","line":7,"what":"stored Bool","fix":"Store a bitmap field.","library":"BitmapKit","sample":"Sources/Core/Order.swift"}"#),
+        (None, None, r#"{"rule":"no-bool","engine":"ast-grep","kind":"quality","severity":"warning","path":"src/a.rs","line":7,"what":"stored Bool","fix":"Store a bitmap field.","library":null,"sample":null}"#),
     ] {
         let mut hit = finding(Kind::Quality, None, None);
         hit.library = library.map(str::to_string);
         hit.sample = sample.map(str::to_string);
         let json = super::test_json::to_json(&hit);
-        assert!(json.ends_with(suffix), "{json}");
+        assert_eq!(json, expected, "{json}");
         let text = toml::to_string(&hit).unwrap();
         if library.is_none() {
             assert!(!text.contains("library") && !text.contains("sample"), "{text}");
