@@ -44,11 +44,12 @@ SPEC-engines-common.md.
   the no-file outcome above (not applicable, or covers nothing for a repository's own rule) without any listing,
   and never reaches its engine.
 - **No file the engine checks counts the same:** where cctao itself hands the
-  engine its files (ShellCheck first), a rule whose paths match files but none the engine checks (no shell script
-  among them) ran nothing. A repository's own such rule covers nothing, as above; a baseline rule is not applicable,
-  with the why "no file its engine checks". Neither is ever plain clean. Where the engine walks the folder itself
-  (ruff, pylint, vulture, SwiftLint; SPEC-engines, The files an engine checks), cctao cannot tell, and only the
-  paths test above applies.
+  engine its files (ShellCheck first; SwiftLint, which is named every Swift file the rule covers, ADR 0122), a rule
+  whose paths match files but none the engine checks (no shell script, or no Swift file, among them) ran nothing: the
+  engine is not started, since SwiftLint given no file would lint the whole folder. A repository's own such rule
+  covers nothing, as above; a baseline rule is not applicable, with the why "no file its engine checks". Neither is
+  ever plain clean. Where the engine walks the folder itself (ruff, pylint, vulture; SPEC-engines, The files an
+  engine checks), cctao cannot tell, and only the paths test above applies.
 - **When git cannot list the folder, every rule fails** (Bob 2026-12-21, ADR 0071). The no-file tests above need
   git's listing of the rule file's folder. When git cannot give it (the worktree's `.git` is broken, ccvcslib stops
   git under load, or git fails to start) in a folder inside a git repository, each rule that would need the listing

@@ -254,7 +254,9 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
     documentation, and where a real run of that version shows otherwise, the run wins (ADR 0119).
   - **A key cctao cannot classify is refused,** because cctao cannot tell what it leaves out (ADR 0117). That covers
     a key the schema does not describe, and a key whose effect depends on other keys in a way cctao does not judge,
-    such as revive's `rules` list.
+    such as revive's `rules` list. It also covers a text or pattern whose effect depends on the code it is matched
+    against, such as gosec's `#nosec` tag, testpackage's `skip-regexp` and wrapcheck's signature and pattern lists:
+    any value other than the default is refused, since code written later may match it (ADR 0121).
   - **An empty list** is read as the linter reads it: where the linter takes it as its default, it is the default and
     is not refused; where it takes it as no checks, it leaves out every check and is refused.
 
@@ -265,7 +267,9 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
   out a file the rule covers, in a `.swiftlint.yml` that applies. `excluded` and `included` are turned off: the run
   names every Swift file the rule covers, as git lists them, and passes no `--force-exclude`, so SwiftLint 0.65.1
   lints each named file whatever they say. A folder whose files git cannot list fails the rule (ADR 0071). The run
-  is never batched and takes the command-line limit of SPEC-engines' batching bullet (ADR 0112).
+  is never batched and takes the command-line limit of SPEC-engines' batching bullet (ADR 0112). When the rule
+  covers no Swift file, SwiftLint is not run: the rule gets SPEC-baseline's no-file outcome, with the why "no file
+  its engine checks" (ADR 0122).
 - clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
   the code (1 or 3).
 - RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s
