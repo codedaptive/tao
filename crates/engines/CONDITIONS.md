@@ -2990,7 +2990,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Starts at the explicit config or the rule folder's `.gitleaks.toml` — `gitleaks_reads_cases`.
 - Follows readable extension paths relative to the rule folder — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
-- Skips missing and repeated paths so cycles terminate — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- Has no depth bound; skips missing and repeated paths so a cycle (a extends b, b extends a) ends at [a, b] — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
+- Joins every extend name onto the rule folder, so a config that extends itself through `..` ends after its second spelling — `extend_chain_ends_an_aliased_cycle`.
 - A rejected config appears with its reason — `extend_chain_stops_on_repeated_missing_or_rejected_configs`.
 - Visits siblings before descendants and discards pending paths at the first rejection.
 
@@ -3044,7 +3045,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## suppression_why
 
 - Malformed TOML or an allowlist in the primary or extended config gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
-- Checks only the first three readable configs, including the third but not the fourth.
+- Checks every readable config in the extend chain, with no depth bound: an allowlist in the fourth config is refused — `suppression_why_refuses_an_allowlist_in_the_fourth_config`.
 - The first config refusal takes precedence over ignore entries.
 - An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
 - Without suppressions a custom rule is allowed — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.

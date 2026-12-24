@@ -43,6 +43,8 @@ mod run_gitleaks_tests;
 #[cfg(test)]
 mod settings_held_tests;
 #[cfg(test)]
+mod suppression_why_tests;
+#[cfg(test)]
 mod unknown_rule_id_tests;
 
 pub(crate) use gitleaks_reads::gitleaks_reads;
