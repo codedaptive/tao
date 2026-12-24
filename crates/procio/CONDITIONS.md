@@ -36,7 +36,7 @@ Each pair of entry points shares the conditions under its joint heading. The fre
 - Zero exit with no output gives empty byte buffers — `true_exits_zero_with_empty_output`, `exit_codes_are_answers`.
 - Nonzero exit is an answer — `procio_obeys_processes_contract`, `exit_codes_are_answers`.
 - The chosen program receives arguments unchanged — `the_given_program_is_spawned_with_args_as_given`.
-- On unix arguments holding shell metacharacters, quotes, spaces and a newline reach the child unchanged — `arguments_reach_the_child_unchanged`.
+- On unix arguments holding shell metacharacters, quotes, spaces and a newline reach the child unchanged — `arguments_reach_the_child_unchanged`; on unix and Windows a program that is not a shell receives `$VAR`, `%X%`, `;`, `&&`, `|`, `&`, backquote and `$( )` arguments literal, and no second command runs — `arguments_reach_a_program_unexpanded`.
 - On Windows a `.cmd` program given an argument holding a line feed gives `Spawn` naming the program with `InvalidInput`, and runs nothing — `a_batch_argument_std_refuses_is_spawn`.
 - Only a supplied working directory overrides the default — `cwd_is_set_only_when_given`.
 - Without changes no environment change is recorded, and the child sees PATH as the caller has it — `no_environment_changes_by_default`, `an_untouched_path_is_inherited`.

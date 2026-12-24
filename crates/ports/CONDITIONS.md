@@ -1,6 +1,6 @@
 # ports: conditions
 
-Each test named below runs a trait’s contract suite: on the fake in `ports-fakes`, or, where a line names `processes_contract::procio_obeys_processes_contract`, on procio. Each real implementation runs the same suite in its own tests.
+Where a line names a trait’s contract test, it says where the suite ran: `processes_contract::procio_obeys_processes_contract` runs it on procio, a `files_contract::` test such as `files_contract::disk_obeys_contract` runs it on the host’s disk, and the other contract tests run it on the fake in `ports-fakes`. Each real implementation runs the same suite in its own tests.
 
 ## Processes::run
 

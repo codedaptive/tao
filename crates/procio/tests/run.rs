@@ -66,6 +66,55 @@ fn arguments_reach_the_child_unchanged() {
     assert_eq!(out.stdout, ARGUMENT.as_bytes());
 }
 
+#[test]
+fn arguments_reach_a_program_unexpanded() {
+    const PAYLOAD: [&str; 8] = [
+        "$PROCIO_ZIT_X",
+        "%PROCIO_ZIT_X%",
+        "x; echo ran > marker",
+        "x && echo ran > marker",
+        "x | echo ran > marker",
+        "x & echo ran > marker",
+        "`echo ran > marker`",
+        "$(echo ran > marker)",
+    ];
+    if std::env::var_os("PROCIO_ZIT_ARGS_CHILD").is_some() {
+        println!("\nprocio-zit-args:{:?}", std::env::args_os().skip(1).collect::<Vec<_>>());
+        return;
+    }
+    let dir = scratch("unexpanded");
+    let args: Vec<OsString> =
+        ["--exact", "arguments_reach_a_program_unexpanded", "--nocapture", "--test-threads=1"]
+            .into_iter()
+            .chain(PAYLOAD)
+            .map(OsString::from)
+            .collect();
+    let expected = format!("procio-zit-args:{args:?}");
+    let result = run(
+        &Cmd {
+            args,
+            cwd: Some(dir.clone()),
+            env: vec![
+                ("PROCIO_ZIT_ARGS_CHILD".into(), "1".into()),
+                ("PROCIO_ZIT_X".into(), "expanded".into()),
+            ],
+            ..Cmd::new(std::env::current_exe().unwrap())
+        },
+        &SystemClock::default(),
+    );
+    let marker_exists = dir.join("marker").exists();
+    fs::remove_dir_all(&dir).unwrap();
+    let out = result.unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.code, Some(0), "stdout: {stdout}\nstderr: {stderr}");
+    assert!(
+        stdout.lines().any(|line| line.trim_end_matches('\r') == expected),
+        "expected the line {expected}\nstdout: {stdout}\nstderr: {stderr}"
+    );
+    assert!(!marker_exists, "a second command ran");
+}
+
 #[cfg(unix)]
 #[test]
 fn an_untouched_path_is_inherited() {

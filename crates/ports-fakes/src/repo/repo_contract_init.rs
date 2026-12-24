@@ -1,4 +1,6 @@
 use ports::{Oid, Repo, RepoError};
+use std::ffi::OsString;
+use std::io::ErrorKind;
 use std::path::Path;
 
 pub(super) fn check_init(r: &impl Repo, place: &Path, repo: &Path, tip: &Oid) {
@@ -19,11 +21,29 @@ pub(super) fn check_init(r: &impl Repo, place: &Path, repo: &Path, tip: &Oid) {
 
     let plain = place.join("plain");
     assert_eq!(r.top(&plain), Err(RepoError::NotAWorkingCopy), "plain folder before init");
-    assert_eq!(r.init(&plain), Ok(()), "init plain folder");
+    assert_eq!(
+        r.init(&plain),
+        Ok(()),
+        "init plain folder; plain is_dir: {:?}; place entries: {:?}",
+        is_dir(&plain),
+        entry_names(place)
+    );
     assert_eq!(r.top(&plain), Ok(plain), "plain folder becomes repo top");
 
     let sub = repo.join("sub");
     assert_eq!(r.top(&sub), Ok(repo.to_owned()), "subfolder starts in parent repo");
     assert_eq!(r.init(&sub), Ok(()), "init nested repo");
     assert_eq!(r.top(&sub), Ok(sub), "subfolder becomes nested repo top");
+}
+
+fn is_dir(path: &Path) -> Result<bool, ErrorKind> {
+    std::fs::metadata(path).map(|m| m.is_dir()).map_err(|e| e.kind())
+}
+
+fn entry_names(dir: &Path) -> Result<Vec<OsString>, ErrorKind> {
+    let mut names: Vec<OsString> = std::fs::read_dir(dir)
+        .and_then(|entries| entries.map(|e| e.map(|e| e.file_name())).collect())
+        .map_err(|e| e.kind())?;
+    names.sort();
+    Ok(names)
 }
