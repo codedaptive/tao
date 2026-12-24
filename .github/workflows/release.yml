@@ -37,7 +37,6 @@ env:
   RELEASE_TAG: ${{ github.ref_name }}
 
 jobs:
-  # ---- macOS (arm64 and x86_64) ----
   build-macos:
     name: Build macOS ${{ matrix.arch }}
     if: ${{ startsWith(github.ref, 'refs/tags/') || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'macos' }}
@@ -46,17 +45,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # xcode-27 is the organization's macOS arm64 runner label (as mootx01-ce's release uses); the org
-          # has no hosted macos-14.
           - arch: arm64
             runner: xcode-27
             target: aarch64-apple-darwin
             smoke: true
-          # Built on the arm64 runner for the x86_64 target; an Intel binary is not run there.
-          - arch: x86_64
-            runner: xcode-27
-            target: x86_64-apple-darwin
-            smoke: false
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -145,11 +137,7 @@ jobs:
           BIN="target/${{ matrix.target }}/release/cctao"
           test -f "$BIN"
           test -x "$BIN"
-          case "${{ matrix.arch }}" in
-            arm64)  file "$BIN" | grep -E 'Mach-O.*arm64' ;;
-            x86_64) file "$BIN" | grep -E 'Mach-O.*x86_64' ;;
-          esac
-          # sign-retry.sh: --timestamp contacts Apple's TSA; retry transient outages.
+          file "$BIN" | grep -E 'Mach-O.*arm64'
           bash distribution/macos/sign-retry.sh codesign --options runtime --timestamp --sign "$IDENTITY" "$BIN"
           codesign --verify --deep --strict --verbose=2 "$BIN"
 
@@ -454,15 +442,11 @@ jobs:
       - name: Generate checksums.txt
         working-directory: assets
         run: |
-          # Collect the archives from the artifact folders into one flat folder. The windows-*-unsigned
-          # artifacts are the build-to-sign handoff, not release assets, so they are excluded.
           mkdir -p flat
-          # flat itself is left out too: find would meet the copies it just made and cp them onto themselves.
           find . -not -path './windows-*-unsigned/*' -not -path './flat/*' \
             \( -name '*.tar.gz' -o -name '*.zip' \) \
             -exec cp {} flat/ \;
-          # All six archives must be present before anything is sealed or published.
-          for platform in macos-arm64.tar.gz macos-x86_64.tar.gz linux-x86_64.tar.gz linux-arm64.tar.gz \
+          for platform in macos-arm64.tar.gz linux-x86_64.tar.gz linux-arm64.tar.gz \
                           windows-x64.zip windows-arm64.zip; do
             if [ ! -f "flat/cctao-${RELEASE_TAG}-${platform}" ]; then
               echo "::error::missing release asset: cctao-${RELEASE_TAG}-${platform}" >&2

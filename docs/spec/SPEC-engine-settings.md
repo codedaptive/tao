@@ -40,6 +40,10 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
   `per_file_ignores` glob with a `/` in it is relative to the rule file's folder, as import writes it (section 2,
   Paths); one without a `/`, `*` included, matches at any depth under the checked paths, as in ruff. One that
   starts with `/` is an absolute path, as ruff reads it, and names the same files from any folder (ADR 0086).
+  - **Tao's silencers are one side**, as the project's are (The merge, How). Every ruff rule's `ignore` and
+    `per_file_ignores` go into every ruff run, whichever rule carries them. A rule's `paths` or `kits` do not limit
+    them, so a code a rule ignores is silenced for every ruff rule in every file. To silence a code for some files
+    only, write a `per_file_ignores` glob for those files.
   - When the rule file is read (SPEC-rules, WO-rules-2): a selector or glob beginning with `-` is a Problem, as for
     `check`. A `per_file_ignores` glob is ruff's, so cctao does not compile it; ruff judges it. Each must be a string
     (a list of strings for the selectors), on a rule or an `[[override]]` alike; otherwise it is a Problem.
