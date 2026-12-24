@@ -23,6 +23,9 @@ fn a_path_under_a_head_is_named_under_the_copy() {
         ("../../../../h/top/a.c", "/x", Some(copy("a.c"))),
         ("/h/alt/a.c", "/x", Some(copy("a.c"))),
         ("", "/h/top", None),
+        ("../../x", "rel", None),
+        #[cfg(windows)]
+        (r"C:..\b", "C:", None),
     ];
     for (path, folder, want) in cases {
         let got = moved_path(path, Path::new(folder), &heads, Path::new("/c/copy"));

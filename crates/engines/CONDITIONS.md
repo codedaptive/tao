@@ -771,7 +771,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An empty path has no replacement — `a_path_under_a_head_is_named_under_the_copy`
 - A head root becomes the copy root — `a_path_under_a_head_is_named_under_the_copy`
 - Any listed head contributes its relative suffix — `a_path_under_a_head_is_named_under_the_copy`
-- Relative paths start at the folder and parent steps stop at root — `a_path_under_a_head_is_named_under_the_copy`
+- Relative paths start at the folder. Folding drops `.`, removes the name before each `..` and stops at the root. With no preceding name or root, `..` stays and the path lies under no head — `a_path_under_a_head_is_named_under_the_copy`
 - Outside paths and prefix lookalikes have no replacement — `a_path_under_a_head_is_named_under_the_copy`
 
 ## narrow_keep
@@ -4152,6 +4152,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Failed or absent runs contribute no file.
 - Completed non-Ruff checks contribute no file.
 - An unresolved rule folder returns a resolution error — `ruff_settings_passed_rows`.
+- A repository path that is not canonical is resolved before it limits the search, so the settings path returned is canonical — `ruff_settings_passed_rows`.
 - An unresolved repository root leaves the supplied path as the search limit.
 
 ## ruff_settings_verdict

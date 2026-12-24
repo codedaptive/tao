@@ -114,7 +114,7 @@ merge_case!(merge_tao_preference, "tao", true);
 fn ruff_settings_passed_rows() {
     let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut failed = Vec::new();
-    for name in ["ordered and deduplicated", "isolated", "missing folder", "not available", "no files", "ran"] {
+    for name in ["ordered and deduplicated", "isolated", "missing folder", "not available", "no files", "ran", "repo not canonical"] {
         let case = std::panic::catch_unwind(|| {
             let project = Project::new();
             let mut file = project.rules("project");
@@ -145,6 +145,16 @@ fn ruff_settings_passed_rows() {
             if name == "no files" { assert!(checked.runs[0].no_files.is_some(), "{name}: {:?}", checked.runs); }
             if name == "ran" { assert!(matches!(checked.runs[0].outcome, RuleOutcome::Findings(_)) && checked.runs[0].no_files.is_none(), "{name}: {:?}", checked.runs); }
             match name {
+                "repo not canonical" => {
+                    assert!(matches!(checked.runs[0].outcome, RuleOutcome::Findings(_)) && checked.runs[0].no_files.is_none(), "{name}: {:?}", checked.runs);
+                    #[cfg(windows)]
+                    let repo = program_path::strip_verbatim_disk(&project.0).join("tests").join("..");
+                    #[cfg(not(windows))]
+                    let repo = project.0.join("tests").join("..");
+                    file.folder = "tests".into();
+                    assert_eq!(ruff_settings_passed(&file, &repo, &checked, disk_ports::disk_ports()).unwrap(),
+                        vec![project.0.join("ruff.toml")], "{name}");
+                }
                 "missing folder" => {
                     file.folder = "gone".into();
                     let err = ruff_settings_passed(&file, &project.0, &checked, disk_ports::disk_ports()).unwrap_err();
