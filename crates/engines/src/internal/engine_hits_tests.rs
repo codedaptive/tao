@@ -1,7 +1,12 @@
 // codechi:test zut
 use crate::engine_hits::engine_hits;
+use crate::fake_copy::fake_copy;
+use crate::fake_ports::fake_ports;
+use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::types::{Hit, Stop};
+use crate::EnginePorts;
+use ports_fakes::FakeFiles;
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, RuleFile};
 use std::cell::{Cell, RefCell};
@@ -11,8 +16,14 @@ use std::path::Path;
 const FOLDER: &str = "/no/such/engines-zut-folder";
 
 pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<Hit>, Stop>, Vec<OsString>) {
+    hits_in(engine, check, on_path, fake_ports(), Path::new(FOLDER))
+}
+
+fn hits_in(
+    engine: &str, check: &str, on_path: bool, ports: EnginePorts<'_>, folder: &Path,
+) -> (Result<Vec<Hit>, Stop>, Vec<OsString>) {
     let text = format!("version = 1\n[[rule]]\nid = \"r\"\nengine = \"{engine}\"\ncheck = \"{check}\"\nfix = \"f\"\n");
-    let file = RuleFile::parse(&text, Path::new(FOLDER)).unwrap();
+    let file = RuleFile::parse(&text, folder).unwrap();
     let ran = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         ran.borrow_mut().push(cmd.program.clone());
@@ -20,8 +31,8 @@ pub(crate) fn hits_of(engine: &str, check: &str, on_path: bool) -> (Result<Vec<H
     };
     let lookup = |_: &str| on_path;
     let skipped = Default::default();
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &skipped, base: None, only: &[] };
-    let got = crate::ruff::hits_without_settings(&file.rules[0], Ok(Path::new(FOLDER)), &host);
+    let host = Host { ports, run: &run, on_path: &lookup, raw_chars: &Cell::new(None), skipped: &skipped, base: None, only: &[] };
+    let got = crate::ruff::hits_without_settings(&file.rules[0], Ok(folder), &host);
     (got, ran.into_inner())
 }
 
@@ -83,8 +94,11 @@ fn tessera_is_not_available_even_with_everything_on_path_and_runs_nothing() {
 
 #[test]
 fn ruff_and_swiftlint_go_to_their_flows() {
+    let repo = fake_copy(&[]);
+    let files = FakeFiles::new().with_folder(FAKE_TOP);
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
     for program in ["ruff", "swiftlint"] {
-        let (got, ran) = hits_of(program, "E711", true);
+        let (got, ran) = hits_in(program, "E711", true, ports, Path::new(FAKE_TOP));
         assert_eq!(ran, vec![OsString::from(program)]);
         assert!(matches!(got, Err(Stop::Failed { code: Some(2), .. })), "{program}: {got:?}");
     }

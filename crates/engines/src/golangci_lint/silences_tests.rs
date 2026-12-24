@@ -26,6 +26,8 @@ fn silences_refuses_only_a_value_past_the_default() {
     let above = SilencerWhen::Above(0.8);
     let below = SilencerWhen::Below(3.0);
     let limit = SilencerWhen::Limit(60.0);
+    let only = SilencerWhen::Only(&["#nosec"]);
+    let exact = SilencerWhen::Exact(&["a", "b"]);
     let rows = [
         ("true where true silences", on, Bool(true), true),
         ("false where true silences", on, Bool(false), false),
@@ -107,6 +109,17 @@ fn silences_refuses_only_a_value_past_the_default() {
         ("a negative limit, which switches the limit off", limit, Number(-1.0), true),
         ("not a number at a limit", limit, Number(f64::NAN), true),
         ("text at a limit", limit, text("60"), true),
+        ("the one accepted text", only, text("#nosec"), false),
+        ("another text where one text is accepted", only, text("#ok"), true),
+        ("empty text where one text is accepted", only, text(""), true),
+        ("a list where one text is accepted", only, list(&["#nosec"]), true),
+        ("a number where one text is accepted", only, Number(1.0), true),
+        ("null where one text is accepted", only, Null, false),
+        ("the default list where only the default is accepted", exact, list(&["b", "a"]), false),
+        ("an empty list where only the default is accepted", exact, list(&[]), false),
+        ("a part of the default where only the default is accepted", exact, list(&["a"]), true),
+        ("an item past the default where only the default is accepted", exact, list(&["a", "b", "c"]), true),
+        ("null where only the default is accepted", exact, Null, false),
     ];
     let failed: Vec<&str> =
         rows.iter().filter(|(_, when, value, want)| silences(*when, value) != *want).map(|(case, ..)| *case).collect();

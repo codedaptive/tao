@@ -56,6 +56,7 @@ fn golangci_lint_reports_findings_and_unavailable_or_failed_runs() {
     let missing = "package sample\nimport \"example.invalid/none\"\nfunc Value() int { return none.X }\n";
     let twice = "package sample\nimport \"strings\"\nfunc First(s string) string {\n    return strings.Title(s)\n}\nfunc Second(s string) string {\n    return strings.Title(s)\n}\n";
     let increment = "package sample\nfunc Inc(x int) int {\n    x = x + 1\n    return x\n}\n";
+    let mixed = "package sample\ntype S struct{}\nfunc (s S) A() {}\nfunc (s *S) B() {}\n";
 
     let mut failed = Vec::new();
     for (case, source, check, module, config) in [
@@ -83,6 +84,9 @@ fn golangci_lint_reports_findings_and_unavailable_or_failed_runs() {
         ("default checks", deprecated, "staticcheck", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    staticcheck:\n      checks: [\"all\", \"-ST1000\", \"-ST1003\", \"-ST1016\", \"-ST1020\", \"-ST1021\", \"-ST1022\"]\n"))),
         ("gocritic enabled checks", increment, "gocritic", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    gocritic:\n      enabled-checks: [hugeParam]\n"))),
         ("gocritic enabled tags", increment, "gocritic", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    gocritic:\n      enabled-tags: [performance]\n"))),
+        ("recvcheck built-in exclusions", mixed, "recvcheck", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    recvcheck:\n      disable-builtin: false\n"))),
+        ("nlreturn block size one", increment, "nlreturn", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    nlreturn:\n      block-size: 1\n"))),
+        ("testpackage default skip", clean, "testpackage", "module example.com/sample\n\ngo 1.27\n", Some((".golangci.yml", "version: \"2\"\nlinters:\n  settings:\n    testpackage:\n      skip-regexp: '(export|internal)_test\\.go'\n"))),
     ] {
         let result = std::panic::catch_unwind(|| {
             let folder = TempFolder::new(case);
@@ -94,6 +98,9 @@ fn golangci_lint_reports_findings_and_unavailable_or_failed_runs() {
             fs::write(folder.0.join("a.go"), source).unwrap();
             if case == "tests false" {
                 fs::write(folder.0.join("a_test.go"), deprecated).unwrap();
+            }
+            if case == "testpackage default skip" {
+                fs::write(folder.0.join("a_test.go"), "package sample\nimport \"testing\"\nfunc TestAnswer(t *testing.T) {}\n").unwrap();
             }
             if matches!(case, "new" | "new from rev" | "new from patch" | "new from merge base") {
                 fs::write(folder.0.join("other.txt"), "before\n").unwrap();
@@ -219,6 +226,21 @@ fix = "Use a replacement for the deprecated function."
                     assert_eq!(findings.len(), 1, "{case}: {findings:?}");
                     assert_eq!(findings[0].path, RelPath::new("a.go"), "{case}: {findings:?}");
                     let (line, prefix) = if case == "default checks" { (4, "SA1019:") } else { (3, "assignOp:") };
+                    assert_eq!(findings[0].line(), Some(line), "{case}: {findings:?}");
+                    assert!(findings[0].what.starts_with(prefix), "{case}: {findings:?}");
+                }
+                "recvcheck built-in exclusions" | "nlreturn block size one" | "testpackage default skip" => {
+                    let RuleOutcome::Findings(findings) = &runs[0].outcome else {
+                        panic!("{case}: expected Findings, got {:?}", runs[0].outcome);
+                    };
+                    assert_eq!(findings.len(), 1, "{case}: {findings:?}");
+                    let (path, line, prefix) = match case {
+                        "recvcheck built-in exclusions" => ("a.go", 2, "the methods of \"S\" use pointer receiver and non-pointer receiver"),
+                        "nlreturn block size one" => ("a.go", 4, "return with no blank line before"),
+                        "testpackage default skip" => ("a_test.go", 1, "package should be `sample_test` instead of `sample`"),
+                        _ => unreachable!(),
+                    };
+                    assert_eq!(findings[0].path, RelPath::new(path), "{case}: {findings:?}");
                     assert_eq!(findings[0].line(), Some(line), "{case}: {findings:?}");
                     assert!(findings[0].what.starts_with(prefix), "{case}: {findings:?}");
                 }

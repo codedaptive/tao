@@ -12,11 +12,15 @@ pub(crate) fn silences(when: SilencerWhen, value: &SettingValue) -> bool {
         SilencerWhen::Values(silent) => {
             scalar(value).is_none_or(|written| silent.iter().any(|one| one.eq_ignore_ascii_case(&written)))
         }
+        SilencerWhen::Only(kept) => scalar(value).is_none_or(|written| !kept.contains(&written.as_str())),
         SilencerWhen::Extra(default) => {
             items(value).is_none_or(|written| written.iter().any(|item| !default.contains(&item.as_str())))
         }
         SilencerWhen::Missing(default) => {
             items(value).is_none_or(|written| !written.is_empty() && default.iter().any(|item| lacks(&written, item)))
+        }
+        SilencerWhen::Exact(default) => {
+            silences(SilencerWhen::Extra(default), value) || silences(SilencerWhen::Missing(default), value)
         }
         SilencerWhen::Checks(default) => items(value).is_none_or(|written| {
             written.is_empty()
