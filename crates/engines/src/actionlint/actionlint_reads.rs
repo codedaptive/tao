@@ -1,13 +1,10 @@
 use super::actionlint_config;
+use crate::config_there::config_there;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use rules::Rule;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-pub(crate) fn actionlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let exists = |path: &Path| regular_text(path, at.fs).is_some();
-    actionlint_config(rule.config.as_deref(), at.folder, at.top, &exists)
-        .filter(|path| exists(path))
-        .into_iter()
-        .collect()
+pub(crate) fn actionlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
+    held_reads(actionlint_config(rule.config.as_deref(), at.folder, at.top, &|path| config_there(path, at.fs)), at.fs)
 }

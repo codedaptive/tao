@@ -52,7 +52,7 @@ fn swiftlint_reads_cases() {
             env: &|_| None,
         };
         let got = swiftlint_reads(rule, &at);
-        let expected = want.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let expected = Ok(want.iter().map(PathBuf::from).collect::<Vec<_>>());
         if got != expected {
             eprintln!("{source} {extra:?} {present:?}: got {got:?}, expected {expected:?}");
             failed.push((source, extra, present));
@@ -95,7 +95,7 @@ fn swiftlint_reads_unreadable_cases() {
             env: &|_| None,
         };
         let got = swiftlint_reads(rule, &at);
-        let expected = want.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let expected = Ok(want.iter().map(PathBuf::from).collect::<Vec<_>>());
         if got != expected {
             eprintln!("{name}: got {got:?}, expected {expected:?}");
             failed.push(name);

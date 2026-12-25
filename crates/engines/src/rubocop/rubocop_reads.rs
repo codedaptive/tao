@@ -1,14 +1,15 @@
+use crate::config_there::config_there;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use crate::var_names::{HOME, XDG_CONFIG_HOME};
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let exists = |path: &PathBuf| regular_text(path, at.fs).is_some();
+pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
+    let exists = |path: &PathBuf| config_there(path, at.fs);
     if let Some(config) = &rule.config {
-        return Some(at.folder.join(config)).filter(exists).into_iter().collect();
+        return held_reads([at.folder.join(config)], at.fs);
     }
     let root = ["Gemfile", "gems.rb"].iter().find_map(|name| {
         at.folder.ancestors().filter(|dir| exists(&dir.join(name))).last()
@@ -28,5 +29,5 @@ pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     let xdg = (at.env)(XDG_CONFIG_HOME).map(|dir| at.folder.join(dir)).or_else(|| Some(home.as_ref()?.join(".config")));
     let user = home.map(|dir| dir.join(".rubocop.yml")).into_iter().chain(xdg.map(|dir| dir.join("rubocop/config.yml")));
     reads.extend(project.chain(dot_config).chain(user).find(exists));
-    reads.into_iter().collect()
+    held_reads(reads, at.fs)
 }

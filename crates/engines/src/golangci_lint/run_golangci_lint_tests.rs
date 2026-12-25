@@ -85,6 +85,29 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
 }
 
 #[test]
+fn unreadable_golangci_lint_config_stops_before_launch() {
+    let files = ports_fakes::FakeFiles::new().with_file("/repo/.golangci.yml", b"\xff\xfe");
+    let host = Host {
+        ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+        run: &|_| panic!("unreadable config must prevent launch"),
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    for (config, stderr) in [
+        (None, if cfg!(windows) {
+            r"/repo\.golangci.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+        } else {
+            "/repo/.golangci.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+        }),
+        (Some(".golangci.yml"), "golangci-lint config `.golangci.yml` cannot be read: not UTF-8 text"),
+    ] {
+        let mut rule = rules::Rule::new("r", rules::Engine::GolangciLint, "govet");
+        rule.config = config.map(String::from);
+        assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &rule, Path::new("/repo"), &host),
+            Err(Stop::Failed { code: None, stderr: stderr.into() }), "{config:?}");
+    }
+}
+
+#[test]
 fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_paths() {
     let none = Err(Stop::NoFiles { why: rules::NO_FILE_UNDER_PATHS_WHY.to_string() });
     let answer = Output { code: Some(0), stdout: include_bytes!("fixtures/staticcheck_and_govet.json").to_vec(), stderr: Vec::new() };

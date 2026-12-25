@@ -1,8 +1,7 @@
 // codechi:test zut
 use super::actionlint_reads;
 use crate::reads_at::ReadsAt;
-use ports::FileError;
-use ports_fakes::{FakeFiles, FilesOp};
+use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
 use std::path::{Path, PathBuf};
 
@@ -16,13 +15,14 @@ fn actionlint_reads_lists_applicable_configs() {
         (Some("own"), None, &["/r/.github/actionlint.yaml"], &[]),
         (None, Some("/r/.github/actionlint.yaml"), &["/r/.github/actionlint.yml"], &["/r/.github/actionlint.yml"]),
     ];
-    let cases = rows.iter().map(|&row| ("config", FakeFiles::new(), row));
-    let unreadable = FakeFiles::new().with_file("/r/.github/actionlint.yaml", "")
-        .with_failing_call(FilesOp::ReadBytes, 1, FileError::Outside);
-    let yml: &[&str] = &["/r/.github/actionlint.yml"];
-    for (name, mut files, (config, directory, present, expected)) in cases.chain([
-        ("unreadable yaml", unreadable, (None, None, yml, &["/r/.github/actionlint.yml"][..])),
-    ]) {
+    let cases = rows.iter().map(|&(config, directory, present, paths)| {
+        ("config", FakeFiles::new(), config, directory, present, Ok(paths))
+    });
+    for (name, mut files, config, directory, present, expected) in cases.chain([(
+        "unreadable yaml", FakeFiles::new().with_file("/r/.github/actionlint.yaml", b"\xff\xfe"),
+        None, None, &["/r/.github/actionlint.yml"][..],
+        Err("/r/.github/actionlint.yaml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+    )]) {
         if let Some(path) = directory { files = files.with_folder(path); }
         for path in present { files = files.with_file(path, ""); }
         let mut rule = Rule::new("r", Engine::Actionlint, "expression");
@@ -33,6 +33,8 @@ fn actionlint_reads_lists_applicable_configs() {
             fs: &files,
             env: &|_| None,
         };
-        assert_eq!(actionlint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{name}: {directory:?} {present:?}");
+        let want = expected.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = actionlint_reads(&rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{name}: {directory:?} {present:?}");
     }
 }

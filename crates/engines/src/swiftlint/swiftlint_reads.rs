@@ -4,9 +4,9 @@ use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     if rule.config.is_some() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let present = |path: &Path| !at.fs.read_bytes(path).is_err_and(|err| config_missing(&err));
     let mut paths = BTreeSet::new();
@@ -23,5 +23,5 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
                 .map(|dir| dir.join(".swiftlint.yml")).filter(|path| present(path)));
         }
     }
-    paths.into_iter().collect()
+    Ok(paths.into_iter().collect())
 }
