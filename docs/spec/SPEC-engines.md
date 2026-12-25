@@ -45,9 +45,15 @@ exit code: that is report's and cli's.
   the engine is not probed twice in one command. The memo is the run's, not the process's: the program makes one
   per command and passes it with the ports, so each set of ports answers from its own `Processes`, and a test's
   fakes get a memo of their own (house rules 3 and 4).
-- **The folder's listing is read once per command** (ADR 0127). git's listing of the rule file's folder (tracked,
-  and untracked but not ignored, dot-named paths kept) is taken at most once per command:
-  - it is shared through a memo kept beside the probe's, made by the program per command and passed with the ports;
+- **A command that writes into the folder between runs makes a memo per run** (ADR 0135). `cctao baseline test` runs
+  a case's rule on its base, writes the case's files, and runs it again in the same folder, so each of those runs
+  gets a memo of its own. That costs one version probe per engine per run. A command that writes nothing into the
+  folder keeps one memo for the command.
+- **The folder's listing is read once per memo** (ADRs 0127 and 0135). git's listing of the rule file's folder
+  (tracked, and untracked but not ignored, dot-named paths kept) is taken at most once per command, or once per run
+  where the command writes into the folder between runs:
+  - it is shared through the run's `ProbeMemo`, which holds it with the probe's answers; the program makes that memo
+    and passes it with the ports;
   - the memo is held at the one function that lists the folder, so every caller reads it: the no-file check, and
     every engine handed cctao's file list or git's files (ast-grep among them);
   - each caller filters the listing as its own line says (ast-grep leaves out dot-named paths);

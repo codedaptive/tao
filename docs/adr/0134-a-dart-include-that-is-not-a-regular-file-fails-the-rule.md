@@ -9,9 +9,9 @@
   sgconfig as its exception (ADR 0104); that is wording only.
 
 ## What changes
-- `dart/options_files.rs` `followed` gives such an include `NotAvailable`, with a why that begins `cannot read the
-  analysis options file <file>`, so the rule reads as not available.
-- Now the rule is Failed before dart runs.
+- Before this decision, `dart/options_files.rs` `followed` gave such an include `NotAvailable`, with a why that began
+  `cannot read the analysis options file <file>`, so the rule read as not available.
+- Now the rule is Failed before dart runs, with the why naming the file and `not a regular file`.
 
 ## Why
 - **cctao cannot tell what dart would read there.** A pipe or a device can hand dart a config, `exclude` included,
