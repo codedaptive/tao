@@ -111,13 +111,32 @@ fn write_file_creates_parents_and_writes_text() {
 }
 
 #[test]
-fn remove_folder_removes_everything() {
+fn remove_folder_takes_only_a_baseline_holder() {
     let world = BaselineWorld::real(real_ports(), real_report_ports());
-    let folder = TempFolder::new();
-    fs::create_dir(folder.0.join("nested")).unwrap();
-    fs::write(folder.0.join("nested/a.py"), "text").unwrap();
-    (world.remove_folder)(&folder.0).unwrap();
-    assert!(!folder.0.exists());
+    let made = (world.make_folder)().unwrap();
+    let _made_holder = TempFolder(made.parent().unwrap().to_path_buf());
+    let root = TempFolder::new();
+    let plain = root.0.join("plain").join("case");
+    let occupied = root.0.join("cctao-baseline-occupied").join("case");
+    fs::create_dir_all(&plain).unwrap();
+    fs::write(plain.join("a.py"), "text").unwrap();
+    fs::create_dir_all(&occupied).unwrap();
+    fs::write(occupied.parent().unwrap().join("other"), "text").unwrap();
+    let rows = [
+        ("made holder", made, (true, false, false, false)),
+        ("plain parent", plain, (true, false, true, false)),
+        ("occupied holder", occupied, (false, false, true, true)),
+    ];
+    let mut failures = Vec::new();
+    for (name, case, expected) in rows {
+        let holder = case.parent().unwrap();
+        let result = (world.remove_folder)(&case);
+        let actual = (result.is_ok(), case.exists(), holder.exists(), holder.join("other").exists());
+        if actual != expected {
+            failures.push(format!("{name}: {actual:?}, expected {expected:?}, result {result:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -393,8 +412,7 @@ fn run_baseline_test_keeps_caused_through_a_linked_case_folder() {
     };
     let remove_folder = |link: &std::path::Path| {
         let case = fs::read_link(link)?;
-        fs::remove_dir_all(&case)?;
-        fs::remove_dir(case.parent().unwrap())?;
+        (real.remove_folder)(&case)?;
         fs::remove_file(link)
     };
     let runs = Cell::new(0);
