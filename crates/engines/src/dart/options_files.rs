@@ -92,7 +92,7 @@ fn followed(
     };
     let canonical = match files.resolve_file(file) {
         Err(FileError::NotAFile) => files.resolve_dir(file).map_err(|err| match err {
-            FileError::NotAFolder => unread(FileError::NotAFile),
+            FileError::NotAFolder => failed(unreadable_why(file, &FileError::NotAFile)),
             err => unread(err),
         })?,
         result => result.map_err(unread)?,

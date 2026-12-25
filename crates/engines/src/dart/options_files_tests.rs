@@ -103,15 +103,41 @@ fn options_files_unreadable_options_fail_the_rule() {
 #[test]
 fn options_files_pipe_include_is_not_a_regular_file() {
     let top = Path::new(FAKE_TOP).join("repo");
-    let files = FakeFiles::new()
-        .with_file(top.join("analysis_options.yaml"), "include: base.yaml\n")
-        .with_fifo(top.join("base.yaml"));
-    let why = if cfg!(windows) {
+    let base_why = if cfg!(windows) {
+        r"C:/work\repo\base.yaml: cctao cannot read it: not a regular file; exceptions go in the rule file"
+    } else {
+        "/work/repo/base.yaml: cctao cannot read it: not a regular file; exceptions go in the rule file"
+    };
+    let link_why = if cfg!(windows) {
+        r"C:/work\repo\link.yaml: cctao cannot read it: not a regular file; exceptions go in the rule file"
+    } else {
+        "/work/repo/link.yaml: cctao cannot read it: not a regular file; exceptions go in the rule file"
+    };
+    let folder_why = if cfg!(windows) {
         r"cannot read the analysis options file C:/work\repo\base.yaml: not a regular file"
     } else {
         "cannot read the analysis options file /work/repo/base.yaml: not a regular file"
     };
-    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::NotAvailable { why: why.into() }));
+    let with_options = |include| FakeFiles::new().with_folder(&top)
+        .with_file(top.join("analysis_options.yaml"), include);
+    let cases = [
+        ("pipe include", with_options("include: base.yaml\n").with_fifo(top.join("base.yaml")),
+            Stop::Failed { code: None, stderr: base_why.into() }),
+        ("link to a pipe", with_options("include: link.yaml\n")
+            .with_link(top.join("link.yaml"), "pipe.yaml").with_fifo(top.join("pipe.yaml")),
+            Stop::Failed { code: None, stderr: link_why.into() }),
+        ("folder include", with_options("include: base.yaml\n").with_folder(top.join("base.yaml")),
+            Stop::NotAvailable { why: folder_why.into() }),
+    ];
+    let mut failed = Vec::new();
+    for (name, files, expected) in cases {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            assert_eq!(options_files(&top, &top, &top, &files), Err(expected));
+        }));
+        eprintln!("{name}: {}", if result.is_ok() { "passed" } else { "FAILED" });
+        if result.is_err() { failed.push(name); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
 #[test]
