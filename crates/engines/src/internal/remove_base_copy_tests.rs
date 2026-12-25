@@ -11,11 +11,7 @@ fn failure_names_the_copy_folder() {
     let copy = PathBuf::from(format!("{FAKE_TOP}/copy"));
     let link = Path::new(FAKE_TOP).join("link");
     for (case, files, expected) in [
-        ("missing link", FakeFiles::new().with_folder(&copy), Err(if cfg!(windows) {
-            "cctao: cannot remove the base copy C:/work/copy: no such file or folder"
-        } else {
-            "cctao: cannot remove the base copy /work/copy: no such file or folder"
-        })),
+        ("missing link", FakeFiles::new().with_folder(&copy), Ok(())),
         ("refused copy", FakeFiles::new().with_link(&link, "copy").with_unreadable_folder(&copy), Err(if cfg!(windows) {
             "cctao: cannot remove the base copy C:/work/copy: permission denied"
         } else {
@@ -76,28 +72,48 @@ fn guard_ignores_a_refused_write_of_a_failed_cleanup() {
 #[test]
 fn a_failed_link_removal_still_removes_the_copy() {
     let mut failed = Vec::new();
-    for (case, refused, error) in [("missing link", false, "no such file or folder"), ("refused link", true, "busy")] {
+    for (case, refused_link, refused_copy) in [
+        ("missing link", false, false),
+        ("refused link", true, false),
+        ("refused copy", false, true),
+    ] {
         let result = std::panic::catch_unwind(|| {
             let root = Path::new(FAKE_TOP);
             let copy = root.join("copy");
             let mut files = FakeFiles::new().with_folder(&copy).with_file(root.join("marker"), "outside")
                 .with_file(copy.join("owned"), "inside")
                 .with_link(copy.join("first"), "../marker").with_link(copy.join("last"), "../marker");
-            if refused {
+            if refused_link {
                 files = files.with_failing_call(FilesOp::RemoveEntry, 1, FileError::Other("busy".into()));
+            }
+            if refused_copy {
+                files = files.with_failing_call(FilesOp::RemoveTempDir, 1, FileError::Other("stuck".into()));
             }
             let mut sink = Vec::new();
             let mut guard = BaseCopyGuard::new(&files, &mut sink);
             guard.copy = Some(copy.clone());
             guard.links.push(copy.join("first"));
-            if !refused { guard.links.push(copy.join("missing")); }
+            if !refused_link { guard.links.push(copy.join("missing")); }
             guard.links.push(copy.join("last"));
             drop(guard);
-            assert_eq!(files.read_link_info(&copy), Err(FileError::NotFound), "{case}");
-            assert_eq!(files.read_link_info(&copy.join("last")), Err(FileError::NotFound), "{case}");
+            if refused_copy {
+                assert!(files.read_link_info(&copy).is_ok(), "{case}");
+                assert_eq!(files.read_text(&copy.join("owned")).unwrap(), "inside", "{case}");
+            } else {
+                assert_eq!(files.read_link_info(&copy), Err(FileError::NotFound), "{case}");
+                assert_eq!(files.read_link_info(&copy.join("last")), Err(FileError::NotFound), "{case}");
+            }
             assert_eq!(files.read_text(&root.join("marker")).unwrap(), "outside", "{case}");
-            let folder = if cfg!(windows) { "C:/work/copy" } else { "/work/copy" };
-            assert_eq!(sink, format!("cctao: cannot remove the base copy {folder}: {error}\n").as_bytes(), "{case}");
+            if refused_copy {
+                let expected = if cfg!(windows) {
+                    &b"cctao: cannot remove the base copy C:/work/copy: stuck\n"[..]
+                } else {
+                    &b"cctao: cannot remove the base copy /work/copy: stuck\n"[..]
+                };
+                assert_eq!(sink, expected, "{case}");
+            } else {
+                assert!(sink.is_empty(), "{case}");
+            }
         });
         if result.is_err() { eprintln!("{case}: FAILED"); failed.push(case); }
         else { eprintln!("{case}: passed"); }

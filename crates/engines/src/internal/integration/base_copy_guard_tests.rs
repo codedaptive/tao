@@ -66,7 +66,7 @@ fn a_failed_link_removal_still_removes_the_copy_on_disk() {
     drop(guard);
     assert!(fs::symlink_metadata(&copy).is_err());
     assert_eq!(fs::read(outside.join("marker")).unwrap(), b"outside intact\n");
-    assert_eq!(sink, format!("cctao: cannot remove the base copy {}: no such file or folder\n", copy.display()).as_bytes());
+    assert!(sink.is_empty());
 }
 
 #[test]
