@@ -69,7 +69,7 @@ fn max_nesting_3_is_clippy_toml_in_the_clippy_conf_dir_during_the_run_and_the_fo
     let (got, seen) = run_nesting("three", "{ max_nesting = 3 }");
     assert_eq!(got, Ok(vec![]));
     assert_eq!(seen.len(), 1);
-    let want = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::excessive_nesting"];
+    let want = ["clippy", "--all-targets", "--keep-going", "--message-format=json", "--quiet", "--", "--force-warn=clippy::excessive_nesting"];
     assert_eq!(seen[0].args, want.map(OsString::from));
     assert_eq!(seen[0].during.as_deref(), Some("excessive-nesting-threshold = 3\n"));
     let dir = conf_dir(&seen[0].env);
@@ -81,7 +81,7 @@ fn allow_still_reaches_clippy_beside_max_nesting() {
     let (got, seen) = run_nesting("allow", r#"{ allow = ["x"], max_nesting = 7 }"#);
     assert_eq!(got, Ok(vec![]));
     assert_eq!(seen.len(), 1);
-    let tail: Vec<_> = seen[0].args.iter().skip(5).filter_map(|arg| arg.to_str()).collect();
+    let tail: Vec<_> = seen[0].args.iter().skip(6).filter_map(|arg| arg.to_str()).collect();
     assert_eq!(tail, ["--force-warn=clippy::excessive_nesting", "--allow=x"]);
     assert_eq!(seen[0].during.as_deref(), Some("excessive-nesting-threshold = 7\n"));
     let dir = conf_dir(&seen[0].env);

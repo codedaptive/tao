@@ -175,7 +175,7 @@ fn output_no_reader_can_read_fails_every_rule() {
         Ok(Output { code: Some(2), stdout: b"bad\xff".to_vec(), stderr: b"oops".to_vec() })
     };
     let got = grouped(&["none-compare", "unused"], &run, true);
-    let failed = |rule: &str| RuleOutcome::Failed { rule: rule.into(), engine: Engine::Ruff, code: Some(2), stderr: "oops".into() };
+    let failed = |rule: &str| RuleOutcome::Failed { rule: rule.into(), engine: Engine::Ruff, code: Some(2), stderr: "oops".into(), errors: Vec::new() };
     assert_eq!(got, vec![
         rule_run("none-compare", failed("none-compare"), Some(8)),
         rule_run("unused", failed("unused"), None),
@@ -221,7 +221,7 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits);
-    let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into() };
+    let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into(), errors: Vec::new() };
     assert_eq!(got, vec![
         rule_run("stopped", stopped, None),
         rule_run("none-compare", RuleOutcome::Findings(vec![finding("none-compare", "a.py", (1, 4), "none", "f")]), Some(262)),

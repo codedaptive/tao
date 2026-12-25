@@ -11,7 +11,7 @@ fn ruff_project_fixed_rewrites_only_the_project_finding() {
     let findings = |id: &str, what: &str, fix: &str| RuleOutcome::Findings(vec![Finding::new(
         id, (Engine::Ruff, Kind::Quality, Severity::Warning), RelPath::new("example.py"), Some(1), Some(8), what, fix,
     )]);
-    let failure = RuleOutcome::Failed { rule: project.into(), engine: Engine::Ruff, code: Some(2), stderr: "bad config".into() };
+    let failure = RuleOutcome::Failed { rule: project.into(), engine: Engine::Ruff, code: Some(2), stderr: "bad config".into(), errors: Vec::new() };
     let mut failed = Vec::new();
     for (name, id, outcome, expected) in [
         ("project", project, findings(project, message, fix),

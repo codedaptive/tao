@@ -162,6 +162,7 @@ fn run_rules_rejects_ast_grep_yaml_outside_the_rule_folder() {
         engine: Engine::AstGrep,
         code: None,
         stderr: "ast-grep rule ../outside.yml is outside the rule file's folder".to_string(),
+        errors: Vec::new(),
     })]);
 }
 
@@ -247,8 +248,8 @@ fn custom_languages_refuses_all_rules_with_the_same_reason() {
     let why = format!("{plain} declares customLanguages, which can load native code; cctao does not run ast-grep there");
     fs::remove_dir_all(&folder).unwrap();
     assert_eq!(outcomes, vec![
-        RuleOutcome::Failed { rule: "first".into(), engine: Engine::AstGrep, code: None, stderr: why.clone() },
-        RuleOutcome::Failed { rule: "second".into(), engine: Engine::AstGrep, code: None, stderr: why },
+        RuleOutcome::Failed { rule: "first".into(), engine: Engine::AstGrep, code: None, stderr: why.clone(), errors: Vec::new() },
+        RuleOutcome::Failed { rule: "second".into(), engine: Engine::AstGrep, code: None, stderr: why, errors: Vec::new() },
     ]);
 }
 
@@ -271,7 +272,7 @@ fn a_linked_sgconfig_is_refused() {
     let plain = config.strip_prefix(r"\\?\").unwrap_or(&config);
     let why = format!("cannot read {plain}: a link, not followed; cctao does not run ast-grep there");
     fs::remove_dir_all(&folder).unwrap();
-    assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why }]);
+    assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why, errors: Vec::new() }]);
 }
 
 #[test]
@@ -292,7 +293,7 @@ fn a_case_folded_sgconfig_is_found_where_the_file_system_folds_case() {
     let why = format!("{plain} declares customLanguages, which can load native code; cctao does not run ast-grep there");
     fs::remove_dir_all(&folder).unwrap();
     if folded {
-        assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why }]);
+        assert_eq!(outcomes, vec![RuleOutcome::Failed { rule: "names".into(), engine: Engine::AstGrep, code: None, stderr: why, errors: Vec::new() }]);
     } else {
         assert_eq!(outcomes.len(), 1);
         let RuleOutcome::Findings(findings) = &outcomes[0] else { panic!("expected finding: {outcomes:?}") };
@@ -307,7 +308,7 @@ fn a_case_folded_sgconfig_is_found_where_the_file_system_folds_case() {
 fn rejected_embedded_ast_grep_yaml_reports_engine_failure_with_exit_code() {
     let outcomes = embedded_outcomes("embedded-invalid", UNPARAMETERIZED_RULE, BROKEN_YAML, None);
     assert_eq!(outcomes.len(), 1, "{outcomes:?}");
-    let RuleOutcome::Failed { rule, engine, code, stderr } = &outcomes[0] else {
+    let RuleOutcome::Failed { rule, engine, code, stderr, .. } = &outcomes[0] else {
         panic!("expected failure, got {:?}", outcomes[0]);
     };
     assert_eq!(rule, "embedded");

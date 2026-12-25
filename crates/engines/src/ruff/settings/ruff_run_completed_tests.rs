@@ -6,7 +6,7 @@ use rules::{Engine, Finding, Kind, RelPath, RuleOutcome, Severity};
 #[test]
 fn ruff_run_completed_rows() {
     let run = |id: &str, engine, outcome| RuleRun::new(id.into(), engine, outcome, None);
-    let failed = |id: &str| RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: "x".into() };
+    let failed = |id: &str| RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: "x".into(), errors: Vec::new() };
     let rows = [
         ("a ruff run with findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![]))], true),
         ("nonempty findings", vec![run("r", Engine::Ruff, RuleOutcome::Findings(vec![Finding::new(

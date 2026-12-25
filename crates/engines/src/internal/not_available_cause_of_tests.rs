@@ -28,6 +28,12 @@ fn each_stop_maps_to_its_cause() {
         ("not available", Engine::Ruff, Stop::NotAvailable { why: "unavailable".into() }, Some(NotAvailableCause::Other)),
         ("not listed", Engine::ShellCheck, Stop::NotListed { said: "unlisted".into() }, Some(NotAvailableCause::Other)),
         ("failed", Engine::Ruff, Stop::Failed { code: Some(2), stderr: "failed".into() }, None),
+        (
+            "failed build",
+            Engine::Clippy,
+            Stop::FailedBuild { code: Some(101), stderr: "failed".into(), errors: vec!["error".into()] },
+            None,
+        ),
         ("no files", Engine::ShellCheck, Stop::NoFiles { why: "no files".into() }, None),
     ];
     for (name, engine, stop, expected) in cases {

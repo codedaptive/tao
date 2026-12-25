@@ -9,6 +9,6 @@ use rules::{Engine, RuleOutcome};
 /// the head rule file, with that same file), so the engine it names is never a real Tessera run.
 pub(crate) fn unknown_rule_run(id: &str) -> RuleRun {
     let outcome =
-        RuleOutcome::Failed { rule: id.to_string(), engine: Engine::Tessera, code: None, stderr: format!("no rule {id} in the rule file") };
+        RuleOutcome::Failed { rule: id.to_string(), engine: Engine::Tessera, code: None, stderr: format!("no rule {id} in the rule file"), errors: Vec::new() };
     RuleRun::new(id.to_string(), Engine::Tessera, outcome, None).with_files(Vec::new())
 }

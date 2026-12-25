@@ -116,6 +116,7 @@ fix = "Quote the variable."
             assert_eq!(runs.len(), 1, "{name}");
             assert_eq!(runs[0].outcome, RuleOutcome::Failed {
                 rule: "quote".into(), engine: Engine::ShellCheck, code: None, stderr: stderr.into(),
+                errors: Vec::new(),
             }, "{name}");
         }));
         if result.is_err() {

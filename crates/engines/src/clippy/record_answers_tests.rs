@@ -14,6 +14,7 @@ fn record_answers_any_requested_check_with_a_code() {
     ] {
         let record = Record {
             reason: "compiler-message".into(),
+            package_id: None,
             success: None,
             message: message.map(|(code, level)| Message {
                 message: String::new(),

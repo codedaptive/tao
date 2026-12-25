@@ -10,9 +10,9 @@ use std::path::PathBuf;
 fn each_rule_carries_its_outcome_and_each_engine_is_listed_once() {
     let mut file = RuleFile::new(PathBuf::from("/repo"));
     file.rules = vec![Rule::new("a", Engine::Ruff, "E711"), Rule::new("b", Engine::Clippy, "x"), Rule::new("c", Engine::Ruff, "F401")];
-    let outcome = |rule: &Rule| RuleOutcome::Failed { rule: rule.id.clone(), engine: rule.engine, code: Some(3), stderr: "gone".into() };
+    let outcome = |rule: &Rule| RuleOutcome::Failed { rule: rule.id.clone(), engine: rule.engine, code: Some(3), stderr: "gone".into(), errors: Vec::new() };
     let failed = |id: &str, engine| {
-        let outcome = RuleOutcome::Failed { rule: id.into(), engine, code: Some(3), stderr: "gone".into() };
+        let outcome = RuleOutcome::Failed { rule: id.into(), engine, code: Some(3), stderr: "gone".into(), errors: Vec::new() };
         RuleRun::new(id.into(), engine, outcome, None).with_files(Vec::new())
     };
     let want = CheckedRules {

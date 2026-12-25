@@ -19,6 +19,7 @@ fn new_with_no_count_gives_its_fields() {
         engine: Engine::SwiftLint,
         code: Some(2),
         stderr: "boom".to_string(),
+        errors: Vec::new(),
     };
     let got = RuleRun::new("force-cast".to_string(), Engine::SwiftLint, failed(), None);
     assert_eq!(got.rule, "force-cast");

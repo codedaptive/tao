@@ -45,5 +45,6 @@ fix = "Quote the variable."
         engine: Engine::ShellCheck,
         code: None,
         stderr: "version control unavailable".into(),
+        errors: Vec::new(),
     });
 }

@@ -135,7 +135,7 @@ fn a_single_crate_is_linted_in_its_own_folder_with_paths_from_there() {
     assert_eq!(args, ["-W", "locate-project", "clippy"]);
     assert_eq!(seen[0].program, "clippy-driver");
     assert_eq!(seen[0].args, ["-W", "help"]);
-    let want = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
+    let want = ["clippy", "--all-targets", "--keep-going", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
     assert_eq!(seen[2].args, want.map(std::ffi::OsString::from));
     assert!(seen.iter().all(|cmd| cmd.cwd.as_deref() == Some(root.as_path())));
     assert!(seen[2].env.is_empty(), "no CARGO_TARGET_DIR or other env is set");
@@ -205,13 +205,14 @@ fn a_failed_locate_project_is_failed_with_its_code_and_stderr_and_clippy_is_not_
 }
 
 #[test]
-fn a_failed_build_is_failed_with_code_101_and_cargos_stderr() {
+fn a_failed_build_is_failed_with_code_101_cargos_stderr_and_its_error_lines() {
     let root = tree("build-fails", &["."]);
     let stderr = b"error: could not compile `cap_c` (lib) due to 1 previous error\n";
     let (got, _) = run(&root, output(0, &manifest(&root), b""), output(101, BUILD_FAILED, stderr));
     fs::remove_dir_all(&root).unwrap();
     let want = "error: could not compile `cap_c` (lib) due to 1 previous error\n".to_string();
-    assert_eq!(got, Err(Stop::Failed { code: Some(101), stderr: want }));
+    let errors = vec!["cap_c: src/lib.rs:3:5: error[E0425]: cannot find value `missing_name` in this scope".to_string()];
+    assert_eq!(got, Err(Stop::FailedBuild { code: Some(101), stderr: want, errors }));
 }
 
 #[test]
@@ -222,7 +223,7 @@ fn the_allowed_lints_reach_clippy_as_allow_values_after_the_check() {
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(got, Ok(vec![Hit { path: RelPath::new("src/lib.rs"), line: Some(3), col: Some(5), what: FOUND.to_string() }]));
     assert_eq!(seen.len(), 3);
-    let tail: Vec<_> = seen[2].args.iter().skip(5).filter_map(|arg| arg.to_str()).collect();
+    let tail: Vec<_> = seen[2].args.iter().skip(6).filter_map(|arg| arg.to_str()).collect();
     assert_eq!(tail, ["--force-warn=clippy::bool_comparison", "--allow=clippy::result_large_err", "--allow=clippy::module_inception"]);
 }
 

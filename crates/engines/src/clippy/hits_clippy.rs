@@ -1,6 +1,6 @@
 use super::{
-    allow_names_check, cargo_root, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd, package_cmd,
-    parse_lint_groups, parse_lints, parse_locate_workspace,
+    allow_names_check, cargo_root, clippy_records, known_lint, lint_group, lint_groups_cmd, locate_workspace_cmd,
+    package_cmd, parse_lint_groups, parse_lints, parse_locate_workspace, Rejection,
 };
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, param_args, param_why, threshold_run, Entry};
@@ -49,5 +49,11 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     let linted = check_run(&cmd, host, rule);
     drop(threshold);
     let out = linted?;
-    (entry.read)(&out, &rule.check, &workspace, folder).map_err(|err| parse_failed(&out, err))
+    (entry.read)(&out, &rule.check, &workspace, folder).map_err(|err| {
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        match (parse_failed(&out, err), clippy_records(&stdout, &[rule.check.as_str()])) {
+            (Stop::Failed { code, stderr }, Err(Rejection::FailedBuild(errors))) => Stop::FailedBuild { code, stderr, errors },
+            (stop, _) => stop,
+        }
+    })
 }

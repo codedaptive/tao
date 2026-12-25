@@ -56,6 +56,7 @@ fn assert_git_absent(repo: &Path) {
         engine: Engine::Vulture,
         code: None,
         stderr: "version control unavailable".into(),
+        errors: Vec::new(),
     }, "{name}");
 }
 

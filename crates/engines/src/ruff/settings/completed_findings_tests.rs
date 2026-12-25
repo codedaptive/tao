@@ -14,6 +14,7 @@ fn completed_findings_rows() {
         ("not available", vec![run("r", RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "ruff not found".into() }).with_cause(NotAvailableCause::EngineNotOnPath)], None),
         ("failed", vec![run("r", RuleOutcome::Failed {
             rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "invalid settings".into(),
+            errors: Vec::new(),
         })], None),
         ("no run", vec![run("other", RuleOutcome::Findings(vec![]))], None),
     ];

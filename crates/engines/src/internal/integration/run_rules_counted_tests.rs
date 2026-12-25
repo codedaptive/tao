@@ -87,19 +87,19 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
         RuleRun::new(
             "bad-output".into(),
             Engine::Ruff,
-            RuleOutcome::Failed { rule: "bad-output".into(), engine: Engine::Ruff, code: Some(2), stderr: "oops".into() },
+            RuleOutcome::Failed { rule: "bad-output".into(), engine: Engine::Ruff, code: Some(2), stderr: "oops".into(), errors: Vec::new() },
             Some(8),
         ),
         RuleRun::new(
             "empty-output".into(),
             Engine::Ruff,
-            RuleOutcome::Failed { rule: "empty-output".into(), engine: Engine::Ruff, code: Some(0), stderr: "ruff printed no JSON findings: ".into() },
+            RuleOutcome::Failed { rule: "empty-output".into(), engine: Engine::Ruff, code: Some(0), stderr: "ruff printed no JSON findings: ".into(), errors: Vec::new() },
             Some(0),
         ),
         RuleRun::new(
             "refused".into(),
             Engine::Ruff,
-            RuleOutcome::Failed { rule: "refused".into(), engine: Engine::Ruff, code: None, stderr: "ruff check `flake8-bugbear`: `flake8-bugbear` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects".into() },
+            RuleOutcome::Failed { rule: "refused".into(), engine: Engine::Ruff, code: None, stderr: "ruff check `flake8-bugbear`: `flake8-bugbear` is not a rule code, a code prefix or ALL, so cctao cannot tell which findings it selects".into(), errors: Vec::new() },
             None,
         )
         .with_files(vec![]).with_reads(vec![]),

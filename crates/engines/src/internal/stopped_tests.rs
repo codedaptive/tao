@@ -70,7 +70,11 @@ fn not_available_and_failed_keep_their_kind() {
     let want = RuleOutcome::NotAvailable { rule: "r".into(), engine: Engine::Ruff, why: "no Cargo.toml".into() };
     assert_eq!(not_available, want);
     let failed = stopped(&rule, Stop::Failed { code: Some(2), stderr: "boom".to_string() }, &[]);
-    assert_eq!(failed, RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() });
+    assert_eq!(failed, RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into(), errors: Vec::new() });
+    let line = "m01: src/lib.rs:3:5: error[E0425]: x";
+    let failed_build = Stop::FailedBuild { code: Some(101), stderr: "boom".to_string(), errors: vec![line.to_string()] };
+    let want = RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(101), stderr: "boom".into(), errors: vec![line.into()] };
+    assert_eq!(stopped(&rule, failed_build, &[]), want);
 }
 
 #[test]

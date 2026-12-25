@@ -8,7 +8,7 @@ pub static CLIPPY: Entry = Entry {
     program: "cargo",
     needs: &["cargo-clippy", "clippy-driver"],
     never: None,
-    args: &["clippy", "--all-targets", "--message-format=json", "--quiet", "--"],
+    args: &["clippy", "--all-targets", "--keep-going", "--message-format=json", "--quiet", "--"],
     pick: Pick::ArgBut { flag: "--force-warn=", but: "warnings", but_flag: "--warn=" },
     params: Params::Thresholds {
         args: &[ParamArg { name: "allow", flag: "--allow=" }],
