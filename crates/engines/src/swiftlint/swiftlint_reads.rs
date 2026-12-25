@@ -1,17 +1,17 @@
-use crate::config_missing::config_missing;
+use crate::config_there::config_there;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
 use rules::Rule;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     if rule.config.is_some() {
         return Ok(Vec::new());
     }
-    let present = |path: &Path| !at.fs.read_bytes(path).is_err_and(|err| config_missing(&err));
     let mut paths = BTreeSet::new();
     let own = at.folder.join(".swiftlint.yml");
-    if present(&own) {
+    if config_there(&own, at.fs) {
         paths.insert(own);
     }
     if rule.params.is_empty() {
@@ -20,8 +20,8 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
         }).collect();
         for dir in dirs {
             paths.extend(dir.ancestors().take_while(|dir| *dir != at.folder)
-                .map(|dir| dir.join(".swiftlint.yml")).filter(|path| present(path)));
+                .map(|dir| dir.join(".swiftlint.yml")).filter(|path| config_there(path, at.fs)));
         }
     }
-    Ok(paths.into_iter().collect())
+    held_reads(paths, at.fs)
 }

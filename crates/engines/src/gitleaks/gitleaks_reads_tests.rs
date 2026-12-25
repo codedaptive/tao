@@ -9,18 +9,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn gitleaks_reads_cases() {
     let extends = |next: &str| format!("[extend]\npath = \"{next}\"\n");
-    let rows: [(&str, Option<&str>, Vec<(&str, String)>, Vec<&str>); 7] = [
-        (
-            "rejected config ends extensions but not the ignore file",
-            None,
-            vec![
-                ("/r/f/.gitleaks.toml", extends("bad.toml")),
-                ("/r/f/bad.toml", "extend.path='next.toml'\n[allowlist]".into()),
-                ("/r/f/next.toml", String::new()),
-                ("/r/f/.gitleaksignore", "x:y:1\n".into()),
-            ],
-            vec!["/r/f/.gitleaks.toml", "/r/f/bad.toml", "/r/f/.gitleaksignore"],
-        ),
+    let rows: [(&str, Option<&str>, Vec<(&str, String)>, Vec<&str>); 6] = [
         ("nested settings force a folder run", None, vec![("/r/f/sub/.gitleaks.toml", String::new()), ("/r/f/sub/.gitleaksignore", String::new())], vec![]),
         ("no config anywhere", None, vec![("/r/.gitleaks.toml", String::new())], vec![]),
         ("the folder's .gitleaks.toml", None, vec![("/r/f/.gitleaks.toml", String::new())], vec!["/r/f/.gitleaks.toml"]),
@@ -72,27 +61,43 @@ fn gitleaks_reads_lists_what_it_cannot_read() {
             "unreadable ignore file",
             FakeFiles::new().with_file("/r/f/.gitleaksignore", "x:y:1\n")
                 .with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into())),
-            vec!["/r/f/.gitleaksignore"],
+            Err("/r/f/.gitleaksignore: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
         ),
-        ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), vec![]),
-        ("pipe ignore file", FakeFiles::new().with_fifo("/r/f/.gitleaksignore"), vec!["/r/f/.gitleaksignore"]),
-        ("config folder", FakeFiles::new().with_folder("/r/f/.gitleaks.toml"), vec!["/r/f/.gitleaks.toml"]),
+        ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), Ok(vec![])),
+        (
+            "pipe ignore file",
+            FakeFiles::new().with_fifo("/r/f/.gitleaksignore"),
+            Err("/r/f/.gitleaksignore: cctao cannot read it: not a regular file; exceptions go in the rule file".into()),
+        ),
+        (
+            "config folder",
+            FakeFiles::new().with_folder("/r/f/.gitleaks.toml"),
+            Err("gitleaks config `.gitleaks.toml` cannot be read (not a regular file), so cctao cannot tell whether it declares an allowlist and reads no findings under it".into()),
+        ),
         (
             "unreadable chain member",
             chain().with_file("/r/f/b.toml", "[extend]\npath = 'c.toml'\n")
                 .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into())),
-            vec!["/r/f/.gitleaks.toml", "/r/f/b.toml"],
+            Err("gitleaks config `b.toml` cannot be read (permission denied), so cctao cannot tell whether it declares an allowlist and reads no findings under it".into()),
         ),
         (
             "non-UTF-8 chain member",
             chain().with_file("/r/f/b.toml", b"# \xff\n[extend]\npath = 'c.toml'\n"),
-            vec!["/r/f/.gitleaks.toml", "/r/f/b.toml"],
+            Err("gitleaks config `b.toml` cannot be read (not UTF-8 text), so cctao cannot tell whether it declares an allowlist and reads no findings under it".into()),
+        ),
+        (
+            "rejected config fails before the ignore file",
+            FakeFiles::new().with_file("/r/f/.gitleaks.toml", "[extend]\npath = \"bad.toml\"\n")
+                .with_file("/r/f/bad.toml", "extend.path='next.toml'\n[allowlist]")
+                .with_file("/r/f/next.toml", "")
+                .with_file("/r/f/.gitleaksignore", "x:y:1\n"),
+            Err("gitleaks config `bad.toml` declares an allowlist (`allowlist`); the rule file is the only home for an exception, so cctao reads no findings under it".into()),
         ),
     ] {
         let at = ReadsAt {
             files: &[], folder: Path::new("/r/f"), top: Path::new("/r"),
             fs: &fs, env: &|_: &str| None,
         };
-        assert_eq!(gitleaks_reads(&rule, &at), Ok(expected.into_iter().map(PathBuf::from).collect::<Vec<_>>()), "{label}");
+        assert_eq!(gitleaks_reads(&rule, &at), expected, "{label}");
     }
 }
