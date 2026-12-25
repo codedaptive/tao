@@ -9,10 +9,16 @@
     match what ADR 0120 already applies to every file cctao hands ast-grep.
 
 ## What changes
-- **Before:** several readers treated a config cctao could not read as absent: `ruff_settings_file_in.rs:17`,
-  gitleaks' `ignore_text.rs:9` and `config_held.rs:7`. An unreadable `.swiftlint.yml` in the rule's own folder went
-  into the reads list, but nothing refused it. If the engine can read what cctao cannot (another user, an ACL, a
-  file cctao's read path does not follow), the engine applies its silencers unseen. ADR 0107 forbids that.
+- **Before:** no line covered every engine. The three readers the question named do not treat an unreadable config
+  as absent (Kong #16281, at efecb10c):
+  - `ruff_settings_file_in.rs:17` counts any read error other than not found or not a file as there;
+  - `config_held.rs:7` counts any read error other than not found or not a folder as there;
+  - gitleaks' `ignore_text.rs:9` returns nothing only when nothing is there.
+
+  The gap that was shown is an unreadable `.swiftlint.yml` in the rule's own folder: it went into the reads list, but
+  nothing refused it. If the engine can read what cctao cannot (another user, an ACL, a file cctao's read path does
+  not follow), the engine applies its silencers unseen, which ADR 0107 forbids. engines' audit of the other
+  `regular_text` callers may find more.
 - **Now there is one line for every engine:**
   - a config the engine would read, which is there but which cctao cannot read as text, fails the rule before the
     engine runs;

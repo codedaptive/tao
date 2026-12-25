@@ -43,6 +43,10 @@ shows where they live and what they hold, and `cctao state off` stops all three 
       head finding of it is new;
     - failed or not available there is `Failed` in the report, with no code and the stderr `on the base <base
       commit id>: <the base outcome's why or stderr>`. So it is exit 5, and never compared against nothing.
+      Its `errors` (SPEC-rules) are the base outcome's `errors`, each line unchanged. When there are any, one line
+      `on the base <base commit id>:` comes first, so the lines the report keeps uncut say where they came from even
+      when the stderr tail drops the stderr's first line (ADR 0130). A base not-available, and a base failure with
+      no errors, has empty `errors`.
     - **The rule file must be in the repository** (creator #7661, item 5; built after the stop lifts): under
       `--base`, a `--rules` file whose folder is in no git repository is a usage error, exit 2, before anything
       runs: `the rule file <path> is not inside a git repository; --base compares commits of the repository the

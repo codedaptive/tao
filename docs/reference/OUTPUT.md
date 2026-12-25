@@ -97,7 +97,9 @@ In order:
    than the engines' own output.
 9. **Why each failed rule failed:** `stderr of <rule id> (<engine>):`, then the lines of its `stderr_tail`, each
    indented two spaces. When there is nothing to show, the one line `stderr of <rule id> (<engine>): (empty)`.
-   A run with no failed rule prints none of this.
+   A run with no failed rule prints none of this. For a failed clippy build the lines end with the compiler's
+   errors, one per line as `<member>: <file>:<line>:<col>: error[<code>]: <message>`; every failed member's first
+   error is always there ([`ENGINES.md`](ENGINES.md#clippy)).
 10. **The `next:` line.**
 
 Findings are sorted by path, line, column and rule id; not-available and failed rules by rule id; rules that cover
@@ -219,7 +221,7 @@ The run above, as `--json` prints it (on one line; wrapped here to read):
 | `skipped` | Each file an engine could not read and skipped while the rest of the rule's files were checked: `rule`, `engine`, `path`, `why` (for ShellCheck, `SC<code> <message>`). The head's runs only. Always present, `[]` when empty; `counts.skipped` counts it. Never changes the exit code |
 | `covers_nothing` | Each of the repository's own rules that ran nothing because no file it checks is in its scope: `rule`, `engine`. Always present, `[]` when empty, in rule-file order. Never a finding, "not available" or clean: such a rule makes the exit 6 when nothing ranks above it |
 | `not_applicable` | Each rule the check does not apply: `rule`, `engine`, `why`. Always present, `[]` when empty, in rule-file order. Listed: each not-applicable rule of the rule file (`why` is its reason, or "no reason given"); with no `--base`, each rule with `only_with_base` (`why`: "reports only what a change adds; run with --base"); and each baseline set's rule that covers no file (`why`: "its paths match no file in the rule file's folder"; or "no file its engine checks" for a rule that covers files but none of the kind its engine checks, as ShellCheck, cargo-audit, clang-tidy, mypy, PMD, detekt, dart, PHPStan, actionlint, sqlfluff, hadolint, yamllint, Vale, stylelint, markdownlint, cargo-metadata and swift-package rules can; or, for an ESLint or RuboCop rule whose engine read none of its files, the why in [`ENGINES.md`](ENGINES.md#a-rule-that-covers-no-file)). Never a finding and never "not available" |
-| `failed` | Each rule that failed: `rule`, `engine`, `code` (the engine's exit code, or `null` when it had none or was not run), `stderr_tail` (the last 20 lines of what explains the failure: the engine's stderr, or `cctao`'s own reason when the engine printed none or was not run) |
+| `failed` | Each rule that failed: `rule`, `engine`, `code` (the engine's exit code, or `null` when it had none or was not run), `stderr_tail` (the last 20 lines of what explains the failure: the engine's stderr, or `cctao`'s own reason when the engine printed none or was not run; then, for a failed clippy build, every one of the compiler's error lines, uncut, so the tail can pass 20 lines) |
 | `base` | The full id of the commit `--base` named. Present only with `--base` |
 | `base_mode` | `"compare"` with `--base`, `"added_lines"` with `--base --added-lines`, `null` without a base |
 | `date` | The day of the check in UTC, as `YYYY-MM-DD`. Always present |
