@@ -34,7 +34,7 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
         if let Some(stop) = missing_packages(
             out,
-            is_file_at(host.ports.files, &root.join(".dart_tool/package_config.json")),
+            is_file_at(host.ports.files, &root.join(".dart_tool/package_config.json")).unwrap_or(false),
         ) {
             return Err(stop);
         }

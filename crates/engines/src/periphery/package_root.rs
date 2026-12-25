@@ -6,6 +6,6 @@ pub(crate) fn package_root(folder: &Path, top: &Path, files: &dyn Files) -> Opti
     folder
         .ancestors()
         .take_while(|dir| dir.starts_with(top))
-        .find(|dir| is_file_at(files, &dir.join("Package.swift")))
+        .find(|dir| is_file_at(files, &dir.join("Package.swift")).unwrap_or(false))
         .map(Path::to_path_buf)
 }

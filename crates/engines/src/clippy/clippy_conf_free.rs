@@ -21,5 +21,5 @@ pub(crate) fn clippy_conf_free(folder: &Path, host: &Host) -> bool {
 fn holds_conf(dir: &Path, files: &dyn Files) -> bool {
     ["clippy.toml", ".clippy.toml"]
         .iter()
-        .any(|name| is_file_at(files, &dir.join(name)))
+        .any(|name| is_file_at(files, &dir.join(name)).unwrap_or(false))
 }

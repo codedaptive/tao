@@ -6,6 +6,6 @@ pub(crate) fn pubspec_root(folder: &Path, top: &Path, files: &dyn Files) -> Opti
     folder
         .ancestors()
         .take_while(|dir| dir.starts_with(top))
-        .find(|dir| is_file_at(files, &dir.join("pubspec.yaml")))
+        .find(|dir| is_file_at(files, &dir.join("pubspec.yaml")).unwrap_or(false))
         .map(Path::to_path_buf)
 }

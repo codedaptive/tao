@@ -52,6 +52,6 @@ pub fn settings_not_read(file: &RuleFile, repo: &Path, ports: EnginePorts<'_>) -
 }
 
 fn is_file_reached(on_disk: &Path, files: &dyn Files) -> bool {
-    is_file_at(files, on_disk)
+    is_file_at(files, on_disk).unwrap_or(false)
         && on_disk.parent().is_some_and(|parent| files.resolve_dir(parent).is_ok_and(|canonical| canonical == parent))
 }
