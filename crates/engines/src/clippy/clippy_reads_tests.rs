@@ -1,38 +1,70 @@
 // codechi:test zut
 use super::clippy_reads;
 use crate::reads_at::ReadsAt;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{RelPath, RuleFile};
 use std::path::{Path, PathBuf};
 
+const NOT_TEXT: &str = "not text";
+
+type Row<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)], Option<u64>, Result<&'a [&'a str], &'a str>);
+
 #[test]
 fn clippy_reads_cases() {
-    let rows: &[(&str, &str, &[&str], &[&str])] = &[
-        ("", "", &["/repo/pkg/z/Cargo.toml", "/repo/pkg/clippy.toml"], &[]),
+    let rows: &[Row] = &[
+        ("", "", &[("/repo/pkg/z/Cargo.toml", ""), ("/repo/pkg/clippy.toml", "")], None, Ok(&[])),
         (
-            "", "", &["/repo/pkg/Cargo.toml", "/repo/pkg/z/Cargo.toml", "/repo/pkg/a/Cargo.toml"],
-            &["/repo/pkg/Cargo.toml", "/repo/pkg/a/Cargo.toml", "/repo/pkg/z/Cargo.toml"],
+            "", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/pkg/z/Cargo.toml", ""), ("/repo/pkg/a/Cargo.toml", "")], None,
+            Ok(&["/repo/pkg/Cargo.toml", "/repo/pkg/a/Cargo.toml", "/repo/pkg/z/Cargo.toml"]),
         ),
         (
-            "", "", &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/clippy.toml"],
-            &["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/clippy.toml"],
+            "", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/Cargo.toml", "[workspace]"), ("/repo/clippy.toml", "")], None,
+            Ok(&["/repo/pkg/Cargo.toml", "/repo/Cargo.toml", "/repo/clippy.toml"]),
         ),
         (
-            "", "", &["/repo/pkg/Cargo.toml", "/repo/pkg/clippy.toml", "/repo/pkg/.clippy.toml"],
-            &["/repo/pkg/Cargo.toml", "/repo/pkg/.clippy.toml"],
+            "", "", &[("/repo/Cargo.toml", "[workspace]"), ("/repo/clippy.toml", "")], None,
+            Ok(&["/repo/Cargo.toml", "/repo/clippy.toml"]),
         ),
         (
-            "", "CLIPPY_CONF_DIR", &["/repo/Cargo.toml", "/repo/clippy.toml", "/other/clippy.toml"],
-            &["/repo/Cargo.toml", "/other/clippy.toml"],
+            "", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/pkg/clippy.toml", ""), ("/repo/pkg/.clippy.toml", "")], None,
+            Ok(&["/repo/pkg/Cargo.toml", "/repo/pkg/.clippy.toml"]),
         ),
         (
-            "params = { max_nesting = 2 }", "", &["/repo/pkg/Cargo.toml", "/repo/pkg/clippy.toml"],
-            &["/repo/pkg/Cargo.toml"],
+            "", "CLIPPY_CONF_DIR",
+            &[("/repo/Cargo.toml", "[workspace]"), ("/repo/clippy.toml", ""), ("/other/clippy.toml", "")], None,
+            Ok(&["/repo/Cargo.toml", "/other/clippy.toml"]),
+        ),
+        (
+            "params = { max_nesting = 2 }", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/pkg/clippy.toml", "")], None,
+            Ok(&["/repo/pkg/Cargo.toml"]),
+        ),
+        (
+            "", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/Cargo.toml", "[workspace]")], Some(1),
+            Err("/repo/pkg/Cargo.toml: cctao cannot read it: permission denied; exceptions go in the rule file"),
+        ),
+        (
+            "", "", &[("/repo/pkg/Cargo.toml", "")], Some(2),
+            Err("/repo/pkg/src/Cargo.toml: cctao cannot read it: permission denied; exceptions go in the rule file"),
+        ),
+        (
+            "", "", &[("/repo/pkg/Cargo.toml", NOT_TEXT)], None,
+            Err("/repo/pkg/Cargo.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+        ),
+        (
+            "", "", &[("/repo/pkg/Cargo.toml", ""), ("/repo/pkg/.clippy.toml", NOT_TEXT), ("/repo/pkg/clippy.toml", "")], None,
+            Err("/repo/pkg/.clippy.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
         ),
     ];
-    for &(extra, variable, present, want) in rows {
+    for &(extra, variable, present, failing_look, want) in rows {
         let text = format!("version = 1\n[[rule]]\nid = \"a\"\nengine = \"clippy\"\ncheck = \"clippy::excessive_nesting\"\nfix = \"f\"\n{extra}");
         let rule = &RuleFile::parse(&text, Path::new(".")).unwrap().rules[0];
+        let mut fs = present.iter().fold(FakeFiles::new(), |fs, &(path, text)| {
+            fs.with_file(path, if text == NOT_TEXT { b"\xff\xfe".as_slice() } else { text.as_bytes() })
+        });
+        if let Some(call) = failing_look {
+            fs = fs.with_failing_call(FilesOp::ReadInfo, call, FileError::Other("permission denied".into()));
+        }
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
@@ -40,15 +72,15 @@ fn clippy_reads_cases() {
                 RelPath::new("src/lib.rs"), RelPath::new("z/lib.rs"),
                 RelPath::new("a/lib.rs"), RelPath::new("z/main.rs"),
             ],
-            fs: &present.iter().fold(FakeFiles::new(), |fs, &path| {
-                fs.with_file(path, if path == "/repo/Cargo.toml" { "[workspace]" } else { "" })
-            }),
+            fs: &fs,
             env: &|key| match key {
                 crate::HOME_VAR => Some("/home".into()),
                 _ if key == variable => Some("/other".into()),
                 _ => None,
             },
         };
-        assert_eq!(clippy_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+        let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = clippy_reads(rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{present:?} {failing_look:?}");
     }
 }

@@ -7,28 +7,25 @@ use toml::{Table, Value};
 const CANDIDATES: [(&str, fn(&str) -> bool); 4] =
     [("mypy.ini", any), (".mypy.ini", any), ("pyproject.toml", has_tool_mypy), ("setup.cfg", has_mypy_section)];
 
-/// The config file mypy 2.4.1 would read when run in `folder`, found through `read` (a file's contents; None when it
-/// is absent or unreadable). Each directory from `folder` up to and including `top` (the repository's top; `folder`
-/// alone when it is not under `top`) is searched in mypy's order:
-/// - `mypy.ini`, then `.mypy.ini`: each counts whenever `read` gives its contents;
-/// - `pyproject.toml`: counts only when it parses as TOML and has a `tool.mypy` table;
-/// - `setup.cfg`: counts only when some line, trimmed, is exactly `[mypy]`.
-///
-/// The first that counts, as its full path; None when none does. The user's home config is never looked at: cctao pins
-/// the config it finds, so mypy never reads one outside the repository.
-pub(crate) fn mypy_config(folder: &Path, top: &Path, read: &dyn Fn(&Path) -> Option<String>) -> Option<PathBuf> {
+pub(crate) fn mypy_config(
+    folder: &Path,
+    top: &Path,
+    read: &dyn Fn(&Path) -> Result<Option<String>, String>,
+) -> Result<Option<PathBuf>, String> {
     let dirs: Vec<&Path> = if folder.starts_with(top) {
         folder.ancestors().take_while(|dir| dir.starts_with(top)).collect()
     } else {
         vec![folder]
     };
-    dirs.into_iter().find_map(|dir| {
-        CANDIDATES
-            .into_iter()
-            .map(|(name, counts)| (dir.join(name), counts))
-            .find(|(path, counts)| read(path).is_some_and(|text| counts(&text)))
-            .map(|(path, _)| path)
-    })
+    for dir in dirs {
+        for (name, counts) in CANDIDATES {
+            let path = dir.join(name);
+            if read(&path)?.is_some_and(|text| counts(&text)) {
+                return Ok(Some(path));
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// Any contents count.

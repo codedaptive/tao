@@ -24,8 +24,9 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         None => mypy_config(
             folder,
             &repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf()),
-            &|path| host.ports.files.read_text(path).ok(),
-        ),
+            &|path| Ok(host.ports.files.read_text(path).ok()),
+        )
+        .map_err(failed)?,
     };
     if let Some(config) = &config {
         silenced(config, folder, &rule.check, host.ports.files)?;
