@@ -6,20 +6,14 @@ pub fn env_vars_of(vars: impl IntoIterator<Item = (OsString, OsString)>) -> engi
     engines::EnvVars(
         vars.into_iter()
             .filter(|(name, _)| {
-                let bytes = name.as_encoded_bytes();
-                engines::READ_NAMES.iter().chain(CLI_NAMES).any(|key| matches_name(bytes, key))
-                    || engines::READ_PREFIXES.iter().any(|prefix| {
-                        bytes.get(..prefix.len()).is_some_and(|head| matches_name(head, prefix))
-                    })
+                engines::READ_NAMES
+                    .iter()
+                    .chain(CLI_NAMES)
+                    .any(|key| engines::env_name_eq(name, key, cfg!(windows)))
+                    || engines::READ_PREFIXES
+                        .iter()
+                        .any(|prefix| engines::env_name_starts_with(name, prefix, cfg!(windows)))
             })
             .collect(),
     )
-}
-
-fn matches_name(bytes: &[u8], key: &str) -> bool {
-    if cfg!(windows) {
-        bytes.eq_ignore_ascii_case(key.as_bytes())
-    } else {
-        bytes == key.as_bytes()
-    }
 }
