@@ -1,16 +1,24 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
-use std::ffi::OsStr;
 use std::fs;
 
-use engines::{availability_in, clippy::{parse_clippy, CLIPPY}, entry_cmd, Availability};
+use engines::{availability_in, Availability};
 use rules::{Engine, RelPath, RuleOutcome};
 
 #[path = "support/git.rs"]
 mod git_support;
 #[path = "support/read_rule_file.rs"]
 mod read_rule_file;
+
+fn run_check(folder: &std::path::Path, check: &str) -> RuleOutcome {
+    git_support::git(folder, &["init", "-q"], b"");
+    fs::write(folder.join("tao.toml"), format!("version = 1\n[[rule]]\nid = \"test-rule\"\nengine = \"clippy\"\ncheck = \"{check}\"\nfix = \"f\"\n")).unwrap();
+    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
+    let mut runs = engines::run_rules_versioned_at(&file, folder, &[], None, disk_ports::disk_ports()).runs;
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    runs.remove(0).outcome
+}
 
 #[test]
 fn clippy_reports_only_the_requested_lint() {
@@ -21,13 +29,9 @@ fn clippy_reports_only_the_requested_lint() {
     fs::create_dir(folder.join("src")).unwrap();
     fs::write(folder.join("Cargo.toml"), "[package]\nname = \"clippy_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
     fs::write(folder.join("src/lib.rs"), "pub fn compare(value: bool) -> bool {\n    let unused = 1;\n    return value == true;\n}\npub fn clean(value: bool) -> bool { value }\n").unwrap();
-    let mut cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool_comparison"), &[], None, &folder, disk_ports::disk_ports());
-    cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
-    cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-    let result = procio::run(&cmd, &host::SystemClock::default())
-        .map(|out| parse_clippy(&out, "clippy::bool_comparison", &folder, &folder));
+    let result = run_check(&folder, "clippy::bool_comparison");
     fs::remove_dir_all(&folder).unwrap();
-    let hits = result.unwrap().unwrap();
+    let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].path, RelPath::new("src/lib.rs"));
     assert_eq!(hits[0].line, Some(3));
@@ -50,13 +54,9 @@ fn a_cargo_lints_allow_does_not_hide_the_check() {
                 fs::create_dir(folder.join("src")).unwrap();
                 fs::write(folder.join("Cargo.toml"), format!("[package]\nname = \"clippy_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n{lints}")).unwrap();
                 fs::write(folder.join("src/lib.rs"), "pub fn compare(value: bool) -> bool {\n    let unused = 1;\n    return value == true;\n}\npub fn clean(value: bool) -> bool { value }\n").unwrap();
-                let mut cmd = entry_cmd(&CLIPPY, OsStr::new(check), &[], None, &folder, disk_ports::disk_ports());
-                cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
-                cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-                let result = procio::run(&cmd, &host::SystemClock::default())
-                    .map(|out| parse_clippy(&out, check, &folder, &folder));
+                let result = run_check(&folder, check);
                 fs::remove_dir_all(&folder).unwrap();
-                let hits = result.unwrap().unwrap();
+                let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
                 if check != "warnings" { assert_eq!(hits.len(), 1, "{name}: {hits:?}"); }
                 assert!(hits.iter().any(|hit| hit.path == RelPath::new("src/lib.rs") && hit.line == Some(line)), "{name}: {hits:?}");
             })))
@@ -83,13 +83,9 @@ fn a_source_allow_does_not_hide_the_check() {
                 fs::create_dir(folder.join("src")).unwrap();
                 fs::write(folder.join("Cargo.toml"), "[package]\nname = \"clippy_source_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
                 fs::write(folder.join("src/lib.rs"), format!("{attribute}\npub fn compare(value: bool) -> bool {{\n    return value == true;\n}}\n")).unwrap();
-                let mut cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool_comparison"), &[], None, &folder, disk_ports::disk_ports());
-                cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
-                cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-                let result = procio::run(&cmd, &host::SystemClock::default())
-                    .map(|out| parse_clippy(&out, "clippy::bool_comparison", &folder, &folder));
+                let result = run_check(&folder, "clippy::bool_comparison");
                 fs::remove_dir_all(&folder).unwrap();
-                let hits = result.unwrap().unwrap();
+                let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
                 assert_eq!(hits.len(), 1, "{name}: {hits:?}");
                 assert_eq!(hits[0].path, RelPath::new("src/lib.rs"), "{name}");
                 assert_eq!(hits[0].line, Some(3), "{name}");
@@ -133,12 +129,8 @@ fn dashed_unknown_lint_from_real_clippy_is_an_error() {
     fs::create_dir(folder.join("src")).unwrap();
     fs::write(folder.join("Cargo.toml"), "[package]\nname = \"clippy_dashed_unknown_zit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
     fs::write(folder.join("src/lib.rs"), "pub fn compare(x: bool) -> bool { x == true }\n").unwrap();
-    let mut cmd = entry_cmd(&CLIPPY, OsStr::new("clippy::bool-comparisn"), &[], None, &folder, disk_ports::disk_ports());
-    cmd.env.push(("CARGO_TARGET_DIR".into(), folder.join("target").into_os_string()));
-    cmd.env.push(("CARGO_NET_OFFLINE".into(), "true".into()));
-    let result = procio::run(&cmd, &host::SystemClock::default())
-        .map(|out| parse_clippy(&out, "clippy::bool-comparisn", &folder, &folder));
+    let result = run_check(&folder, "clippy::bool-comparisn");
     fs::remove_dir_all(&folder).unwrap();
-    let got = result.unwrap();
-    assert_eq!(got.unwrap_err().why, "clippy did not take check `clippy::bool-comparisn` whole: unknown lint: `clippy::bool_comparisn`");
+    let RuleOutcome::Failed { stderr, .. } = result else { panic!("expected failure, got {result:?}") };
+    assert!(stderr.contains("clippy did not take check `clippy::bool-comparisn` whole: unknown lint: `clippy::bool_comparisn`"), "{stderr}");
 }
