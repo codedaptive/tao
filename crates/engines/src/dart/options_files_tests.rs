@@ -22,6 +22,18 @@ enum Expected {
 }
 
 #[test]
+fn options_files_pubspec_failed_look() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let files = FakeFiles::new()
+        .with_file(top.join("analysis_options.yaml"), "{}\n")
+        .with_failing_call(FilesOp::ReadInfo, 3, FileError::Other("permission denied".into()));
+    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::Failed {
+        code: None,
+        stderr: format!("{}: cctao cannot read it: permission denied; exceptions go in the rule file", top.join("pubspec.yaml").display()),
+    }));
+}
+
+#[test]
 fn options_files_package_config_failed_look() {
     let top = Path::new(FAKE_TOP).join("repo");
     let config = top.join(".dart_tool/package_config.json");
