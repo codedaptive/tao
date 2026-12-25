@@ -35,7 +35,7 @@ pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let (cmd, paths) = narrow_cmd(entry, cmd, folder, host.only, host.ports.files);
     let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|_, out| {
         let config = root.join(".dart_tool").join("package_config.json");
-        let present = is_file_at(host.ports.files, &config).unwrap_or(false);
+        let present = is_file_at(host.ports.files, &config).map_err(|err| failed(unreadable_why(&config, &err)))?;
         if let Some(stop) = missing_packages(out, present) {
             return Err(stop);
         }
