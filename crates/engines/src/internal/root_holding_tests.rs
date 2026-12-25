@@ -15,12 +15,14 @@ fn root_holding_cases() {
     };
     let mut wrong = Vec::new();
     for (name, held, folder_at_name, look_fails, top, expected) in [
-        ("folder itself", vec!["repo/lib/root.toml", "repo/root.toml"], false, false, None, Ok(Some("repo/lib"))),
-        ("nearest ancestor", vec!["repo/root.toml", "root.toml"], false, false, None, Ok(Some("repo"))),
-        ("folder at the name", vec!["repo/root.toml"], true, false, None, Ok(Some("repo"))),
-        ("failed look", vec!["repo/root.toml"], false, true, None, Err(why)),
-        ("at top", vec!["repo/root.toml"], false, false, Some("repo"), Ok(Some("repo"))),
-        ("above top", vec!["root.toml"], false, false, Some("repo"), Ok(None)),
+        ("folder itself", vec!["repo/lib/root.toml", "repo/root.toml"], false, None, None, Ok(Some("repo/lib"))),
+        ("nearest ancestor", vec!["repo/root.toml", "root.toml"], false, None, None, Ok(Some("repo"))),
+        ("folder at the name", vec!["repo/root.toml"], true, None, None, Ok(Some("repo"))),
+        ("failed look", vec!["repo/root.toml"], false, Some(FileError::Other("permission denied".into())), None, Err(why)),
+        ("not a folder goes on", vec!["repo/root.toml"], false, Some(FileError::NotAFolder), None, Ok(Some("repo"))),
+        ("not a file goes on", vec!["repo/root.toml"], false, Some(FileError::NotAFile), None, Ok(Some("repo"))),
+        ("at top", vec!["repo/root.toml"], false, None, Some("repo"), Ok(Some("repo"))),
+        ("above top", vec!["root.toml"], false, None, Some("repo"), Ok(None)),
     ] {
         let base = Path::new(FAKE_TOP);
         let folder = base.join("repo").join("lib");
@@ -31,8 +33,8 @@ fn root_holding_cases() {
         if folder_at_name {
             files = files.with_folder(folder.join("root.toml"));
         }
-        if look_fails {
-            files = files.with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
+        if let Some(error) = look_fails {
+            files = files.with_failing_call(FilesOp::ReadInfo, 1, error);
         }
         let top = top.map(|top| base.join(top));
         let got = root_holding(&folder, top.as_deref(), "root.toml", &files);
@@ -42,6 +44,7 @@ fn root_holding_cases() {
         if got != want {
             wrong.push(format!("{name}: got {got:?}, want {want:?}"));
         }
+        eprintln!("{name}: {}", if got == want { "passed" } else { "FAILED" });
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
