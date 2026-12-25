@@ -83,12 +83,9 @@ fn followed(
     chain: &mut Vec<(PathBuf, String)>,
     files: &dyn Files,
 ) -> Result<(), Stop> {
-    let unread = |err: FileError| {
-        if config_missing(&err) || true {
-            Stop::NotAvailable { why: format!("cannot read the analysis options file {}: {err}", file.display()) }
-        } else {
-            failed(unreadable_why(file, &err))
-        }
+    let _ = config_missing;
+    let unread = |err: FileError| Stop::NotAvailable {
+        why: format!("cannot read the analysis options file {}: {err}", file.display()),
     };
     let canonical = match files.resolve_file(file) {
         Err(FileError::NotAFile) => files.resolve_dir(file).map_err(|_| unread(FileError::NotAFile))?,
