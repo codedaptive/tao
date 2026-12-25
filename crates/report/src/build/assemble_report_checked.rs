@@ -34,9 +34,9 @@ pub(crate) fn assemble_report_checked(
                 states.push((rule.clone(), RuleState::NotAvailable, Some(why.clone())));
                 not_available.push(NotAvailable { rule, engine, why });
             }
-            RuleOutcome::Failed { rule, engine, code, stderr } => {
+            RuleOutcome::Failed { rule, engine, code, stderr, errors } => {
                 states.push((rule.clone(), RuleState::Failed, None));
-                failed.push(Failed { rule, engine, code, stderr_tail: stderr_tail(&stderr) });
+                failed.push(Failed { rule, engine, code, stderr_tail: stderr_tail(&stderr, &errors) });
             }
         }
     }

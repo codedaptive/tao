@@ -53,7 +53,7 @@ Each public function, one line per condition, with the test that checks it.
 - checked approvals decide silencing: ::checked_approvals_control_silencing_and_are_reported
 - an exception holds through its expires day and is expired the day after; none never expires: ::an_exception_holds_through_its_expires_day_and_is_expired_the_day_after, ::an_exception_with_no_expires_is_never_expired_and_always_in_force
 - the report carries silenced_by_rule, counted from the findings still silenced after keep_new: ::checked_approvals_control_silencing_and_are_reported, ::a_silenced_finding_keep_new_drops_is_not_counted_by_rule; its order and sum: see silenced_by_rule(...)
-- not-available and failed sorted, the stderr tail passed through: ::not_available_and_failed_are_carried_sorted_with_their_tail; the twenty-line tail: see stderr_tail(...)
+- not-available and failed sorted, the stderr tail passed through with the outcome's errors after it: ::not_available_and_failed_are_carried_sorted_with_their_tail; the tail: see stderr_tail(...)
 - record states and added-line-only findings with a base: ::record_carries_outcome_and_out_of_play_states, ::record_with_base_contains_only_added_line_findings
 - watch outcomes reach only the record (they are in no report list or count); their exceptions stay counted: ::watch_finding, ::watch_silenced, ::watch_not_available, ::watch_failed, ::watch_covers_nothing, ::watch_not_applicable, ::watch_exceptions_stay_counted, ::watch_record_with_base_keeps_only_added_lines
 
@@ -119,8 +119,9 @@ Each public function, one line per condition, with the test that checks it.
 ## expired_entry(exception)
 - an exception with expires gives its entry (date as YYYY-MM-DD, fields carried); without expires, None: build/expired_entry_tests.rs::an_exception_gives_its_expired_entry_only_with_expires
 
-## stderr_tail(stderr)
-- the last twenty lines joined with '\n', all when fewer, no trailing newline, empty stays empty: build/stderr_tail_tests.rs::twenty_five_lines_keep_lines_six_to_twenty_five, ::three_lines_are_kept_whole, ::a_trailing_newline_is_not_kept, ::empty_stays_empty
+## stderr_tail(stderr, errors)
+- with no errors, the last twenty stderr lines joined with '\n', all when fewer, no trailing newline, empty stays empty: build/stderr_tail_tests.rs::twenty_five_lines_keep_lines_six_to_twenty_five, ::three_lines_are_kept_whole, ::a_trailing_newline_is_not_kept, ::empty_stays_empty
+- every errors line follows the stderr tail, uncut, so the tail can pass twenty lines; an empty stderr gives the errors alone: build/stderr_tail_tests.rs::errors_follow_the_stderr_tail_uncut
 
 ## watch_ids(rules)
 - the ids of watch rules, set-aside rules included, in rule-file order: build/watch_ids_tests.rs::watch_ids_include_set_aside_rules_in_rule_file_order
