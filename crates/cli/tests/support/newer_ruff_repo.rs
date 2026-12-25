@@ -16,7 +16,10 @@ impl Repo {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!("cctao-newer-engine-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
-                Ok(()) => break Self(fs::canonicalize(path).unwrap()),
+                Ok(()) => {
+                    fs::create_dir(path.join("repo")).unwrap();
+                    break Self(fs::canonicalize(path.join("repo")).unwrap());
+                }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => panic!("cannot make {}: {e}", path.display()),
             }
@@ -75,6 +78,8 @@ fix = "Use is for None."
 
 impl Drop for Repo {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        if let Some(holder) = self.0.parent() {
+            let _ = fs::remove_dir_all(holder);
+        }
     }
 }
