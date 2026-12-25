@@ -69,13 +69,13 @@ fn swiftlint_reads_unreadable_cases() {
         (
             "own config permission denied", "params = { max_lines = 100 }",
             own().with_failing_call(FilesOp::ReadText, 2, FileError::Other("permission denied".into())),
-            Err("/repo/pkg/.swiftlint.yml: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
+            Err(format!("{}: cctao cannot read it: permission denied; exceptions go in the rule file", Path::new("/repo/pkg").join(".swiftlint.yml").display())),
         ),
         (
             "nested config permission denied", "",
             own().with_file("/repo/pkg/src/.swiftlint.yml", "")
                 .with_failing_call(FilesOp::ReadText, 4, FileError::Other("permission denied".into())),
-            Err("/repo/pkg/src/.swiftlint.yml: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
+            Err(format!("{}: cctao cannot read it: permission denied; exceptions go in the rule file", Path::new("/repo/pkg").join("src").join(".swiftlint.yml").display())),
         ),
         (
             "nested config not a file", "",
@@ -85,7 +85,7 @@ fn swiftlint_reads_unreadable_cases() {
         (
             "non-UTF-8 nested config", "",
             own().with_file("/repo/pkg/src/.swiftlint.yml", b"\xff\xfe"),
-            Err("/repo/pkg/src/.swiftlint.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file".into()),
+            Err(format!("{}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file", Path::new("/repo/pkg").join("src").join(".swiftlint.yml").display())),
         ),
     ] {
         let text = format!("version = 1\n[[rule]]\nid = \"a\"\nengine = \"swiftlint\"\ncheck = \"file_length\"\nfix = \"f\"\n{extra}");
