@@ -69,6 +69,11 @@ exit code: that is report's and cli's.
 - `HOME_VAR: &str` (crate root; engines-ci-fixes, develop f99e9ec): the variable that names the user's home folder,
   `USERPROFILE` on Windows and `HOME` elsewhere (SPEC-platforms, The home folder). cargo-audit's advisory database
   is found through it when `CARGO_HOME` is unset or empty.
+- `env_name_eq(key: &OsStr, name: &str, windows: bool) -> bool` and `env_name_starts_with(key: &OsStr, prefix: &str,
+  windows: bool) -> bool` (crate root; engines-env-name): whether a variable's name is `name`, or starts with
+  `prefix`. Case is ignored for ASCII letters on Windows and kept elsewhere. They are the one home of that rule
+  (house design rule 1): engines' own lookups use them, and so does cli's `env_vars_of` when it picks the variables
+  `READ_NAMES` and `READ_PREFIXES` name.
 - An adapter may run its engine once for several rules of that engine (an optimisation, not a contract).
 
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
