@@ -48,6 +48,28 @@ fn base_copy_guard_removes_the_copy_and_never_follows_a_link() {
 }
 
 #[test]
+fn a_failed_link_removal_still_removes_the_copy_on_disk() {
+    let root = TempDir(std::env::temp_dir().join(format!("engines-zit-{}-base-guard-failed-link", std::process::id())));
+    fs::create_dir(&root.0).unwrap();
+    let copy = root.0.join("copy");
+    let outside = root.0.join("outside");
+    fs::create_dir(&copy).unwrap();
+    fs::create_dir(&outside).unwrap();
+    let outside = fs::canonicalize(outside).unwrap();
+    fs::write(outside.join("marker"), b"outside intact\n").unwrap();
+    let linked = copy.join("linked");
+    link_folder(&outside, &linked);
+    let mut sink = Vec::new();
+    let mut guard = BaseCopyGuard::new(crate::disk_ports::disk_ports().files, &mut sink);
+    guard.links = vec![copy.join("missing"), linked];
+    guard.copy = Some(copy.clone());
+    drop(guard);
+    assert!(fs::symlink_metadata(&copy).is_err());
+    assert_eq!(fs::read(outside.join("marker")).unwrap(), b"outside intact\n");
+    assert_eq!(sink, format!("cctao: cannot remove the base copy {}: no such file or folder\n", copy.display()).as_bytes());
+}
+
+#[test]
 fn a_missing_copy_leaves_the_registered_link_alone() {
     let target = crate::entry::TempDir::write(&host::Disk, "missing-copy", "marker", "intact").unwrap();
     let root = TempDir(std::env::temp_dir().join(format!("engines-missing-copy-{}", std::process::id())));
