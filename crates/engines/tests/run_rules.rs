@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 #[path = "support/git.rs"]
 mod git;
 use std::fs;
@@ -14,7 +16,7 @@ use rules::{Engine, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 mod read_rule_file;
 
 fn outcomes_of(file: &RuleFile, repo: &Path, only: &[RelPath]) -> Vec<(String, RuleOutcome)> {
-    run_rules_versioned_at(file, repo, only, None, disk_ports::disk_ports()).runs.into_iter().map(|run| (run.rule, run.outcome)).collect()
+    run_rules_versioned_at(file, repo, only, None, cargo_isolated::cargo_isolated(disk_ports::disk_ports(), repo)).runs.into_iter().map(|run| (run.rule, run.outcome)).collect()
 }
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);

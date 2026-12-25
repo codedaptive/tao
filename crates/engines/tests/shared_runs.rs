@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 #[path = "support/git.rs"]
 mod git;
 use std::fs;
@@ -39,13 +41,13 @@ fn sorted_outcome(outcome: &RuleOutcome) -> RuleOutcome {
     outcome
 }
 
-fn assert_shared(repo: &Path, rules: &[String; 3], kept: &str, excluded: &str) {
+fn assert_shared(repo: &Path, rules: &[String; 3], kept: &str, excluded: &str, ports: engines::EnginePorts<'static>) {
     let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), repo).unwrap();
-    let grouped = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
+    let grouped = run_rules_versioned_at(&file, repo, &[], None, ports).runs;
     assert_eq!(grouped.len(), 3);
     for (index, rule) in rules.iter().enumerate() {
         let file = RuleFile::parse(&format!("version = 1\n{rule}"), repo).unwrap();
-        let alone = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
+        let alone = run_rules_versioned_at(&file, repo, &[], None, ports).runs;
         assert_eq!(alone.len(), 1);
         assert_eq!(grouped[index].rule, file.rules[0].id);
         assert_eq!(grouped[index].rule, alone[0].rule);
@@ -105,7 +107,7 @@ fn markdownlint_shared_runs_match_separate_rules() {
         rule("blank", "markdownlint", "MD012", None),
         rule("limited", "markdownlint", "MD013", Some("keep.md")),
     ];
-    assert_shared(&repo.0, &rules, "keep.md", "omit.md");
+    assert_shared(&repo.0, &rules, "keep.md", "omit.md", disk_ports::disk_ports());
 }
 
 #[test]
@@ -120,7 +122,7 @@ fn ruff_shared_runs_match_separate_rules() {
         rule("import", "ruff", "F401", None),
         rule("limited", "ruff", "E711", Some("keep.py")),
     ];
-    assert_shared(&repo.0, &rules, "keep.py", "omit.py");
+    assert_shared(&repo.0, &rules, "keep.py", "omit.py", disk_ports::disk_ports());
 }
 
 #[test]
@@ -137,7 +139,7 @@ fn swiftlint_shared_runs_match_separate_rules() {
         rule("try", "swiftlint", "force_try", None),
         rule("limited", "swiftlint", "force_cast", Some("Keep.swift")),
     ];
-    assert_shared(&repo.0, &rules, "Keep.swift", "Omit.swift");
+    assert_shared(&repo.0, &rules, "Keep.swift", "Omit.swift", disk_ports::disk_ports());
 }
 
 #[test]
@@ -156,7 +158,7 @@ fn clippy_shared_runs_match_separate_rules() {
         rule("return", "clippy", "clippy::needless_return", None),
         rule("limited", "clippy", "clippy::bool_comparison", Some("src/lib.rs")),
     ];
-    assert_shared(&repo.0, &rules, "src/lib.rs", "src/other.rs");
+    assert_shared(&repo.0, &rules, "src/lib.rs", "src/other.rs", cargo_isolated::cargo_isolated(disk_ports::disk_ports(), &repo.0));
 }
 
 fn assert_nesting_beside_others(tag: &str, repo_clippy_toml: bool, counted: usize) {
@@ -177,11 +179,12 @@ fn assert_nesting_beside_others(tag: &str, repo_clippy_toml: bool, counted: usiz
         rule("return", "clippy", "clippy::needless_return", None),
     ];
     let file = RuleFile::parse(&format!("version = 1\n{}", rules.concat()), &repo.0).unwrap();
-    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+    let ports = cargo_isolated::cargo_isolated(disk_ports::disk_ports(), &repo.0);
+    let grouped = run_rules_versioned_at(&file, &repo.0, &[], None, ports).runs;
     assert_eq!(grouped.len(), 3);
     for (index, rule) in rules.iter().enumerate() {
         let file = RuleFile::parse(&format!("version = 1\n{rule}"), &repo.0).unwrap();
-        let alone = run_rules_versioned_at(&file, &repo.0, &[], None, disk_ports::disk_ports()).runs;
+        let alone = run_rules_versioned_at(&file, &repo.0, &[], None, ports).runs;
         assert_eq!(grouped[index].rule, file.rules[0].id);
         assert_eq!(sorted_outcome(&grouped[index].outcome), sorted_outcome(&alone[0].outcome), "{}", grouped[index].rule);
         let RuleOutcome::Findings(findings) = &grouped[index].outcome else {
@@ -216,5 +219,5 @@ fn ast_grep_shared_runs_match_separate_rules() {
         rule("other", "ast-grep", "names.yml", Some("omit.js")),
         rule("limited", "ast-grep", "names.yml", Some("keep.js")),
     ];
-    assert_shared(&repo.0, &rules, "keep.js", "omit.js");
+    assert_shared(&repo.0, &rules, "keep.js", "omit.js", disk_ports::disk_ports());
 }

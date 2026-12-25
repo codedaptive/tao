@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -84,7 +86,7 @@ fn clippy_base_run_reaches_a_path_dependency_beside_the_top() {
     commit(&repo, "head");
     let file = read_rule_file::read_rule_file(&repo.join("tao.toml")).unwrap();
     assert_eq!(availability_in(Engine::Clippy, &repo, disk_ports::disk_ports()), Availability::Available, "Clippy");
-    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()], disk_ports::disk_ports(), &mut std::io::sink());
+    let result = run_rules_at_base(&file, &repo, &[], &base, &["lint".into()], cargo_isolated::cargo_isolated(disk_ports::disk_ports(), &fixture.root), &mut std::io::sink());
     no_owned_copies();
     assert!(dep.join("Cargo.toml").is_file());
     assert_eq!(result.runs.len(), 1, "{:?}", result.runs);
