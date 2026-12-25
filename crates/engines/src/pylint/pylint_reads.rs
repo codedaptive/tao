@@ -1,5 +1,6 @@
+use crate::config_there::config_there;
+use crate::held_or_why::held_or_why;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use crate::var_names::{HOME, PYLINTRC};
 use rules::Rule;
 use std::path::{Path, PathBuf};
@@ -13,29 +14,29 @@ const RC_NAMES: [(&str, Counts); 4] =
 const MORE_NAMES: [(&str, Counts); 3] =
     [("pyproject.toml", has_tool_pylint), ("setup.cfg", has_pylint_section), ("tox.ini", has_pylint_section)];
 
-pub(crate) fn pylint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+pub(crate) fn pylint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     if rule.config.is_some() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let mut reads = Vec::new();
     for (path, counts) in candidates(at) {
-        if let Some(text) = regular_text(&path, at.fs) {
+        if let Some(text) = held_or_why(&path, at.fs)? {
             reads.push(path);
             if counts(&text) {
                 break;
             }
         }
     }
-    reads
+    Ok(reads)
 }
 
 fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
-    let exists = |path: &Path| regular_text(path, at.fs).is_some();
     let folder = at.folder;
     let mut list: Vec<(PathBuf, Counts)> =
         RC_NAMES.iter().chain(&MORE_NAMES).map(|(name, counts)| (folder.join(name), *counts)).collect();
     let accept: Counts = any;
-    let packages = folder.ancestors().take_while(|dir| exists(&dir.join("__init__.py"))).filter_map(Path::parent);
+    let packages =
+        folder.ancestors().take_while(|dir| config_there(&dir.join("__init__.py"), at.fs)).filter_map(Path::parent);
     for dir in packages {
         list.extend(RC_NAMES.map(|(name, _)| (dir.join(name), accept)));
     }
@@ -43,7 +44,7 @@ fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
         .ancestors()
         .take_while(|dir| dir.starts_with(at.top))
         .map(|dir| dir.join("pyproject.toml"))
-        .find(|path| exists(path));
+        .find(|path| config_there(path, at.fs));
     if let Some(path) = nearest.filter(|path| path.parent() != Some(folder)) {
         list.push((path, has_tool_pylint));
     }
@@ -53,7 +54,7 @@ fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
 }
 
 fn user_files(at: &ReadsAt) -> Vec<PathBuf> {
-    if let Some(path) = (at.env)(PYLINTRC).map(|name| at.folder.join(name)).filter(|path| regular_text(path, at.fs).is_some()) {
+    if let Some(path) = (at.env)(PYLINTRC).map(|name| at.folder.join(name)).filter(|path| config_there(path, at.fs)) {
         return vec![path];
     }
     let home = (at.env)(HOME).filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));

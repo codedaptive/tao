@@ -11,7 +11,6 @@
 mod allow_names_check;
 mod build_error_lines;
 mod cargo_root;
-mod cargo_root_with;
 mod clippy_conf_free;
 mod clippy_entry;
 mod clippy_reads;
@@ -52,8 +51,6 @@ mod allow_names_check_tests;
 mod build_error_lines_tests;
 #[cfg(test)]
 mod cargo_root_tests;
-#[cfg(test)]
-mod cargo_root_with_tests;
 #[cfg(test)]
 mod clippy_conf_free_tests;
 #[cfg(test)]
@@ -104,7 +101,6 @@ mod record_answers_tests;
 pub(crate) use allow_names_check::allow_names_check;
 pub(crate) use build_error_lines::build_error_lines;
 pub(crate) use cargo_root::cargo_root;
-use cargo_root_with::cargo_root_with;
 pub(crate) use clippy_conf_free::clippy_conf_free;
 pub use clippy_entry::CLIPPY;
 pub(crate) use clippy_reads::clippy_reads;

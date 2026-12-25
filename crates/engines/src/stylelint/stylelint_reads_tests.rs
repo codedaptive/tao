@@ -5,6 +5,10 @@ use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
+const NOT_TEXT: &str = "not text";
+
+type Row<'a> = (Option<&'a str>, &'a [(&'a str, &'a str)], Result<&'a [&'a str], &'a str>);
+
 #[test]
 fn stylelint_reads_lists_applicable_configs() {
     #[cfg(not(target_os = "macos"))]
@@ -19,7 +23,7 @@ fn stylelint_reads_lists_applicable_configs() {
             env: &|key| (key == "HOME").then(|| "/h".into()),
         };
         let rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
-        assert_eq!(stylelint_reads(&rule, &at), [PathBuf::from(config)], "HOME only");
+        assert_eq!(stylelint_reads(&rule, &at), Ok(vec![PathBuf::from(config)]), "HOME only");
     }
     let global = if cfg!(target_os = "macos") {
         "/h/Library/Preferences/stylelint/config.json"
@@ -28,41 +32,50 @@ fn stylelint_reads_lists_applicable_configs() {
     } else {
         "/x/stylelint/config.json"
     };
-    let rows: &[(Option<&str>, &[(&str, &str)], &[&str])] = &[
-        (None, &[], &[]),
-        (Some("missing"), &[("/h/r/app/.stylelintrc", "{}")], &[]),
-        (Some("unreadable"), &[("/h/r/app/unreadable", "{}"), ("/h/r/app/.stylelintrc", "{}")], &[]),
+    let global_only = [global];
+    let rows: &[Row] = &[
+        (None, &[], Ok(&[])),
+        (Some("missing"), &[("/h/r/app/.stylelintrc", "{}")], Ok(&[])),
+        (
+            Some("unreadable"),
+            &[("/h/r/app/unreadable", NOT_TEXT), ("/h/r/app/.stylelintrc", "{}")],
+            Err("/h/r/app/unreadable: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+        ),
+        (
+            None,
+            &[("/h/r/app/.stylelintrc", NOT_TEXT), ("/h/r/stylelint.config.mjs", "export default {}")],
+            Err("/h/r/app/.stylelintrc: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+        ),
         (
             None,
             &[("/h/r/stylelint.config.mjs", "export default {}"), ("/h/r/app/sub/.stylelintrc", "{}")],
-            &["/h/r/app/sub/.stylelintrc", "/h/r/stylelint.config.mjs"],
+            Ok(&["/h/r/app/sub/.stylelintrc", "/h/r/stylelint.config.mjs"]),
         ),
-        (None, &[("/.stylelintrc", "{}"), (global, "{}")], &[global]),
-        (None, &[("/h/.stylelintrc.cjs", "module.exports = {}"), (global, "{}")], &["/h/.stylelintrc.cjs"]),
+        (None, &[("/.stylelintrc", "{}"), (global, "{}")], Ok(&global_only)),
+        (None, &[("/h/.stylelintrc.cjs", "module.exports = {}"), (global, "{}")], Ok(&["/h/.stylelintrc.cjs"])),
         (
             None,
             &[("/h/r/.config/stylelintrc.yml", "rules: {}"), ("/h/r/app/sub/.stylelintrc", "{}")],
-            &["/h/r/.config/stylelintrc.yml", "/h/r/app/sub/.stylelintrc"],
+            Ok(&["/h/r/.config/stylelintrc.yml", "/h/r/app/sub/.stylelintrc"]),
         ),
         (
             None,
             &[("/h/r/app/package.json", r#"{"stylelint":{}}"#), ("/h/r/app/.stylelintrc", "{}")],
-            &["/h/r/app/package.json"],
+            Ok(&["/h/r/app/package.json"]),
         ),
         (
             None,
             &[("/h/r/app/package.json", "{}"), ("/h/r/app/.stylelintrc", " "), ("/h/r/stylelint.config.mjs", "export default {}")],
-            &["/h/r/stylelint.config.mjs"],
+            Ok(&["/h/r/stylelint.config.mjs"]),
         ),
-        (Some("own"), &[("/h/r/app/own", "{}"), ("/h/r/app/.stylelintrc", "{}")], &["/h/r/app/own"]),
+        (Some("own"), &[("/h/r/app/own", "{}"), ("/h/r/app/.stylelintrc", "{}")], Ok(&["/h/r/app/own"])),
     ];
     for &(config, present, expected) in rows {
         let mut rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
         rule.config = config.map(String::from);
-        let mut fs = present.iter().fold(FakeFiles::new(), |fs, &(path, text)| fs.with_file(path, text));
-        if config == Some("unreadable") {
-            fs = fs.with_failing_call(ports_fakes::FilesOp::ReadBytes, 1, ports::FileError::Other("denied".into()));
-        }
+        let fs = present.iter().fold(FakeFiles::new(), |fs, &(path, text)| {
+            fs.with_file(path, if text == NOT_TEXT { b"\xff\xfe".as_slice() } else { text.as_bytes() })
+        });
         let at = ReadsAt {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"),
             files: &[RelPath::new("a.css"), RelPath::new("sub/b.css")],
@@ -74,6 +87,7 @@ fn stylelint_reads_lists_applicable_configs() {
                 _ => None,
             },
         };
-        assert_eq!(stylelint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+        let expected = expected.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        assert_eq!(stylelint_reads(&rule, &at).map_err(|why| why.replace('\\', "/")), expected, "{present:?}");
     }
 }
