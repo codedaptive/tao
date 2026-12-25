@@ -219,7 +219,16 @@ fn exceptions_in_force_is_carried_with_nothing_silenced() {
 fn not_available_and_failed_are_carried_sorted_with_their_tail() {
     let stderr: String = (1..=25).map(|n| format!("e{n}\n")).collect();
     let outcomes = vec![
-        ("x".to_string(), RuleOutcome::Failed { rule: "lint".to_string(), engine: Engine::Clippy, code: None, stderr }),
+        (
+            "x".to_string(),
+            RuleOutcome::Failed {
+                rule: "lint".to_string(),
+                engine: Engine::Clippy,
+                code: None,
+                stderr,
+                errors: vec!["lint: src/a.rs:1:1: error[E0425]: x".to_string()],
+            },
+        ),
         (
             "x".to_string(),
             RuleOutcome::NotAvailable { rule: "sec".to_string(), engine: Engine::Tessera, why: "absent".to_string() },
@@ -235,6 +244,7 @@ fn not_available_and_failed_are_carried_sorted_with_their_tail() {
                 engine: Engine::AstGrep,
                 code: Some(2),
                 stderr: "boom\n".to_string(),
+                errors: Vec::new(),
             },
         ),
     ];
@@ -245,6 +255,8 @@ fn not_available_and_failed_are_carried_sorted_with_their_tail() {
     let failed: Vec<_> = report.failed.iter().map(|f| (f.rule.as_str(), f.code)).collect();
     assert_eq!(failed, vec![("ast", Some(2)), ("lint", None)]);
     assert_eq!(report.failed[0].stderr_tail, "boom");
+    let kept: String = (6..=25).map(|n| format!("e{n}\n")).collect();
+    assert_eq!(report.failed[1].stderr_tail, kept + "lint: src/a.rs:1:1: error[E0425]: x");
     assert_eq!((report.counts.not_available, report.counts.failed, report.counts.findings), (2, 2, 0));
 }
 
@@ -347,6 +359,7 @@ fn with_no_base_a_base_only_rule_is_listed_and_its_outcomes_give_nothing() {
                 engine: Engine::AstGrep,
                 code: Some(1),
                 stderr: String::new(),
+                errors: Vec::new(),
             },
         ),
     ];
@@ -436,6 +449,7 @@ fn a_flagged_own_rule_covers_nothing_and_its_outcomes_give_nothing() {
                     engine: Engine::SwiftLint,
                     code: Some(1),
                     stderr: String::new(),
+                    errors: Vec::new(),
                 },
             ),
         ];
@@ -473,6 +487,7 @@ fn a_flagged_baseline_rule_is_not_applicable_with_the_flag_why() {
                     engine: Engine::Ruff,
                     code: None,
                     stderr: String::new(),
+                    errors: Vec::new(),
                 },
             ),
         ];
@@ -699,6 +714,7 @@ fn watch_outcome(case: &str, state: crate::RuleState, why: Option<&str>, kept: b
             engine: Engine::Clippy,
             code: Some(1),
             stderr: "broken".into(),
+            errors: Vec::new(),
         },
         "covers" => {
             no_files = flags(&[("watch-rule", "no files")]);

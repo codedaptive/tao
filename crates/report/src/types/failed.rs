@@ -9,6 +9,5 @@ pub struct Failed {
     pub rule: String,
     pub engine: Engine,
     pub code: Option<i32>,
-    /// The last lines of the engine's stderr (`STDERR_TAIL_LINES`).
     pub stderr_tail: String,
 }
