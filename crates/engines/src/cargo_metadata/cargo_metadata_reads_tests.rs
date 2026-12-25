@@ -35,6 +35,6 @@ fn cargo_metadata_reads_cases() {
                 _ => None,
             },
         };
-        assert_eq!(cargo_metadata_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+        assert_eq!(cargo_metadata_reads(rule, &at), Ok(want.iter().map(PathBuf::from).collect::<Vec<_>>()), "{present:?}");
     }
 }

@@ -39,9 +39,17 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
             vec!["/w/r/a/.sqlfluff"],
         ),
     ];
-    for (label, config, files, want) in rows {
-        let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Sqlfluff, "LT01") };
+    let cases = rows.into_iter().map(|(label, config, files, paths)| {
         let fs = files.into_iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
+        let mut want: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+        want.sort();
+        (label, config, fs, Ok(want))
+    });
+    for (label, config, fs, want) in cases.chain([(
+        "unreadable user config", None, FakeFiles::new().with_file("/w/r/.config/sqlfluff/.sqlfluff", b"\xff\xfe"),
+        Err("/w/r/.config/sqlfluff/.sqlfluff: cctao cannot read it: not UTF-8 text; exceptions go in the rule file".into()),
+    )]) {
+        let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Sqlfluff, "LT01") };
         let var = |name: &str| match name {
             "HOME" => Some("/h".into()),
             #[cfg(windows)]
@@ -52,10 +60,8 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
             files: &[rules::RelPath::new("sub/a.sql")], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
             fs: &fs, env: &var,
         };
-        let mut got = sqlfluff_reads(&rule, &at);
-        got.sort();
-        let mut want: Vec<PathBuf> = want.into_iter().map(PathBuf::from).collect();
-        want.sort();
+        let mut got = sqlfluff_reads(&rule, &at).map_err(|why| why.replace('\\', "/"));
+        if let Ok(paths) = &mut got { paths.sort(); }
         assert_eq!(got, want, "{label}");
     }
 }

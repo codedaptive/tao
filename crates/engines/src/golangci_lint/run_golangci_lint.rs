@@ -18,16 +18,19 @@ pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host:
     if !host.only.is_empty() && packages.is_empty() {
         return Err(Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.to_string() });
     }
-    let config = rule.config.as_ref().map(|name| folder.join(name)).or_else(|| {
-        let at = ReadsAt {
-            folder,
-            top: folder,
-            files: &[],
-            fs: files,
-            env: &|name| host.ports.vars.get(name).map(|v| v.to_string_lossy().into_owned()),
-        };
-        golangci_lint_reads(rule, &at).into_iter().next()
-    });
+    let config = match &rule.config {
+        Some(name) => Some(folder.join(name)),
+        None => {
+            let at = ReadsAt {
+                folder,
+                top: folder,
+                files: &[],
+                fs: files,
+                env: &|name| host.ports.vars.get(name).map(|v| v.to_string_lossy().into_owned()),
+            };
+            golangci_lint_reads(rule, &at).map_err(failed)?.into_iter().next()
+        }
+    };
     if let Some(path) = config {
         let name = path.strip_prefix(folder).unwrap_or(&path).display().to_string();
         let text = files.read_text(&path)

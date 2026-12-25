@@ -30,23 +30,31 @@ fn rubocop_reads_lists_applicable_configs() {
     let configs = [shared.to_str().unwrap()];
     let files = [RelPath::new("a.rb"), RelPath::new("sub/b.rb")];
     let nested = [RelPath::new("sub/a/b.rb"), RelPath::new("sub/c.rb")];
-    for ((name, config, xdg_home, present, expected), inputs) in rows.iter().map(|&row| (row, &files))
+    let cases = rows.iter().map(|&row| (row, &files))
         .chain([(("shared nested config", None, xdg, &configs[..], &configs[..]), &nested)])
-    {
+        .map(|((name, config, xdg_home, present, paths), inputs)| {
+            let fs = present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
+            (name, config, xdg_home, inputs, fs, Ok(paths))
+        });
+    for (name, config, xdg_home, inputs, fs, expected) in cases.chain([(
+        "unreadable nested config", None, xdg, &files, FakeFiles::new().with_file(&shared, b"\xff\xfe"),
+        Err("/h/r/app/sub/.rubocop.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+    )]) {
         let mut rule = Rule::new("r", Engine::Rubocop, "Lint/UselessAssignment");
         rule.config = config.map(String::from);
         let at = ReadsAt {
             folder: &folder, top: &top,
             files: inputs,
-            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
+            fs: &fs,
             env: &|key| match key {
                 "HOME" => Some("/h".into()),
                 "XDG_CONFIG_HOME" => xdg_home.map(String::from),
                 _ => None,
             },
         };
-        let got = rubocop_reads(&rule, &at);
-        if got != expected.iter().map(std::path::PathBuf::from).collect::<Vec<_>>() {
+        let got = rubocop_reads(&rule, &at).map_err(|why| why.replace('\\', "/"));
+        let expected = expected.map(|paths| paths.iter().map(std::path::PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        if got != expected {
             failed.push((name, got, expected));
         }
     }

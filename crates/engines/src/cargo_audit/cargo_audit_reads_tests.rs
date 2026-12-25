@@ -1,8 +1,7 @@
 // codechi:test zut
 use super::cargo_audit_reads;
 use crate::reads_at::ReadsAt;
-use ports::FileError;
-use ports_fakes::{FakeFiles, FilesOp};
+use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::path::{Path, PathBuf};
 
@@ -29,14 +28,14 @@ fn cargo_audit_reads_cases() {
         ),
     ];
     let local = "/repo/pkg/.cargo/audit.toml";
-    let unavailable = [
-        ("config is a folder", FakeFiles::new().with_folder(local)),
-        ("unreadable config", FakeFiles::new().with_file(local, "")
-            .with_failing_call(FilesOp::ReadBytes, 1, FileError::Outside)),
-    ];
-    let cases = rows.iter().map(|&row| ("config", FakeFiles::new(), row));
-    let missing = unavailable.map(|(name, files)| (name, files, (None, "/home", &[][..], &[][..])));
-    for (name, files, (cargo_home, home, present, want)) in cases.chain(missing) {
+    let cases = rows.iter().map(|&(cargo_home, home, present, paths)| {
+        ("config", FakeFiles::new(), cargo_home, home, present, Ok(paths))
+    });
+    for (name, files, cargo_home, home, present, want) in cases.chain([
+        ("config is a folder", FakeFiles::new().with_folder(local), None, "/home", &[][..], Ok(&[][..])),
+        ("unreadable config", FakeFiles::new().with_file(local, b"\xff\xfe"), None, "/home", &[][..],
+            Err("/repo/pkg/.cargo/audit.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file")),
+    ]) {
         let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"cargo-audit\"\ncheck = \"vulnerability\"\nfix = \"f\"\n";
         let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
         let at = ReadsAt {
@@ -50,6 +49,8 @@ fn cargo_audit_reads_cases() {
                 _ => None,
             },
         };
-        assert_eq!(cargo_audit_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{name}: {cargo_home:?} {home}: {present:?}");
+        let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = cargo_audit_reads(rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{name}: {cargo_home:?} {home}: {present:?}");
     }
 }

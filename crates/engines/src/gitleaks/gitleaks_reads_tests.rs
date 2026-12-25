@@ -57,7 +57,7 @@ fn gitleaks_reads_cases() {
         };
         let want: Vec<PathBuf> = expected.into_iter().map(PathBuf::from).collect();
         let rule = Rule { config: config.map(String::from), ..Rule::new("r", Engine::Gitleaks, "x") };
-        assert_eq!(gitleaks_reads(&rule, &at), want, "{label}");
+        assert_eq!(gitleaks_reads(&rule, &at), Ok(want), "{label}");
     }
 }
 
@@ -93,6 +93,6 @@ fn gitleaks_reads_lists_what_it_cannot_read() {
             files: &[], folder: Path::new("/r/f"), top: Path::new("/r"),
             fs: &fs, env: &|_: &str| None,
         };
-        assert_eq!(gitleaks_reads(&rule, &at), expected.into_iter().map(PathBuf::from).collect::<Vec<_>>(), "{label}");
+        assert_eq!(gitleaks_reads(&rule, &at), Ok(expected.into_iter().map(PathBuf::from).collect::<Vec<_>>()), "{label}");
     }
 }

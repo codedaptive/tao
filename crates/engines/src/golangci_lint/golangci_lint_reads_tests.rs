@@ -45,24 +45,28 @@ fn golangci_lint_reads_cases() {
             &[],
         ),
     ];
-    let check = |extra: &str, present: &[&str], want: &[&str]| {
+    let check = |extra: &str, present: &[&str], files: FakeFiles, want: Result<&[&str], &str>| {
         let text = format!("version = 1\n[[rule]]\nid = \"a\"\nengine = \"golangci-lint\"\ncheck = \"govet\"\nfix = \"f\"\n{extra}");
         let rule = &RuleFile::parse(&text, Path::new(".")).unwrap().rules[0];
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[RelPath::new("src/a.go")],
-            fs: &present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, "")),
+            fs: &present.iter().fold(files, |fs, path| fs.with_file(path, "")),
             env: &|key| (key == crate::HOME_VAR && present.contains(&"/home/.golangci.json")).then(|| "/home".into()),
         };
-        assert_eq!(golangci_lint_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{present:?}");
+        let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = golangci_lint_reads(rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{present:?}");
     };
     for &(extra, present, want) in rows {
-        check(extra, present, want);
+        check(extra, present, FakeFiles::new(), Ok(want));
     }
+    check("", &["/repo/.golangci.yml"], FakeFiles::new().with_file("/repo/pkg/.golangci.toml", b"\xff\xfe"),
+        Err("/repo/pkg/.golangci.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"));
     for row in include_str!("fixtures/config_order.txt").lines() {
         let (extensions, picked) = row.strip_prefix("present: ").unwrap().split_once(" -> ").unwrap();
         let paths: Vec<_> = extensions.split_whitespace().map(|ext| format!("/repo/pkg/.golangci.{ext}")).collect();
-        check("", &paths.iter().map(String::as_str).collect::<Vec<_>>(), &[&format!("/repo/pkg/{picked}")]);
+        check("", &paths.iter().map(String::as_str).collect::<Vec<_>>(), FakeFiles::new(), Ok(&[&format!("/repo/pkg/{picked}")]));
     }
 }
