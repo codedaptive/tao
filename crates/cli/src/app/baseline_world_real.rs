@@ -26,8 +26,7 @@ impl<'a> BaselineWorld<'a> {
             commit_all: &commit_all,
             remove_folder: &|folder| fs::remove_dir_all(folder),
             run_rules: Box::leak(Box::new(move |file: &rules::RuleFile, repo: &Path, only: &[rules::RelPath], base: Option<&str>| {
-                let memo = engines::ProbeMemo::default();
-                engines::run_rules_versioned_at(file, repo, only, base, engines::EnginePorts { memo: &memo, ..ports })
+                engines::run_rules_versioned_at(file, repo, only, base, ports)
             })),
         }
     }
