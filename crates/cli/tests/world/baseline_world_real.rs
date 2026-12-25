@@ -87,11 +87,13 @@ fn test_rule(failing_path: &str) -> Rule {
 #[test]
 fn make_folder_creates_distinct_empty_git_folders() {
     let world = BaselineWorld::real(real_ports(), real_report_ports());
-    let first = TempFolder((world.make_folder)().unwrap());
-    let second = TempFolder((world.make_folder)().unwrap());
-    assert_ne!(first.0, second.0);
-    for folder in [&first.0, &second.0] {
-        assert_eq!(folder.parent(), Some(std::env::temp_dir().as_path()));
+    let first = (world.make_folder)().unwrap();
+    let _first_holder = TempFolder(first.parent().unwrap().to_path_buf());
+    let second = (world.make_folder)().unwrap();
+    let _second_holder = TempFolder(second.parent().unwrap().to_path_buf());
+    assert_ne!(first, second);
+    for folder in [&first, &second] {
+        assert_eq!(folder.parent().and_then(|holder| holder.parent()), Some(std::env::temp_dir().as_path()));
         assert!(folder.is_dir());
         assert!(folder.join(".git").is_dir());
         let entries: Vec<_> = fs::read_dir(folder).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -274,9 +276,10 @@ fn run_baseline_test_rejects_escape_and_removes_folder() {
     let real = BaselineWorld::real(real_ports(), real_report_ports());
     let made = RefCell::new(Vec::new());
     let make_folder = || {
-        let original = TempFolder((real.make_folder)()?);
-        let folder = parent.0.join(original.0.file_name().unwrap());
-        fs::rename(&original.0, &folder)?;
+        let original = (real.make_folder)()?;
+        let holder = TempFolder(original.parent().unwrap().to_path_buf());
+        let folder = parent.0.join(holder.0.file_name().unwrap());
+        fs::rename(&original, &folder)?;
         made.borrow_mut().push(folder.clone());
         Ok(folder)
     };
@@ -317,7 +320,7 @@ fn run_baseline_test_keeps_only_findings_the_change_brings() {
     let folders = RefCell::new(Vec::new());
     let make_folder = || {
         let folder = (real.make_folder)()?;
-        folders.borrow_mut().push(TempFolder(folder.clone()));
+        folders.borrow_mut().push(TempFolder(folder.parent().unwrap().to_path_buf()));
         Ok(folder)
     };
     let texts = RefCell::new(Vec::new());
@@ -380,15 +383,18 @@ fn run_baseline_test_keeps_caused_through_a_linked_case_folder() {
     let real = BaselineWorld::real(real_ports(), real_report_ports());
     let folders = RefCell::new(Vec::new());
     let make_folder = || {
-        let folder = TempFolder((real.make_folder)()?);
+        let folder = (real.make_folder)()?;
+        let holder = TempFolder(folder.parent().unwrap().to_path_buf());
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let link = std::env::temp_dir().join(format!("cctao-cli-link-{}-{n}", std::process::id()));
-        std::os::unix::fs::symlink(&folder.0, &link)?;
-        folders.borrow_mut().push((Link(link.clone()), folder));
+        std::os::unix::fs::symlink(&folder, &link)?;
+        folders.borrow_mut().push((Link(link.clone()), holder));
         Ok(link)
     };
     let remove_folder = |link: &std::path::Path| {
-        fs::remove_dir_all(fs::read_link(link)?)?;
+        let case = fs::read_link(link)?;
+        fs::remove_dir_all(&case)?;
+        fs::remove_dir(case.parent().unwrap())?;
         fs::remove_file(link)
     };
     let runs = Cell::new(0);
@@ -441,7 +447,7 @@ fn run_baseline_test_keeps_new_no_line_findings_on_added_files() {
         let folders = RefCell::new(Vec::new());
         let make_folder = || {
             let folder = (real.make_folder)()?;
-            folders.borrow_mut().push(TempFolder(folder.clone()));
+            folders.borrow_mut().push(TempFolder(folder.parent().unwrap().to_path_buf()));
             Ok(folder)
         };
         let run_rules = |_: &rules::RuleFile, folder: &std::path::Path, _: &[RelPath], _: Option<&str>| {
