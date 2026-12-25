@@ -27,7 +27,7 @@ pub(crate) fn options_files(
     governing
         .iter()
         .map(|file| {
-            let root = file.parent().map(|dir| pubspec_root(dir, top, files)).transpose()?.flatten();
+            let root = file.parent().map(|dir| pubspec_root(dir, top, files).ok().flatten()).flatten();
             let mut chain = Vec::new();
             followed(file, top, root.as_deref().unwrap_or(package_root), false, &mut HashSet::new(), &mut chain, files)?;
             Ok(chain)
