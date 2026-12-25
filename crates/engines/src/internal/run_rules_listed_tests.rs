@@ -801,11 +801,11 @@ fn a_run_takes_its_reads_list_or_fails_with_its_why() {
         ("reads listed", "first", folder, found.clone(), cfg.clone(),
             first_found(Some(88)).with_files(vec![RelPath::new("src/a.py")]).with_reads(vec![RelPath::new("cfg.toml")]), 1),
         ("reads refused", "first", folder, found.clone(), Err(why.into()),
-            RuleRun::new("first".into(), Engine::Ruff, unreadable.clone(), Some(88)), 1),
+            RuleRun::new("first".into(), Engine::Ruff, unreadable.clone(), Some(88)).with_files(vec![RelPath::new("src/a.py")]), 1),
         ("reads refused after a skip", "first", folder, found.clone(), Err(why.into()),
             RuleRun::new("first".into(), Engine::Ruff, unreadable, Some(88)).with_skipped(vec![crate::Skipped {
                 rule: "first".into(), engine: Engine::Ruff, path: RelPath::new("src/b.py"), why: "not parsed".into(),
-            }]), 1),
+            }]).with_files(vec![RelPath::new("src/a.py")]), 1),
         ("not available", "first", folder, Err(Stop::NotOnPath { program: "ruff".into() }), cfg.clone(),
             RuleRun::new("first".into(), Engine::Ruff, absent, Some(88)).with_cause(NotAvailableCause::EngineNotOnPath)
                 .with_files(vec![]).with_reads(vec![]), 0),
