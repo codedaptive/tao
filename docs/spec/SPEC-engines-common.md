@@ -269,7 +269,8 @@ or above the rule's folder, that holds a certain file: `Cargo.toml` (clippy), `p
   engine runs. The why names the file and the error. cctao never goes on to the parent, since it cannot tell which
   root the engine would use, and a parent root would check another project.
 
-A file that the nesting rules choose apart from the root, such as `clippy.toml`, follows its own engine's line.
+This line does not cover a file looked for apart from the root. A failed look at `clippy.toml` or `.clippy.toml` is
+a case where Tao cannot tell, so the `max_nesting` rule runs alone (SPEC-scripted-checks, the shared clippy pass).
 
 **The settings honoured unseen when this rule was written.** Each takes the first of 1 to 3 that applies:
 - golangci-lint: `exclusions`, `issues.exclude`, `issues.exclude-rules`, `issues.exclude-use-default`,

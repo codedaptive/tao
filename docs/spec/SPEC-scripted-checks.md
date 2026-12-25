@@ -182,8 +182,11 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
     meaning none in a package's folder or in any folder above it. `CLIPPY_CONF_DIR` would hide such a file from
     every other lint of the pass and change their answers. Tao asks
     `cargo metadata --no-deps --format-version 1 --offline`, in the Cargo root, for the packages' folders. When it
-    cannot tell (no Cargo root, the command fails, or its answer cannot be read or names no package), the rule runs
-    alone.
+    cannot tell, the rule runs alone. It cannot tell when:
+    - there is no Cargo root;
+    - the command fails, or its answer cannot be read or names no package;
+    - a look at a `clippy.toml` or `.clippy.toml` in one of those folders fails for a reason other than nothing being
+      there, such as permission denied.
 - **What still runs apart:** with the change, one pass answers every clippy rule of a rule file except these two:
   - a `warnings` rule, which reads every warning, so another rule's `--warn` would add to it;
   - a rule whose `allow` list differs from the others'. The `allow` items are passed after the `--warn` items so
