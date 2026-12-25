@@ -26,6 +26,11 @@ fn settings_not_read_file_states() {
     let mut failed = Vec::new();
     for (name, rules, root, folder, listed, files, expected) in [
         (
+            "failed look at settings name", empty, top, top, ruff,
+            files().with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("denied".into())),
+            Ok(vec![RelPath::new("sub/ruff.toml")]),
+        ),
+        (
             "unresolved listed path", empty, top, top, ruff,
             files().with_failing_call(FilesOp::ResolveFile, 1, FileError::NotFound),
             Ok(vec![RelPath::new("sub/ruff.toml")]),
