@@ -1,5 +1,6 @@
 use super::{param_why, threshold_of, Entry, Params, Reach, TempDir, TempFile, ThresholdRun};
 use crate::is_file_at::is_file_at;
+use crate::unreadable_why::unreadable_why;
 use ports::{FileError, Files};
 use rules::Rule;
 use std::ffi::{OsStr, OsString};
@@ -23,9 +24,11 @@ pub(crate) fn threshold_run<'a>(
     match reach {
         Reach::Arg(flag) => run.args.push(joined(flag, &setting)),
         Reach::File { option, ext, own } => {
-            let own = own.filter(|_| rule.config.is_none()).map(|own| folder.join(own))
-                .filter(|own| is_file_at(files, own));
-            run.args.extend(own.map(|own| joined(option, own)));
+            if let Some(own) = own.filter(|_| rule.config.is_none()).map(|own| folder.join(own)) {
+                if is_file_at(files, &own).map_err(|err| unreadable_why(&own, &err))? {
+                    run.args.push(joined(option, own));
+                }
+            }
             let file = TempFile::write(files, entry.name, ext, &setting).map_err(cannot)?;
             run.args.push(joined(option, &file.path));
             run._file = Some(file);

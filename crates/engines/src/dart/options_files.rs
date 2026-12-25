@@ -1,7 +1,9 @@
 use super::{include_targets, package_path, pubspec_root};
 use crate::is_file_at::is_file_at;
 use crate::cannot_turn_off::CANNOT_TURN_OFF;
+use crate::failed::failed;
 use crate::types::Stop;
+use crate::unreadable_why::unreadable_why;
 use ports::{FileError, FileKind, Files};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -123,7 +125,7 @@ fn resolved(target: &str, from: &Path, root: &Path, files: &dyn Files) -> Result
             from.display()
         ),
     };
-    if !is_file_at(files, &config) {
+    if !is_file_at(files, &config).map_err(|err| failed(unreadable_why(&config, &err)))? {
         let what = "the package's dependencies are not fetched (no .dart_tool/package_config.json)";
         return Err(not_resolved(what.into()));
     }
