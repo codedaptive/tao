@@ -19,6 +19,16 @@ fn shell_files_cases() {
     assert_eq!(shell_files(top, ports), Ok(vec![std::path::PathBuf::from("run")]));
 }
 
+#[cfg(not(windows))]
+#[test]
+fn shell_files_keeps_git_names() {
+    let top = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a\\b.sh"]);
+    let files = FakeFiles::new().with_file(top.join("a\\b.sh"), b"#!/bin/sh\n");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    assert_eq!(shell_files(top, ports), Ok(vec![std::path::PathBuf::from("a\\b.sh")]));
+}
+
 #[test]
 fn checked_out_scripts_require_a_readable_head() {
     use ports::{FileError, Oid, RevisionEntryKind, TrackedEntry, WorkTreeState};
