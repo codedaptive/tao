@@ -4,6 +4,7 @@
 use crate::host::Host;
 use crate::run_rules_counted_with::run_rules_counted_with;
 use crate::{NotAvailableCause, RuleRun};
+use ports::Files;
 use procio::{Cmd, Output, ProcError};
 use rules::{Engine, Finding, Kind, RelPath, RuleFile, RuleOutcome, Severity};
 use std::cell::Cell;
@@ -139,10 +140,11 @@ fix = "f"
         "casts", (Engine::SwiftLint, Kind::Quality, Severity::Error), RelPath::new("A.swift"),
         1, Some(2), "forced cast", "f",
     );
+    let base = ports_fakes::FakeFiles::new().with_file(folder.join("A.swift"), b"let x = 1").resolve_dir(folder).unwrap();
     let rows: [(&str, Option<&[u8]>, RuleOutcome, Option<Vec<RelPath>>); 3] = [
         ("not UTF-8", Some(b"\xff\xfe"), RuleOutcome::Failed {
             rule: "casts".into(), engine: Engine::SwiftLint, code: None,
-            stderr: format!("{}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file", folder.join("config.yml").display()),
+            stderr: format!("{}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file", base.join("config.yml").display()),
             errors: vec![],
         }, None),
         ("readable", Some(b"rules: {}"), RuleOutcome::Findings(vec![finding.clone()]), Some(vec![RelPath::new("config.yml")])),

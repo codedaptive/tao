@@ -76,9 +76,9 @@ fn stripped_copy_write() {
         if let Some(text) = replacement { texts.push((base_path.clone(), text.into())); }
         let error = StrippedCopy::write(&settings, &texts, &files).err().unwrap();
         if replacement.is_none() {
-            assert_eq!(error, format!("the ruff settings {} were not read in this check", base_path.display()), "{name}");
+            assert_eq!(error, format!("the ruff settings {} were not read in this check", program_path::folded(&base_path).display()), "{name}");
         } else {
-            assert!(error.starts_with(&format!("{expected} {}: ", base_path.display())), "{name}: {error}");
+            assert!(error.starts_with(&format!("{expected} {}: ", program_path::folded(&base_path).display())), "{name}: {error}");
             assert!(error.contains("TOML parse error"), "{name}: {error}");
         }
         assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "{name}");

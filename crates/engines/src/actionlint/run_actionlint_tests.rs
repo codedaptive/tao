@@ -7,7 +7,7 @@ use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::types::Stop;
 use crate::EnginePorts;
-use ports::{Output, PathEnv, RepoError};
+use ports::{Files, Output, PathEnv, RepoError};
 use ports_fakes::{FakeFiles, FakeProcesses, RepoCall};
 use rules::{Engine, RelPath, Rule};
 use std::path::Path;
@@ -29,8 +29,9 @@ fn run_actionlint_failed_look() {
         };
         let rule = Rule::new("workflow", Engine::Actionlint, "expression");
         let got = run_actionlint(&ACTIONLINT, &rule, folder, &Host { run: &run, on_path: &|_| true, ..*host });
+        let looked = files.resolve_dir(folder).unwrap().join(".github/actionlint.yaml");
         assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
-            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()
+            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", looked.display()
         ) }));
         assert!(!ran.get());
     });

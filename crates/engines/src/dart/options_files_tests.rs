@@ -36,7 +36,7 @@ fn options_files_pubspec_failed_look() {
 #[test]
 fn options_files_package_config_failed_look() {
     let top = Path::new(FAKE_TOP).join("repo");
-    let config = top.join(".dart_tool/package_config.json");
+    let config = top.join(".dart_tool").join("package_config.json");
     let files = FakeFiles::new()
         .with_file(top.join("analysis_options.yaml"), "include: package:lints/base.yaml\n")
         .with_file(&config, "{}")
