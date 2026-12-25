@@ -58,12 +58,19 @@ fn top_and_hex() -> (PathBuf, String) {
 
 #[test]
 fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
-    let base_failed = RuleOutcome::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
+    let base_failed = RuleOutcome::Failed {
+        rule: "q".into(),
+        engine: Engine::Ruff,
+        code: Some(2),
+        stderr: "boom".into(),
+        errors: Vec::new(),
+    };
     let failed_q = RuleOutcome::Failed {
         rule: "q".into(),
         engine: Engine::Ruff,
         code: None,
         stderr: format!("on the base {HEX}: boom"),
+        errors: Vec::new(),
     };
     let base_call = || vec![(PathBuf::from("/repo/sub"), vec![RelPath::new("a.py")], HEX.to_string(), vec!["q".to_string()])];
     type Row = (&'static str, bool, bool, Vec<u32>, RuleOutcome, Vec<BaseCall>, Vec<ReportCall>, Vec<ComparedCall>, bool);

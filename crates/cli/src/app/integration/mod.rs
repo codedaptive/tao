@@ -32,6 +32,7 @@ mod import_restore_tests;
 mod uninstall_restore_tests;
 mod rule_file_on_disk_tests;
 mod ruff_not_read_at_tests;
+mod check_clippy_20_members_tests;
 mod run_check_covers_nothing_tests;
 mod run_check_engines_tests;
 mod run_check_home_tests;

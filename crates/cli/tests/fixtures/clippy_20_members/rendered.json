@@ -1,0 +1,52 @@
+{
+  "findings": [],
+  "silenced": [],
+  "exceptions_in_force": 0,
+  "not_available": [],
+  "failed": [
+    {
+      "rule": "bool-comparison",
+      "engine": "clippy",
+      "code": 101,
+      "stderr_tail": "error: could not compile `m01` (lib) due to 2 previous errors\nerror: could not compile `m03` (lib) due to 1 previous error\nm01: m01/src/lib.rs:3:5: error[E0425]: cannot find value `one` in this scope\nm03: m03/src/lib.rs:1:5: error[E0432]: unresolved import `crate::three`\nm02: m02/src/main.rs:6:13: error[E0433]: failed to resolve: use of undeclared type `Two`\nm04: m04/src/lib.rs:7:17: error[E0412]: cannot find type `Four` in this scope\nm05: m05/src/lib.rs:12:11: error[E0599]: no method named `five` found for struct `Kit` in the current scope\nm06: m06/src/lib.rs:5:10: error[E0277]: the trait bound `Six: Clone` is not satisfied\nm07: m07/src/lib.rs:8:20: error[E0382]: borrow of moved value: `seven`\nm08: m08/src/lib.rs:14:9: error[E0499]: cannot borrow `eight` as mutable more than once at a time\nm09: m09/src/lib.rs:10:22: error[E0502]: cannot borrow `nine` as immutable because it is also borrowed as mutable\nm10: m10/src/lib.rs:17:10: error[E0505]: cannot move out of `ten` because it is borrowed\nm11: libs/11/src/lib.rs:2:12: error[E0106]: missing lifetime specifier\nm12: libs/12/src/lib.rs:5:9: error[E0423]: expected value, found struct `Twelve`\nm13: libs/13/src/lib.rs:3:16: error[E0603]: function `thirteen` is private\nm14: libs/14/src/lib.rs:11:7: error[E0616]: field `fourteen` of struct `Kit` is private\nm15: libs/15/src/lib.rs:4:6: error[E0404]: expected trait, found struct `Fifteen`\nm16: libs/16/src/lib.rs:9:1: error[E0046]: not all trait items implemented, missing: `sixteen`\nm17: libs/17/src/lib.rs:13:20: error[E0053]: method `seventeen` has an incompatible type for trait\nm18: libs/18/src/lib.rs:6:1: error[E0117]: only traits defined in the current crate can be implemented for types defined outside of the crate\nm19: libs/19/tests/nineteen.rs:2:5: error[E0425]: cannot find function `nineteen` in this scope\nm20: libs/20/src/lib.rs:15:11: error[E0004]: non-exhaustive patterns: `Twenty::Other` not covered\n+6 more"
+    }
+  ],
+  "skipped": [],
+  "base_mode": null,
+  "covers_nothing": [],
+  "not_applicable": [],
+  "expired": [],
+  "unverified": [],
+  "approvals": { "by": null, "checked": false },
+  "date": "2026-11-26",
+  "silenced_by_rule": [],
+  "engines": [{ "engine": "clippy", "version": "0.1.95", "tested": true }],
+  "settings_silenced": [],
+  "counts": {
+    "findings": 0,
+    "errors": 0,
+    "warnings": 0,
+    "quality": 0,
+    "security": 0,
+    "silenced": 0,
+    "not_available": 0,
+    "failed": 1,
+    "skipped": 0,
+    "not_applicable": 0,
+    "covers_nothing": 0,
+    "expired": 0,
+    "unverified": 0
+  },
+  "exit": 5,
+  "next": "see the engine output above",
+  "saved": {
+    "counted": [{ "rule": "bool-comparison", "engine": "clippy", "chars": 123 }],
+    "engine_runs": 1,
+    "baseline_chars": 123,
+    "output_chars": 2624,
+    "baseline_tokens": 31,
+    "output_tokens": 656,
+    "tokens_saved": 0,
+    "percent": 0
+  }
+}

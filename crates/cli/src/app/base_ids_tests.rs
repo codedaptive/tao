@@ -34,7 +34,13 @@ fn run(rule: &str, engine: Engine, outcome: RuleOutcome) -> RuleRun {
 
 #[test]
 fn base_ids_are_the_runs_with_findings_but_the_change_rules_in_run_order() {
-    let failed = RuleOutcome::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
+    let failed = RuleOutcome::Failed {
+        rule: "q".into(),
+        engine: Engine::Ruff,
+        code: Some(2),
+        stderr: "boom".into(),
+        errors: Vec::new(),
+    };
     let absent = RuleOutcome::NotAvailable { rule: "q".into(), engine: Engine::Ruff, why: "not on PATH".into() };
     let rows: Vec<(&str, Vec<RuleRun>, Vec<&str>)> = vec![
         ("a run with a finding", vec![found("q", Engine::Ruff)], vec!["q"]),

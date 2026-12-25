@@ -23,6 +23,7 @@ fn ruff_runs_failed_rows() {
         engine,
         code,
         stderr: stderr.to_string(),
+        errors: Vec::new(),
     };
     let not_available = RuleOutcome::NotAvailable { rule: "absent".into(), engine: Engine::Ruff, why: "ruff not found".into() };
     let rows: Vec<(&str, RuleRun, RuleRun)> = vec![
