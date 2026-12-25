@@ -14,7 +14,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 #[test]
-fn run_rules_listed_lists_git_once_per_ast_grep_group() {
+fn run_rules_listed_lists_git_once_per_command() {
     let folder = Path::new(crate::fake_top::FAKE_TOP);
     let text = "version = 1\n\
 [[rule]]\nid = 'a'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
@@ -22,7 +22,7 @@ fn run_rules_listed_lists_git_once_per_ast_grep_group() {
 [[rule]]\nid = 'c'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n";
     let rows: [(&str, &[&str], usize); 2] = [
         ("lone rule", &["c"], 1),
-        ("shared group and a lone rule", &["a", "b", "c"], 2),
+        ("shared group and a lone rule", &["a", "b", "c"], 1),
     ];
     let mut failed = Vec::new();
     for (label, ids, expected) in rows {
