@@ -1,0 +1,71 @@
+// codechi:test zit
+
+use crate::host::Host;
+use ports::RepoError;
+use ports_fakes::RepoCall;
+use procio::Output;
+use rules::{Engine, RuleFile, RuleOutcome};
+use std::cell::Cell;
+use std::path::Path;
+
+#[test]
+fn one_listing_per_command() {
+    let text = "version = 1\n\
+[[rule]]\nid = 'lone'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n\
+[[rule]]\nid = 'shared-a'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
+[[rule]]\nid = 'shared-b'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
+[[rule]]\nid = 'yaml'\nengine = 'yamllint'\ncheck = 'truthy'\nfix = 'f'\n";
+    let mut failed = Vec::new();
+    for (label, listing_fails) in [("multi-rule run", false), ("failed listing", true)] {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let folder = Path::new(crate::fake_top::FAKE_TOP);
+            let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml"]);
+            let inner = if listing_fails {
+                inner.with_failure(RepoCall::TrackedEntries, RepoError::Failed {
+                    message: "bad index".into(), exit_status: Some(128),
+                })
+            } else {
+                inner
+            };
+            let repo = crate::counted_repo::CountedRepo { inner, listings: Cell::new(0) };
+            let files = ports_fakes::FakeFiles::new()
+                .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
+                .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
+                .with_file(folder.join("src/a.js"), "foo();\n")
+                .with_file(folder.join("src/a.yml"), "key: value\n");
+            let file = RuleFile::parse(text, folder).unwrap();
+            let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
+            let host = Host {
+                ports, run: &|_| Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] }),
+                on_path: &|program| program == "ast-grep" || program == "yamllint",
+                raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            };
+            assert!(crate::no_file_rules(&file, folder, ports).is_empty(), "{label}");
+            let runs = crate::run_rules_counted_with::run_rules_counted_with(&file, folder, &[], &host, &[]);
+            assert_eq!(runs.len(), 4, "{label}");
+            for (run, (id, engine)) in runs.iter().zip([
+                ("lone", Engine::AstGrep), ("shared-a", Engine::AstGrep),
+                ("shared-b", Engine::AstGrep), ("yaml", Engine::Yamllint),
+            ]) {
+                let expected = if listing_fails {
+                    RuleOutcome::Failed {
+                        rule: id.into(), engine, code: Some(128), stderr: "bad index".into(), errors: vec![],
+                    }
+                } else {
+                    RuleOutcome::Findings(vec![])
+                };
+                assert_eq!(run.rule, id, "{label}");
+                assert_eq!(run.outcome, expected, "{label}: {id}");
+                assert!(run.no_files.is_none(), "{label}: {id}");
+            }
+            assert_eq!(repo.listings.get(), 1, "{label}");
+        }));
+        if result.is_err() {
+            eprintln!("{label}: FAILED");
+            failed.push(label);
+        } else {
+            eprintln!("{label}: passed");
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
