@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) fn run_periphery(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let top = repo_top(folder, host.ports)?;
-    let root = package_root(folder, &top, host.ports.files).ok_or_else(|| Stop::NotAvailable {
+    let root = package_root(folder, &top, host.ports.files)?.ok_or_else(|| Stop::NotAvailable {
         why: "no Package.swift at or above the rule file's folder: Periphery builds the project, and cctao runs it only on a Swift package".into(),
     })?;
     let scratch = ScratchDir::new(host.ports.files).map_err(|err| Stop::Failed {

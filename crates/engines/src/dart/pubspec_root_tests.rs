@@ -21,7 +21,7 @@ fn pubspec_root_cases() {
             for file in manifests { files = files.with_file(base.join(file), "name: example\n"); }
             if let Some(directory) = directory { files = files.with_folder(base.join(directory)); }
             if let Some((path, target)) = link { files = files.with_link(base.join(path), target); }
-            assert_eq!(pubspec_root(&base.join("repo/lib"), &base.join("repo"), &files), expected.map(|path| base.join(path)));
+            assert_eq!(pubspec_root(&base.join("repo/lib"), &base.join("repo"), &files), Ok(expected.map(|path| base.join(path))));
         });
         eprintln!("{name}: {}", if result.is_ok() { "passed" } else { "FAILED" });
         if result.is_err() { failed.push(name); }

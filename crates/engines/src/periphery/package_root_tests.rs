@@ -15,7 +15,7 @@ fn check_root(manifests: &[&str], folder_manifest: bool, expected: Option<&str>)
     if folder_manifest {
         files = files.with_folder(folder.join("Package.swift"));
     }
-    assert_eq!(package_root(&folder, &top, &files), expected.map(|path| base.join(path)));
+    assert_eq!(package_root(&folder, &top, &files), Ok(expected.map(|path| base.join(path))));
 }
 
 macro_rules! cases {

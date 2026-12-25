@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) fn run_dart(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     let top = repo_top(folder, host.ports)?;
-    let root = pubspec_root(folder, &top, host.ports.files).ok_or_else(|| Stop::NotAvailable {
+    let root = pubspec_root(folder, &top, host.ports.files)?.ok_or_else(|| Stop::NotAvailable {
         why: "no pubspec.yaml at or above the rule file's folder: dart analyze checks a Dart package, and cctao runs it only in one".into(),
     })?;
     let chains = options_files(folder, &top, &root, host.ports.files)?;

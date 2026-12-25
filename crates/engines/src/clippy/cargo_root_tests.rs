@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::cargo_root;
 use ports_fakes::FakeFiles;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn cargo_root_uses_the_nearest_manifest_file() {
@@ -15,6 +15,6 @@ fn cargo_root_uses_the_nearest_manifest_file() {
         ("/repo/other", Some("/repo")),
         ("/elsewhere", None),
     ] {
-        assert_eq!(cargo_root(Path::new(folder), &files).as_deref(), expected.map(Path::new), "{folder}");
+        assert_eq!(cargo_root(Path::new(folder), &files), Ok(expected.map(PathBuf::from)), "{folder}");
     }
 }
