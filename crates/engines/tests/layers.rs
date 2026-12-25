@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -204,7 +206,7 @@ fn check_case(name: &str, case: Case) {
         repo.0.clone()
     };
     let file = read_rule_file::read_rule_file(&repo_path.join("tao.toml")).unwrap();
-    let runs = run_rules_versioned_at(&file, &repo_path, &[], None, disk_ports::disk_ports()).runs;
+    let runs = run_rules_versioned_at(&file, &repo_path, &[], None, cargo_isolated::cargo_isolated(disk_ports::disk_ports(), &repo.0)).runs;
     let no_files = if matches!(case, Case::NoManifest) { no_file_rules(&file, &repo_path, disk_ports::disk_ports()) } else { vec![] };
     let left = ["Cargo.lock", "target", "libs/core/Cargo.lock", "libs/core/target", "apps/web/Cargo.lock", "apps/web/target", "libs/Core/.build", "apps/App/.build"]
         .into_iter().filter(|rel| repo.0.join(rel).exists()).collect::<Vec<_>>();
