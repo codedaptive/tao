@@ -50,10 +50,13 @@ pub(crate) fn hits_clippy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     drop(threshold);
     let out = linted?;
     (entry.read)(&out, &rule.check, &workspace, folder).map_err(|err| {
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        match (parse_failed(&out, err), clippy_records(&stdout, &[rule.check.as_str()])) {
-            (Stop::Failed { code, stderr }, Err(Rejection::FailedBuild(errors))) => Stop::FailedBuild { code, stderr, errors },
-            (stop, _) => stop,
+        match clippy_records(&String::from_utf8_lossy(&out.stdout), &[rule.check.as_str()]) {
+            Err(Rejection::FailedBuild(errors)) => Stop::FailedBuild {
+                code: out.code,
+                stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+                errors,
+            },
+            _ => parse_failed(&out, err),
         }
     })
 }
