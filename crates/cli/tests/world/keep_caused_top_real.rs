@@ -113,11 +113,12 @@ fn run_baseline_test_keeps_caused_through_the_repository_top() {
 #[test]
 fn run_baseline_test_keeps_caused_through_the_repository_top_by_short_name() {
     let real = BaselineWorld::real(real_ports(), real_report_ports());
-    let probe = TempFolder((real.make_folder)().unwrap());
-    let available = short_form(&probe.0).is_some();
-    (real.remove_folder)(&probe.0).unwrap();
+    let made = (real.make_folder)().unwrap();
+    let _holder = TempFolder(made.parent().unwrap().to_path_buf());
+    let available = short_form(&made).is_some();
+    (real.remove_folder)(&made).unwrap();
     if !available {
-        panic!("the case folder {} has no 8.3 short name on this volume, so the 8.3 row is not proven", probe.0.display());
+        panic!("the case folder {} has no 8.3 short name on this volume, so the 8.3 row is not proven", made.display());
     }
     let failures = failures_for("8.3 short", short_form);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
