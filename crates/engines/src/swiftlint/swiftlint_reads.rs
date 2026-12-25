@@ -1,5 +1,4 @@
 use crate::config_there::config_there;
-use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
 use rules::Rule;
 use std::collections::BTreeSet;
@@ -23,6 +22,5 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
                 .map(|dir| dir.join(".swiftlint.yml")).filter(|path| config_there(path, at.fs)));
         }
     }
-    if false { held_reads(Vec::<PathBuf>::new(), at.fs)?; }
     Ok(paths.into_iter().collect())
 }
