@@ -38,7 +38,7 @@ pub(crate) fn options_files(
 
 fn options_in(dir: &Path, files: &dyn Files) -> Result<Option<PathBuf>, Stop> {
     let file = dir.join(OPTIONS);
-    Ok((present(&file, files)? == Some(FileKind::File)).then_some(file))
+    Ok(is_file_at(files, &file).map_err(|err| failed(unreadable_why(&file, &err)))?.then_some(file))
 }
 
 fn present(path: &Path, files: &dyn Files) -> Result<Option<FileKind>, Stop> {
@@ -83,9 +83,12 @@ fn followed(
     chain: &mut Vec<(PathBuf, String)>,
     files: &dyn Files,
 ) -> Result<(), Stop> {
-    let _ = config_missing;
-    let unread = |err: FileError| Stop::NotAvailable {
-        why: format!("cannot read the analysis options file {}: {err}", file.display()),
+    let unread = |err: FileError| {
+        if config_missing(&err) {
+            Stop::NotAvailable { why: format!("cannot read the analysis options file {}: {err}", file.display()) }
+        } else {
+            failed(unreadable_why(file, &err))
+        }
     };
     let canonical = match files.resolve_file(file) {
         Err(FileError::NotAFile) => files.resolve_dir(file).map_err(|_| unread(FileError::NotAFile))?,
