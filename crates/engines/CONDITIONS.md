@@ -64,6 +64,7 @@ Each function or method visible outside its own file, with one line per conditio
 - In one directory sgconfig.yml wins over sgconfig.yaml — `ast_grep_reads_cases`.
 - A readable resolve file relative to the folder follows any engine config — `ast_grep_reads_cases`.
 - Missing files and non-string resolve values add no paths — `ast_grep_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list — `ast_grep_reads_cases`.
 
 ## count_ast_grep
 
@@ -1021,15 +1022,16 @@ Each function or method visible outside its own file, with one line per conditio
 - On Unix, a linked folder whose options file resolves outside the repository top gives `Failed` with the resolved path in `(read as …)` — `dart_symlinked_folder_outside`.
 - A declared `package:` include may resolve outside the repository top — `options_files_cases` (declared package outside top).
 - A missing package config gives `NotAvailable` with the `dart pub get` remedy — `options_files_cases` (missing package config).
-- An include that cannot be resolved gives `NotAvailable` naming the include and the reason — `options_files_cases` (unreadable include).
-- A permission error looking up `analysis_options.yaml` gives `NotAvailable` before the walk starts — `options_files_cases` (unreadable folder).
+- An include that does not resolve because nothing is there (a missing file or a dangling link) gives `NotAvailable` naming the include and the reason — `options_files_cases` (missing include, unreadable include).
+- A permission error looking up `analysis_options.yaml` gives `Failed` with the unreadable why before the walk starts — `options_files_cases` (unreadable folder).
 - If `resolve_dir` fails on the rule's folder after the ancestor lookup, `NotAvailable` reports `cannot list the folder` with the path and reason — `options_files_cases` (resolve top folder fails).
 - If `resolve_dir` fails on a nested folder, `NotAvailable` reports `cannot list the folder` with the nested folder that failed (not its parent) and the reason — `options_files_cases` (resolve nested folder fails).
 - On Unix, a folder that resolves but cannot be listed gives `NotAvailable` with `cannot list the folder` and its path — `dart_unlistable_folder`.
 - A governing file under its own `pubspec.yaml` resolves package includes from that package, not the supplied fallback root — `options_files_cases`.
 - Malformed include YAML gives `Failed` naming the options file and line — `options_files_cases`.
-- An unreadable `package_config.json` gives `NotAvailable` naming the include, config, read error and `dart pub get` remedy — `options_files_cases`.
 - A package config that cannot resolve the include gives `NotAvailable` naming the include, config and `dart pub get` remedy — `options_files_cases`.
+- A failed look at, or unreadable, analysis_options.yaml or an include fails the rule with the unreadable why; a missing include stays not available — `options_files_unreadable_options_fail_the_rule`.
+- A pipe include is not available, 'not a regular file' — `options_files_pipe_include_is_not_a_regular_file`.
 
 ## outside
 
@@ -1162,13 +1164,6 @@ Each function or method visible outside its own file, with one line per conditio
 - Thresholds must suit the selected check — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 - Valid checks and parameters pass — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 
-## regular_text
-
-- Keeps its Option contract: a failed look gives no text. Its callers are the reads-list readers — `regular_text_cases`.
-- Reads follow links, for the config names an adapter looks for because its engine reads them (SPEC-engines-common, Links in what cctao reads from the repository), and decode bytes lossily — `regular_text_cases`.
-- A readable regular file yields text with invalid bytes replaced — `regular_text_reads_lossily_or_returns_none`
-- Non-files and failed reads give no text — `regular_text_reads_lossily_or_returns_none`
-
 ## is_file_at
 
 - Answers `Result<bool, FileError>`: nothing there (`config_missing`: not found, not a folder, not a file) is false; any other look error is the error — `is_file_at_cases`.
@@ -1274,6 +1269,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Explicit and discovered paths are sorted, and an explicit config also reported by the engine appears only once — `explicit_and_discovered_reads_are_sorted_and_unique`.
 - ShellCheck ignores implicit rc and sourced files — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`
 - The config files read are the ones the engine's reader finds — `each_reader_returns_its_own_inputs`, `rule_reads_discovers_engine_configs_without_explicit_config`.
+- An unreadable rule config fails the reads list — `only_existing_configs_outside_the_checked_set_are_listed`.
 
 ## rule_run_of
 
@@ -1380,6 +1376,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A config named by the rule is checked for suppressions even under a nonstandard filename — `run_mypy_config_failures`.
 - If the repository top cannot be resolved during config discovery, the rule folder's `mypy.ini` still governs the run — `run_mypy_config_failures`.
 - An unreadable named config gives `Failed` naming the config without an exit code — `run_mypy_config_failures`.
+- An unreadable candidate config fails the rule before mypy runs — `run_mypy_unreadable_config_fails_before_launch`.
 
 ## run_pass
 
@@ -1463,6 +1460,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A failed script listing fails ShellCheck even when the engine is absent — `failed_listing_precedes_not_available`.
 - Missing git makes a git rule unavailable but fails other rules that need the listing — `a_git_rule_without_git_is_not_available`.
 - A broken index fails only the Clippy rules not excluded everywhere and runs no Clippy command — `clippy_rules_fail_on_listing_failure_except_excluded_rules`.
+- A reads list that cannot be made fails the rule in place of its outcome: Failed with the why, no exit code, no findings, no reads list, keeping the checked files and skipped list; a rule settled before its run, not available, with no files or no folder makes no reads list — `a_run_takes_its_reads_list_or_fails_with_its_why`.
 
 ## run_rules_versioned_at
 
@@ -2085,7 +2083,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing named config yields no paths rather than a discovered substitute — `actionlint_reads_lists_applicable_configs`.
 - Discovery lists the top's `.github/actionlint.yaml` ahead of `.yml`, or `.yml` alone — `actionlint_reads_lists_applicable_configs`.
 - A subfolder config alone gives no discovered path — `actionlint_reads_lists_applicable_configs`.
-- Discovery skips a nonregular or unreadable candidate and tries the next name — `actionlint_reads_lists_applicable_configs`.
+- Discovery skips a nonregular candidate and tries the next name — `actionlint_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `actionlint_reads_lists_applicable_configs`.
 
 ## actionlint_refusal
 
@@ -2155,7 +2154,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Without `CARGO_HOME`, uses the platform home's `.cargo/audit.toml`, not an ancestor's config — `cargo_audit_reads_cases`.
 - Empty `CARGO_HOME` also falls back to the platform home — `cargo_audit_reads_cases`.
 - Relative home paths resolve from the rule folder — `cargo_audit_reads_cases`.
-- With no readable regular config in either location, lists nothing — `cargo_audit_reads_cases`.
+- With no config file in either location, lists nothing — `cargo_audit_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `cargo_audit_reads_cases`.
 
 ## cargo_audit_refusal
 
@@ -2194,13 +2194,14 @@ Each function or method visible outside its own file, with one line per conditio
 - Without `CARGO_HOME`, checks `.cargo` in the platform home — `cargo_inputs_cases`.
 - Empty `CARGO_HOME` falls back to the platform home and relative home paths resolve from the working folder — `cargo_inputs_cases`.
 - With no manifests, returns just the discovered configs — `cargo_inputs_cases`.
-- Skips absent, nonregular or unreadable manifests — `cargo_inputs_cases`.
+- Skips absent or nonregular manifests; an unreadable one fails the reads list — `cargo_inputs_cases`.
 - Keeps a readable manifest with invalid TOML but adds no workspace for it — `cargo_inputs_cases`.
 - A manifest declaring its own workspace adds no ancestor manifest — `cargo_inputs_cases`.
 - An explicit package workspace selects its manifest relative to the package instead of an ancestor — `cargo_inputs_cases`.
-- An unreadable explicit workspace adds no manifest and does not trigger ancestor search — `cargo_inputs_cases`.
+- An unreadable explicit workspace fails the reads list — `cargo_inputs_cases`.
 - Otherwise adds the enclosing workspace manifest, if present, after the package manifest — `cargo_inputs_cases`, `cargo_metadata_reads_cases`.
 - Ancestor search skips non-workspace manifests and stops at the nearest workspace — `cargo_inputs_cases`.
+- An unreadable `.cargo` config fails the reads list — `cargo_inputs_cases`.
 
 ## cargo_metadata_cmd
 
@@ -2212,6 +2213,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Resolves listed manifests from the rule folder and includes applicable Cargo configs before the package and workspace manifests — `cargo_metadata_reads_cases`.
 - Without an enclosing workspace, lists the available config and package manifest alone — `cargo_metadata_reads_cases`.
 - An empty file list still includes applicable Cargo configs — `cargo_metadata_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list — `cargo_inputs_cases`.
 
 ## is_cargo_manifest
 
@@ -2311,12 +2313,6 @@ Each function or method visible outside its own file, with one line per conditio
 - A folder named `Cargo.toml` does not count — `cargo_root_uses_the_nearest_manifest_file`, `a_folder_named_cargo_toml_does_not_count`.
 - No manifest at or above the folder gives no root — `cargo_root_uses_the_nearest_manifest_file`, `none_when_no_ancestor_holds_one`.
 
-## cargo_root_with
-
-- A manifest in the starting folder selects that folder — `cargo_root_with_cases`.
-- Otherwise selects the nearest ancestor reported to contain `Cargo.toml` — `cargo_root_with_cases`.
-- No reported manifest gives no root — `cargo_root_with_cases`.
-
 ## allow_names_check
 
 - An `allow` item equal to a lint check, as written or with `-` read as `_` on either side, gives the why naming the param, the check and the item (SPEC-engines, params.allow into clippy) — `an_allow_naming_the_rules_own_check_is_the_why_and_any_other_is_none`.
@@ -2344,6 +2340,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Searches upward from each root and prefers `.clippy.toml` to `clippy.toml` in the same directory — `clippy_reads_cases`.
 - `CLIPPY_CONF_DIR` replaces the package config search origins — `clippy_reads_cases`.
 - A directory threshold keeps the Cargo inputs but omits Clippy config — `clippy_reads_cases`.
+- A failed Cargo.toml look fails the reads list and never goes on to the parent — `clippy_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list — `clippy_reads_cases`.
 
 ## clippy_records
 
@@ -2495,7 +2493,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No package manifest gives no paths — `dart_reads_cases`.
 - A package without options gives just its pubspec — `dart_reads_cases`.
 - Governing, included and nested options join the pubspec in the read set — `dart_reads_cases`.
-- Failure to collect options gives no paths, not a partial set — `dart_reads_cases`.
+- A failed pubspec.yaml look fails the reads list naming pubspec.yaml; a failure to collect options fails it with that why — `dart_reads_cases`.
 
 ## dart_refusal
 
@@ -2599,7 +2597,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## pubspec_root
 
-- `root_holding` for pubspec.yaml: a file sets the root, nothing there goes on to the parent, and any other look error fails the rule (ADR 0132) — `run_dart_failed_look_at_pubspec_root`.
+- `root_holding` for pubspec.yaml: a file sets the root, nothing there goes on to the parent, and any other look error fails the rule (ADR 0132) — `run_dart_failed_look_fails_the_rule`.
 - A manifest in the starting folder identifies that folder, including a link to a file — `pubspec_root_cases`.
 - The search reaches the repository top but never goes above it — `pubspec_root_cases`.
 - A missing manifest or directory named pubspec.yaml does not qualify — `pubspec_root_cases`.
@@ -2616,7 +2614,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_dart
 
-- A failed look at pubspec.yaml while choosing the root fails the rule with `unreadable_why`, never a parent root (ADR 0132) — `run_dart_failed_look_at_pubspec_root`.
+- A failed look at pubspec.yaml while choosing the root fails the rule with `unreadable_why`, never a parent root (ADR 0132) — `run_dart_failed_look_fails_the_rule`.
 - Analysis takes narrowed paths in batches and returns hits in batch order — `run_dart_keeps_analysis_batch_order_after_one_probe`.
 - Failure to locate the repository stops analysis — `run_dart_stops_at_the_first_failure_and_narrows_only_analysis`.
 - No manifest through the repository top makes Dart unavailable — `dart_not_available_and_settling`.
@@ -2635,6 +2633,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An unfetched package import makes analysis unavailable and suggests dart pub get — `dart_not_available_and_settling`.
 - Analysis leaves the existing package configuration unchanged — `dart_package_config_is_unchanged`.
 - Unreadable analyzer output fails with the analysis exit code — `run_dart_stops_at_the_first_failure_and_narrows_only_analysis`.
+- A failed look at `.dart_tool/package_config.json` fails the rule naming it, not the dart pub get stop — `run_dart_failed_look_fails_the_rule`.
 
 ## detekt_answered
 
@@ -2910,12 +2909,13 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Includes the rule folder's readable `eslint-suppressions.json` — `eslint_reads_lists_applicable_configs`.
 - An explicit config replaces discovery — `eslint_reads_lists_applicable_configs`.
-- An unreadable explicit config adds nothing and does not restore discovery — `eslint_reads_lists_applicable_configs`.
-- Otherwise each file directory contributes its nearest readable ancestor or local config, even above the repository — `eslint_reads_lists_applicable_configs`.
+- An unreadable explicit config fails the reads list and does not restore discovery — `eslint_reads_lists_applicable_configs`.
+- Otherwise each file directory contributes its nearest ancestor or local config, even above the repository — `eslint_reads_lists_applicable_configs`.
 - In one directory `eslint.config.js` wins over `eslint.config.cts` — `eslint_reads_lists_applicable_configs`.
 - The full suffix preference is js, mjs, cjs, ts, mts, cts — `eslint_reads_lists_applicable_configs`.
 - Returns distinct paths in sorted order — `eslint_reads_lists_applicable_configs`.
 - No settings found gives an empty list — `eslint_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `eslint_reads_lists_applicable_configs`.
 
 ## eslint_refusal
 
@@ -3051,6 +3051,7 @@ Each function or method visible outside its own file, with one line per conditio
 - The repository's `.git/config` follows user settings and absent files are omitted — `git_reads_cases`.
 - A `.git` file starting with `gitdir: ` redirects the repository directory relative to the top — `git_reads_cases`.
 - A readable `commondir` redirects config to the shared directory relative to the git directory — `git_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list — `git_reads_cases`.
 
 ## git_refusal
 
@@ -3256,12 +3257,12 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Lists the folder config unless an explicit config replaces it — `gitleaks_reads_cases`.
 - Includes every extended file, four configs deep — `gitleaks_reads_cases`.
-- Includes the folder's `.gitleaksignore` when it is a file, readable or not, or anything `ignore_text` refuses as `not a regular file` (a pipe here); not when it is absent or a folder — `gitleaks_reads_cases`, `gitleaks_reads_lists_what_it_cannot_read`.
-- Lists `.gitleaks.toml` even when it is a folder — `gitleaks_reads_lists_what_it_cannot_read`.
-- Lists an unreadable chain member and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
-- Lists a chain member whose bytes are not UTF-8 and ends the chain there — `gitleaks_reads_lists_what_it_cannot_read`.
+- Includes the folder's `.gitleaksignore` when it is a file that reads as text; not when it is absent or a folder — `gitleaks_reads_cases`, `gitleaks_reads_lists_what_it_cannot_read`.
+- A `.gitleaks.toml` that is a folder fails the reads list — `gitleaks_reads_lists_what_it_cannot_read`.
+- An unreadable chain member or `.gitleaksignore` (a pipe included) fails the reads list — `gitleaks_reads_lists_what_it_cannot_read`.
+- A chain member whose bytes are not UTF-8 fails the reads list — `gitleaks_reads_lists_what_it_cannot_read`.
 - Settings only above or below the folder contribute nothing — `gitleaks_reads_cases`.
-- Includes a rejected config before ending the config list and still appends a readable ignore file — `gitleaks_reads_cases`.
+- A rejected config fails the reads list before the ignore file is read — `gitleaks_reads_lists_what_it_cannot_read`.
 
 ## gitleaks_refusal
 
@@ -3283,10 +3284,10 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ignore_text
 
-- A file gives its text; bytes that are not UTF-8 give the error `not UTF-8 text` — `ignore_text_cases`.
+- A file gives its text; bytes that are not UTF-8 give `FileError::NotText` — `ignore_text_cases`.
 - A path that is not there, a path under a file, a dangling link, a folder or a link to a folder gives nothing — `ignore_text_cases`.
 - A pipe, or a link to one, gives the error `not a regular file` — `ignore_text_cases`. A socket or a device, or a link to one, takes the same arm (`ignore_text.rs:8`) with no row, since `FakeFiles` makes only a pipe.
-- A failed read of the file or of its information gives the error's text — `ignore_text_cases`.
+- A failed read of the file or of its information gives that `FileError` — `ignore_text_cases`.
 
 ## parse_gitleaks
 
@@ -3352,7 +3353,8 @@ Each function or method visible outside its own file, with one line per conditio
 - The nearest config wins and home is the last fallback — `golangci_lint_reads_cases`.
 - In one folder `.golangci.json` beats `.golangci.yml` — `golangci_lint_reads_cases`.
 - The full same-folder preference is json, toml, yaml, yml — `golangci_lint_reads_cases`.
-- No readable candidate gives an empty list — `golangci_lint_reads_cases`.
+- No candidate gives an empty list — `golangci_lint_reads_cases`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `golangci_lint_reads_cases`.
 
 ## config_silencer_why
 
@@ -3497,6 +3499,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing named config gives no inputs even with a local default — `hadolint_reads_lists_applicable_configs`.
 - Without a name only the local readable default counts, preferring `.yaml` to `.yml` — `hadolint_reads_lists_applicable_configs`.
 - A parent config alone gives no inputs — `hadolint_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `hadolint_reads_lists_applicable_configs`.
 
 ## hadolint_refusal
 
@@ -3697,6 +3700,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A rule naming a config gives no discovered inputs — `markdownlint_reads_lists_applicable_configs`.
 - Otherwise applicable readable configs appear once as full paths in file order — `markdownlint_reads_lists_applicable_configs`.
 - Configs above the rule folder or in unrelated folders are omitted — `markdownlint_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list — `markdownlint_reads_lists_applicable_configs`.
 
 ## markdownlint_refusal
 
@@ -3838,6 +3842,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing named config gives no inputs despite a local default — `mypy_reads_lists_the_pinned_config`.
 - Otherwise only the discovered config within the repository counts — `mypy_reads_lists_the_pinned_config`.
 - No config or a user config alone gives no inputs — `mypy_reads_lists_the_pinned_config`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `mypy_reads_lists_the_pinned_config`.
 
 ## mypy_refusal
 
@@ -4015,7 +4020,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing rule config gives no paths even with a default present — `phpstan_reads_lists_applicable_configs`.
 - Without a rule config only the first available default in the folder is listed — `phpstan_reads_lists_applicable_configs`.
 - A config only in a parent folder gives no paths — `phpstan_reads_lists_applicable_configs`.
-- A non-file or unreadable config does not count as an available text file — `phpstan_reads_lists_applicable_configs`.
+- A non-file config does not count; an unreadable one fails the reads list — `phpstan_reads_lists_applicable_configs`.
 
 ## phpstan_refusal
 
@@ -4132,6 +4137,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Home `.pylintrc` precedes `.config/pylintrc` when both exist — `pylint_reads_lists_the_configs_pylint_reads`.
 - `/root` is skipped and `/etc/pylintrc` is the last fallback — `pylint_reads_lists_the_configs_pylint_reads`.
 - An unset home or literal `~` contributes no home files — `pylint_reads_lists_the_configs_pylint_reads`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `pylint_reads_lists_the_configs_pylint_reads`.
 
 ## pylint_refusal
 
@@ -4262,13 +4268,14 @@ Each function or method visible outside its own file, with one line per conditio
 ## rubocop_reads
 
 - A readable explicit config alone is listed — `rubocop_reads_lists_applicable_configs`.
-- An unavailable explicit config yields no paths without discovery — `rubocop_reads_lists_applicable_configs`.
+- A missing explicit config yields no paths without discovery — `rubocop_reads_lists_applicable_configs`.
 - Without a config, each file directory contributes its nearest nested `.rubocop.yml` alongside the first project or user config, in sorted order — `rubocop_reads_lists_applicable_configs`.
 - Multiple directories selecting the same config contribute it once — `rubocop_reads_lists_applicable_configs`.
 - The outermost `Gemfile` sets the project boundary, falling back to the outermost `gems.rb` only when no `Gemfile` exists — `rubocop_reads_lists_applicable_configs`.
 - Project lookup stops at the project root and admits its `.config/.rubocop.yml` or `.config/rubocop/config.yml` — `rubocop_reads_lists_applicable_configs`.
 - Home `.rubocop.yml` wins over the XDG config; no candidate gives no paths — `rubocop_reads_lists_applicable_configs`.
 - Without `XDG_CONFIG_HOME` the user config directory defaults to `.config` under home — `rubocop_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `rubocop_reads_lists_applicable_configs`.
 
 ## rubocop_refusal
 
@@ -4458,7 +4465,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No settings in scope gives no paths; files above the top or below the rule folder do not count — `ruff_reads_only_the_pinned_settings_chain`.
 - A qualifying ancestor pyproject counts — `ruff_reads_only_the_pinned_settings_chain`.
 - An explicit config replaces the discovered settings path — `ruff_reads_only_the_pinned_settings_chain`.
-- The walk stops at a nearer settings file that is there but cannot be read, and lists it — `ruff_reads_stops_at_unreadable_nearer_settings`.
+- The walk stops at a nearer settings file that is there but cannot be read, and fails the reads list — `ruff_reads_stops_at_unreadable_nearer_settings`.
 - The chosen file precedes its extended files — `ruff_reads_only_the_pinned_settings_chain`.
 - A missing extended file leaves only the successfully read prefix — `ruff_reads_only_the_pinned_settings_chain`.
 - A readable file that fails to parse still counts as read — `ruff_reads_only_the_pinned_settings_chain`.
@@ -4589,6 +4596,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Failure to resolve the repository root leaves the supplied path as the search limit — `settings_not_read_file_states`.
 - A failed Git listing names the folder and includes stderr — `settings_not_read_reports_git_listing_failure`.
 - No repository listing gives a folder-specific error without stderr — `settings_not_read_reports_git_listing_failure`.
+- A deeper .ruff.toml, ruff.toml or pyproject.toml whose look fails for a reason other than nothing being there counts as there and is listed as not read (ADR 0133) — `settings_not_read_file_states`.
 
 ## silenced_by_settings
 
@@ -4918,6 +4926,7 @@ Each function or method visible outside its own file, with one line per conditio
 - The top's `.config/sqlfluff` takes precedence over the macOS fallback in `Library/Application Support/sqlfluff` — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - On Windows an empty primary search falls back to `LOCALAPPDATA/sqlfluff/sqlfluff` when set — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - No config gives an empty list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- A config the engine would read that is there but unreadable fails the reads list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 
 ## sqlfluff_refusal
 
@@ -5020,13 +5029,14 @@ Each function or method visible outside its own file, with one line per conditio
 ## stylelint_reads
 
 - An explicit config replaces all discovery — `stylelint_reads_lists_applicable_configs`.
-- An unreadable explicit config gives no paths and no fallback — `stylelint_reads_lists_applicable_configs`.
+- An unreadable explicit config fails the reads list with no fallback — `stylelint_reads_lists_applicable_configs`.
 - Each file contributes its nearest config, with shared paths listed once in sorted order — `stylelint_reads_lists_applicable_configs`.
 - A package.json with a stylelint key wins over a sibling rc file — `stylelint_reads_lists_applicable_configs`.
 - A package without that key and blank configs are skipped — `stylelint_reads_lists_applicable_configs`.
 - Search includes HOME but not its parents, falling back to the platform global config — `stylelint_reads_lists_applicable_configs`.
 - Without APPDATA on Windows or XDG_CONFIG_HOME on other non-macOS systems the global search uses the home directory when available — `stylelint_reads_lists_applicable_configs`.
 - No config gives no paths — `stylelint_reads_lists_applicable_configs`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `stylelint_reads_lists_applicable_configs`.
 
 ## stylelint_refusal
 
@@ -5074,6 +5084,18 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The one absent test for a config (internal): only not found, not a folder and not a file mean a config is absent; every other read error means it is there — `config_missing_cases`.
 
+## config_there
+
+- A file whose read fails for a reason other than nothing being there is there — `config_there_cases`.
+
+## held_or_why
+
+- A missing name (not found, not a folder, not a file) gives no text; any other read error, or bytes that are not UTF-8, gives the unreadable why naming the file — `held_or_why_cases`.
+
+## held_reads
+
+- Keeps, in order, the paths that hold text and drops the absent; the first unreadable path gives its why — `held_reads_cases`.
+
 ## held_text
 
 - Reads a config as UTF-8 text: the text; nothing when `config_missing` says absent; or the error, a read error or `not UTF-8 text` — `held_text_cases`.
@@ -5119,7 +5141,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An explicit config leaves no discovered paths with or without parameters — `swiftlint_reads_cases`.
 - With parameters only the rule folder's own .swiftlint.yml counts when present — `swiftlint_reads_cases`.
 - Without parameters the rule folder's config and every nested config between each source and the rule folder count, never one above the folder — `swiftlint_reads_cases`.
-- A .swiftlint.yml that is there but cannot be read (any read error except not found, not a folder or not a file) counts, whether it is the rule folder's own or a nested one; not a file still leaves it out — `swiftlint_reads_unreadable_cases`.
+- A .swiftlint.yml that is there but cannot be read, the rule folder's own or a nested one, fails the reads list; one that is not a file is left out — `swiftlint_reads_unreadable_cases`.
 
 ## swiftlint_refusal
 
@@ -5184,10 +5206,11 @@ Each function or method visible outside its own file, with one line per conditio
 ## vale_reads
 
 - A named config replaces discovery — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
-- An unreadable named config gives no fallback — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- An unreadable named config fails the reads list with no fallback — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 - The nearest config wins even above the repository top — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 - Within a folder the preference is `.vale`, `_vale`, `vale.ini`, `.vale.ini`, `_vale.ini` — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 - No config gives no paths — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 
 ## vale_refusal
 
@@ -5362,6 +5385,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A missing explicit config blocks discovery and gives no paths — `yamllint_reads_lists_the_base_config`.
 - Otherwise the nearest recognized config through the repository top is listed — `yamllint_reads_lists_the_base_config`.
 - A user config, a config above the top or no config gives no paths — `yamllint_reads_lists_the_base_config`.
+- A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `yamllint_reads_lists_the_base_config`.
 
 ## yamllint_refusal
 
