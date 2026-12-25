@@ -13,6 +13,29 @@ use rules::{Engine, Rule};
 use std::path::Path;
 
 #[test]
+fn run_phpstan_failed_look() {
+    let folder = Path::new(FAKE_TOP);
+    let config = folder.join(".phpstan.neon");
+    let repo = fake_copy(&["a.php"]);
+    let files = FakeFiles::new().with_file(folder.join("a.php"), "").with_file(&config, "")
+        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let ran = std::cell::Cell::new(false);
+        let run = |_: &ports::Cmd| {
+            ran.set(true);
+            Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+        };
+        let rule = Rule::new("php", Engine::Phpstan, "5");
+        let got = run_phpstan(&PHPSTAN, &rule, folder, &Host { run: &run, on_path: &|_| true, ..*host });
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
+            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()
+        ) }));
+        assert!(!ran.get());
+    });
+}
+
+#[test]
 fn run_phpstan_wrapper_failures() {
     let folder = Path::new(FAKE_TOP);
     for (name, token) in [("empty", None), ("bad%.neon", Some("bad%.neon")), ("phpstan.neon", Some("full"))] {

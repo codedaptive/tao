@@ -72,6 +72,19 @@ fn a_refused_threshold_is_the_param_why() {
 }
 
 #[test]
+fn threshold_run_failed_look() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let own = folder.join(".swiftlint.yml");
+    let entry = limited(Reach::File { option: "--config=", ext: "yml", own: Some(".swiftlint.yml") }, Some("--config="));
+    let files = ports_fakes::FakeFiles::new().with_file(&own, "")
+        .with_failing_call(ports_fakes::FilesOp::ReadInfo, 1, ports::FileError::Other("permission denied".into()));
+    let got = threshold_run(&entry, &rule("C901", "params = { max_complexity = 3 }"), folder, &files);
+    assert_eq!(got.err(), Some(format!(
+        "{}: cctao cannot read it: permission denied; exceptions go in the rule file", own.display()
+    )));
+}
+
+#[test]
 fn a_file_threshold_uses_the_local_config_only_without_an_explicit_one() {
     let folder = Path::new(crate::fake_top::FAKE_TOP);
     let own = folder.join("local.yml");

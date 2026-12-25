@@ -53,6 +53,8 @@ mod options_file_why_tests;
 #[cfg(test)]
 mod parse_markdownlint_tests;
 #[cfg(test)]
+mod run_markdownlint_tests;
+#[cfg(test)]
 mod run_markdownlint_with_tests;
 #[cfg(test)]
 mod yaml_settings_tests;

@@ -23,6 +23,20 @@ enum Expected {
 }
 
 #[test]
+fn options_files_package_config_failed_look() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let config = top.join(".dart_tool/package_config.json");
+    let files = FakeFiles::new()
+        .with_file(top.join("analysis_options.yaml"), "include: package:lints/base.yaml\n")
+        .with_file(&config, "{}")
+        .with_failing_call(FilesOp::ReadInfo, 4, FileError::Other("permission denied".into()));
+    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::Failed {
+        code: None,
+        stderr: format!("{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()),
+    }));
+}
+
+#[test]
 fn options_files_cases() {
     use Lib::{Folder, Unreadable};
     let cases = [
