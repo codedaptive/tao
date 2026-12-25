@@ -74,6 +74,11 @@ exit code: that is report's and cli's.
   `prefix`. Case is ignored for ASCII letters on Windows and kept elsewhere. They are the one home of that rule
   (house design rule 1): engines' own lookups use them, and so does cli's `env_vars_of` when it picks the variables
   `READ_NAMES` and `READ_PREFIXES` name.
+- `EnvVars(pub Vec<(OsString, OsString)>)`, `READ_NAMES` and `READ_PREFIXES` (crate root): the environment engines
+  is given, as (name, value) pairs, and the names and name prefixes cli fills it from (SPEC-layers, The environment
+  is data).
+- `ProbeMemo` (crate root): the run's memo of version probe answers and of the folder's listing. The program makes
+  it and passes it with the ports in `EnginePorts.memo` (the memo and listing bullets above).
 - An adapter may run its engine once for several rules of that engine (an optimisation, not a contract).
 
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
