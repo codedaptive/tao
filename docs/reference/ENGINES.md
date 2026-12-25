@@ -430,7 +430,9 @@ markdownlint-cli2 options file. Each engine's section has its cases.
 
 A rule refused before its engine ran has no exit code. The reason is printed under the counts line of the text
 output (`stderr of <rule> (<engine>):`) and carried in `failed[].stderr_tail` of the JSON output: the last 20 lines
-of the engine's stderr, or Tao's own reason when the engine printed none or was not run.
+of the engine's stderr, or Tao's own reason when the engine printed none or was not run. A rule whose engine ran
+and failed is carried the same way; a failed clippy build adds the compiler's error lines after them, uncut
+([clippy](#clippy)).
 
 ### The order a rule settles in
 
@@ -616,7 +618,7 @@ list of its files git gives, fails, and the others run as they do when git canno
   ```
   clippy-driver -W help
   cargo locate-project --workspace --message-format plain
-  cargo clippy --all-targets --message-format=json --quiet -- --warn=<check> [--allow=<lint>]...
+  cargo clippy --all-targets --keep-going --message-format=json --quiet -- --warn=<check> [--allow=<lint>]...
   ```
 
   The first lists the lints and lint groups of the toolchain in use; `check` is looked up in that list before
@@ -625,6 +627,12 @@ list of its files git gives, fails, and the others run as they do when git canno
   root that cannot be resolved fails the rule before clippy runs. `--all-targets` lints tests, examples and benches
   too, so test code is checked like any other. `--warn=<check>` turns the lint on even if it is off by default.
   Each lint in `params.allow` becomes `--allow=<lint>` after it, so an allowed lint stays off even under `warnings`.
+  `--keep-going` builds every member cargo can reach after one fails, so each broken member reports its own errors;
+  a member that depends on a broken one is not built and reports none.
+- **A failed build.** When the build fails, the rule fails, and its `stderr_tail` ends with the compiler's errors,
+  one line each: `<member>: <file>:<line>:<col>: error[<code>]: <message>` (no location when the error has none, no
+  `[<code>]` when it has no code). Every failed member's first error is always there; the other errors follow, by
+  member, up to 18 lines in all, then one `+N more` line counts the rest.
   One more command, `cargo metadata --no-deps --format-version 1 --offline`, runs there only when a rule with
   `max_nesting` could share the pass (below) or when paths are given (next).
 - **Paths given.** `cctao` runs `cargo metadata --no-deps --format-version 1 --offline` in the Cargo root (not

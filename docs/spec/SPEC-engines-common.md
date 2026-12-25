@@ -237,9 +237,15 @@ the code. cctao handles each such way in the first of these that applies:
 Ruff's project silencers are the one other case: they are merged and counted (SPEC-engine-settings). Before an engine
 order picks 2 or 3, it checks the engine for a switch that would make it 1, and names that check in the order.
 
-**A config cctao cannot read fails the rule** (ADR 0129). This covers any config file the engine would read for the
-rule that cctao reads before the run, for its silencers, its settings or its reads list. When such a file is there
-but cctao cannot read it as text, the rule is Failed before the engine runs:
+**A config cctao cannot read fails the rule** (ADRs 0129 and 0131). This covers any config file the engine would read
+for the rule that cctao reads, inside the repository or outside it (a user or system config such as
+`~/.gitconfig`). It does not matter whether cctao reads the file for its silencers, its settings or its reads list.
+When such a file is there but cctao cannot read it as text, the rule is Failed, and the run's findings are not
+reported:
+- a file cctao reads before the run fails the rule before the engine runs;
+- a file cctao reads only for the reads list, which is made after the run from the files the run checked, fails it
+  when that list is made, in place of the run's outcome. A rule that ran nothing, or is not available, makes no
+  reads list;
 - "cannot read it as text" means a read error, such as permission denied, or bytes that are not UTF-8;
 - the why names the file and the error;
 - the file is never treated as absent, since the engine may read what cctao cannot, and a silencer would then be
