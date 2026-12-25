@@ -90,7 +90,8 @@ repositories hold them, and prose last.
     then shows as that run's failure (Failed, exit 5), never as clean.
   - **One answer everywhere** (ADR 0045): a rule's verdict is one answer in `cctao rules`, `cctao check` and `cctao
     baseline test`, and an engine's is one answer in the report's engines line. Two calls give them, and the engine's
-    version probe runs once per engine per command:
+    version probe runs once per engine per command, or per run in `cctao baseline test`, which writes into the folder
+    between runs (SPEC-engines; ADR 0135):
     - `rule_availability_in` judges one rule, applying every row above that the rule uses, its check's code
       included (below). `cctao check` gives the same NotAvailable before the rule runs.
     - `availability_in` judges the engine, applying only the rows every rule of the engine uses. An engine Available
