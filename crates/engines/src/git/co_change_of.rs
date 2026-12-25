@@ -1,6 +1,7 @@
 use crate::EnginePorts;
 use super::{changed_files, first_added_lines};
 use crate::failed::failed;
+use crate::git_listing::untracked_listed;
 use crate::git_stop::git_stop;
 use crate::text_line_count::text_line_count;
 use crate::is_regular_file::is_regular_file;
@@ -34,7 +35,7 @@ pub(crate) fn co_change_of(
         .into_iter()
         .map(|(path, line)| (RelPath::new(&path), line))
         .collect();
-    let untracked = vcs.untracked_entries(&top).map_err(|err| git_stop(err, ports))?;
+    let untracked = untracked_listed(&top, ports)?;
     let untracked_rel: BTreeSet<RelPath> =
         untracked.iter().filter_map(|path| rel_to_folder(&top, folder, &path.to_string_lossy())).collect();
     let gone = |from: &str| ports.files.read_link_info(&folder.join(from)).is_err();

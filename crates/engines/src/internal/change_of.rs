@@ -1,6 +1,7 @@
 use super::untracked_range_end::untracked_range_end;
 use crate::EnginePorts;
 use crate::failed::failed;
+use crate::git_listing::untracked_listed;
 use crate::git_stop::git_stop;
 use crate::text_line_count::text_line_count;
 use crate::is_regular_file::is_regular_file;
@@ -34,7 +35,7 @@ pub(crate) fn change_of(
         })
         .filter(|(rel, _)| keep(rel))
         .collect();
-    for path in vcs.untracked_entries(&top).map_err(|err| git_stop(err, ports))? {
+    for path in untracked_listed(&top, ports)? {
         let Some(rel) = rel_to_folder(&top, folder, &path.to_string_lossy()).filter(|rel| keep(rel)) else { continue };
         let full = top.join(&path);
         if !is_regular_file(&top, &full, ports.files) {
