@@ -38,7 +38,8 @@ Lanes:
     not applicable. The report does not change. The config that is not JSON, or a `resolve` that is not a list: the rule
     is Failed with the reader's why.
 - **The files of an entry:** the rule's files (the files git tracks and the untracked files git does not ignore, in
-  the rule file's folder, that the rule's scope keeps) from whose path one of the entry's `to` globs captures a name
+  the rule file's folder, that the rule's scope keeps, leaving out any path with a part whose name starts with a
+  dot, as for every file cctao hands ast-grep: SPEC-engines, ADR 0120) from whose path one of the entry's `to` globs captures a name
   (`rules::glob_capture`, SPEC-rules WO-rules-3: `<name>` is one non-empty run within a path component, and when
   several splits fit it begins as late as the path allows and then takes the most). The captured text is the file's
   declared name; a file whose declared name is not a Python identifier is not one of the entry's files. A file one

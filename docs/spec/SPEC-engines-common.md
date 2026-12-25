@@ -237,6 +237,22 @@ the code. cctao handles each such way in the first of these that applies:
 Ruff's project silencers are the one other case: they are merged and counted (SPEC-engine-settings). Before an engine
 order picks 2 or 3, it checks the engine for a switch that would make it 1, and names that check in the order.
 
+**A config cctao cannot read fails the rule** (ADR 0129). This covers any config file the engine would read for the
+rule that cctao reads before the run, for its silencers, its settings or its reads list. When such a file is there
+but cctao cannot read it as text, the rule is Failed before the engine runs:
+- "cannot read it as text" means a read error, such as permission denied, or bytes that are not UTF-8;
+- the why names the file and the error;
+- the file is never treated as absent, since the engine may read what cctao cannot, and a silencer would then be
+  honoured unseen.
+
+"There" means what the engine would read:
+- a file, or a link to one;
+- a name whose look fails for a reason other than nothing being there (ADR 0111).
+
+Nothing being there is not refused. A folder or a dangling link at the name is treated as the engine treats it. The
+gitleaks lines in SPEC-engines (the extend chain and `.gitleaksignore`) and SwiftLint's nested configs were this
+line's first cases.
+
 **The settings honoured unseen when this rule was written.** Each takes the first of 1 to 3 that applies:
 - golangci-lint: `exclusions`, `issues.exclude`, `issues.exclude-rules`, `issues.exclude-use-default`,
   `exclude-rules`, `run.skip-dirs` and `run.skip-files` in the config it reads. Also the settings under
