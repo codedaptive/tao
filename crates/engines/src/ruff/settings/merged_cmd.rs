@@ -52,7 +52,8 @@ fn settings_for_run<'a>(
     match merge.settings.iter().find(|(file, _)| file == path) {
         Some((_, Ok(settings))) => Ok(Some(settings)),
         _ if keep_project => Ok(None),
-        Some((_, Err(err))) => Err(copy_failed(path, err)),
+        Some((_, Err(err))) => Err(merge.unreadable.iter().find(|(file, _)| file == path)
+            .map_or_else(|| copy_failed(path, err), |(_, why)| why.clone())),
         None => Err(copy_failed(path, "it was not read")),
     }
 }

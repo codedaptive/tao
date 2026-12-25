@@ -38,7 +38,7 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
         let settings = selected.as_ref().map(|p| (p.clone(), if error { Err("unreadable".into()) } else { Ok(ProjectSettings { path: p.clone(), chain: vec![p.clone()], selectors: if selectors { vec!["F".into()] } else { vec![] }, silencers: if ignores { vec![silencer(SilencerSource::Project, "F401")] } else { vec![] } }) })).into_iter().collect();
         let files = FakeFiles::new();
         let stripped = if tao { vec![(selected.unwrap(), Ok(StrippedCopy { path: "/temp/copy.toml".into(), folder: "/temp/not-present".into(), files: &files }))] } else { vec![] };
-        let merge = RuffMerge { settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
+        let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project }, tao: if ignores { vec![silencer(SilencerSource::Tao, "E741")] } else { vec![] }, tao_checks: vec![], found: found.map(PathBuf::from), settings, stripped };
         let only: Vec<RelPath> = only.iter().map(|p| RelPath::new(p)).collect();
         let threshold: Vec<OsString> = threshold.iter().map(OsString::from).collect();
         let (mut cmd, paths) = merged_cmd(&rule, Path::new("/repo/sub"), &only, &merge, &threshold, &ports_fakes::FakeFiles::new()).unwrap();
@@ -51,7 +51,7 @@ fn merged_cmd_selects_each_rules_settings_and_builds_its_run() {
     let key = PathBuf::from("/repo/sub/../ruff.toml");
     let path = PathBuf::from("/repo/ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![silencer(SilencerSource::Project, "F401")] };
-    let mut merge = RuffMerge {
+    let mut merge = RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Tao,
         tao: vec![],
         tao_checks: vec![],
@@ -81,7 +81,7 @@ fn merged_cmd_strips_verbatim_disk_from_config() {
     let path = folder.join("ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
     for (name, read) in [("read", Ok(settings)), ("unread", Err("unreadable".into()))] {
-        let merge = RuffMerge {
+        let merge = RuffMerge { texts: vec![], unreadable: vec![],
             settings_win: SettingsWin::Project,
             found: Some(path.clone()),
             settings: vec![(path.clone(), read)],
@@ -115,7 +115,7 @@ fn merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite() {
             settings.silencers.push(silencer(SilencerSource::Project, "E501"));
             tao.push(Silencer { glob: Some("later/*".into()), ..tao[0].clone() });
         }
-        let mut merge = RuffMerge {
+        let mut merge = RuffMerge { texts: vec![], unreadable: vec![],
             settings_win: SettingsWin::Tao,
             found: Some(path.clone()),
             settings: vec![(path.clone(), Ok(settings))],
@@ -156,6 +156,9 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
         ("unreadable parent", "r", Some("../ruff.toml"), true, false, true, "tests/*", Err(unreadable_parent.as_str())),
         ("unreadable found", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
         ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err(unreadable_own.as_str())),
+        ("injected found", "r", None, true, false, true, "tests/*", Err("bare unreadable reason")),
+        ("injected own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err("bare unreadable reason")),
+        ("injected parent", "r", Some("../ruff.toml"), true, false, true, "tests/*", Err("bare unreadable reason")),
         ("not read", "r", None, true, false, false, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: it was not read")),
         ("ruff-project unreadable", "ruff-project", None, true, false, true, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("project wins, own config unreadable", "r", Some("../ruff.toml"), false, false, true, "tests/*", Ok(("/repo", parent.as_str(), "sub/tests/*"))),
@@ -173,7 +176,7 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
             };
             let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: if project_silencer { vec![silencer(SilencerSource::Project, "E501")] } else { vec![] } };
             let files = FakeFiles::new();
-            let merge = RuffMerge {
+            let merge = RuffMerge { texts: vec![], unreadable: if name.starts_with("injected ") || name == "ruff-project unreadable" || name == "project wins, own config unreadable" { vec![(path.clone(), "bare unreadable reason".into())] } else { vec![] },
                 settings_win: if tao { SettingsWin::Tao } else { SettingsWin::Project },
                 tao: vec![Silencer { source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(), glob: Some(glob.into()), selectors: vec!["F401".into()] }],
                 tao_checks: vec![], found: Some("/repo/ruff.toml".into()),
