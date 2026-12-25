@@ -11,13 +11,8 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome, NO_FILE_UNDER_PATHS_WHY};
 #[path = "support/read_rule_file.rs"]
 mod read_rule_file;
 
-fn run_names(folder: &std::path::Path, params: &str, only: &[RelPath]) -> RuleOutcome {
-    fs::write(folder.join("tao.toml"), format!("version = 1\n[[rule]]\nid = \"names\"\nengine = \"ast-grep\"\ncheck = \"names.yml\"\nfix = \"f\"\n{params}")).unwrap();
-    let file = read_rule_file::read_rule_file(&folder.join("tao.toml")).unwrap();
-    let mut runs = run_rules_versioned_at(&file, folder, only, None, disk_ports::disk_ports()).runs;
-    assert_eq!(runs.len(), 1, "{runs:?}");
-    runs.remove(0).outcome
-}
+#[path = "support/run_rule.rs"]
+mod run_rule;
 
 #[test]
 fn ast_grep_runs_a_list_parameterized_rule() {
@@ -29,9 +24,10 @@ fn ast_grep_runs_a_list_parameterized_rule() {
     fs::write(folder.join("example.js"), "console.log(foo);\nconsole.log(baz);\n").unwrap();
     let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
     fs::write(folder.join("names.yml"), yaml).unwrap();
-    let result = run_names(&folder, "params = { names = [\"foo\", \"bar\"] }\n", &[]);
+    let outcomes = run_rule::run_rule(&folder, "ast-grep", "names.yml", "params = { names = [\"foo\", \"bar\"] }\n", &[], disk_ports::disk_ports());
     fs::remove_dir_all(&folder).unwrap();
-    let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
+    assert_eq!(outcomes.len(), 1, "{outcomes:?}");
+    let RuleOutcome::Findings(hits) = &outcomes[0] else { panic!("expected findings, got {:?}", outcomes[0]) };
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].path, RelPath::new("example.js"));
     assert_eq!(hits[0].line, Some(1));
@@ -50,9 +46,10 @@ fn ast_grep_reports_a_file_an_ignore_file_lists() {
     fs::write(folder.join(".ignore"), "example.js\n").unwrap();
     let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
     fs::write(folder.join("names.yml"), yaml).unwrap();
-    let result = run_names(&folder, "params = { names = [\"foo\"] }\n", &[]);
+    let outcomes = run_rule::run_rule(&folder, "ast-grep", "names.yml", "params = { names = [\"foo\"] }\n", &[], disk_ports::disk_ports());
     fs::remove_dir_all(&folder).unwrap();
-    let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
+    assert_eq!(outcomes.len(), 1, "{outcomes:?}");
+    let RuleOutcome::Findings(hits) = &outcomes[0] else { panic!("expected findings, got {:?}", outcomes[0]) };
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].path, RelPath::new("example.js"));
     assert_eq!(hits[0].line, Some(1));
@@ -73,9 +70,10 @@ fn ast_grep_scans_a_tracked_gitignored_file_named_on_its_command_line() {
     git::git(&folder, &["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"], b"");
     let yaml = "id: selected-names\nlanguage: JavaScript\nmessage: matched name\nseverity: warning\nrule:\n  kind: identifier\n  regex: '^(?:{{names}})$'\n";
     fs::write(folder.join("names.yml"), yaml).unwrap();
-    let result = run_names(&folder, "params = { names = [\"foo\"] }\n", &[RelPath::new("build/a.js")]);
+    let outcomes = run_rule::run_rule(&folder, "ast-grep", "names.yml", "params = { names = [\"foo\"] }\n", &[RelPath::new("build/a.js")], disk_ports::disk_ports());
     fs::remove_dir_all(&folder).unwrap();
-    let RuleOutcome::Findings(hits) = result else { panic!("expected findings, got {result:?}") };
+    assert_eq!(outcomes.len(), 1, "{outcomes:?}");
+    let RuleOutcome::Findings(hits) = &outcomes[0] else { panic!("expected findings, got {:?}", outcomes[0]) };
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].path, RelPath::new("build/a.js"));
     assert_eq!(hits[0].line, Some(1));
