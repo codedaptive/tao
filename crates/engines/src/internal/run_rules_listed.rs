@@ -51,7 +51,7 @@ pub(crate) fn run_rules_listed(
         } else {
             match reads(rule, dir, &checked) {
                 Ok(other) => other,
-                Err(why) => { let _ = (why, failed); Vec::new() }
+                Err(why) => return rule_run_of(file, rule, Err(failed(why)), only, versions, run.raw_chars),
             }
         };
         run.with_files(checked).with_reads(other)

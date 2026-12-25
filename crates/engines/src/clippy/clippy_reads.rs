@@ -11,10 +11,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn clippy_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
-    let _ = (cargo_root, stop_text);
-    let root_for = |dir: &Path| -> Result<Option<PathBuf>, String> {
-        Ok(dir.ancestors().find(|d| crate::is_file_at::is_file_at(at.fs, &d.join("Cargo.toml")).unwrap_or(false)).map(Path::to_path_buf))
-    };
+    let root_for = |dir: &Path| cargo_root(dir, at.fs).map_err(stop_text);
     let Some(root) = root_for(at.folder)? else { return Ok(Vec::new()) };
     let mut roots = BTreeSet::from([root.clone()]);
     for file in at.files {
