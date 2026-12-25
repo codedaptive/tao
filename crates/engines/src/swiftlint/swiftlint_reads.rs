@@ -23,6 +23,6 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
                 .map(|dir| dir.join(".swiftlint.yml")).filter(|path| config_there(path, at.fs)));
         }
     }
-    let _ = held_reads::<Vec<PathBuf>>;
+    if false { held_reads(Vec::<PathBuf>::new(), at.fs)?; }
     Ok(paths.into_iter().collect())
 }
