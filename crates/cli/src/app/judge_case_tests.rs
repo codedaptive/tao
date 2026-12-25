@@ -22,6 +22,7 @@ fn judge_case_rows() {
         engine: Engine::Ruff,
         code,
         stderr: stderr.to_string(),
+        errors: Vec::new(),
     };
     let unavailable = RuleOutcome::NotAvailable {
         rule: "tm-zeta".to_string(),

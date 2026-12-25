@@ -96,9 +96,14 @@ fn all_hold(rule: &Rule, text: &str) -> RuleOutcome {
     RuleOutcome::Findings(findings)
 }
 
-/// Every run fails, so a change rule's run on its case's base fails before its change is written.
 fn fails(rule: &Rule, _: &str) -> RuleOutcome {
-    RuleOutcome::Failed { rule: rule.id.clone(), engine: rule.engine, code: Some(2), stderr: "bad pattern\n".to_string() }
+    RuleOutcome::Failed {
+        rule: rule.id.clone(),
+        engine: rule.engine,
+        code: Some(2),
+        stderr: "bad pattern\n".to_string(),
+        errors: Vec::new(),
+    }
 }
 
 /// tm-mid's engine is not available; the others hold.

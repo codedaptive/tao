@@ -400,17 +400,19 @@ fn a_rule_failed_on_the_base_exits_5_and_names_added_lines_next() {
         CheckedRules { runs: vec![q], engines: vec![] }
     };
     let run_rules_at_base = |_: &RuleFile, _: &Path, _: &[RelPath], _: &str, _: &[String], _: &mut dyn std::io::Write| {
-        let outcome = RuleOutcome::Failed { rule: "q".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
+        let outcome = RuleOutcome::Failed {
+            rule: "q".into(),
+            engine: Engine::Ruff,
+            code: Some(2),
+            stderr: "boom".into(),
+            errors: Vec::new(),
+        };
         CheckedRules { runs: vec![RuleRun::new("q".to_string(), Engine::Ruff, outcome, None)], engines: vec![] }
     };
     let failed_report = |_: &RuleFile, outcomes: Outcomes, _: (&Path, &Oid), _: Vec<Finding>, _: NoFiles, _: &ApprovalCheck| {
         let mut r = report(vec![], vec![]);
-        for (_, outcome) in outcomes {
-            if let RuleOutcome::Failed { rule, engine, code, stderr } = outcome {
-                r.failed.push(Failed { rule, engine, code, stderr_tail: stderr });
-                r.counts.failed += 1;
-            }
-        }
+        r.failed = report_failed(outcomes);
+        r.counts.failed = r.failed.len();
         Ok(r)
     };
     let w = CheckWorld {
@@ -794,19 +796,26 @@ fn run_check_ruff_settings_rows() {
     }
 }
 
-/// A report builder that carries the outcomes as they come: each `Findings` run's findings kept, each `Failed` run
-/// listed as failed with its stderr; the rule file's exceptions are not looked at.
+fn report_failed(outcomes: Outcomes) -> Vec<Failed> {
+    let ports = report::ReportPorts {
+        repo: &ports_fakes::FakeRepo::new(),
+        files: &ports_fakes::FakeFiles::new(),
+        clock: &ports_fakes::FakeClock::new(0),
+    };
+    let rules = RuleFile::new(PathBuf::from("/repo"));
+    report::build_report_with_no_files_checked(&rules, outcomes, None, Vec::new(), &ApprovalCheck::default(), &ports)
+        .unwrap()
+        .failed
+}
+
 fn transcribed(_: &RuleFile, outcomes: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck) -> Result<Report, ReportError> {
     let mut r = report(vec![], vec![]);
-    for (_, outcome) in outcomes {
-        match outcome {
-            RuleOutcome::Findings(found) => r.findings.extend(found),
-            RuleOutcome::Failed { rule, engine, code, stderr } => {
-                r.failed.push(Failed { rule, engine, code, stderr_tail: stderr });
-                r.counts.failed += 1;
-            }
-            RuleOutcome::NotAvailable { .. } => {}
+    for (_, outcome) in &outcomes {
+        if let RuleOutcome::Findings(found) = outcome {
+            r.findings.extend(found.iter().cloned());
         }
     }
+    r.failed = report_failed(outcomes);
+    r.counts.failed = r.failed.len();
     Ok(r)
 }

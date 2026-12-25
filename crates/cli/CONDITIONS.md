@@ -206,7 +206,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Collect findings in order without changing head: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`findings on the base, in run order`)
 - No runs leave head alone: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`no base runs`)
 - Clean is not failed: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a base run with no findings`)
-- Replace matching head outcome with base failure and stderr: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a failed base run`)
+- Replace matching head outcome with base failure and stderr: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a failed base run with no errors`)
+- A failed base run's error lines follow a line naming the base, each unchanged: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a failed base run with errors: a line naming the base, then each line unchanged`)
 - Unavailable becomes failure with reason: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a base run not available`)
 - Ignore unmatched base id: `src/app/base_compared_tests.rs::base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not_end_in_findings` (`a base run of an id the head lacks`)
 
@@ -2358,6 +2359,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Security-only errors exit four: `tests/validation/cli_check.rs::security_error_alone_exits_four` (cfg(unix))
 - Engine failure includes stderr tail and exits five: `src/app/run_check_tests.rs::a_failed_engine_exits_5_with_its_stderr_tail_between_the_counts_and_next`
 - JSON report contains exit and next: `src/app/run_check_tests.rs::json_is_one_line_with_the_report_exit_and_next_at_the_top`
+- A clippy build with 20 failed members keeps every member's first error line in the JSON stderr tail, counts the rest in one `+N more` line and exits five: `src/app/integration/check_clippy_20_members_tests.rs::check_json_of_a_clippy_build_with_20_failed_members_keeps_each_members_first_error`
 - Causes yield per-rule guidance: `src/app/integration/run_check_not_available_tests.rs::mixed_unavailable_entries_each_get_their_own_next_step`
 - Invalid config warns without changing report: `src/app/integration/run_check_home_tests.rs::json_unknown_config_key_warns_once_without_changing_the_report_or_exit`
 - Zero runs do not create log: `src/app/integration/run_check_home_tests.rs::no_log_is_created_when_no_engine_ran`
