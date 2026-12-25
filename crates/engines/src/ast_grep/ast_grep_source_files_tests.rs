@@ -19,7 +19,7 @@ fn ast_grep_source_files_cases() {
     let mut failed = Vec::new();
     for (label, paths, listings) in rows {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let repo = CountedRepo { inner: fake_copy(paths), listings: Cell::new(0) };
+            let repo = CountedRepo { inner: fake_copy(paths), listings: Cell::new(0), untracked: Cell::new(0) };
             let files = paths.iter().fold(FakeFiles::new(), |files, path| files.with_file(folder.join(path), ""));
             let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
             let got = [ast_grep_source_files(folder, ports), ast_grep_source_files(folder, ports)];
