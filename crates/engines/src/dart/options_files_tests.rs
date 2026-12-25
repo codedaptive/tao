@@ -87,6 +87,12 @@ fn options_files_unreadable_options_fail_the_rule() {
         ("failed look", with_options(b"{}\n").with_failing_call(FilesOp::ReadInfo, 1, denied()), options_denied),
         ("not UTF-8", with_options(b"\xff\xfe"), options_not_text),
         ("include resolve denied", with_include().with_failing_call(FilesOp::ResolveFile, 2, denied()), include_denied),
+        (
+            "include folder resolve denied",
+            with_options(b"include: base.yaml\n").with_folder(top.join("base.yaml"))
+                .with_failing_call(FilesOp::ResolveDir, 3, denied()),
+            include_denied,
+        ),
         ("include read denied", with_include().with_failing_call(FilesOp::ReadText, 2, denied()), include_denied),
     ] {
         let got = options_files(&top, &top, &top, &files);
