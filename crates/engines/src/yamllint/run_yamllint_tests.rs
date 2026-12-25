@@ -12,6 +12,29 @@ use rules::{Engine, Rule};
 use std::path::Path;
 
 #[test]
+fn run_yamllint_failed_look() {
+    let folder = Path::new(FAKE_TOP);
+    let config = folder.join(".yamllint");
+    let repo = crate::fake_copy::fake_copy(&["a.yaml"]);
+    let files = FakeFiles::new().with_file(folder.join("a.yaml"), "").with_file(&config, "")
+        .with_failing_call(ports_fakes::FilesOp::ReadInfo, 1, ports::FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let ran = std::cell::Cell::new(false);
+        let run = |_: &ports::Cmd| {
+            ran.set(true);
+            Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
+        };
+        let rule = Rule::new("yaml", Engine::Yamllint, "truthy");
+        let got = run_yamllint(&YAMLLINT, &rule, folder, &crate::host::Host { run: &run, on_path: &|_| true, ..*host });
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
+            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()
+        ) }));
+        assert!(!ran.get());
+    });
+}
+
+#[test]
 fn run_yamllint_rejects_non_unicode_base() {
     let folder = Path::new(FAKE_TOP).join(not_unicode_path("bad", ""));
     let repo = FakeRepo::new().with_copy(folder.clone(), Oid("head".into()), vec![], vec!["a.yaml".into()], vec![], vec![]);

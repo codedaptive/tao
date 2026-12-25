@@ -17,6 +17,9 @@ pub(super) fn group_silenced(
 ) -> Result<Vec<SettingsSilenced>, String> {
     let settings: Option<&ProjectSettings> = match path {
         Some(path) => {
+            if let Some((_, why)) = merge.unreadable.iter().find(|(file, _)| file == path) {
+                return Err(why.clone());
+            }
             let Some((_, read)) = merge.settings.iter().find(|(file, _)| file == path) else {
                 return Err(format!("the ruff settings {} were not read in this check", path.display()));
             };
@@ -34,7 +37,7 @@ pub(super) fn group_silenced(
         let why = |err| {
             format!("cannot make the stripped copy of the ruff settings {}: {err}", settings.path.display())
         };
-        StrippedCopy::write(settings, host.ports.files).map_err(why)
+        StrippedCopy::write(settings, &merge.texts, host.ports.files).map_err(why)
     });
     let copy = copy.transpose()?;
     let config = copy.as_ref().map(|copy| copy.path.as_path()).or(path);

@@ -13,6 +13,30 @@ use rules::{Engine, RelPath, Rule};
 use std::path::Path;
 
 #[test]
+fn run_actionlint_failed_look() {
+    let folder = Path::new(FAKE_TOP);
+    let config = folder.join(".github/actionlint.yaml");
+    let workflow = ".github/workflows/ci.yml";
+    let repo = fake_copy(&[workflow]);
+    let files = FakeFiles::new().with_file(folder.join(workflow), "").with_file(&config, "")
+        .with_failing_call(ports_fakes::FilesOp::ReadInfo, 1, ports::FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let ran = std::cell::Cell::new(false);
+        let run = |_: &ports::Cmd| {
+            ran.set(true);
+            Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+        };
+        let rule = Rule::new("workflow", Engine::Actionlint, "expression");
+        let got = run_actionlint(&ACTIONLINT, &rule, folder, &Host { run: &run, on_path: &|_| true, ..*host });
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
+            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()
+        ) }));
+        assert!(!ran.get());
+    });
+}
+
+#[test]
 fn run_actionlint_failures() {
     let folder = Path::new(FAKE_TOP);
     let workflow = ".github/workflows/ci.yml";

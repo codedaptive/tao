@@ -6,7 +6,7 @@ use std::path::Path;
 
 #[test]
 fn group_silenced_refuses_settings_not_read_in_this_check() {
-    let mut merge = RuffMerge {
+    let mut merge = RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Project,
         found: None,
         settings: vec![],
@@ -41,6 +41,9 @@ fn group_silenced_refuses_settings_not_read_in_this_check() {
     };
     merge.settings.push((path.into(), Err("invalid settings".into())));
     assert_eq!(evaluate(&merge), Err("invalid settings".into()));
+    merge.unreadable.push((path.into(), "bare unreadable reason".into()));
+    assert_eq!(evaluate(&merge), Err("bare unreadable reason".into()));
+    merge.unreadable.clear();
     let mut settings = super::ProjectSettings {
         path: path.into(), chain: vec![path.into()], selectors: vec![], silencers: vec![],
     };
@@ -51,7 +54,7 @@ fn group_silenced_refuses_settings_not_read_in_this_check() {
         glob: None, selectors: vec!["F401".into()],
     });
     merge.settings[0].1 = Ok(settings);
-    assert_eq!(evaluate(&merge), Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml: no such file or folder".into()));
+    assert_eq!(evaluate(&merge), Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: the ruff settings /repo/ruff.toml were not read in this check".into()));
 }
 
 #[cfg(windows)]
@@ -68,7 +71,7 @@ fn group_silenced_refuses_cross_drive_globs_without_running() {
             glob: None, selectors: vec!["E501".into()],
         }],
     };
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Project,
         found: Some(path.clone()),
         settings: vec![(path.clone(), Ok(settings))],
@@ -113,7 +116,7 @@ fn group_silenced_rebases_only_the_tao_glob() {
     let path = Path::new("/repo/sub/ruff.toml");
     let files = FakeFiles::new().with_file(path, "[lint]\nper-file-ignores = { 'tests/*' = ['F401'] }");
     let settings = project_settings_of(path, &|file| files.read_text(file)).unwrap();
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![(path.into(), "[lint]\nper-file-ignores = { 'tests/*' = ['F401'] }".into())], unreadable: vec![],
         settings_win: SettingsWin::Project,
         found: Some(path.into()),
         settings: vec![(path.into(), Ok(settings))],
@@ -180,7 +183,7 @@ fn group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings(
     let folder = Path::new("/repo");
     let first = Rule::new("first", Engine::Ruff, "F");
     let second = Rule::new("second", Engine::Ruff, "F401");
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Tao, settings: vec![], stripped: vec![], found: None, tao_checks: vec![],
         tao: ["F", "E501"].map(|code| Silencer {
             source: SilencerSource::Tao, file: None, setting: "ignore".into(), glob: None, selectors: vec![code.into()],
@@ -211,7 +214,7 @@ fn group_silenced_reports_the_run_or_first_glob_failure() {
     use super::{Silencer, SilencerSource};
     let folder = Path::new("/repo");
     let rule = rules::Rule::new("r", rules::Engine::Ruff, "F401");
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Tao, settings: vec![], stripped: vec![], found: None, tao_checks: vec![],
         tao: ["a/*", "b/*"].map(|glob| Silencer {
             source: SilencerSource::Tao, file: None, setting: "per_file_ignores".into(),

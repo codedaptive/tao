@@ -2,16 +2,19 @@ use super::{actionlint_config, config_suppression, integration_args, is_workflow
 use crate::is_file_at::is_file_at;
 use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, Entry};
+use crate::file_or_noted::file_or_noted;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::null_device_str::NULL_DEVICE;
 use crate::parse_failed::parse_failed;
+use crate::refuse_unread::refuse_unread;
 use crate::repo_top::repo_top;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use crate::with_paths::with_paths;
 use rules::{RelPath, Rule};
+use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
@@ -25,7 +28,10 @@ pub(crate) fn run_actionlint(entry: &Entry, rule: &Rule, folder: &Path, host: &H
         host.only,
     )?;
     let top = repo_top(folder, host.ports)?;
-    let config = actionlint_config(rule.config.as_deref(), folder, &top, &|path| is_file_at(host.ports.files, path));
+    let unread = RefCell::new(None);
+    let is_file = |path: &Path| file_or_noted(is_file_at(host.ports.files, path), path, &unread);
+    let config = actionlint_config(rule.config.as_deref(), folder, &top, &is_file);
+    refuse_unread(&unread)?;
     if let Some(path) = &config {
         let text = host.ports.files.read_text(path).map_err(|err| Stop::Failed {
             code: None,

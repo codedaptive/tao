@@ -97,5 +97,56 @@ fn ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed() {
         });
         if row.is_err() { failed.push(name); }
     }
+    for (name, files, want) in [
+        ("readable", FakeFiles::new().with_file("ruff.toml", "[lint]\nselect = ['E']"), None),
+        ("absent", FakeFiles::new(), None),
+        ("read error", FakeFiles::new().with_file("ruff.toml", "")
+            .with_failing_call(FilesOp::ReadText, 2, FileError::Other("permission denied".into())),
+            Some("ruff.toml: cctao cannot read it: permission denied; exceptions go in the rule file")),
+        ("not UTF-8", FakeFiles::new().with_file("ruff.toml", [0xff, 0xfe, b'x']),
+            Some("ruff.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file")),
+        ("extended file not UTF-8", FakeFiles::new().with_file("ruff.toml", "extend = 'base.toml'")
+            .with_file("base.toml", [0xff, 0xfe, b'x']),
+            Some("base.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file")),
+        ("extended file missing", FakeFiles::new().with_file("ruff.toml", "extend = 'missing.toml'"), None),
+        ("malformed", FakeFiles::new().with_file("ruff.toml", "not = [valid"), None),
+    ] {
+        let folder = Path::new(".");
+        let mut file = RuleFile::parse("version = 1\nsettings_win = 'tao'\n", folder).unwrap();
+        file.rules = vec![Rule { config: Some("ruff.toml".into()), ..Rule::new("r", Engine::Ruff, "E711") }];
+        let merge = ruff_merge_of(&file, Some(folder), folder, &files);
+        let read: Vec<bool> = merge.settings.iter().map(|(_, result)| result.is_ok()).collect();
+        let got: Vec<(&Path, &str)> = merge.unreadable.iter().map(|(path, why)| (path.as_path(), why.as_str())).collect();
+        let expected: Vec<(&Path, &str)> = want.map(|why| (Path::new("ruff.toml"), why)).into_iter().collect();
+        if read != [name == "readable"] || got != expected {
+            eprintln!("{name}: settings read {read:?}, unreadable {got:?}, expected {expected:?}");
+            failed.push(name);
+        }
+    }
+    {
+        let found = root.join("ruff.toml");
+        let own = root.join("own.toml");
+        let base = root.join("base.toml");
+        let found_text = "extend = 'base.toml'\n[lint]\nignore = ['F401']";
+        let own_text = "extend = 'base.toml'\n[lint]\nignore = ['E501']";
+        let base_text = "[lint]\nselect = ['F']";
+        let mut files = FakeFiles::new().with_file(&found, found_text).with_file(&own, own_text).with_file(&base, base_text);
+        for n in 5..=30 {
+            files = files.with_failing_call(FilesOp::ReadText, n, FileError::Other("unexpected read".into()));
+        }
+        let mut file = RuleFile::parse("version = 1\nsettings_win = 'tao'\n", &root).unwrap();
+        file.rules = vec![Rule::new("r", Engine::Ruff, "E711"),
+            Rule { config: Some("own.toml".into()), ..Rule::new("own", Engine::Ruff, "E501") }];
+        let merge = ruff_merge_of(&file, Some(&root), &root, &files);
+        assert_eq!(merge.settings.len(), 2, "shared chain");
+        assert!(merge.settings.iter().all(|(_, result)| result.is_ok()), "shared chain");
+        assert_eq!(merge.stripped.len(), 2, "shared chain");
+        assert!(merge.stripped.iter().all(|(_, result)| result.is_ok()), "shared chain");
+        assert!(merge.unreadable.is_empty(), "shared chain");
+        assert_eq!(merge.texts.len(), 3, "shared chain");
+        for (path, text) in [(found, found_text), (own, own_text), (base, base_text)] {
+            assert_eq!(merge.texts.iter().filter(|(p, t)| p == &path && t == text).count(), 1, "shared chain");
+        }
+    }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

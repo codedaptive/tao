@@ -498,6 +498,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## clippy_conf_free
 
+- A failed look at clippy.toml or .clippy.toml, or at the Cargo root, means Tao cannot tell: not conf-free, so the rule runs alone outside the shared pass; no refusal, since cctao reads no clippy.toml (SPEC-scripted-checks) — `clippy_conf_free_failed_looks`.
 - Files detects `clippy.toml` in a package folder or an ancestor — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 - Successful metadata with an empty package list does not establish that the workspace is configuration-free — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 
@@ -743,6 +744,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## hits_clippy
 
+- A failed clippy build with nothing on cargo's stderr is a failed rule whose stderr is empty and whose errors are the build's error lines; Tao never puts its own quote of clippy's output in that stderr — `a_failed_build_is_failed_with_code_101_cargos_stderr_and_its_error_lines`.
+- A failed look at Cargo.toml while choosing the root fails the rule with `unreadable_why`, never a parent root (ADR 0132) — `hits_clippy_failed_look_at_cargo_root`.
 - A workspace root printed through a symlink still yields hits relative to the rule folder — `a_workspace_root_printed_through_a_symlink_still_reads_the_hits`.
 - An unresolvable workspace root fails without an exit code before Clippy runs — `an_unresolvable_workspace_stops_before_clippy`.
 - An unknown parameter or malformed allow list fails before any run — `a_param_other_than_allow_is_failed_with_the_reason_and_nothing_runs`, `an_allow_that_is_not_a_list_is_failed_with_the_reason_and_nothing_runs`.
@@ -1005,6 +1008,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## options_files
 
+- .dart_tool/package_config.json before a `package:` include: a failed look, or a failed read after a good look, fails the rule before the engine runs with `unreadable_why` — `options_files_package_config_failed_look`, `options_files_package_config_unreadable_after_good_look`.
+- A failed look at the governing file's pubspec.yaml while choosing the root fails the rule with `unreadable_why` naming it (ADR 0132) — `options_files_pubspec_failed_look`.
 - The nearest `analysis_options.yaml` at or above the rule's folder governs it — `options_files_cases` (nearest governing file).
 - Each governing file gets its own chain, the nearest first, then nested files in path order — `options_files_cases` (nested path order and hidden folder).
 - The walk skips folders whose names start with a dot — `options_files_cases` (nested path order and hidden folder).
@@ -1055,6 +1060,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## package_root
 
+- `root_holding` for Package.swift: a file sets the root, nothing there goes on to the parent, and any other look error fails the rule (ADR 0132) — `run_periphery_failed_look_at_package_root`.
 - The nearest folder at or below the top holding a regular `Package.swift` wins — `package_root_tests::nearest`, `package_root_tests::at_top`.
 - The search never goes above the top — `package_root_tests::above_top`, `package_root_tests::absent`.
 - A `Package.swift` folder does not count — `package_root_tests::skips_folder`.
@@ -1158,12 +1164,14 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## regular_text
 
+- Keeps its Option contract: a failed look gives no text. Its callers are the reads-list readers — `regular_text_cases`.
 - Reads follow links, for the config names an adapter looks for because its engine reads them (SPEC-engines-common, Links in what cctao reads from the repository), and decode bytes lossily — `regular_text_cases`.
 - A readable regular file yields text with invalid bytes replaced — `regular_text_reads_lossily_or_returns_none`
 - Non-files and failed reads give no text — `regular_text_reads_lossily_or_returns_none`
 
 ## is_file_at
 
+- Answers `Result<bool, FileError>`: nothing there (`config_missing`: not found, not a folder, not a file) is false; any other look error is the error — `is_file_at_cases`.
 - An absent path, a folder and a dangling link are not a file — `is_file_at_cases`.
 - A file, or a link to a file, is a file — `is_file_at_cases`.
 
@@ -1277,6 +1285,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_actionlint
 
+- .github/actionlint.yaml and .yml: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `run_actionlint_failed_look`.
 - Workflow paths run in batches and hits come back in batch order — `run_actionlint_batches_in_order`.
 - A `paths` ignore in `.github/actionlint.yaml` fails the rule and names the config — `actionlint_rule_reports_workflows_suppressions_and_availability`.
 - A stopped workflow listing gives `Failed` before launch — `run_actionlint_failures`.
@@ -1315,6 +1324,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_detekt
 
+- detekt.yml, when the rule names no config: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `run_detekt_failed_look`.
 - Each path batch gets its own SARIF report and hits come back in batch order — `run_detekt_batches_reports_and_counts_without_console`.
 - Without a named config, `detekt.yml` in the rule folder supplies the base settings; it cannot disable or exclude the picked rule, but invalid settings for another rule fail the run — `run_detekt_config_layers`, `repo_config_cannot_switch_off_or_exclude_picked_rule`, `invalid_other_rule_in_repo_config_fails`.
 - The SARIF report supplies findings for the picked rule; the raw count includes matching report text and stderr but not console output — `run_detekt_counts_the_matching_report_and_stderr_without_console`.
@@ -1336,6 +1346,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_hadolint
 
+- .hadolint.yaml and .yml: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `run_hadolint_failed_look`.
 - Dockerfile paths run in batches and hits come back in batch order — `run_hadolint_batches_in_order`.
 - Variables come from the supplied environment, not the process's. The engine receives every variable except those whose names start with `HADOLINT_`; on Windows that prefix matches in any ASCII case (`hadolint_`, `Hadolint_`), elsewhere only as written — `run_hadolint_uses_the_supplied_variables_and_config`.
 - A discovered or explicit config that lists the check under `ignored` gives Failed without running the engine — `run_hadolint_uses_the_supplied_variables_and_config`.
@@ -1358,6 +1369,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_markdownlint
 
+- The options file and the applying .markdownlint.* configs: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111); the look error wins over config_stop's own stop — `run_markdownlint_failed_look`, `run_markdownlint_failed_look_overrides_options_file`.
 - Disabling the requested rule in `.markdownlint.json` or its alias in `.markdownlint.yaml` makes the rule unavailable and names the file and setting — `markdownlint_rule_reports_findings_configs_and_availability`.
 - The read-error suffix is `FileError`'s text — `markdownlint_cli2::config_stop_tests::config_stop_cases`.
 
@@ -1385,6 +1397,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_phpstan
 
+- phpstan's phpstan.neon names: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `run_phpstan_failed_look`.
 - Never batched; a command line past 32,767 characters fails the rule before PHPStan runs, naming the limit — `run_phpstan_refuses_an_oversized_file_list_before_launch`.
 - The run uses the repository's `phpstan.neon` but its baseline, `ignoreErrors` and `excludePaths` do not hide findings — `phpstan_rule_reports_levels_suppressions_and_availability`.
 - No applicable PHP file gives `NoFiles` before config selection — `run_phpstan_wrapper_failures`.
@@ -1488,6 +1501,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_yamllint
 
+- The yamllint config chain: a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `run_yamllint_failed_look`.
 - YAML paths run in batches and hits come back in batch order — `run_yamllint_batches_in_order`.
 - The run extends the discovered `.yamllint` but enables the requested rule even when that file disables it and clears inherited file ignores — `run_yamllint_rejects_non_unicode_base`, `yamllint_rule_reports_findings_failures_and_availability`.
 - A missing named config gives `Failed` naming its path — `yamllint_rule_reports_findings_failures_and_availability`.
@@ -1909,6 +1923,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## merged_cmd
 
+- An unreadable settings file fails with its unreadable why alone, never inside the stripped-copy failure; a settings error with no unreadable entry keeps the stripped-copy failure — `merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings`.
 - On Windows the first Tao glob that cannot be rebased fails the command before a stripped copy is required or Ruff runs, when the settings are read and when unread settings are passed under project settings — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`, `run_ruff_merged_refuses_cross_drive_globs_without_running`.
 - Absolute and slashless Tao globs pass unchanged across drives — `merged_cmd_refuses_only_globs_needing_a_cross_drive_rewrite`.
 - Without settings the isolated command still applies Tao ignores — `merged_cmd_selects_each_rules_settings_and_builds_its_run`.
@@ -1936,6 +1951,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## group_silenced
 
+- An unreadable settings file stops the group with its unreadable why alone — `group_silenced_refuses_settings_not_read_in_this_check`.
 - A settings file the check did not read is refused before any run — `group_silenced_refuses_settings_not_read_in_this_check`.
 - A cross-drive refusal precedes a required stripped copy and prevents the silenced run and glob runs — `group_silenced_refuses_cross_drive_globs_without_running`.
 - A project glob is run as written; a Tao glob is run only as rebased_silencer rebases it, never unrebased — `group_silenced_rebases_only_the_tao_glob`.
@@ -1994,6 +2010,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## threshold_run
 
+- A threshold run's own config (Reach::File, e.g. .swiftlint.yml): a failed look at it (other than nothing there, as `config_missing` says) fails the rule before the engine runs, with `unreadable_why` naming the file and the look error (ADR 0129, ADR 0111) — `threshold_run_failed_look`.
 - A file threshold includes the engine's local configuration first only if it is a regular file and the rule supplies none — `a_file_threshold_uses_the_local_config_only_without_an_explicit_one`.
 - Failure to write a threshold file reports the engine and the write error — `threshold_write_failures_name_the_engine`.
 - Failure to create a threshold folder or write its configuration reports the engine and the error — `threshold_write_failures_name_the_engine`.
@@ -2288,6 +2305,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## cargo_root
 
+- `root_holding` for Cargo.toml with no top: a file sets the root, nothing there goes on to the parent, and any other look error fails the rule (ADR 0132) — `hits_clippy_failed_look_at_cargo_root`.
 - Looks for `Cargo.toml` through Files; a manifest Files reads as a file in the folder itself gives that folder — `cargo_root_uses_the_nearest_manifest_file`, `the_folder_itself_when_it_holds_a_cargo_toml`.
 - Otherwise the nearest ancestor with a manifest wins — `cargo_root_uses_the_nearest_manifest_file`, `the_nearest_ancestor_wins_over_one_further_up`.
 - A folder named `Cargo.toml` does not count — `cargo_root_uses_the_nearest_manifest_file`, `a_folder_named_cargo_toml_does_not_count`.
@@ -2581,6 +2599,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## pubspec_root
 
+- `root_holding` for pubspec.yaml: a file sets the root, nothing there goes on to the parent, and any other look error fails the rule (ADR 0132) — `run_dart_failed_look_at_pubspec_root`.
 - A manifest in the starting folder identifies that folder, including a link to a file — `pubspec_root_cases`.
 - The search reaches the repository top but never goes above it — `pubspec_root_cases`.
 - A missing manifest or directory named pubspec.yaml does not qualify — `pubspec_root_cases`.
@@ -2597,6 +2616,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_dart
 
+- A failed look at pubspec.yaml while choosing the root fails the rule with `unreadable_why`, never a parent root (ADR 0132) — `run_dart_failed_look_at_pubspec_root`.
 - Analysis takes narrowed paths in batches and returns hits in batch order — `run_dart_keeps_analysis_batch_order_after_one_probe`.
 - Failure to locate the repository stops analysis — `run_dart_stops_at_the_first_failure_and_narrows_only_analysis`.
 - No manifest through the repository top makes Dart unavailable — `dart_not_available_and_settling`.
@@ -3946,6 +3966,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_periphery
 
+- A failed look at Package.swift while choosing the root fails the rule with `unreadable_why`, never a parent root (ADR 0132) — `run_periphery_failed_look_at_package_root`.
 - Failure to find the repository top stops the run — `run_periphery_stops_at_the_failed_step`.
 - No package manifest at or above the rule folder within the repository makes Periphery unavailable — `no_package_is_not_available`, `bounds_package_above_repo_is_not_available`.
 - Scratch folder creation failure reports its cause without an exit code — `run_periphery_stops_at_the_failed_step`.
@@ -4398,6 +4419,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ruff_merge_of
 
+- Each settings file, the discovered one included, is read once per merge, even when chains share a file or a stripped copy is made — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
+- A chain file that is there but cannot be read as text records `<file>: cctao cannot read it: <error>; exceptions go in the rule file` against its settings path; a missing extend or a malformed file records nothing — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
 - The merge records the preference, discovered settings path, selectors and Tao checks — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
 - Without a rule folder there are no discovered or loaded files — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
 - A rule-specific config takes precedence over the discovered file — `ruff_merge_of_reads_the_found_settings_and_copies_only_when_needed`.
@@ -4485,10 +4508,6 @@ Each function or method visible outside its own file, with one line per conditio
 - A lint subtable alone qualifies a pyproject — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - A pyproject without Ruff settings is skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - A name that is not a folder counts as absent, as `config_missing` says — `ruff_settings_file_in_finds_nearest_by_precedence`.
-
-## settings_unread
-
-- Names the first file of the rule's settings chain that is there but cannot be read as text, or none — `settings_unread_names_the_first_unreadable_file_of_the_chain`.
 - A readable but malformed pyproject is skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - Standalone Ruff files qualify even with malformed TOML — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - Missing files and directories are skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
@@ -4651,7 +4670,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Each chain member gets a numbered stripped file, with the first copy returned and extend pointing to the next copy — `stripped_copy_write`.
 - A pyproject copy contains only Ruff settings and keeps non-silencing values — `stripped_copy_write`.
 - Failure to create the temporary directory returns the creation error — `stripped_copy_write`.
-- A missing chain member returns its path and read error and cleans up the temporary folder — `stripped_copy_write`.
+- Each chain member's text comes from the merge's held texts and no file is read; a member with no held text returns `the ruff settings <file> were not read in this check` and cleans up the temporary folder — `stripped_copy_write`.
 - Invalid settings return the file path and parse error and clean up the temporary folder — `stripped_copy_write`.
 - Failure to write a copy returns the write error and attempts to remove the temporary folder — `stripped_copy_write`.
 - An empty settings chain returns an error and leaves no temporary folder — `stripped_copy_write`.
@@ -5062,6 +5081,18 @@ Each function or method visible outside its own file, with one line per conditio
 ## unreadable_why
 
 - The why for a config cctao cannot read: `<file>: cctao cannot read it: <error>; exceptions go in the rule file` — `unreadable_why_cases`.
+
+## file_or_noted
+
+- A discovery look that records the first failed look's `unreadable_why` and answers false; the caller refuses with it before the engine runs — `file_or_noted_cases`.
+
+## refuse_unread
+
+- Fails the rule with the recorded why, if there is one; the one refusal phpstan, actionlint, hadolint, yamllint and markdownlint-cli2 use — `refuse_unread_cases`.
+
+## root_holding
+
+- The nearest folder at or above the rule's folder, bounded by the top where given, that holds the named file. A file there sets the root; nothing there goes on to the parent; any other look error fails the rule with `unreadable_why` and never takes the parent (ADR 0132) — `root_holding_cases`.
 
 ## nested_off_why
 

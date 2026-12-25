@@ -206,13 +206,21 @@ fn a_failed_locate_project_is_failed_with_its_code_and_stderr_and_clippy_is_not_
 
 #[test]
 fn a_failed_build_is_failed_with_code_101_cargos_stderr_and_its_error_lines() {
-    let root = tree("build-fails", &["."]);
-    let stderr = b"error: could not compile `cap_c` (lib) due to 1 previous error\n";
-    let (got, _) = run(&root, output(0, &manifest(&root), b""), output(101, BUILD_FAILED, stderr));
-    fs::remove_dir_all(&root).unwrap();
-    let want = "error: could not compile `cap_c` (lib) due to 1 previous error\n".to_string();
-    let errors = vec!["cap_c: src/lib.rs:3:5: error[E0425]: cannot find value `missing_name` in this scope".to_string()];
-    assert_eq!(got, Err(Stop::FailedBuild { code: Some(101), stderr: want, errors }));
+    let cases: &[(&str, &[u8], &str)] = &[
+        (
+            "build-fails-printed-stderr",
+            b"error: could not compile `cap_c` (lib) due to 1 previous error\n",
+            "error: could not compile `cap_c` (lib) due to 1 previous error\n",
+        ),
+        ("build-fails-empty-stderr", b"", ""),
+    ];
+    for &(name, stderr, want) in cases {
+        let root = tree(name, &["."]);
+        let (got, _) = run(&root, output(0, &manifest(&root), b""), output(101, BUILD_FAILED, stderr));
+        fs::remove_dir_all(&root).unwrap();
+        let errors = vec!["cap_c: src/lib.rs:3:5: error[E0425]: cannot find value `missing_name` in this scope".to_string()];
+        assert_eq!(got, Err(Stop::FailedBuild { code: Some(101), stderr: want.to_string(), errors }), "{name}");
+    }
 }
 
 #[test]

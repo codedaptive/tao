@@ -12,6 +12,29 @@ use rules::{Engine, Rule};
 use std::path::Path;
 
 #[test]
+fn run_detekt_failed_look() {
+    let folder = Path::new(FAKE_TOP);
+    let config = folder.join("detekt.yml");
+    let repo = fake_copy(&["Demo.kt"]);
+    let files = FakeFiles::new().with_file(folder.join("Demo.kt"), "").with_file(&config, "")
+        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let ran = std::cell::Cell::new(false);
+        let run = |_: &ports::Cmd| {
+            ran.set(true);
+            Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+        };
+        let rule = Rule::new("magic", Engine::Detekt, "MagicNumber");
+        let got = run_detekt(&DETEKT, &rule, folder, &crate::host::Host { run: &run, on_path: &|_| true, ..*host });
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
+            "{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()
+        ) }));
+        assert!(!ran.get());
+    });
+}
+
+#[test]
 fn run_detekt_config_layers() {
     let folder = Path::new(FAKE_TOP);
     let repo = fake_copy(&["Demo.kt"]);

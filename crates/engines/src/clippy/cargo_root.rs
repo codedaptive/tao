@@ -1,8 +1,8 @@
-use super::cargo_root_with;
-use crate::is_file_at::is_file_at;
+use crate::root_holding::root_holding;
+use crate::types::Stop;
 use ports::Files;
 use std::path::{Path, PathBuf};
 
-pub fn cargo_root(folder: &Path, files: &dyn Files) -> Option<PathBuf> {
-    cargo_root_with(folder, |p| is_file_at(files, p)).map(Path::to_path_buf)
+pub(crate) fn cargo_root(folder: &Path, files: &dyn Files) -> Result<Option<PathBuf>, Stop> {
+    root_holding(folder, None, "Cargo.toml", files)
 }

@@ -33,7 +33,7 @@ fn missing_of_keeps_only_unreported_selected_hits() {
             Finding::new(id, (rule.engine, rule.kind, rule.severity), RelPath::new(path), line, Some(col), message, "f")
         }).collect();
         let only: Vec<_> = requested.into_iter().map(RelPath::new).collect();
-        let merge = RuffMerge { settings_win, tao: vec![], tao_checks: if tao_selects { vec!["F".into()] } else { vec![] }, found: None, settings: vec![], stripped: vec![] };
+        let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win, tao: vec![], tao_checks: if tao_selects { vec!["F".into()] } else { vec![] }, found: None, settings: vec![], stripped: vec![] };
         let expected: Vec<_> = want.into_iter().map(|(rule, project_side)| SilencedHit {
             rule: rule.into(), code: "F401".into(), path: RelPath::new("tests/x.py"), project_side,
         }).collect();

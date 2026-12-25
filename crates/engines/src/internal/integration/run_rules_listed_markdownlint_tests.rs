@@ -39,7 +39,7 @@ fix = "newline"
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md")]),
-            &|_| false,
+            &|_| Ok(false),
             &|_| Err(ports::FileError::NotFound),
             &crate::markdownlint_cli2::MARKDOWNLINT,
             rule,
@@ -94,7 +94,7 @@ fix = "remove"
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md"), PathBuf::from("docs/b.md")]),
-            &|_| false,
+            &|_| Ok(false),
             &|_| Err(ports::FileError::NotFound),
             &crate::markdownlint_cli2::MARKDOWNLINT,
             rule,

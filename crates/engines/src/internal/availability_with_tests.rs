@@ -97,7 +97,7 @@ fn availability_and_a_check_agree_on_runnable_versions() {
         let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
         let folder = Path::new(FOLDER);
         let versions = engine_versions(&file, Some(folder), &host, engine_version);
-        let merge = RuffMerge {
+        let merge = RuffMerge { texts: vec![], unreadable: vec![],
             settings_win: SettingsWin::Project,
             found: None,
             settings: vec![],

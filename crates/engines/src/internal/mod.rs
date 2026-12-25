@@ -39,6 +39,7 @@ pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
 pub(crate) mod entry_of;
 pub(crate) mod failed;
+pub(crate) mod file_or_noted;
 pub(crate) mod files_at;
 #[cfg(test)]
 mod files_at_tests;
@@ -108,6 +109,7 @@ pub(crate) mod read_code_list;
 pub(crate) mod reads_at;
 pub(crate) mod reads_fn;
 pub(crate) mod regular_text;
+pub(crate) mod refuse_unread;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
 pub(crate) mod remove_base_copy;
@@ -117,6 +119,7 @@ pub(crate) mod repo_top_or_none;
 pub(crate) mod resolved_top;
 pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
+pub(crate) mod root_holding;
 pub(crate) mod rule_availability_in;
 pub(crate) mod rule_folder;
 pub(crate) mod rule_folder_or_why;
@@ -240,6 +243,8 @@ pub(crate) mod entry_of_tests;
 #[cfg(test)]
 pub(crate) mod failed_tests;
 #[cfg(test)]
+pub(crate) mod file_or_noted_tests;
+#[cfg(test)]
 pub(crate) mod findings_from_tests;
 #[cfg(test)]
 pub(crate) mod fits_or_stop_tests;
@@ -348,6 +353,8 @@ pub(crate) mod ran_tests;
 #[cfg(test)]
 pub(crate) mod read_code_list_tests;
 #[cfg(test)]
+pub(crate) mod refuse_unread_tests;
+#[cfg(test)]
 pub(crate) mod refused_tests;
 #[cfg(test)]
 pub(crate) mod rel_to_folder_tests;
@@ -357,6 +364,8 @@ pub(crate) mod replayed_run_tests;
 pub(crate) mod rewritten_compile_commands_tests;
 #[cfg(test)]
 pub(crate) mod rewritten_compile_flags_tests;
+#[cfg(test)]
+pub(crate) mod root_holding_tests;
 #[cfg(test)]
 pub(crate) mod rule_availability_in_tests;
 #[cfg(test)]

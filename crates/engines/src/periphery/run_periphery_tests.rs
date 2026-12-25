@@ -34,6 +34,33 @@ fn reply(action: &str, failure: &str, files: &FakeFiles, store: &str) -> Result<
 }
 
 #[test]
+fn run_periphery_failed_look_at_package_root() {
+    let top = Path::new(FAKE_TOP);
+    let folder = top.join("child");
+    let repo = fake_copy(&[]);
+    let files = FakeFiles::new().with_folder(&folder).with_file(top.join("Package.swift"), "")
+        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
+    let ran = Cell::new(false);
+    let run = |_: &Cmd| {
+        ran.set(true);
+        Err(ProcError::NotFound { program: "swift".into() })
+    };
+    let host = Host {
+        ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    let rule = Rule::new("r", Engine::Periphery, "all");
+    let got = run_periphery(&PERIPHERY, &rule, &folder, &host);
+    let why = if cfg!(windows) {
+        r"C:/work\child\Package.swift: cctao cannot read it: permission denied; exceptions go in the rule file"
+    } else {
+        "/work/child/Package.swift: cctao cannot read it: permission denied; exceptions go in the rule file"
+    };
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }));
+    assert!(!ran.get());
+}
+
+#[test]
 fn run_periphery_stops_at_the_failed_step() {
     let top = Path::new(FAKE_TOP);
     let store = if cfg!(windows) { r"C:\fake-temp\cctao-periphery-0\build\out" } else { "/fake-temp/cctao-periphery-0/build/out" };
