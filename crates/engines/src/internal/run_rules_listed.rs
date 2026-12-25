@@ -2,6 +2,7 @@ use crate::checked_files::checked_files;
 use crate::groups_of::groups_of;
 use crate::host::Host;
 use crate::listing_failed::listing_failed;
+use crate::listing_scoped::listing_scoped;
 use crate::narrows::narrows;
 use crate::no_file_match::{no_file_match, NO_FILE_MATCH_WHY};
 use crate::no_file_under::no_file_under;
@@ -54,12 +55,16 @@ pub(crate) fn run_rules_listed(
     for group in groups_of(&rules, folder, host) {
         if let [at] = group[..] {
             let host = if runs_apart(&rules[at]) { &apart } else { &narrowed };
-            let run = run_alone(file, &rules[at], folder, only, host, versions, hits);
+            let run = listing_scoped(host.ports.memo, || {
+                run_alone(file, &rules[at], folder, only, host, versions, hits)
+            });
             runs.push((running[at], with_checked(&rules[at], run)));
             continue;
         }
         let members: Vec<&Rule> = group.iter().map(|at| &rules[*at]).collect();
-        let group_runs = run_group(file, &members, folder, only, &narrowed, versions, hits);
+        let group_runs = listing_scoped(host.ports.memo, || {
+            run_group(file, &members, folder, only, &narrowed, versions, hits)
+        });
         let checked = members.iter().zip(group_runs).map(|(rule, run)| with_checked(rule, run)).collect();
         runs.extend(group.iter().map(|at| running[*at]).zip(carrier_union(checked)));
     }

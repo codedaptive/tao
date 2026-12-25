@@ -1,10 +1,12 @@
-use super::{declared_name_hits, declared_name_of, parse_named_matches, read_rule_yaml, resolve_entries, NamedMatch};
+use super::{
+    ast_grep_source_files, declared_name_hits, declared_name_of, parse_named_matches, read_rule_yaml, resolve_entries,
+    NamedMatch,
+};
 use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, narrow_cmd, Entry, TempFile};
 use crate::failed::failed;
 use crate::host::Host;
 use crate::parse_failed::parse_failed;
-use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use ports::FileError;
 use crate::with_paths::with_paths;
@@ -25,7 +27,7 @@ pub(crate) fn resolve_ast_grep(
             .map_err(|err| failed(format!("cannot read resolve config {config}: {err}")))?),
     };
     let entries = resolve_entries(config, text.as_deref())?;
-    let files: Vec<_> = source_files(folder, |_| true, host.ports)?.into_iter()
+    let files: Vec<_> = ast_grep_source_files(folder, host.ports)?.into_iter()
         .map(|path| RelPath::from_path(&path))
         .filter(|path| rule.applies(path))
         .collect();

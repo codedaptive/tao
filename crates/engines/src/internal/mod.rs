@@ -49,6 +49,9 @@ pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
 pub(crate) mod listing_failed;
+pub(crate) mod listing_scoped;
+#[cfg(test)]
+pub(crate) mod listing_scoped_tests;
 pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
@@ -179,6 +182,10 @@ pub(crate) mod availability_from_tests;
 pub(crate) mod availability_with_tests;
 #[cfg(test)]
 pub(crate) mod disk_ports;
+#[cfg(test)]
+pub(crate) mod counted_repo;
+#[cfg(test)]
+pub(crate) mod counted_repo_repo;
 #[cfg(test)]
 pub(crate) mod fake_ports;
 #[cfg(test)]

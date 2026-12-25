@@ -4,6 +4,7 @@ mod ast_grep_files;
 mod ast_grep_keeps;
 mod ast_grep_listed;
 mod ast_grep_reads;
+mod ast_grep_source_files;
 mod ast_grep_parse_error;
 mod count_ast_grep;
 mod count_file;
@@ -46,6 +47,8 @@ mod ast_grep_keeps_tests;
 mod ast_grep_listed_tests;
 #[cfg(test)]
 mod ast_grep_reads_tests;
+#[cfg(test)]
+mod ast_grep_source_files_tests;
 #[cfg(test)]
 mod ast_grep_parse_error_tests;
 #[cfg(test)]
@@ -104,6 +107,7 @@ pub(crate) use ast_grep_files::ast_grep_files;
 pub(crate) use ast_grep_keeps::ast_grep_keeps;
 pub(crate) use ast_grep_listed::ast_grep_listed;
 pub(crate) use ast_grep_reads::ast_grep_reads;
+pub(crate) use ast_grep_source_files::ast_grep_source_files;
 pub(crate) use ast_grep_parse_error::ast_grep_parse_error;
 pub(crate) use count_ast_grep::count_ast_grep;
 pub(crate) use count_file::count_file;

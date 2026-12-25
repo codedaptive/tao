@@ -46,7 +46,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## ast_grep_listed
 
 - An sgconfig the run refuses gives no prediction, so the run's refusal stands — `ast_grep_listed_cases`.
-- Resolve mode lists its own files and gives no prediction — `ast_grep_listed_cases`.
+- Resolve mode lists its files through `ast_grep_source_files`, the listing it shares with `ast_grep_files` (dot-named paths left out, no language or no-script filter), and gives no prediction — `ast_grep_listed_cases`.
 - Unreadable YAML or a failed parameter fill gives no prediction — `ast_grep_listed_cases`.
 - Embedded or filled repository YAML gives the no-file outcome of `ast_grep_files` only when no listed file qualifies — `ast_grep_listed_cases`.
 - The paths given reach `ast_grep_files`, so a narrowed check with no file of the rule's language gives `NO_FILE_UNDER_PATHS_WHY` — `ast_grep_listed_cases`.
@@ -237,9 +237,14 @@ Each function or method visible outside its own file, with one line per conditio
 - Non-UTF-8 contents fail — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - A folder alias or a parent step in the folder path still reads the rule from the canonical folder — `read_rule_yaml_reads_through_the_canonical_folder`.
 
+## ast_grep_source_files
+
+- Within one run group or lone rule run, it lists git once per folder and answers later calls from that listing; outside one it lists every time and keeps nothing — `ast_grep_source_files_cases`, `listing_scoped_cases`, `run_rules_listed_lists_git_once_per_ast_grep_group`.
+
 ## resolve_ast_grep
 
 - Declared paths run in batches and named matches come back in batch order — `resolve_ast_grep_keeps_declaration_batch_order`.
+- A declared path with a dot-named part is left out; resolve lists through `ast_grep_source_files`, the listing `ast_grep_files` uses — `resolve_ast_grep_cases`, `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - A missing config gives no files — `resolve_checks_the_config_and_file_list_before_scanning`.
 - An unreadable config fails with its name — `resolve_checks_the_config_and_file_list_before_scanning`.
 - A resolve config reached through a linked folder meets a link and fails with its name — `a_resolve_config_through_a_linked_folder_is_refused`.
@@ -248,7 +253,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Only in-scope declarations reach the scan — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
 - No declared paths skip the scan — `resolve_checks_the_config_and_file_list_before_scanning`.
 - Invalid entries report on the config without a line — `resolve_checks_the_config_and_file_list_before_scanning`.
-- Extra functions in hidden and ignored tracked declarations produce findings — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
+- Extra functions in ignored tracked declarations produce findings; a declaration under a dot-named folder is left out and produces none — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - Duplicate declarations and extra functions report on their files — `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - A temporary rule write failure stops resolution — `ast_grep_modes_report_rule_write_and_change_failures`.
 - A failed scan stops resolution — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
@@ -621,6 +626,15 @@ Each function or method visible outside its own file, with one line per conditio
 ## entry_of
 
 - Each engine maps to its own entry with the expected adapter name — `entry_of_maps_every_engine_to_its_named_entry`.
+
+## env_name_eq
+
+- Names match ignoring ASCII case when `windows` is true, and exactly otherwise — `env_name_eq_matches_by_the_platform_case_rule`.
+
+## env_name_starts_with
+
+- A name matches when its first bytes equal the prefix: ignoring ASCII case when `windows` is true, exactly otherwise — `env_name_starts_with_matches_the_head_by_the_platform_case_rule`.
+- A name shorter than the prefix never matches — `env_name_starts_with_matches_the_head_by_the_platform_case_rule`.
 
 ## EnvVars::get
 
@@ -1323,7 +1337,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## run_hadolint
 
 - Dockerfile paths run in batches and hits come back in batch order — `run_hadolint_batches_in_order`.
-- Variables come from the supplied environment, not the process's. The engine receives all except `HADOLINT_*` variables — `run_hadolint_uses_the_supplied_variables_and_config`.
+- Variables come from the supplied environment, not the process's. The engine receives every variable except those whose names start with `HADOLINT_`; on Windows that prefix matches in any ASCII case (`hadolint_`, `Hadolint_`), elsewhere only as written — `run_hadolint_uses_the_supplied_variables_and_config`.
 - A discovered or explicit config that lists the check under `ignored` gives Failed without running the engine — `run_hadolint_uses_the_supplied_variables_and_config`.
 - No applicable Dockerfile gives `NoFiles` — `run_hadolint_stops_before_launch`.
 - If the supplied paths exclude every applicable Dockerfile, `NoFiles` names the path restriction — `run_hadolint_stops_before_launch`.
@@ -3454,7 +3468,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## hadolint_vars
 
 - Names starting with `HADOLINT_` survive in input order, including unknown variables — `hadolint_vars_picks_the_prefix`.
-- A missing underscore, different case or later occurrence of the prefix does not match — `hadolint_vars_picks_the_prefix`.
+- A missing underscore or a later occurrence of the prefix does not match — `hadolint_vars_picks_the_prefix`.
+- A different case matches on Windows only — `hadolint_vars_picks_the_prefix`.
 - The bare prefix `HADOLINT_` also matches — `hadolint_vars_picks_the_prefix`.
 
 ## ignored_listed
@@ -4054,6 +4069,11 @@ Each function or method visible outside its own file, with one line per conditio
 - An empty report or another message ID gives no hits — `parse_pylint_reads_the_checks_messages`.
 - `Command line` messages and files outside the folder give no hits — `parse_pylint_reads_the_checks_messages`.
 - Invalid report output, including the no-files notice, fails with the start of the output — `parse_pylint_reads_the_checks_messages`.
+
+## PYLINT
+
+- The command passes `--ignore=CVS`, `--ignore-patterns=^\.#` and `--ignore-paths=` after its fixed options, so no pylint config can hide a file from the check — `the_command_runs_one_message_as_json2_over_the_folder`, `the_command_is_narrowed_to_the_paths_given`.
+- With real pylint, a config's `ignore`, `ignore-paths` or `ignore-patterns` still reports the file — `pylint_rule_reports_findings_clean_config_and_absence`.
 
 ## pylint_reads
 
@@ -5006,6 +5026,10 @@ Each function or method visible outside its own file, with one line per conditio
 - An invalid-identifier warning for the check fails even beside an empty array — `d1_swiftlint_invalid_identifier_warning_is_an_error`.
 - Invalid JSON quotes stderr or, when empty, the first 200 bytes of stdout — `stdout_that_is_not_json_quotes_stderr`, `with_stderr_empty_the_error_quotes_the_first_200_bytes_of_stdout`.
 
+## config_missing
+
+- Only not found, not a folder and not a file mean a config is absent; every other read error means it is there — `config_missing_cases`.
+
 ## nested_off_why
 
 - A `.swiftlint.yml` in any folder above a covered file and below the rule's folder whose top-level `disabled_rules` names the check, as a list item, flow item, quoted item or scalar, gives the why naming the file, the item's line and `disabled_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, refused) — `nested_off_why_cases`.
@@ -5030,6 +5054,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An explicit config leaves no discovered paths with or without parameters — `swiftlint_reads_cases`.
 - With parameters only the rule folder's own .swiftlint.yml counts when present — `swiftlint_reads_cases`.
 - Without parameters the rule folder's config and every nested config between each source and the rule folder count, never one above the folder — `swiftlint_reads_cases`.
+- A .swiftlint.yml that is there but cannot be read (any read error except not found, not a folder or not a file) counts, whether it is the rule folder's own or a nested one; not a file still leaves it out — `swiftlint_reads_unreadable_cases`.
 
 ## swiftlint_refusal
 

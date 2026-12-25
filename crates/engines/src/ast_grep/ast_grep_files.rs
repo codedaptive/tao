@@ -1,14 +1,13 @@
-use super::ast_grep_keeps;
+use super::{ast_grep_keeps, ast_grep_source_files};
 use crate::no_file_under::no_file_under;
 use crate::no_script::no_script;
 use crate::operand::operand;
-use crate::source_files::source_files;
 use crate::types::Stop;
 use crate::under_only::under_only;
 use crate::EnginePorts;
 use rules::{RelPath, Rule, NO_FILE_UNDER_PATHS_WHY};
 use std::ffi::OsString;
-use std::path::{Component, Path};
+use std::path::Path;
 
 pub(crate) fn ast_grep_files(
     filled: &str,
@@ -17,7 +16,7 @@ pub(crate) fn ast_grep_files(
     only: &[RelPath],
     ports: EnginePorts<'_>,
 ) -> Result<Vec<OsString>, Stop> {
-    let files: Vec<_> = source_files(folder, |_| true, ports)?.into_iter().filter(|path| !has_dot_name(path)).collect();
+    let files = ast_grep_source_files(folder, ports)?;
     let checked: Vec<_> = files.iter().filter(|path| ast_grep_keeps(filled, path)).cloned().collect();
     let handed = if only.is_empty() {
         if let Some(stop) = no_script(rule, &checked) {
@@ -33,9 +32,4 @@ pub(crate) fn ast_grep_files(
         cut
     };
     Ok(handed.iter().map(|file| operand(file)).collect())
-}
-
-fn has_dot_name(path: &Path) -> bool {
-    path.components()
-        .any(|part| matches!(part, Component::Normal(name) if name.as_encoded_bytes().starts_with(b".")))
 }

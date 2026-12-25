@@ -13,6 +13,53 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::rc::Rc;
 
+#[test]
+fn run_rules_listed_lists_git_once_per_ast_grep_group() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let text = "version = 1\n\
+[[rule]]\nid = 'a'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
+[[rule]]\nid = 'b'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
+[[rule]]\nid = 'c'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n";
+    let rows: [(&str, &[&str], usize); 2] = [
+        ("lone rule", &["c"], 1),
+        ("shared group and a lone rule", &["a", "b", "c"], 2),
+    ];
+    let mut failed = Vec::new();
+    for (label, ids, expected) in rows {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let repo = crate::counted_repo::CountedRepo {
+                inner: crate::fake_copy::fake_copy(&["src/a.js"]), listings: Cell::new(0),
+            };
+            let files = ports_fakes::FakeFiles::new()
+                .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
+                .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
+                .with_file(folder.join("src/a.js"), "foo();\n");
+            let mut file = RuleFile::parse(text, folder).unwrap();
+            file.rules.retain(|rule| ids.contains(&rule.id.as_str()));
+            let host = Host {
+                ports: crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() },
+                run: &|_| Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] }),
+                on_path: &|program| program == "ast-grep", raw_chars: &Cell::new(None),
+                skipped: &Default::default(), base: None, only: &[],
+            };
+            let got = run_rules_listed(
+                &file, Ok(folder), &[], &host, &[], Ok(None), Ok(None),
+                &|rule, folder, host| crate::engine_hits::engine_hits(rule, folder, host, &[]),
+                &|_, _, _| Vec::new(),
+            );
+            assert_eq!(got.len(), ids.len(), "{label}");
+            for run in got {
+                assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{label}");
+            }
+            assert_eq!(repo.listings.get(), expected, "{label}");
+        }));
+        if result.is_err() {
+            failed.push(label);
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
 const FOLDER: &str = "/engines-zut-run-rules-listed";
 const ABS: &str = if cfg!(windows) { "C:/abs/names.yml" } else { "/abs/names.yml" };
 

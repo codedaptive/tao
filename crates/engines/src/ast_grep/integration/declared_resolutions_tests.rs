@@ -95,7 +95,6 @@ fn declared_resolutions_report_duplicate_names_and_extra_module_functions() {
     let mut actual: Vec<_> = findings.iter().map(|finding| (finding.path.as_str(), finding.line, finding.what.as_str())).collect();
     actual.sort();
     assert_eq!(actual, vec![
-        ("bin/land_v55/.hidden/send.py", Some(1), "resolve entry 1 (host.<name>) declares send here, but the file defines send, extra"),
         ("bin/land_v55/ignored/keep.py", Some(1), "resolve entry 1 (host.<name>) declares keep here, but the file defines keep, extra"),
         ("bin/land_v55/steps/die.py", None, "resolve entry 1 (host.<name>) declares die in 2 files (share/die.py); Ting binds none of them"),
         ("share/die.py", None, "resolve entry 1 (host.<name>) declares die in 2 files (bin/land_v55/steps/die.py); Ting binds none of them"),

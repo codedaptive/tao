@@ -1,3 +1,4 @@
+use super::config_missing;
 use crate::yaml::{yaml_entries, YamlValue};
 use ports::FileError;
 use std::collections::BTreeSet;
@@ -19,7 +20,7 @@ pub(crate) fn nested_off_why(
         let config = dir.join(".swiftlint.yml");
         match read(&folder.join(&config)) {
             Ok(text) => off_why(&config, check, &text),
-            Err(FileError::NotFound | FileError::NotAFolder | FileError::NotAFile) => None,
+            Err(err) if config_missing(&err) => None,
             Err(err) => {
                 let config = config.display();
                 Some(format!("{config}: cctao cannot read it: {err}; exceptions go in the rule file"))

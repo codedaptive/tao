@@ -15,7 +15,7 @@ use std::path::Path;
 #[test]
 fn resolve_ast_grep_cases() {
     let folder = Path::new(FAKE_TOP);
-    let repo = fake_copy(&["pkg/die.py", "other.py"]);
+    let repo = fake_copy(&["pkg/die.py", ".pkg/die.py", "other.py"]);
     let rule = Rule::new("names", Engine::AstGrep, "names.yml");
     let filled = "id: names\nlanguage: Python\nrule:\n  pattern: 'def $NAME($$$): $$$'\n";
     let config = |text: &str| FakeFiles::new().with_file(folder.join("cfg.json"), text);
@@ -44,6 +44,11 @@ fn resolve_ast_grep_cases() {
             None, Ok(vec![]),
         ),
         (
+            "dot-named declared file",
+            config(r#"{"resolve":[{"language":"python","call":"host.<name>","to":[".pkg/<name>.py"]}]}"#),
+            None, Ok(vec![]),
+        ),
+        (
             "one declared file", config(valid),
             output(br#"{"file":"pkg/die.py","range":{"start":{"line":2}},"metaVariables":{"single":{"NAME":{"text":"other"}}}}"#),
             Ok(vec![Hit {
@@ -69,6 +74,7 @@ fn resolve_ast_grep_cases() {
     ];
     for (label, fs, answer, want) in rows {
         let files = fs.with_file(folder.join("pkg/die.py"), "\n\ndef other(): pass\n")
+            .with_file(folder.join(".pkg/die.py"), "def other(): pass\n")
             .with_file(folder.join("other.py"), "pass\n");
         let pending = Cell::new(answer);
         let host = Host {

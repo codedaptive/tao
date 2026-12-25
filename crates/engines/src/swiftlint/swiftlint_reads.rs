@@ -1,16 +1,17 @@
+use super::config_missing;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use rules::Rule;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     if rule.config.is_some() {
         return Vec::new();
     }
+    let present = |path: &Path| !at.fs.read_bytes(path).is_err_and(|err| config_missing(&err));
     let mut paths = BTreeSet::new();
     let own = at.folder.join(".swiftlint.yml");
-    if regular_text(&own, at.fs).is_some() {
+    if present(&own) {
         paths.insert(own);
     }
     if rule.params.is_empty() {
@@ -19,7 +20,7 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         }).collect();
         for dir in dirs {
             paths.extend(dir.ancestors().take_while(|dir| *dir != at.folder)
-                .map(|dir| dir.join(".swiftlint.yml")).filter(|path| regular_text(path, at.fs).is_some()));
+                .map(|dir| dir.join(".swiftlint.yml")).filter(|path| present(path)));
         }
     }
     paths.into_iter().collect()

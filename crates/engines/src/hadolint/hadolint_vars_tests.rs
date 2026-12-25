@@ -11,7 +11,7 @@ fn hadolint_vars_picks_the_prefix() {
         ("HADOLINT_", true),
         ("PATH", false),
         ("HADOLINT", false),
-        ("hadolint_ignore", false),
+        ("hadolint_ignore", cfg!(windows)),
         ("XHADOLINT_IGNORE", false),
     ];
     for (name, kept) in rows {
@@ -20,5 +20,6 @@ fn hadolint_vars_picks_the_prefix() {
         assert_eq!(got, want, "{name}: kept should be {kept}");
     }
     let all = hadolint_vars(rows.map(|(name, _)| OsString::from(name)));
-    assert_eq!(all, ["HADOLINT_IGNORE", "HADOLINT_FOO", "HADOLINT_"].map(OsString::from));
+    let want: Vec<OsString> = rows.iter().filter(|(_, kept)| *kept).map(|(name, _)| OsString::from(name)).collect();
+    assert_eq!(all, want);
 }

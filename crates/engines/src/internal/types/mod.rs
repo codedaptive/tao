@@ -2,6 +2,8 @@ mod availability;
 mod checked_rules;
 mod engine_ports;
 mod engine_version;
+mod env_name_eq;
+mod env_name_starts_with;
 mod env_vars;
 mod env_vars_get;
 mod env_vars_iter;
@@ -22,6 +24,10 @@ mod rule_run_with_skipped;
 mod skipped;
 mod stop;
 
+#[cfg(test)]
+mod env_name_eq_tests;
+#[cfg(test)]
+mod env_name_starts_with_tests;
 #[cfg(test)]
 mod env_vars_get_tests;
 #[cfg(test)]
@@ -47,6 +53,8 @@ pub use availability::Availability;
 pub use checked_rules::CheckedRules;
 pub use engine_ports::EnginePorts;
 pub use engine_version::EngineVersion;
+pub(crate) use env_name_eq::env_name_eq;
+pub(crate) use env_name_starts_with::env_name_starts_with;
 pub use env_vars::EnvVars;
 pub use hit::Hit;
 pub(crate) use hits_fn::HitsFn;
