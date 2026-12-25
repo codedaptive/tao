@@ -81,7 +81,9 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
 - `Report` (serde, the `--json` body): `findings` (kept), `silenced` (each finding with the exception that matched
   it), `exceptions_in_force` (count, always present, mission 4: `RuleFile::exceptions_in_force` plus the
   `settings_silenced` entries, SPEC-engine-settings), `settings_silenced` (always present, `[]` with none),
-  `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail), `base` (the Oid or absent),
+  `not_available` (rule, engine, why), `failed` (rule, engine, code, stderr tail: the last 20 lines of the rule's
+  `stderr`, then every line of its `errors`, uncut, so the tail can pass 20 lines; ADR 0126), `base` (the Oid or
+  absent),
   `base_mode` (`"compare"`, `"added_lines"`, or null without a base; WO-report-3), `counts` (findings by severity
   and by kind; silenced; not available; failed).
 - **`skipped`** (ADR 0042; built after the stop lifts): `[{"rule": "<id>", "engine": "<engine>", "path": "<path>",

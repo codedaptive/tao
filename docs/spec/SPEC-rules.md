@@ -149,8 +149,9 @@ exceptions. Each item below is pure: it reads no disk and no clock.
 
 ## WO-rules-7: RuleOutcome
 - `RuleOutcome`: `Findings(Vec<Finding>)`, `NotAvailable { rule, engine, why }`, `Failed { rule, engine, code:
-  Option<i32>, stderr: String }`. Built by engines, read by report; here because report must not depend on
-  engines (mission Layout). It has no serialized form: what cctao writes for a rule's outcome is cli's output
+  Option<i32>, stderr: String, errors: Vec<String> }`. Built by engines, read by report; here because report must
+  not depend on engines (mission Layout). `errors` holds the lines the report always keeps after the tail of
+  `stderr` (SPEC-report, ADR 0126). It is empty for every failure SPEC-engines does not name as filling it. It has no serialized form: what cctao writes for a rule's outcome is cli's output
   (ADR 0096).
 
 ## WO-rules-8: outside a kit (mission Must match 10, Done 8)

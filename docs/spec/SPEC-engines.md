@@ -65,22 +65,24 @@ exit code: that is report's and cli's.
 | ting | none yet | slop measure name | none yet: NotAvailable |
 - Non-zero exit with parseable output is an answer (linters exit 1 on findings). Exit with no parseable output is
   `Failed`.
-- **A failed clippy build keeps the compiler's errors** (ADR 0124). When cargo's `build-finished` record says
-  `success: false`, the rule is Failed. Its `stderr` text is cargo's stderr as printed, followed by one line for
-  each `compiler-message` record on stdout whose `level` starts with `error`:
+- **A failed clippy build keeps the compiler's errors** (ADRs 0124 and 0126). When cargo's `build-finished` record
+  says `success: false`, the rule is Failed. Its `stderr` is cargo's stderr as printed. Its `errors` hold one line
+  for each `compiler-message` record on stdout whose `level` starts with `error`:
   - each line is `<member>: <file>:<line>:<col>: error[<code>]: <message>`;
   - `<member>` is the package name in the record's `package_id`;
   - `<file>`, `<line>` and `<col>` are the primary span's `file_name`, `line_start` and `column_start`;
   - `<message>` is the first line of the record's `message`;
   - a record with no primary span gives `<member>: error[<code>]: <message>`, and one with no code drops `[<code>]`;
   - a line already written (the same error from a library and from its test target) is not written again;
-  - the order is by member, then by error: every failed member's first error line, then every member's second, and
-    so on. Members are taken in the order their first error was printed, and each member's errors in the order
-    printed. So no failed member is left out while another fills the lines;
-  - after 18 such lines, a single `+N more` line takes the place of the rest, N being the count left out.
+  - **every failed member's first error line is always written,** whatever the count, members in the order their
+    first error was printed;
+  - after them, the members' other lines are written in the same member order (each member's second line, then
+    each member's third, and so on, each member's lines in the order printed) while fewer than 18 lines are
+    written;
+  - if lines are left over, a single `+N more` line takes their place, N being the count left out.
 
-  The errors come last because the report keeps the text's last 20 lines (`stderr_tail`). A failed build with no
-  error-level record keeps cargo's stderr alone. The JSON shape does not change.
+  The report keeps every `errors` line, after the tail of `stderr` (SPEC-report), so no failed member's first line is
+  cut. A failed build with no error-level record, and every other Failed, has empty `errors`.
 - `config` is passed where the engine takes one; never copied. A rule that sets `config` for an engine that takes
   none (PMD, dart, vulture, Periphery, cargo-audit, clippy, ast-grep, git, and any later engine with no config
   argument) is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config
