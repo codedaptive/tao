@@ -14,12 +14,13 @@ fn one_listing_per_command() {
 [[rule]]\nid = 'lone'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n\
 [[rule]]\nid = 'shared-a'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
 [[rule]]\nid = 'shared-b'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
-[[rule]]\nid = 'yaml'\nengine = 'yamllint'\ncheck = 'truthy'\nfix = 'f'\n";
+[[rule]]\nid = 'yaml'\nengine = 'yamllint'\ncheck = 'truthy'\nfix = 'f'\n\
+[[rule]]\nid = 'shell'\nengine = 'shellcheck'\ncheck = 'SC2086'\nfix = 'f'\n";
     let mut failed = Vec::new();
     for (label, listing_fails) in [("multi-rule run", false), ("failed listing", true)] {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let folder = Path::new(crate::fake_top::FAKE_TOP);
-            let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml"]);
+            let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml", "bin/run.sh"]);
             let inner = if listing_fails {
                 inner.with_failure(RepoCall::TrackedEntries, RepoError::Failed {
                     message: "bad index".into(), exit_status: Some(128),
@@ -32,20 +33,32 @@ fn one_listing_per_command() {
                 .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("src/a.js"), "foo();\n")
-                .with_file(folder.join("src/a.yml"), "key: value\n");
+                .with_file(folder.join("src/a.yml"), "key: value\n")
+                .with_file(folder.join("bin/run.sh"), "#!/bin/sh\necho $1\n");
             let file = RuleFile::parse(text, folder).unwrap();
             let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
             let host = Host {
-                ports, run: &|_| Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] }),
-                on_path: &|program| program == "ast-grep" || program == "yamllint",
+                ports, run: &|cmd| {
+                    let stdout = if cmd.program == "shellcheck" {
+                        if cmd.args.iter().any(|arg| arg == "--version") {
+                            b"version: 0.11.0\n".to_vec()
+                        } else {
+                            br#"{"comments":[]}"#.to_vec()
+                        }
+                    } else {
+                        vec![]
+                    };
+                    Ok(Output { code: Some(0), stdout, stderr: vec![] })
+                },
+                on_path: &|program| program == "ast-grep" || program == "yamllint" || program == "shellcheck",
                 raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
             };
             assert!(crate::no_file_rules(&file, folder, ports).is_empty(), "{label}");
             let runs = crate::run_rules_counted_with::run_rules_counted_with(&file, folder, &[], &host, &[]);
-            assert_eq!(runs.len(), 4, "{label}");
+            assert_eq!(runs.len(), 5, "{label}");
             for (run, (id, engine)) in runs.iter().zip([
                 ("lone", Engine::AstGrep), ("shared-a", Engine::AstGrep),
-                ("shared-b", Engine::AstGrep), ("yaml", Engine::Yamllint),
+                ("shared-b", Engine::AstGrep), ("yaml", Engine::Yamllint), ("shell", Engine::ShellCheck),
             ]) {
                 let expected = if listing_fails {
                     RuleOutcome::Failed {
