@@ -56,11 +56,11 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
 }
 
 #[test]
-fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
+fn run_ruff_merged_refuses_a_tao_settings_error_without_an_unreadable_entry_without_running() {
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);
     let path = PathBuf::from("/repo/ruff.toml");
     let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path, Err("cannot read the ruff settings /repo/ruff.toml".into()))], stripped: vec![] };
-    let run = |_: &Cmd| panic!("unreadable settings: host must not run");
+    let run = |_: &Cmd| panic!("settings error: host must not run");
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");

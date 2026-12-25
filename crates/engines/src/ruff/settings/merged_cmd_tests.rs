@@ -142,8 +142,8 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
     let repo = Path::new(MAIN_SEPARATOR_STR).join("repo");
     let own_config = repo.join("sub").join("cfg").join("one.toml").display().to_string();
     let parent = repo.join("ruff.toml").display().to_string();
-    let unreadable_parent = format!("cannot make the stripped copy of the ruff settings {parent}: unreadable");
-    let unreadable_own = format!("cannot make the stripped copy of the ruff settings {own_config}: unreadable");
+    let settings_error_parent = format!("cannot make the stripped copy of the ruff settings {parent}: unreadable");
+    let settings_error_own = format!("cannot make the stripped copy of the ruff settings {own_config}: unreadable");
     let rows = [
         ("ruff-project keeps project settings", "ruff-project", None, true, true, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
         ("tao relative", "r", None, true, false, false, "tests/*", Ok(("/repo", "/repo/ruff.toml", "sub/tests/*"))),
@@ -153,9 +153,9 @@ fn merged_cmd_rebases_tao_globs_and_refuses_unreadable_settings() {
         ("tao stripped", "r", None, true, true, false, "tests/*", Ok(("/repo", "/temp/copy.toml", "sub/tests/*"))),
         ("own config", "r", Some("cfg/one.toml"), true, false, false, "tests/*", Ok(("/repo/sub/cfg", own_config.as_str(), "../tests/*"))),
         ("parent config", "r", Some("../ruff.toml"), false, false, false, "tests/*", Ok(("/repo", parent.as_str(), "sub/tests/*"))),
-        ("unreadable parent", "r", Some("../ruff.toml"), true, false, true, "tests/*", Err(unreadable_parent.as_str())),
-        ("unreadable found", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
-        ("unreadable own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err(unreadable_own.as_str())),
+        ("parent settings error, not unreadable", "r", Some("../ruff.toml"), true, false, true, "tests/*", Err(settings_error_parent.as_str())),
+        ("found settings error, not unreadable", "r", None, true, false, true, "tests/*", Err("cannot make the stripped copy of the ruff settings /repo/ruff.toml: unreadable")),
+        ("own settings error, not unreadable", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err(settings_error_own.as_str())),
         ("injected found", "r", None, true, false, true, "tests/*", Err("bare unreadable reason")),
         ("injected own", "r", Some("cfg/one.toml"), true, false, true, "tests/*", Err("bare unreadable reason")),
         ("injected parent", "r", Some("../ruff.toml"), true, false, true, "tests/*", Err("bare unreadable reason")),

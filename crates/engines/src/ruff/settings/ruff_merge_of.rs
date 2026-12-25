@@ -1,8 +1,9 @@
-use super::{project_settings_of, ruff_settings_file, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy};
+use super::{project_settings_of, ruff_settings_file_in, rule_settings_file, tao_silencers, RuffMerge, StrippedCopy};
 use crate::held_text::held_text;
 use crate::ruff::RUFF_PROJECT;
 use crate::unreadable_why::unreadable_why;
 use ports::{FileError, Files};
+use program_path::folded;
 use rules::{Engine, RuleFile, SettingsWin};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,10 @@ pub(crate) fn ruff_merge_of<'a>(
     top: &Path,
     files: &'a dyn Files,
 ) -> RuffMerge<'a> {
-    let found = folder.and_then(|folder| ruff_settings_file(folder, top, files));
+    let held = RefCell::new(Vec::new());
+    let found = folder.and_then(|folder| {
+        ruff_settings_file_in(folder, top, &|path| read_once(path, &held, files)?.ok_or(FileError::NotFound))
+    });
     let mut used: Vec<(PathBuf, bool)> = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         let Some(path) = folder.and_then(|folder| rule_settings_file(rule, folder, found.as_deref())) else { continue };
@@ -25,7 +29,6 @@ pub(crate) fn ruff_merge_of<'a>(
             None => used.push((path, tao)),
         }
     }
-    let held = RefCell::new(Vec::new());
     let mut unreadable = Vec::new();
     let settings: Vec<_> = used.iter()
         .map(|(path, _)| {
@@ -64,10 +67,11 @@ pub(crate) fn ruff_merge_of<'a>(
 }
 
 fn read_once(file: &Path, held: &RefCell<Vec<(PathBuf, Held)>>, files: &dyn Files) -> Held {
-    if let Some((_, text)) = held.borrow().iter().find(|(seen, _)| seen == file) {
+    let key = folded(file);
+    if let Some((_, text)) = held.borrow().iter().find(|(seen, _)| *seen == key) {
         return text.clone();
     }
     let text = held_text(file, files);
-    held.borrow_mut().push((file.to_path_buf(), text.clone()));
+    held.borrow_mut().push((key, text.clone()));
     text
 }
