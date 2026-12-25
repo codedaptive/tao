@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,7 +39,7 @@ impl Drop for Repo {
 }
 
 fn run(file: &RuleFile, repo: &Path, only: &[RelPath]) -> RuleRun {
-    let mut runs = run_rules_versioned_at(file, repo, only, None, disk_ports::disk_ports()).runs;
+    let mut runs = run_rules_versioned_at(file, repo, only, None, cargo_isolated::cargo_isolated(disk_ports::disk_ports(), repo)).runs;
     assert_eq!(runs.len(), 1);
     runs.remove(0)
 }

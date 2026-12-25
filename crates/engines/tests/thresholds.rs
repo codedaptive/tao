@@ -1,6 +1,8 @@
 // codechi:test zit
 #[path = "support/disk_ports.rs"]
 mod disk_ports;
+#[path = "support/cargo_isolated.rs"]
+mod cargo_isolated;
 #[path = "support/git.rs"]
 mod git;
 use std::fs;
@@ -45,7 +47,7 @@ fn run(repo: &Path, engine: &str, check: &str, params: Option<&str>) -> RuleOutc
     let path = repo.join("tao.toml");
     fs::write(&path, text).unwrap();
     let file = read_rule_file::read_rule_file(&path).unwrap();
-    let mut runs = run_rules_versioned_at(&file, repo, &[], None, disk_ports::disk_ports()).runs;
+    let mut runs = run_rules_versioned_at(&file, repo, &[], None, cargo_isolated::cargo_isolated(disk_ports::disk_ports(), repo)).runs;
     assert_eq!(runs.len(), 1, "{runs:?}");
     let result = runs.remove(0);
     assert_eq!(result.rule, "threshold");
