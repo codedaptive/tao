@@ -2,7 +2,7 @@ use crate::reads_at::ReadsAt;
 use rules::{Engine, Rule};
 use std::path::PathBuf;
 
-pub(crate) fn engine_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+pub(crate) fn engine_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     match rule.engine {
         Engine::Actionlint => crate::actionlint::actionlint_reads(rule, at),
         Engine::AstGrep => crate::ast_grep::ast_grep_reads(rule, at),
@@ -26,6 +26,6 @@ pub(crate) fn engine_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
         Engine::SwiftLint => crate::swiftlint::swiftlint_reads(rule, at),
         Engine::Vale => crate::vale::vale_reads(rule, at),
         Engine::Yamllint => crate::yamllint::yamllint_reads(rule, at),
-        _ => Vec::new(),
+        _ => Ok(Vec::new()),
     }
 }

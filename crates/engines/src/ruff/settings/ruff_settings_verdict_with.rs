@@ -1,7 +1,7 @@
 use super::SettingsVerdict;
-use crate::ruff::stop_text;
 use crate::host::Host;
 use crate::ran::ran;
+use crate::stop_text::stop_text;
 use ports::Cmd;
 use program_path::strip_verbatim_disk;
 use std::ffi::OsString;

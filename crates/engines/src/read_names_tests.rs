@@ -62,7 +62,8 @@ fn each_adapter_finds_its_variable_in_the_listed_names() {
             let text = format!("version = 1\n[[rule]]\nid = 'a'\nengine = '{engine}'\ncheck = '{check}'\nfix = 'f'\n");
             let rule = &RuleFile::parse(&text, Path::new(".")).unwrap().rules[0];
             engine_reads(rule, &at)
-        };
+        }
+        .unwrap();
         let expected = name != "GIT_CONFIG_NOSYSTEM";
         if reads.contains(&PathBuf::from(path)) != expected {
             failures.push(format!("{engine} {name}: expected {path} present={expected}, got {reads:?}"));

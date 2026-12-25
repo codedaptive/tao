@@ -28,6 +28,7 @@ pub(crate) mod command_line_units;
 pub(crate) mod command_words;
 pub(crate) mod compile_database;
 pub(crate) mod config_missing;
+pub(crate) mod config_there;
 pub(crate) mod counted_chars;
 pub(crate) mod covers;
 pub(crate) mod engine_hits;
@@ -57,6 +58,8 @@ pub(crate) mod listing_scoped_tests;
 pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
+pub(crate) mod held_or_why;
+pub(crate) mod held_reads;
 pub(crate) mod held_text;
 pub(crate) mod host;
 pub(crate) mod in_scope;
@@ -108,7 +111,6 @@ pub(crate) mod ran;
 pub(crate) mod read_code_list;
 pub(crate) mod reads_at;
 pub(crate) mod reads_fn;
-pub(crate) mod regular_text;
 pub(crate) mod refuse_unread;
 pub(crate) mod refused;
 pub(crate) mod rel_to_folder;
@@ -145,6 +147,7 @@ pub(crate) mod shared_groups;
 pub(crate) mod shares_with;
 pub(crate) mod skipped_from;
 pub(crate) mod source_files;
+pub(crate) mod stop_text;
 pub(crate) mod stop_unless_outside_repository;
 pub(crate) mod stopped;
 pub(crate) mod swift_files;
@@ -221,6 +224,8 @@ pub(crate) mod compile_database_tests;
 #[cfg(test)]
 pub(crate) mod config_missing_tests;
 #[cfg(test)]
+pub(crate) mod config_there_tests;
+#[cfg(test)]
 pub(crate) mod counted_chars_tests;
 #[cfg(test)]
 pub(crate) mod covers_tests;
@@ -266,6 +271,10 @@ pub(crate) mod group_threshold_tests;
 pub(crate) mod groups_of_tests;
 #[cfg(test)]
 pub(crate) mod head_top_forms_tests;
+#[cfg(test)]
+pub(crate) mod held_or_why_tests;
+#[cfg(test)]
+pub(crate) mod held_reads_tests;
 #[cfg(test)]
 pub(crate) mod held_text_tests;
 #[cfg(test)]
@@ -399,6 +408,8 @@ pub(crate) mod shares_with_tests;
 #[cfg(test)]
 pub(crate) mod skipped_from_tests;
 #[cfg(test)]
+pub(crate) mod stop_text_tests;
+#[cfg(test)]
 pub(crate) mod stop_unless_outside_repository_tests;
 #[cfg(test)]
 pub(crate) mod stopped_tests;
@@ -444,8 +455,6 @@ pub(crate) mod fake_top;
 pub(crate) mod listed_in_folder_tests;
 #[cfg(test)]
 pub(crate) mod program_for_tests;
-#[cfg(test)]
-pub(crate) mod regular_text_tests;
 #[cfg(test)]
 pub(crate) mod repo_top_tests;
 #[cfg(test)]
