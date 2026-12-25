@@ -161,10 +161,14 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     temporary folder and removed after the run. A `pyproject.toml` gives its `[tool.ruff]` tables, copied out the
     same way. A file the settings `extend` is copied and stripped too, and the copy's `extend` names that copy.
     Only silencer keys are removed; every other setting is kept as written. Under `settings_win = "tao"`, a copy
-    that cannot be made (a settings file cctao cannot read or parse, whether or not ruff accepts it, or a copy that
-    cannot be written) makes each rule of that run Failed with the why, `cannot make the stripped copy of the ruff
-    settings <file>: <why>`: running on the file itself would let its silencers win. That holds for the project's
-    settings and for a Tao rule's own `config` file alike.
+    that cannot be made makes each rule of that run Failed: running on the file itself would let its silencers win.
+    The why depends on the cause:
+    - the settings file, or a file it `extend`s, cannot be read as text: the why of a config cctao cannot read
+      (SPEC-engines-common), alone, naming the file that failed;
+    - a settings file cctao cannot parse, whether or not ruff accepts it, or a copy that cannot be written:
+      `cannot make the stripped copy of the ruff settings <file>: <why>`.
+
+    That holds for the project's settings and for a Tao rule's own `config` file alike.
   - **The silenced run:** on the stripped copy, every code of `T` and `P` selected, no silencer of either side. Made
     only when either side has a silencer. A finding it gives that the reported set lacks is silenced.
   - **`settings_win = "tao"`:** codes in `T` come from a run on the stripped copy with Tao's silencers added; codes
