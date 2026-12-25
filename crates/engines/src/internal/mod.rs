@@ -50,6 +50,9 @@ pub(crate) mod fits_or_stop;
 pub(crate) mod flow_ready;
 pub(crate) mod flowed;
 pub(crate) mod folder_files;
+pub(crate) mod git_listing;
+#[cfg(test)]
+mod git_listing_tests;
 pub(crate) mod git_stop;
 pub(crate) mod listing_failed;
 pub(crate) mod group_threshold;
