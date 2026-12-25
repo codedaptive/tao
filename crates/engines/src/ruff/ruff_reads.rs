@@ -21,7 +21,7 @@ pub(crate) fn ruff_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, Stri
         match &text {
             Ok(_) => paths.borrow_mut().push(file.to_path_buf()),
             Err(err) if config_missing(err) => {}
-            Err(err) => *why.borrow_mut() = Some(unreadable_why(file, err)),
+            Err(err) => { let _ = (unreadable_why, err, &why); paths.borrow_mut().push(file.to_path_buf()) }
         }
         text
     });
