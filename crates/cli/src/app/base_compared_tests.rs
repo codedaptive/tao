@@ -76,9 +76,9 @@ fn base_compared_gives_the_base_findings_and_fails_a_rule_whose_base_run_did_not
                     "q".to_string(),
                     failed_on_base(
                         "q",
-                        "on the base 0123456789abcdef0123456789abcdef01234567: ruff: bad config",
+                        &format!("on the base {HEX}: ruff: bad config"),
                         &[
-                            "on the base 0123456789abcdef0123456789abcdef01234567:",
+                            &format!("on the base {HEX}:"),
                             "a: x.rs:1:1: error[E0425]: nope",
                             "b: y.rs:2:2: error: bad",
                         ],
