@@ -183,10 +183,11 @@ params = { changed = ["crates/*/src/lib.rs"], with = ["docs/INTERFACE.md"] }
     every other lint of the pass and change their answers. Tao asks
     `cargo metadata --no-deps --format-version 1 --offline`, in the Cargo root, for the packages' folders. When it
     cannot tell, the rule runs alone. It cannot tell when:
-    - there is no Cargo root;
+    - there is no Cargo root, or a look at a `Cargo.toml` while finding it fails for a reason other than nothing
+      being there (SPEC-engines-common, a failed look at a root file); `cargo metadata` is then not run;
     - the command fails, or its answer cannot be read or names no package;
-    - a look at a `clippy.toml` or `.clippy.toml` in one of those folders fails for a reason other than nothing being
-      there, such as permission denied.
+    - a look at a `clippy.toml` or `.clippy.toml` in a package folder or above it fails for a reason other than
+      nothing being there, such as permission denied.
 - **What still runs apart:** with the change, one pass answers every clippy rule of a rule file except these two:
   - a `warnings` rule, which reads every warning, so another rule's `--warn` would add to it;
   - a rule whose `allow` list differs from the others'. The `allow` items are passed after the `--warn` items so
