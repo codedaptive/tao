@@ -47,7 +47,8 @@ exit code: that is report's and cli's.
   fakes get a memo of their own (house rules 3 and 4).
 - **The folder's listing is read once per command** (ADR 0127). git's listing of the rule file's folder (tracked,
   and untracked but not ignored, dot-named paths kept) is taken at most once per command:
-  - it is shared through a memo kept beside the probe's, made by the program per command and passed with the ports;
+  - it is shared through the run's `ProbeMemo`, which holds it with the probe's answers; the program makes that memo
+    per command and passes it with the ports;
   - the memo is held at the one function that lists the folder, so every caller reads it: the no-file check, and
     every engine handed cctao's file list or git's files (ast-grep among them);
   - each caller filters the listing as its own line says (ast-grep leaves out dot-named paths);
