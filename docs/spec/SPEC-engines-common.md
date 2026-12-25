@@ -253,10 +253,14 @@ reported:
 
 "There" means what the engine would read:
 - a file, or a link to one;
-- a name whose look fails for a reason other than nothing being there (ADR 0111).
+- a name whose look fails for a reason other than nothing being there (ADR 0111);
+- for dart, a file an `analysis_options.yaml` names as an `include` that is anything else but a folder, such as a
+  pipe, a socket or a device, or a link to one (ADR 0134). The why names the file and `not a regular file`, as the
+  `.gitleaksignore` line in SPEC-engines does.
 
-Nothing being there is not refused. A folder or a dangling link at the name is treated as the engine treats it. The
-gitleaks lines in SPEC-engines (the extend chain and `.gitleaksignore`) and SwiftLint's nested configs were this
+Nothing being there is not refused. A folder or a dangling link at the name is treated as the engine treats it,
+except at ast-grep's sgconfig, which cctao reads only as a regular file with a single hard link (above; ADR 0104).
+The gitleaks lines in SPEC-engines (the extend chain and `.gitleaksignore`) and SwiftLint's nested configs were this
 line's first cases.
 
 **A failed look at a root file fails the rule** (ADR 0132). Some engines take their root as the nearest folder, at
