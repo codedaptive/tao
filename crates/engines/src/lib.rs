@@ -47,10 +47,7 @@ mod read_names_tests;
 
 pub use availability_in::availability_in;
 pub use rule_availability_in::rule_availability_in;
-pub use entry::{
-    entry_cmd, newer_warning, older_warning, tested_line, unreadable_warning, Entry, Narrow, ParamArg, Params, Pick,
-    ReadFn, Since, TempFile, Uses, VersionProbe,
-};
+pub use entry::{newer_warning, older_warning, tested_line, unreadable_warning, Entry, TempFile, VersionProbe};
 pub use entry_of::entry_of;
 pub use home_var::HOME_VAR;
 pub use read_names::READ_NAMES;

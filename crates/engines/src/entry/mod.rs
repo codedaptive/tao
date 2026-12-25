@@ -100,7 +100,7 @@ mod whole_in_tests;
 
 pub(crate) use above_newest::above_newest;
 pub use entry::Entry;
-pub use entry_cmd::entry_cmd;
+pub(crate) use entry_cmd::entry_cmd;
 pub(crate) use flow_check::flow_check;
 pub(crate) use line_of::line_of;
 pub(crate) use lacks_why::lacks_why;

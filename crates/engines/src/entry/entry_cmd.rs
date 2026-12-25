@@ -4,7 +4,7 @@ use ports::Cmd;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
-pub fn entry_cmd(entry: &Entry, pick: &OsStr, params: &[OsString], config: Option<&str>, cwd: &Path, ports: crate::EnginePorts<'_>) -> Cmd {
+pub(crate) fn entry_cmd(entry: &Entry, pick: &OsStr, params: &[OsString], config: Option<&str>, cwd: &Path, ports: crate::EnginePorts<'_>) -> Cmd {
     let mut args: Vec<OsString> = entry.args.iter().map(OsString::from).collect();
     match entry.pick {
         Pick::Arg(_) | Pick::ArgBut { .. } => {

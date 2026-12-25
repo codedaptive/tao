@@ -8,4 +8,5 @@ use std::sync::Mutex;
 pub struct ProbeMemo {
     pub(crate) probed: Mutex<HashMap<(Engine, PathBuf), Option<String>>>,
     pub(crate) listed: Mutex<HashMap<PathBuf, Result<Vec<PathBuf>, Stop>>>,
+    pub(crate) untracked: Mutex<HashMap<PathBuf, Result<Vec<PathBuf>, Stop>>>,
 }

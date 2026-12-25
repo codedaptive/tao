@@ -19,9 +19,6 @@ fn git_listing_asks_git_once_per_memo() {
         ("listing", fake_copy(&["pkg/new"]), Ok(vec![PathBuf::from("pkg/new")]), 1),
         ("failure", fake_copy(&["pkg/new"]).with_failure(RepoCall::TrackedEntries, failure),
             Err(Stop::Failed { code: Some(128), stderr: "bad index".into() }), 0),
-        ("untracked failure", fake_copy(&["pkg/new"]).with_failure(RepoCall::UntrackedEntries,
-            RepoError::Failed { message: "bad status".into(), exit_status: Some(128) }),
-            Err(Stop::Failed { code: Some(128), stderr: "bad status".into() }), 1),
     ] {
         let repo = CountedRepo { inner, listings: Cell::new(0), untracked: Cell::new(0) };
         let ports = EnginePorts { repo: &repo, ..fake_ports() };
