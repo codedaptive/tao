@@ -119,7 +119,7 @@ Lanes: rules (the preference key, ruff's params), engines (the merged run, the s
     cannot tell whether it holds one). A file that a run's settings file `extend`s, at any depth, is read and is not
     named. A folder or a dangling link at a settings name is not named: ruff skips it. A deeper settings name whose
     look fails for a reason other than nothing being there, such as permission denied, is named: cctao cannot tell
-    whether ruff would read it (ADR 0111). The line only warns, so that look fails no rule.
+    whether ruff would read it (ADR 0133). The line only warns, so that look fails no rule.
   - **The extend chain** (ADR 0091): cctao follows it as ruff 0.17 does, so it reads the files ruff reads.
     - The settings file passed is already absolute, so cctao makes nothing absolute against a working folder. Before
       any run, cctao resolves the rule file's folder through the file system to its absolute real folder. A rule's
