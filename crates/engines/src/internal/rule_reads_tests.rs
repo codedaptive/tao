@@ -25,7 +25,7 @@ fn rule_reads_discovers_engine_configs_without_explicit_config() {
             None => FakeFiles::new(),
         };
         let at = ReadsAt { folder, top, files: &[], fs: &fs, env: &|_| None };
-        assert_eq!(rule_reads(rule, &at), want, "{engine:?} {present:?}");
+        assert_eq!(rule_reads(rule, &at), Ok(want), "{engine:?} {present:?}");
     }
 }
 
@@ -42,7 +42,7 @@ fn explicit_and_discovered_reads_are_sorted_and_unique() {
         ("eslint-suppressions.json", vec![RelPath::new("eslint-suppressions.json")]),
     ] {
         rule.config = Some(config.into());
-        assert_eq!(rule_reads(&rule, &at), expected, "{config}");
+        assert_eq!(rule_reads(&rule, &at), Ok(expected), "{config}");
     }
 }
 
@@ -65,7 +65,7 @@ fn rule_reads_shellcheck_ignores_local_rc_and_sourced_files() {
     };
     for (config, want) in [(None, vec![]), (Some("own.rc"), vec![RelPath::new("own.rc")])] {
         rule.config = config.map(String::from);
-        assert_eq!(rule_reads(rule, &at), want, "{config:?}");
+        assert_eq!(rule_reads(rule, &at), Ok(want), "{config:?}");
     }
 }
 
@@ -76,20 +76,24 @@ fn only_existing_configs_outside_the_checked_set_are_listed() {
     let rule = &mut file.rules[0];
     let folder = Path::new(if cfg!(windows) { "C:/repo/pkg" } else { "/repo/pkg" });
     let outside = if cfg!(windows) { "C:/repo/x.toml" } else { "/repo/x.toml" };
+    let unreadable = folder.join("bytes.toml");
+    let why = format!("{}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file", unreadable.display());
     let rows = [
-        (Some("cfg.toml"), Some("cfg.toml")),
-        (Some("absent"), None),
-        (Some("../x.toml"), Some(outside)),
-        (Some("checked.sh"), None),
-        (None, None),
+        (Some("cfg.toml"), Ok(vec![RelPath::new("cfg.toml")])),
+        (Some("absent"), Ok(vec![])),
+        (Some("../x.toml"), Ok(vec![RelPath::new(outside)])),
+        (Some("checked.sh"), Ok(vec![])),
+        (None, Ok(vec![])),
+        (Some("bytes.toml"), Err(why)),
     ];
     let at = ReadsAt {
         folder, top: folder.parent().unwrap(), files: &[RelPath::new("checked.sh")],
-        fs: &FakeFiles::new().with_file(folder.join("cfg.toml"), "").with_file(outside, "").with_file(folder.join("checked.sh"), ""),
+        fs: &FakeFiles::new().with_file(folder.join("cfg.toml"), "").with_file(outside, "").with_file(folder.join("checked.sh"), "")
+            .with_file(&unreadable, b"\xff\xfe"),
         env: &|_| None,
     };
     for (config, want) in rows {
         rule.config = config.map(String::from);
-        assert_eq!(rule_reads(rule, &at), want.map(RelPath::new).into_iter().collect::<Vec<_>>(), "{config:?}");
+        assert_eq!(rule_reads(rule, &at), want, "{config:?}");
     }
 }

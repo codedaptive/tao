@@ -1,8 +1,9 @@
 use super::{glob_paths, missing_of, rebased_silencer, rebased_tao, silenced_cmd, silenced_of};
 use super::{ProjectSettings, RuffMerge, SettingsSilenced, SilencedHit, Silencer, SilencerSource, StrippedCopy};
-use crate::ruff::{coded_hits, stop_text};
+use crate::ruff::coded_hits;
 use crate::host::Host;
 use crate::ran::ran;
+use crate::stop_text::stop_text;
 use rules::{Finding, RelPath, Rule};
 use std::path::Path;
 

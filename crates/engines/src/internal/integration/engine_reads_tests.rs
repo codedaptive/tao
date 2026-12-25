@@ -17,5 +17,5 @@ fn dart_reads_the_package_and_analysis_options() {
     };
     let inputs = engine_reads(&Rule::new("lint", Engine::Dart, "avoid_print"), &at);
     fs::remove_file(&options).unwrap();
-    assert_eq!(inputs, [folder.join("pubspec.yaml"), options]);
+    assert_eq!(inputs, Ok(vec![folder.join("pubspec.yaml"), options]));
 }

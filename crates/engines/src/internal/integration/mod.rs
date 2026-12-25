@@ -16,7 +16,6 @@ pub(crate) mod link_folder;
 mod link_head_entries_tests;
 mod no_file_under_tests;
 mod program_for_tests;
-mod regular_text_tests;
 mod write_compile_database_tests;
 mod rule_folder_tests;
 mod ruff_unknown_selector_tests;

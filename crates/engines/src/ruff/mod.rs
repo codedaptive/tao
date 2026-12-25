@@ -17,7 +17,6 @@ mod ruff_answered;
 mod ruff_unmerged;
 mod run_ruff_merged;
 mod settings;
-mod stop_text;
 mod unknown_selector;
 
 #[cfg(test)]
@@ -55,8 +54,6 @@ mod ruff_unmerged_tests;
 #[cfg(test)]
 mod run_ruff_merged_tests;
 #[cfg(test)]
-mod stop_text_tests;
-#[cfg(test)]
 mod unknown_selector_tests;
 
 pub(crate) use ruff_reads::ruff_reads;
@@ -86,5 +83,4 @@ pub use settings::{
 };
 #[cfg(test)]
 pub(crate) use settings::{silenced_by_settings_with, ProjectSettings, Silencer, StrippedCopy};
-pub(crate) use stop_text::stop_text;
 pub(crate) use unknown_selector::unknown_selector;

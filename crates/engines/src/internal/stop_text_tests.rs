@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::stop_text::stop_text;
+use crate::stop_text::stop_text;
 use crate::types::Stop;
 
 #[test]

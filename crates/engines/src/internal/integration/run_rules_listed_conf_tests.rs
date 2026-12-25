@@ -59,7 +59,7 @@ fn a_threshold_rule_shares_clippys_pass_only_when_the_repository_has_no_clippy_c
             (host.run)(&cmd).map(|_| Vec::new()).map_err(|_| Stop::Failed { code: None, stderr: "check".into() })
         };
         let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
-        let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), Ok(None), &hits, &|_, _, _| Vec::new());
+        let got = run_rules_listed(&file, Ok(&folder.path), &[], &host, &[], Ok(None), Ok(None), &hits, &|_, _, _| Ok(Vec::new()));
         assert_eq!(got.len(), file.rules.len(), "{case}");
         let log = log.into_inner();
         assert_eq!(log.iter().filter(|first| *first == "clippy").count(), clippy_runs, "{case}: {log:?}");
