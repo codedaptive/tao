@@ -1,5 +1,6 @@
+use crate::held_or_why::held_or_why;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use crate::var_names::{APPDATA, HOME, XDG_CONFIG_HOME};
 use rules::Rule;
 use std::collections::{BTreeSet, HashSet};
@@ -32,9 +33,9 @@ const GLOBAL: [&str; 8] = [
     "config", "config.json", "config.yaml", "config.yml", "config.js", "config.ts", "config.cjs", "config.mjs",
 ];
 
-pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
+pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     if let Some(config) = &rule.config {
-        return Some(at.folder.join(config)).filter(|path| regular_text(path, at.fs).is_some()).into_iter().collect();
+        return held_reads([at.folder.join(config)], at.fs);
     }
     let home = (at.env)(HOME).map(PathBuf::from);
     let mut visited = HashSet::new();
@@ -44,30 +45,34 @@ pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
             if !visited.insert(dir.to_path_buf()) {
                 break;
             }
-            if let Some(config) = config_in(at, dir, &PLACES) {
+            if let Some(config) = config_in(at, dir, &PLACES)? {
                 reads.insert(config);
                 break;
             }
             if Some(dir) == home.as_deref() || dir.parent().is_none() {
-                reads.extend(global_dir(at, home.as_deref()).and_then(|base| config_in(at, &base, &GLOBAL)));
+                let global = global_dir(at, home.as_deref()).map(|base| config_in(at, &base, &GLOBAL)).transpose()?;
+                reads.extend(global.flatten());
                 break;
             }
         }
     }
-    reads.into_iter().collect()
+    Ok(reads.into_iter().collect())
 }
 
-fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Option<PathBuf> {
-    names.iter().find_map(|name| {
+fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Result<Option<PathBuf>, String> {
+    for name in names {
         let path = dir.join(name);
-        let text = regular_text(&path, at.fs)?;
+        let Some(text) = held_or_why(&path, at.fs)? else { continue };
         let applies = if *name == "package.json" {
             serde_json::from_str::<serde_json::Value>(&text).is_ok_and(|json| json.get("stylelint").is_some())
         } else {
             !text.trim().is_empty()
         };
-        applies.then_some(path)
-    })
+        if applies {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
 }
 
 fn global_dir(at: &ReadsAt, home: Option<&Path>) -> Option<PathBuf> {

@@ -1,13 +1,10 @@
 use super::yamllint_config;
+use crate::config_there::config_there;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use rules::Rule;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-pub(crate) fn yamllint_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let exists = |path: &Path| regular_text(path, at.fs).is_some();
-    yamllint_config(rule.config.as_deref(), at.folder, at.top, &exists)
-        .into_iter()
-        .filter(|path| exists(path))
-        .collect()
+pub(crate) fn yamllint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
+    held_reads(yamllint_config(rule.config.as_deref(), at.folder, at.top, &|path| config_there(path, at.fs)), at.fs)
 }

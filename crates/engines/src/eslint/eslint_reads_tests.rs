@@ -1,8 +1,7 @@
 // codechi:test zut
 use super::eslint_reads;
 use crate::reads_at::ReadsAt;
-use ports::FileError;
-use ports_fakes::{FakeFiles, FilesOp};
+use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -23,11 +22,12 @@ fn eslint_reads_lists_applicable_configs() {
         (Some("own.js"), &["/h/r/app/own.js", "/h/r/app/eslint.config.js"], &["/h/r/app/own.js"]),
         (None, &["/h/r/app/eslint-suppressions.json"], &["/h/r/app/eslint-suppressions.json"]),
     ];
-    let unreadable = (Some("own.js"), &["/h/r/app/own.js", "/h/r/app/eslint.config.js"][..], &[][..]);
-    let cases = rows.iter().map(|&row| ("config", FakeFiles::new(), row));
-    for (name, files, (config, present, expected)) in cases.chain([
-        ("unreadable explicit config", FakeFiles::new().with_failing_call(FilesOp::ReadBytes, 1, FileError::Outside), unreadable),
-    ]) {
+    let cases = rows.iter().map(|&(config, present, paths)| ("config", FakeFiles::new(), config, present, Ok(paths)));
+    for (name, files, config, present, expected) in cases.chain([(
+        "unreadable explicit config", FakeFiles::new().with_file("/h/r/app/own.js", b"\xff\xfe"),
+        Some("own.js"), &["/h/r/app/eslint.config.js"][..],
+        Err("/h/r/app/own.js: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+    )]) {
         let mut rule = Rule::new("r", Engine::Eslint, "no-debugger");
         rule.config = config.map(String::from);
         let at = ReadsAt {
@@ -40,6 +40,8 @@ fn eslint_reads_lists_applicable_configs() {
                 _ => None,
             },
         };
-        assert_eq!(eslint_reads(&rule, &at), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{name}: {present:?}");
+        let want = expected.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = eslint_reads(&rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{name}: {present:?}");
     }
 }

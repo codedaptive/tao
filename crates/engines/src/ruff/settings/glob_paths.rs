@@ -1,7 +1,8 @@
 use super::{silenced_cmd, toml_quoted, Silencer};
-use crate::ruff::{coded_hits, ruff_selects, stop_text};
+use crate::ruff::{coded_hits, ruff_selects};
 use crate::host::Host;
 use crate::ran::ran;
+use crate::stop_text::stop_text;
 use crate::types::Hit;
 use rules::RelPath;
 use std::ffi::OsString;

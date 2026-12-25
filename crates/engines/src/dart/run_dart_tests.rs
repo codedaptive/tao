@@ -14,30 +14,45 @@ use std::ffi::OsString;
 use std::path::Path;
 
 #[test]
-fn run_dart_failed_look_at_pubspec_root() {
+fn run_dart_failed_look_fails_the_rule() {
     let top = Path::new(FAKE_TOP);
-    let folder = top.join("child");
-    let repo = fake_copy(&[]);
-    let files = FakeFiles::new().with_folder(&folder).with_file(top.join("pubspec.yaml"), "name: app\n")
-        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
-    let ran = Cell::new(false);
-    let run = |_: &ports::Cmd| {
-        ran.set(true);
-        Err(ProcError::NotFound { program: "dart".into() })
-    };
-    let host = Host {
-        ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
-        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
-    };
-    let rule = Rule::new("r", Engine::Dart, "unused_local_variable");
-    let got = run_dart(&DART, &rule, &folder, &host);
-    let why = if cfg!(windows) {
-        r"C:/work\child\pubspec.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
-    } else {
-        "/work/child/pubspec.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
-    };
-    assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }));
-    assert!(!ran.get());
+    let child = top.join("child");
+    let package = || FakeFiles::new().with_folder(&child).with_file(top.join("pubspec.yaml"), "name: app\n");
+    let answers = [include_str!("fixtures/probe_diagnostic.txt"), include_str!("fixtures/missing_packages.txt")];
+    for (name, folder, files, launches, why) in [
+        (
+            "pubspec root", child.as_path(),
+            package().with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into())), 0,
+            if cfg!(windows) {
+                r"C:/work\child\pubspec.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+            } else {
+                "/work/child/pubspec.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+            },
+        ),
+        (
+            "package config", top, package().with_unreadable_folder(top.join(".dart_tool")), 2,
+            if cfg!(windows) {
+                r"C:/work\.dart_tool\package_config.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+            } else {
+                "/work/.dart_tool/package_config.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+            },
+        ),
+    ] {
+        let repo = fake_copy(&[]);
+        let ran = Cell::new(0);
+        let run = |_: &ports::Cmd| {
+            let index = ran.replace(ran.get() + 1);
+            Ok(Output { code: Some(2), stdout: answers[index].as_bytes().to_vec(), stderr: vec![] })
+        };
+        let host = Host {
+            ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        };
+        let rule = Rule::new("r", Engine::Dart, "unused_local_variable");
+        let got = run_dart(&DART, &rule, folder, &host);
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }), "{name}");
+        assert_eq!(ran.get(), launches, "{name}");
+    }
 }
 
 #[test]

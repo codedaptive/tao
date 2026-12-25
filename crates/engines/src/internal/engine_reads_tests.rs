@@ -40,6 +40,6 @@ fn each_reader_returns_its_own_inputs() {
             Engine::AstGrep => root.join(folder).join(config),
             _ => folder.join(config),
         };
-        assert_eq!(engine_reads(&Rule::new("r", engine, "check"), &at), [expected], "{engine:?}");
+        assert_eq!(engine_reads(&Rule::new("r", engine, "check"), &at), Ok(vec![expected]), "{engine:?}");
     }
 }

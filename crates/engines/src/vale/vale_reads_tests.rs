@@ -7,8 +7,7 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn vale_reads_lists_the_config_vale_finds_or_the_rule_config() {
-    let rows: [(&str, Option<&str>, &[&str], &[&str]); 12] = [
-        ("unreadable named config", Some("unreadable.ini"), &["/r/docs/unreadable.ini", "/r/docs/.vale.ini"], &[]),
+    let rows: [(&str, Option<&str>, &[&str], &[&str]); 11] = [
         ("missing named config", Some("missing.ini"), &["/r/docs/.vale.ini"], &[]),
         (".vale before _vale", None, &["/r/docs/.vale", "/r/docs/_vale"], &["/r/docs/.vale"]),
         ("vale.ini before .vale.ini", None, &["/r/docs/vale.ini", "/r/docs/.vale.ini"], &["/r/docs/vale.ini"]),
@@ -21,11 +20,15 @@ fn vale_reads_lists_the_config_vale_finds_or_the_rule_config() {
         ("a config above the repository top", None, &["/.vale.ini"], &["/.vale.ini"]),
         ("the rule config stands in", Some("cfg/rule.ini"), &["/r/docs/cfg/rule.ini", "/r/docs/.vale.ini"], &["/r/docs/cfg/rule.ini"]),
     ];
-    for (name, config, present, want) in rows {
+    let cases = rows.into_iter().map(|(name, config, present, paths)| (name, config, present, Ok(paths)));
+    for (name, config, present, want) in cases.chain([(
+        "unreadable named config", Some("unreadable.ini"), &["/r/docs/unreadable.ini", "/r/docs/.vale.ini"][..],
+        Err("/r/docs/unreadable.ini: cctao cannot read it: denied; exceptions go in the rule file"),
+    )]) {
         let env = |_: &str| None;
         let mut fs = present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""));
         if config == Some("unreadable.ini") {
-            fs = fs.with_failing_call(ports_fakes::FilesOp::ReadBytes, 1, ports::FileError::Other("denied".into()));
+            fs = fs.with_failing_call(ports_fakes::FilesOp::ReadText, 1, ports::FileError::Other("denied".into()));
         }
         let at = ReadsAt {
             files: &[], folder: Path::new("/r/docs"), top: Path::new("/r"),
@@ -34,7 +37,8 @@ fn vale_reads_lists_the_config_vale_finds_or_the_rule_config() {
         };
         let mut rule = Rule::new("v", Engine::Vale, "Vale.Spelling");
         rule.config = config.map(str::to_string);
-        let want: Vec<PathBuf> = want.iter().map(PathBuf::from).collect();
-        assert_eq!(vale_reads(&rule, &at), want, "{name}");
+        let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        let got = vale_reads(&rule, &at).map_err(|why| why.replace('\\', "/"));
+        assert_eq!(got, want, "{name}");
     }
 }

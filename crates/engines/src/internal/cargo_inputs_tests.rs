@@ -1,8 +1,7 @@
 // codechi:test zut
 use crate::cargo_inputs::cargo_inputs;
 use crate::reads_at::ReadsAt;
-use ports::FileError;
-use ports_fakes::{FakeFiles, FilesOp};
+use ports_fakes::FakeFiles;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -15,14 +14,10 @@ fn cargo_inputs_cases() {
         ("/repo/pkg/Cargo.toml", "[package]\nworkspace = 'unreadable'", None),
         ("/repo/ws/mid/pkg/Cargo.toml", "[package]", Some("/repo/ws/Cargo.toml")),
     ];
-    let cases = rows.into_iter().map(|row| ("manifest", FakeFiles::new(), row));
-    for (name, files, (manifest, text, workspace)) in cases.chain([
-        ("unreadable explicit workspace", FakeFiles::new().with_failing_call(FilesOp::ReadBytes, 4, FileError::Outside),
-            ("/repo/pkg/Cargo.toml", "[package]\nworkspace = 'other'", None)),
-    ]) {
+    for (manifest, text, workspace) in rows {
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
-            fs: &files
+            fs: &FakeFiles::new()
                 .with_file(manifest, text)
                 .with_folder("/repo/pkg/unreadable/Cargo.toml")
                 .with_file("/repo/ws/mid/Cargo.toml", "[package]")
@@ -35,22 +30,35 @@ fn cargo_inputs_cases() {
         };
         let want = ["/repo/.cargo/config.toml", "/home/.cargo/config", manifest]
             .into_iter().chain(workspace).map(PathBuf::from).collect::<Vec<_>>();
-        assert_eq!(cargo_inputs(&at, at.folder, &[PathBuf::from(manifest)]), want, "{name}: {manifest}: {text}");
+        assert_eq!(cargo_inputs(&at, at.folder, &[PathBuf::from(manifest)]), Ok(want), "{manifest}: {text}");
     }
     let manifest = PathBuf::from("/repo/pkg/Cargo.toml");
     for (name, files) in [
         ("absent manifest", FakeFiles::new()),
         ("manifest is a folder", FakeFiles::new().with_folder(&manifest)),
-        ("unreadable manifest", FakeFiles::new().with_file(&manifest, "[package]")
-            .with_failing_call(FilesOp::ReadBytes, 3, FileError::Outside)),
     ] {
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
             fs: &files.with_file("/repo/.cargo/config.toml", "").with_file("/home/.cargo/config", ""),
             env: &|key| (key == crate::HOME_VAR).then(|| "/home".into()),
         };
-        let want = ["/repo/.cargo/config.toml", "/home/.cargo/config"].map(PathBuf::from);
-        assert_eq!(cargo_inputs(&at, at.folder, std::slice::from_ref(&manifest)), want, "{name}");
+        let want = ["/repo/.cargo/config.toml", "/home/.cargo/config"].map(PathBuf::from).to_vec();
+        assert_eq!(cargo_inputs(&at, at.folder, std::slice::from_ref(&manifest)), Ok(want), "{name}");
+    }
+    for (name, text, unreadable) in [
+        ("unreadable manifest", "", "/repo/pkg/Cargo.toml"),
+        ("unreadable config", "[workspace]", "/repo/.cargo/config.toml"),
+        ("unreadable explicit workspace", "[package]\nworkspace = 'other'", "/repo/pkg/other/Cargo.toml"),
+        ("unreadable parent manifest", "[package]", "/repo/Cargo.toml"),
+    ] {
+        let at = ReadsAt {
+            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+            fs: &FakeFiles::new().with_file(&manifest, text).with_file(unreadable, b"\xff\xfe"),
+            env: &|_| None,
+        };
+        let got = cargo_inputs(&at, at.folder, std::slice::from_ref(&manifest)).map_err(|why| why.replace('\\', "/"));
+        let why = format!("{unreadable}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file");
+        assert_eq!(got, Err(why), "{name}");
     }
     for (name, cargo_home, config) in [
         ("empty CARGO_HOME", "", "/repo/work/user/.cargo/config"),
@@ -69,7 +77,7 @@ fn cargo_inputs_cases() {
                 _ => None,
             },
         };
-        let want = ["/repo/.cargo/config", config].map(PathBuf::from);
-        assert_eq!(cargo_inputs(&at, Path::new("/repo/work"), &[]), want, "{name}");
+        let want = ["/repo/.cargo/config", config].map(PathBuf::from).to_vec();
+        assert_eq!(cargo_inputs(&at, Path::new("/repo/work"), &[]), Ok(want), "{name}");
     }
 }

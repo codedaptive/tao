@@ -5,6 +5,10 @@ use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::path::{Path, PathBuf};
 
+const NOT_TEXT: &str = "not text";
+
+type Row<'a> = (&'a [(&'a str, &'a str)], &'a [(&'a str, &'a str)], Result<&'a [&'a str], &'a str>);
+
 #[test]
 fn git_reads_cases() {
     let home = (crate::HOME_VAR, "/home");
@@ -13,29 +17,41 @@ fn git_reads_cases() {
     let repo = ("/repo/.git/config", "");
     let user = ("/home/.gitconfig", "");
     let xdg = ("/home/.config/git/config", "");
-    let rows: &[(&[(&str, &str)], &[(&str, &str)], &[&str])] = &[
-        (&[home], &[xdg, user, repo], &["/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"]),
+    let rows: &[Row] = &[
+        (&[home], &[xdg, user, repo], Ok(&["/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"])),
         (
             &[home],
             &[("/etc/gitconfig", ""), xdg, user, repo],
-            &["/etc/gitconfig", "/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"],
+            Ok(&["/etc/gitconfig", "/home/.config/git/config", "/home/.gitconfig", "/repo/.git/config"]),
         ),
-        (&[home, ("GIT_CONFIG_GLOBAL", "/other")], &[("/other", ""), user], &["/other"]),
-        (&[home, ("XDG_CONFIG_HOME", "/other")], &[("/other/git/config", ""), xdg], &["/other/git/config"]),
+        (&[home, ("GIT_CONFIG_GLOBAL", "/other")], &[("/other", ""), user], Ok(&["/other"])),
+        (&[home, ("XDG_CONFIG_HOME", "/other")], &[("/other/git/config", ""), xdg], Ok(&["/other/git/config"])),
         (
             &[system],
             &[system_file, user, xdg, ("/repo/pkg/.gitconfig", ""), ("/repo/pkg/.config/git/config", ""), repo],
-            &["/repo/pkg/system", "/repo/.git/config"],
+            Ok(&["/repo/pkg/system", "/repo/.git/config"]),
         ),
-        (&[system, ("GIT_CONFIG_NOSYSTEM", "1")], &[system_file], &[]),
-        (&[system, ("GIT_CONFIG_NOSYSTEM", "true")], &[system_file], &[]),
-        (&[system, ("GIT_CONFIG_NOSYSTEM", "yes")], &[system_file], &[]),
-        (&[system, ("GIT_CONFIG_NOSYSTEM", "on")], &[system_file], &[]),
-        (&[home, ("XDG_CONFIG_HOME", "")], &[xdg, user], &["/home/.config/git/config", "/home/.gitconfig"]),
-        (&[], &[("/repo/.git", "gitdir: meta\n"), ("/repo/meta/config", "")], &["/repo/meta/config"]),
+        (&[system, ("GIT_CONFIG_NOSYSTEM", "1")], &[system_file], Ok(&[])),
+        (&[system, ("GIT_CONFIG_NOSYSTEM", "true")], &[system_file], Ok(&[])),
+        (&[system, ("GIT_CONFIG_NOSYSTEM", "yes")], &[system_file], Ok(&[])),
+        (&[system, ("GIT_CONFIG_NOSYSTEM", "on")], &[system_file], Ok(&[])),
+        (&[home, ("XDG_CONFIG_HOME", "")], &[xdg, user], Ok(&["/home/.config/git/config", "/home/.gitconfig"])),
+        (&[], &[("/repo/.git", "gitdir: meta\n"), ("/repo/meta/config", "")], Ok(&["/repo/meta/config"])),
         (
             &[], &[("/repo/.git/commondir", "shared\n"), repo, ("/repo/.git/shared/config", "")],
-            &["/repo/.git/shared/config"],
+            Ok(&["/repo/.git/shared/config"]),
+        ),
+        (
+            &[home], &[("/home/.gitconfig", NOT_TEXT), repo],
+            Err("/home/.gitconfig: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+        ),
+        (
+            &[], &[("/repo/.git", NOT_TEXT)],
+            Err("/repo/.git: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
+        ),
+        (
+            &[], &[("/repo/.git/commondir", NOT_TEXT), repo],
+            Err("/repo/.git/commondir: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"),
         ),
     ];
     for &(env, present, want) in rows {
@@ -45,9 +61,12 @@ fn git_reads_cases() {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
             files: &[],
-            fs: &present.iter().fold(FakeFiles::new(), |fs, &(path, text)| fs.with_file(path, text)),
+            fs: &present.iter().fold(FakeFiles::new(), |fs, &(path, text)| {
+                fs.with_file(path, if text == NOT_TEXT { b"\xff\xfe".as_slice() } else { text.as_bytes() })
+            }),
             env: &|key| env.iter().find_map(|&(name, value)| (name == key).then(|| value.to_string())),
         };
-        assert_eq!(git_reads(rule, &at), want.iter().map(PathBuf::from).collect::<Vec<_>>(), "{env:?} {present:?}");
+        let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
+        assert_eq!(git_reads(rule, &at).map_err(|why| why.replace('\\', "/")), want, "{env:?} {present:?}");
     }
 }

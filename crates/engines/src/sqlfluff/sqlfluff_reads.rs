@@ -1,14 +1,16 @@
+use crate::config_there::config_there;
+use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
-use crate::regular_text::regular_text;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const NAMES: [&str; 5] = ["setup.cfg", "tox.ini", "pep8.ini", ".sqlfluff", "pyproject.toml"];
 
-pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
-    let configs = |dir: &Path| NAMES.map(|name| dir.join(name)).into_iter().filter(|path| regular_text(path, at.fs).is_some());
-    let mut reads: Vec<_> = configs(&at.top.join(".config/sqlfluff")).collect();
+pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
+    let configs = |dir: &Path| NAMES.map(|name| dir.join(name));
+    let mut reads: Vec<_> = configs(&at.top.join(".config/sqlfluff")).into_iter()
+        .filter(|path| config_there(path, at.fs)).collect();
     #[cfg(any(target_os = "macos", windows))]
     if reads.is_empty() {
         #[cfg(target_os = "macos")]
@@ -27,6 +29,5 @@ pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
             }
         }
     }
-    reads.extend(dirs.iter().flat_map(|dir| configs(dir)));
-    reads
+    held_reads(reads.into_iter().chain(dirs.iter().flat_map(|dir| configs(dir))), at.fs)
 }

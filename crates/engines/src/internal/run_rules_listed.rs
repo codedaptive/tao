@@ -1,4 +1,5 @@
 use crate::checked_files::checked_files;
+use crate::failed::failed;
 use crate::groups_of::groups_of;
 use crate::host::Host;
 use crate::listing_failed::listing_failed;
@@ -48,7 +49,14 @@ pub(crate) fn run_rules_listed(
         let other = if run.no_files.is_some() || matches!(run.outcome, RuleOutcome::NotAvailable { .. }) {
             Vec::new()
         } else {
-            reads(rule, dir, &checked)
+            match reads(rule, dir, &checked) {
+                Ok(other) => other,
+                Err(why) => {
+                    return rule_run_of(file, rule, Err(failed(why)), only, versions, run.raw_chars)
+                        .with_skipped(run.skipped)
+                        .with_files(checked);
+                }
+            }
         };
         run.with_files(checked).with_reads(other)
     };

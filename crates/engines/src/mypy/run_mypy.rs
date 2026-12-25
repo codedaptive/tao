@@ -3,6 +3,7 @@ use crate::check_run::check_run;
 use crate::entry::Entry;
 use crate::failed::failed;
 use crate::fits_or_stop::fits_or_stop;
+use crate::held_or_why::held_or_why;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
@@ -24,8 +25,9 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         None => mypy_config(
             folder,
             &repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf()),
-            &|path| host.ports.files.read_text(path).ok(),
-        ),
+            &|path| held_or_why(path, host.ports.files),
+        )
+        .map_err(failed)?,
     };
     if let Some(config) = &config {
         silenced(config, folder, &rule.check, host.ports.files)?;

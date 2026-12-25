@@ -52,7 +52,7 @@ fn swiftlint_reads_cases() {
             env: &|_| None,
         };
         let got = swiftlint_reads(rule, &at);
-        let expected = want.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let expected = Ok(want.iter().map(PathBuf::from).collect::<Vec<_>>());
         if got != expected {
             eprintln!("{source} {extra:?} {present:?}: got {got:?}, expected {expected:?}");
             failed.push((source, extra, present));
@@ -63,30 +63,33 @@ fn swiftlint_reads_cases() {
 
 #[test]
 fn swiftlint_reads_unreadable_cases() {
-    let rows: &[(&str, &str, &[&str], u64, FileError, &[&str])] = &[
+    let own = || FakeFiles::new().with_file("/repo/pkg/.swiftlint.yml", "");
+    let mut failed = Vec::new();
+    for (name, extra, fs, expected) in [
         (
             "own config permission denied", "params = { max_lines = 100 }",
-            &["/repo/pkg/.swiftlint.yml"], 1, FileError::Other("permission denied".into()),
-            &["/repo/pkg/.swiftlint.yml"],
+            own().with_failing_call(FilesOp::ReadText, 2, FileError::Other("permission denied".into())),
+            Err("/repo/pkg/.swiftlint.yml: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
         ),
         (
             "nested config permission denied", "",
-            &["/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
-            2, FileError::Other("permission denied".into()),
-            &["/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
+            own().with_file("/repo/pkg/src/.swiftlint.yml", "")
+                .with_failing_call(FilesOp::ReadText, 4, FileError::Other("permission denied".into())),
+            Err("/repo/pkg/src/.swiftlint.yml: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
         ),
         (
             "nested config not a file", "",
-            &["/repo/pkg/.swiftlint.yml", "/repo/pkg/src/.swiftlint.yml"],
-            2, FileError::NotAFile, &["/repo/pkg/.swiftlint.yml"],
+            own().with_folder("/repo/pkg/src/.swiftlint.yml"),
+            Ok(vec![PathBuf::from("/repo/pkg/.swiftlint.yml")]),
         ),
-    ];
-    let mut failed = Vec::new();
-    for (name, extra, present, call, error, want) in rows {
+        (
+            "non-UTF-8 nested config", "",
+            own().with_file("/repo/pkg/src/.swiftlint.yml", b"\xff\xfe"),
+            Err("/repo/pkg/src/.swiftlint.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file".into()),
+        ),
+    ] {
         let text = format!("version = 1\n[[rule]]\nid = \"a\"\nengine = \"swiftlint\"\ncheck = \"file_length\"\nfix = \"f\"\n{extra}");
         let rule = &RuleFile::parse(&text, Path::new(".")).unwrap().rules[0];
-        let fs = present.iter().fold(FakeFiles::new(), |fs, path| fs.with_file(path, ""))
-            .with_failing_call(FilesOp::ReadBytes, *call, error.clone());
         let at = ReadsAt {
             folder: Path::new("/repo/pkg"),
             top: Path::new("/repo"),
@@ -95,7 +98,6 @@ fn swiftlint_reads_unreadable_cases() {
             env: &|_| None,
         };
         let got = swiftlint_reads(rule, &at);
-        let expected = want.iter().map(PathBuf::from).collect::<Vec<_>>();
         if got != expected {
             eprintln!("{name}: got {got:?}, expected {expected:?}");
             failed.push(name);
