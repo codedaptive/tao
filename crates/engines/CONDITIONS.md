@@ -240,7 +240,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ast_grep_source_files
 
-- Within one run group or lone rule run, it lists git once per folder and answers later calls from that listing; outside one it lists every time and keeps nothing — `ast_grep_source_files_cases`, `listing_scoped_cases`, `run_rules_listed_lists_git_once_per_ast_grep_group`.
+- Lists through the command's one folder listing and leaves out dot-named paths after the read; a second call on the same memo asks git nothing — `ast_grep_source_files_cases`.
 
 ## resolve_ast_grep
 
@@ -864,6 +864,13 @@ Each function or method visible outside its own file, with one line per conditio
 - Paths outside the folder drop out — `listed_at_cases`.
 - A tracked listing failure stops with git's exit code and message — `listed_at_cases`.
 
+## git_listing
+
+- git's listing of the repository top (checked-out tracked paths, then untracked) is taken once per memo and later calls answer from it (SPEC-engines, ADR 0127) — `git_listing_asks_git_once_per_memo`.
+- A tracked or untracked listing git cannot give is stored and replayed, with git not asked again — `git_listing_asks_git_once_per_memo`.
+- The no-file check and a run of an ast-grep lone rule, a shared ast-grep group, yamllint and ShellCheck on one set of ports take one git listing — `one_listing_per_command`.
+- A failed listing fails every rule alike with git asked once — `one_listing_per_command`.
+
 ## listed_in_folder
 
 - A failed repository top lookup gives no listing when Files finds no `.git` entry here or above — `listed_in_folder_states`, `stop_unless_outside_repository_requires_git_and_no_dotgit_above_or_here`.
@@ -1435,6 +1442,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## run_rules_listed
 
+- One listing serves a lone ast-grep rule and a shared group — `run_rules_listed_lists_git_once_per_command`.
 - Markdownlint rules share one counted command and receive their own findings — `run_rules_listed_markdownlint_shares_one_counted_run`
 - Scoped and unscoped Markdownlint rules share inputs but keep separate scopes — `run_rules_listed_markdownlint_shares_scoped_and_unscoped_rules`
 - Refusal precedes file checks and engine lookup — `a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_up`, `the_central_settle_runs_before_every_flow`
@@ -1827,6 +1835,8 @@ Each function or method visible outside its own file, with one line per conditio
 ## shell_files
 
 - Shell files come from checked-out and untracked regular paths with a readable shell head — `shell_files_cases`, `checked_out_scripts_require_a_readable_head`.
+- Scripts come from the command's one listing under git's own names, so a Unix name holding a backslash is kept — `shell_files_keeps_git_names`.
+- Two calls on one memo list once — `shell_files_reads_the_folder_listing_once`.
 
 ## ignored_python
 
