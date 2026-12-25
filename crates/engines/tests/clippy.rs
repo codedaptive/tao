@@ -122,7 +122,7 @@ fn an_allow_param_naming_the_check_is_failed() {
 }
 
 #[test]
-fn dashed_unknown_lint_from_real_clippy_is_an_error() {
+fn dashed_unknown_lint_from_real_clippy_is_not_available() {
     let folder = std::env::temp_dir().join(format!("engines-zit-{}-clippy-dashed-unknown", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let folder = fs::canonicalize(folder).unwrap();
@@ -131,6 +131,8 @@ fn dashed_unknown_lint_from_real_clippy_is_an_error() {
     fs::write(folder.join("src/lib.rs"), "pub fn compare(x: bool) -> bool { x == true }\n").unwrap();
     let result = run_check(&folder, "clippy::bool-comparisn");
     fs::remove_dir_all(&folder).unwrap();
-    let RuleOutcome::Failed { stderr, .. } = result else { panic!("expected failure, got {result:?}") };
-    assert!(stderr.contains("clippy did not take check `clippy::bool-comparisn` whole: unknown lint: `clippy::bool_comparisn`"), "{stderr}");
+    let RuleOutcome::NotAvailable { engine, why, .. } = result else { panic!("expected NotAvailable, got {result:?}") };
+    assert_eq!(engine, Engine::Clippy);
+    assert!(why.starts_with("clippy "), "{why}");
+    assert!(why.ends_with(" does not know the check `clippy::bool-comparisn`: it is not a lint this toolchain lists (clippy-driver -W help)"), "{why}");
 }
