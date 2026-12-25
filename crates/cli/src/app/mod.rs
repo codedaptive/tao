@@ -86,6 +86,7 @@ mod read_history;
 mod read_imports;
 mod record_by_hand_next;
 mod regular_file_refusal;
+mod remove_case;
 mod report_engines;
 mod report_to;
 mod resolve_base;
