@@ -13,6 +13,34 @@ use rules::{Engine, Rule};
 use std::path::Path;
 
 #[test]
+fn run_markdownlint_failed_look_overrides_options_file() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a.md"]);
+    let files = FakeFiles::new()
+        .with_file(folder.join("a.md"), "")
+        .with_file(folder.join(".markdownlint-cli2.mjs"), "")
+        .with_file(folder.join(".markdownlint.json"), "{}")
+        .with_failing_call(FilesOp::ReadInfo, 6, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    check_host(ports, None, |host| {
+        let ran = std::cell::Cell::new(false);
+        let run = |_: &ports::Cmd| {
+            ran.set(true);
+            Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+        };
+        let rule = Rule::new("markdown", Engine::Markdownlint, "MD013");
+        let got = run_markdownlint(&MARKDOWNLINT, &rule, folder, &Host { run: &run, on_path: &|_| true, ..*host });
+        let why = if cfg!(windows) {
+            r"C:/work\.markdownlint.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+        } else {
+            "/work/.markdownlint.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+        };
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }));
+        assert!(!ran.get());
+    });
+}
+
+#[test]
 fn run_markdownlint_failed_look() {
     let folder = Path::new(FAKE_TOP);
     let config = folder.join(".markdownlint.json");

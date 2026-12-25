@@ -11,7 +11,6 @@ enum Lib {
     Unreadable,
     ResolveFailure(u64),
     OutsideFolder,
-    ConfigReadFailure,
 }
 
 enum Expected {
@@ -34,6 +33,21 @@ fn options_files_package_config_failed_look() {
         code: None,
         stderr: format!("{}: cctao cannot read it: permission denied; exceptions go in the rule file", config.display()),
     }));
+}
+
+#[test]
+fn options_files_package_config_unreadable_after_good_look() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let files = FakeFiles::new()
+        .with_file(top.join("analysis_options.yaml"), "include: package:lints/base.yaml\n")
+        .with_file(top.join(".dart_tool/package_config.json"), "{}")
+        .with_failing_call(FilesOp::ReadText, 2, FileError::Other("permission denied".into()));
+    let why = if cfg!(windows) {
+        r"C:/work\repo\.dart_tool\package_config.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+    } else {
+        "/work/repo/.dart_tool/package_config.json: cctao cannot read it: permission denied; exceptions go in the rule file"
+    };
+    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::Failed { code: None, stderr: why.into() }));
 }
 
 #[test]
@@ -70,10 +84,6 @@ fn options_files_cases() {
         ]])),
         ("invalid include", Folder, vec![("repo/lib/analysis_options.yaml", "include: 'open\n")], vec![],
             Expected::Failed("analysis_options.yaml: line 1:")),
-        ("unreadable package config", Lib::ConfigReadFailure, vec![
-            ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
-            ("repo/.dart_tool/package_config.json", "{}"),
-        ], vec![], Expected::NotAvailable(&["package:lints/base.yaml", "package_config.json", "blocked", "dart pub get"])),
         ("unknown package", Folder, vec![
             ("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n"),
             ("repo/.dart_tool/package_config.json", r#"{"packages":[]}"#),
@@ -100,8 +110,6 @@ fn options_files_cases() {
                 Lib::Unreadable => files.with_unreadable_folder(top.join("lib")),
                 Lib::ResolveFailure(n) => files.with_folder(top.join("lib"))
                     .with_failing_call(FilesOp::ResolveDir, n, FileError::Other("resolve failed".into())),
-                Lib::ConfigReadFailure => files.with_folder(top.join("lib"))
-                    .with_failing_call(FilesOp::ReadText, 2, FileError::Other("blocked".into())),
                 Lib::OutsideFolder => files.with_folder(top.join("lib")).with_folder(base.join("shared")),
             };
             for (path, text) in entries { files = files.with_file(base.join(path), text); }

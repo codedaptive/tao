@@ -57,6 +57,47 @@ pub(super) fn hits_with(ports: EnginePorts<'static>, rules: &str, folder: &Path,
 }
 
 #[test]
+fn clippy_conf_free_failed_look_at_config() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let files = FakeFiles::new().with_file(folder.join("Cargo.toml"), "")
+        .with_failing_call(FilesOp::ReadInfo, 2, FileError::Other("permission denied".into()));
+    let calls = Cell::new(0);
+    let run = |_: &Cmd| {
+        calls.set(calls.get() + 1);
+        let json = if cfg!(windows) {
+            r#"{"packages":[{"manifest_path":"C:/work/Cargo.toml"}]}"#
+        } else {
+            r#"{"packages":[{"manifest_path":"/work/Cargo.toml"}]}"#
+        };
+        Ok(output(0, json.as_bytes(), b""))
+    };
+    let host = Host {
+        ports: EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+    };
+    assert!(!super::clippy_conf_free(folder, &host));
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
+fn hits_clippy_failed_look_at_cargo_root() {
+    let top = Path::new(crate::fake_top::FAKE_TOP);
+    let folder = top.join("child");
+    let files = FakeFiles::new().with_folder(&folder).with_file(top.join("Cargo.toml"), "")
+        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { files: Box::leak(Box::new(files)), ..crate::fake_ports::fake_ports() };
+    let help = output(0, include_bytes!("fixtures/lint_groups_help.txt"), b"");
+    let (got, seen) = hits_with(ports, RULES, &folder, help, output(0, b"", b""), output(0, b"", b""));
+    let why = if cfg!(windows) {
+        r"C:/work\child\Cargo.toml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    } else {
+        "/work/child/Cargo.toml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    };
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }));
+    assert!(seen.is_empty());
+}
+
+#[test]
 fn a_param_other_than_allow_is_failed_with_the_reason_and_nothing_runs() {
     let rules = rules_with(r#"{ alow = ["clippy::module_inception"] }"#);
     let (got, seen) = stopped(&rules);
