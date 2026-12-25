@@ -52,8 +52,7 @@ pub(crate) fn run_rules_listed(
             match reads(rule, dir, &checked) {
                 Ok(other) => other,
                 Err(why) => {
-                    return rule_run_of(file, rule, Err(failed(why)), only, versions, run.raw_chars)
-                        .with_skipped(run.skipped);
+                    return rule_run_of(file, rule, Err(failed(why)), only, versions, run.raw_chars);
                 }
             }
         };

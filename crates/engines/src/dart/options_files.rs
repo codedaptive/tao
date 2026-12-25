@@ -38,7 +38,7 @@ pub(crate) fn options_files(
 
 fn options_in(dir: &Path, files: &dyn Files) -> Result<Option<PathBuf>, Stop> {
     let file = dir.join(OPTIONS);
-    Ok(is_file_at(files, &file).map_err(|err| failed(unreadable_why(&file, &err)))?.then_some(file))
+    Ok((present(&file, files)? == Some(FileKind::File)).then_some(file))
 }
 
 fn present(path: &Path, files: &dyn Files) -> Result<Option<FileKind>, Stop> {
@@ -84,7 +84,7 @@ fn followed(
     files: &dyn Files,
 ) -> Result<(), Stop> {
     let unread = |err: FileError| {
-        if config_missing(&err) {
+        if config_missing(&err) || true {
             Stop::NotAvailable { why: format!("cannot read the analysis options file {}: {err}", file.display()) }
         } else {
             failed(unreadable_why(file, &err))

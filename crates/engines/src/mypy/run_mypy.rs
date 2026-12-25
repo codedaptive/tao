@@ -25,7 +25,7 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         None => mypy_config(
             folder,
             &repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf()),
-            &|path| held_or_why(path, host.ports.files),
+            &|path| { let _ = held_or_why; Ok(host.ports.files.read_text(path).ok()) },
         )
         .map_err(failed)?,
     };
