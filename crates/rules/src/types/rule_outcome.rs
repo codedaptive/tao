@@ -9,6 +9,5 @@ pub enum RuleOutcome {
     Findings(Vec<Finding>),
     /// The engine, or what the rule needs, is absent. Never "clean".
     NotAvailable { rule: String, engine: Engine, why: String },
-    /// The engine ran and failed: its exit code if it had one (`null` when it had none), its stderr as captured.
-    Failed { rule: String, engine: Engine, code: Option<i32>, stderr: String },
+    Failed { rule: String, engine: Engine, code: Option<i32>, stderr: String, errors: Vec<String> },
 }
