@@ -16,7 +16,7 @@ fn stripped_copy_write() {
         selectors: vec![],
         silencers: vec![],
     };
-    assert!(StrippedCopy::write(&empty, &files).is_err(), "empty chain");
+    assert!(StrippedCopy::write(&empty, &[], &files).is_err(), "empty chain");
     assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "empty chain");
     let rows = [
         (
@@ -40,7 +40,9 @@ fn stripped_copy_write() {
         let first_path = root.join(first_name);
         let files = FakeFiles::new().with_file(&first_path, first).with_file(root.join("base.toml"), base);
         let settings = project_settings_of(&first_path, &|path| files.read_text(path)).unwrap();
-        let copy = StrippedCopy::write(&settings, &files).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let texts = vec![(first_path.clone(), first.into()), (root.join("base.toml"), base.into())];
+        let files = FakeFiles::new();
+        let copy = StrippedCopy::write(&settings, &texts, &files).unwrap_or_else(|error| panic!("{name}: {error}"));
         assert_eq!(copy.path, folder.join("0-ruff.toml"), "{name}");
         assert_eq!(files.list(&folder).unwrap().len(), 2, "{name}");
         let mut first: toml::Table = toml::from_str(&files.read_text(&copy.path).unwrap()).unwrap();
@@ -57,28 +59,26 @@ fn stripped_copy_write() {
         let files = FakeFiles::new().with_file(&path, "extend = 'base.toml'").with_file(root.join("base.toml"), "")
             .with_failing_call(op, call, error);
         let settings = project_settings_of(&path, &|path| files.read_text(path)).unwrap();
-        assert_eq!(StrippedCopy::write(&settings, &files).err().as_deref(), Some(expected), "{name}");
+        let texts = vec![(path.clone(), "extend = 'base.toml'".into()), (root.join("base.toml"), "".into())];
+        assert_eq!(StrippedCopy::write(&settings, &texts, &files).err().as_deref(), Some(expected), "{name}");
         assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "{name}");
     }
     for (name, replacement, expected) in [
-        ("missing extended file", None, "cannot read the ruff settings"),
+        ("missing extended file", None, "the ruff settings"),
         ("invalid extended file", Some("[lint"), "ruff settings"),
     ] {
         let first_path = root.join("ruff.toml");
         let base_path = root.join("base.toml");
         let original = FakeFiles::new().with_file(&first_path, "extend = 'base.toml'").with_file(&base_path, "");
         let settings = project_settings_of(&first_path, &|path| original.read_text(path)).unwrap();
-        let mut files = FakeFiles::new().with_file(&first_path, "extend = 'base.toml'");
-        if let Some(text) = replacement {
-            files = files.with_file(&base_path, text);
-        }
-        let error = StrippedCopy::write(&settings, &files).err().unwrap();
-        let base_shown = root.components().collect::<PathBuf>().join("base.toml");
-        let prefix = format!("{expected} {}: ", base_shown.display());
-        assert!(error.starts_with(&prefix), "{name}: {error}");
+        let files = FakeFiles::new();
+        let mut texts = vec![(first_path, "extend = 'base.toml'".into())];
+        if let Some(text) = replacement { texts.push((base_path.clone(), text.into())); }
+        let error = StrippedCopy::write(&settings, &texts, &files).err().unwrap();
         if replacement.is_none() {
-            assert_eq!(error, format!("{prefix}no such file or folder"), "{name}");
+            assert_eq!(error, format!("the ruff settings {} were not read in this check", base_path.display()), "{name}");
         } else {
+            assert!(error.starts_with(&format!("{expected} {}: ", base_path.display())), "{name}: {error}");
             assert!(error.contains("TOML parse error"), "{name}: {error}");
         }
         assert_eq!(files.read_info(&folder), Err(FileError::NotFound), "{name}");
