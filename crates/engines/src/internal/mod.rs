@@ -27,6 +27,7 @@ pub(crate) mod command_line_fits;
 pub(crate) mod command_line_units;
 pub(crate) mod command_words;
 pub(crate) mod compile_database;
+pub(crate) mod config_missing;
 pub(crate) mod counted_chars;
 pub(crate) mod covers;
 pub(crate) mod engine_hits;
@@ -55,6 +56,7 @@ pub(crate) mod listing_scoped_tests;
 pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
+pub(crate) mod held_text;
 pub(crate) mod host;
 pub(crate) mod in_scope;
 pub(crate) mod is_binary_span;
@@ -149,6 +151,7 @@ pub(crate) mod too_many_lines;
 pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
+pub(crate) mod unreadable_why;
 pub(crate) mod union_args;
 mod union_operands;
 pub(crate) use union_operands::union_operands;
@@ -213,6 +216,8 @@ pub(crate) mod command_words_tests;
 #[cfg(test)]
 pub(crate) mod compile_database_tests;
 #[cfg(test)]
+pub(crate) mod config_missing_tests;
+#[cfg(test)]
 pub(crate) mod counted_chars_tests;
 #[cfg(test)]
 pub(crate) mod covers_tests;
@@ -256,6 +261,8 @@ pub(crate) mod group_threshold_tests;
 pub(crate) mod groups_of_tests;
 #[cfg(test)]
 pub(crate) mod head_top_forms_tests;
+#[cfg(test)]
+pub(crate) mod held_text_tests;
 #[cfg(test)]
 pub(crate) mod in_scope_tests;
 #[cfg(test)]
@@ -400,6 +407,8 @@ pub(crate) mod union_args_tests;
 pub(crate) mod union_operands_tests;
 #[cfg(test)]
 pub(crate) mod unknown_rule_run_tests;
+#[cfg(test)]
+pub(crate) mod unreadable_why_tests;
 #[cfg(test)]
 pub(crate) mod unrun_tests;
 #[cfg(test)]

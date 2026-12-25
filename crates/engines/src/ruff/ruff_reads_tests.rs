@@ -1,7 +1,8 @@
 // codechi:test zut
 use super::ruff_reads;
 use crate::reads_at::ReadsAt;
-use ports_fakes::FakeFiles;
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{Engine, RelPath, Rule};
 use std::path::{Path, PathBuf};
 
@@ -30,4 +31,19 @@ fn ruff_reads_only_the_pinned_settings_chain() {
         if row.is_err() { failed.push(files); }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn ruff_reads_stops_at_unreadable_nearer_settings() {
+    let files = FakeFiles::new()
+        .with_file("/r/sub/.ruff.toml", "")
+        .with_file("/r/ruff.toml", "")
+        .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into()))
+        .with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into()));
+    let rule = Rule::new("r", Engine::Ruff, "E711");
+    let at = ReadsAt {
+        folder: Path::new("/r/sub"), top: Path::new("/r"), files: &[RelPath::new("a.py")],
+        fs: &files, env: &|_| None,
+    };
+    assert_eq!(ruff_reads(&rule, &at), vec![PathBuf::from("/r/sub/.ruff.toml")]);
 }

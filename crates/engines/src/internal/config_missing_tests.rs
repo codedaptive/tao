@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::config_missing;
+use crate::config_missing::config_missing;
 use ports::FileError;
 use std::path::PathBuf;
 

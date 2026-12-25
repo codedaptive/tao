@@ -1925,6 +1925,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## run_ruff_merged
 
 - Ruff checks targets in batches and returns hits in batch order — `run_ruff_merged_keeps_target_batch_order`.
+- Before the run, whichever side wins, a file in the rule's settings chain that is there but cannot be read as text fails the rule with `unreadable_why` naming it; parse errors and an extended file that is not found are left to ruff — `run_ruff_merged_refuses_unreadable_project_settings_without_running`.
 - A cross-drive refusal fails the rule with no exit code and no run is made — `run_ruff_merged_refuses_cross_drive_globs_without_running` (Windows).
 - Across drives, globs without / run from the settings file's folder with the rule file's folder as an absolute target — `run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base` (Windows).
 - An unknown command-line selector gives UnknownCheck — `run_ruff_merged_filters_and_counts_the_check_run`.
@@ -3245,7 +3246,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ignore_text
 
-- A file gives its text; invalid UTF-8 becomes replacement characters — `ignore_text_cases`.
+- A file gives its text; bytes that are not UTF-8 give the error `not UTF-8 text` — `ignore_text_cases`.
 - A path that is not there, a path under a file, a dangling link, a folder or a link to a folder gives nothing — `ignore_text_cases`.
 - A pipe, or a link to one, gives the error `not a regular file` — `ignore_text_cases`. A socket or a device, or a link to one, takes the same arm (`ignore_text.rs:8`) with no row, since `FakeFiles` makes only a pipe.
 - A failed read of the file or of its information gives the error's text — `ignore_text_cases`.
@@ -3280,6 +3281,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A config in the extend chain that is not there gives no refusal — `suppression_why_ignores_an_absent_chain_member`.
 - The first config refusal takes precedence over ignore entries — `suppression_why_cases`.
 - An entry in the folder's `.gitleaksignore` gives a refusal — `gitleaks_rule_reports_secret_clean_unknown_and_absence`.
+- A `.gitleaksignore` that cannot be read, or is not UTF-8 text, gives a refusal naming it and the error — `suppression_why_refuses_an_unreadable_ignore_file`.
 - A `.gitleaksignore` in the rule's folder that is a file and cannot be read gives a refusal naming the read error — `suppression_why_refuses_an_unreadable_ignore_file`.
 - A `.gitleaksignore` in the rule's folder that `ignore_text` refuses as `not a regular file` (a pipe here) gives the same refusal, its error `not a regular file` — `suppression_why_refuses_an_unreadable_ignore_file`.
 - A `.gitleaksignore` in the rule's folder whose read an ACL entry denies fails the rule with that refusal, and gitleaks does not run — `a_gitleaksignore_denied_read_by_an_acl_fails_the_rule_before_gitleaks_runs` (Windows only: it denies read with an `icacls` ACL entry, which macOS and Linux lack, `tests/gitleaks_windows.rs:2`).
@@ -4416,6 +4418,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No settings in scope gives no paths; files above the top or below the rule folder do not count — `ruff_reads_only_the_pinned_settings_chain`.
 - A qualifying ancestor pyproject counts — `ruff_reads_only_the_pinned_settings_chain`.
 - An explicit config replaces the discovered settings path — `ruff_reads_only_the_pinned_settings_chain`.
+- The walk stops at a nearer settings file that is there but cannot be read, and lists it — `ruff_reads_stops_at_unreadable_nearer_settings`.
 - The chosen file precedes its extended files — `ruff_reads_only_the_pinned_settings_chain`.
 - A missing extended file leaves only the successfully read prefix — `ruff_reads_only_the_pinned_settings_chain`.
 - A readable file that fails to parse still counts as read — `ruff_reads_only_the_pinned_settings_chain`.
@@ -4464,6 +4467,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Within one folder .ruff.toml precedes ruff.toml, which precedes pyproject.toml — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - A lint subtable alone qualifies a pyproject — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - A pyproject without Ruff settings is skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
+- A name that is not a folder counts as absent, as `config_missing` says — `ruff_settings_file_in_finds_nearest_by_precedence`.
+
+## settings_unread
+
+- Names the first file of the rule's settings chain that is there but cannot be read as text, or none — `settings_unread_names_the_first_unreadable_file_of_the_chain`.
 - A readable but malformed pyproject is skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - Standalone Ruff files qualify even with malformed TOML — `ruff_settings_file_in_finds_nearest_by_precedence`.
 - Missing files and directories are skipped — `ruff_settings_file_in_finds_nearest_by_precedence`.
@@ -5028,7 +5036,15 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## config_missing
 
-- Only not found, not a folder and not a file mean a config is absent; every other read error means it is there — `config_missing_cases`.
+- The one absent test for a config (internal): only not found, not a folder and not a file mean a config is absent; every other read error means it is there — `config_missing_cases`.
+
+## held_text
+
+- Reads a config as UTF-8 text: the text; nothing when `config_missing` says absent; or the error, a read error or `not UTF-8 text` — `held_text_cases`.
+
+## unreadable_why
+
+- The why for a config cctao cannot read: `<file>: cctao cannot read it: <error>; exceptions go in the rule file` — `unreadable_why_cases`.
 
 ## nested_off_why
 
@@ -5040,6 +5056,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## run_swiftlint
 
 - The check run names every covered Swift file, sorted, after the pick and config arguments; other commands get no operands — `run_swiftlint_appends_only_covered_swift_files_to_the_check`.
+- With no rule config, the folder's own `.swiftlint.yml` that is there but cannot be read as text fails the rule before SwiftLint runs, with or without params: `.swiftlint.yml: cctao cannot read it: <error>; exceptions go in the rule file` — `run_swiftlint_refuses_an_unreadable_own_config_before_launch`.
 - A rule that covers no Swift file stops with NoFiles "no file its engine checks" before SwiftLint runs (SPEC-engines-common, SwiftLint) — `run_swiftlint_stops_before_launch_when_the_rule_covers_no_swift_file`.
 - A check command past the 32,767-character limit is Failed with the command-line why before SwiftLint runs (SPEC-engines, batching) — `run_swiftlint_fails_before_launch_when_the_check_command_is_too_long`.
 - A folder with no working copy stops with the listing's Failed before anything runs (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `run_swiftlint_fails_before_launch_without_a_working_copy`.

@@ -31,6 +31,7 @@ mod ruff_settings_verdict_with;
 mod rule_settings_file;
 mod settings_not_read;
 mod settings_silenced;
+mod settings_unread;
 mod settings_verdict;
 mod silenced_by_settings;
 mod silenced_by_settings_with;
@@ -75,6 +76,8 @@ mod rule_settings_file_tests;
 #[cfg(test)]
 mod settings_not_read_tests;
 #[cfg(test)]
+mod settings_unread_tests;
+#[cfg(test)]
 mod silenced_by_settings_with_tests;
 #[cfg(test)]
 mod silenced_cmd_tests;
@@ -115,6 +118,7 @@ pub(crate) use ruff_settings_verdict_with::ruff_settings_verdict_with;
 pub(crate) use rule_settings_file::rule_settings_file;
 pub use settings_not_read::settings_not_read;
 pub use settings_silenced::SettingsSilenced;
+pub(crate) use settings_unread::settings_unread;
 pub use settings_verdict::SettingsVerdict;
 pub use silenced_by_settings::silenced_by_settings;
 pub(crate) use silenced_by_settings_with::silenced_by_settings_with;

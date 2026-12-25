@@ -1,3 +1,4 @@
+use crate::config_missing::config_missing;
 use crate::ruff::ruff_table;
 use ports::FileError;
 use std::path::{Path, PathBuf};
@@ -14,7 +15,7 @@ pub(crate) fn ruff_settings_file_in(
         let found = NAMES.iter().map(|name| dir.join(name)).find(|path| {
             match read(path) {
                 Ok(text) => !path.ends_with("pyproject.toml") || matches!(ruff_table(&text, true), Ok(Some(_))),
-                Err(error) => !matches!(error, FileError::NotFound | FileError::NotAFile),
+                Err(error) => !config_missing(&error),
             }
         });
         if found.is_some() || !under || dir == top {

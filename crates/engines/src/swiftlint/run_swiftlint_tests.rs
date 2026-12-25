@@ -7,8 +7,8 @@ use crate::fake_ports::fake_ports;
 use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::EnginePorts;
-use ports::{Cmd, Output};
-use ports_fakes::FakeFiles;
+use ports::{Cmd, FileError, Output};
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{Engine, RelPath, Rule, Scope};
 use std::cell::RefCell;
 use std::ffi::OsString;
@@ -57,6 +57,54 @@ fn run_swiftlint_stops_before_launch_when_the_rule_covers_no_swift_file() {
         });
         assert_eq!(got, Err(crate::types::Stop::NoFiles { why: "no file its engine checks".into() }), "{name}");
     }
+}
+
+#[test]
+fn run_swiftlint_refuses_an_unreadable_own_config_before_launch() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["Src/A.swift"]);
+    let mut failed = Vec::new();
+    for (name, bytes, error, threshold, explicit) in [
+        ("read error", &b""[..], "permission denied", false, false),
+        ("not UTF-8", &[0xff, 0xfe, b'x'][..], "not UTF-8 text", false, false),
+        ("not UTF-8 with threshold", &[0xff, 0xfe, b'x'][..], "not UTF-8 text", true, false),
+        ("explicit config skips own", &[0xff, 0xfe, b'x'][..], "", false, true),
+    ] {
+        let mut files = FakeFiles::new()
+            .with_file(folder.join("Src/A.swift"), "")
+            .with_file(folder.join(".swiftlint.yml"), bytes)
+            .with_file(folder.join("lint.yml"), "");
+        if name == "read error" {
+            files = files.with_failing_call(FilesOp::ReadText, 1, FileError::Other(error.into()))
+                .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other(error.into()));
+        }
+        let mut rule = Rule::new("r", Engine::SwiftLint, if threshold { "cyclomatic_complexity" } else { "force_cast" });
+        if threshold { rule.params.insert("max_complexity".into(), 7.into()); }
+        if explicit { rule.config = Some("lint.yml".into()); }
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let runs = std::cell::Cell::new(0);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            check_host(ports, None, |host| {
+                let run = |cmd: &Cmd| {
+                    assert!(explicit, "unexpected command: {cmd:?}");
+                    runs.set(runs.get() + 1);
+                    Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() })
+                };
+                (SWIFTLINT.run)(&SWIFTLINT, &rule, folder, &Host { run: &run, ..*host })
+            })
+        }));
+        let expected = if explicit {
+            Ok(Vec::new())
+        } else {
+            Err(crate::types::Stop::Failed {
+                code: None, stderr: format!(".swiftlint.yml: cctao cannot read it: {error}; exceptions go in the rule file"),
+            })
+        };
+        if !matches!(result, Ok(ref got) if *got == expected) || runs.get() != usize::from(explicit) {
+            failed.push(name);
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
 #[test]

@@ -1,4 +1,5 @@
-use super::config_missing;
+use crate::config_missing::config_missing;
+use crate::unreadable_why::unreadable_why;
 use crate::yaml::{yaml_entries, YamlValue};
 use ports::FileError;
 use std::collections::BTreeSet;
@@ -21,10 +22,7 @@ pub(crate) fn nested_off_why(
         match read(&folder.join(&config)) {
             Ok(text) => off_why(&config, check, &text),
             Err(err) if config_missing(&err) => None,
-            Err(err) => {
-                let config = config.display();
-                Some(format!("{config}: cctao cannot read it: {err}; exceptions go in the rule file"))
-            }
+            Err(err) => Some(unreadable_why(&config, &err)),
         }
     })
 }

@@ -1,4 +1,4 @@
-use super::config_missing;
+use crate::config_missing::config_missing;
 use crate::reads_at::ReadsAt;
 use rules::Rule;
 use std::collections::BTreeSet;

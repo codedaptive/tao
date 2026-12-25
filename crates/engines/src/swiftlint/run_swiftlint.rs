@@ -1,12 +1,14 @@
 use super::nested_off_why;
 use crate::entry::{run_plain, Entry};
 use crate::failed::failed;
+use crate::held_text::held_text;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::operand::operand;
 use crate::swift_files::swift_files;
 use crate::too_long::too_long;
 use crate::types::{Hit, Stop};
+use crate::unreadable_why::unreadable_why;
 use ports::Cmd;
 use rules::{RelPath, Rule};
 use std::path::Path;
@@ -19,6 +21,12 @@ pub(crate) fn run_swiftlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     let mut covered = listed;
     covered.retain(|file| rule.applies(&RelPath::from_path(file)));
     covered.sort_unstable();
+    if rule.config.is_none() {
+        let own = Path::new(".swiftlint.yml");
+        if let Err(err) = held_text(&folder.join(own), host.ports.files) {
+            return Err(failed(unreadable_why(own, &err)));
+        }
+    }
     if rule.config.is_none() && rule.params.is_empty() {
         if let Some(why) = nested_off_why(&covered, &rule.check, folder, &|path: &Path| host.ports.files.read_text(path)) {
             return Err(failed(why));

@@ -1,3 +1,4 @@
+use super::settings::{rule_settings_file, settings_unread};
 use super::{coded_hits, merged_cmd, parse_ruff, ruff_selects, RuffMerge, RUFF, RUFF_PROJECT};
 use crate::check_batched::check_batched;
 use crate::entry::{param_args, param_why, threshold_run};
@@ -12,6 +13,11 @@ use std::path::Path;
 
 pub(crate) fn run_ruff_merged(rule: &Rule, folder: &Path, host: &Host, merge: &RuffMerge) -> Result<Vec<Hit>, Stop> {
     param_args(&RUFF, &rule.params).map_err(|err| failed(param_why(RUFF.name, err)))?;
+    let unread = rule_settings_file(rule, folder, merge.found.as_deref())
+        .and_then(|path| settings_unread(&path, host.ports.files));
+    if let Some(why) = unread {
+        return Err(failed(why));
+    }
     let threshold = threshold_run(&RUFF, rule, folder, host.ports.files).map_err(failed)?;
     let given = usize::from(rule.config.is_some());
     let args = threshold.as_ref().map(|threshold| threshold.args.iter().skip(given).cloned().collect::<Vec<_>>());

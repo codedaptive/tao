@@ -71,7 +71,7 @@ fn gitleaks_reads_lists_what_it_cannot_read() {
         (
             "unreadable ignore file",
             FakeFiles::new().with_file("/r/f/.gitleaksignore", "x:y:1\n")
-                .with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into())),
+                .with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into())),
             vec!["/r/f/.gitleaksignore"],
         ),
         ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), vec![]),

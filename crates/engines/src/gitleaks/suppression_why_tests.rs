@@ -71,9 +71,10 @@ fn suppression_why_refuses_an_unreadable_ignore_file() {
             "read fails",
             FakeFiles::new()
                 .with_file("/r/f/.gitleaksignore", "x:y:1\n")
-                .with_failing_call(FilesOp::ReadBytes, 2, FileError::Other("permission denied".into())),
+                .with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into())),
             "permission denied",
         ),
+        ("not UTF-8", FakeFiles::new().with_file("/r/f/.gitleaksignore", [0xff, 0xfe, b'x']), "not UTF-8 text"),
         ("pipe", FakeFiles::new().with_fifo("/r/f/.gitleaksignore"), "not a regular file"),
     ] {
         assert_eq!(

@@ -19,7 +19,7 @@ fn ignore_text_cases() {
         ("pipe link", FakeFiles::new().with_fifo("/r/pipe").with_link(path, "pipe"), Err("not a regular file".into())),
         (
             "unreadable bytes",
-            file().with_failing_call(FilesOp::ReadBytes, 1, FileError::Other("permission denied".into())),
+            file().with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into())),
             Err("permission denied".into()),
         ),
         (
@@ -27,7 +27,7 @@ fn ignore_text_cases() {
             file().with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("access denied".into())),
             Err("access denied".into()),
         ),
-        ("invalid UTF-8", FakeFiles::new().with_file(path, b"\xffx"), Ok(Some("\u{FFFD}x".into()))),
+        ("invalid UTF-8", FakeFiles::new().with_file(path, b"\xffx"), Err("not UTF-8 text".into())),
     ] {
         assert_eq!(ignore_text(path, &files), expected, "{label}");
     }

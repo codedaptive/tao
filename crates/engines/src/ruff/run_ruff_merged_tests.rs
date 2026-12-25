@@ -3,6 +3,8 @@ use super::{run_ruff_merged, ProjectSettings, RuffMerge, Silencer, SilencerSourc
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use procio::{Cmd, Output, ProcError};
+use ports::FileError;
+use ports_fakes::{FakeFiles, FilesOp};
 use rules::{Engine, RelPath, Rule, RuleFile, SettingsWin};
 use std::ffi::OsString;
 use std::cell::{Cell, RefCell};
@@ -62,6 +64,41 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
+}
+
+#[test]
+fn run_ruff_merged_refuses_unreadable_project_settings_without_running() {
+    let path = PathBuf::from(DIR).join("ruff.toml");
+    let mut failed = Vec::new();
+    for (name, bytes, error) in [
+        ("read error", &b""[..], "permission denied"),
+        ("not UTF-8", &[0xff, 0xfe, b'x'][..], "not UTF-8 text"),
+    ] {
+        let mut files = FakeFiles::new().with_file(&path, bytes);
+        if name == "read error" {
+            for n in 1..=8 {
+                files = files.with_failing_call(FilesOp::ReadBytes, n, FileError::Other(error.into()))
+                    .with_failing_call(FilesOp::ReadText, n, FileError::Other(error.into()));
+            }
+        }
+        let rule = RuleFile::parse(NO_CONFIG, Path::new(DIR)).unwrap().rules.remove(0);
+        let merge = RuffMerge {
+            settings_win: SettingsWin::Project, tao: vec![], tao_checks: vec![], found: Some(path.clone()),
+            settings: vec![(path.clone(), Err(format!("cannot read the ruff settings {}", path.display())))],
+            stripped: vec![],
+        };
+        let run = |_: &Cmd| panic!("unreadable settings: host must not run");
+        let host = Host {
+            ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        };
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
+        let expected = Err(Stop::Failed {
+            code: None, stderr: format!("{}: cctao cannot read it: {error}; exceptions go in the rule file", program_path::folded(&path).display()),
+        });
+        if !matches!(result, Ok(ref got) if *got == expected) { failed.push(name); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
 #[cfg(windows)]

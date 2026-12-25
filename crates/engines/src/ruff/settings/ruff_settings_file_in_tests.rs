@@ -23,6 +23,8 @@ fn ruff_settings_file_in_finds_nearest_by_precedence() {
             Some("/r/a/ruff.toml")),
         ("directory", "/r/a", &[("/r/a/.ruff.toml", Err(FileError::NotAFile)), ("/r/a/ruff.toml", Ok(""))],
             Some("/r/a/ruff.toml")),
+        ("not a folder", "/r/a", &[("/r/a/.ruff.toml", Err(FileError::NotAFolder)), ("/r/a/ruff.toml", Ok(""))],
+            Some("/r/a/ruff.toml")),
         ("unreadable pyproject", "/r/a", &[("/r/a/pyproject.toml", Err(FileError::NotText))], Some("/r/a/pyproject.toml")),
         ("above top", "/r/a/b", &[("/ruff.toml", Ok(""))], None),
         ("nothing", "/r/a/b", &[], None),
