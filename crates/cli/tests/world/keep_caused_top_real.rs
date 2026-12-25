@@ -54,7 +54,7 @@ fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
     let top_failures = RefCell::new(Vec::new());
     let make_folder = || {
         let made = (real.make_folder)()?;
-        folders.borrow_mut().push(TempFolder(made.clone()));
+        folders.borrow_mut().push(TempFolder(made.parent().unwrap().to_path_buf()));
         let path = form(&made).ok_or_else(|| std::io::Error::other("case folder has no requested form"))?;
         match real.repo.top(&path) {
             Ok(top) => match (fs::canonicalize(&top), fs::canonicalize(&made)) {

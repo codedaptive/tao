@@ -1,4 +1,5 @@
 use super::make_folder::make_folder;
+use super::remove_case::remove_case;
 use super::BaselineWorld;
 use ccvcslib::{GitEnvPolicy, GitVcs, Vcs};
 use std::fs;
@@ -24,7 +25,7 @@ impl<'a> BaselineWorld<'a> {
             make_folder: Box::leak(Box::new(move || make_folder(ports.files, ports.repo))),
             write_file: &write_file,
             commit_all: &commit_all,
-            remove_folder: &|folder| fs::remove_dir_all(folder),
+            remove_folder: &remove_case,
             run_rules: Box::leak(Box::new(move |file: &rules::RuleFile, repo: &Path, only: &[rules::RelPath], base: Option<&str>| {
                 let memo = engines::ProbeMemo::default();
                 engines::run_rules_versioned_at(file, repo, only, base, engines::EnginePorts { memo: &memo, ..ports })
