@@ -498,7 +498,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## clippy_conf_free
 
-- A failed look at clippy.toml or .clippy.toml, or at the Cargo root, means Tao cannot tell: not conf-free, so the rule runs alone outside the shared pass; no refusal, since cctao reads no clippy.toml (SPEC-scripted-checks) — `clippy_conf_free_failed_look_at_config`.
+- A failed look at clippy.toml or .clippy.toml, or at the Cargo root, means Tao cannot tell: not conf-free, so the rule runs alone outside the shared pass; no refusal, since cctao reads no clippy.toml (SPEC-scripted-checks) — `clippy_conf_free_failed_looks`.
 - Files detects `clippy.toml` in a package folder or an ancestor — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 - Successful metadata with an empty package list does not establish that the workspace is configuration-free — `true_only_when_metadata_reads_and_no_package_folder_or_ancestor_holds_a_conf_file`.
 
@@ -1009,6 +1009,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## options_files
 
 - .dart_tool/package_config.json before a `package:` include: a failed look, or a failed read after a good look, fails the rule before the engine runs with `unreadable_why` — `options_files_package_config_failed_look`, `options_files_package_config_unreadable_after_good_look`.
+- A failed look at the governing file's pubspec.yaml while choosing the root fails the rule with `unreadable_why` naming it (ADR 0132) — `options_files_pubspec_failed_look`.
 - The nearest `analysis_options.yaml` at or above the rule's folder governs it — `options_files_cases` (nearest governing file).
 - Each governing file gets its own chain, the nearest first, then nested files in path order — `options_files_cases` (nested path order and hidden folder).
 - The walk skips folders whose names start with a dot — `options_files_cases` (nested path order and hidden folder).
