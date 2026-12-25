@@ -30,7 +30,7 @@
 mod baseline_test_cmd;
 mod baseline_test_real_ruff;
 #[cfg(unix)]
-mod baseline_probes_each_engine_once;
+mod baseline_probes_once_per_run;
 mod check_base_compare;
 mod check_text_na_count_real_engines;
 mod cli_cctao;
