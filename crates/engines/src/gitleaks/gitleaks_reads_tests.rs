@@ -61,13 +61,13 @@ fn gitleaks_reads_lists_what_it_cannot_read() {
             "unreadable ignore file",
             FakeFiles::new().with_file("/r/f/.gitleaksignore", "x:y:1\n")
                 .with_failing_call(FilesOp::ReadText, 1, FileError::Other("permission denied".into())),
-            Err("/r/f/.gitleaksignore: cctao cannot read it: permission denied; exceptions go in the rule file".into()),
+            Err("`.gitleaksignore` in the rule's folder cannot be read (permission denied), so cctao cannot tell whether it lists findings to ignore and reads no findings under it".into()),
         ),
         ("ignore folder", FakeFiles::new().with_folder("/r/f/.gitleaksignore"), Ok(vec![])),
         (
             "pipe ignore file",
             FakeFiles::new().with_fifo("/r/f/.gitleaksignore"),
-            Err("/r/f/.gitleaksignore: cctao cannot read it: not a regular file; exceptions go in the rule file".into()),
+            Err("`.gitleaksignore` in the rule's folder cannot be read (not a regular file), so cctao cannot tell whether it lists findings to ignore and reads no findings under it".into()),
         ),
         (
             "config folder",

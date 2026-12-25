@@ -105,12 +105,8 @@ fn a_failed_link_removal_still_removes_the_copy() {
             }
             assert_eq!(files.read_text(&root.join("marker")).unwrap(), "outside", "{case}");
             if refused_copy {
-                let expected = if cfg!(windows) {
-                    &b"cctao: cannot remove the base copy C:/work/copy: stuck\n"[..]
-                } else {
-                    &b"cctao: cannot remove the base copy /work/copy: stuck\n"[..]
-                };
-                assert_eq!(sink, expected, "{case}");
+                let expected = format!("cctao: cannot remove the base copy {}: stuck\n", copy.display());
+                assert_eq!(sink, expected.as_bytes(), "{case}");
             } else {
                 assert!(sink.is_empty(), "{case}");
             }
