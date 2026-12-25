@@ -14,6 +14,7 @@ mod is_regular_file_tests;
 mod link_beside_top_tests;
 pub(crate) mod link_folder;
 mod link_head_entries_tests;
+mod listing_memo_tests;
 mod no_file_under_tests;
 mod program_for_tests;
 mod write_compile_database_tests;
