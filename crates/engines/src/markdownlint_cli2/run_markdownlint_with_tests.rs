@@ -39,7 +39,7 @@ fn run_markdownlint_with_cases() {
         let rule = RuleFile::parse(&text, Path::new(FOLDER)).unwrap().rules.remove(0);
         let present: Vec<(PathBuf, &str)> = present.iter().map(|(path, text)| (Path::new(FOLDER).join(path), *text)).collect();
         let list = |_: &Path| listed.clone().map(|files| files.into_iter().map(PathBuf::from).collect());
-        let is_file = |path: &Path| present.iter().any(|(known, _)| known == path);
+        let is_file = |path: &Path| Ok(present.iter().any(|(known, _)| known == path));
         let read = |path: &Path| {
             present.iter().find(|(known, _)| known == path).map(|(_, text)| text.to_string()).ok_or(FileError::NotFound)
         };
@@ -104,7 +104,7 @@ fn run_markdownlint_with_cases() {
             on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
         };
         let got = run_markdownlint_with(
-            &|_| Ok(vec!["b.md".into(), "a.md".into()]), &|_| false, &|_| Err(FileError::NotFound),
+            &|_| Ok(vec!["b.md".into(), "a.md".into()]), &|_| Ok(false), &|_| Err(FileError::NotFound),
             &MARKDOWNLINT, &file.rules[0], folder, &host,
         );
         assert_eq!(got, expected, "{label}");
@@ -133,7 +133,7 @@ fn run_markdownlint_with_batches_in_order() {
     let rule = rules::Rule::new("r", rules::Engine::Markdownlint, "MD013");
     crate::check_host::check_host(crate::fake_ports::fake_ports(), None, |host| {
         let hits = run_markdownlint_with(
-            &|_| Ok(vec![PathBuf::from(&names[1]), PathBuf::from(&names[0])]), &|_| false, &|_| Err(FileError::NotFound),
+            &|_| Ok(vec![PathBuf::from(&names[1]), PathBuf::from(&names[0])]), &|_| Ok(false), &|_| Err(FileError::NotFound),
             &MARKDOWNLINT, &rule, Path::new(FOLDER), &Host { run: &run, ..*host },
         ).unwrap();
         assert_eq!(calls.get(), 2);

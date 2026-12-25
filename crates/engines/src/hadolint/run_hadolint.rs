@@ -3,6 +3,7 @@ use crate::is_file_at::is_file_at;
 use crate::check_batched::check_batched;
 use crate::entry::{Entry, TempFile};
 use crate::failed::failed;
+use crate::file_or_noted::file_or_noted;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
@@ -11,6 +12,7 @@ use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use crate::with_paths::with_paths;
 use rules::{RelPath, Rule};
+use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -24,8 +26,13 @@ pub(crate) fn run_hadolint(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         host.only,
     )?;
     not_listed(include_str!("hadolint_codes.txt"), &rule.check)?;
-    let is_file = |path: &Path| is_file_at(host.ports.files, path);
-    let (config, _empty) = match hadolint_config(folder, rule.config.as_deref(), &is_file) {
+    let unread = RefCell::new(None);
+    let is_file = |path: &Path| file_or_noted(is_file_at(host.ports.files, path), path, &unread);
+    let found = hadolint_config(folder, rule.config.as_deref(), &is_file);
+    if let Some(why) = unread.take() {
+        return Err(failed(why));
+    }
+    let (config, _empty) = match found {
         Some(config) => {
             unignored(&config, folder, host.ports.files)?;
             (config, None)

@@ -7,6 +7,7 @@ use crate::host::Host;
 use crate::no_script::no_script;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
+use crate::unreadable_why::unreadable_why;
 use ports::{Cmd, Output, ProcError};
 use rules::{RelPath, Rule};
 use std::cell::Cell;
@@ -30,7 +31,10 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let config = match &rule.config {
         Some(config) => Some(folder.join(config)),
-        None => Some(folder.join("detekt.yml")).filter(|path| is_file_at(host.ports.files, path)),
+        None => {
+            let own = folder.join("detekt.yml");
+            is_file_at(host.ports.files, &own).map_err(|err| failed(unreadable_why(&own, &err)))?.then_some(own)
+        }
     };
     let layer = TempFile::write(host.ports.files, "detekt", "yml", &detekt_layer(&rule.check)).map_err(|err| failed(format!("cannot write detekt's config layer: {err}")))?;
     let report_name = |i: usize| format!("{i:020}.sarif");
