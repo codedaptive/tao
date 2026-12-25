@@ -17,7 +17,9 @@ pub(crate) fn ruff_merge_of<'a>(
     files: &'a dyn Files,
 ) -> RuffMerge<'a> {
     let held = RefCell::new(Vec::new());
-    let found = folder.and_then(|folder| ruff_settings_file_in(folder, top, &|path| files.read_text(path)));
+    let found = folder.and_then(|folder| {
+        ruff_settings_file_in(folder, top, &|path| read_once(path, &held, files)?.ok_or(FileError::NotFound))
+    });
     let mut used: Vec<(PathBuf, bool)> = Vec::new();
     for rule in file.rules.iter().filter(|rule| rule.engine == Engine::Ruff) {
         let Some(path) = folder.and_then(|folder| rule_settings_file(rule, folder, found.as_deref())) else { continue };
