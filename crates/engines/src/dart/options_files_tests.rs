@@ -101,6 +101,20 @@ fn options_files_unreadable_options_fail_the_rule() {
 }
 
 #[test]
+fn options_files_pipe_include_is_not_a_regular_file() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let files = FakeFiles::new()
+        .with_file(top.join("analysis_options.yaml"), "include: base.yaml\n")
+        .with_fifo(top.join("base.yaml"));
+    let why = if cfg!(windows) {
+        r"cannot read the analysis options file C:/work\repo\base.yaml: not a regular file"
+    } else {
+        "cannot read the analysis options file /work/repo/base.yaml: not a regular file"
+    };
+    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::NotAvailable { why: why.into() }));
+}
+
+#[test]
 fn options_files_cases() {
     use Lib::{Folder, Unreadable};
     let cases = [

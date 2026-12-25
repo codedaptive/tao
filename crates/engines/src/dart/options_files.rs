@@ -91,7 +91,10 @@ fn followed(
         }
     };
     let canonical = match files.resolve_file(file) {
-        Err(FileError::NotAFile) => files.resolve_dir(file).map_err(unread)?,
+        Err(FileError::NotAFile) => files.resolve_dir(file).map_err(|err| match err {
+            FileError::NotAFolder => unread(FileError::NotAFile),
+            err => unread(err),
+        })?,
         result => result.map_err(unread)?,
     };
     if !declared && !canonical.starts_with(top) {
