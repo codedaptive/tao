@@ -11,24 +11,12 @@ use ports::Output;
 use rules::Rule;
 use std::path::Path;
 
-fn plant_unread(path: &Path, files: &dyn ports::Files) -> Option<String> {
-    let unread = std::cell::RefCell::new(None);
-    let _ = super::settings::project_settings_of(path, &|file| match crate::held_text::held_text(file, files) {
-        Ok(text) => text.ok_or(ports::FileError::NotFound),
-        Err(err) => {
-            unread.borrow_mut().get_or_insert_with(|| crate::unreadable_why::unreadable_why(file, &err));
-            Err(err)
-        }
-    });
-    unread.into_inner()
-}
-
 pub(crate) fn run_ruff_merged(rule: &Rule, folder: &Path, host: &Host, merge: &RuffMerge) -> Result<Vec<Hit>, Stop> {
     param_args(&RUFF, &rule.params).map_err(|err| failed(param_why(RUFF.name, err)))?;
-    let unread = rule_settings_file(rule, folder, merge.found.as_deref())
-        .and_then(|path| plant_unread(&path, host.ports.files));
-    if let Some(why) = unread {
-        return Err(failed(why));
+    let unreadable = rule_settings_file(rule, folder, merge.found.as_deref())
+        .and_then(|path| merge.unreadable.iter().find(|(file, _)| *file == path));
+    if let Some((_, why)) = unreadable {
+        return Err(failed(why.clone()));
     }
     let threshold = threshold_run(&RUFF, rule, folder, host.ports.files).map_err(failed)?;
     let given = usize::from(rule.config.is_some());

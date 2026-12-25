@@ -16,7 +16,7 @@ pub(crate) fn ruff_reads(rule: &Rule, at: &ReadsAt) -> Vec<PathBuf> {
     let paths = RefCell::new(Vec::new());
     let _ = project_settings_of(&path, &|file| {
         let text = read(file);
-        if text.is_ok() && !text.as_ref().is_err_and(config_missing) {
+        if !text.as_ref().is_err_and(config_missing) {
             paths.borrow_mut().push(file.to_path_buf());
         }
         text

@@ -23,9 +23,8 @@ fn write_chain(
 ) -> Result<PathBuf, String> {
     let mut path = None;
     for (i, file) in chain.iter().enumerate().rev() {
-        let _ = texts;
-        let text = &files.read_text(file)
-            .map_err(|err| format!("cannot read the ruff settings {}: {err}", file.display()))?;
+        let (_, text) = texts.iter().find(|(read, _)| read == file)
+            .ok_or_else(|| format!("the ruff settings {} were not read in this check", file.display()))?;
         let pyproject = file.file_name().is_some_and(|name| name == "pyproject.toml");
         let stripped = stripped_text(text, pyproject, path.as_deref())
             .map_err(|error| format!("ruff settings {}: {error}", file.display()))?;

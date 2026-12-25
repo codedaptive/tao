@@ -64,6 +64,9 @@ pub(crate) fn ruff_merge_of<'a>(
 }
 
 fn read_once(file: &Path, held: &RefCell<Vec<(PathBuf, Held)>>, files: &dyn Files) -> Held {
+    if let Some((_, text)) = held.borrow().iter().find(|(seen, _)| seen == file) {
+        return text.clone();
+    }
     let text = held_text(file, files);
     held.borrow_mut().push((file.to_path_buf(), text.clone()));
     text

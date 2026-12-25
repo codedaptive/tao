@@ -17,6 +17,9 @@ pub(super) fn group_silenced(
 ) -> Result<Vec<SettingsSilenced>, String> {
     let settings: Option<&ProjectSettings> = match path {
         Some(path) => {
+            if let Some((_, why)) = merge.unreadable.iter().find(|(file, _)| file == path) {
+                return Err(why.clone());
+            }
             let Some((_, read)) = merge.settings.iter().find(|(file, _)| file == path) else {
                 return Err(format!("the ruff settings {} were not read in this check", path.display()));
             };
