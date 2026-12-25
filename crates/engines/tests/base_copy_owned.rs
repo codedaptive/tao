@@ -36,33 +36,35 @@ fn base_copy_checkout_failure_and_existing_folder() {
     let _lock = LOCK.lock().unwrap();
     let temp = std::env::temp_dir();
     let prefix = format!("cctao-base-{}-", std::process::id());
-    let repo = TempDir::new(temp.join(format!("engines-owned-test-{}", std::process::id())));
-    git_support::git(&repo.0, &["init", "-q"], b"");
-    git_support::git(&repo.0, &["config", "user.email", "fixture@example.invalid"], b"");
-    git_support::git(&repo.0, &["config", "user.name", "Fixture"], b"");
-    fs::write(repo.0.join("broken.js"), "var broken = 1;\n").unwrap();
-    fs::create_dir(repo.0.join("nested")).unwrap();
-    fs::write(repo.0.join("nested/file.js"), "var nested = 2;\n").unwrap();
-    git_support::git(&repo.0, &["add", "broken.js", "nested/file.js"], b"");
-    git_support::git(&repo.0, &["commit", "-qm", "base"], b"");
-    let base = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD"], b""))
+    let holder = TempDir::new(temp.join(format!("engines-owned-test-{}", std::process::id())));
+    let repo = holder.0.join("repo");
+    fs::create_dir(&repo).unwrap();
+    git_support::git(&repo, &["init", "-q"], b"");
+    git_support::git(&repo, &["config", "user.email", "fixture@example.invalid"], b"");
+    git_support::git(&repo, &["config", "user.name", "Fixture"], b"");
+    fs::write(repo.join("broken.js"), "var broken = 1;\n").unwrap();
+    fs::create_dir(repo.join("nested")).unwrap();
+    fs::write(repo.join("nested/file.js"), "var nested = 2;\n").unwrap();
+    git_support::git(&repo, &["add", "broken.js", "nested/file.js"], b"");
+    git_support::git(&repo, &["commit", "-qm", "base"], b"");
+    let base = String::from_utf8(git_support::git(&repo, &["rev-parse", "HEAD"], b""))
         .unwrap().trim().to_owned();
-    let blob = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:broken.js"], b""))
+    let blob = String::from_utf8(git_support::git(&repo, &["rev-parse", "HEAD:broken.js"], b""))
         .unwrap().trim().to_owned();
-    fs::remove_file(repo.0.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
-    let tree = String::from_utf8(git_support::git(&repo.0, &["rev-parse", "HEAD:nested"], b""))
+    fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
+    let tree = String::from_utf8(git_support::git(&repo, &["rev-parse", "HEAD:nested"], b""))
         .unwrap().trim().to_owned();
-    fs::remove_file(repo.0.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
+    fs::remove_file(repo.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
     let rules = RuleFile::parse(
         "version = 1\n\
          [[rule]]\nid = \"first\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n\
          [[rule]]\nid = \"second\"\nengine = \"eslint\"\ncheck = \"no-var\"\nfix = \"Use let.\"\n",
-        &repo.0,
+        &repo,
     ).unwrap();
     let ids = ["first".into(), "second".into()];
 
     let owned = temp.join(format!("{prefix}0"));
-    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
+    let result = run_rules_at_base(&rules, &repo, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
     assert_eq!(result.runs.len(), 2, "checkout failure: {:?}", result.runs);
     for run in &result.runs {
         assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }
@@ -75,7 +77,7 @@ fn base_copy_checkout_failure_and_existing_folder() {
 
     let existing = TempDir::new(temp.join(format!("{prefix}1")));
     fs::write(existing.0.join("marker"), "leave whole\n").unwrap();
-    let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
+    let result = run_rules_at_base(&rules, &repo, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
     assert_eq!(result.runs.len(), 2, "existing folder: {:?}", result.runs);
     let message = format!("cannot make the base copy {}: ", temp.join(format!("{prefix}2")).display());
     for run in &result.runs {
@@ -90,9 +92,9 @@ fn base_copy_checkout_failure_and_existing_folder() {
 
     #[cfg(unix)]
     {
-        let blocked = repo.0.join("broken.js");
+        let blocked = repo.join("broken.js");
         let _tmp = env_guard::EnvGuard::set("TMPDIR", &blocked);
-        let result = run_rules_at_base(&rules, &repo.0, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
+        let result = run_rules_at_base(&rules, &repo, &[], &base, &ids, disk_ports::disk_ports(), &mut std::io::sink());
         assert_eq!(result.runs.len(), 2);
         for run in result.runs {
             assert!(matches!(&run.outcome, RuleOutcome::Failed { code: None, stderr, .. }

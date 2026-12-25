@@ -192,17 +192,20 @@ mod compile_db_tests {
     use rules::Engine;
 
     struct CRepo {
+        holder: PathBuf,
         root: PathBuf,
         base: String,
     }
 
     impl CRepo {
         fn new() -> Self {
-            let root = std::env::temp_dir().join(format!(
+            let holder = std::env::temp_dir().join(format!(
                 "engines-base-c-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
             ));
+            fs::create_dir(&holder).unwrap();
+            let root = holder.join("repo");
             fs::create_dir(&root).unwrap();
-            let mut repo = Self { root, base: String::new() };
+            let mut repo = Self { holder, root, base: String::new() };
             git_support::git(&repo.root, &["init", "-q"], b"");
             git_support::git(&repo.root, &["config", "user.email", "fixture@example.invalid"], b"");
             git_support::git(&repo.root, &["config", "user.name", "Fixture"], b"");
@@ -227,7 +230,7 @@ mod compile_db_tests {
     }
 
     impl Drop for CRepo {
-        fn drop(&mut self) { fs::remove_dir_all(&self.root).unwrap(); }
+        fn drop(&mut self) { fs::remove_dir_all(&self.holder).unwrap(); }
     }
 
     #[test]
