@@ -1,11 +1,11 @@
-use super::{cctao_options, config_stop};
+use super::{applying_configs, cctao_options, config_stop, options_file_why};
 use crate::check_batched::check_batched;
 use crate::entry::{entry_cmd, Entry, TempDir};
-use crate::failed::failed;
 use crate::file_or_noted::file_or_noted;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
+use crate::refuse_unread::refuse_unread;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use crate::with_paths::with_paths;
@@ -34,10 +34,11 @@ pub(crate) fn run_markdownlint_with(
     files.sort();
     let unread = RefCell::new(None);
     let is_file = |path: &Path| file_or_noted(is_file(path), path, &unread);
+    options_file_why(folder, &files, &is_file);
+    applying_configs(folder, &files, &is_file);
+    refuse_unread(&unread)?;
     let stop = config_stop(&rule.check, folder, &files, &is_file, read);
-    if let Some(why) = unread.take() {
-        return Err(failed(why));
-    }
+    refuse_unread(&unread)?;
     if let Some(stop) = stop {
         return Err(stop);
     }

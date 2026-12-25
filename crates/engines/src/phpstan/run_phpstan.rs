@@ -2,12 +2,12 @@ use super::{is_php_source, no_php_analysed, phpstan_config, repo_config};
 use crate::is_file_at::is_file_at;
 use crate::check_run::check_run;
 use crate::entry::{entry_cmd, Entry, TempDir};
-use crate::failed::failed;
 use crate::file_or_noted::file_or_noted;
 use crate::fits_or_stop::fits_or_stop;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
+use crate::refuse_unread::refuse_unread;
 use crate::source_files::source_files;
 use crate::types::{Hit, Stop};
 use rules::{RelPath, Rule};
@@ -26,9 +26,7 @@ pub(crate) fn run_phpstan(entry: &Entry, rule: &Rule, folder: &Path, host: &Host
     let unread = RefCell::new(None);
     let is_file = |path: &Path| file_or_noted(is_file_at(host.ports.files, path), path, &unread);
     let config = repo_config(rule.config.as_deref(), folder, &is_file);
-    if let Some(why) = unread.take() {
-        return Err(failed(why));
-    }
+    refuse_unread(&unread)?;
     let config = config.ok_or_else(|| Stop::NotAvailable { why: NO_CONFIG_WHY.to_string() })?;
     let text = phpstan_config(&config).map_err(|stderr| Stop::Failed { code: None, stderr })?;
     let temp = TempDir::write(host.ports.files, "phpstan", "cctao.neon", &text).map_err(|err| Stop::Failed {
