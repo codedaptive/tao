@@ -39,6 +39,7 @@ pub(crate) mod engine_version;
 pub(crate) mod engine_versions;
 pub(crate) mod entry_of;
 pub(crate) mod failed;
+pub(crate) mod file_or_noted;
 pub(crate) mod files_at;
 #[cfg(test)]
 mod files_at_tests;
@@ -239,6 +240,8 @@ pub(crate) mod engine_versions_tests;
 pub(crate) mod entry_of_tests;
 #[cfg(test)]
 pub(crate) mod failed_tests;
+#[cfg(test)]
+pub(crate) mod file_or_noted_tests;
 #[cfg(test)]
 pub(crate) mod findings_from_tests;
 #[cfg(test)]
