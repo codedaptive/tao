@@ -31,7 +31,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
         let rule = RuleFile::parse(&text, Path::new(DIR)).unwrap().rules.remove(0);
         let path = PathBuf::from(DIR).join("ruff.toml");
         let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec!["F".into()], silencers: vec![] };
-        let merge = RuffMerge { settings_win: SettingsWin::Project, tao: vec![], tao_checks: vec!["E7".into()], found: None, settings: vec![(path, Ok(settings))], stripped: vec![] };
+        let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Project, tao: vec![], tao_checks: vec!["E7".into()], found: None, settings: vec![(path, Ok(settings))], stripped: vec![] };
         let seen = RefCell::new(None);
         let raw = Cell::new(None);
         let run = |cmd: &Cmd| { *seen.borrow_mut() = Some(cmd.clone()); Ok(Output { code: Some(1), stdout: stdout.to_vec(), stderr: stderr.to_vec() }) };
@@ -49,7 +49,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);
     let path = PathBuf::from("/repo/ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![Silencer { source: SilencerSource::Project, file: None, setting: "ignore".into(), glob: None, selectors: vec!["F401".into()] }] };
-    let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
+    let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
     let run = |_: &Cmd| panic!("stripped copy error: host must not run");
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     assert_eq!(run_ruff_merged(&rule, Path::new(DIR), &host, &merge), Err(Stop::Failed { code: None, stderr: "cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full".into() }), "stripped copy error");
@@ -59,7 +59,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
 fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
     let rule = RuleFile::parse("version = 1\n[[rule]]\nid = 'r'\nengine = 'ruff'\ncheck = 'E711'\nfix = 'f'\n", Path::new(DIR)).unwrap().rules.remove(0);
     let path = PathBuf::from("/repo/ruff.toml");
-    let merge = RuffMerge { settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path, Err("cannot read the ruff settings /repo/ruff.toml".into()))], stripped: vec![] };
+    let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path, Err("cannot read the ruff settings /repo/ruff.toml".into()))], stripped: vec![] };
     let run = |_: &Cmd| panic!("unreadable settings: host must not run");
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
@@ -69,36 +69,34 @@ fn run_ruff_merged_refuses_unreadable_tao_settings_without_running() {
 #[test]
 fn run_ruff_merged_refuses_unreadable_project_settings_without_running() {
     let path = PathBuf::from(DIR).join("ruff.toml");
-    let mut failed = Vec::new();
-    for (name, bytes, error) in [
-        ("read error", &b""[..], "permission denied"),
-        ("not UTF-8", &[0xff, 0xfe, b'x'][..], "not UTF-8 text"),
+    for (name, unreadable, expected) in [
+        ("read error", Some("/work/project/cap-ruff/ruff.toml: cctao cannot read it: permission denied; exceptions go in the rule file"), false),
+        ("not UTF-8", Some("/work/project/cap-ruff/ruff.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"), false),
+        ("already read", None, true),
     ] {
-        let mut files = FakeFiles::new().with_file(&path, bytes);
-        if name == "read error" {
-            for n in 1..=8 {
-                files = files.with_failing_call(FilesOp::ReadBytes, n, FileError::Other(error.into()))
-                    .with_failing_call(FilesOp::ReadText, n, FileError::Other(error.into()));
-            }
+        let mut files = FakeFiles::new();
+        for n in 1..=8 {
+            files = files.with_failing_call(FilesOp::ReadBytes, n, FileError::Other("unexpected read".into()))
+                .with_failing_call(FilesOp::ReadText, n, FileError::Other("unexpected read".into()));
         }
         let rule = RuleFile::parse(NO_CONFIG, Path::new(DIR)).unwrap().rules.remove(0);
+        let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
         let merge = RuffMerge {
             settings_win: SettingsWin::Project, tao: vec![], tao_checks: vec![], found: Some(path.clone()),
-            settings: vec![(path.clone(), Err(format!("cannot read the ruff settings {}", path.display())))],
-            stripped: vec![],
+            settings: vec![(path.clone(), if unreadable.is_some() { Err("cannot read the ruff settings".into()) } else { Ok(settings) })],
+            texts: vec![], unreadable: unreadable.into_iter().map(|why| (path.clone(), why.into())).collect(), stripped: vec![],
         };
-        let run = |_: &Cmd| panic!("unreadable settings: host must not run");
+        let runs = Cell::new(0);
+        let run = |_: &Cmd| { runs.set(runs.get() + 1); Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] }) };
         let host = Host {
             ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
             run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
         };
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
-        let expected = Err(Stop::Failed {
-            code: None, stderr: format!("{}: cctao cannot read it: {error}; exceptions go in the rule file", program_path::folded(&path).display()),
-        });
-        if !matches!(result, Ok(ref got) if *got == expected) { failed.push(name); }
+        let result = run_ruff_merged(&rule, Path::new(DIR), &host, &merge);
+        let want = match unreadable { Some(why) => Err(Stop::Failed { code: None, stderr: why.into() }), None => Ok(vec![]) };
+        assert_eq!(result, want, "{name}");
+        assert_eq!(runs.get(), usize::from(expected), "{name}");
     }
-    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
 #[cfg(windows)]
@@ -109,7 +107,7 @@ fn run_ruff_merged_refuses_cross_drive_globs_without_running() {
     let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
     let path = PathBuf::from(r"D:\cfg\ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![], unreadable: vec![],
         found: Some(path.clone()),
         settings: vec![(path, Ok(settings))],
         tao: vec![Silencer {
@@ -139,7 +137,7 @@ fn run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base(
     let rule = RuleFile::parse(text, folder).unwrap().rules.remove(0);
     let path = PathBuf::from(r"D:\cfg\ruff.toml");
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![] };
-    let merge = RuffMerge {
+    let merge = RuffMerge { texts: vec![], unreadable: vec![],
         found: Some(path.clone()),
         settings: vec![(path, Ok(settings))],
         tao: vec![Silencer {
@@ -174,7 +172,7 @@ fn run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base(
 }
 
 fn no_settings() -> RuffMerge<'static> {
-    RuffMerge {
+    RuffMerge { texts: vec![], unreadable: vec![],
         settings_win: SettingsWin::Project,
         found: None,
         settings: vec![],
