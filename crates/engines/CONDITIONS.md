@@ -1031,7 +1031,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Malformed include YAML gives `Failed` naming the options file and line — `options_files_cases`.
 - A package config that cannot resolve the include gives `NotAvailable` naming the include, config and `dart pub get` remedy — `options_files_cases`.
 - A failed look at, or unreadable, analysis_options.yaml or an include fails the rule with the unreadable why; a missing include stays not available — `options_files_unreadable_options_fail_the_rule`.
-- A pipe include is not available, 'not a regular file' — `options_files_pipe_include_is_not_a_regular_file`.
+- A pipe include, or a link to one, fails the rule with the unreadable why naming the include's path and 'not a regular file' (for a link, the link's own path, not its target); a socket or device takes the same arm with no row of its own (ADR 0134) — `options_files_pipe_include_is_not_a_regular_file` (rows pipe include, link to a pipe).
+- A folder include inside the top is not available, 'cannot read the analysis options file <file>: not a regular file' — `options_files_pipe_include_is_not_a_regular_file` (row folder include).
 
 ## outside
 
