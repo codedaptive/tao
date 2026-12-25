@@ -426,6 +426,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Empty untracked files have no ranges — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - Untracked text covers every line including an unterminated last line — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - An exclusive end above u32 fails the check — `untracked_range_end_cases`.
+- Untracked paths come from the command's untracked half of the listing memo, so another change or listing on the same memo asks git nothing more — `one_untracked_listing_per_base_command`.
 
 ## check_host
 
@@ -866,10 +867,14 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## git_listing
 
-- git's listing of the repository top (checked-out tracked paths, then untracked) is taken once per memo and later calls answer from it (SPEC-engines, ADR 0127) — `git_listing_asks_git_once_per_memo`.
-- A tracked or untracked listing git cannot give is stored and replayed, with git not asked again — `git_listing_asks_git_once_per_memo`.
-- The no-file check and a run of an ast-grep lone rule, a shared ast-grep group, yamllint and ShellCheck on one set of ports take one git listing — `one_listing_per_command`.
-- A failed listing fails every rule alike with git asked once — `one_listing_per_command`.
+- git's listing of the repository top is held in two halves, the checked-out tracked paths and the untracked paths, each taken once per memo and keyed by the top. `git_listing` gives tracked then untracked, and later calls answer from the memo — `git_listing_asks_git_once_per_memo`, `untracked_listed_asks_git_once_per_memo`.
+- The untracked half read alone asks no tracked listing — `untracked_listed_asks_git_once_per_memo`.
+- A tracked listing git cannot give is stored and replayed, and the untracked half is not asked. An untracked listing git cannot give is stored and replayed, with git not asked again — `git_listing_asks_git_once_per_memo`, `untracked_listed_asks_git_once_per_memo`.
+- Each half's answer, a listing or a failure, is asked once per top, and another top is asked on its own — `asked_once_asks_once_per_top`.
+- The no-file check and a run of an ast-grep lone rule, a shared ast-grep group, yamllint and ShellCheck on one set of ports take one tracked and one untracked listing — `one_listing_per_command`.
+- A failed tracked listing fails every rule alike with git asked once — `one_listing_per_command`.
+- A base run of a git test_ratio rule, a git change_adds rule, an ast-grep count rule and yamllint asks git's untracked listing once, and a base run of git rules alone asks no tracked listing — `one_untracked_listing_per_base_command`.
+- A failed untracked listing on a base run fails every rule alike with git asked once — `one_untracked_listing_per_base_command`.
 
 ## listed_in_folder
 
@@ -1860,6 +1865,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No tracked changes still allows untracked paths — `co_change_of_cases`.
 - A missing patch fails without an exit code and names the base — `co_change_repository_errors`.
 - A malformed patch fails without an exit code and names the base — `co_change_repository_errors`.
+- Untracked paths come from the command's untracked half of the listing memo, so another change or listing on the same memo asks git nothing more — `one_untracked_listing_per_base_command`.
 - Failure to list untracked paths preserves the git status and message — `co_change_repository_errors`.
 - A tracked file with several additions gets the first added line — `co_change_first_addition_and_untracked_reads`.
 - An excluded untracked path stays in the listing without a line or a read — `co_change_first_addition_and_untracked_reads`.
