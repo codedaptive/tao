@@ -45,6 +45,16 @@ exit code: that is report's and cli's.
   the engine is not probed twice in one command. The memo is the run's, not the process's: the program makes one
   per command and passes it with the ports, so each set of ports answers from its own `Processes`, and a test's
   fakes get a memo of their own (house rules 3 and 4).
+- **The folder's listing is read once per command** (ADR 0127). git's listing of the rule file's folder (tracked,
+  and untracked but not ignored, dot-named paths kept) is taken at most once per command:
+  - it is shared through a memo kept beside the probe's, made by the program per command and passed with the ports;
+  - the memo is held at the one function that lists the folder, so every caller reads it: the no-file check, and
+    every engine handed cctao's file list or git's files (ast-grep among them);
+  - each caller filters the listing as its own line says (ast-grep leaves out dot-named paths);
+  - cli passes the same memo to its no-file check and to the run, so the no-file outcome and the run judge one
+    listing;
+  - a listing git cannot give is a failure, remembered as one, so every rule that needs it fails alike
+    (SPEC-baseline, When git cannot list the folder).
 - `newer_warning(engine: Engine, version: &str) -> Option<String>` (engines-newer-warns): the warning text of
   SPEC-engines-common, Newer than tested warns and runs, when `version` is newer than every tested line, else `None`.
   engines gives the text; cli prints it on stderr and sets the report's `tested` (SPEC-report, The engines entry).
