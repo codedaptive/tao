@@ -8,6 +8,8 @@ mod asked_once;
 mod untracked_listed;
 #[cfg(test)]
 mod untracked_listed_tests;
+#[cfg(test)]
+mod asked_once_tests;
 pub(crate) use untracked_listed::untracked_listed;
 
 pub(crate) fn git_listing(top: &Path, ports: EnginePorts<'_>) -> Result<Vec<PathBuf>, Stop> {
