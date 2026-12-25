@@ -52,9 +52,6 @@ pub(crate) mod flowed;
 pub(crate) mod folder_files;
 pub(crate) mod git_stop;
 pub(crate) mod listing_failed;
-pub(crate) mod listing_scoped;
-#[cfg(test)]
-pub(crate) mod listing_scoped_tests;
 pub(crate) mod group_threshold;
 pub(crate) mod groups_of;
 pub(crate) mod head_top_forms;
