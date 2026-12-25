@@ -228,8 +228,10 @@ the code. cctao handles each such way in the first of these that applies:
 2. **Refused.** Nothing turns it off, and it is in a file cctao can read before the run. A rule the setting touches
    is Failed before its findings are read, with a why naming the file and the setting. This is how mypy's
    `ignore_errors`, dart's `exclude`, RuboCop's todo file and gitleaks' allowlists are handled.
-3. **Stated.** Nothing turns it off, and cctao cannot see it before the run: a comment in the code. The engine's
-   section in ENGINES.md states it as something cctao cannot turn off. Where the baseline sets have a rule that
+3. **Stated.** Nothing turns it off, and cctao cannot see it before the run: a comment in the code. The same holds
+   where cctao reads the setting but cannot tell from what the repository holds that it touches the rule (a
+   SwiftLint alias, below; ADR 0125). The engine's section in ENGINES.md states it as something cctao cannot turn
+   off. Where the baseline sets have a rule that
    reports such comments, that rule is how the rule file sees them.
 
 Ruff's project silencers are the one other case: they are merged and counted (SPEC-engine-settings). Before an engine
@@ -269,7 +271,11 @@ order picks 2 or 3, it checks the engine for a switch that would make it 1, and 
   lints each named file whatever they say. A folder whose files git cannot list fails the rule (ADR 0071). The run
   is never batched and takes the command-line limit of SPEC-engines' batching bullet (ADR 0112). When the rule
   covers no Swift file, SwiftLint is not run: the rule gets SPEC-baseline's no-file outcome, with the why "no file
-  its engine checks" (ADR 0122).
+  its engine checks" (ADR 0122). A `.swiftlint.yml` in a subfolder holding a covered file whose `disabled_rules`
+  names the check by its identifier is refused. One that names the check by another name SwiftLint accepts for it
+  (an older identifier of a renamed rule) is stated (3), for two reasons. cctao holds no list of SwiftLint's names,
+  so it cannot refuse it. And `--config`, the one switch that would turn the subfolder file off, drops every setting
+  in it, as RuboCop's line below refuses to do (ADR 0125).
 - clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
   the code (1 or 3).
 - RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s
