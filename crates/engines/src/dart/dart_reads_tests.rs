@@ -49,7 +49,7 @@ fn dart_reads_cases() {
             "unreadable_options",
             &[("pubspec.yaml", "name: test\n"), ("analysis_options.yaml", "{}\n")],
             Some((FilesOp::ReadText, 2)),
-            Err("cannot read the analysis options file /work/analysis_options.yaml: permission denied"),
+            Err("/work/analysis_options.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"),
         ),
     ];
     let rule_file = RuleFile::parse(

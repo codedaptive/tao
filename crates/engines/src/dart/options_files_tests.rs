@@ -63,6 +63,38 @@ fn options_files_package_config_unreadable_after_good_look() {
 }
 
 #[test]
+fn options_files_unreadable_options_fail_the_rule() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let denied = || FileError::Other("permission denied".into());
+    let with_options = |bytes: &[u8]| FakeFiles::new().with_file(top.join("analysis_options.yaml"), bytes);
+    let with_include = || with_options(b"include: base.yaml\n").with_file(top.join("base.yaml"), "{}\n");
+    let options_denied = if cfg!(windows) {
+        r"C:/work\repo\analysis_options.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    } else {
+        "/work/repo/analysis_options.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    };
+    let options_not_text = if cfg!(windows) {
+        r"C:/work\repo\analysis_options.yaml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/work/repo/analysis_options.yaml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    let include_denied = if cfg!(windows) {
+        r"C:/work\repo\base.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    } else {
+        "/work/repo/base.yaml: cctao cannot read it: permission denied; exceptions go in the rule file"
+    };
+    for (name, files, why) in [
+        ("failed look", with_options(b"{}\n").with_failing_call(FilesOp::ReadInfo, 1, denied()), options_denied),
+        ("not UTF-8", with_options(b"\xff\xfe"), options_not_text),
+        ("include resolve denied", with_include().with_failing_call(FilesOp::ResolveFile, 2, denied()), include_denied),
+        ("include read denied", with_include().with_failing_call(FilesOp::ReadText, 2, denied()), include_denied),
+    ] {
+        let got = options_files(&top, &top, &top, &files);
+        assert_eq!(got, Err(Stop::Failed { code: None, stderr: why.into() }), "{name}");
+    }
+}
+
+#[test]
 fn options_files_cases() {
     use Lib::{Folder, Unreadable};
     let cases = [
@@ -103,8 +135,10 @@ fn options_files_cases() {
         ("missing package config", Folder, vec![("repo/lib/analysis_options.yaml", "include: package:lints/base.yaml\n")], vec![], Expected::NotAvailable(&["dart pub get"])),
         ("unreadable include", Folder, vec![("repo/lib/analysis_options.yaml", "include: missing.yaml\n")], vec![("repo/lib/missing.yaml", "absent.yaml")],
             Expected::NotAvailable(&["missing.yaml", "no such file or folder"])),
+        ("missing include", Folder, vec![("repo/lib/analysis_options.yaml", "include: missing.yaml\n")], vec![],
+            Expected::NotAvailable(&["cannot read the analysis options file ", "missing.yaml: no such file or folder"])),
         ("unreadable folder", Unreadable, vec![], vec![],
-            Expected::NotAvailable(&["analysis_options.yaml while looking for analysis options files", "permission denied"])),
+            Expected::Failed("analysis_options.yaml: cctao cannot read it: permission denied; exceptions go in the rule file")),
         ("resolve top folder fails", Lib::ResolveFailure(1), vec![], vec![],
             Expected::NotAvailableFolder("lib")),
         ("resolve nested folder fails", Lib::ResolveFailure(2), vec![("repo/lib/sub/file", "")], vec![],

@@ -36,6 +36,26 @@ fn run_mypy_config_failures() {
 }
 
 #[test]
+fn run_mypy_unreadable_config_fails_before_launch() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a.py"]);
+    let files = FakeFiles::new()
+        .with_file(folder.join("a.py"), "")
+        .with_file(folder.join("mypy.ini"), b"\xff\xfe");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let why = if cfg!(windows) {
+        r"C:/work\mypy.ini: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/work/mypy.ini: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    check_host(ports, None, |host| {
+        let host = Host { run: &|_| panic!("mypy launched with an unreadable mypy.ini"), ..*host };
+        let rule = Rule::new("types", Engine::Mypy, "assignment");
+        assert_eq!(run_mypy(&MYPY, &rule, folder, &host), Err(Stop::Failed { code: None, stderr: why.into() }));
+    });
+}
+
+#[test]
 fn run_mypy_refuses_an_oversized_file_list_before_launch() {
     let folder = Path::new(FAKE_TOP);
     let stem = "a".repeat(16_384);
