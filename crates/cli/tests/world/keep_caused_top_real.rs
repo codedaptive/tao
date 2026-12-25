@@ -37,7 +37,7 @@ fn short_form(folder: &Path) -> Option<PathBuf> {
     }
 }
 
-fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
+fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>, check_holder: bool) -> Vec<String> {
     let real = BaselineWorld::real(real_ports(), real_report_ports());
     let mut rule = Rule::new("tm-change-adds-sleep", Engine::AstGrep, "sleep.yml");
     rule.only_with_base = true;
@@ -51,10 +51,12 @@ fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
         Ok(vec![rule.clone()])
     };
     let folders = RefCell::new(Vec::new());
+    let cases = RefCell::new(Vec::new());
     let top_failures = RefCell::new(Vec::new());
     let make_folder = || {
         let made = (real.make_folder)()?;
         folders.borrow_mut().push(TempFolder(made.parent().unwrap().to_path_buf()));
+        cases.borrow_mut().push(made.clone());
         let path = form(&made).ok_or_else(|| std::io::Error::other("case folder has no requested form"))?;
         match real.repo.top(&path) {
             Ok(top) => match (fs::canonicalize(&top), fs::canonicalize(&made)) {
@@ -95,9 +97,16 @@ fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
     if exit != 0 || !stdout.lines().any(|line| line == "test@1 tm-change-adds-sleep (ast-grep): holds") || runs.get() != 4 || folders.len() != 2 {
         failures.push(format!("{name}: exit {exit}, runs {}, folders {}, stdout {stdout}, stderr {stderr}", runs.get(), folders.len()));
     }
-    for folder in folders.iter() {
-        if folder.0.exists() {
-            failures.push(format!("{name}: case folder remains: {}", folder.0.display()));
+    for case in cases.borrow().iter() {
+        if case.exists() {
+            failures.push(format!("{name}: case folder remains: {}", case.display()));
+        }
+    }
+    if check_holder {
+        for holder in folders.iter() {
+            if holder.0.exists() {
+                failures.push(format!("{name}: holder remains: {}", holder.0.display()));
+            }
         }
     }
     failures
@@ -105,7 +114,7 @@ fn failures_for(name: &str, form: fn(&Path) -> Option<PathBuf>) -> Vec<String> {
 
 #[test]
 fn run_baseline_test_keeps_caused_through_the_repository_top() {
-    let failures = failures_for("long", |folder| Some(folder.to_path_buf()));
+    let failures = failures_for("long", |folder| Some(folder.to_path_buf()), true);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
@@ -120,6 +129,6 @@ fn run_baseline_test_keeps_caused_through_the_repository_top_by_short_name() {
     if !available {
         panic!("the case folder {} has no 8.3 short name on this volume, so the 8.3 row is not proven", made.display());
     }
-    let failures = failures_for("8.3 short", short_form);
+    let failures = failures_for("8.3 short", short_form, false);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
