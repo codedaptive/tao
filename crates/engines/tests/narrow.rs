@@ -12,13 +12,15 @@ use rules::{Engine, RelPath, RuleFile, RuleOutcome};
 #[path = "support/git.rs"]
 mod git;
 
-struct Repo(PathBuf);
+struct Repo(PathBuf, PathBuf);
 
 impl Repo {
     fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("engines-narrow-{}-{name}", std::process::id()));
+        let holder = std::env::temp_dir().join(format!("engines-narrow-{}-{name}", std::process::id()));
+        fs::create_dir(&holder).unwrap();
+        let path = holder.join("repo");
         fs::create_dir(&path).unwrap();
-        let repo = Self(fs::canonicalize(path).unwrap());
+        let repo = Self(fs::canonicalize(path).unwrap(), holder);
         git::git(&repo.0, &["init", "-q"], b"");
         repo
     }
@@ -35,7 +37,7 @@ impl Repo {
 }
 
 impl Drop for Repo {
-    fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
+    fn drop(&mut self) { fs::remove_dir_all(&self.1).unwrap(); }
 }
 
 fn run(file: &RuleFile, repo: &Path, only: &[RelPath]) -> RuleRun {

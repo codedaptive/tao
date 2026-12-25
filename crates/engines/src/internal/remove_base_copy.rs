@@ -2,7 +2,9 @@ use ports::Files;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn remove_base_copy(copy: &Path, links: &[PathBuf], files: &dyn Files) -> Result<(), String> {
-    links.iter().try_for_each(|link| files.remove_entry(link))
-        .and_then(|()| files.remove_temp_dir(copy))
+    for link in links {
+        let _ = files.remove_entry(link);
+    }
+    files.remove_temp_dir(copy)
         .map_err(|err| format!("cctao: cannot remove the base copy {}: {err}", copy.display()))
 }

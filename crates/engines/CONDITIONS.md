@@ -393,7 +393,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## BaseCopyGuard::new
 
-- The guard starts with no owned folder and no links and writes to the sink it is given — `cleanup_stops_at_the_first_failed_link`, `guard_writes_a_failed_cleanup_as_one_line`.
+- The guard starts with no owned folder and no links and writes to the sink it is given — `guard_writes_a_failed_cleanup_as_one_line`, `a_failed_link_removal_still_removes_the_copy`.
 
 ## BaseCopyGuard::drop
 
@@ -1212,9 +1212,8 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Cleanup removes the copy without following its links — `base_copy_guard_removes_the_copy_and_never_follows_a_link`
 - Windows cleanup removes junctions and file links without removing targets — `windows_base_links_are_a_junction_and_a_hard_link_and_the_copy_is_removed`
-- Link removal failure leaves subsequent links and the owned tree untouched — `cleanup_stops_at_the_first_failed_link`.
-- Link removal failure reports the folder — `failure_names_the_copy_folder`
-- Tree removal failure reports the folder — `failure_names_the_copy_folder`
+- A failed link removal still removes the base copy and its other links, and a link's target survives; a line is written only when the copy itself cannot be removed — `a_failed_link_removal_still_removes_the_copy`, `a_failed_link_removal_still_removes_the_copy_on_disk`.
+- A copy that cannot be removed reports the folder with the removal's error — `failure_names_the_copy_folder`, `a_failed_link_removal_still_removes_the_copy`.
 
 ## replayed_run
 
