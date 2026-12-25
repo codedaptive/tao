@@ -17,6 +17,7 @@ mod look_tests;
 mod move_settings_tests;
 mod plan_import_tests;
 mod read_record_text_tests;
+mod remove_case_tests;
 mod remove_running_binary_tests;
 #[path = "../../../tests/support/real_clock.rs"]
 mod real_clock;
