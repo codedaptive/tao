@@ -125,6 +125,60 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
 }
 
 #[test]
+fn counted_runs_report_unreadable_read_list_configs() {
+    let folder = Path::new(crate::fake_top::FAKE_TOP);
+    let file = RuleFile::parse(r#"version = 1
+[[rule]]
+id = "casts"
+engine = "swiftlint"
+check = "force_cast"
+config = "config.yml"
+fix = "f"
+"#, Path::new(".")).unwrap();
+    let finding = Finding::new(
+        "casts", (Engine::SwiftLint, Kind::Quality, Severity::Error), RelPath::new("A.swift"),
+        1, Some(2), "forced cast", "f",
+    );
+    let rows: [(&str, Option<&[u8]>, RuleOutcome, Option<Vec<RelPath>>); 3] = [
+        ("not UTF-8", Some(b"\xff\xfe"), RuleOutcome::Failed {
+            rule: "casts".into(), engine: Engine::SwiftLint, code: None,
+            stderr: format!("{}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file", folder.join("config.yml").display()),
+            errors: vec![],
+        }, None),
+        ("readable", Some(b"rules: {}"), RuleOutcome::Findings(vec![finding.clone()]), Some(vec![RelPath::new("config.yml")])),
+        ("absent", None, RuleOutcome::Findings(vec![finding]), Some(vec![])),
+    ];
+    let mut actual = Vec::new();
+    let mut expected = Vec::new();
+    for (name, config, outcome, reads) in rows {
+        let repo = crate::fake_copy::fake_copy(&["A.swift"]);
+        let files = ports_fakes::FakeFiles::new().with_file(folder.join("A.swift"), b"let x = 1");
+        let files = match config {
+            Some(bytes) => files.with_file(folder.join("config.yml"), bytes),
+            None => files,
+        };
+        let calls = Cell::new(0);
+        let run = |_: &Cmd| -> Result<Output, ProcError> {
+            calls.set(calls.get() + 1);
+            Ok(Output {
+                code: Some(2),
+                stdout: br#"[{"file":"A.swift","line":1,"character":2,"reason":"forced cast","rule_id":"force_cast"}]"#.to_vec(),
+                stderr: vec![],
+            })
+        };
+        let host = Host {
+            ports: crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() },
+            run: &run, on_path: &|program| program == "swiftlint", raw_chars: &Cell::new(None),
+            skipped: &Default::default(), base: None, only: &[],
+        };
+        let got = run_rules_counted_with(&file, folder, &[], &host, &[]);
+        actual.push((name, calls.get(), got.into_iter().map(|run| (run.outcome, run.reads)).collect::<Vec<_>>()));
+        expected.push((name, 1, vec![(outcome, reads)]));
+    }
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn counted_clippy_without_cargo_project_is_not_available_without_running() {
     let root = std::env::temp_dir().join(format!("engines-zit-{}-no-cargo-project", std::process::id()));
     fs::create_dir(&root).unwrap();
