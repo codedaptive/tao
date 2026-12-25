@@ -756,7 +756,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Failed workspace discovery preserves the exit code and error and skips Clippy — `a_failed_locate_project_is_failed_with_its_code_and_stderr_and_clippy_is_not_run`.
 - A workspace member runs in its own folder with findings rebased from the workspace root — `a_member_crate_is_linted_alone_and_its_paths_are_read_from_the_workspace_root`.
 - Only the check output counts, not help or workspace discovery — `counted_clippy_excludes_help_and_locate_and_counts_check_streams`.
-- A failed build preserves Cargo's exit code and error — `a_failed_build_is_failed_with_code_101_and_cargos_stderr`.
+- A failed build keeps Cargo's exit code and stderr, and carries its error lines in Failed.errors — `a_failed_build_is_failed_with_code_101_cargos_stderr_and_its_error_lines`.
 - A Cargo.toml `[lints]` allow of the check, by lint or by group, and of `warnings` for the check `warnings`, does not hide it — `a_cargo_lints_allow_does_not_hide_the_check`.
 - A `#[allow]` or `#![allow]` of a lint check in the code does not hide it — `a_source_allow_does_not_hide_the_check`.
 - A lint rule whose own `allow` param names its check, as written or with `-` read as `_`, is Failed naming the param before anything runs (SPEC-engines, params.allow into clippy) — `an_allow_naming_the_rules_own_check_is_failed_with_the_reason_and_nothing_runs`, `an_allow_param_naming_the_check_is_failed`.
@@ -1588,6 +1588,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## stopped
 
 - Generic unavailability and failure retain their kind — `not_available_and_failed_keep_their_kind`
+- FailedBuild becomes Failed with its errors; every other Failed has empty errors — `not_available_and_failed_keep_their_kind`
 - A missing Cargo project preserves the reason — `no_cargo_project_is_not_available_with_its_why_as_given`
 - A missing program names the PATH failure — `a_program_the_engine_does_not_need_missing_is_a_helper_not_on_path`
 - NoFiles becomes empty findings — `no_files_is_no_findings`
@@ -2331,10 +2332,26 @@ Each function or method visible outside its own file, with one line per conditio
 - A successful build returns nonblank records in order with original line endings — `clippy_records_validates_the_whole_output`.
 - A malformed line rejects the output even after completion — `clippy_records_validates_the_whole_output`.
 - A rejected requested check names the check and diagnostic before any later malformed line — `clippy_records_validates_the_whole_output`.
-- A failed build rejects the output — `clippy_records_validates_the_whole_output`.
-- A completion record without a success flag counts as a failed build — `clippy_records_validates_the_whole_output`.
+- A failed build is rejected as FailedBuild carrying the build's error lines (build_error_lines) — `clippy_records_validates_the_whole_output`.
+- A completion record without a success flag counts as a failed build: FailedBuild with its error lines — `clippy_records_validates_the_whole_output`.
 - When completion records disagree the last one decides success — `clippy_records_validates_the_whole_output`.
 - No completion record, including empty output, is an error — `clippy_records_validates_the_whole_output`, `output_with_no_build_finished_record_is_a_parse_error`.
+
+## build_error_lines
+
+- Writes every failed member's first error line, in the order printed, then the others to 18 lines, then '+N more'; a repeated line is written once — `build_error_lines_names_every_failed_member`.
+
+## error_line
+
+- One line: '<member>: <file>:<line>:<col>: error[<code>]: <message>'; no location without a primary span, no [code] without a code — `error_line_writes_what_the_message_has`.
+
+## member_of
+
+- The member is the package name in package_id, whichever form cargo writes — `member_of_reads_the_package_name_of_each_id_form`.
+
+## clippy_entry
+
+- clippy runs as `cargo clippy --all-targets --keep-going --message-format=json --quiet --` over all targets in the Cargo root — `runs_cargo_clippy_json_over_all_targets_with_the_lint_warned_in_the_cargo_root`.
 
 ## clippy_refusal
 

@@ -123,7 +123,7 @@ fn ruff_settings_passed_rows() {
     let repo = root.join("r");
     let app = root.join("app");
     let complete = RuleOutcome::Findings(vec![]);
-    let failure = RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "invalid".into() };
+    let failure = RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: Some(2), stderr: "invalid".into(), errors: Vec::new() };
     let linked = || FakeFiles::new().with_folder(&app).with_link(&repo, ".").with_file(root.join("ruff.toml"), "");
     let plain = || FakeFiles::new().with_folder(&repo).with_folder(repo.join("app"));
     for (name, engine, outcome, unresolved, mut files, expected) in [

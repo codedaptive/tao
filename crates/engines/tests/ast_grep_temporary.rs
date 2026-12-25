@@ -64,6 +64,7 @@ fix = "Fix the match."
             assert_eq!(runs[0].outcome, RuleOutcome::Failed {
                 rule: "scan".into(), engine: Engine::AstGrep, code: None,
                 stderr: "no-such-base: not a revision in this repository".into(),
+                errors: Vec::new(),
             });
         }
         let _temp = EnvGuard::set("TMPDIR", repo.0.join("scan.yml"));

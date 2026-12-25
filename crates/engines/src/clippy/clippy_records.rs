@@ -1,4 +1,4 @@
-use super::{not_taken, read_record, Message, Record, Rejection};
+use super::{build_error_lines, not_taken, read_record, Message, Record, Rejection};
 
 pub(crate) fn clippy_records<'a>(stdout: &'a str, checks: &[&str]) -> Result<Vec<(&'a str, Record)>, Rejection> {
     let mut records = Vec::new();
@@ -17,7 +17,7 @@ pub(crate) fn clippy_records<'a>(stdout: &'a str, checks: &[&str]) -> Result<Vec
     }
     match finished {
         Some(true) => Ok(records),
-        Some(false) => Err(Rejection::Output("the build failed")),
+        Some(false) => Err(Rejection::FailedBuild(build_error_lines(records.iter().map(|(_, record)| record)))),
         None => Err(Rejection::Output("no build-finished record")),
     }
 }

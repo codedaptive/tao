@@ -10,6 +10,7 @@ pub fn parse_clippy(out: &Output, check: &str, cwd: &Path, folder: &Path) -> Res
     let records = clippy_records(&stdout, &[check]).map_err(|error| match error {
         Rejection::Output(what) => fail(out, what),
         Rejection::Check(why) => ParseError { why },
+        Rejection::FailedBuild(_) => fail(out, "the build failed"),
     })?;
     let mut hits = Vec::new();
     for message in records.into_iter().filter_map(|(_, record)| record.message) {

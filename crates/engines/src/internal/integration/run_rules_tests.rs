@@ -120,6 +120,7 @@ fn stopped() -> Vec<(String, RuleOutcome)> {
                 engine: Engine::Ruff,
                 code: Some(2),
                 stderr: "ruff printed no JSON findings: garbage".to_string(),
+                errors: Vec::new(),
             },
         ),
         ("base-only".to_string(), why("base-only", Engine::Ruff, "reports only what a change adds; run with --base")),
@@ -181,7 +182,7 @@ fn a_folder_that_cannot_be_resolved_fails_the_available_rules_and_runs_nothing()
     assert_eq!(got[1..3], stopped()[..2]);
     let start = format!("cannot resolve the rule file's folder {}: ", repo.join("gone").display());
     for (id, outcome) in [&got[0], &got[3]] {
-        let RuleOutcome::Failed { rule, engine: Engine::Ruff, code: None, stderr } = outcome else {
+        let RuleOutcome::Failed { rule, engine: Engine::Ruff, code: None, stderr, .. } = outcome else {
             panic!("{id}: {outcome:?}")
         };
         assert_eq!(rule, id);

@@ -187,7 +187,7 @@ fn the_central_settle_runs_before_every_flow() {
         let hits = |_: &Rule, _: Result<&Path, &Stop>, _: &Host| panic!("no flow may run");
         let files = [RelPath::new("src/a.py")];
         let got = run_rules_listed(&file, Ok(Path::new(FOLDER)), &[], &host, &[], Ok(Some(&files)), Ok(None), &hits, &|_, _, _| Vec::new());
-        let outcome = RuleOutcome::Failed { rule: "r".into(), engine, code: None, stderr: stderr.into() };
+        let outcome = RuleOutcome::Failed { rule: "r".into(), engine, code: None, stderr: stderr.into(), errors: Vec::new() };
         assert_eq!(got, vec![RuleRun::new("r".into(), engine, outcome, None).with_files(vec![]).with_reads(vec![])], "{name}");
     }
 }
@@ -246,7 +246,7 @@ paths = ["missing/**"]
         let expected = if id == "ruff" {
             flagged(id)
         } else {
-            let outcome = RuleOutcome::Failed { rule: id.into(), engine: Engine::AstGrep, code: None, stderr: why.into() };
+            let outcome = RuleOutcome::Failed { rule: id.into(), engine: Engine::AstGrep, code: None, stderr: why.into(), errors: Vec::new() };
             RuleRun::new(id.into(), Engine::AstGrep, outcome, None).with_files(vec![]).with_reads(vec![])
         };
         if *run != expected {
@@ -373,7 +373,7 @@ fn a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_u
     ];
     for (id, listing, stderr) in cases {
         let got = listed(&[id], &no_run, &no_lookup, listing);
-        let failed = RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: stderr.into() };
+        let failed = RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code: None, stderr: stderr.into(), errors: Vec::new() };
         assert_eq!(got, vec![RuleRun::new(id.into(), Engine::Ruff, failed, None).with_files(vec![]).with_reads(vec![])], "{id}, listing {listing:?}");
         assert_eq!(got[0].no_files, None, "{id}");
         assert_eq!(got[0].files, Some(vec![]), "{id}");
@@ -384,7 +384,7 @@ fn a_refused_rule_is_failed_before_the_no_file_flag_with_nothing_run_or_looked_u
 fn failed_listing_precedes_listed_no_file_availability_and_run() {
     let git = Stop::Failed { code: Some(128), stderr: "fatal: index file corrupt".into() };
     let failure = |id: &str, code, stderr: &str| {
-        let outcome = RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code, stderr: stderr.into() };
+        let outcome = RuleOutcome::Failed { rule: id.into(), engine: Engine::Ruff, code, stderr: stderr.into(), errors: Vec::new() };
         RuleRun::new(id.into(), Engine::Ruff, outcome, None).with_files(vec![]).with_reads(vec![])
     };
     let rows = [
@@ -470,6 +470,7 @@ fn failed_listing_precedes_not_available() {
             );
             assert_eq!(got[0].outcome, RuleOutcome::Failed {
                 rule: "r".into(), engine, code, stderr: stderr.into(),
+                errors: Vec::new(),
             }, "{name}");
         }));
         if result.is_err() {
@@ -498,7 +499,7 @@ fn a_git_rule_without_git_is_not_available() {
     let outcomes: Vec<&RuleOutcome> = got.iter().map(|run| &run.outcome).collect();
     assert_eq!(outcomes, [
         &RuleOutcome::NotAvailable { rule: "g".into(), engine: Engine::Git, why: "git not found on PATH".into() },
-        &RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: None, stderr: "version control unavailable".into() },
+        &RuleOutcome::Failed { rule: "r".into(), engine: Engine::Ruff, code: None, stderr: "version control unavailable".into(), errors: Vec::new() },
     ]);
 }
 
@@ -611,7 +612,7 @@ fn a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available() {
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[] };
     let stderr = "param count in names.yml: takes only \"setup-vs-tests\"";
-    let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
+    let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into(), errors: Vec::new() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
         let got = run_rules_listed(
@@ -627,7 +628,7 @@ fn a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_avai
     let file = RuleFile::parse(text, Path::new(".")).unwrap();
     let host = Host { ports: crate::fake_ports::fake_ports(), run: &no_run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
     let stderr = "ast-grep rule ../x.yml is outside the rule file's folder";
-    let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into() };
+    let failed = RuleOutcome::Failed { rule: "r".into(), engine: Engine::AstGrep, code: None, stderr: stderr.into(), errors: Vec::new() };
     let listings: [Option<&[RelPath]>; 2] = [None, Some(&[])];
     for listing in listings {
         let got = run_rules_listed(

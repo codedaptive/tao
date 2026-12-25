@@ -44,6 +44,7 @@ fn base_place_failures_stop_each_rule() {
             assert_eq!(run.outcome, RuleOutcome::Failed {
                 rule: id.into(), engine: Engine::Ruff, code,
                 stderr: expected.into(),
+                errors: Vec::new(),
             }, "{call:?}");
         }
     }
@@ -77,6 +78,7 @@ fn git_absent_fails_each_non_git_rule_and_leaves_git_rules_not_available() {
     let absent = FakeProcesses::new();
     let unavailable = |rule: &str, engine| RuleOutcome::Failed {
         rule: rule.into(), engine, code: None, stderr: "version control unavailable".into(),
+        errors: Vec::new(),
     };
     let not_on_path = RuleOutcome::NotAvailable { rule: "git".into(), engine: Engine::Git, why: "git not found on PATH".into() };
     for (name, call, processes, git_rule) in [

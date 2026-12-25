@@ -63,7 +63,7 @@ fn another_stop_is_its_outcome_with_its_cause_and_no_flag() {
 fn a_failed_stop_keeps_its_code_and_stderr() {
     let (file, rule) = file();
     let got = rule_run_of(&file, &rule, Err(Stop::Failed { code: Some(2), stderr: "boom".into() }), &[], &[], None);
-    let outcome = RuleOutcome::Failed { rule: "none-compare".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into() };
+    let outcome = RuleOutcome::Failed { rule: "none-compare".into(), engine: Engine::Ruff, code: Some(2), stderr: "boom".into(), errors: Vec::new() };
     assert_eq!(got, RuleRun::new("none-compare".into(), Engine::Ruff, outcome, None));
 }
 

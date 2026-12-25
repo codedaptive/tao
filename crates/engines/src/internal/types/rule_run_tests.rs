@@ -16,7 +16,7 @@ fn rule_runs_compare_by_every_field() {
     assert_ne!(run(None), RuleRun::new("other".to_string(), Engine::Ruff, RuleOutcome::Findings(Vec::new()), None));
     assert_ne!(run(None), RuleRun::new("none-compare".to_string(), Engine::SwiftLint, RuleOutcome::Findings(Vec::new()), None));
     let failed =
-        RuleOutcome::Failed { rule: "none-compare".to_string(), engine: Engine::Ruff, code: None, stderr: "x".to_string() };
+        RuleOutcome::Failed { rule: "none-compare".to_string(), engine: Engine::Ruff, code: None, stderr: "x".to_string(), errors: Vec::new() };
     assert_ne!(run(None), RuleRun::new("none-compare".to_string(), Engine::Ruff, failed, None));
     assert_ne!(run(None).with_files(Vec::new()), run(None));
 }

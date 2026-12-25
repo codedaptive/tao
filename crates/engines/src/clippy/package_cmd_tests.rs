@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 
 const W: &str = if cfg!(windows) { "C:/w" } else { "/w" };
 
-const CHECK: [&str; 6] = ["clippy", "--all-targets", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
+const CHECK: [&str; 7] =
+    ["clippy", "--all-targets", "--keep-going", "--message-format=json", "--quiet", "--", "--force-warn=clippy::bool_comparison"];
 
 fn os(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
@@ -32,9 +33,9 @@ fn metadata() -> Vec<u8> {
 fn package_cmd_cases() {
     let probe = os(&["metadata", "--no-deps", "--format-version", "1", "--offline"]);
     let with = |packages: &[&str]| {
-        let mut args = os(&CHECK[..4]);
+        let mut args = os(&CHECK[..5]);
         args.extend(packages.iter().flat_map(|name| os(&["-p", name])));
-        args.extend(os(&CHECK[4..]));
+        args.extend(os(&CHECK[5..]));
         Ok(args)
     };
     let none = Err(Stop::NoFiles { why: rules::NO_FILE_UNDER_PATHS_WHY.to_string() });

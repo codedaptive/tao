@@ -93,7 +93,7 @@ fn clippy_rules_fail_on_listing_failure_except_excluded_rules() {
                 } else {
                     assert_eq!(result.no_files, None, "{case}: {id}");
                     assert!(matches!(&result.outcome,
-                        RuleOutcome::Failed { rule, engine: Engine::Clippy, code: Some(128), stderr }
+                        RuleOutcome::Failed { rule, engine: Engine::Clippy, code: Some(128), stderr, .. }
                         if rule == id && stderr.contains("index file smaller than expected")), "{case}: {id}: {:?}", result.outcome);
                 }
             }

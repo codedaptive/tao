@@ -19,6 +19,7 @@ fn run_in_copy_fails_non_git_rules_when_git_is_absent_at_the_copy_step() {
     let absent = FakeProcesses::new();
     let unavailable = |rule: &str, engine| RuleOutcome::Failed {
         rule: rule.into(), engine, code: None, stderr: "version control unavailable".into(),
+        errors: Vec::new(),
     };
     let not_on_path = RuleOutcome::NotAvailable { rule: "git".into(), engine: Engine::Git, why: "git not found on PATH".into() };
     for (name, processes, git_rule) in [

@@ -70,6 +70,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
         if std::env::var(CHILD_IN_REPOSITORY).unwrap().parse::<bool>().unwrap() {
             assert_eq!(runs[0].outcome, RuleOutcome::Failed {
                 rule: "ruff-e711".into(), engine: Engine::Ruff, code: None, stderr: "version control unavailable".into(),
+                errors: Vec::new(),
             });
         } else {
             assert_ruff_finding("git missing, no repository", &runs[0].outcome);
@@ -126,6 +127,7 @@ fn listing_dotgit_reports_failed_listing_and_git_absence() {
             if name == "garbage HEAD" {
                 assert_eq!(runs[0].outcome, RuleOutcome::Failed {
                     rule: "ruff-e711".into(), engine: Engine::Ruff, code: None, stderr: "not a working copy".into(),
+                    errors: Vec::new(),
                 }, "{name}");
                 return;
             }

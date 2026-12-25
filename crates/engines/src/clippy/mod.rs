@@ -9,6 +9,7 @@
 //! taken.
 
 mod allow_names_check;
+mod build_error_lines;
 mod cargo_root;
 mod cargo_root_with;
 mod clippy_conf_free;
@@ -36,6 +37,8 @@ mod parse_lints;
 mod parse_locate_workspace;
 mod clippy_records;
 mod code;
+mod error_line;
+mod member_of;
 mod message;
 mod read_record;
 mod record;
@@ -45,6 +48,8 @@ mod span;
 
 #[cfg(test)]
 mod allow_names_check_tests;
+#[cfg(test)]
+mod build_error_lines_tests;
 #[cfg(test)]
 mod cargo_root_tests;
 #[cfg(test)]
@@ -57,6 +62,8 @@ mod clippy_reads_tests;
 mod clippy_refusal_tests;
 #[cfg(test)]
 mod clippy_answered_tests;
+#[cfg(test)]
+mod error_line_tests;
 #[cfg(test)]
 mod help_names_tests;
 #[cfg(test)]
@@ -71,6 +78,8 @@ mod known_lint_tests;
 mod lint_group_tests;
 #[cfg(test)]
 mod lint_groups_cmd_tests;
+#[cfg(test)]
+mod member_of_tests;
 #[cfg(test)]
 mod locate_workspace_cmd_tests;
 #[cfg(test)]
@@ -91,6 +100,7 @@ mod read_record_tests;
 mod record_answers_tests;
 
 pub(crate) use allow_names_check::allow_names_check;
+pub(crate) use build_error_lines::build_error_lines;
 pub use cargo_root::cargo_root;
 use cargo_root_with::cargo_root_with;
 pub(crate) use clippy_conf_free::clippy_conf_free;
@@ -114,6 +124,8 @@ pub(crate) use parse_lints::parse_lints;
 pub use parse_locate_workspace::parse_locate_workspace;
 pub(crate) use clippy_records::clippy_records;
 pub(crate) use code::Code;
+pub(crate) use error_line::error_line;
+pub(crate) use member_of::member_of;
 pub(crate) use message::Message;
 pub(crate) use read_record::read_record;
 pub(crate) use record::Record;
