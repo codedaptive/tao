@@ -5,7 +5,8 @@ use crate::EnginePorts;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn untracked_listed(top: &Path, ports: EnginePorts<'_>) -> Result<Vec<PathBuf>, Stop> {
-    asked_once(&ports.memo.untracked, top, || {
+    let _ = asked_once(&ports.memo.untracked, top, || {
         ports.repo.untracked_entries(top).map_err(|err| git_stop(err, ports))
-    })
+    });
+    ports.repo.untracked_entries(top).map_err(|err| git_stop(err, ports))
 }
