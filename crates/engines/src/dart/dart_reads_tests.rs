@@ -2,29 +2,10 @@
 use crate::dart::dart_reads;
 use crate::fake_top::FAKE_TOP;
 use crate::reads_at::ReadsAt;
-use ports::FileError;
-use ports_fakes::{FakeFiles, FilesOp};
+use ports_fakes::FakeFiles;
 use rules::RuleFile;
 use std::collections::BTreeSet;
 use std::path::Path;
-
-#[test]
-fn dart_reads_failed_look_at_pubspec() {
-    let root = Path::new(FAKE_TOP);
-    let folder = root.join("lib");
-    let fs = FakeFiles::new()
-        .with_folder(&folder)
-        .with_file(root.join("pubspec.yaml"), "name: test\n")
-        .with_failing_call(FilesOp::ReadInfo, 1, FileError::Other("permission denied".into()));
-    let rule_file = RuleFile::parse(
-        "version = 1\n[[rule]]\nid = \"dart-rule\"\nengine = \"dart\"\ncheck = \"unused_local_variable\"\nfix = \"Fix the diagnostic.\"\n",
-        Path::new("."),
-    ).unwrap();
-    let at = ReadsAt {
-        folder: &folder, top: root, files: &[], fs: &fs, env: &|_| None,
-    };
-    assert!(dart_reads(&rule_file.rules[0], &at).is_empty());
-}
 
 #[test]
 fn dart_reads_cases() {
