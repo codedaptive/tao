@@ -631,8 +631,8 @@ list of its files git gives, fails, and the others run as they do when git canno
   a member that depends on a broken one is not built and reports none.
 - **A failed build.** When the build fails, the rule fails, and its `stderr_tail` ends with the compiler's errors,
   one line each: `<member>: <file>:<line>:<col>: error[<code>]: <message>` (no location when the error has none, no
-  `[<code>]` when it has no code). Every failed member's first error is always there; the other errors follow, by
-  member, up to 18 lines in all, then one `+N more` line counts the rest.
+  `[<code>]` when it has no code). Every failed member's first error is always there, however many members failed;
+  the other errors follow, by member, while fewer than 18 lines are written, then one `+N more` line counts the rest.
   One more command, `cargo metadata --no-deps --format-version 1 --offline`, runs there only when a rule with
   `max_nesting` could share the pass (below) or when paths are given (next).
 - **Paths given.** `cctao` runs `cargo metadata --no-deps --format-version 1 --offline` in the Cargo root (not

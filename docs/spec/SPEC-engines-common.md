@@ -259,6 +259,18 @@ Nothing being there is not refused. A folder or a dangling link at the name is t
 gitleaks lines in SPEC-engines (the extend chain and `.gitleaksignore`) and SwiftLint's nested configs were this
 line's first cases.
 
+**A failed look at a root file fails the rule** (ADR 0132). Some engines take their root as the nearest folder, at
+or above the rule's folder, that holds a certain file: `Cargo.toml` (clippy), `pubspec.yaml` (Dart) and
+`Package.swift` (Periphery). cctao looks for that file in each folder in turn:
+- where the look answers that a file is there, that folder is the root;
+- where it answers that no file is there (not found, not a folder, or something other than a file at the name),
+  cctao goes on to the parent;
+- where it fails for any other reason, such as permission denied or an I/O error, the rule is Failed before the
+  engine runs. The why names the file and the error. cctao never goes on to the parent, since it cannot tell which
+  root the engine would use, and a parent root would check another project.
+
+A file that the nesting rules choose apart from the root, such as `clippy.toml`, follows its own engine's line.
+
 **The settings honoured unseen when this rule was written.** Each takes the first of 1 to 3 that applies:
 - golangci-lint: `exclusions`, `issues.exclude`, `issues.exclude-rules`, `issues.exclude-use-default`,
   `exclude-rules`, `run.skip-dirs` and `run.skip-files` in the config it reads. Also the settings under
