@@ -49,6 +49,7 @@ impl Repo for CountedRepo {
     }
 
     fn untracked_entries(&self, dir: &Path) -> Result<Vec<PathBuf>, RepoError> {
+        self.untracked.set(self.untracked.get() + 1);
         self.inner.untracked_entries(dir)
     }
 

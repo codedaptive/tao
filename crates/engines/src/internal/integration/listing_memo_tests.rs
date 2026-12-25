@@ -17,7 +17,7 @@ fn one_listing_per_command() {
 [[rule]]\nid = 'yaml'\nengine = 'yamllint'\ncheck = 'truthy'\nfix = 'f'\n\
 [[rule]]\nid = 'shell'\nengine = 'shellcheck'\ncheck = 'SC2086'\nfix = 'f'\n";
     let mut failed = Vec::new();
-    for (label, listing_fails) in [("multi-rule run", false), ("failed listing", true)] {
+    for (label, listing_fails, untracked) in [("multi-rule run", false, 1), ("failed listing", true, 0)] {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let folder = Path::new(crate::fake_top::FAKE_TOP);
             let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml", "bin/run.sh"]);
@@ -28,7 +28,7 @@ fn one_listing_per_command() {
             } else {
                 inner
             };
-            let repo = crate::counted_repo::CountedRepo { inner, listings: Cell::new(0) };
+            let repo = crate::counted_repo::CountedRepo { inner, listings: Cell::new(0), untracked: Cell::new(0) };
             let files = ports_fakes::FakeFiles::new()
                 .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
@@ -72,6 +72,7 @@ fn one_listing_per_command() {
                 assert!(run.no_files.is_none(), "{label}: {id}");
             }
             assert_eq!(repo.listings.get(), 1, "{label}");
+            assert_eq!(repo.untracked.get(), untracked, "{label}");
         }));
         if result.is_err() {
             eprintln!("{label}: FAILED");
