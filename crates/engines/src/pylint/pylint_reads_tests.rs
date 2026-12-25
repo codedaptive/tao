@@ -3,7 +3,7 @@ use super::pylint_reads;
 use crate::reads_at::ReadsAt;
 use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const TOOL: &str = "[tool.pylint.main]\njobs = 1\n";
 const NOT_TEXT: &str = "not text";
