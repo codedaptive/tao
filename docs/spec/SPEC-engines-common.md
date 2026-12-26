@@ -315,7 +315,9 @@ a case where Tao cannot tell, so the `max_nesting` rule runs alone (SPEC-scripte
   names the check by its identifier is refused. One that names the check by another name SwiftLint accepts for it
   (an older identifier of a renamed rule) is stated (3), for two reasons. cctao holds no list of SwiftLint's names,
   so it cannot refuse it. And `--config`, the one switch that would turn the subfolder file off, drops every setting
-  in it, as RuboCop's line below refuses to do (ADR 0125).
+  in it, as RuboCop's line below refuses to do (ADR 0125). So that the run is never read as clean there, each such
+  subfolder file whose `disabled_rules` names any rule other than the check's identifier is listed under the report's
+  `uncertain` (SPEC-report WO-report-1; ADR 0137).
 - clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
   the code (1 or 3).
 - RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s
@@ -327,7 +329,8 @@ a case where Tao cannot tell, so the `max_nesting` rule runs alone (SPEC-scripte
   for `--base` and for the git engine's change checks). They pass `--no-ext-diff` and `--no-textconv`, so no
   external driver or textconv runs. What is left is an attribute that marks a text file `-diff`, `binary` or
   `diff=<driver>`: git then gives the file no added lines. It is stated, in SPEC-report, because ccvcslib takes no
-  option for it and cctao reaches git only through ccvcslib (SPEC-layers). It is turned off once ccvcslib passes
+  option for it and cctao reaches git only through ccvcslib (SPEC-layers). Each changed file it may touch is listed
+  under the report's `uncertain` (SPEC-report WO-report-1; ADR 0137). It is turned off once ccvcslib passes
   git's attribute source set to an empty tree (`--attr-source=<empty tree>` or `GIT_ATTR_SOURCE`). That leaves
   every attribute unspecified, while git's own check still treats a real binary file as binary. `--text` is not
   the switch: it turns real binary files into text diffs.

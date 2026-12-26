@@ -96,6 +96,31 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     to a built report with `Report::with_skipped(self, Vec<Skipped>) -> Report`, which sets `skipped` and
     `counts.skipped` and changes nothing else. cli hands it the head's skips only, in every mode: in the
     comparison the base run's skips are left out.
+- **`uncertain`** (ADR 0137): `[{"rule": "<id>", "engine": "<engine>", "path": "<path>", "why": "<text>"}]`, always
+  present, `[]` with none. Each entry is a place where a rule ran but cctao cannot tell whether the rule's check was
+  applied there, so no finding there is not a verified clean result. `counts.uncertain` is its length. Text prints
+  one line per entry after the `skipped:` lines, `uncertain: <path> (<rule>): <why>`, and the counts line ends
+  `, Q uncertain`, `0` included. An entry never sets an exit code. Entries come from the head's runs only, as
+  `skipped`'s do. There are two kinds, each built from what cctao already reads:
+  - **A SwiftLint subfolder config** (SPEC-engines-common, SwiftLint; ADR 0125). For a SwiftLint rule that ran, each
+    `.swiftlint.yml` in a subfolder holding a covered file whose `disabled_rules` names a rule other than the check's
+    identifier gives one entry. `path` is that config, relative to the rule file's folder. The why is `disables
+    <names>; cctao cannot tell whether one is another name SwiftLint accepts for <check>, so files under <folder>
+    may not be checked for it`, the names in the config's order. engines reports the entries with the rule's run,
+    as it reports skipped files.
+  - **A changed file git gives no added lines** (ADR 0109; Added lines, below). Under `--base` in the added-lines
+    mode, a file that `changes` lists as changed and not added since the base, that has no added range, and that
+    holds a finding of the head's run gives one entry per rule with such a finding. Those findings are dropped as
+    before. The why is `git gave this changed file no added lines (a .gitattributes -diff, binary or diff= driver,
+    or only removed lines), so this rule's findings in it were dropped as on untouched lines`. For a git rule's
+    change check (SPEC-scripted-checks), each such file the rule covers gives one entry, with the why `git gave this
+    changed file no added lines (a .gitattributes -diff, binary or diff= driver, or only removed lines), so the
+    change check saw none in it`. report builds the first when it filters by added lines; engines reports the
+    second with the git rule's run.
+  - **Interface:** `report::Uncertain { rule: String, engine: rules::Engine, path: rules::RelPath, why: String }`
+    (Debug, Clone, PartialEq, Eq, Serialize) is one entry. cli adds the engines' entries to a built report with
+    `Report::with_uncertain(self, Vec<Uncertain>) -> Report`, which appends to `uncertain`, sets
+    `counts.uncertain` and changes nothing else. Entries are sorted by path, then rule.
 - Order: findings sorted by path, line, col, rule. Same input, same report (safe to repeat, mission 7).
 
 ## WO-report-2: exceptions
@@ -188,6 +213,8 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   no added lines from git. So under `--base` its new findings are dropped as if its lines were untouched, and the
   git engine's change checks (SPEC-scripted-checks) see no added lines in it. ccvcslib's `added_lines` and
   `changes` take no option to set git's attribute source to an empty tree yet. When they pass it, this limit goes.
+  Until then, each such file that held a dropped finding, and each one a git rule's change check covers, is listed
+  under `uncertain` (WO-report-1; ADR 0137), so the drop is never silent.
 - A finding whose engine is `git` is kept whatever its line: its check judged the change itself
   (SPEC-scripted-checks, WO-report-git-findings).
 - A finding with no line, from any other engine, is kept when its file has at least one added line since the base,
@@ -227,8 +254,9 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   shows only in not_available (cli-engines-ran). An engine whose version is untested (newer, older or unread) shows
   ` (untested)` after its version there (The engines entry, below). Then the counts line
   (`N findings (E error, W warning; S security), X silenced, K exceptions in force, A not available, F failed,
-  P not applicable, C covers nothing, Y expired, U unverified`, as `render_text` prints it
-  (crates/report/src/build/render_text.rs); `U unverified` since milestone tao 10, WO-report-2).
+  P not applicable, C covers nothing, Y expired, U unverified, Q uncertain`, as `render_text` prints it
+  (crates/report/src/build/render_text.rs); `U unverified` since milestone tao 10, WO-report-2; `Q uncertain` since
+  ADR 0137, WO-report-1).
   The four nouns in it agree with their count: `finding`, `error`, `warning` and `exception` take no `s` when the
   count is 1 and take one otherwise, 0 included (`1 finding (1 error, 0 warnings; 0 security), ..., 1 exception in
   force, ...`). Every other word, the order and the JSON keys stay as they are.

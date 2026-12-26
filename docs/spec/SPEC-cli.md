@@ -29,6 +29,10 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   - **Skipped files** (ADR 0042, ADR 0048): `cctao check` lists each file an engine could not read under `skipped`
     (SPEC-report WO-report-1; `--json`: `skipped` and `counts.skipped`; text: `skipped: <path> (<rule>): <why>`),
     from the head's runs only: under `--base` the base run adds none. A skipped file never changes the exit code.
+  - **Uncertain coverage** (ADR 0137): `cctao check` lists under `uncertain` each place where a rule ran but cctao
+    cannot tell whether its check was applied (SPEC-report WO-report-1; `--json`: `uncertain` and
+    `counts.uncertain`; text: `uncertain: <path> (<rule>): <why>`, and `Q uncertain` in the counts line). The
+    entries come from the head's runs only. An entry never changes the exit code.
   - **Engine version warnings** (SPEC-engines-common, Newer than tested and Older than tested; ADR 0048): the newer,
     older and unreadable-version warnings go to stderr, one per engine, only for an engine that ran (`cctao check`,
     `cctao baseline test`) or that `cctao rules` found. An engine that ran on no file gives none.

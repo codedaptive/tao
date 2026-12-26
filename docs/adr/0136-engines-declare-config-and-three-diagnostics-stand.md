@@ -6,7 +6,7 @@
   Director-Tao #17337 and Orc-Tao #17339. The designer wrote the spec text while Bob was away.
 - Spec change:
   - SPEC-engines, the `config` bullet: every engine's entry declares whether it takes a rule config, in a field each
-    entry must fill. The list of engines that take none is brought up to the twelve the code refuses.
+    entry must fill. The list of engines that take none names all thirteen: the twelve the code refused, and ting.
   - SPEC-engines, the files cctao hands ast-grep: a new sub-bullet says which files are the rule's language,
     including documents that take every file.
   - SPEC-baseline, the failed listing bullet: the why of a failed base copy puts the copy's folder in front of the
@@ -18,7 +18,9 @@
 - **Config support is declared, not listed.** ADR 0007 refused a `config` on an engine that takes none. The engines
   that take none were a hand list (`crates/engines/src/internal/refused.rs:10-26`), and the spec named eight of the
   twelve it held. An engine added without updating the list accepted a `config` and ignored it (finding
-  ozplnqlzoxnuqqlyyvvoxyuzwqwyxxkr#26). Orc-Tao's order engines-config-declared (#17336) builds the field.
+  ozplnqlzoxnuqqlyyvvoxyuzwqwyxxkr#26). One already did: ting (`Engine::Tessera`) has no config argument, so
+  `entry/entry_cmd.rs:17-18` dropped a rule's `config` unseen. Orc-Tao's order engines-config-declared (#17336, #17345,
+  #17354) builds the field and refuses it for all thirteen.
 - **ast-grep's selection is broad where cctao cannot tell.** A rule YAML document with no `language`, a language
   ast-grep does not list, or text that does not parse takes every file (`ast_grep/ast_grep_keeps.rs:42`; finding
   ozplnqlzoxnuqqlyyvvoxyuzwqwyxxkr#12).
