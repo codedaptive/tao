@@ -62,7 +62,9 @@ SPEC-engines-common.md.
   resolves the base before any rule runs, and a git error there, git absent included, is exit 2 (SPEC-cli, WO-cli-2:
   base does not resolve). Past that, engines' base step (finding the repository's top and making the base's copy)
   needs git as the listing does, and git failing there inside a repository is treated as a failed listing: each rule
-  is Failed with the `Repo` port's error, exit 5 unless an earlier code applies. engines gives the same to a caller
+  is Failed with the `Repo` port's error, exit 5 unless an earlier code applies. Where making the base's copy fails,
+  the why puts the copy's folder in front of that error, `cannot make the base copy <folder>: <error>`; where the
+  copy's temporary folder cannot be made, it is `cannot make the base copy: <error>` (ADR 0136). engines gives the same to a caller
   of its library that reaches the base step with git absent (`version control unavailable`). The exception, at the
   base step and in the listing: a rule whose engine is git, with git absent, is not available, since its own engine
   is absent (SPEC-text-and-change-rules, When it does not run).
@@ -80,7 +82,8 @@ SPEC-engines-common.md.
   with no file reads covers nothing or not applicable; and outside a git repository a ShellCheck rule fails, since
   its file list comes from git, with the error the `Repo` port gives for that listing as its why, as for a failed
   listing above (with git absent, the port's `version control unavailable`). A folder in no git repository is not a failed listing; it keeps what SPEC-cli gives
-  it.
+  it. With git absent, cctao cannot list such a folder: a rule that needs the listing there, other than a git rule
+  and a ShellCheck rule (above), is not available, with the why `git not found on PATH`, never clean (ADR 0136).
 - **No file under the paths given** (milestone tao 10, SPEC-engines WO-engines-narrow): with `cctao check
   <path>...`, a rule that has files in the folder but none under the paths sits with the no-file outcome. It is not
   applicable, whoever's rule it is, with the why "no file of the rule under the paths given". A rule with no file in

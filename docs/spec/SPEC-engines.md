@@ -111,11 +111,13 @@ exit code: that is report's and cli's.
 
   The report keeps every `errors` line, after the tail of `stderr` (SPEC-report), so no failed member's first line is
   cut. A failed build with no error-level record, and every other Failed, has empty `errors`.
-- `config` is passed where the engine takes one; never copied. A rule that sets `config` for an engine that takes
-  none (PMD, dart, vulture, Periphery, cargo-audit, clippy, ast-grep, git, and any later engine with no config
-  argument) is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config
-  from rule <id>`. It is never silently ignored, as a param the engine does not take is never ignored
-  (SPEC-baseline, Which outcome wins).
+- `config` is passed where the engine takes one; never copied. **Every engine declares whether it takes a rule
+  config** (ADR 0136): its entry states it in a field each entry must fill, with no default, so an engine cannot be
+  added without saying. A rule that sets `config` for an engine whose entry declares none (today PMD, dart, vulture,
+  Periphery, cargo-audit, clippy, ast-grep, git, markdownlint-cli2, cargo-metadata, swift-package and ripgrep) is
+  refused: Failed before anything runs, with the why `<engine> takes no config file; remove config from rule <id>`.
+  It is never silently ignored, as a param the engine does not take is never ignored (SPEC-baseline, Which outcome
+  wins).
 - **ast-grep loads no native code from the repository** (ADR 0093). ast-grep reads an sgconfig by itself, even with
   `--rule`: the first `sgconfig.yml` or `sgconfig.yaml` in its working folder or a folder above it. For cctao, that
   working folder is the rule file's folder. Its `customLanguages` can name a native parser library, and loading it
@@ -245,6 +247,12 @@ narrow check runs a narrow engine; say per engine which cannot."
   checks`; a narrowed run with none under the paths is not applicable, with the why "no file of the rule under the
   paths given" (above), never covering nothing. Outside a git repository the rule fails, as a failed listing does.
   The contents of submodules and nested repositories are not handed over.
+  - **A file of the rule's language** (ADR 0136) is one whose extension some document of the rule YAML takes, by
+    that document's `language`. A document of only blank lines and comments is skipped. A document with no
+    `language`, with a language ast-grep does not list (a `customLanguages` name, which every run ignores, above),
+    or that does not parse takes every file, and so does a rule YAML with no document at all. cctao cannot tell
+    which files such a document would take, so every listed file is the rule's; ast-grep checks what it parses and
+    reports only what it matches, and nothing is silenced.
 - **How each engine narrows, from its own command line.** The engines lead confirms each row on a throwaway folder
   before coding it, as with the default file sets. A row whose narrowed run does not give the same answer moves to
   "cannot", and the hand-back names it.
