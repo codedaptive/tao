@@ -114,8 +114,8 @@ exit code: that is report's and cli's.
 - `config` is passed where the engine takes one; never copied. **Every engine declares whether it takes a rule
   config** (ADR 0136): its entry states it in a field each entry must fill, with no default, so an engine cannot be
   added without saying. A rule that sets `config` for an engine whose entry declares none (today PMD, dart, vulture,
-  Periphery, cargo-audit, clippy, ast-grep, git, markdownlint-cli2, cargo-metadata, swift-package and ripgrep) is
-  refused: Failed before anything runs, with the why `<engine> takes no config file; remove config from rule <id>`.
+  Periphery, cargo-audit, clippy, ast-grep, git, markdownlint-cli2, cargo-metadata, swift-package, ripgrep and ting)
+  is refused: Failed before anything runs, with the why `<engine> takes no config file; remove config from rule <id>`.
   It is never silently ignored, as a param the engine does not take is never ignored (SPEC-baseline, Which outcome
   wins).
 - **ast-grep loads no native code from the repository** (ADR 0093). ast-grep reads an sgconfig by itself, even with
