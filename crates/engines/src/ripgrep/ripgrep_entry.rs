@@ -1,5 +1,5 @@
 use super::{parse_ripgrep, ripgrep_params, run_ripgrep};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static RIPGREP: Entry = Entry {
@@ -12,6 +12,7 @@ pub static RIPGREP: Entry = Entry {
     pick: Pick::None,
     params: Params::Flow { check: ripgrep_params },
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

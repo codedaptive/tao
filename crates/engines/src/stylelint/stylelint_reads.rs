@@ -61,7 +61,8 @@ pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
 
 fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Result<Option<PathBuf>, String> {
     for name in names {
-        let path = dir.join(name);
+        let mut path = dir.to_path_buf();
+        path.extend(name.split('/'));
         let Some(text) = held_or_why(&path, at.fs)? else { continue };
         let applies = if *name == "package.json" {
             serde_json::from_str::<serde_json::Value>(&text).is_ok_and(|json| json.get("stylelint").is_some())
@@ -77,12 +78,12 @@ fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Result<Option<PathBuf>
 
 fn global_dir(at: &ReadsAt, home: Option<&Path>) -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
-        return Some(home?.join("Library/Preferences/stylelint"));
+        return Some(home?.join("Library").join("Preferences").join("stylelint"));
     }
     let env = |key| (at.env)(key).filter(|dir| !dir.is_empty()).map(|dir| at.folder.join(dir));
     if cfg!(windows) {
-        let base = env(APPDATA).or_else(|| Some(home?.join("AppData/Roaming")))?;
-        return Some(base.join("stylelint/Config"));
+        let base = env(APPDATA).or_else(|| Some(home?.join("AppData").join("Roaming")))?;
+        return Some(base.join("stylelint").join("Config"));
     }
     let base = env(XDG_CONFIG_HOME).or_else(|| Some(home?.join(".config")))?;
     Some(base.join("stylelint"))

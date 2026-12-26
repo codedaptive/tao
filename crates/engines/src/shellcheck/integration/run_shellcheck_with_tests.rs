@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use crate::host::Host;
 use crate::shellcheck::{parse_shellcheck, run_shellcheck_with, shell_files, shellcheck_refusal, shellcheck_version};
 use crate::types::{Hit, Stop};
@@ -50,6 +50,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
         pick: Pick::None,
         params: Params::Args(&[]),
         config: None,
+        rule_config: RuleConfig::Taken,
         after: &[],
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),

@@ -1,5 +1,5 @@
 use super::{parse_periphery, periphery_refusal, run_periphery};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static PERIPHERY: Entry = Entry {
@@ -12,6 +12,7 @@ pub static PERIPHERY: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),

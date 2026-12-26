@@ -58,7 +58,7 @@ fn user_files(at: &ReadsAt) -> Vec<PathBuf> {
         return vec![path];
     }
     let home = (at.env)(HOME).filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));
-    home.into_iter().flat_map(|home| [home.join(".pylintrc"), home.join(".config/pylintrc")]).collect()
+    home.into_iter().flat_map(|home| [home.join(".pylintrc"), home.join(".config").join("pylintrc")]).collect()
 }
 
 fn any(_: &str) -> bool {

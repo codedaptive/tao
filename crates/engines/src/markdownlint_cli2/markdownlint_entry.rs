@@ -1,5 +1,5 @@
 use super::{markdownlint_refusal, markdownlint_version, parse_markdownlint, run_markdownlint};
-use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static MARKDOWNLINT: Entry = Entry {
@@ -12,6 +12,7 @@ pub static MARKDOWNLINT: Entry = Entry {
     pick: Pick::File("--config"),
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--help"], read: markdownlint_version, wrap: None }),

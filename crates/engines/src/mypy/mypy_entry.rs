@@ -1,5 +1,5 @@
 use super::{mypy_refusal, parse_mypy, run_mypy, unknown_code};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -13,6 +13,7 @@ pub static MYPY: Entry = Entry {
     pick: Pick::Arg("--enable-error-code="),
     params: Params::Args(&[]),
     config: Some("--config-file="),
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

@@ -1,5 +1,5 @@
 use super::{hits_ast_grep, parse_ast_grep};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static AST_GREP: Entry = Entry {
@@ -12,6 +12,7 @@ pub static AST_GREP: Entry = Entry {
     pick: Pick::File("--rule"),
     params: Params::Template,
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &["--json=stream"],
     narrow: Narrow::Paths { whole: &[], flags: &[] },
     version: Some(VersionProbe {

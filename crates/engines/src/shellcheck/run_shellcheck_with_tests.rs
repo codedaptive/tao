@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::{parse_shellcheck, run_shellcheck_with, shellcheck_refusal, shellcheck_version};
-use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use crate::host::Host;
 use crate::types::{Hit, Stop};
 use crate::Skipped;
@@ -26,6 +26,7 @@ fn entry(params: Params) -> Entry {
         pick: Pick::None,
         params,
         config: None,
+        rule_config: RuleConfig::Taken,
         after: &[],
         narrow: Narrow::Cannot,
         version: Some(VersionProbe { args: &["--version"], read: shellcheck_version, wrap: None }),

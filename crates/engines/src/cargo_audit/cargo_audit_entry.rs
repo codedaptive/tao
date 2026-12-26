@@ -1,5 +1,5 @@
 use super::{cargo_audit_refusal, parse_cargo_audit, run_cargo_audit};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static CARGO_AUDIT: Entry = Entry {
@@ -12,6 +12,7 @@ pub static CARGO_AUDIT: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

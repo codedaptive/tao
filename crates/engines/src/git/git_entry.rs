@@ -1,5 +1,5 @@
 use super::{git_params, git_refusal, run_git};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use crate::types::ParseError;
 use rules::Engine;
 
@@ -13,6 +13,7 @@ pub static GIT: Entry = Entry {
     pick: Pick::None,
     params: Params::Flow { check: git_params },
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

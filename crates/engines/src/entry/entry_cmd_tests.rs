@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick};
+use super::{entry_cmd, run_plain, Entry, Narrow, Params, Pick, RuleConfig};
 use procio::Output;
 use rules::Engine;
 use std::ffi::OsString;
@@ -16,6 +16,7 @@ pub(super) fn fake_entry(pick: Pick, params: Params, config: Option<&'static str
         pick,
         params,
         config,
+        rule_config: RuleConfig::Taken,
         after: &["."],
         narrow: Narrow::Cannot,
         version: None,
@@ -61,7 +62,7 @@ fn no_config_given_adds_no_config_argument() {
 }
 
 #[test]
-fn an_entry_that_takes_no_config_drops_the_rules_config() {
+fn an_entry_without_a_config_flag_drops_the_rules_config() {
     let entry = fake_entry(Pick::Arg("--select="), Params::Args(&[]), None);
     assert_eq!(argv(&entry, "E711", &[], Some("ruff.toml")), os(&["check", "--select=E711", "."]));
 }

@@ -1,5 +1,5 @@
 use super::{actionlint_refusal, parse_actionlint, run_actionlint, unknown_kind};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 const TEMPLATE: &str = r#"{"kinds":{{json allKinds}},"errors":{{json .}}}"#;
@@ -14,6 +14,7 @@ pub static ACTIONLINT: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["-version"], read: version_word, wrap: None }),

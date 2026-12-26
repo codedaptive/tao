@@ -1,5 +1,5 @@
 use super::{parse_sqlfluff, run_sqlfluff, sqlfluff_refusal, unknown_rule};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static SQLFLUFF: Entry = Entry {
@@ -22,6 +22,7 @@ pub static SQLFLUFF: Entry = Entry {
     pick: Pick::Arg("--rules="),
     params: Params::Args(&[]),
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

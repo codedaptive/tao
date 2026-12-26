@@ -1,5 +1,5 @@
 use super::{parse_rubocop, rubocop_args, rubocop_refusal, run_rubocop, unrecognized_cop, with_rubocop_env};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static RUBOCOP: Entry = Entry {
@@ -12,6 +12,7 @@ pub static RUBOCOP: Entry = Entry {
     pick: Pick::Arg("--only="),
     params: Params::Args(&[]),
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclusion"] },
     version: Some(VersionProbe {

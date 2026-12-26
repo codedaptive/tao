@@ -1,5 +1,5 @@
 use crate::ast_grep::{split_count_params, split_resolve_param};
-use crate::entry::{flow_check, param_args, param_why, threshold_of};
+use crate::entry::{flow_check, param_args, param_why, threshold_of, RuleConfig};
 use crate::entry_of::entry_of;
 use crate::failed::failed;
 use crate::outside::outside;
@@ -7,27 +7,9 @@ use crate::types::Stop;
 use rules::{Engine, Rule};
 use std::path::{Component, Path};
 
-fn takes_no_config(engine: Engine) -> bool {
-    matches!(
-        engine,
-        Engine::Pmd
-            | Engine::Dart
-            | Engine::Vulture
-            | Engine::Periphery
-            | Engine::CargoAudit
-            | Engine::Clippy
-            | Engine::AstGrep
-            | Engine::Git
-            | Engine::Markdownlint
-            | Engine::CargoMetadata
-            | Engine::SwiftPackage
-            | Engine::Ripgrep
-    )
-}
-
 pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
     let entry = entry_of(rule.engine);
-    if rule.config.is_some() && takes_no_config(rule.engine) {
+    if rule.config.is_some() && entry.rule_config == RuleConfig::Refused {
         return Some(failed(format!("{} takes no config file; remove config from rule {}", entry.name, rule.id)));
     }
     if let Some(why) = (entry.refuse)(&rule.check).or_else(|| rule_yaml_refusal(rule)) {

@@ -1,5 +1,5 @@
 use super::{parse_vale, run_vale, vale_refusal, vale_unknown};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static VALE: Entry = Entry {
@@ -12,6 +12,7 @@ pub static VALE: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

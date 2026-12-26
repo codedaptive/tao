@@ -1,5 +1,5 @@
 use super::{parse_pmd, pmd_refusal, pmd_version, run_pmd, unknown_ruleset};
-use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 const NO_NOPMD: &str = "--suppress-marker=TM-NOPMD-OFF";
@@ -14,6 +14,7 @@ pub static PMD: Entry = Entry {
     pick: Pick::Arg("--rulesets="),
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: pmd_version, wrap: None }),

@@ -1,5 +1,5 @@
 use super::{eslint_refusal, eslint_unknown, eslint_version, parse_eslint, run_eslint};
-use crate::entry::{Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static ESLINT: Entry = Entry {
@@ -19,6 +19,7 @@ pub static ESLINT: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: eslint_version, wrap: None }),

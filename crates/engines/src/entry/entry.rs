@@ -1,4 +1,4 @@
-use super::{Narrow, Params, Pick, ReadFn, RunFn, Since, VersionProbe};
+use super::{Narrow, Params, Pick, ReadFn, RuleConfig, RunFn, Since, VersionProbe};
 use ports::Output;
 use rules::Engine;
 
@@ -13,6 +13,7 @@ pub struct Entry {
     pub pick: Pick,
     pub params: Params,
     pub config: Option<&'static str>,
+    pub rule_config: RuleConfig,
     pub after: &'static [&'static str],
     pub narrow: Narrow,
     pub version: Option<VersionProbe>,

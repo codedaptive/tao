@@ -15,7 +15,7 @@ use std::path::Path;
 #[test]
 fn run_actionlint_failed_look() {
     let folder = Path::new(FAKE_TOP);
-    let config = folder.join(".github/actionlint.yaml");
+    let config = folder.join(".github").join("actionlint.yaml");
     let workflow = ".github/workflows/ci.yml";
     let repo = fake_copy(&[workflow]);
     let files = FakeFiles::new().with_file(folder.join(workflow), "").with_file(&config, "")
@@ -29,7 +29,7 @@ fn run_actionlint_failed_look() {
         };
         let rule = Rule::new("workflow", Engine::Actionlint, "expression");
         let got = run_actionlint(&ACTIONLINT, &rule, folder, &Host { run: &run, on_path: &|_| true, ..*host });
-        let looked = files.resolve_dir(folder).unwrap().join(".github/actionlint.yaml");
+        let looked = files.resolve_dir(folder).unwrap().join(".github").join("actionlint.yaml");
         assert_eq!(got, Err(Stop::Failed { code: None, stderr: format!(
             "{}: cctao cannot read it: permission denied; exceptions go in the rule file", looked.display()
         ) }));

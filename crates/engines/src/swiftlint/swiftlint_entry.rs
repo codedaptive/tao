@@ -1,5 +1,5 @@
 use super::{parse_swiftlint, run_swiftlint, swiftlint_refusal, unknown_rule};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Reach, RuleConfig, Since, Threshold, Uses, VersionProbe};
 use rules::Engine;
 
 pub static SWIFTLINT: Entry = Entry {
@@ -29,6 +29,7 @@ pub static SWIFTLINT: Entry = Entry {
         reach: Reach::File { option: "--config=", ext: "yml", own: Some(".swiftlint.yml") },
     },
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["version"], read: version_word, wrap: None }),

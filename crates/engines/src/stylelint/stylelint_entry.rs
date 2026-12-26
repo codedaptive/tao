@@ -1,5 +1,5 @@
 use super::{parse_stylelint, run_stylelint, stylelint_refusal, stylelint_unknown};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -21,6 +21,7 @@ pub static STYLELINT: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

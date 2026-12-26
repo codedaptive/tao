@@ -1168,6 +1168,7 @@ Each function or method visible outside its own file, with one line per conditio
 ## refused
 
 - Engines without config support reject even empty config — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- An engine whose entry declares no config support refuses a rule's config, Ting included — `config_is_refused_for_exactly_the_engines_that_take_none`
 - Unsupported checks fail before running — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 - Absolute or escaping repository YAML paths fail — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 - Parent steps reaching but not crossing the folder are allowed — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
@@ -1834,7 +1835,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A check beginning with a dash stays attached to the flag — `a_check_beginning_with_a_dash_stays_one_argument_with_its_flag`.
 - A file check passes the option and path separately — `a_file_pick_passes_the_option_then_the_path_as_two_arguments`.
 - An entry without a check option omits the check — `a_none_pick_passes_no_check`.
-- Missing configuration or a missing configuration option adds no config argument — `no_config_given_adds_no_config_argument`, `an_entry_that_takes_no_config_drops_the_rules_config`.
+- Missing configuration or a missing configuration option adds no config argument — `no_config_given_adds_no_config_argument`, `an_entry_without_a_config_flag_drops_the_rules_config`.
 
 ## shell_files
 

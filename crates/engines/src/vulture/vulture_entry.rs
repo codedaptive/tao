@@ -1,5 +1,5 @@
 use super::{parse_vulture, run_vulture, vulture_refusal};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use crate::null_device::null_device;
 use rules::Engine;
 
@@ -13,6 +13,7 @@ pub static VULTURE: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &["."],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

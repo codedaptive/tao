@@ -135,3 +135,42 @@ fn an_ast_grep_rule_carrying_its_yaml_is_not_refused_for_a_check_outside_the_fol
         assert_eq!(refused(&carried), None, "{check}");
     }
 }
+
+#[test]
+fn config_is_refused_for_exactly_the_engines_that_take_none() {
+    let cases = [
+        (Engine::Pmd, "pmd takes no config file; remove config from rule r"),
+        (Engine::Dart, "dart takes no config file; remove config from rule r"),
+        (Engine::Vulture, "vulture takes no config file; remove config from rule r"),
+        (Engine::Periphery, "periphery takes no config file; remove config from rule r"),
+        (Engine::CargoAudit, "cargo-audit takes no config file; remove config from rule r"),
+        (Engine::Clippy, "clippy takes no config file; remove config from rule r"),
+        (Engine::AstGrep, "ast-grep takes no config file; remove config from rule r"),
+        (Engine::Git, "git takes no config file; remove config from rule r"),
+        (Engine::Markdownlint, "markdownlint takes no config file; remove config from rule r"),
+        (Engine::CargoMetadata, "cargo-metadata takes no config file; remove config from rule r"),
+        (Engine::SwiftPackage, "swift-package takes no config file; remove config from rule r"),
+        (Engine::Ripgrep, "ripgrep takes no config file; remove config from rule r"),
+        (Engine::Tessera, "ting takes no config file; remove config from rule r"),
+    ];
+    let mut wrong = Vec::new();
+    for (engine, _) in cases {
+        if !Engine::ALL.contains(&engine) {
+            wrong.push(format!("{engine:?} is missing from Engine::ALL"));
+        }
+    }
+    for engine in Engine::ALL {
+        let mut configured = rule("ruff", "E711", "config = \"x\"");
+        configured.engine = engine;
+        let got = refused(&configured);
+        if let Some((_, stderr)) = cases.iter().find(|(listed, _)| *listed == engine) {
+            let want = Some(Stop::Failed { code: None, stderr: (*stderr).to_string() });
+            if got != want {
+                wrong.push(format!("{engine:?}: got {got:?}, expected {want:?}"));
+            }
+        } else if matches!(&got, Some(Stop::Failed { stderr, .. }) if stderr.ends_with("takes no config file; remove config from rule r")) {
+            wrong.push(format!("{engine:?}: unexpected config refusal {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

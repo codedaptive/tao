@@ -1,5 +1,5 @@
 use super::{hadolint_refusal, parse_hadolint, run_hadolint};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static HADOLINT: Entry = Entry {
@@ -12,6 +12,7 @@ pub static HADOLINT: Entry = Entry {
     pick: Pick::Arg("--error="),
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

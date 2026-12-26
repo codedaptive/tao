@@ -1,6 +1,6 @@
 use super::hits_tessera;
 use super::no_adapter::NO_ADAPTER;
-use crate::entry::{Entry, Narrow, Params, Pick};
+use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig};
 use crate::ParseError;
 use rules::Engine;
 
@@ -14,6 +14,7 @@ pub static TESSERA: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Cannot,
     version: None,

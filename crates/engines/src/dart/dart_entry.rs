@@ -1,5 +1,5 @@
 use super::{dart_refusal, parse_dart, run_dart};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static DART: Entry = Entry {
@@ -12,6 +12,7 @@ pub static DART: Entry = Entry {
     pick: Pick::None,
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--suppress-analytics", "--version"], read: version_word, wrap: None }),

@@ -23,11 +23,12 @@ pub(crate) fn rubocop_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, S
     let project = at.folder.ancestors().take_while(|dir| root.is_none_or(|base| dir.starts_with(base)))
         .map(|dir| dir.join(".rubocop.yml"));
     let dot_config = root.into_iter().flat_map(|base| [
-        base.join(".config/.rubocop.yml"), base.join(".config/rubocop/config.yml"),
+        base.join(".config").join(".rubocop.yml"), base.join(".config").join("rubocop").join("config.yml"),
     ]);
     let home = (at.env)(HOME).map(PathBuf::from);
     let xdg = (at.env)(XDG_CONFIG_HOME).map(|dir| at.folder.join(dir)).or_else(|| Some(home.as_ref()?.join(".config")));
-    let user = home.map(|dir| dir.join(".rubocop.yml")).into_iter().chain(xdg.map(|dir| dir.join("rubocop/config.yml")));
+    let user = home.map(|dir| dir.join(".rubocop.yml")).into_iter()
+        .chain(xdg.map(|dir| dir.join("rubocop").join("config.yml")));
     reads.extend(project.chain(dot_config).chain(user).find(exists));
     held_reads(reads, at.fs)
 }

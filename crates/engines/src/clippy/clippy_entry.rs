@@ -1,5 +1,5 @@
 use super::{clippy_refusal, hits_clippy, parse_clippy};
-use crate::entry::{version_word, Entry, Narrow, ParamArg, Params, Pick, Reach, Since, Threshold, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, ParamArg, Params, Pick, Reach, RuleConfig, Since, Threshold, Uses, VersionProbe};
 use rules::Engine;
 
 pub static CLIPPY: Entry = Entry {
@@ -21,6 +21,7 @@ pub static CLIPPY: Entry = Entry {
         reach: Reach::Dir { env: "CLIPPY_CONF_DIR", file: "clippy.toml" },
     },
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["clippy", "--version"], read: version_word, wrap: None }),

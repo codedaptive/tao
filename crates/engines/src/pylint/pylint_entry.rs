@@ -1,5 +1,5 @@
 use super::{parse_pylint, pylint_refusal, unknown_message};
-use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{run_plain, version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static PYLINT: Entry = Entry {
@@ -20,6 +20,7 @@ pub static PYLINT: Entry = Entry {
     pick: Pick::Arg("--enable="),
     params: Params::Args(&[]),
     config: Some("--rcfile="),
+    rule_config: RuleConfig::Taken,
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &[] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

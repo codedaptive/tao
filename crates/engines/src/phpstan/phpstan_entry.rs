@@ -1,5 +1,5 @@
 use super::{parse_phpstan, phpstan_refusal, run_phpstan, unknown_level};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, VersionProbe};
 use rules::Engine;
 
 pub static PHPSTAN: Entry = Entry {
@@ -12,6 +12,7 @@ pub static PHPSTAN: Entry = Entry {
     pick: Pick::Arg("--level="),
     params: Params::Args(&[]),
     config: None,
+    rule_config: RuleConfig::Taken,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

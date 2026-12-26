@@ -17,7 +17,7 @@ pub(crate) fn git_reads(_rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, Stri
         let home = (at.env)(HOME_VAR).map(|dir| at.folder.join(dir));
         let xdg = (at.env)(XDG_CONFIG_HOME).filter(|s| !s.is_empty()).map(|dir| at.folder.join(dir))
             .or_else(|| home.as_ref().map(|dir| dir.join(".config")));
-        paths.extend(xdg.map(|dir| dir.join("git/config")));
+        paths.extend(xdg.map(|dir| dir.join("git").join("config")));
         paths.extend(home.map(|dir| dir.join(".gitconfig")));
     }
     let git = at.top.join(".git");

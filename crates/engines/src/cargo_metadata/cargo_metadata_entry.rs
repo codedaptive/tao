@@ -1,5 +1,5 @@
 use super::run_cargo_metadata;
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use crate::layers::{layers_refusal, read_layers};
 use crate::types::ParseError;
 use rules::Engine;
@@ -14,6 +14,7 @@ pub static CARGO_METADATA: Entry = Entry {
     pick: Pick::None,
     params: Params::Flow { check: |_, p| read_layers(p).map(drop) },
     config: None,
+    rule_config: RuleConfig::Refused,
     after: &[],
     narrow: Narrow::Cannot,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

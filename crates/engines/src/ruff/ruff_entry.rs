@@ -1,5 +1,5 @@
 use super::{parse_ruff, ruff_refusal, ruff_unmerged, unknown_selector};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Reach, Threshold, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, Reach, RuleConfig, Threshold, VersionProbe};
 use rules::Engine;
 
 pub static RUFF: Entry = Entry {
@@ -21,6 +21,7 @@ pub static RUFF: Entry = Entry {
         reach: Reach::Arg("--config="),
     },
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &["."],
     narrow: Narrow::Paths { whole: &["."], flags: &["--force-exclude"] },
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),

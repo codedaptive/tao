@@ -1,5 +1,5 @@
 use super::{golangci_lint_refusal, parse_golangci_lint, run_golangci_lint, unknown_linters};
-use crate::entry::{version_word, Entry, Narrow, Params, Pick, Since, Uses, VersionProbe};
+use crate::entry::{version_word, Entry, Narrow, Params, Pick, RuleConfig, Since, Uses, VersionProbe};
 use rules::Engine;
 
 pub static GOLANGCI_LINT: Entry = Entry {
@@ -30,6 +30,7 @@ pub static GOLANGCI_LINT: Entry = Entry {
     pick: Pick::Arg("--enable-only="),
     params: Params::Args(&[]),
     config: Some("--config="),
+    rule_config: RuleConfig::Taken,
     after: &["./..."],
     narrow: Narrow::Flow,
     version: Some(VersionProbe { args: &["--version"], read: version_word, wrap: None }),
