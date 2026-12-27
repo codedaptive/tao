@@ -24,6 +24,7 @@ fn uncertain_without_added_selects_unique_sorted_changed_findings() {
         ("empty ranges", vec![finding("r", Engine::Clippy, "a.rs", 1)], vec![change("a.rs", ChangeKind::Changed)], vec![("a.rs", vec![])], "", vec![], vec![("r", Engine::Clippy, "a.rs", why)]),
         ("rename", vec![finding("r", Engine::Clippy, "a.rs", 1)], vec![change("a.rs", ChangeKind::Renamed { from: "old.rs".into() })], vec![], "", vec![], vec![("r", Engine::Clippy, "a.rs", why)]),
         ("added file", vec![finding("r", Engine::Clippy, "a.rs", 1)], vec![change("a.rs", ChangeKind::Added)], vec![], "", vec![], vec![]),
+        ("deleted file", vec![finding("r", Engine::Clippy, "a.rs", 1)], vec![change("a.rs", ChangeKind::Deleted)], vec![], "", vec![], vec![]),
         ("untracked", vec![finding("r", Engine::Clippy, "a.rs", 1)], vec![], vec![], "", vec![], vec![]),
         ("git", vec![finding("r", Engine::Git, "a.rs", 1)], vec![change("a.rs", ChangeKind::Changed)], vec![], "", vec![], vec![]),
         ("duplicate rule", vec![finding("r", Engine::Clippy, "a.rs", 1), finding("r", Engine::Clippy, "a.rs", 2)], vec![change("a.rs", ChangeKind::Changed)], vec![], "", vec![], vec![("r", Engine::Clippy, "a.rs", why)]),
