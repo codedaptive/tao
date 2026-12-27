@@ -35,8 +35,11 @@ fn head_runs(lines: &[u32]) -> Vec<RuleRun> {
     let q = RuleOutcome::Findings(lines.iter().map(|&line| finding(line)).collect());
     let n = RuleRun::new("n".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![]), None).with_no_files("why-n");
     vec![
-        RuleRun::new("q".to_string(), Engine::Ruff, q, None).with_skipped(vec![skipped("q", "z.py", "bad indent")]),
-        n.with_skipped(vec![skipped("n", "b.py", "missing colon")]),
+        RuleRun::new("q".to_string(), Engine::Ruff, q, None)
+            .with_skipped(vec![skipped("q", "z.py", "bad indent")])
+            .with_uncertain(vec![engines::Uncertain { rule: "q".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "q uncertain".into() }]),
+        n.with_skipped(vec![skipped("n", "b.py", "missing colon")])
+            .with_uncertain(vec![engines::Uncertain { rule: "n".into(), engine: Engine::Ruff, path: RelPath::new("a.py"), why: "n uncertain".into() }]),
     ]
 }
 
@@ -137,21 +140,22 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
         let run_rules_at_base = |_: &RuleFile, repo: &Path, only: &[RelPath], base: &str, ids: &[String], _: &mut dyn std::io::Write| {
             asked_base.borrow_mut().push((repo.to_path_buf(), only.to_vec(), base.to_string(), ids.to_vec()));
             let runs = vec![RuleRun::new("q".to_string(), Engine::Ruff, base_outcome.clone(), None)
-                .with_skipped(vec![skipped("q", "base.py", "bad syntax")])];
+                .with_skipped(vec![skipped("q", "base.py", "bad syntax")])
+                .with_uncertain(vec![engines::Uncertain { rule: "q".into(), engine: Engine::Ruff, path: RelPath::new("base.py"), why: "base uncertain".into() }])];
             CheckedRules { runs, engines: vec![] }
         };
         let reported = RefCell::new(Vec::new());
         let build_report = |_: &RuleFile, outcomes: Outcomes, base: Option<(&Path, &Oid)>, no_files: NoFiles, check: &ApprovalCheck| {
             let at = base.map(|(top, oid)| (top.to_path_buf(), oid.as_str().to_string()));
             reported.borrow_mut().push((at, outcomes, no_files, check.clone()));
-            Ok(Report::default())
+            Ok(Report::default().with_uncertain(vec![report::Uncertain { rule: "built".into(), engine: Engine::Git, path: RelPath::new("m.py"), why: "built uncertain".into() }]))
         };
         let compared = RefCell::new(Vec::new());
         let build_report_compared =
             |_: &RuleFile, outcomes: Outcomes, (top, oid): (&Path, &Oid), found: Vec<Finding>, no_files: NoFiles, check: &ApprovalCheck| {
                 let at = (top.to_path_buf(), oid.as_str().to_string());
                 compared.borrow_mut().push((at, outcomes, found, no_files, check.clone()));
-                Ok::<_, ReportError>(Report::default())
+                Ok::<_, ReportError>(Report::default().with_uncertain(vec![report::Uncertain { rule: "built".into(), engine: Engine::Git, path: RelPath::new("m.py"), why: "built uncertain".into() }]))
             };
         let w = CheckWorld {
             run_rules_at_base: &run_rules_at_base,
@@ -174,6 +178,12 @@ fn check_report_compares_against_the_base_unless_added_lines_or_no_base() {
             ],
             "{name}"
         );
+        assert_eq!(report.counts.uncertain, 3, "{name}");
+        assert_eq!(report.uncertain, vec![
+            report::Uncertain { rule: "n".into(), engine: Engine::Ruff, path: RelPath::new("a.py"), why: "n uncertain".into() },
+            report::Uncertain { rule: "built".into(), engine: Engine::Git, path: RelPath::new("m.py"), why: "built uncertain".into() },
+            report::Uncertain { rule: "q".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "q uncertain".into() },
+        ], "{name}");
         assert_eq!(*asked_base.borrow(), base_calls, "{name}");
         assert_eq!(*reported.borrow(), report_calls, "{name}");
         assert_eq!(*compared.borrow(), compared_calls, "{name}");

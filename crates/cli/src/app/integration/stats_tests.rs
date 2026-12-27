@@ -21,8 +21,8 @@ fn check_without_line_is_counted_by_stats() {
     let w = CheckWorld { home: &home_path, now: &now, env: &|_| None, read: &read, run_rules: &runs, rev_parse: &|_, _| Ok(None), ..world() };
     let (code, out, err) = check(&CheckArgs::default(), &w);
     assert_eq!((code, err.as_str()), (0, ""));
-    assert_eq!(out, "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\nnext: nothing to do\n");
-    for (time, checks, saved) in [(1_795_680_000, 1, 953), (1_795_680_000 + 8 * 86_400, 0, 0)] {
+    assert_eq!(out, "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\nnext: nothing to do\n");
+    for (time, checks, saved) in [(1_795_680_000, 1, 949), (1_795_680_000 + 8 * 86_400, 0, 0)] {
         for json in [false, true] {
             let clock = FakeClock::new(time);
             let (mut out, mut err) = (Vec::new(), Vec::new());
@@ -31,13 +31,13 @@ fn check_without_line_is_counted_by_stats() {
             let out = String::from_utf8(out).unwrap();
             if json {
                 let value: serde_json::Value = serde_json::from_str(&out).unwrap();
-                let repositories = if checks == 1 { serde_json::json!([{ "folder": folder.0.to_str().unwrap(), "checks": 1, "tokens_saved": 953 }]) } else { serde_json::json!([]) };
+                let repositories = if checks == 1 { serde_json::json!([{ "folder": folder.0.to_str().unwrap(), "checks": 1, "tokens_saved": 949 }]) } else { serde_json::json!([]) };
                 assert_eq!(value["repositories"], repositories, "time={time}");
                 assert_eq!(value["total"], serde_json::json!({ "checks": checks, "tokens_saved": saved }), "time={time}");
                 assert_eq!(value["estimate"], true);
             } else if checks == 1 {
-                assert!(out.contains(&format!("{}  1 checks  ≈ 953 tokens saved\n", folder.0.display())), "{out}");
-                assert!(out.contains("total  1 checks  ≈ 953 tokens saved\n"), "{out}");
+                assert!(out.contains(&format!("{}  1 checks  ≈ 949 tokens saved\n", folder.0.display())), "{out}");
+                assert!(out.contains("total  1 checks  ≈ 949 tokens saved\n"), "{out}");
             } else {
                 assert_eq!(out, "total  0 checks  ≈ 0 tokens saved\nThese figures are estimates: characters / 4 of the engines' raw output less cctao's answer, an upper bound against reading that output whole.\n");
             }
