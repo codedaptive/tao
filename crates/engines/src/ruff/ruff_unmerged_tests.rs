@@ -17,6 +17,7 @@ fn the_entry_refuses_to_run_without_the_merge() {
         on_path: &|_| panic!("unmerged ruff looked up a program"),
         raw_chars: &Cell::new(None),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };

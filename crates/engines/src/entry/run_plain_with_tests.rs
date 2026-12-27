@@ -35,7 +35,7 @@ fn plain_with_concatenates_batches_and_counts_one_run() {
         Ok(Output { code: Some(0), stdout: if index == 0 { b"one".to_vec() } else { b"two".to_vec() }, stderr: vec![] })
     };
     let chars = Cell::new(None);
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let got = run_plain_with(&entry, &Rule::new("r", Engine::Pylint, "X"), Path::new("/engines-zut"), &host, &Plain { paths: Some(&paths), place: &place });
     let hit = |what: &str| Hit { path: RelPath::new("a.py"), line: None, col: None, what: what.into() };
     assert_eq!(got, Ok(vec![hit("one"), hit("two")]));

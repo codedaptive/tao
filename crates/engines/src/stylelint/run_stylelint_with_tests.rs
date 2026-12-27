@@ -29,7 +29,7 @@ fn run_stylelint_with_batches_in_order() {
     };
     let host = Host {
         ports: fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
-        skipped: &Cell::new(vec![]), base: None, only: &[],
+        skipped: &Cell::new(vec![]), uncertain: &Default::default(), base: None, only: &[],
     };
     let rule = Rule::new("css", Engine::Stylelint, "color-no-invalid-hex");
     let sources = |_: &Path| Ok(names.iter().map(PathBuf::from).collect());

@@ -1,14 +1,17 @@
 use super::nested_off_why;
+use crate::covers::covers;
 use crate::entry::{run_plain, Entry};
 use crate::failed::failed;
 use crate::held_text::held_text;
 use crate::host::Host;
+use crate::in_scope::in_scope;
 use crate::no_script::no_script;
 use crate::operand::operand;
 use crate::swift_files::swift_files;
 use crate::too_long::too_long;
 use crate::types::{Hit, Stop};
 use crate::unreadable_why::unreadable_why;
+use crate::Uncertain;
 use ports::Cmd;
 use rules::{RelPath, Rule};
 use std::path::Path;
@@ -27,11 +30,11 @@ pub(crate) fn run_swiftlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
             return Err(failed(unreadable_why(own, &err)));
         }
     }
-    if rule.config.is_none() && rule.params.is_empty() {
-        if let Some(why) = nested_off_why(&covered, &rule.check, folder, &|path: &Path| host.ports.files.read_text(path)) {
-            return Err(failed(why));
-        }
-    }
+    let nested = if rule.config.is_none() && rule.params.is_empty() {
+        nested_off_why(&covered, &rule.check, folder, &|path: &Path| host.ports.files.read_text(path)).map_err(failed)?
+    } else {
+        Vec::new()
+    };
     let pick = format!("--only-rule={}", rule.check);
     let wrapped = |cmd: &Cmd| {
         if !cmd.args.iter().any(|arg| arg == pick.as_str()) {
@@ -44,5 +47,17 @@ pub(crate) fn run_swiftlint(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
         }
         (host.run)(&check)
     };
-    run_plain(entry, rule, folder, &Host { run: &wrapped, ..*host })
+    let hits = run_plain(entry, rule, folder, &Host { run: &wrapped, ..*host })?;
+    let checked: Vec<RelPath> =
+        covered.iter().map(|file| RelPath::from_path(file)).filter(|file| in_scope(rule, file, host.only)).collect();
+    let governs_checked = |config: &RelPath| {
+        let dir = Path::new(config.as_str()).parent().map(RelPath::from_path);
+        dir.is_some_and(|dir| checked.iter().any(|file| covers(&dir, file)))
+    };
+    let mut uncertain = host.uncertain.take();
+    uncertain.extend(nested.into_iter().filter(|(path, _)| governs_checked(path)).map(|(path, why)| Uncertain {
+        rule: rule.id.clone(), engine: rule.engine, path, why,
+    }));
+    host.uncertain.set(uncertain);
+    Ok(hits)
 }

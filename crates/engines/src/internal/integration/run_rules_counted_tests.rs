@@ -71,7 +71,7 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
         }
     };
     let raw_chars = Cell::new(None);
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let got = run_rules_counted_with(&file, &repo, &[], &host, &[]);
     fs::remove_dir_all(&repo).unwrap();
 
@@ -171,7 +171,7 @@ fix = "f"
         let host = Host {
             ports: crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() },
             run: &run, on_path: &|program| program == "swiftlint", raw_chars: &Cell::new(None),
-            skipped: &Default::default(), base: None, only: &[],
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let got = run_rules_counted_with(&file, folder, &[], &host, &[]);
         actual.push((name, calls.get(), got.into_iter().map(|run| (run.outcome, run.reads)).collect::<Vec<_>>()));
@@ -201,6 +201,7 @@ fix = "f"
         on_path: &|program| matches!(program, "cargo-clippy" | "clippy-driver" | "cargo"),
         raw_chars: &raw_chars,
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };

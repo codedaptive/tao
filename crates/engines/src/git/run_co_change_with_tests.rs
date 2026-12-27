@@ -28,10 +28,16 @@ fn a_param_the_flow_cannot_read_fails_before_the_change_is_read() {
             on_path: &|_| true,
             raw_chars: &Cell::new(None),
             skipped: &Default::default(),
+            uncertain: &Default::default(),
             base: Some("abc123"),
             only: &[],
         };
-        let got = run_co_change_with(&|dir, base, keep| co_change_of(dir, base, keep, host.ports), &GIT, &rule(params), Path::new(FOLDER), &host);
+        let got = run_co_change_with(
+            &|dir, base, keep| {
+                Ok(co_change_of(dir, base, keep, host.ports)?.into_iter().map(|(path, line, _)| (path, line)).collect())
+            },
+            &GIT, &rule(params), Path::new(FOLDER), &host,
+        );
         assert_eq!(got, Err(Stop::Failed { code: None, stderr: want.to_string() }), "{params}");
         assert_eq!(host.raw_chars.get(), None, "{params}");
     }

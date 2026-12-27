@@ -55,7 +55,7 @@ fn run_sqlfluff_selects_inputs_and_sets_home_before_launch() {
         };
         let host = Host {
             ports: EnginePorts { repo: &repo, files: &files, ..fake_ports() },
-            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), base: None, only: &only,
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), uncertain: &Default::default(), base: None, only: &only,
         };
         assert_eq!(run_sqlfluff(&SQLFLUFF, &rule, &folder, &host), expected, "{label}");
         assert_eq!(launched.into_inner(), homes, "{label}");
@@ -77,7 +77,7 @@ fn run_sqlfluff_selects_inputs_and_sets_home_before_launch() {
     };
     let host = Host {
         ports: EnginePorts { repo: &repo, files: &files, ..fake_ports() },
-        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), base: None, only: &[],
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), uncertain: &Default::default(), base: None, only: &[],
     };
     let hits = run_sqlfluff(&SQLFLUFF, &rule, top, &host).expect(label);
     assert_eq!(calls.get(), 2, "{label}");

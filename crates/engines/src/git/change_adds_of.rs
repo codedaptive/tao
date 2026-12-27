@@ -5,6 +5,7 @@ use crate::failed::failed;
 use crate::is_regular_file::is_regular_file;
 use crate::repo_top::repo_top;
 use crate::types::Stop;
+use ports::ChangeKind;
 use rules::RelPath;
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -15,12 +16,13 @@ pub(crate) fn change_adds_of(
     base: &str,
     keep: &dyn Fn(&RelPath) -> bool,
     ports: EnginePorts<'_>,
-) -> Result<Vec<(RelPath, Vec<(u32, String)>)>, Stop> {
+) -> Result<(Vec<(RelPath, Vec<(u32, String)>)>, Vec<RelPath>), Stop> {
     let changed = co_change_of(folder, base, keep, ports)?;
     let mut added: BTreeMap<_, _> = change_of(folder, base, keep, ports)?.into_iter().collect();
     let top = repo_top(folder, ports)?;
     let mut files = Vec::new();
-    for (rel, _) in changed {
+    let mut uncertain = Vec::new();
+    for (rel, _, kind) in changed {
         if !keep(&rel) {
             continue;
         }
@@ -30,11 +32,16 @@ pub(crate) fn change_adds_of(
         }
         let lines = match added.remove(&rel) {
             Some(ranges) if !ranges.is_empty() => added_lines(&top, &path, ranges, ports.files)?,
-            _ => Vec::new(),
+            _ => {
+                if matches!(kind, Some(ChangeKind::Changed | ChangeKind::Renamed { .. })) {
+                    uncertain.push(rel.clone());
+                }
+                Vec::new()
+            }
         };
         files.push((rel, lines));
     }
-    Ok(files)
+    Ok((files, uncertain))
 }
 
 fn added_lines(top: &Path, path: &Path, ranges: Vec<Range<u32>>, files: &dyn ports::Files) -> Result<Vec<(u32, String)>, Stop> {

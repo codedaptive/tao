@@ -102,7 +102,7 @@ fn a_param_is_failed_and_nothing_runs() {
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("pylint's run looks nothing up on PATH") };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let got = run_plain(&PYLINT, &file.rules[0], Path::new("/w/py"), &host);
     let stderr = "pylint param foo: a pylint rule takes no params".to_string();
     assert_eq!(got, Err(Stop::Failed { code: None, stderr }));

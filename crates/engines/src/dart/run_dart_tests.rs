@@ -46,7 +46,7 @@ fn run_dart_failed_look_fails_the_rule() {
         };
         let host = Host {
             ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
-            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let rule = Rule::new("r", Engine::Dart, "unused_local_variable");
         let got = run_dart(&DART, &rule, folder, &host);
@@ -92,7 +92,7 @@ fn run_dart_stops_at_the_first_failure_and_narrows_only_analysis() {
                     None => Err(ProcError::Spawn { program: "dart".into(), io: std::io::Error::other("denied") }),
                 }
             },
-            on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(),
+            on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(),
             base: None, only,
         };
         let result = run_dart(&DART, &rule, folder, &host);
@@ -138,7 +138,7 @@ fn run_dart_keeps_analysis_batch_order_after_one_probe() {
             seen.borrow_mut().push(cmd.args[4..].to_vec());
             Ok(Output { code: Some(2), stdout: answers[index].as_bytes().to_vec(), stderr: vec![] })
         },
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only,
     };
     let rule = Rule::new("r", Engine::Dart, "unused_local_variable");
     let hits = run_dart(&DART, &rule, folder, &host).unwrap();

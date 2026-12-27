@@ -69,7 +69,7 @@ fn run_golangci_lint_keeps_go_local_and_reads_the_engines_answer() {
             answer.as_ref().cloned().map_err(crate::proc_error_copy::proc_error_copy)
         };
         let on_path = |_: &str| -> bool { panic!("golangci-lint's run looks nothing up on PATH") };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
         let got = run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], Path::new(DIR), &host);
         assert_eq!(got, want, "{case}");
         let cmd = seen.into_inner().unwrap();
@@ -90,7 +90,7 @@ fn unreadable_golangci_lint_config_stops_before_launch() {
     let host = Host {
         ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
         run: &|_| panic!("unreadable config must prevent launch"),
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     for (config, stderr) in [
         (None, if cfg!(windows) {
@@ -125,7 +125,7 @@ fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_
         };
         let on_path = |_: &str| -> bool { panic!("golangci-lint's run looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
         let got = run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], Path::new(DIR), &host);
         if let Some(want) = want {
             assert_eq!(got, want, "{case}");
@@ -152,7 +152,7 @@ fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_
             "Pos": {"Filename": only[index].as_str(), "Line": 3, "Column": 1}}]});
         Ok(Output { code: Some(1), stdout: report.to_string().into_bytes(), stderr: vec![] })
     };
-    let host = Host { ports, run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only };
+    let host = Host { ports, run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
     assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], folder, &host), Ok(vec![
         Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },
         Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },

@@ -3,7 +3,7 @@ use super::pylint_reads;
 use crate::reads_at::ReadsAt;
 use ports_fakes::FakeFiles;
 use rules::{Engine, Rule};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const TOOL: &str = "[tool.pylint.main]\njobs = 1\n";
 const NOT_TEXT: &str = "not text";
@@ -157,4 +157,17 @@ fn pylint_reads_lists_the_configs_pylint_reads() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+    if cfg!(windows) {
+        let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+        let at = ReadsAt {
+            files: &[], folder, top: Path::new("/w/r"),
+            fs: &FakeFiles::new().with_file("/h/.config/pylintrc", ""),
+            env: &|key| (key == "HOME").then(|| "/h".into()),
+        };
+        assert_eq!(
+            pylint_reads(&Rule::new("r", Engine::Pylint, "C0114"), &at).map(|paths| text(&paths)),
+            Ok(text(&[Path::new("/h").join(".config").join("pylintrc")])),
+            "Windows separators: home .config/pylintrc, pylint_reads.rs:61"
+        );
+    }
 }

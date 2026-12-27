@@ -52,7 +52,7 @@ fn run_line_refs_with_checks_params_and_base_before_reading() {
                 assert_eq!(program, "rg", "{name}");
                 available
             },
-            raw_chars: &Cell::new(None), skipped: &Default::default(), base, only: &[],
+            raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base, only: &[],
         };
         let lines = |stdout: &str| read_ripgrep_lines(&Output {
             code: Some(if stdout.is_empty() { 1 } else { 0 }), stdout: stdout.into(), stderr: vec![],

@@ -2,7 +2,7 @@
 use super::git_reads;
 use crate::reads_at::ReadsAt;
 use ports_fakes::FakeFiles;
-use rules::RuleFile;
+use rules::{Engine, Rule, RuleFile};
 use std::path::{Path, PathBuf};
 
 const NOT_TEXT: &str = "not text";
@@ -68,5 +68,18 @@ fn git_reads_cases() {
         };
         let want = want.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
         assert_eq!(git_reads(rule, &at).map_err(|why| why.replace('\\', "/")), want, "{env:?} {present:?}");
+    }
+    if cfg!(windows) {
+        let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+        let at = ReadsAt {
+            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+            fs: &FakeFiles::new().with_file("/home/.config/git/config", ""),
+            env: &|key| (key == crate::HOME_VAR).then(|| "/home".into()),
+        };
+        assert_eq!(
+            git_reads(&Rule::new("a", Engine::Git, "test_ratio"), &at).map(|paths| text(&paths)),
+            Ok(text(&[Path::new("/home").join(".config").join("git").join("config")])),
+            "Windows separators: home .config/git/config, git_reads.rs:19-20"
+        );
     }
 }

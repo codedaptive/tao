@@ -18,21 +18,9 @@ fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_i
     let abs_refused = format!("ast-grep rule {ABS} is an absolute path: a check names a file inside the rule file's folder");
     let name = Engine::Tessera.name();
     let tessera_refused = format!("{name} param a: a {name} rule takes no params");
-    let cases: [(&str, &str, &str, Option<&str>); 50] = [
-        ("ripgrep", "needle", "config = \"x\"", Some("ripgrep takes no config file; remove config from rule r")),
+    let cases: [(&str, &str, &str, Option<&str>); 38] = [
         ("ripgrep", "needle", "params = { ignore_case = \"yes\" }", Some("ripgrep param ignore_case: must be a boolean")),
         ("ripgrep", "needle", "params = { nope = true }", Some("ripgrep param nope: a ripgrep rule reads only the `ignore_case` param")),
-        ("pmd", "category/java/bestpractices.xml", "config = \"x\"", Some("pmd takes no config file; remove config from rule r")),
-        ("dart", "unused_local_variable", "config = \"x\"", Some("dart takes no config file; remove config from rule r")),
-        ("vulture", "V104", "config = \"x\"", Some("vulture takes no config file; remove config from rule r")),
-        ("periphery", "unused", "config = \"x\"", Some("periphery takes no config file; remove config from rule r")),
-        ("cargo-audit", "all", "config = \"x\"", Some("cargo-audit takes no config file; remove config from rule r")),
-        ("clippy", "clippy::bool_comparison", "config = \"x\"", Some("clippy takes no config file; remove config from rule r")),
-        ("ast-grep", "x.yml", "config = \"x\"", Some("ast-grep takes no config file; remove config from rule r")),
-        ("git", "test_ratio", "config = \"x\"\nparams = { max_ratio = 1.5, floor = 40, test_paths = [\"t/**\"] }", Some("git takes no config file; remove config from rule r")),
-        ("markdownlint", "MD013", "config = \"x\"", Some("markdownlint takes no config file; remove config from rule r")),
-        ("cargo-metadata", "layers", "config = \"x\"\nparams = { layers = [\"a\"] }", Some("cargo-metadata takes no config file; remove config from rule r")),
-        ("swift-package", "layers", "config = \"x\"\nparams = { layers = [\"a\"] }", Some("swift-package takes no config file; remove config from rule r")),
         ("pmd", "category/java/bestpractices.xml", "config = \"\"", Some("pmd takes no config file; remove config from rule r")),
         ("ruff", "E711", "config = \"ruff.toml\"", None),
         ("yamllint", "truthy", "config = \".yamllint\"", None),

@@ -50,7 +50,7 @@ fn run_markdownlint_with_cases() {
         };
         let raw_chars = Cell::new(None);
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
         let got = run_markdownlint_with(&list, &is_file, &read, &MARKDOWNLINT, &rule, Path::new(FOLDER), &host);
         let said = match (&got, kind) {
             (Err(Stop::Failed { code: _, stderr }), "failed") => stderr,
@@ -101,7 +101,7 @@ fn run_markdownlint_with_cases() {
         };
         let host = Host {
             ports: EnginePorts { files: &files, ..crate::fake_ports::fake_ports() }, run: &run,
-            on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let got = run_markdownlint_with(
             &|_| Ok(vec!["b.md".into(), "a.md".into()]), &|_| Ok(false), &|_| Err(FileError::NotFound),

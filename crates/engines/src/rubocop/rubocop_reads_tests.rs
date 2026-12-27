@@ -3,7 +3,7 @@ use super::rubocop_reads;
 use crate::reads_at::ReadsAt;
 use ports_fakes::FakeFiles;
 use rules::{Engine, RelPath, Rule};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn rubocop_reads_lists_applicable_configs() {
@@ -59,4 +59,35 @@ fn rubocop_reads_lists_applicable_configs() {
         }
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
+    if cfg!(windows) {
+        let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+        let rows = [
+            (
+                "Windows separators: project .config/.rubocop.yml, rubocop_reads.rs:26 first join",
+                Some("Gemfile"),
+                top.join(".config").join(".rubocop.yml"),
+            ),
+            (
+                "Windows separators: project .config/rubocop/config.yml, rubocop_reads.rs:26 second join",
+                Some("gems.rb"),
+                top.join(".config").join("rubocop").join("config.yml"),
+            ),
+            (
+                "Windows separators: default user config, rubocop_reads.rs:29-31",
+                None,
+                Path::new("/h").join(".config").join("rubocop").join("config.yml"),
+            ),
+        ];
+        for (label, root_file, expected) in rows {
+            let fs = root_file.iter().fold(FakeFiles::new().with_file(&expected, ""), |fs, name| {
+                fs.with_file(top.join(name), "")
+            });
+            let at = ReadsAt {
+                folder: &folder, top: &top, files: &files, fs: &fs,
+                env: &|key| (key == "HOME").then(|| "/h".into()),
+            };
+            let got = rubocop_reads(&Rule::new("r", Engine::Rubocop, "Lint/UselessAssignment"), &at);
+            assert_eq!(got.map(|paths| text(&paths)), Ok(text(&[expected])), "{label}");
+        }
+    }
 }

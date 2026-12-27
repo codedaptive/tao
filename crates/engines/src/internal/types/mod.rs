@@ -21,8 +21,10 @@ mod rule_run_with_files;
 mod rule_run_with_no_files;
 mod rule_run_with_reads;
 mod rule_run_with_skipped;
+mod rule_run_with_uncertain;
 mod skipped;
 mod stop;
+mod uncertain;
 
 #[cfg(test)]
 mod env_name_eq_tests;
@@ -48,6 +50,8 @@ mod rule_run_with_no_files_tests;
 mod rule_run_with_reads_tests;
 #[cfg(test)]
 mod rule_run_with_skipped_tests;
+#[cfg(test)]
+mod rule_run_with_uncertain_tests;
 
 pub use availability::Availability;
 pub use checked_rules::CheckedRules;
@@ -66,3 +70,4 @@ pub use probe_memo::ProbeMemo;
 pub use rule_run::RuleRun;
 pub use skipped::Skipped;
 pub(crate) use stop::Stop;
+pub use uncertain::Uncertain;

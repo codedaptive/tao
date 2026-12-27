@@ -53,6 +53,7 @@ pub(crate) fn run_rules_listed(
                 Err(why) => {
                     return rule_run_of(file, rule, Err(failed(why)), only, versions, run.raw_chars)
                         .with_skipped(run.skipped)
+                        .with_uncertain(run.uncertain)
                         .with_files(checked);
                 }
             }
@@ -88,9 +89,11 @@ fn run_alone(
 
     host.raw_chars.set(None);
     host.skipped.set(Vec::new());
+    host.uncertain.set(Vec::new());
     let got = hits(rule, folder, host);
     rule_run_of(file, rule, got, only, versions, host.raw_chars.get())
         .with_skipped(skipped_from(rule, host.skipped.take(), only))
+        .with_uncertain(host.uncertain.take())
 }
 
 fn carrier_union(mut runs: Vec<RuleRun>) -> Vec<RuleRun> {

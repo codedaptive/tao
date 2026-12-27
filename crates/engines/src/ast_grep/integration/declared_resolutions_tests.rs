@@ -112,7 +112,7 @@ fn resolve(
     let host = crate::host::Host {
         ports: crate::disk_ports::disk_ports(),
         run, on_path: &|_| panic!("unexpected lookup"), raw_chars: &Default::default(),
-        skipped: &Default::default(), base: None, only: &[],
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "ccting.json")
 }
@@ -161,7 +161,7 @@ fn a_resolve_config_through_a_linked_folder_is_refused() {
     let host = crate::host::Host {
         ports: crate::disk_ports::disk_ports(),
         run: &|_| panic!("no scan expected"), on_path: &|_| panic!("unexpected lookup"),
-        raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+        raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     assert_eq!(
         resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "sub/ccting.json"),

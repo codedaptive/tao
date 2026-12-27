@@ -31,7 +31,7 @@ fn run_threshold(folder: &Path, check: &str, extra: &str) -> (Vec<String>, PathB
         *seen.borrow_mut() = Some((args, path, during));
         Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() })
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     assert_eq!(run_plain(&SWIFTLINT, &file.rules[0], folder, &host), Ok(Vec::new()));
     seen.into_inner().unwrap()
 }

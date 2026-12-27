@@ -90,4 +90,28 @@ fn stylelint_reads_lists_applicable_configs() {
         let expected = expected.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
         assert_eq!(stylelint_reads(&rule, &at).map_err(|why| why.replace('\\', "/")), expected, "{present:?}");
     }
+    let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let check_text = |label: &str, present: &str, body: &str, expected: PathBuf| {
+        let at = ReadsAt {
+            folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a.css")],
+            fs: &FakeFiles::new().with_file(present, body),
+            env: &|key| (key == "HOME").then(|| "/h".into()),
+        };
+        let got = stylelint_reads(&Rule::new("r", Engine::Stylelint, "color-no-invalid-hex"), &at);
+        assert_eq!(got.map(|paths| text(&paths)), Ok(text(&[expected])), "{label}");
+    };
+    if cfg!(windows) {
+        check_text(
+            "Windows separators: global folder, stylelint_reads.rs:84-86",
+            "/h/AppData/Roaming/stylelint/Config/config.json",
+            "{}",
+            Path::new("/h").join("AppData").join("Roaming").join("stylelint").join("Config").join("config.json"),
+        );
+        check_text(
+            "Windows separators: .config name, stylelint_reads.rs:64-65",
+            "/h/r/.config/stylelintrc.yml",
+            "rules: {}",
+            Path::new("/h/r").join(".config").join("stylelintrc.yml"),
+        );
+    }
 }

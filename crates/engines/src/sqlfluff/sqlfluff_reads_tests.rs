@@ -64,4 +64,32 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
         if let Ok(paths) = &mut got { paths.sort(); }
         assert_eq!(got, want, "{label}");
     }
+    let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let check_text = |label: &str, local: Option<&str>, present: &str, expected: PathBuf| {
+        let at = ReadsAt {
+            files: &[rules::RelPath::new("sub/a.sql")], folder: Path::new("/w/r/a"), top: Path::new("/w/r"),
+            fs: &FakeFiles::new().with_file(present, ""),
+            env: &|key| match key {
+                "HOME" => Some("/h".into()),
+                "LOCALAPPDATA" => local.map(String::from),
+                _ => None,
+            },
+        };
+        let got = sqlfluff_reads(&Rule::new("r", Engine::Sqlfluff, "LT01"), &at);
+        assert_eq!(got.map(|paths| text(&paths)), Ok(text(&[expected])), "{label}");
+    };
+    if cfg!(windows) {
+        check_text(
+            "Windows separators: local fallback, sqlfluff_reads.rs:20",
+            Some("C:/local"),
+            "C:/local/sqlfluff/sqlfluff/setup.cfg",
+            Path::new("C:/local").join("sqlfluff").join("sqlfluff").join("setup.cfg"),
+        );
+        check_text(
+            "Windows separators: top .config/sqlfluff, sqlfluff_reads.rs:12",
+            None,
+            "/w/r/.config/sqlfluff/.sqlfluff",
+            Path::new("/w/r").join(".config").join("sqlfluff").join(".sqlfluff"),
+        );
+    }
 }

@@ -108,6 +108,55 @@ fn run_swiftlint_refuses_an_unreadable_own_config_before_launch() {
 }
 
 #[test]
+fn run_swiftlint_carries_nested_uncertainty() {
+    use crate::types::Uncertain;
+    use std::cell::Cell;
+
+    let folder = Path::new(FAKE_TOP);
+    for (name, explicit, params, listed, only, expected) in [
+        ("plain", false, false, vec!["Sources/App/x.swift"], vec![], true),
+        ("config", true, false, vec!["Sources/App/x.swift"], vec![], false),
+        ("params", false, true, vec!["Sources/App/x.swift"], vec![], false),
+        ("refusal", false, false, vec!["Sources/App/x.swift"], vec![], false),
+        ("only deep file", false, false, vec!["Sources/App/x.swift", "Sources/App/Deep/y.swift"], vec!["Sources/App/Deep/y.swift"], true),
+        ("only direct file", false, false, vec!["Sources/App/x.swift", "Sources/App/Deep/y.swift"], vec!["Sources/App/x.swift"], true),
+        ("only parent directory", false, false, vec!["Sources/App/x.swift", "Sources/App/Deep/y.swift"], vec!["Sources"], true),
+        ("only outside file", false, false, vec!["Sources/App/x.swift", "Sources/App/Deep/y.swift", "Other/z.swift"], vec!["Other/z.swift"], false),
+    ] {
+        let repo = fake_copy(&listed);
+        let nested = if params { "disabled_rules: cyclomatic_complexity\n" } else if explicit || name == "refusal" { "disabled_rules: force_cast\n" } else { "disabled_rules: a\n" };
+        let mut files = FakeFiles::new()
+            .with_file(folder.join("Sources/App/.swiftlint.yml"), nested)
+            .with_file(folder.join("lint.yml"), "");
+        for path in listed {
+            files = files.with_file(folder.join(path), "");
+        }
+        let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let mut rule = Rule::new("casts", Engine::SwiftLint, if params { "cyclomatic_complexity" } else { "force_cast" });
+        if explicit { rule.config = Some("lint.yml".into()); }
+        if params { rule.params.insert("max_complexity".into(), 7.into()); }
+        let prior = Uncertain { rule: "prior".into(), engine: Engine::Git, path: RelPath::new("prior"), why: "prior".into() };
+        let uncertain = Cell::new(vec![prior.clone()]);
+        let got = check_host(ports, None, |host| {
+            let run = |_: &Cmd| Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] });
+            (SWIFTLINT.run)(&SWIFTLINT, &rule, folder, &Host { run: &run, uncertain: &uncertain, only: &only, ..*host })
+        });
+        if name == "refusal" {
+            let config = Path::new("Sources/App/.swiftlint.yml");
+            assert_eq!(got, Err(crate::types::Stop::Failed { code: None, stderr: format!("{}: line 1: `disabled_rules` turns off `force_cast`, and swiftlint applies a nested config's `disabled_rules` even under --only-rule; exceptions go in the rule file", config.display()) }), "{name}");
+        } else {
+            assert_eq!(got, Ok(vec![]), "{name}");
+        }
+        let mut want = vec![prior];
+        if expected {
+            want.push(Uncertain { rule: "casts".into(), engine: Engine::SwiftLint, path: RelPath::new("Sources/App/.swiftlint.yml"), why: "disables a; cctao cannot tell whether one is another name SwiftLint accepts for force_cast, so files under Sources/App may not be checked for it".into() });
+        }
+        assert_eq!(uncertain.into_inner(), want, "{name}");
+    }
+}
+
+#[test]
 fn run_swiftlint_appends_only_covered_swift_files_to_the_check() {
     let folder = Path::new(FAKE_TOP);
     let helper = Entry { args: &["version"], pick: Pick::None, ..SWIFTLINT };
