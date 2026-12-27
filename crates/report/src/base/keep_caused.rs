@@ -30,17 +30,34 @@ pub fn keep_caused(
         .map(|finding| (finding.rule.clone(), finding.path.as_str().to_owned()))
         .collect();
     let read_head = |path: &str| {
-        ports.files.read_no_follow(top, &top.join(path_from_top(folder, path))).unwrap_or_default()
+        match ports.files.read_no_follow(top, &top.join(path_from_top(folder, path))) {
+            Ok(bytes) => (bytes, false),
+            Err(error) => (Vec::new(), error == FileError::Link),
+        }
     };
-    let mut head_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut head_files = BTreeMap::new();
     let mut head_texts = Vec::with_capacity(head.len());
     for finding in head {
         let text = finding.line().map_or_else(Vec::new, |line| {
             let path = finding.path.as_str();
-            line_text(head_files.entry(path.to_string()).or_insert_with(|| read_head(path)), line)
+            let (bytes, _) = head_files.entry(path.to_string()).or_insert_with(|| read_head(path));
+            line_text(bytes, line)
         });
         head_texts.push((finding, text));
     }
+    let mut read_base = |path: &str| -> Result<Vec<u8>, ReportError> {
+        let at_top = slash_joined(&path_from_top(folder, path));
+        if !at_top.as_deref().is_some_and(|name| under_change(name, &changes)) {
+            let (bytes, linked) = head_files.remove(path).unwrap_or_else(|| read_head(path));
+            if !linked {
+                return Ok(bytes);
+            }
+        }
+        let Some(at_top) = at_top else { return Ok(Vec::new()) };
+        Ok(ports.repo.read_no_follow_at_revision(top, &revision, &at_top)
+            .map_err(ReportError::Vcs)?
+            .unwrap_or_default())
+    };
     let mut base_files: BTreeMap<&str, Vec<u8>> = BTreeMap::new();
     let mut base_texts = Vec::with_capacity(base.len());
     for finding in base {
@@ -52,14 +69,7 @@ pub fn keep_caused(
             None => Vec::new(),
             Some(line) => {
                 if !base_files.contains_key(path) {
-                    let bytes = match slash_joined(&path_from_top(folder, path)) {
-                        Some(at_top) if under_change(&at_top, &changes) => ports.repo
-                            .read_no_follow_at_revision(top, &revision, &at_top)
-                            .map_err(ReportError::Vcs)?
-                            .unwrap_or_default(),
-                        _ => head_files.remove(path).unwrap_or_else(|| read_head(path)),
-                    };
-                    base_files.insert(path, bytes);
+                    base_files.insert(path, read_base(path)?);
                 }
                 base_files.get(path).map_or_else(Vec::new, |bytes| line_text(bytes, line))
             }

@@ -152,21 +152,30 @@ fn keep_caused_reads_the_base_only_for_changed_paths() {
         tree: ports::Oid("tree".into()), parents: vec![], author: person.clone(),
         committer: person, message: "base".into(),
     };
+    enum Head {
+        File,
+        LinkedFolder,
+        LinkedFile,
+        Missing,
+    }
     let rows = [
-        ("unchanged", "a.rs", "a.rs", None, false, 0, vec![]),
-        ("changed", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Changed }), false, 1, vec!["a.rs"]),
-        ("changed ancestor", "dir/f.rs", "dir/f.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), false, 1, vec!["dir/f.rs"]),
-        ("changed distant ancestor", "dir/sub/g.rs", "dir/sub/g.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), false, 1, vec!["dir/sub/g.rs"]),
-        ("not a component prefix", "dir2/f.rs", "dir2/f.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), false, 0, vec![]),
-        ("not an ancestor", "di", "di", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), false, 0, vec![]),
-        ("added", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Added }), false, 1, vec!["a.rs"]),
-        ("deleted", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Deleted }), false, 1, vec!["a.rs"]),
-        ("renamed ancestor from", "old/f.rs", "old/f.rs", Some(ChangedPath { path: "new".into(), kind: ChangeKind::Renamed { from: "old".into() } }), false, 1, vec!["old/f.rs"]),
-        ("renamed from", "old.rs", "new.rs", Some(ChangedPath { path: "new.rs".into(), kind: ChangeKind::Renamed { from: "old.rs".into() } }), false, 1, vec!["new.rs"]),
-        ("failed head read", "a.rs", "a.rs", None, true, 0, vec![]),
+        ("unchanged", "a.rs", "a.rs", None, Head::File, false, 0, vec![]),
+        ("changed", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Changed }), Head::File, false, 1, vec!["a.rs"]),
+        ("changed ancestor", "dir/f.rs", "dir/f.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), Head::File, false, 1, vec!["dir/f.rs"]),
+        ("changed distant ancestor", "dir/sub/g.rs", "dir/sub/g.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), Head::File, false, 1, vec!["dir/sub/g.rs"]),
+        ("not a component prefix", "dir2/f.rs", "dir2/f.rs", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), Head::File, false, 0, vec![]),
+        ("not an ancestor", "di", "di", Some(ChangedPath { path: "dir".into(), kind: ChangeKind::Changed }), Head::File, false, 0, vec![]),
+        ("added", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Added }), Head::File, false, 1, vec!["a.rs"]),
+        ("deleted", "a.rs", "a.rs", Some(ChangedPath { path: "a.rs".into(), kind: ChangeKind::Deleted }), Head::File, false, 1, vec!["a.rs"]),
+        ("renamed ancestor from", "old/f.rs", "old/f.rs", Some(ChangedPath { path: "new".into(), kind: ChangeKind::Renamed { from: "old".into() } }), Head::File, false, 1, vec!["old/f.rs"]),
+        ("renamed from", "old.rs", "new.rs", Some(ChangedPath { path: "new.rs".into(), kind: ChangeKind::Renamed { from: "old.rs".into() } }), Head::File, false, 1, vec!["new.rs"]),
+        ("failed head read", "a.rs", "a.rs", None, Head::File, true, 0, vec![]),
+        ("linked folder on the way", "dir/f.rs", "dir/f.rs", None, Head::LinkedFolder, false, 1, vec!["dir/f.rs"]),
+        ("linked file", "a.rs", "a.rs", None, Head::LinkedFile, false, 1, vec!["a.rs"]),
+        ("missing head file", "a.rs", "a.rs", None, Head::Missing, false, 0, vec![]),
     ];
     let mut failed = Vec::new();
-    for (name, base_path, head_path, change, fail_head, reads, expected) in rows {
+    for (name, base_path, head_path, change, head_setup, fail_head, reads, expected) in rows {
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let repo = FakeRepo::new()
                 .with_commit(id.clone(), details.clone(), vec![(base_path.into(), b"base\n".to_vec())])
@@ -174,7 +183,16 @@ fn keep_caused_reads_the_base_only_for_changed_paths() {
                 .with_changes(top, ChangesSince::Revision(id.clone()), Changes {
                     paths: change.into_iter().collect(), patch: None,
                 });
-            let files = FakeFiles::new().with_file(top.join(head_path), b"head\n");
+            let files = match head_setup {
+                Head::File => FakeFiles::new().with_file(top.join(head_path), b"head\n"),
+                Head::LinkedFolder => FakeFiles::new()
+                    .with_link(top.join("dir"), "real")
+                    .with_file(top.join("real/f.rs"), b"base\n"),
+                Head::LinkedFile => FakeFiles::new()
+                    .with_link(top.join("a.rs"), "target.rs")
+                    .with_file(top.join("target.rs"), b"base\n"),
+                Head::Missing => FakeFiles::new(),
+            };
             let files = if fail_head {
                 files.with_failing_call(FilesOp::ReadNoFollow, 1, FileError::Other("permission denied".into()))
             } else {
