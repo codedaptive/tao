@@ -12,6 +12,7 @@
     }
   ],
   "skipped": [],
+  "uncertain": [],
   "base_mode": null,
   "covers_nothing": [],
   "not_applicable": [],
@@ -35,7 +36,8 @@
     "not_applicable": 0,
     "covers_nothing": 0,
     "expired": 0,
-    "unverified": 0
+    "unverified": 0,
+    "uncertain": 0
   },
   "exit": 5,
   "next": "see the engine output above",
@@ -43,9 +45,9 @@
     "counted": [{ "rule": "bool-comparison", "engine": "clippy", "chars": 123 }],
     "engine_runs": 1,
     "baseline_chars": 123,
-    "output_chars": 2624,
+    "output_chars": 2653,
     "baseline_tokens": 31,
-    "output_tokens": 656,
+    "output_tokens": 663,
     "tokens_saved": 0,
     "percent": 0
   }

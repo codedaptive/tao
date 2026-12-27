@@ -23,11 +23,17 @@ pub(crate) fn check_report(
         .flat_map(|run| run.skipped.drain(..))
         .map(|entry| report::Skipped { rule: entry.rule, engine: entry.engine, path: entry.path, why: entry.why })
         .collect();
+    let uncertain = runs
+        .iter_mut()
+        .flat_map(|run| run.uncertain.drain(..))
+        .map(|entry| report::Uncertain { rule: entry.rule, engine: entry.engine, path: entry.path, why: entry.why })
+        .collect();
     let (top, oid) = match base {
         Some(at) if !added_lines => at,
         _ => {
             let outcomes = runs.into_iter().map(|run| (run.rule, run.outcome)).collect();
-            return (world.build_report)(rules, outcomes, base, no_files, check).map(|report| (report.with_skipped(skipped), false));
+            return (world.build_report)(rules, outcomes, base, no_files, check)
+                .map(|report| (report.with_skipped(skipped).with_uncertain(uncertain), false));
         }
     };
     let ids = base_ids(rules, &runs);
@@ -36,5 +42,5 @@ pub(crate) fn check_report(
     let outcomes = runs.into_iter().map(|run| (run.rule, run.outcome)).collect();
     let (outcomes, base_findings, failed) = base_compared(outcomes, base_runs, oid);
     (world.build_report_compared)(rules, outcomes, (top, oid), base_findings, no_files, check)
-        .map(|report| (report.with_skipped(skipped), failed))
+        .map(|report| (report.with_skipped(skipped).with_uncertain(uncertain), failed))
 }
