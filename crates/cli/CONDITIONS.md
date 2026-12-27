@@ -886,8 +886,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## follow_folders
 - Missing folders give none and nothing is created: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`missing`)
 - A link to a folder on the way continues from the reached folder: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`middle link (look only)`)
-- A file or a link to one on the way gives `is not a folder` (no test: refactor candidate, a follow_folders row for a file or a link to a file on the way)
-- A dangling link on the way gives `is a link that reaches nothing` (no test: refactor candidate, a follow_folders row for a dangling link)
+- A file or a link to one on the way gives `is not a folder`: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`plain file (look only)`, `link to file (look only, a file reparse point on windows)`)
+- A dangling link on the way gives `is a link that reaches nothing`: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`dangling (look only, a file reparse point on windows)`)
 
 ## gather_state
 - No home has no kept facts: `src/app/gather_state_tests.rs::absent_home` (`unset`)
@@ -1459,6 +1459,14 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## outside_copy_next
 - Name bin folder to run external uninstaller from: `src/app/outside_copy_next_tests.rs::it_names_the_bin_folder_to_copy_cctao_exe_out_of`
+
+## overrides_in_force
+- No settings from the rule file or the user config give an empty list: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`none`)
+- Each rule file setting is listed with the rule file path: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`rule only`)
+- Each trusted user config setting is listed with `<home>/.config/cctao/config.toml`: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`config only`)
+- Rule file and user config settings are both listed, the rule file's first: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`both`)
+- An untrusted config's settings are left out and the rule file's are kept: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`untrusted config`)
+- With no home the user config's settings are left out and the rule file's are kept: `src/app/overrides_in_force_tests.rs::overrides_in_force` (`no home`)
 
 ## overrides_of
 - An untrusted config with an overrides table gives `cctao: overrides in <config> not applied: <why>`: `src/app/overrides_of_tests.rs::overrides_of` (`untrusted table`)
@@ -2536,6 +2544,19 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - With ruff on PATH, rule without library or sample gives null JSON fields: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_carries_both_in_its_json_finding` (`plain: both keys present, both null`)
 - With ruff on PATH, text prints use/see line after the fix: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`  use: HouseLog; see src/good.py`)
 - With ruff on PATH, a blank line immediately follows the fix for a rule without library or sample: `tests/validation/rule_library_sample.rs::a_rule_with_library_and_sample_prints_its_use_see_line_after_the_fix` (`plain: blank line after its fix`)
+- The performance measure records `cctao check` times on macOS and fails only when it cannot measure; it runs only with `-- --ignored`: `tests/validation/perf_measure.rs::perf_measure_records_cctao_check_times_and_fails_only_when_it_cannot_measure`
+- The measured fixture's rule file keeps one house rule and the three engine rules: `tests/validation/perf_measure/fixture_rules_tests.rs::fixture_rules_keep_one_house_rule_and_the_three_engine_rules`
+- Own time is wall time less the engines' union and the wrapped calls times the control wrapper's median start-up, and a result below zero cannot be measured: `tests/validation/perf_measure/own_ms_tests.rs::own_ms_subtracts_union_and_per_call_start_up_within_wall_time`
+- Each expected engine whose wrapper logged nothing in a run is reported, in fixture order: `tests/validation/perf_measure/unlogged_engines_tests.rs::unlogged_engines_reports_each_expected_program_that_logged_nothing_in_fixture_order`
+- Each engine program except git is wrapped once: `tests/validation/perf_measure/engine_programs_tests.rs::engine_programs_lists_each_non_git_program_once`
+- The result line rounds milliseconds, separates engines and exits with commas, and carries the wrapper start-up (start_up_ms, one decimal) and the wrapped-call counts (calls): `tests/validation/perf_measure/perf_line_display_tests.rs::writes_rounded_milliseconds_and_comma_separated_engines_and_exits`
+- An engine the run's rules use that is not on PATH fails the run before anything is timed, naming it; it is never left out of the record: `tests/validation/perf_measure/absent_engines_tests.rs::absent_engines_reports_missing_programs_in_fixture_order`
+- Wrapper start-up per call is the control wrapper's wall time outside its logged interval (the same script around /usr/bin/true, in the fixture's clean environment): `tests/validation/perf_measure/start_up_ms_tests.rs::start_up_is_wall_time_outside_the_control_interval`
+- The wrapper script reads the clock before and after the real program and appends its interval to the engine log: `tests/validation/perf_measure/wrapper_script_tests.rs::wrapper_script_times_the_real_program_and_appends_its_interval`
+- The generated fixture covers three languages and changes every tenth path: `tests/validation/perf_measure/generated_files_tests.rs::generated_files_cover_three_languages_and_change_every_tenth_path`
+- Engine time counts each millisecond once, with engine names sorted and distinct: `tests/validation/perf_measure/engine_union_tests.rs::intervals_count_each_millisecond_once_and_names_are_sorted_and_distinct`
+- The median is the middle of the sorted runs: `tests/validation/perf_measure/median_tests.rs::middle_of_sorted_runs`
+- The version and commit are read from the first nonempty line: `tests/validation/perf_measure/version_line_tests.rs::reads_cctao_version_and_commit_from_first_nonempty_line`
 - An unresolved base exits two without creating telemetry: `tests/world/telemetry_real.rs::unresolved_base_writes_no_telemetry`
 - Output on stderr reaches the terminal through the escape: `src/app/report_to_tests.rs::control_escape_report_to_both_streams`
 

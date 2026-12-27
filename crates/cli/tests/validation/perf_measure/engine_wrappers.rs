@@ -3,6 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::engine_programs::engine_programs;
+use super::wrapper_script::wrapper_script;
 use crate::cctao_path_folder::cctao_path_folder;
 
 pub fn engine_wrappers(dir: &Path, log: &Path) -> Vec<String> {
@@ -16,23 +17,9 @@ pub fn engine_wrappers(dir: &Path, log: &Path) -> Vec<String> {
     for program in engine_programs() {
         let Some(folder) = cctao_path_folder(&program) else { continue };
         let real = Path::new(&folder).join(&program);
-        let real = real.display();
+        let real = real.display().to_string();
         assert!(!folder.contains('\''), "cannot measure: quote in path {real}");
-        let script = format!(r#"#!{perl}/perl
-use strict;
-use warnings;
-use Time::HiRes qw(time);
-my $real = '{real}';
-my $start = time;
-my $status = system {{ $real }} $real, @ARGV;
-my $end = time;
-open(my $log, '>>', '{log}') or die "cannot open the engine log: $!";
-printf $log "%s\t%.6f\t%.6f\n", '{program}', $start, $end;
-close($log);
-exit 127 if $status == -1;
-if ($status & 127) {{ kill($status & 127, $$); exit(128 + ($status & 127)); }}
-exit($status >> 8);
-"#);
+        let script = wrapper_script(&perl, &real, &log, &program);
         let wrapper = dir.join(&program);
         fs::write(&wrapper, script).expect("cannot measure: write engine wrapper");
         fs::set_permissions(wrapper, fs::Permissions::from_mode(0o755)).expect("cannot measure: chmod engine wrapper");

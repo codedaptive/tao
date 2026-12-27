@@ -4,6 +4,8 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::time::Instant;
 
+use super::absent_engines::absent_engines;
+use super::control_start_up::control_start_up;
 use super::engine_union::engine_union;
 use super::measured_binary::MeasuredBinary;
 use super::median::median;
@@ -24,16 +26,20 @@ pub fn time_runs(
 ) -> PerfLine {
     const RUNS: usize = 5;
     fs::create_dir(home).expect("cannot measure: create fixture home");
+    let absent = absent_engines(fixture.engines, wrapped);
+    assert!(absent.is_empty(), "cannot measure {}: not on PATH: {}", fixture.name, absent.join(", "));
     let env = cctao_env(Some(path), home);
+    let start_up = control_start_up(&home.with_file_name(format!("control-{}", fixture.name)), &env);
     let args: Vec<_> = fixture.args.iter().map(String::as_str).collect();
     let mut wall = Vec::new();
     let mut own = Vec::new();
     let mut engines = Vec::new();
+    let mut calls = BTreeSet::new();
     let mut names = BTreeSet::new();
     let mut exits = BTreeSet::new();
     for run in 0..=RUNS {
         if let Err(e) = fs::remove_file(log) {
-            assert!(e.kind() == ErrorKind::NotFound, "cannot measure: clear engine log: {e}");
+            assert_eq!(e.kind(), ErrorKind::NotFound, "cannot measure: clear engine log: {e}");
         }
         let start = Instant::now();
         let out = run_clean(&binary.path, &args, &fixture.top, env.clone());
@@ -49,11 +55,11 @@ pub fn time_runs(
             Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
             Err(e) => panic!("cannot measure: read engine log: {e}"),
         };
-        let (union, programs) = engine_union(&intervals);
-        let missing = unlogged_engines(fixture.engines, wrapped, &programs);
+        let (union, programs, count) = engine_union(&intervals);
+        let missing = unlogged_engines(fixture.engines, &programs);
         assert!(
             missing.is_empty(),
-            "cannot measure {}: on PATH but its wrapper logged nothing in run {run}: {}",
+            "cannot measure {}: its wrapper logged nothing in run {run}: {}",
             fixture.name,
             missing.join(", ")
         );
@@ -61,7 +67,9 @@ pub fn time_runs(
             continue;
         }
         wall.push(elapsed);
-        own.push(own_ms(elapsed, union).unwrap_or_else(|e| panic!("{e} ({} run {run})", fixture.name)));
+        own.push(own_ms(elapsed, union, count, start_up)
+            .unwrap_or_else(|e| panic!("{e} ({} run {run})", fixture.name)));
+        calls.insert(count);
         engines.push(union);
         names.extend(programs);
         exits.insert(out.code.expect("cannot measure: missing exit code"));
@@ -74,6 +82,8 @@ pub fn time_runs(
         wall_ms: median(&wall),
         own_ms: median(&own),
         engines_ms: median(&engines),
+        start_up_ms: start_up,
+        calls: calls.into_iter().collect(),
         engines: names.into_iter().collect(),
         exits: exits.into_iter().collect(),
     }

@@ -1,4 +1,11 @@
 #[cfg(target_os = "macos")]
+mod absent_engines;
+#[cfg(target_os = "macos")]
+#[cfg(test)]
+mod absent_engines_tests;
+#[cfg(target_os = "macos")]
+mod control_start_up;
+#[cfg(target_os = "macos")]
 mod engine_programs;
 #[cfg(target_os = "macos")]
 #[cfg(test)]
@@ -46,6 +53,11 @@ mod perf_line_display;
 #[cfg(test)]
 mod perf_line_display_tests;
 #[cfg(target_os = "macos")]
+mod start_up_ms;
+#[cfg(target_os = "macos")]
+#[cfg(test)]
+mod start_up_ms_tests;
+#[cfg(target_os = "macos")]
 mod tao_clone;
 #[cfg(target_os = "macos")]
 mod throwaway;
@@ -67,6 +79,11 @@ mod version_line;
 #[cfg(target_os = "macos")]
 #[cfg(test)]
 mod version_line_tests;
+#[cfg(target_os = "macos")]
+mod wrapper_script;
+#[cfg(target_os = "macos")]
+#[cfg(test)]
+mod wrapper_script_tests;
 
 #[test]
 #[ignore]
