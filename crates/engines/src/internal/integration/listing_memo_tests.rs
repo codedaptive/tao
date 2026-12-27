@@ -20,15 +20,14 @@ fn one_listing_per_command() {
     for (label, listing_fails, untracked) in [("multi-rule run", false, 1), ("failed listing", true, 0)] {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let folder = Path::new(crate::fake_top::FAKE_TOP);
-            let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml", "bin/run.sh"]);
-            let inner = if listing_fails {
-                inner.with_failure(RepoCall::TrackedEntries, RepoError::Failed {
+            let repo = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml", "bin/run.sh"]);
+            let repo = if listing_fails {
+                repo.with_failure(RepoCall::TrackedEntries, RepoError::Failed {
                     message: "bad index".into(), exit_status: Some(128),
                 })
             } else {
-                inner
+                repo
             };
-            let repo = crate::counted_repo::CountedRepo { inner, listings: Cell::new(0), untracked: Cell::new(0) };
             let files = ports_fakes::FakeFiles::new()
                 .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
@@ -71,8 +70,8 @@ fn one_listing_per_command() {
                 assert_eq!(run.outcome, expected, "{label}: {id}");
                 assert!(run.no_files.is_none(), "{label}: {id}");
             }
-            assert_eq!(repo.listings.get(), 1, "{label}");
-            assert_eq!(repo.untracked.get(), untracked, "{label}");
+            assert_eq!(repo.calls(RepoCall::TrackedEntries), 1, "{label}");
+            assert_eq!(repo.calls(RepoCall::UntrackedEntries), untracked, "{label}");
         }));
         if result.is_err() {
             eprintln!("{label}: FAILED");
@@ -102,15 +101,14 @@ params = { count = 'setup-vs-tests' }\n\
     ] {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let folder = Path::new(crate::fake_top::FAKE_TOP);
-            let inner = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml"]);
-            let inner = if listing_fails {
-                inner.with_failure(RepoCall::UntrackedEntries, RepoError::Failed {
+            let repo = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml"]);
+            let repo = if listing_fails {
+                repo.with_failure(RepoCall::UntrackedEntries, RepoError::Failed {
                     message: "bad status".into(), exit_status: Some(128),
                 })
             } else {
-                inner
+                repo
             };
-            let repo = crate::counted_repo::CountedRepo { inner, listings: Cell::new(0), untracked: Cell::new(0) };
             let files = ports_fakes::FakeFiles::new()
                 .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("src/a.js"), "foo();\n")
@@ -163,8 +161,8 @@ params = { count = 'setup-vs-tests' }\n\
                 assert_eq!(run.outcome, expected, "{label}: {id}");
                 assert!(run.no_files.is_none(), "{label}: {id}");
             }
-            assert_eq!(repo.listings.get(), listings, "{label}");
-            assert_eq!(repo.untracked.get(), 1, "{label}");
+            assert_eq!(repo.calls(RepoCall::TrackedEntries), listings, "{label}");
+            assert_eq!(repo.calls(RepoCall::UntrackedEntries), 1, "{label}");
         }));
         if result.is_err() {
             eprintln!("{label}: FAILED");
