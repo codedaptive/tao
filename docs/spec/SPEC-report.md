@@ -39,8 +39,9 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
       whatever its text, so it is given empty text.
     - **A base file a key needs whose path `changes` does not name** is unchanged by git's account, and its text is
       the head's: the working-tree bytes `ports.files.read_no_follow` gives, with no read at the base (ADR 0148).
-      `changes` names a path when it lists the path itself or a folder above it. A folder swapped for a link is
-      listed as the folder alone, and the files under it are read at the base.
+      `changes` names a path when it lists the path itself, a folder above it, or the path as a rename's old path
+      (Renamed from). A folder swapped for a link is listed as the folder alone, and the files under it are read at
+      the base. A renamed file's old path is read at the base, so its findings key by the old path's text.
     - A read that gives no bytes is empty text (A finding's key). A base read that fails is `ReportError::Vcs`, and
       the comparison gives no findings. A base file that is not read at the base cannot fail it.
   - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
@@ -217,9 +218,12 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
     working-tree bytes differ from the base's: a content filter (an `ident` `$Id$` line, LFS, a smudge filter), or
     an entry marked skip-worktree or assume-unchanged. There the working tree's text stands, as git's diff and the
     house rule's change list already have it.
-    - `changes` names a path when it lists the path itself or a folder above it. A folder swapped for a link is
-      listed as the folder alone (`tests/no_follow.rs`, the linked-folder base row), so each file the base held
-      under it is read at the base, and its findings stay new.
+    - `changes` names a path when it lists the path itself, a folder above it, or the path as a rename's old path
+      (Renamed from). A folder swapped for a link is listed as the folder alone (`tests/no_follow.rs`, the
+      linked-folder base row), so each file the base held under it is read at the base, and its findings stay new.
+      A renamed file's base finding sits at the old path. That path is read at the base, so the finding keys by the
+      old file's text under the path the head names (below). Without the read, the renamed file's findings would
+      come out new.
     - An unchanged path's base text is the head's text for the same path, from the same working-tree read. When
       that read gives no bytes (it fails, or the path lies outside the top), both sides have empty text and the
       keys meet. No base read is made for an unchanged path, since a base text against an empty head text would
