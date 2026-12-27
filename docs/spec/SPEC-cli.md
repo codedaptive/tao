@@ -212,9 +212,14 @@ there is nothing to compare, so it stays exit 2 naming the missing input, never 
 - **Reading the settings** (ADR 0144). cli reads the user's config's `[refusal_overrides]` when the config is
   trusted (above). A key that is not a setting of the user's config, or a value other than `true`, gives one line on
   stderr, `cctao: <file>: [refusal_overrides] <key>: <what>`, and that key alone is not applied. A value `false` is
-  the same as no key. The rule file's `[refusal_overrides]` is read by rules (SPEC-rules WO-rules-2). Every setting
-  in force is listed in the report's `overrides_in_force` (SPEC-report WO-report-1), and `cctao state` lists the
-  user's config's ones.
+  the same as no key. A `refusal_overrides` that is not a table gives one line, `cctao: <file>: [refusal_overrides]:
+  must be a table`, and no setting applies. The rest of the config still applies, so a bad table never turns
+  recording back on or changes `savings_line` (Coord-cli #18183).
+  - A setting lifts only the refusal of a link (on Windows a reparse point). The entry the link reaches must still be
+    a regular file, or a folder on the way to one. A link that reaches nothing is still refused while its setting is
+    set. That refusal's why has no `(override: <setting>)` ending, since no setting lifts it (Coord-cli #18183).
+  - The rule file's `[refusal_overrides]` is read by rules (SPEC-rules WO-rules-2). Every setting in force is listed
+    in the report's `overrides_in_force` (SPEC-report WO-report-1), and `cctao state` lists the user's config's ones.
 - Tests: each refusal is tested in both modes, with its setting unset (refused, the why naming the setting) and set
   (the action goes ahead as documented). The user's config is tested from an absolute home, a home that is not
   absolute, and a config inside the repository being checked.
