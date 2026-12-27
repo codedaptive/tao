@@ -142,6 +142,37 @@ fn compared_report_carries_the_given_approval_check() {
 }
 
 #[test]
+fn an_unchanged_ident_file_gives_no_new_finding() {
+    let mut repo = GitRepo::new("ident", b"$Id$\n");
+    write(&repo.dir, ".gitattributes", b"a.rs ident\n");
+    git(&repo.dir, &["add", "-A"]);
+    git(&repo.dir, &["commit", "-q", "-m", "attrs"]);
+    let output = git(&repo.dir, &["rev-parse", "HEAD"]);
+    repo.base = report::Oid::parse(std::str::from_utf8(&output).unwrap().trim()).unwrap();
+
+    std::fs::remove_file(repo.dir.join("a.rs")).unwrap();
+    git(&repo.dir, &["checkout", "--", "a.rs"]);
+    assert!(std::fs::read(repo.dir.join("a.rs")).unwrap().starts_with(b"$Id: "));
+    assert!(git(&repo.dir, &["status", "--porcelain"]).is_empty());
+
+    let report = build_report_compared_checked(
+        &RuleFile::new(repo.dir.clone()),
+        vec![("r".into(), RuleOutcome::Findings(vec![finding("a.rs", 1)]))],
+        (&repo.dir, &repo.base),
+        vec![finding("a.rs", 1)],
+        vec![],
+        &ApprovalCheck::default(),
+        &ReportPorts {
+            repo: &repo_git::GitRepo::default(),
+            files: &host::Disk,
+            clock: &FakeClock::new(0),
+        },
+    ).unwrap();
+    assert_eq!(report.base_mode, Some(BaseMode::Compare));
+    assert!(report.findings.is_empty());
+}
+
+#[test]
 fn compares_base_commit_and_working_tree_lines() {
     for (name, base_text, head_text) in [
         ("lf", b"different\nsame\n".as_slice(), b"insert\ndifferent\nsame\n".as_slice()),

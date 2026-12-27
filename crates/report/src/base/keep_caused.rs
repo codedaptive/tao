@@ -18,7 +18,7 @@ pub fn keep_caused(
 ) -> Result<Vec<Finding>, ReportError> {
     let revision = ports::Oid(base_commit.as_str().to_string());
     let (lines, changes) = added_since(ports.repo, top, &revision)?;
-    let renamed = renamed(changes, top, folder, ports.files);
+    let renamed = renamed(&changes, top, folder, ports.files);
     let added = lines
         .into_iter()
         .filter_map(|(path, ranges)| Some((in_folder(folder, &path)?, ranges)))
@@ -29,15 +29,15 @@ pub fn keep_caused(
         .filter(|finding| !is_change(finding, &change_rules))
         .map(|finding| (finding.rule.clone(), finding.path.as_str().to_owned()))
         .collect();
+    let read_head = |path: &str| {
+        ports.files.read_no_follow(top, &top.join(path_from_top(folder, path))).unwrap_or_default()
+    };
     let mut head_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut head_texts = Vec::with_capacity(head.len());
     for finding in head {
         let text = finding.line().map_or_else(Vec::new, |line| {
             let path = finding.path.as_str();
-            let bytes = head_files.entry(path.to_string()).or_insert_with(|| {
-                ports.files.read_no_follow(top, &top.join(path_from_top(folder, path))).unwrap_or_default()
-            });
-            line_text(bytes, line)
+            line_text(head_files.entry(path.to_string()).or_insert_with(|| read_head(path)), line)
         });
         head_texts.push((finding, text));
     }
@@ -53,11 +53,11 @@ pub fn keep_caused(
             Some(line) => {
                 if !base_files.contains_key(path) {
                     let bytes = match slash_joined(&path_from_top(folder, path)) {
-                        Some(at_top) => ports.repo
+                        Some(at_top) if under_change(&at_top, &changes) => ports.repo
                             .read_no_follow_at_revision(top, &revision, &at_top)
                             .map_err(ReportError::Vcs)?
                             .unwrap_or_default(),
-                        None => Vec::new(),
+                        _ => head_files.remove(path).unwrap_or_else(|| read_head(path)),
                     };
                     base_files.insert(path, bytes);
                 }
@@ -69,14 +69,23 @@ pub fn keep_caused(
     Ok(pick_caused(head_texts, base_texts, &renamed, &added, &change_rules))
 }
 
-fn renamed(changes: Vec<ChangedPath>, top: &Path, folder: &Path, files: &dyn Files) -> BTreeMap<String, String> {
+fn under_change(at_top: &str, changes: &[ChangedPath]) -> bool {
+    let covers = |path: &str| {
+        at_top == path || at_top.strip_prefix(path).is_some_and(|rest| rest.starts_with('/'))
+    };
+    changes.iter().any(|change| {
+        covers(&change.path) || matches!(&change.kind, ChangeKind::Renamed { from } if covers(from))
+    })
+}
+
+fn renamed(changes: &[ChangedPath], top: &Path, folder: &Path, files: &dyn Files) -> BTreeMap<String, String> {
     changes
-        .into_iter()
-        .filter_map(|change| match change.kind {
+        .iter()
+        .filter_map(|change| match &change.kind {
             ChangeKind::Renamed { from }
-                if matches!(files.read_no_follow(top, &top.join(&from)), Err(FileError::NotFound)) =>
+                if matches!(files.read_no_follow(top, &top.join(from)), Err(FileError::NotFound)) =>
             {
-                Some((in_folder(folder, Path::new(&from))?, in_folder(folder, Path::new(&change.path))?))
+                Some((in_folder(folder, Path::new(from))?, in_folder(folder, Path::new(&change.path))?))
             }
             _ => None,
         })
