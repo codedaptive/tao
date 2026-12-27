@@ -169,7 +169,10 @@ Bob, through creator #15253: "every Code Chi tool-imposed rule that blocks an ac
 specific to that rule, with defaults unchanged". A refusal is any rule cctao applies on its own account that blocks
 an action: it fails a rule or makes one not available before or after its engine runs, refuses a command, or leaves
 a file unwritten. A Problem in the rule file, a `check` or param the engine does not take, and an argument cctao
-cannot read are not refusals. They are errors in what the user wrote, and the fix is to correct it.
+cannot read are not refusals. They are errors in what the user wrote, and the fix is to correct it. Nor is
+`cctao rules --loosened` against a base with no rule file (WO-cli-1, Approvals under `--base`): with no base rules
+there is nothing to compare, so it stays exit 2 naming the missing input, never a result made up, and has no setting
+(ADR 0142).
 - Each refusal has exactly one setting that turns it off, and no setting turns off more than one. There is no
   blanket bypass.
 - With no setting set, cctao behaves exactly as it does without this section.
@@ -179,16 +182,18 @@ cannot read are not refusals. They are errors in what the user wrote, and the fi
 - An override is not an exception. Every override in force is listed in the report on its own line, apart from the
   exceptions in force. The rule file stays the only home for an exception, and the exceptions count stays the count
   of exceptions.
-- **Where a setting is set** (creator #17976). A setting is a key under `[overrides]`, set to `true`.
+- **Where a setting is set** (creator #17976). A setting is a key under `[refusal_overrides]`, set to
+  `true`. The table is named apart from the rule file's `[[override]]` tables, which change a set's rule (SPEC-rules,
+  SPEC-baseline) and turn off no refusal.
   - A refusal that guards a repository's own checks is set in that repository's rule file. This covers exceptions
     kept outside the rule file, code a repository could load, links, the command-line limit, counts that cannot be
     made, and engine set-up.
   - A refusal that guards the user's home folder is set only in the user's own config, `~/.config/cctao/config.toml`
     (the file that holds `state` and `savings_line`; WO-cli-state). A rule file that names such a setting under
-    `[overrides]` has a Problem at the key, since a repository must not turn off a guard on the user's home.
+    `[refusal_overrides]` has a Problem at the key, since a repository must not turn off a guard on the user's home.
   - The user's config counts only from a trusted place: the home folder's variable (HOME; USERPROFILE on Windows) is
     set and absolute, and the config file, with links followed, lies outside the repository being checked. When
-    either fails, no setting in it applies and every default holds. If the file has an `[overrides]` table, cctao
+    either fails, no setting in it applies and every default holds. If the file has a `[refusal_overrides]` table, cctao
     says so once on stderr: `cctao: overrides in <file> not applied: <why>`.
   - A home folder that is not absolute cannot authorize itself. The refusals SPEC-platforms gives such a home (in
     `cctao check`, `cctao stats` and `cctao state`, and in install and uninstall) have no setting. The only place one
