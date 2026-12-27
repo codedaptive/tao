@@ -17,7 +17,8 @@
   unchanged. Each refusal's line documents its default, setting, place and effect. Its why names the setting, and
   the report lists the overrides in force apart from the exceptions. Each refusal is tested in both modes.
 - **Where a setting is set.**
-  - A repository's refusals: in its rule file, under `[overrides]`.
+  - A repository's refusals: in its rule file, under `[refusal_overrides]`. That name keeps it apart from the
+    existing `[[override]]` tables, which change a set's rule (Orc-Tao #17989).
   - Refusals that guard the user's home: only in the user's own `~/.config/cctao/config.toml`, the file that already
     holds `state` and `savings_line`. That file counts only when the home folder is absolute and the file lies outside
     the repository being checked. Otherwise every default holds, and cctao says the overrides were not applied.

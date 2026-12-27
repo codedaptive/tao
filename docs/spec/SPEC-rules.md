@@ -62,8 +62,8 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   volume. So a check gives the same answer on a Mac and in CI.
 - **A rule whose kits declare no paths is a Problem** (ADR 0140). A kit declares no paths when it has no `paths` or
   `paths = []`. A rule whose `kits` names only such kits checks nothing, so it is a Problem at its `kits` key: what
-  "rule <id> is limited to kits that declare no paths, so it checks nothing", fix "Give one of its kits paths, or
-  remove `kits` from rule <id>." A kit that declares no paths and that no rule's `kits` names is not a Problem: it is
+  `rule "<id>" is limited to kits that declare no paths, so it checks nothing`, fix ``Give one of its kits paths, or
+  remove `kits` from rule "<id>".``, the id quoted as in every Problem that names a rule. A kit that declares no paths and that no rule's `kits` names is not a Problem: it is
   a placeholder. `outside_kits` naming such a kit is not a Problem either, since it narrows nothing.
 - **Limits** (ADR 0140). The rule file has two limits, both its libraries': globset's size limit on a kit's, a
   rule's or an override's patterns together (a Problem, above) and toml's nesting depth (a TOML error, so one Problem). cctao adds no
