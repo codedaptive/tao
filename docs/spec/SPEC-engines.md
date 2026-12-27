@@ -189,6 +189,27 @@ exit code: that is report's and cli's.
   one hard link (any second name, inside the folder too), is Failed (rule 12). On Windows a link here is a symbolic
   link or a junction, what std's `is_symlink` reports; a file or folder that is another kind of reparse point, such as
   a OneDrive file, is read as the file it is (SPEC-platforms, Other differences on Windows; ADR 0021).
+  - **Three of these refusals have a setting** (ADR 0141, ADR 0146). Each is set in the rule file's
+    `[refusal_overrides]` (SPEC-rules), and its default is unset, so the refusal above holds. Each lifts only its own
+    refusal. Every other way the read fails (not a regular file, changed while opened, a folder that cannot be
+    opened, a file that cannot be read) has no setting.
+    - **`ast_grep_rule_outside_folder`.** Refused: `ast-grep rule <check> is outside the rule file's folder (override:
+      ast_grep_rule_outside_folder)`. When set, a `check` path that is absolute or climbs with `..` is read where it
+      points: a relative one is joined to the rule file's folder, with `..` resolved as text. The walk starts at the
+      YAML's own folder made canonical (`Files::resolve_dir`), so links above that folder are followed once, there, as
+      they are above the rule file's folder for a path inside.
+    - **`ast_grep_rule_through_links`.** Refused: `ast-grep rule <check> meets a link: cctao opens a rule YAML without
+      following links (override: ast_grep_rule_through_links)`. When set, the YAML is opened following every link on
+      its path and at the YAML itself. What it reaches must still be a regular file, and must still lie inside the
+      rule file's folder made canonical, unless `ast_grep_rule_outside_folder` is set too. A link that leads outside
+      is refused with the outside why.
+    - **`ast_grep_rule_hard_linked`.** Refused: `ast-grep rule <check> has more than one hard link: cctao reads a rule
+      YAML only when its folder holds the only link (override: ast_grep_rule_hard_linked)`. When set, a YAML with
+      more than one hard link is read. It must still be a regular file, opened as the two settings above say.
+    - Each setting set in the rule file is listed in the report's `overrides_in_force`, with the rule file as its
+      file (SPEC-report).
+    - Tests: each refusal is tested with its setting unset (Failed, the why naming the setting) and set (the YAML is
+      read). Also: a link that leads outside, with only the link setting set, is Failed with the outside why.
 - **params into ast-grep (Done 3):** the rule YAML may contain `{{name}}`; the adapter writes a copy to a temp file
   with each `{{name}}` replaced: a list param by its items regex-escaped and joined by `|`, a string as written. An
   unknown `{{name}}` is `Failed`. The temp file is removed after the run.

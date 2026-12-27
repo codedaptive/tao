@@ -175,7 +175,10 @@ and the kind decides whether it follows a link.
 - **A file cctao reads for itself is read without following a link.** cctao uses its content for its own purpose,
   and no engine reads it as that file. Examples: the first line of an extensionless script ("ShellCheck's files",
   below), and an ast-grep rule's YAML (SPEC-engines, ast-grep check path). Such a read goes through
-  `Files::read_no_follow` or an open that follows no link. A link there is left out or Failed, as each line says.
+  `Files::read_no_follow` or an open that follows no link. A link there is left out or Failed, as each line says. A
+  read that is Failed for a link names the setting that lifts it (ADR 0146): today only ast-grep's rule YAML is
+  Failed this way. A link left out is not a refusal and has no setting (SPEC-cli, Each refusal cctao imposes has its
+  own override).
 - **A file cctao reads because an engine will read it is read as that engine reads it.** That is an engine's
   settings, which cctao vets, merges or looks for:
   - vets: gitleaks' config chain and `.gitleaksignore`;

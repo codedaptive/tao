@@ -59,7 +59,8 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   never a rule silently dropped. Each of the four places has a failing case.
 - **`[refusal_overrides]`** (ADR 0141, ADR 0144): the rule file's table of refusal settings (SPEC-cli, Each refusal
   cctao imposes has its own override). It is a table apart from `[[override]]`, which changes a set's rule. Each key
-  must be a setting a rule file may set, and none exists yet. A key that names a setting of the user's config
+  must be a setting a rule file may set: `ast_grep_rule_hard_linked`, `ast_grep_rule_outside_folder` or
+  `ast_grep_rule_through_links` (ADR 0146; SPEC-engines, ast-grep check path). A key that names a setting of the user's config
   (`records_through_links`, `install_record_through_links`, `config_through_link`) is a Problem at the key: what
   "`<key>` guards the user's home folder, so a rule file cannot set it", fix "Set it under [refusal_overrides] in
   your own ~/.config/cctao/config.toml, or remove it here." Any other key is a Problem at the key: what "unknown key
@@ -71,6 +72,11 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
     `HomeSetting::ALL` in the same order, `name(self) -> &'static str` (`config_through_link`,
     `install_record_through_links`, `records_through_links`) and `from_name(&str) -> Option<HomeSetting>`. rules' check of `[refusal_overrides]` and cli's reader of the
     user's config both take the names from it.
+  - **`rules::RuleSetting`** (ADR 0146) is the one home of the rule file's setting names, built as `HomeSetting` is:
+    `enum RuleSetting { AstGrepRuleHardLinked, AstGrepRuleOutsideFolder, AstGrepRuleThroughLinks }`, in name order,
+    with `RuleSetting::ALL` in the same order, `name(self) -> &'static str` (`ast_grep_rule_hard_linked`,
+    `ast_grep_rule_outside_folder`, `ast_grep_rule_through_links`) and `from_name(&str) -> Option<RuleSetting>`.
+    rules' check of `[refusal_overrides]` and engines' check of a setting both take the names from it.
 - **Matching keeps case** (ADR 0140). The globs in those four places, and an exception's `path`, match a path with
   its case as written, on every file system: `src/**` does not match `Src/main.rs`, even on a case-insensitive
   volume. So a check gives the same answer on a Mac and in CI.

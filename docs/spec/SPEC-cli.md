@@ -172,7 +172,10 @@ a file unwritten. A Problem in the rule file, a `check` or param the engine does
 cannot read are not refusals. They are errors in what the user wrote, and the fix is to correct it. Nor is
 `cctao rules --loosened` against a base with no rule file (WO-cli-1, Approvals under `--base`): with no base rules
 there is nothing to compare, so it stays exit 2 naming the missing input, never a result made up, and has no setting
-(ADR 0142).
+(ADR 0142). Nor are three reads that follow no link, since none of them fails a rule (ADR 0146). ShellCheck's list
+leaves out a link, and lists its target itself when that target is in scope (SPEC-engines-common). The git engine
+skips a changed path that is not a regular file, as git does. A finding's key reads a link as empty text on both
+sides, so the keys still meet (SPEC-report).
 - Each refusal has exactly one setting that turns it off, and no setting turns off more than one. There is no
   blanket bypass.
 - With no setting set, cctao behaves exactly as it does without this section.
@@ -208,7 +211,8 @@ there is nothing to compare, so it stays exit 2 naming the missing input, never 
 - **The settings so far** (ADR 0144). Each is described at its refusal:
   - in the user's config: `records_through_links` (WO-cli-5), `install_record_through_links` (WO-cli-4) and
     `config_through_link` (WO-cli-state);
-  - in a rule file: none yet.
+  - in a rule file: `ast_grep_rule_outside_folder`, `ast_grep_rule_through_links` and `ast_grep_rule_hard_linked`
+    (SPEC-engines, ast-grep check path; ADR 0146).
 - **Reading the settings** (ADR 0144). cli reads the user's config's `[refusal_overrides]` when the config is
   trusted (above). A key that is not a setting of the user's config, or a value other than `true`, gives one line on
   stderr, `cctao: <file>: [refusal_overrides] <key>: <what>`, and that key alone is not applied. A value `false` is
