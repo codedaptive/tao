@@ -584,6 +584,11 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
   Other differences 4 and 5). Install's `make_dirs` is not one of them: it asks only whether each missing state
   folder is there and makes it, so it goes through `Files` (`read_info`, then `make_dir`). The std recheck right
   after it is the link look.
+- **The why of a failed `Files` call** (Coord-cli #18218). Where a cli message gives the `<why>` of a failed `Files`
+  call, it is the `FileError`'s, in cli's words: `is not there`, `is not text`, `is not a file`, `is not a folder`,
+  `is a symbolic link`, `is outside the folder`, `already exists`, `changed while read`, `is hard linked`, or
+  `cannot read <folder>`. Any other error, a permission error among them, keeps the system's own text. This holds for
+  import's reads of the rule file, `pyproject.toml` and ruff's settings files, as for every other `Files` read.
 - Windows (Tao step 3, milestone tao 10; ADR 0010): install and uninstall work on Windows, as SPEC-platforms
   "Install and uninstall on Windows" says. In short:
   - the file is `cctao.exe` in `%USERPROFILE%\.local\bin`, with no file mode;
