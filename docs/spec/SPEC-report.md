@@ -101,7 +101,10 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   applied there, so no finding there is not a verified clean result. `counts.uncertain` is its length. Text prints
   one line per entry after the `skipped:` lines, `uncertain: <path> (<rule>): <why>`, and the counts line ends
   `, Q uncertain`, `0` included. An entry never sets an exit code. Entries come from the head's runs only, as
-  `skipped`'s do. There are two kinds, each built from what cctao already reads:
+  `skipped`'s do. A narrowed run (`cctao check <path>...`; SPEC-engines, No file under the paths given) keeps only
+  the entries under its paths, as it keeps skipped files: a changed file's entry when the file is under one of
+  them, and a SwiftLint config's entry when a covered file in that config's folder is. There are two kinds, each
+  built from what cctao already reads:
   - **A SwiftLint subfolder config** (SPEC-engines-common, SwiftLint; ADR 0125). For a SwiftLint rule that ran, each
     `.swiftlint.yml` in a subfolder holding a covered file whose `disabled_rules` names a rule other than the check's
     identifier gives one entry. `path` is that config, relative to the rule file's folder. The why is `disables
@@ -111,12 +114,17 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   - **A changed file git gives no added lines** (ADR 0109; Added lines, below). Under `--base` in the added-lines
     mode, a file that `changes` lists as changed and not added since the base, that has no added range, and that
     holds a finding of the head's run gives one entry per rule with such a finding. Those findings are dropped as
-    before. The why is `git gave this changed file no added lines (a .gitattributes -diff, binary or diff= driver,
-    or only removed lines), so this rule's findings in it were dropped as on untouched lines`. For a git rule's
-    change check (SPEC-scripted-checks), each such file the rule covers gives one entry, with the why `git gave this
-    changed file no added lines (a .gitattributes -diff, binary or diff= driver, or only removed lines), so the
-    change check saw none in it`. report builds the first when it filters by added lines; engines reports the
-    second with the git rule's run.
+    before. A file changed or renamed counts, a rename or a mode change alone included: git gives a `-diff` file no
+    added lines whether or not it was also renamed, so cctao cannot tell a bare rename from an edited one. An added
+    file gives none (it is wholly added, above), and a deleted file gives none, for the change check as well: no
+    head file is left to cover, and no added line can be hidden in it. A rule
+    out of play (covers nothing, or not applicable) gives no entry: its outcome already says it checked nothing. The why is `git gave this changed file no added lines (a
+    .gitattributes -diff, binary or diff= driver, only removed lines, or a rename or mode change alone), so this
+    rule's findings in it were dropped as on untouched lines`. For a git rule's change check
+    (SPEC-scripted-checks), each such file the rule covers gives one entry, with the why `git gave this changed file
+    no added lines (a .gitattributes -diff, binary or diff= driver, only removed lines, or a rename or mode change
+    alone), so the change check saw none in it`. report builds the first when it filters by added lines; engines
+    reports the second with the git rule's run.
   - **Interface:** `report::Uncertain { rule: String, engine: rules::Engine, path: rules::RelPath, why: String }`
     (Debug, Clone, PartialEq, Eq, Serialize) is one entry. cli adds the engines' entries to a built report with
     `Report::with_uncertain(self, Vec<Uncertain>) -> Report`, which appends to `uncertain`, sets
