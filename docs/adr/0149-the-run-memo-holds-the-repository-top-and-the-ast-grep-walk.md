@@ -3,13 +3,22 @@
 - Date: 2026-12-27
 - Decided by: the designer while Bob was away, on Orc-Tao's recommendation (#18747) for
   engines-perf-ast-grep-precheck (Coord-engines #18745), milestone tao 5. Kong asked for this ADR.
-- Spec change: SPEC-engines, WO-engines-1. Two new bullets after the listing bullet, and the `ProbeMemo` line.
+- Spec change: SPEC-engines, WO-engines-1. Two new bullets after the listing bullet, and the `ProbeMemo` line; a
+  sub-bullet under the first for a folder an engine is launched with.
 
 ## What changes
 - The run's `ProbeMemo` also holds, by folder, the repository top (`tops`) and the files ast-grep is handed
   (`walked`). Each is asked at most once per folder per memo. A failed answer is remembered as the same failure.
 - Each ast-grep rule's YAML is read for its languages once per rule, not once per file.
 - A memo is never used after a `Repo::init` at a folder it answered for.
+- Added the same day (Orc-Tao #18901, Coord-engines #18899, a severity 2 FIX-FORWARD on engines-ff-mypy-home): where
+  an adapter gives an engine the top as a folder (sqlfluff's `HOME`, mypy's config-search top), it resolves the
+  memo's top through `Files::resolve_dir` at each launch, asked fresh, and falls back to the rule's folder when it no
+  longer resolves (engines `top_or_folder.rs`). The memo holds git's answer, not the disk's. Whether the folder
+  resolves is a question about the disk when the engine starts, and a held answer could name a folder that is gone.
+  Two rules can then be given different folders only when the disk changed between their launches. The resolve is a
+  path lookup, small beside the engine's own start, so holding it would buy no speed. Not chosen: holding the
+  resolve per folder in the memo, which would keep every rule on one answer, but possibly a stale one.
 
 ## Why
 - **Speed.** On Tao's own repository at v1.2.0, the whole rise in develop's own time over 1.2.0 was the ast-grep

@@ -66,6 +66,13 @@ exit code: that is report's and cli's.
   (`walked`). Each is asked at most once per folder per memo, and every rule of the run reads the same answer. An
   answer that fails is remembered as the same failure, so every rule that needs it fails alike. Each ast-grep rule's
   YAML is read for its languages once per rule, not once per file.
+  - **A folder an engine is launched with is resolved at its launch, not held** (ADR 0149). Where an adapter gives
+    an engine the repository top as a folder (sqlfluff's `HOME`, and `USERPROFILE` on Windows; mypy's config-search
+    top), it takes the memo's top and resolves it through `Files::resolve_dir` when it launches the engine, asked
+    fresh each time. If it no longer resolves, the engine is given the rule's folder instead. The memo holds git's
+    answer; whether that folder resolves, and to what, is a question about the disk at the moment the engine starts,
+    so a held answer could name a folder that is gone. Two rules launched apart can then be given different folders
+    only when the disk changed between their launches, and each is given the folder as it stood when it started.
 - **A memo never outlives a change to what it answered.** A memo that holds an answer for a folder is not used after
   a `Repo::init` at that folder. Today the only `Repo::init` is cli's `make_folder`, which runs before the run's
   memo is made. A command that writes into the folder between runs already makes a memo per run (above).
