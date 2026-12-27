@@ -11,7 +11,7 @@ fn state_dispatch_writes_config_under_the_passed_home() {
         let cwd = Home::new();
         let clock = FakeClock::new(1_795_680_000);
         let process = ProcessValues {
-            home: Some(home.0.clone()),
+            home: crate::Home::Absolute(home.0.clone()),
             vars: engines::EnvVars::default(),
             exe: Err(io::Error::other("no exe")),
             interactive: false,

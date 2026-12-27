@@ -96,7 +96,14 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     }
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
-    let next = next_step(exit, base_failed.then_some(BASE_FAILED_FIX), &path, &pairs, args.json);
+    let next = next_step(
+        exit,
+        base_failed.then_some(BASE_FAILED_FIX),
+        &path,
+        &pairs,
+        args.json,
+        !report.uncertain.is_empty(),
+    );
     if let Err(why) = &config {
         let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
     }

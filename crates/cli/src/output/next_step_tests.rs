@@ -17,7 +17,7 @@ fn file() -> &'static Path {
 
 fn step(exit: u8, fix: Option<&str>, entries: &[Entry]) -> String {
     let pairs: Vec<_> = entries.iter().map(|(entry, cause)| (entry, *cause)).collect();
-    next_step(exit, fix, file(), &pairs, false)
+    next_step(exit, fix, file(), &pairs, false, false)
 }
 
 fn entry(engine: Engine, why: &str, cause: Option<NotAvailableCause>) -> Entry {
@@ -37,6 +37,16 @@ fn absent(engine: Engine) -> Entry {
 fn exit_0_has_nothing_to_do_whatever_the_other_arguments() {
     assert_eq!(step(0, None, &[]), "nothing to do");
     assert_eq!(step(0, Some("Write it."), &[absent(Engine::Ruff)]), "nothing to do");
+    let rows = [
+        ("text uncertain", 0, false, true, "nothing to fix in what was checked; the uncertain entries above were not checked clean"),
+        ("json uncertain", 0, true, true, "nothing to fix in what was checked; the entries in uncertain were not checked clean"),
+        ("text clean", 0, false, false, "nothing to do"),
+        ("json clean", 0, true, false, "nothing to do"),
+        ("findings uncertain", 1, false, true, "fix the findings above, or add an approved [[exception]] with its expires date to repo/tao.toml"),
+    ];
+    for (case, exit, json, uncertain, expected) in rows {
+        assert_eq!(next_step(exit, None, file(), &[], json, uncertain), expected, "{case}");
+    }
 }
 
 #[test]
@@ -194,7 +204,7 @@ fn unknown_codes_point_at_the_output() {
 fn next_step_exit_6_names_the_rule_file() {
     let (entry, cause) = absent(Engine::Ruff);
     assert_eq!(
-        next_step(6, Some("Write it."), Path::new("team/rules/tao.toml"), &[(&entry, cause)], false),
+        next_step(6, Some("Write it."), Path::new("team/rules/tao.toml"), &[(&entry, cause)], false, false),
         "fix the paths of each rule that covers nothing above, or remove it from team/rules/tao.toml"
     );
 }
@@ -203,7 +213,7 @@ fn next_step_exit_6_names_the_rule_file() {
 fn next_step_exit_6_under_json_names_covers_nothing_and_the_rule_file() {
     let (entry, cause) = absent(Engine::Ruff);
     assert_eq!(
-        next_step(6, Some("Write it."), Path::new("team/rules/tao.toml"), &[(&entry, cause)], true),
+        next_step(6, Some("Write it."), Path::new("team/rules/tao.toml"), &[(&entry, cause)], true, false),
         "fix the paths of each rule in covers_nothing, or remove it from team/rules/tao.toml"
     );
 }

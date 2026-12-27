@@ -1,3 +1,4 @@
+mod absolute_home;
 mod append_telemetry;
 mod approval_check_at;
 mod approval_check_of;
@@ -20,6 +21,7 @@ mod case_path;
 mod case_rel_path;
 mod case_rule;
 mod char_count;
+mod check_home;
 mod check_restore;
 mod commit_pick;
 mod commit_reads;
@@ -152,6 +154,10 @@ mod write_usage_error;
 
 #[cfg(test)]
 mod failing_out;
+#[cfg(test)]
+mod absolute_home_tests;
+#[cfg(test)]
+mod check_home_tests;
 #[cfg(test)]
 mod report_to_tests;
 #[cfg(test)]
@@ -366,3 +372,4 @@ pub use run_check::run_check;
 pub use run_install::run_install;
 pub use run_rules::run_rules;
 pub use run_uninstall::run_uninstall;
+pub use write_usage_error::write_usage_error;

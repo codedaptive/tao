@@ -1,7 +1,13 @@
 use std::io::{self, IsTerminal};
 
 fn main() {
-    let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+    let args = match cli::utf8_args(std::env::args_os().skip(1)) {
+        Ok(args) => args,
+        Err(e) => {
+            cli::write_usage_error(&mut io::stderr().lock(), &e);
+            std::process::exit(2);
+        }
+    };
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(e) => {

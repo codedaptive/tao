@@ -451,6 +451,35 @@ fn a_clean_report_is_the_counts_then_nothing_to_do() {
 }
 
 #[test]
+fn exit_0_with_an_uncertain_entry_names_it_in_the_next_line() {
+    let run_rules = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| CheckedRules {
+        runs: vec![RuleRun::new("q".to_string(), Engine::Ruff, RuleOutcome::Findings(vec![]), None)
+            .with_uncertain(vec![engines::Uncertain {
+                rule: "q".into(),
+                engine: Engine::Ruff,
+                path: RelPath::new("a.py"),
+                why: "could not check file".into(),
+            }])],
+        engines: vec![],
+    };
+    let w = CheckWorld { run_rules: &run_rules, ..world() };
+    for (name, json, expected) in [
+        ("text", false, "next: nothing to fix in what was checked; the uncertain entries above were not checked clean"),
+        ("json", true, "nothing to fix in what was checked; the entries in uncertain were not checked clean"),
+    ] {
+        let (code, out, err) = check(&CheckArgs { json, ..CheckArgs::default() }, &w);
+        assert_eq!((code, err.as_str()), (0, ""), "{name}");
+        if json {
+            let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(value["next"], expected, "{name}");
+            assert_eq!(value["exit"], 0, "{name}");
+        } else {
+            assert_eq!(without_counts_tail(&out).lines().last(), Some(expected), "{name}: {out}");
+        }
+    }
+}
+
+#[test]
 fn control_escape_finding_text_and_json() {
     let original = "a\u{1b}b\rc\u{7}d\u{7f}e\u{9b}f";
     let found = |_: &RuleFile, _: Outcomes, _: Option<(&Path, &Oid)>, _: NoFiles, _: &ApprovalCheck| {

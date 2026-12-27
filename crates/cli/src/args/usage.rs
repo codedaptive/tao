@@ -1,5 +1,3 @@
-//! `USAGE`: the text `cctao help` prints for Code Chi Tao.
-
 pub const USAGE: &str = "\
 usage:
 cctao check [--rules <path>] [--base <rev> [--added-lines]] [--kind quality|security] [--json] [<path>...]
@@ -34,6 +32,7 @@ off), each session's keys in sessions/, the install record, the import record) a
 in the state folder; cctao state on writes state = true.
 A config.toml, or a folder on its way, that is not a plain file or folder is refused: exit 2, nothing written.
 Each log holds at most 16 MiB, one older file kept; keys files unchanged for 30 days are removed.
+The state folder serves one user, running one install or uninstall at a time.
 
 cctao import ruff moves the project's ruff settings (the first .ruff.toml, ruff.toml or pyproject.toml [tool.ruff]
 from the rule file's folder up to the top of the repository) into the rule file: one rule per selector, the

@@ -55,6 +55,11 @@ fn dot_and_dot_dot_are_resolved_without_the_disk() {
     let only =
         only_paths(&paths(&["./a.py", "../lib/./b.py", "x/../c.py"]), Path::new("/repo/app"), Path::new("/repo")).unwrap();
     assert_eq!(texts(&only), vec!["app/a.py", "lib/b.py", "app/c.py"]);
+    let folder = PathBuf::from(crate::native_absolute::native_absolute("repo"));
+    let rows = [("link parent is lexical", "a/link/../b", vec![RelPath::new("a/b")])];
+    for (case, path, expected) in rows {
+        assert_eq!(only_paths(&[PathBuf::from(path)], &folder, &folder).unwrap(), expected, "{case}");
+    }
 }
 
 #[test]

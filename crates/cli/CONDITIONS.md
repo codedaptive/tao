@@ -2,6 +2,11 @@
 
 Each function or method in `crates/cli/src/` visible outside its own file (`pub`, `pub(crate)`, `pub(super)`), with one line per condition and the test that checks it (`<path from crates/cli>::<test function>`, then the table row in brackets when the test is a table). A condition no test can reach yet keeps its line, marked `(no test: refactor candidate, <the seam it needs>)`. A public type has no lines of its own; its public methods do.
 
+## absolute_home
+- An unset home gives none: `src/app/absolute_home_tests.rs::absolute_home_classifies_home` (`unset`)
+- An absolute home gives its path: `src/app/absolute_home_tests.rs::absolute_home_classifies_home` (`absolute`)
+- A home that is not absolute is the usage error `<VAR> is not absolute (<value>)` with the fix to set it to an absolute folder: `src/app/absolute_home_tests.rs::absolute_home_classifies_home` (`relative`)
+
 ## accept_head_line
 - Ruff 0.17.4 names tested line 0.17: `src/accept_head_line_tests.rs::accept_head_line_rows` (`ruff in line`)
 - Git 2.56.1 names tested line 2.56: `src/accept_head_line_tests.rs::accept_head_line_rows` (`git in line`)
@@ -376,6 +381,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Multibyte scalar counts once: `src/app/char_count_tests.rs::char_count_counts_scalar_values` (`é`)
 - Mixed widths count scalars not bytes: `src/app/char_count_tests.rs::char_count_counts_scalar_values` (`café`)
 
+## check_home
+- An unset home gives none and writes nothing: `src/app/check_home_tests.rs::check_home_classifies_and_reports_home` (`unset`)
+- An absolute home gives its path and writes nothing: `src/app/check_home_tests.rs::check_home_classifies_and_reports_home` (`absolute`)
+- A home that is not absolute gives none and writes `cctao: <VAR> is not absolute (<value>), so nothing is kept for this run` once: `src/app/check_home_tests.rs::check_home_classifies_and_reports_home` (`relative`)
+- Controls in the value are escaped in that line: `src/app/check_home_tests.rs::check_home_classifies_and_reports_home` (`control`)
+
 ## check_json
 - No base omits base and retains null base_mode: `src/output/check_json_tests.rs::without_a_base_required_fields_are_present_and_base_is_absent`
 - Keep serialized report keys without internal record: `src/output/check_json_tests.rs::without_a_base_required_fields_are_present_and_base_is_absent`
@@ -509,8 +520,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - `check` returns only usage line 1 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`check`)
 - `rules` returns only usage lines 2 and 3 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`rules`)
 - `baseline` returns only usage line 4 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`baseline`)
-- `install` returns only usage line 5 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`install`)
-- `uninstall` returns only usage line 6 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`uninstall`)
+- `install` returns usage line 5, an empty line, then `The state folder serves one user, running one install or uninstall at a time.`, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`install`)
+- `uninstall` returns usage line 6, an empty line, then the same state-folder sentence, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`uninstall`)
 - `state` returns only usage lines 7 and 8 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`state`)
 - `stats` returns only usage line 9 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`stats`)
 - `import` returns only usage line 10 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`import`)
@@ -942,10 +953,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Reject non-comment text following a table header: `src/ruff_import/header_path_tests.rs::header_path_rows` (`trailing text after the header`)
 
 ## home_from
-- Keep the absolute home path: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`set`)
-- An unset variable gives no home: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`unset`)
-- An empty variable gives no home: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`empty`)
-- Keep a relative home path as given: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`relative`)
+- An absolute value gives `Home::Absolute` with the path: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`set`)
+- An unset variable gives `Home::Unset`: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`unset`)
+- An empty variable gives `Home::Unset`: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`empty`)
+- A relative value gives `Home::NotAbsolute` with the value: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`relative`)
+- On Windows `\x` (a root, no drive) gives `Home::NotAbsolute`: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`rooted without drive`, cfg(windows))
+- On Windows `C:x` (a drive, no root) gives `Home::NotAbsolute`: `src/home_from_tests.rs::the_home_folder_from_the_value_given` (`drive relative`, cfg(windows))
 
 ## host_from
 - Keep absolute home, PATH, executable, working directory and interactive flag: `src/install/host_from_tests.rs::every_value_lands_in_its_field`
@@ -1274,6 +1287,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 
 ## next_step
 - Exit 0 ignores fixes and causes: `src/output/next_step_tests.rs::exit_0_has_nothing_to_do_whatever_the_other_arguments`
+- Exit 0 with an uncertain entry gives `nothing to fix in what was checked; the uncertain entries above were not checked clean`: `src/output/next_step_tests.rs::exit_0_has_nothing_to_do_whatever_the_other_arguments` (`text uncertain`)
+- Exit 0 with an uncertain entry under JSON gives `nothing to fix in what was checked; the entries in uncertain were not checked clean`: `src/output/next_step_tests.rs::exit_0_has_nothing_to_do_whatever_the_other_arguments` (`json uncertain`)
 - Exit 1 names exception and rule path: `src/output/next_step_tests.rs::exit_1_fixes_the_findings_or_adds_an_exception_to_the_rule_file`
 - Exit 2 uses fix: `src/output/next_step_tests.rs::exit_2_gives_the_fix`
 - Exit 2 without fix points to error: `src/output/next_step_tests.rs::exit_2_without_a_fix_points_at_the_error`
@@ -1324,6 +1339,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Parent resolving to root selects all: `src/app/only_paths_tests.rs::parent_from_a_subfolder_is_the_whole_tree`
 - Preserve order from cwd: `src/app/only_paths_tests.rs::relative_paths_are_taken_from_cwd_in_the_order_given`
 - Normalize dot components lexically: `src/app/only_paths_tests.rs::dot_and_dot_dot_are_resolved_without_the_disk`
+- A `..` after a link is resolved as text, `a/link/../b` giving `a/b`: `src/app/only_paths_tests.rs::dot_and_dot_dot_are_resolved_without_the_disk` (`link parent is lexical`)
 - Normalize rule folder: `src/app/only_paths_tests.rs::the_folder_is_normalised_too`
 - Relativize absolute descendant: `src/app/only_paths_tests.rs::an_absolute_path_inside_the_folder_stays_as_given`
 - Reject outside path: `src/app/only_paths_tests.rs::a_path_outside_the_folder_is_a_usage_error`
@@ -1703,7 +1719,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - With empty PATH and a package-owned executable give only the package note: `src/install/plan/plan_install_tests.rs::empty_path_with_a_package_owned_binary_gives_only_the_prefix_note`
 
 ## ports_of
-- Ports read the supplied environment per command: `src/app/ports_of_tests.rs::ports_of_uses_the_supplied_environment_per_command`
+- Ports read the supplied environment per command and lend the GitRepo they are given: `src/app/ports_of_tests.rs::ports_of_uses_the_supplied_environment_per_command`
 
 ## problem_line
 - Path, line, column, problem and fix with two-space separators and no newline: `src/output/problem_line_tests.rs::file_line_col_then_what_and_fix_two_spaces_apart`
@@ -2259,6 +2275,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Uninstall with no home exits 2, names the missing home and writes nothing to stdout: `src/app/run_tests.rs::a_command_needing_the_home_folder_exits_2_when_none_is_passed` (`uninstall`)
 - State dispatch uses the passed home: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home`
 - Stats dispatch uses the passed home and clock: `src/app/integration/stats_tests.rs::stats_dispatch_reads_the_passed_home_and_clock`
+- Stats and state with a home that is not absolute exit 2 with the usage error `<VAR> is not absolute (<value>)` and print nothing on stdout: `src/app/run_tests.rs::relative_home_rejects_stats_and_state`
 
 ## run_baseline_test
 - all hold: `src/app/run_baseline_test_tests.rs::run_baseline_test_rows` (`all hold`)
@@ -2330,6 +2347,8 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - The base run gets report_to's escaped err through check_report, so the base-copy guard's cannot-remove line reaches stderr escaped: `src/app/integration/check_world_real_tests.rs::base_copy_cleanup_error_reaches_escaped_stderr` (through report_to and check_report)
 - If a report write or flush fails at the start or partway through, `report_to` writes `cctao: cannot write the report: <error>` to stderr and returns exit 2. Nothing is appended after the failure: no savings log line, no session keys, no telemetry: `src/app/integration/run_check_home_tests.rs::failed_report_appends_neither_savings_nor_telemetry`, `src/app/run_check_tests.rs::json_usage_error_reports_output_failure_after_usage`, `src/app/report_to_tests.rs::report_to_reports_the_first_output_failure`
 - Discovery failure gives usage error: `src/app/run_check_tests.rs::outside_a_repository_is_a_usage_error`
+- Exit 0 with an uncertain entry ends the text with `next: nothing to fix in what was checked; the uncertain entries above were not checked clean`: `src/app/run_check_tests.rs::exit_0_with_an_uncertain_entry_names_it_in_the_next_line` (`text`)
+- Exit 0 with an uncertain entry under `--json` gives `next` as `nothing to fix in what was checked; the entries in uncertain were not checked clean`: `src/app/run_check_tests.rs::exit_0_with_an_uncertain_entry_names_it_in_the_next_line` (`json`)
 - Rule file problems exit two: `src/app/run_check_tests.rs::rule_file_problems_are_listed_with_exit_2`
 - Outside path rejected: `src/app/run_check_tests.rs::a_path_outside_the_rule_files_folder_is_a_usage_error`
 - Unresolved base stops before engines: `src/app/run_check_tests.rs::a_base_naming_no_commit_is_a_usage_error_before_any_engine_runs`
@@ -2959,6 +2978,10 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Year 2000 includes February 29: `src/home_files/utc_rfc3339_tests.rs::utc_rfc3339_writes_the_utc_second` (`leap day`)
 - Last second of 2023 gives `2023-12-31T23:59:59Z`: `src/home_files/utc_rfc3339_tests.rs::utc_rfc3339_writes_the_utc_second` (`year-end second`)
 - Year 2100 skips February 29: `src/home_files/utc_rfc3339_tests.rs::utc_rfc3339_writes_the_utc_second` (`century without a leap day`)
+
+## utf8_args
+- Arguments that are all UTF-8 come back in order, unchanged: `src/utf8_args_tests.rs::utf8_args_preserves_text_or_reports_first_invalid_argument`
+- An argument that is not UTF-8 is a usage error naming the first bad argument's 1-based place, nothing replaced: `src/utf8_args_tests.rs::utf8_args_preserves_text_or_reports_first_invalid_argument` (cfg(unix))
 
 ## version_after_name
 - Append parenthesized commit: `src/output/version_after_name_tests.rs::the_version_then_the_commit_in_brackets` (`0.1.0, abc1234`)

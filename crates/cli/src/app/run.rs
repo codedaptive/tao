@@ -1,3 +1,5 @@
+use super::absolute_home::absolute_home;
+use super::check_home::check_home;
 use super::escaped_writer::EscapedWriter;
 use super::pick_escaped::pick_escaped;
 use super::report_to::report_to;
@@ -13,7 +15,7 @@ use super::run_uninstall::run_uninstall;
 use super::write_usage_error::write_usage_error;
 use super::{ports_of, BaselineWorld, CheckWorld, ProcessValues, RulesWorld, StatsWorld};
 use crate::args::command_help;
-use crate::{parse_args, version_text, Command, InstallHost, USAGE};
+use crate::{parse_args, version_text, Command, Home, InstallHost, UsageError, USAGE};
 use std::io::Write;
 use std::path::Path;
 
@@ -26,10 +28,7 @@ pub fn run(
 ) -> u8 {
     let command = match parse_args(args) {
         Ok(command) => command,
-        Err(e) => {
-            write_usage_error(&mut EscapedWriter { inner: err }, &e);
-            return 2;
-        }
+        Err(e) => return usage_exit(err, &e),
     };
     let git = repo_git::GitRepo::default();
     let ports = ports_of(process.vars.clone(), process.clock, &git);
@@ -49,7 +48,7 @@ pub fn run(
         }),
         Command::Rules(rules_args) => run_rules(&rules_args, cwd, &RulesWorld::real(ports, process.clock), out, err),
         Command::Check(check_args) => {
-            run_check(&check_args, cwd, &CheckWorld::real(ports, process.home, &report_ports), out, err)
+            run_check(&check_args, cwd, &CheckWorld::real(ports, check_home(process.home, err), &report_ports), out, err)
         }
         Command::Baseline(baseline_args) => run_baseline_test(&baseline_args, &BaselineWorld::real(ports, &report_ports), out, err),
         Command::Install(install_args) => match real_host(process, cwd, err) {
@@ -70,12 +69,20 @@ pub fn run(
                 Err(code) => code,
             }
         }
-        Command::State(state_args) => run_state(&state_args, process.home.as_deref(), &host::Disk, out, err),
-        Command::Stats(stats_args) => {
-            run_stats(&stats_args, &StatsWorld::real(process.home, process.clock), out, err)
-        }
+        Command::State(state_args) => match absolute_home(process.home) {
+            Ok(home) => run_state(&state_args, home.as_deref(), &host::Disk, out, err),
+            Err(e) => usage_exit(err, &e),
+        },
+        Command::Stats(stats_args) => match absolute_home(process.home) {
+            Ok(home) => run_stats(&stats_args, &StatsWorld::real(home, process.clock), out, err),
+            Err(e) => usage_exit(err, &e),
+        },
         Command::Import(import_args) => {
-            run_import(&import_args, cwd, &ImportWorld::real(ports, process.home, process.clock), out, err)
+            let home = match process.home {
+                Home::Unset => None,
+                Home::NotAbsolute(path) | Home::Absolute(path) => Some(path),
+            };
+            run_import(&import_args, cwd, &ImportWorld::real(ports, home, process.clock), out, err)
         }
     }
 }
@@ -83,8 +90,10 @@ pub fn run(
 fn real_host(process: ProcessValues<'_>, cwd: &Path, err: &mut dyn Write) -> Result<InstallHost, u8> {
     InstallHost::real(
         process.home, process.vars.get("PATH").map(Into::into), process.exe, cwd, process.interactive,
-    ).map_err(|e| {
-        write_usage_error(&mut EscapedWriter { inner: err }, &e);
-        2
-    })
+    ).map_err(|e| usage_exit(err, &e))
+}
+
+fn usage_exit(err: &mut dyn Write, error: &UsageError) -> u8 {
+    write_usage_error(&mut EscapedWriter { inner: err }, error);
+    2
 }

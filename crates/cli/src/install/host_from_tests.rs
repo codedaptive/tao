@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::host_from::host_from;
 use super::InstallHost;
-use crate::UsageError;
+use crate::{Home, UsageError};
 
 pub(super) fn abs(path: &str) -> PathBuf {
     if cfg!(windows) {
@@ -68,7 +68,7 @@ fn prefixes() -> Vec<PathBuf> {
 
 #[test]
 fn every_value_lands_in_its_field() {
-    let host = host_from(Some(abs("/home/ann")), Some(OsString::from("/usr/bin:/bin")), exe(), &abs("/work"), true);
+    let host = host_from(Home::Absolute(abs("/home/ann")), Some(OsString::from("/usr/bin:/bin")), exe(), &abs("/work"), true);
     assert_eq!(
         host,
         Ok(InstallHost {
@@ -84,12 +84,12 @@ fn every_value_lands_in_its_field() {
 
 #[test]
 fn home_unset_says_to_set_the_home_variable() {
-    assert_eq!(host_from(None, None, exe(), Path::new("/w"), false), Err(home_not_set()));
+    assert_eq!(host_from(Home::Unset, None, exe(), Path::new("/w"), false), Err(home_not_set()));
 }
 
 #[test]
 fn home_is_checked_before_the_binary() {
-    assert_eq!(host_from(None, None, gone(), Path::new("/w"), false), Err(home_not_set()));
+    assert_eq!(host_from(Home::Unset, None, gone(), Path::new("/w"), false), Err(home_not_set()));
 }
 
 #[test]
@@ -101,33 +101,33 @@ fn a_relative_home_says_to_set_an_absolute_home() {
             ..home_not_absolute()
         }),
     ] {
-        let host = host_from(Some(PathBuf::from(home)), None, exe(), Path::new("/w"), false);
+        let host = host_from(Home::NotAbsolute(PathBuf::from(home)), None, exe(), Path::new("/w"), false);
         assert_eq!(host, Err(expected), "{case}");
     }
 }
 
 #[test]
 fn a_relative_home_is_checked_before_the_binary() {
-    let host = host_from(Some(PathBuf::from("home/ann")), None, gone(), Path::new("/w"), false);
+    let host = host_from(Home::NotAbsolute(PathBuf::from("home/ann")), None, gone(), Path::new("/w"), false);
     assert_eq!(host, Err(home_not_absolute()));
 }
 
 #[test]
 fn an_unset_path_is_none() {
-    let host = host_from(Some(abs("/home/ann")), None, exe(), Path::new("/w"), false).unwrap();
+    let host = host_from(Home::Absolute(abs("/home/ann")), None, exe(), Path::new("/w"), false).unwrap();
     assert_eq!(host.path_var, None);
     assert!(!host.interactive);
 }
 
 #[test]
 fn an_empty_path_stays_an_empty_path() {
-    let host = host_from(Some(abs("/home/ann")), Some(OsString::new()), exe(), Path::new("/w"), false);
+    let host = host_from(Home::Absolute(abs("/home/ann")), Some(OsString::new()), exe(), Path::new("/w"), false);
     assert_eq!(host.map(|host| host.path_var), Ok(Some(OsString::from(""))));
 }
 
 #[test]
 fn a_missing_binary_says_to_run_cctao_from_its_file_not_to_set_home() {
-    let host = host_from(Some(abs("/home/ann")), None, gone(), Path::new("/w"), false);
+    let host = host_from(Home::Absolute(abs("/home/ann")), None, gone(), Path::new("/w"), false);
     assert_eq!(
         host,
         Err(UsageError {

@@ -6,7 +6,7 @@ use std::path::Path;
 
 pub(crate) fn write_problems(path: &Path, problems: &[rules::Problem], json: bool, out: &mut dyn Write) -> u8 {
     let fix = format!("fix each problem listed for {}", path.display());
-    let next = next_step(2, Some(&fix), path, &[], json);
+    let next = next_step(2, Some(&fix), path, &[], json, false);
     if json {
         let mut value = problems_json(path, problems);
         if let Some(object) = value.as_object_mut() {

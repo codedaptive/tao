@@ -1,13 +1,13 @@
 // codechi:test zut
 use super::{run, ProcessValues};
-use crate::USAGE;
+use crate::{Home, USAGE};
 use ports_fakes::FakeClock;
 use std::io;
 use std::path::Path;
 
 fn process(clock: &FakeClock) -> ProcessValues<'_> {
     ProcessValues {
-        home: None,
+        home: Home::Unset,
         vars: engines::EnvVars::default(),
         exe: Err(io::Error::other("no exe")),
         interactive: false,
@@ -33,15 +33,18 @@ fn help_prints_the_usage_and_exits_0() {
 
 #[test]
 fn command_help_prints_only_its_usage_and_exits_0() {
+    const STATE_NOTE: &str = "The state folder serves one user, running one install or uninstall at a time.";
     let lines: Vec<_> = USAGE.lines().collect();
-    let cases: &[(&[&str], usize)] = &[
-        (&["install", "--mode", "mcp", "--help"], 5),
-        (&["check", "-h"], 1),
-        (&["--version", "--help"], 12),
+    let cases: &[(&[&str], usize, &str)] = &[
+        (&["install", "--mode", "mcp", "--help"], 5, STATE_NOTE),
+        (&["uninstall", "-h"], 6, STATE_NOTE),
+        (&["check", "-h"], 1, ""),
+        (&["--version", "--help"], 12, ""),
     ];
-    for &(args, index) in cases {
+    for &(args, index, tail) in cases {
         let (code, out, err) = run_with(args);
-        assert_eq!((code, out, err.as_str()), (0, format!("{}\n", lines[index]), ""), "{args:?}");
+        let expected = if tail.is_empty() { format!("{}\n", lines[index]) } else { format!("{}\n\n{tail}\n", lines[index]) };
+        assert_eq!((code, out, err.as_str()), (0, expected, ""), "{args:?}");
     }
 }
 
@@ -78,7 +81,7 @@ fn control_escape_parse_failure_on_stderr() {
 fn control_escape_real_host_error_on_stderr() {
     let clock = FakeClock::new(0);
     let process = ProcessValues {
-        home: Some(std::path::PathBuf::from("rel\u{1b}home")),
+        home: Home::NotAbsolute(std::path::PathBuf::from("rel\u{1b}home")),
         ..process(&clock)
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
@@ -88,6 +91,31 @@ fn control_escape_real_host_error_on_stderr() {
     assert!(out.is_empty());
     assert!(err.contains("rel\\u{1b}home"), "{err:?}");
     assert!(!err.contains('\u{1b}'), "{err:?}");
+}
+
+#[test]
+fn relative_home_rejects_stats_and_state() {
+    let rows: &[(&str, &[&str], &str, &str)] = &[
+        ("stats", &["stats"], "rel/home", "rel/home"),
+        ("stats json", &["stats", "--json"], "rel/home", "rel/home"),
+        ("state", &["state"], "rel/home", "rel/home"),
+        ("state json", &["state", "--json"], "rel/home", "rel/home"),
+        ("state off", &["state", "off"], "rel/home", "rel/home"),
+        ("state on", &["state", "on"], "rel/home", "rel/home"),
+        ("control", &["stats"], "rel\u{1b}home", "rel\\u{1b}home"),
+    ];
+    for (case, args, home, shown) in rows {
+        let clock = FakeClock::new(0);
+        let process = ProcessValues { home: Home::NotAbsolute((*home).into()), ..process(&clock) };
+        let args: Vec<String> = args.iter().map(|arg| (*arg).to_string()).collect();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = run(&args, Path::new("/nowhere"), process, &mut out, &mut err);
+        let err = String::from_utf8(err).unwrap();
+        assert_eq!(code, 2, "{case}");
+        assert!(out.is_empty(), "{case}");
+        assert_eq!(err, format!("cctao: {} is not absolute ({shown})\nnext: Set {} to an absolute folder, then run the command again.\n", engines::HOME_VAR, engines::HOME_VAR), "{case}");
+        assert!(!err.contains('\u{1b}'), "{case}");
+    }
 }
 
 #[test]

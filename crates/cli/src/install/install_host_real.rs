@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use super::host_from::host_from;
 use super::is_placed::is_placed;
 use super::{InstallHost, InstallPaths};
-use crate::UsageError;
+use crate::{Home, UsageError};
 
 impl InstallHost {
     pub fn real(
-        home: Option<PathBuf>,
+        home: Home,
         path_var: Option<OsString>,
         exe: io::Result<PathBuf>,
         cwd: &Path,

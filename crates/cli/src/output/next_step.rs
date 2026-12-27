@@ -1,5 +1,3 @@
-//! `next_step`: the text after `next: ` for an exit code.
-
 use super::serde_name::serde_name;
 use engines::NotAvailableCause;
 use report::NotAvailable;
@@ -10,22 +8,21 @@ use std::path::Path;
 /// exit 3 never tells the user to install it.
 const TING_NOT_YET: &str = "Ting's checks are not available yet";
 
-/// What the user does next for each exit code: 0 has nothing to do; 1 fixes the findings or adds an exception, with
-/// its expires date, to `rule_file`; 2 gives the error's fix ("see the error above" when there is none); 3 says what
-/// to do about each entry of `not_available`, each paired with its rule run's cause (see `not_available_step`); 4
-/// raises the security findings; 5 gives the fix (the caller passes one only for a rule that failed on the base),
-/// else reads the engine output; 6 fixes the paths of each rule that covers nothing, or removes it from
-/// `rule_file`: as text it points at those rules above, and when `json` (the text is the --json `next`, which has
-/// no output above) it names the `covers_nothing` field instead; any other code points at the output above. Each
-/// argument is read only for the codes that use it: `fix` for 2 and 5, `json` only for 6.
 pub fn next_step(
     exit: u8,
     fix: Option<&str>,
     rule_file: &Path,
     not_available: &[(&NotAvailable, Option<NotAvailableCause>)],
     json: bool,
+    uncertain: bool,
 ) -> String {
     match exit {
+        0 if uncertain && json => {
+            "nothing to fix in what was checked; the entries in uncertain were not checked clean".to_string()
+        }
+        0 if uncertain => {
+            "nothing to fix in what was checked; the uncertain entries above were not checked clean".to_string()
+        }
         0 => "nothing to do".to_string(),
         1 => format!(
             "fix the findings above, or add an approved [[exception]] with its expires date to {}",

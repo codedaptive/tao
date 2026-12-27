@@ -106,7 +106,7 @@ fn a_home_alias_resolving_to_the_running_binary_takes_the_placed_spelling() {
         (fs::canonicalize(&placed).unwrap(), alias.join(".local/bin/cctao")),
         (other.clone(), other),
     ] {
-        let host = cli::InstallHost::real(Some(alias.clone()), f.host.path_var.clone(), Ok(exe), &f.root, false).unwrap();
+        let host = cli::InstallHost::real(cli::Home::Absolute(alias.clone()), f.host.path_var.clone(), Ok(exe), &f.root, false).unwrap();
         assert_eq!(host.exe, expected);
     }
 }

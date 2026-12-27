@@ -69,16 +69,15 @@ fn rules_body(
     exit
 }
 
-/// `text`, then the `next:` line for `exit` and the rule file at `rule_file`; returns `exit`.
 fn write_text(out: &mut dyn Write, text: &str, exit: u8, fix: Option<&str>, rule_file: &Path) -> u8 {
-    let _ = writeln!(out, "{text}next: {}", next_step(exit, fix, rule_file, &[], false));
+    let _ = writeln!(out, "{text}next: {}", next_step(exit, fix, rule_file, &[], false, false));
     exit
 }
 
 fn write_json(out: &mut dyn Write, mut value: Value, exit: u8, fix: Option<&str>, rule_file: &Path) -> u8 {
     if let Some(object) = value.as_object_mut() {
         object.insert("exit".to_string(), json!(exit));
-        object.insert("next".to_string(), json!(next_step(exit, fix, rule_file, &[], true)));
+        object.insert("next".to_string(), json!(next_step(exit, fix, rule_file, &[], true, false)));
     }
     let _ = writeln!(out, "{}", json_controls(&value.to_string()));
     exit
