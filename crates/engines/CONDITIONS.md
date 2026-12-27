@@ -696,6 +696,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A rule uses its own runner and count without changing the outer count — `flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run`.
 - A flow with no check returns hits with no count — `flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run`.
 - A stop after a check retains its count — `flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run`.
+- A rule's hits write to a cell of their own; flowed returns its entries and the outer host's cell is untouched — `flowed_gives_the_hits_and_the_count_of_the_rules_own_check_run`.
 
 ## folder_files
 
@@ -1272,6 +1273,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - The rule retains lookup, optional base, path selection and skipped-file storage — `rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars`
 - The supplied runner and counter replace the originals — `rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars`
+- The given uncertain cell becomes the host's — `rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars`.
 
 ## rule_reads
 
@@ -1350,6 +1352,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Unreadable output fails all members — `output_no_reader_can_read_fails_every_rule`
 - Unknown checks settle first and remaining checks retry without them — `an_unknown_check_falls_on_its_rule_and_the_rest_run_again_without_it`
 - Early stops keep their position without joining the pass — `a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first_rule_run`
+- Each rule in a shared run gets the uncertain entries its own hits call wrote, under its own rule id; a rule that wrote none gets none — `run_group_carries_each_rules_uncertainty`.
 - Unavailable engines run nothing — `an_engine_not_available_runs_nothing`
 - Base-only checks stay out when there is no base — `a_rule_marked_only_with_base_with_no_base_stays_out_of_the_shared_run`
 
@@ -1454,6 +1457,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid count and escaping YAML fail even without ast-grep — `a_bad_count_param_with_ast_grep_absent_is_failed_not_not_available`, `a_check_climbing_above_the_folder_with_ast_grep_absent_is_failed_not_not_available`
 - A rule whose outside kit sits at `**` gets the no-match reason without running Clippy — `outside_kit_excluding_every_path_never_runs_clippy`
 - A path miss settles without lookup or execution — `a_rule_matching_no_file_is_flagged_with_nothing_run_or_looked_up`
+- A rule run alone gets the uncertain entries its hits wrote, which its engine has already cut to the run's given paths, and the cell is emptied before each rule — `run_rules_listed_keeps_each_lone_rules_uncertainty`; lone and grouped rules are given the same paths — `an_apart_rule_runs_alone_over_the_folder_while_the_others_get_the_paths`.
 - An sgconfig declaring customLanguages fails every ast-grep rule before the no-files checks, other engines unaffected — `sgconfig_refusal_precedes_no_files_for_every_ast_grep_rule`
 - A matching file allows execution — `a_rule_matching_a_file_runs_with_no_flag`
 - A batched run's `files` holds every listed file across all batches — `a_rule_matching_a_file_runs_with_no_flag`
@@ -1716,7 +1720,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A counted run keeps the rule, engine, outcome and count — `new_with_a_count_gives_its_fields`.
 - Zero characters differs from an unknown count — `rule_runs_compare_by_every_field`.
 - A failed run without a count keeps its failure and no count — `new_with_no_count_gives_its_fields`.
-- An empty run starts without a reason, cause, file list, read list or skips — `new_has_no_no_files_flag_even_for_an_empty_run_with_no_count`.
+- An empty run starts without a reason, cause, file list, read list, skips or uncertain entries — `new_has_no_no_files_flag_even_for_an_empty_run_with_no_count`.
 
 ## RuleRun::with_cause
 
@@ -1746,6 +1750,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Skips replace earlier skips in input order without changing other fields — `with_skipped_keeps_the_given_order_and_all_other_fields`.
 - Repeated skips stay repeated — `with_skipped_keeps_the_given_order_and_all_other_fields`.
 - An empty list clears earlier skips — `with_skipped_keeps_the_given_order_and_all_other_fields`.
+
+## RuleRun::with_uncertain
+
+- Entries replace earlier entries in input order without changing other fields; repeated entries stay repeated; an empty list clears earlier entries — `with_uncertain_keeps_the_given_order_and_all_other_fields`.
 
 ## core_value
 
@@ -1871,6 +1879,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An excluded untracked path stays in the listing without a line or a read — `co_change_first_addition_and_untracked_reads`.
 - An untracked directory has no first line — `co_change_first_addition_and_untracked_reads`.
 - An unreadable untracked regular file in scope fails the listing and names the file — `co_change_first_addition_and_untracked_reads`.
+- Each listed path carries its change kind, none for untracked — `co_change_of_cases`, `co_change_first_addition_and_untracked_reads`.
 
 ## change_adds_of
 
@@ -1880,6 +1889,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A changed regular file with no ranges remains with an empty list of additions — `change_adds_filters_and_empty_hunks`.
 - An unreadable file with added lines fails the listing and names the file — `change_adds_filters_and_empty_hunks`.
 - Added-line ranges start at 1 or later; a `+0,0` hunk adds nothing — `change_adds_of_cases`, `change_adds_filters_and_empty_hunks`.
+- A kept regular file that changes gives with every change kind but added and no added range (a rename or a mode change alone included) is also listed as having no added lines; added and untracked files never are, empty or not; a deleted file is not listed — `change_adds_identifies_changed_files_without_ranges`, `change_adds_filters_and_empty_hunks`.
 
 ## line_refs_of
 
@@ -3017,6 +3027,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A rename includes the destination and the old path only if gone — `lists_every_changed_file_under_the_folder`.
 - Includes untracked files relative to the folder and drops those outside — `lists_every_changed_file_under_the_folder`.
 - Sorts all paths together and removes duplicates — `lists_every_changed_file_under_the_folder`.
+- Each changed path carries its change kind; a gone rename source and untracked files carry none — `lists_every_changed_file_under_the_folder`.
 
 ## co_change_hit
 
@@ -3064,6 +3075,7 @@ Each function or method visible outside its own file, with one line per conditio
 - GIT_CONFIG_GLOBAL replaces user defaults — `git_reads_cases`.
 - XDG_CONFIG_HOME selects the user git config directory — `git_reads_cases`.
 - Without XDG_CONFIG_HOME the home `.config/git/config` precedes `.gitconfig` — `git_reads_cases`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the home `.config/git/config` (git_reads.rs:19-20); Windows only — `git_reads_cases`.
 - An empty XDG_CONFIG_HOME also falls back to home; absent home omits home-derived paths — `git_reads_cases`.
 - The repository's `.git/config` follows user settings and absent files are omitted — `git_reads_cases`.
 - A `.git` file starting with `gitdir: ` redirects the repository directory relative to the top — `git_reads_cases`.
@@ -3188,6 +3200,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A changed document adding the required line passes — `changed_document_with_added_version_is_clean`.
 - Missing additions report tracked and untracked documents — `changed_document_without_added_version_is_reported`, `untracked_document_without_version_is_reported`.
 - Only in-scope changed-glob matches need their added lines read — `run_change_adds_with_validates_before_reading_and_filters_paths`.
+- Each file listed as having no added lines that lies under the run's paths (every one, with no paths) gives one uncertain entry with the why `git gave this changed file no added lines (a .gitattributes -diff, binary or diff= driver, only removed lines, or a rename or mode change alone), so the change check saw none in it`; a file outside the paths, no base or a param error gives none — `run_change_adds_with_carries_uncertainty`.
 
 ## run_co_change_with
 
@@ -3714,7 +3727,6 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## markdownlint_reads
 
-- A rule naming a config gives no discovered inputs — `markdownlint_reads_lists_applicable_configs`.
 - Otherwise applicable readable configs appear once as full paths in file order — `markdownlint_reads_lists_applicable_configs`.
 - Configs above the rule folder or in unrelated folders are omitted — `markdownlint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list — `markdownlint_reads_lists_applicable_configs`.
@@ -4144,6 +4156,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Each local rc name is followed by its `.toml` variant, which stops discovery only with a `tool.pylint` key — `pylint_reads_lists_the_configs_pylint_reads`.
 - A `pyproject.toml` without `tool.pylint` stays listed as discovery continues — `pylint_reads_lists_the_configs_pylint_reads`.
 - Malformed TOML stays listed without ending discovery — `pylint_reads_lists_the_configs_pylint_reads`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the home `.config/pylintrc` (pylint_reads.rs:61); Windows only — `pylint_reads_lists_the_configs_pylint_reads`.
 - `setup.cfg` then `tox.ini` count when a section starts with `pylint.`; unrelated sections allow fallback — `pylint_reads_lists_the_configs_pylint_reads`.
 - A trimmed `[pylint]` section alone also ends discovery — `pylint_reads_lists_the_configs_pylint_reads`.
 - A package with `__init__.py` admits a parent rc before a parent project file; a non-package does not — `pylint_reads_lists_the_configs_pylint_reads`.
@@ -4289,6 +4302,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Without a config, each file directory contributes its nearest nested `.rubocop.yml` alongside the first project or user config, in sorted order — `rubocop_reads_lists_applicable_configs`.
 - Multiple directories selecting the same config contribute it once — `rubocop_reads_lists_applicable_configs`.
 - The outermost `Gemfile` sets the project boundary, falling back to the outermost `gems.rb` only when no `Gemfile` exists — `rubocop_reads_lists_applicable_configs`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the project `.config/.rubocop.yml` and `.config/rubocop/config.yml` (rubocop_reads.rs:26) and the default user config (:29-31); Windows only — `rubocop_reads_lists_applicable_configs`.
 - Project lookup stops at the project root and admits its `.config/.rubocop.yml` or `.config/rubocop/config.yml` — `rubocop_reads_lists_applicable_configs`.
 - Home `.rubocop.yml` wins over the XDG config; no candidate gives no paths — `rubocop_reads_lists_applicable_configs`.
 - Without `XDG_CONFIG_HOME` the user config directory defaults to `.config` under home — `rubocop_reads_lists_applicable_configs`.
@@ -4942,6 +4956,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A rule config does not replace discovery — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - The top's `.config/sqlfluff` takes precedence over the macOS fallback in `Library/Application Support/sqlfluff` — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - On Windows an empty primary search falls back to `LOCALAPPDATA/sqlfluff/sqlfluff` when set — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the top's `.config/sqlfluff` (sqlfluff_reads.rs:12) and the local fallback (:20); Windows only — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - No config gives an empty list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - A config the engine would read that is there but unreadable fails the reads list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 
@@ -5050,6 +5065,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Each file contributes its nearest config, with shared paths listed once in sorted order — `stylelint_reads_lists_applicable_configs`.
 - A package.json with a stylelint key wins over a sibling rc file — `stylelint_reads_lists_applicable_configs`.
 - A package without that key and blank configs are skipped — `stylelint_reads_lists_applicable_configs`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the `.config` name (stylelint_reads.rs:64-65) and the global folder (:84-86); Windows only — `stylelint_reads_lists_applicable_configs`.
 - Search includes HOME but not its parents, falling back to the platform global config — `stylelint_reads_lists_applicable_configs`.
 - Without APPDATA on Windows or XDG_CONFIG_HOME on other non-macOS systems the global search uses the home directory when available — `stylelint_reads_lists_applicable_configs`.
 - No config gives no paths — `stylelint_reads_lists_applicable_configs`.
@@ -5138,7 +5154,10 @@ Each function or method visible outside its own file, with one line per conditio
 - A `.swiftlint.yml` in any folder above a covered file and below the rule's folder whose top-level `disabled_rules` names the check, as a list item, flow item, quoted item or scalar, gives the why naming the file, the item's line and `disabled_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, refused) — `nested_off_why_cases`.
 - A nested `child_config` or `parent_config` that is not null gives the why naming the file, the line and the key; within one file the first such entry in document order decides — `nested_off_why_cases`.
 - A nested config whose text the YAML reader rejects gives the why naming the file and the reader's line; one whose read fails other than not found, not a folder or not a file gives the why naming the file and the read error — `nested_off_why_cases`.
-- The folder's own config, a `disabled_rules` naming other rules, a nested `only_rules`, a `.swiftlint.yml` that is not a file, a config above no covered file, a covered path with a non-plain part and no config give none; of several nested configs the first by folder order decides — `nested_off_why_cases`.
+- The folder's own config, a nested `only_rules`, a `.swiftlint.yml` that is not a file, a config above no covered file, a covered path with a non-plain part and no config give no refusal and no entry; the first refusal by folder order decides, even after an earlier folder gave an entry — `nested_off_why_cases`.
+- A nested config whose top-level `disabled_rules` names rules other than the check gives one entry: the config relative to the rule folder, and the why `disables <names>; cctao cannot tell whether one is another name SwiftLint accepts for <check>, so files under <folder> may not be checked for it`, the names in document order joined by `, ` (SPEC-report WO-report-1, uncertain) — `nested_off_why_cases`.
+- Several such configs give one entry each, in folder order — `nested_off_why_cases`.
+- Windows: the entry's path and folder use `/` — `windows_entry_path_and_folder_use_forward_slashes`.
 
 ## run_swiftlint
 
@@ -5150,6 +5169,8 @@ Each function or method visible outside its own file, with one line per conditio
 - `excluded` and `included` in the folder's `.swiftlint.yml` hide no covered file; `--only-rule` overrides the folder's `disabled_rules` and `only_rules` and a nested `only_rules` (SPEC-engines-common, No silencer is honoured unseen: SwiftLint) — `swiftlint_config_silencers_are_turned_off`.
 - With no rule config and no params, a nested `.swiftlint.yml` whose `disabled_rules` names the check fails the rule before SwiftLint runs, with the why naming the file, the line and the setting (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, refused) — `swiftlint_config_silencers_are_turned_off`.
 - A rule config or a threshold run passes `--config`, and SwiftLint then reads no nested config: a nested `disabled_rules` naming the check hides no finding (SPEC-engines-common, No silencer is honoured unseen: SwiftLint, turned off) — `swiftlint_config_silencers_are_turned_off`.
+- With no rule config and no params, the nested entries go into the rule's uncertain list only when SwiftLint's run succeeds; a rule config or a threshold run gives none — `run_swiftlint_carries_nested_uncertainty`.
+- Under a run's paths, a nested config's entry is kept only when a covered file at any depth under its folder lies under one of the paths; with no paths every entry is kept, and refusals still read every covered file — `run_swiftlint_carries_nested_uncertainty`.
 - A repository reached through a link (a symlink, or /tmp on macOS) reports the finding at its repository-relative place — `swiftlint_finding_in_a_repository_reached_through_a_link_is_placed`.
 - A threshold run keeps the repository config and checks a file under `excluded` — `swiftlint_complexity_threshold_keeps_the_repository_config_and_checks_excluded_files`.
 

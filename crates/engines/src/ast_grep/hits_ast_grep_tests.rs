@@ -34,6 +34,7 @@ fn repository_yaml_open_errors() {
             on_path: &|_| panic!("unexpected lookup"),
             raw_chars: &Cell::new(None),
             skipped: &Default::default(),
+            uncertain: &Default::default(),
             base: None,
             only: &[],
         };
@@ -52,6 +53,7 @@ fn embedded_mode_errors_precede_io() {
         on_path: &|_| panic!("unexpected lookup"),
         raw_chars: &Cell::new(None),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };
@@ -89,6 +91,7 @@ fn narrowing_lists_only_the_named_files_of_the_rule_language() {
         on_path: &|_| true,
         raw_chars: &Cell::new(None),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &only,
     };
@@ -133,7 +136,7 @@ fn sgconfig_refusals_precede_rule_reads_and_spawns() {
                 ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
                 run: &|_| panic!("unexpected run: {label}"),
                 on_path: &|_| panic!("unexpected lookup: {label}"),
-                raw_chars: &Cell::new(None), skipped: &Default::default(), base: Some("abc123"), only: &[],
+                raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: Some("abc123"), only: &[],
             };
             assert_eq!(hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host),
                 Err(Stop::Failed { code: None, stderr: expected }), "{label}");
@@ -161,7 +164,7 @@ fn resolve_scan_passes_custom_languages_ignore() {
             ran.set(true);
             Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
         },
-        on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host).unwrap();
     assert!(ran.get());
@@ -193,7 +196,7 @@ fn clean_nearest_sgconfig_allows_scan() {
                     ran.set(true);
                     Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
                 },
-                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
             };
             assert_eq!(hits_ast_grep(&AST_GREP, &rule, &folder, &host), Ok(vec![]), "{label}");
             assert!(ran.get(), "{label}");
@@ -223,7 +226,7 @@ fn hits_ast_grep_keeps_scan_batch_order() {
                 "range": {"start": {"line": 2, "column": 0}}});
             Ok(ports::Output { code: Some(0), stdout: report.to_string().into_bytes(), stderr: vec![] })
         },
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only,
     };
     let hits = hits_ast_grep(&AST_GREP, &rule, folder, &host).unwrap();
     assert_eq!(seen.into_inner(), names.map(|name| vec![std::ffi::OsString::from(format!("./{name}"))]), "{case}");

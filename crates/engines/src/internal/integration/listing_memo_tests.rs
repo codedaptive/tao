@@ -51,7 +51,7 @@ fn one_listing_per_command() {
                     Ok(Output { code: Some(0), stdout, stderr: vec![] })
                 },
                 on_path: &|program| program == "ast-grep" || program == "yamllint" || program == "shellcheck",
-                raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+                raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
             };
             assert!(crate::no_file_rules(&file, folder, ports).is_empty(), "{label}");
             let runs = crate::run_rules_counted_with::run_rules_counted_with(&file, folder, &[], &host, &[]);
@@ -120,7 +120,7 @@ params = { count = 'setup-vs-tests' }\n\
             let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
             let host = Host {
                 ports, run: &|_| Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] }),
-                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(),
+                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(),
                 base: Some("HEAD"), only: &[],
             };
             let git_runs: Vec<_> = if git_only || listing_fails {

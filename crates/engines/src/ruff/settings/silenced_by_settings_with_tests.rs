@@ -25,7 +25,7 @@ fn unresolved_repo_limits_settings_search_to_the_supplied_path() {
         let host = Host {
             ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
             run: &|_| panic!("{name}: unexpected run"), on_path: &|_| true,
-            raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+            raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         assert_eq!(silenced_by_settings_with(&file, Path::new("tao.toml"), &repo, &[], &checked, &host), expected, "{name}");
     }

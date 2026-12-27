@@ -20,6 +20,7 @@ fn group_silenced_refuses_settings_not_read_in_this_check() {
         on_path: &|_| true,
         raw_chars: &Default::default(),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };
@@ -91,6 +92,7 @@ fn group_silenced_refuses_cross_drive_globs_without_running() {
         on_path: &|_| true,
         raw_chars: &Default::default(),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };
@@ -154,6 +156,7 @@ fn group_silenced_rebases_only_the_tao_glob() {
         on_path: &|_| true,
         raw_chars: &Default::default(),
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };
@@ -198,7 +201,7 @@ fn group_silenced_counts_only_nonzero_entries_per_rule_without_project_settings(
                 {"code":"F821","filename":"b.py","location":{"row":2,"column":1},"message":"undefined"}
             ]"#.to_vec() })
         },
-        on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+        on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     let file = Path::new("/repo/tao.toml");
     let got = group_silenced(None, &[(&first, &[]), (&second, &[])], folder, &[], &merge, file, &host);
@@ -235,7 +238,7 @@ fn group_silenced_reports_the_run_or_first_glob_failure() {
                 };
                 Ok(ports::Output { code: Some(1), stdout: text.as_bytes().to_vec(), stderr: vec![] })
             },
-            on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+            on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let got = group_silenced(None, &[(&rule, &[])], folder, &[], &merge, Path::new("/repo/tao.toml"), &host);
         assert_eq!(got, Err(reason.into()), "{mode}");

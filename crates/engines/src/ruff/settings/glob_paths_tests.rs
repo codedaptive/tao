@@ -36,7 +36,7 @@ fn glob_paths_keeps_unique_selected_paths_in_hit_order() {
                 let (code, stdout) = output.ok_or_else(|| ProcError::NotFound { program: cmd.program.clone() })?;
                 Ok(Output { code: Some(code), stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
             },
-            on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), base: None, only: &[],
+            on_path: &|_| true, raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let got = glob_paths(&silencer, &hits, folder, &[], None, folder, &host);
         if got != expected || calls.get() != runs {

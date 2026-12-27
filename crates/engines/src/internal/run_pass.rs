@@ -88,7 +88,7 @@ fn share_count(rules: &[&Rule], pending: &[usize], shared: &Seen, flows: &mut [F
         let Ok(out) = result else { return };
         chars += counted_chars(rules[pending[0]], key, out, &non_watch_checks);
     }
-    for (_, count) in flows {
+    for (_, count, _) in flows {
         if count.is_some() {
             *count = Some(chars);
         }

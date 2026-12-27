@@ -1,6 +1,7 @@
 use crate::rel_to_folder::rel_to_folder;
 use ports::{ChangeKind, ChangedPath};
 use rules::RelPath;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn changed_files(
@@ -9,18 +10,18 @@ pub(crate) fn changed_files(
     top: &Path,
     folder: &Path,
     gone: &dyn Fn(&str) -> bool,
-) -> Vec<RelPath> {
-    let mut files: Vec<RelPath> = Vec::new();
+) -> Vec<(RelPath, Option<ChangeKind>)> {
+    let mut files = BTreeMap::new();
     for change in changes {
-        files.push(RelPath::new(&change.path));
+        files.insert(RelPath::new(&change.path), Some(change.kind.clone()));
         if let ChangeKind::Renamed { from } = &change.kind {
             if gone(from) {
-                files.push(RelPath::new(from));
+                files.entry(RelPath::new(from)).or_insert(None);
             }
         }
     }
-    files.extend(untracked.iter().filter_map(|path| rel_to_folder(top, folder, &path.to_string_lossy())));
-    files.sort();
-    files.dedup();
-    files
+    for rel in untracked.iter().filter_map(|path| rel_to_folder(top, folder, &path.to_string_lossy())) {
+        files.entry(rel).or_insert(None);
+    }
+    files.into_iter().collect()
 }

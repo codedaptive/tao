@@ -2,6 +2,7 @@ use crate::config_missing::config_missing;
 use crate::unreadable_why::unreadable_why;
 use crate::yaml::{yaml_entries, YamlValue};
 use ports::FileError;
+use rules::RelPath;
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
@@ -10,47 +11,64 @@ pub(crate) fn nested_off_why(
     check: &str,
     folder: &Path,
     read: &dyn Fn(&Path) -> Result<String, FileError>,
-) -> Option<String> {
+) -> Result<Vec<(RelPath, String)>, String> {
     let dirs: BTreeSet<&Path> = covered
         .iter()
         .filter(|file| file.components().all(|part| matches!(part, Component::Normal(_))))
         .flat_map(|file| file.ancestors().skip(1))
         .filter(|dir| !dir.as_os_str().is_empty())
         .collect();
-    dirs.into_iter().find_map(|dir| {
+    let mut uncertain = Vec::new();
+    for dir in dirs {
         let config = dir.join(".swiftlint.yml");
-        match read(&folder.join(&config)) {
-            Ok(text) => off_why(&config, check, &text),
-            Err(err) if config_missing(&err) => None,
-            Err(err) => Some(unreadable_why(&config, &err)),
+        let text = match read(&folder.join(&config)) {
+            Ok(text) => text,
+            Err(err) if config_missing(&err) => continue,
+            Err(err) => return Err(unreadable_why(&config, &err)),
+        };
+        let names = other_disabled(&config, check, &text)?;
+        if names.is_empty() {
+            continue;
         }
-    })
+        let why = format!(
+            "disables {}; cctao cannot tell whether one is another name SwiftLint accepts for {check}, so files under \
+             {} may not be checked for it",
+            names.join(", "),
+            RelPath::from_path(dir).as_str()
+        );
+        uncertain.push((RelPath::from_path(&config), why));
+    }
+    Ok(uncertain)
 }
 
-fn off_why(config: &Path, check: &str, text: &str) -> Option<String> {
+fn other_disabled(config: &Path, check: &str, text: &str) -> Result<Vec<String>, String> {
     let config = config.display();
-    let entries = match yaml_entries(text) {
-        Ok(entries) => entries,
-        Err(why) => {
-            let why = why.replacen(": ", ": cctao cannot read it: ", 1);
-            return Some(format!("{config}: {why}; exceptions go in the rule file"));
-        }
-    };
-    entries.iter().find_map(|entry| {
+    let entries = yaml_entries(text).map_err(|why| {
+        let why = why.replacen(": ", ": cctao cannot read it: ", 1);
+        format!("{config}: {why}; exceptions go in the rule file")
+    })?;
+    let mut names = Vec::new();
+    for entry in entries {
         let [key] = entry.path.as_slice() else {
-            return None;
+            continue;
         };
         let line = entry.line;
-        match (key.as_str(), &entry.value) {
-            ("disabled_rules", YamlValue::Plain(name) | YamlValue::Quoted(name)) if name == check => Some(format!(
-                "{config}: line {line}: `disabled_rules` turns off `{check}`, and swiftlint applies a nested config's \
-                 `disabled_rules` even under --only-rule; exceptions go in the rule file"
-            )),
-            ("child_config" | "parent_config", value) if *value != YamlValue::Null => Some(format!(
-                "{config}: line {line}: `{key}` brings in a config cctao does not read, which could turn off \
-                 `{check}`; exceptions go in the rule file"
-            )),
-            _ => None,
+        match (key.as_str(), entry.value) {
+            ("disabled_rules", YamlValue::Plain(name) | YamlValue::Quoted(name)) if name == check => {
+                return Err(format!(
+                    "{config}: line {line}: `disabled_rules` turns off `{check}`, and swiftlint applies a nested \
+                     config's `disabled_rules` even under --only-rule; exceptions go in the rule file"
+                ));
+            }
+            ("disabled_rules", YamlValue::Plain(name) | YamlValue::Quoted(name)) => names.push(name),
+            ("child_config" | "parent_config", value) if value != YamlValue::Null => {
+                return Err(format!(
+                    "{config}: line {line}: `{key}` brings in a config cctao does not read, which could turn off \
+                     `{check}`; exceptions go in the rule file"
+                ));
+            }
+            _ => {}
         }
-    })
+    }
+    Ok(names)
 }

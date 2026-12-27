@@ -91,7 +91,7 @@ fn run_detekt_batches_reports_and_counts_without_console() {
     };
     let host = Host {
         ports: EnginePorts { repo: &repo, files: &files, ..fake_ports() },
-        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), base: None, only: &[],
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Cell::new(vec![]), uncertain: &Default::default(), base: None, only: &[],
     };
     let rule = Rule::new("magic", Engine::Detekt, "MagicNumber");
     let hits = run_detekt(&DETEKT, &rule, folder, &host).expect(label);

@@ -48,7 +48,7 @@ fn run(entry: &Entry, rule: &Rule, answer: Output) -> (Result<Vec<Hit>, Stop>, V
         Ok(answer.clone())
     };
     let raw_chars = Cell::new(None);
-    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] });
+    let got = run_plain(entry, rule, Path::new(FOLDER), &Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] });
     (got, ran.into_inner(), raw_chars.get())
 }
 
@@ -162,6 +162,7 @@ fn threshold_setup_errors_fail_before_launch() {
             on_path: &|_| true,
             raw_chars: &Cell::new(None),
             skipped: &Default::default(),
+            uncertain: &Default::default(),
             base: None,
             only: &[],
         };
@@ -204,7 +205,7 @@ fn the_check_run_is_narrowed_to_the_hosts_only() {
             ran.borrow_mut().push(cmd.args.clone());
             Ok(answer(0, "hit", ""))
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &host_run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only };
         let got = run_plain(entry, &rule("E711", ""), Path::new(FOLDER), &host);
         assert!(got.is_ok(), "{label}: {got:?}");
         assert_eq!(ran.into_inner(), vec![args.iter().map(OsString::from).collect::<Vec<_>>()], "{label}");
@@ -220,6 +221,7 @@ fn a_missing_program_stops_before_counting_or_reading() {
         on_path: &|_| true,
         raw_chars: &chars,
         skipped: &Default::default(),
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };

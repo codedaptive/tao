@@ -75,6 +75,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
         on_path: &|p| ports.processes.which(std::ffi::OsStr::new(p), ports.env).is_some(),
         raw_chars: &raw_chars,
         skipped: &skipped,
+        uncertain: &Default::default(),
         base: None,
         only: &[],
     };

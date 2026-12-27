@@ -12,7 +12,7 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         let on_path = |name: &str| name == "ruff";
         let check_chars = Cell::new(None);
         let only = [rules::RelPath::new("src")];
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), base, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), uncertain: &Default::default(), base, only: &only };
 
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {
@@ -20,7 +20,8 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
             Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() })
         };
         let raw_chars = Cell::new(None);
-        let got = rule_host(&host, &run, &raw_chars);
+        let uncertain = Cell::new(Vec::new());
+        let got = rule_host(&host, &run, &raw_chars, &uncertain);
 
         assert!(std::ptr::eq(got.ports.repo, host.ports.repo));
         assert!(std::ptr::eq(got.ports.files, host.ports.files));
@@ -28,6 +29,7 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         assert!(std::ptr::eq(got.ports.env, host.ports.env));
         assert_eq!(got.only, only);
         assert!(std::ptr::eq(got.skipped, host.skipped));
+        assert!(std::ptr::eq(got.uncertain, &uncertain));
         assert_eq!(got.base, base, "base {base:?}");
         assert!((got.on_path)("ruff"), "base {base:?}");
         assert!(!(got.on_path)("swiftlint"), "base {base:?}");

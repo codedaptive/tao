@@ -37,7 +37,7 @@ fn ripgrep_search_reads_each_batch_in_order() {
                     Output { code: Some(0), stdout: path.as_bytes().to_vec(), stderr: vec![] }
                 })
             },
-            on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(),
+            on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(),
             base: None, only: &[],
         };
         let result = ripgrep_search(&RIPGREP, "x", false, &files, Path::new("repo"), &host, &|out| {

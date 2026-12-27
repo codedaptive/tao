@@ -47,7 +47,7 @@ fn run_periphery_failed_look_at_package_root() {
     };
     let host = Host {
         ports: EnginePorts { files: &files, repo: &repo, ..fake_ports() },
-        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
     };
     let rule = Rule::new("r", Engine::Periphery, "all");
     let got = run_periphery(&PERIPHERY, &rule, &folder, &host);
@@ -96,7 +96,7 @@ fn run_periphery_stops_at_the_failed_step() {
             reply(action, failure, &files, store)
         };
         let host = Host {
-            ports, run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            ports, run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let stop = run_periphery(&PERIPHERY, &rule, top, &host).unwrap_err();
         assert_eq!(seen.borrow().join(" "), calls, "{failure}");

@@ -14,9 +14,50 @@ fn change_adds_of_cases() {
     let repo = fake_copy(&["new"]);
     let files = FakeFiles::new().with_file(top.join("new"), b"one\r\ntwo");
     let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
-    assert_eq!(change_adds_of(top, "HEAD", &|_| true, ports), Ok(vec![
+    assert_eq!(change_adds_of(top, "HEAD", &|_| true, ports), Ok((vec![
         (RelPath::new("new"), vec![(1, "one".into()), (2, "two".into())]),
-    ]));
+    ], vec![])));
+}
+
+#[test]
+fn change_adds_identifies_changed_files_without_ranges() {
+    use ports::{AddedLines, ChangeKind, ChangedPath, Changes, ChangesSince, LineRange, Oid};
+    let top = Path::new(FAKE_TOP);
+    let base = Oid("abc".into());
+    let repo = fake_copy(&["untracked_empty", "untracked_text"]).with_changes(top, ChangesSince::Revision(base.clone()), Changes {
+        paths: vec![
+            ChangedPath { path: "changed_empty".into(), kind: ChangeKind::Changed },
+            ChangedPath { path: "changed_text".into(), kind: ChangeKind::Changed },
+            ChangedPath { path: "added_empty".into(), kind: ChangeKind::Added },
+            ChangedPath { path: "added_text".into(), kind: ChangeKind::Added },
+            ChangedPath { path: "rejected".into(), kind: ChangeKind::Changed },
+            ChangedPath { path: "renamed".into(), kind: ChangeKind::Renamed { from: "former".into() } },
+        ],
+        patch: Some(String::new()),
+    }).with_added_lines(top, base, vec![
+        AddedLines { path: "changed_text".into(), lines: vec![LineRange { start: 1, end: 2 }] },
+        AddedLines { path: "added_text".into(), lines: vec![LineRange { start: 1, end: 2 }] },
+    ]);
+    let files = FakeFiles::new()
+        .with_file(top.join("changed_empty"), "")
+        .with_file(top.join("changed_text"), "line\n")
+        .with_file(top.join("added_empty"), "")
+        .with_file(top.join("added_text"), "line\n")
+        .with_file(top.join("rejected"), "")
+        .with_file(top.join("renamed"), "")
+        .with_file(top.join("untracked_empty"), "")
+        .with_file(top.join("untracked_text"), "line\n");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let got = change_adds_of(top, "HEAD", &|path| path.as_str() != "rejected", ports);
+    assert_eq!(got, Ok((vec![
+        (RelPath::new("added_empty"), vec![]),
+        (RelPath::new("added_text"), vec![(1, "line".into())]),
+        (RelPath::new("changed_empty"), vec![]),
+        (RelPath::new("changed_text"), vec![(1, "line".into())]),
+        (RelPath::new("renamed"), vec![]),
+        (RelPath::new("untracked_empty"), vec![]),
+        (RelPath::new("untracked_text"), vec![(1, "line".into())]),
+    ], vec![RelPath::new("changed_empty"), RelPath::new("renamed")])));
 }
 
 #[test]
@@ -33,7 +74,7 @@ fn change_adds_filters_and_empty_hunks() {
         }).into(),
         patch: Some("+++ b/empty\n@@ -1 +0,0 @@\n-x\n+++ b/text\n@@ -1,0 +2 @@\n+y\n".into()),
     }).with_added_lines(top, base, vec![
-        AddedLines { path: "empty".into(), lines: vec![LineRange { start: 0, end: 0 }] },
+        AddedLines { path: "empty".into(), lines: vec![] },
         AddedLines { path: "text".into(), lines: vec![LineRange { start: 2, end: 3 }] },
     ]);
     for fail in [false, true] {
@@ -46,10 +87,10 @@ fn change_adds_filters_and_empty_hunks() {
         if fail {
             assert!(matches!(got, Err(Stop::Failed { code: None, ref stderr }) if stderr.contains("text")), "{got:?}");
         } else {
-            assert_eq!(got, Ok(vec![
+            assert_eq!(got, Ok((vec![
                 (RelPath::new("empty"), vec![]), (RelPath::new("mode"), vec![]),
                 (RelPath::new("text"), vec![(2, "y".into())]),
-            ]));
+            ], vec![RelPath::new("empty"), RelPath::new("mode")])));
         }
     }
 }

@@ -90,7 +90,7 @@ fn grouped(ids: &[&str], run: &dyn Fn(&Cmd) -> Result<Output, ProcError>, ruff: 
     let (file, rules) = group(ids);
     let rules: Vec<&Rule> = rules.iter().collect();
     let on_path = move |program: &str| ruff && program == "ruff";
-    let host = Host { ports: crate::fake_ports::fake_ports(), run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits_without_settings)
 }
@@ -104,6 +104,37 @@ fn finding(rule: &str, path: &str, (line, col): (u32, u32), what: &str, fix: &st
 
 fn rule_run(rule: &str, outcome: RuleOutcome, raw_chars: Option<usize>) -> RuleRun {
     RuleRun::new(rule.into(), Engine::Ruff, outcome, raw_chars)
+}
+
+#[test]
+fn run_group_carries_each_rules_uncertainty() {
+    use crate::entry::entry_cmd;
+    use crate::entry_of::entry_of;
+    use crate::types::Uncertain;
+    use std::ffi::OsStr;
+
+    let text = "version = 1\n[[rule]]\nid = 'a'\nengine = 'swiftlint'\ncheck = 'force_cast'\nfix = 'f'\n[[rule]]\nid = 'b'\nengine = 'swiftlint'\ncheck = 'force_try'\nfix = 'f'\n";
+    let file = RuleFile::parse(text, Path::new(FOLDER)).unwrap();
+    let rules: Vec<&Rule> = file.rules.iter().collect();
+    for writes_second in [false, true] {
+        let runs = Cell::new(0);
+        let run = |_: &Cmd| { runs.set(runs.get() + 1); ok(0, "[]", "") };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true,
+            raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+            let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER), host.ports);
+            (host.run)(&cmd).map_err(|_| Stop::Failed { code: None, stderr: "probe".into() })?;
+            if rule.id == "a" || writes_second {
+                host.uncertain.set(vec![Uncertain { rule: rule.id.clone(), engine: Engine::SwiftLint, path: RelPath::new("Sources/.swiftlint.yml"), why: "nested".into() }]);
+            }
+            Ok(vec![])
+        };
+        let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &[], &hits);
+        assert_eq!(runs.get(), 1);
+        assert_eq!(got[0].uncertain, vec![Uncertain { rule: "a".into(), engine: Engine::SwiftLint, path: RelPath::new("Sources/.swiftlint.yml"), why: "nested".into() }]);
+        let expected = if writes_second { vec![Uncertain { rule: "b".into(), engine: Engine::SwiftLint, path: RelPath::new("Sources/.swiftlint.yml"), why: "nested".into() }] } else { vec![] };
+        assert_eq!(got[1].uncertain, expected);
+    }
 }
 
 #[test]
@@ -218,7 +249,7 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     };
     let (file, rules) = group(&["stopped", "none-compare", "unused"]);
     let rules: Vec<&Rule> = rules.iter().collect();
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits);
     let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into(), errors: Vec::new() };

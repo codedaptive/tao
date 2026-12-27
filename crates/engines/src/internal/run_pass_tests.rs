@@ -41,7 +41,7 @@ fn oversized_operand_union_keeps_the_files_and_shares_across_configs() {
         log.borrow_mut().push(line(cmd));
         Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let args = ["--config", rule.id.as_str(), ":a.md"].map(OsString::from).to_vec();
         check_run(&Cmd { args, ..Cmd::new("markdownlint-cli2") }, host, rule)?;
@@ -51,7 +51,7 @@ fn oversized_operand_union_keeps_the_files_and_shares_across_configs() {
     let second = Rule::new("two.cjs", Engine::Markdownlint, "MD014");
     let union = [":a.md".into(), "b".repeat(33_000).into()];
     let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], Some(&union));
-    assert!(flows.iter().all(|(result, _)| result.is_ok()));
+    assert!(flows.iter().all(|(result, _, _)| result.is_ok()));
     assert_eq!(log.into_inner(), ["markdownlint-cli2 --config one.cjs :a.md"]);
 }
 
@@ -62,7 +62,7 @@ fn markdownlint_replaces_files_after_the_config() {
         log.borrow_mut().push(line(cmd));
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let check = |_: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let args = ["--no-globs", "--config", "one.cjs", ":b.md"].map(OsString::from).to_vec();
         (host.run)(&Cmd { args, ..Cmd::new("markdownlint-cli2") }).unwrap();
@@ -110,13 +110,13 @@ fn pending_rules_share_one_real_run_and_a_helper_runs_once() {
             let stdout = cmd.args.iter().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>().join(" ");
             Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr: Vec::new() })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
         let helpers: Seen = RefCell::new(Vec::new());
         if seeded {
             helpers.borrow_mut().push((Cmd::new("helper"), Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })));
         }
         let got = run_pass(&rules, pending, Ok(Path::new("/engines-zut-run-pass")), &host, &helpers, &flow, env, None);
-        let got: Vec<String> = got.into_iter().map(|(hits, _)| hits.unwrap().remove(0).what).collect();
+        let got: Vec<String> = got.into_iter().map(|(hits, _, _)| hits.unwrap().remove(0).what).collect();
         assert_eq!(got, whats, "hits for {checks:?} at {pending:?}");
         assert_eq!(log.into_inner(), runs, "real runs for {checks:?} at {pending:?}");
         assert_eq!(helpers.borrow().len(), 1, "helpers for {checks:?} at {pending:?}");
@@ -130,7 +130,7 @@ fn shared_select_counts_both_streams_even_with_watch() {
         stdout: br#"[{"code":"E711"},{"code":"F401"},{"code":"B006"}]"#.to_vec(),
         stderr: b"!".to_vec(),
     });
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into()], ..Cmd::new("ruff") };
         check_run(&cmd, host, rule)?;
@@ -141,7 +141,7 @@ fn shared_select_counts_both_streams_even_with_watch() {
         let mut second = Rule::new("unused", Engine::Ruff, "F401");
         second.severity = severity;
         let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
-        assert_eq!(flows, vec![(Ok(vec![]), Some(expected)); 2], "{severity:?}");
+        assert_eq!(flows, vec![(Ok(vec![]), Some(expected), vec![]); 2], "{severity:?}");
     }
 }
 
@@ -155,7 +155,7 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
         let stderr = if cmd.env.is_empty() { b"!".to_vec() } else { b"!!".to_vec() };
         Ok(Output { code: Some(0), stdout: stdout.into_bytes(), stderr })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let mut cmd = Cmd { args: vec![format!("--force-warn={}", rule.check).into()], ..Cmd::new("cargo") };
         if rule.id == "own" {
@@ -174,7 +174,7 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
         let second = Rule::new(id, Engine::Clippy, "bb");
         let rules = [&first, &second, &watch];
         let flows = run_pass(&rules, pending, Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
-        let want: Vec<_> = expected.iter().map(|chars| (Ok(vec![]), Some(*chars))).collect();
+        let want: Vec<_> = expected.iter().map(|chars| (Ok(vec![]), Some(*chars), vec![])).collect();
         assert_eq!(flows, want, "{id}");
     }
 }
@@ -187,7 +187,7 @@ fn batched_flow_has_one_summed_count() {
         calls.set(index + 1);
         Ok(Output { code: Some(0), stdout: if index == 0 { b"one".to_vec() } else { b"four".to_vec() }, stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let paths: Vec<OsString> = vec!["a".repeat(20_000).into(), "b".repeat(20_000).into()];
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         super::check_batched(&paths, &|_, batch| {
@@ -199,7 +199,7 @@ fn batched_flow_has_one_summed_count() {
     };
     let rule = Rule::new("r", Engine::Pylint, "X");
     let got = run_pass(&[&rule], &[0], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
-    assert_eq!(got, vec![(Ok(vec![]), Some(7))]);
+    assert_eq!(got, vec![(Ok(vec![]), Some(7), vec![])]);
     assert_eq!(calls.get(), 2);
 }
 
@@ -213,7 +213,7 @@ fn oversized_pick_union_runs_each_rules_own_command() {
         log.borrow_mut().push(cmd.args.clone());
         Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let padding = "p".repeat(10_000);
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         let cmd = Cmd { args: vec![format!("--select={}", rule.check).into(), padding.clone().into()], ..Cmd::new("ruff") };
@@ -222,7 +222,7 @@ fn oversized_pick_union_runs_each_rules_own_command() {
     };
     let got = run_pass(&rules, &[0, 1, 2], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
     assert_eq!(got.len(), 3);
-    assert!(got.iter().all(|(result, _)| result.is_ok()));
+    assert!(got.iter().all(|(result, _, _)| result.is_ok()));
     let expected: Vec<Vec<OsString>> = checks.iter().map(|check| vec![format!("--select={check}").into(), padding.clone().into()]).collect();
     assert_eq!(log.into_inner(), expected);
 }
@@ -234,7 +234,7 @@ fn markdownlint_second_pick_reruns_without_operand_union() {
         log.borrow_mut().push(cmd.args.clone());
         Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
         for path in [":first.md", ":second.md"] {
             let args = ["--config", "one.cjs", path].map(OsString::from).to_vec();

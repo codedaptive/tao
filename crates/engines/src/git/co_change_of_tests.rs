@@ -15,7 +15,7 @@ fn co_change_of_cases() {
     for (bytes, line) in [(b"one".as_slice(), Some(1)), (b"", None), (b"a\0b", None)] {
         let files = FakeFiles::new().with_file(top.join("new"), bytes);
         let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
-        assert_eq!(co_change_of(top, "HEAD", &|_| true, ports), Ok(vec![(RelPath::new("new"), line)]));
+        assert_eq!(co_change_of(top, "HEAD", &|_| true, ports), Ok(vec![(RelPath::new("new"), line, None)]));
     }
 }
 
@@ -65,7 +65,7 @@ fn co_change_first_addition_and_untracked_reads() {
         if keep {
             assert!(matches!(got, Err(Stop::Failed { code: None, ref stderr }) if stderr.contains("new")), "{got:?}");
         } else {
-            assert_eq!(got, Ok(vec![(RelPath::new("a"), Some(3)), (RelPath::new("dir"), None), (RelPath::new("new"), None)]));
+            assert_eq!(got, Ok(vec![(RelPath::new("a"), Some(3), Some(ChangeKind::Changed)), (RelPath::new("dir"), None, None), (RelPath::new("new"), None, None)]));
         }
     }
 }

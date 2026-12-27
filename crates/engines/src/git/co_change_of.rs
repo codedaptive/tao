@@ -8,7 +8,7 @@ use crate::is_regular_file::is_regular_file;
 use crate::rel_to_folder::rel_to_folder;
 use crate::repo_top::repo_top;
 use crate::types::Stop;
-use ports::{Changes, ChangesSince};
+use ports::{ChangeKind, Changes, ChangesSince};
 use rules::RelPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -18,7 +18,7 @@ pub(crate) fn co_change_of(
     base: &str,
     keep: &dyn Fn(&RelPath) -> bool,
     ports: EnginePorts<'_>,
-) -> Result<Vec<(RelPath, Option<u32>)>, Stop> {
+) -> Result<Vec<(RelPath, Option<u32>, Option<ChangeKind>)>, Stop> {
     let top = repo_top(folder, ports)?;
     let vcs = ports.repo;
     let revision = vcs
@@ -41,13 +41,13 @@ pub(crate) fn co_change_of(
     let gone = |from: &str| ports.files.read_link_info(&folder.join(from)).is_err();
     changed_files(&changes.paths, &untracked, &top, folder, &gone)
         .into_iter()
-        .map(|rel| {
+        .map(|(rel, kind)| {
             let line = match first.get(&rel) {
                 Some(line) => Some(*line),
                 None if untracked_rel.contains(&rel) && keep(&rel) => untracked_line(&top, &folder.join(rel.as_str()), ports.files)?,
                 None => None,
             };
-            Ok((rel, line))
+            Ok((rel, line, kind))
         })
         .collect()
 }

@@ -35,7 +35,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
         let seen = RefCell::new(None);
         let raw = Cell::new(None);
         let run = |cmd: &Cmd| { *seen.borrow_mut() = Some(cmd.clone()); Ok(Output { code: Some(1), stdout: stdout.to_vec(), stderr: stderr.to_vec() }) };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &raw, skipped: &Default::default(), base: None, only: &[] };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &raw, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
         assert_eq!(run_ruff_merged(&rule, Path::new(DIR), &host, &merge), want, "{name}");
         if let Some(chars) = chars { assert_eq!(raw.get(), Some(chars), "{name}"); }
         let cmd = seen.into_inner().unwrap();
@@ -51,7 +51,7 @@ fn run_ruff_merged_filters_and_counts_the_check_run() {
     let settings = ProjectSettings { path: path.clone(), chain: vec![path.clone()], selectors: vec![], silencers: vec![Silencer { source: SilencerSource::Project, file: None, setting: "ignore".into(), glob: None, selectors: vec!["F401".into()] }] };
     let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path.clone(), Ok(settings))], stripped: vec![(path, Err("disk full".into()))] };
     let run = |_: &Cmd| panic!("stripped copy error: host must not run");
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     assert_eq!(run_ruff_merged(&rule, Path::new(DIR), &host, &merge), Err(Stop::Failed { code: None, stderr: "cannot make the stripped copy of the ruff settings /repo/ruff.toml: disk full".into() }), "stripped copy error");
 }
 
@@ -61,7 +61,7 @@ fn run_ruff_merged_refuses_a_tao_settings_error_without_an_unreadable_entry_with
     let path = PathBuf::from("/repo/ruff.toml");
     let merge = RuffMerge { texts: vec![], unreadable: vec![], settings_win: SettingsWin::Tao, tao: vec![], tao_checks: vec![], found: Some(path.clone()), settings: vec![(path, Err("cannot read the ruff settings /repo/ruff.toml".into()))], stripped: vec![] };
     let run = |_: &Cmd| panic!("settings error: host must not run");
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, Path::new(DIR), &host, &merge)));
     assert!(matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr })) if stderr == "cannot make the stripped copy of the ruff settings /repo/ruff.toml: cannot read the ruff settings /repo/ruff.toml"), "host ran or wrong stop: {result:?}");
 }
@@ -90,7 +90,7 @@ fn run_ruff_merged_refuses_unreadable_project_settings_without_running() {
         let run = |_: &Cmd| { runs.set(runs.get() + 1); Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] }) };
         let host = Host {
             ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
-            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[],
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
         };
         let result = run_ruff_merged(&rule, Path::new(DIR), &host, &merge);
         let want = match unreadable { Some(why) => Err(Stop::Failed { code: None, stderr: why.into() }), None => Ok(vec![]) };
@@ -120,7 +120,7 @@ fn run_ruff_merged_refuses_cross_drive_globs_without_running() {
         ..no_settings()
     };
     let run = |_: &Cmd| panic!("cross-drive glob: host must not run");
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_ruff_merged(&rule, folder, &host, &merge)));
     assert!(
         matches!(result, Ok(Err(Stop::Failed { code: None, ref stderr }))
@@ -154,7 +154,7 @@ fn run_ruff_merged_runs_cross_drive_with_slashless_globs_from_the_absolute_base(
         *seen.borrow_mut() = Some(cmd.clone());
         Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     assert_eq!(run_ruff_merged(&rule, folder, &host, &merge), Ok(vec![]));
     let cmd = seen.into_inner().expect("ruff must run for a slashless glob");
     assert_eq!(cmd.cwd, Some(PathBuf::from(r"D:\cfg")));
@@ -204,7 +204,7 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
     (got, seen.into_inner())
 }
@@ -221,7 +221,7 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("ruff's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), base: None, only: &[] };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
     let got = run_ruff_merged(&file.rules[0], Path::new(DIR), &host, &no_settings());
     (got, raw_chars.get(), runs.get())
 }
@@ -384,7 +384,7 @@ fn run_ruff_merged_keeps_target_batch_order() {
                 "location": {"row": 3, "column": 4}, "message": (["first", "second"][index])}]);
             Ok(Output { code: Some(1), stdout: report.to_string().into_bytes(), stderr: vec![] })
         },
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), base: None, only: &only,
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only,
     };
     let rule = RuleFile::parse(NO_CONFIG, Path::new(DIR)).unwrap().rules.remove(0);
     let hits = run_ruff_merged(&rule, Path::new(DIR), &host, &no_settings()).unwrap();
