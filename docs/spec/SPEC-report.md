@@ -42,6 +42,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
       `changes` names a path when it lists the path itself, a folder above it, or the path as a rename's old path
       (Renamed from). A folder swapped for a link is listed as the folder alone, and the files under it are read at
       the base. A renamed file's old path is read at the base, so its findings key by the old path's text.
+      A path whose working-tree read finds a link on the way (`FileError::Link`, a Windows junction included) is
+      read at the base as a changed path, whatever `changes` says.
     - A read that gives no bytes is empty text (A finding's key). A base read that fails is `ReportError::Vcs`, and
       the comparison gives no findings. A base file that is not read at the base cannot fail it.
   - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
@@ -224,17 +226,26 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
       A renamed file's base finding sits at the old path. That path is read at the base, so the finding keys by the
       old file's text under the path the head names (below). Without the read, the renamed file's findings would
       come out new.
+    - A path whose working-tree read finds a link on the way (`Files::read_no_follow` gives `FileError::Link`) is
+      read at the base as a changed path, whatever `changes` says. On macOS and Linux git names a folder swapped for
+      a link as a type change, but on Windows, with `core.symlinks` off, git follows a junction and names nothing.
+      This rule gives the same swap the same result on every OS: the link reads as empty text at the head against
+      the base's real text, so its findings are new (`tests/no_follow_windows.rs`, the file-under-a-junction row).
+      The read is already made for the head, so the rule costs no git call. A link unchanged since the base still
+      reads as empty text on both sides, since the base read of a link, or of a path under one, gives no bytes.
     - An unchanged path's base text is the head's text for the same path, from the same working-tree read. When
-      that read gives no bytes (it fails, or the path lies outside the top), both sides have empty text and the
-      keys meet. No base read is made for an unchanged path, since a base text against an empty head text would
+      that read gives no bytes for any reason other than a link (it fails, or the path lies outside the top), both
+      sides have empty text and the keys meet. No base read is made for an unchanged path, since a base text against an empty head text would
       make every head finding in the file new, which is the false finding ADR 0148 removes.
   - A line past the file's end has empty text. The text is compared as bytes, a line ending `\r\n` read without its
     `\r`.
   - A file with no bytes to give has empty text:
-    - at the head, and at the base for a path `changes` does not name, any file `Files::read_no_follow` does not
-      read: a link, a file under a linked folder, a folder, a missing file, or a read that fails;
-    - at the base for a path `changes` names, any path `Repo::read_no_follow_at_revision` answers with no bytes: a
-      link, a nested repository (a gitlink), a folder, a path under a link, or no file there.
+    - at the head, any file `Files::read_no_follow` does not read: a link, a file under a linked folder, a folder,
+      a missing file, or a read that fails;
+    - at the base for an unchanged path, any of those but a link or a file under a linked folder, which are read at
+      the base as changed paths (above);
+    - at the base for a changed path, any path `Repo::read_no_follow_at_revision` answers with no bytes: a link, a
+      nested repository (a gitlink), a folder, a path under a link, or no file there.
   - A base read that fails is not empty text: it is `ReportError::Vcs`, and the comparison gives no findings (ADR
     0138; only the base files a key needs whose paths `changes` names are read at the base, ADR 0148).
   - **Neither side follows a link** (ADR 0064, ADR 0080), so a link is a file that cannot be read on both sides and

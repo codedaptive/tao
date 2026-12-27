@@ -16,6 +16,12 @@
 - `changes` also names a rename's old path (Renamed from). A renamed file's base findings sit at the old path, and
   the base read there gives the text their keys need, or the renamed file's findings would come out new (Kong
   #18705, Orc-Tao #18712).
+- A path whose working-tree read finds a link on the way (`FileError::Link`) is read at the base as a changed path,
+  whatever `changes` says. On Windows, with `core.symlinks` off, git follows a junction, so a folder swapped for a
+  junction is not in `changes`, while on macOS the same swap is a type change git names. Without this rule, the
+  findings under the swapped folder were new on macOS and not new on Windows (report xrzupnnm, Windows suite at
+  f74b7311, `no_follow_windows.rs:43`; Orc-Tao #18725). The head read is already made, so the rule costs no git call.
+  An unchanged link still reads empty on both sides, since the base read of a link gives no bytes.
 - When the working-tree read of an unchanged path gives no bytes (it fails, or the path lies outside the top), the
   head's text is empty too, so the base text is empty and the keys meet. A base read there would set real text
   against the empty head text and make every head finding in the file new. Report's lead had proposed that base
