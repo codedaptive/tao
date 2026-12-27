@@ -380,7 +380,9 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - A line that would take a file past 16 MiB is written after the file is renamed to `<name>.1`, replacing any
     `<name>.1` already there; the line then starts a new file. One older file is kept, so each log takes at most
     32 MiB. The rename is refused, as a write is, when `<name>.1` is a link or not a regular file: then nothing is
-    written. A rename that fails writes nothing either.
+    written. A rename that fails writes nothing either. Under `records_through_links` a log reached through a link
+    is rotated where it is: the file the link reaches is renamed to `<target>.1` beside it. A `<target>.1` that is a
+    link is still refused (Kong #18310).
   - A session's keys file is started anew when a write would take it past 16 MiB: its old keys are dropped, so those
     runs count again. That errs toward counting again, as SPEC-savings' store does.
   - When `cctao check` writes a keys file, it removes each other keys file in `sessions/` that has not changed in 30
@@ -421,7 +423,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     "not_applied": "<why>"|null}`. Each file is `{"path", "bytes", "lines", "last"}`; a log
     adds `older_bytes`, the size of its `<name>.1`, which for `imports` is always null.
   - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0; in JSON
-    `state_folder` is null and `recording` false.
+    `recording` is false, `bound` is given as always, and every other key is null, `overrides` included
+    (Kong #18310).
   - Exit 0; 2 for a usage error. `cctao state` writes nothing and asks git nothing.
 - **Help and docs:** `cctao help` names `cctao state`, `cctao state off` and the bound. README and OUTPUT.md say where
   the files are, what a line holds, the bound and the switch; the Backporter keeps README's wording.
@@ -510,6 +513,8 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
 - `cctao uninstall`: first restores every import `imports.jsonl` holds (SPEC-engine-settings, Restore, and
   uninstall); then removes exactly what its own record names (the binary and the skill files) and nothing else; it
   never touches `~/.local/bin/tm`, `~/.local/bin/temperare`, `skills/temperare/` or `~/.local/state/temperare/`.
+  - Under `install_record_through_links`, uninstall reads `imports.jsonl` in the state folder its links reach, and
+    appends each restore's line there, as it keeps the install record there (Kong #18310).
   - **Order, and the `next:` line of a failure** (milestone tao 10, ADR 0016): the
     recorded files first, then the folders install made that do not hold the record (each only once it is empty,
     deepest first), then the record, then the folders that hold it. The running binary, when the record names it, is
