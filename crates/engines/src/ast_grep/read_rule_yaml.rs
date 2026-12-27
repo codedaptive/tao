@@ -11,7 +11,7 @@ pub(crate) fn read_rule_yaml(
 ) -> Result<String, String> {
     let (dir, path) = rule_yaml_path(files, folder, check, settings)?;
     let bytes = if settings.contains(&RuleSetting::AstGrepRuleHardLinked) {
-        files.read_no_follow(&dir, &path)
+        files.read_still_linked(&dir, &path)
     } else {
         files.read_single_link(&dir, &path)
     }

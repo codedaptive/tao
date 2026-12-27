@@ -232,9 +232,9 @@ Each function or method visible outside its own file, with one line per conditio
 - Windows: a compressed rule YAML (a reparse point that is not a link) is read as the file it is — `compressed_file_is_read_through_disk`.
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
-- A hard link outside the folder is refused, naming ast_grep_rule_hard_linked. With that setting set, a YAML with a second name, inside or outside the folder, is read — `hard_link_to_file_outside_folder_is_refused`, `hard_link_setting_reads_a_second_name_inside_or_outside`.
+- A hard link outside the folder is refused, naming ast_grep_rule_hard_linked. With that setting set, a YAML with a second name, inside or outside the folder, is read — `hard_link_to_file_outside_folder_is_refused`, `hard_link_setting_reads_a_second_name_inside_or_outside`. With that setting set, the YAML is read through the read that refuses only a link count of 0: a YAML with one link is read, a link on the path is refused, and a YAML unlinked while it is opened fails with `changed while it was opened` and names no setting — `read_rule_yaml_under_hard_link_setting`.
 - A resolved rule file that cannot be opened fails with its name and the read error — `a_resolved_rule_file_can_fail_at_open`.
-- A refusal from the single-link read (a link, a change while open, a second hard link, an unreadable folder, a non-file) fails the rule with its reason and returns no text — `a_resolved_rule_file_can_fail_at_open`.
+- A refusal from the rule read (the single-link read, or the still-linked read under ast_grep_rule_hard_linked) (a link, a change while open, a second hard link, an unreadable folder, a non-file) fails the rule with its reason and returns no text — `a_resolved_rule_file_can_fail_at_open`.
 - An unreadable folder above the rule fails — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - Non-UTF-8 contents fail — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - A folder alias or a parent step in the folder path still reads the rule from the canonical folder — `read_rule_yaml_reads_through_the_canonical_folder`.

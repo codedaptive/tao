@@ -21,6 +21,32 @@ fn read_rule_yaml_hard_link_setting() {
 }
 
 #[test]
+fn read_rule_yaml_under_hard_link_setting() {
+    let one = || FakeFiles::new().with_file("w/rules/names.yml", "id: names\n");
+    for (label, files, check, expected) in [
+        ("one link", one(), "names.yml", Ok("id: names\n".to_string())),
+        (
+            "link on the path",
+            one().with_file("w/rules/real/names.yml", "id: nested\n").with_link("w/rules/sub", "real"),
+            "sub/names.yml",
+            Err("ast-grep rule sub/names.yml meets a link: cctao opens a rule YAML without following links (override: ast_grep_rule_through_links)".to_string()),
+        ),
+        (
+            "unlinked while open",
+            one().with_change_after(ports_fakes::FilesOp::ReadStillLinked, 1, "w/rules/names.yml", None),
+            "names.yml",
+            Err("ast-grep rule names.yml changed while it was opened".to_string()),
+        ),
+    ] {
+        assert_eq!(
+            read_rule_yaml(&files, Path::new("/w/rules"), check, &[RuleSetting::AstGrepRuleHardLinked]),
+            expected,
+            "{label}"
+        );
+    }
+}
+
+#[test]
 fn read_rule_yaml_reads_through_the_canonical_folder() {
     let files = FakeFiles::new()
         .with_file("w/rules/names.yml", "id: names\n")
