@@ -151,6 +151,13 @@ their contract suites alone, and each gets its section here when a change touche
   Install and uninstall on Windows). A caller that rewrites a file and keeps its mode passes this value back to
   `write_new_file`. The fake keeps the mode each entry was written with. It gives `Some(0o644)` to an entry written
   without one, and gives `Some` on every platform, as it does for identity.
+- **`FileInfo.reparse_point`** is `bool` (ADR 0145). On Windows it is true when the entry's attributes carry
+  `FILE_ATTRIBUTE_REPARSE_POINT` (host's `is_reparse_point`), whatever the tag: a symbolic link, a junction, a
+  cloud-file placeholder or any other. `read_info` gives the target's, `read_link_info` the entry's own. Off Windows
+  it is false. `kind` stays as std's file type gives it, so a caller that refuses every reparse point (SPEC-cli,
+  A link on Windows is any reparse point) reads this field, not `kind`. The fake keeps the value each entry was given
+  and defaults to false. It gives the field on every platform, so a caller's Windows refusal can be tested on any
+  machine. The contract suite has rows for an entry with and without it, through both reads.
 - **`Files::write_new_file(dir, name, bytes, mode)`** takes `mode: Option<u32>`. It still makes `name` in `dir`
   only when nothing is there (`Exists` otherwise; nothing already there, a link included, is followed or
   overwritten).

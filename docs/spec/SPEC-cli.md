@@ -193,12 +193,28 @@ there is nothing to compare, so it stays exit 2 naming the missing input, never 
     `[refusal_overrides]` has a Problem at the key, since a repository must not turn off a guard on the user's home.
   - The user's config counts only from a trusted place: the home folder's variable (HOME; USERPROFILE on Windows) is
     set and absolute, and the config file, with links followed, lies outside the repository being checked. When
-    either fails, no setting in it applies and every default holds. If the file has a `[refusal_overrides]` table, cctao
+    either fails, no setting in it applies and every default holds.
+    - The repository being checked (ADR 0144). For `cctao check`, `cctao rules` and `cctao import ruff`, it is the
+      git top of the current folder. With no git top, it is both the current folder and the rule file's folder, and
+      the config must lie outside both. A command that checks no repository (`cctao state`, `cctao stats`, install
+      and uninstall) asks only that the home folder's variable be set and absolute. With a home folder that is not
+      absolute no config is read at all (SPEC-platforms). So `cctao check` prints only its line that nothing is
+      kept, and no not-applied line. If the file has a `[refusal_overrides]` table, cctao
     says so once on stderr: `cctao: overrides in <file> not applied: <why>`.
   - A home folder that is not absolute cannot authorize itself. The refusals SPEC-platforms gives such a home (in
     `cctao check`, `cctao stats` and `cctao state`, and in install and uninstall) have no setting. The only place one
     could be set is the user's config, which that home cannot reach.
 - Each refusal's own spec line gains its setting when the refusal is built or next changed.
+- **The settings so far** (ADR 0144). Each is described at its refusal:
+  - in the user's config: `records_through_links` (WO-cli-5), `install_record_through_links` (WO-cli-4) and
+    `config_through_link` (WO-cli-state);
+  - in a rule file: none yet.
+- **Reading the settings** (ADR 0144). cli reads the user's config's `[refusal_overrides]` when the config is
+  trusted (above). A key that is not a setting of the user's config, or a value other than `true`, gives one line on
+  stderr, `cctao: <file>: [refusal_overrides] <key>: <what>`, and that key alone is not applied. A value `false` is
+  the same as no key. The rule file's `[refusal_overrides]` is read by rules (SPEC-rules WO-rules-2). Every setting
+  in force is listed in the report's `overrides_in_force` (SPEC-report WO-report-1), and `cctao state` lists the
+  user's config's ones.
 - Tests: each refusal is tested in both modes, with its setting unset (refused, the why naming the setting) and set
   (the action goes ahead as documented). The user's config is tested from an absolute home, a home that is not
   absolute, and a config inside the repository being checked.
@@ -279,6 +295,15 @@ there is nothing to compare, so it stays exit 2 naming the missing input, never 
     keys are not written, and nothing is said. Install and uninstall fail on a refused install record with its why:
     `<record> is a reparse point, not the install record cctao install writes`; on a refused folder on the way to it,
     as WO-cli-4 says.
+  - **Override: `records_through_links`** (ADR 0141, ADR 0144). Default: unset, so the refusal above holds. It is set
+    only in the user's config. When set, `cctao check` follows a symbolic link (on Windows a reparse point of any tag)
+    at the savings log, a telemetry file or the session keys, or at a folder on the way to one, and writes the file
+    the link reaches. What it reaches must still be a regular file, or a folder on the way. On unix the opened handle
+    must still be the file looked at, which is now the link's target. A refusal it does not cover still holds: a
+    path that is neither a folder nor a regular file. The install record and the state folder's folders are
+    `install_record_through_links`'s (WO-cli-4). The refusal says nothing during a check, so its why is shown where
+    a person looks: `cctao state` prints `(not read: <why> (override: records_through_links))` beside a file refused
+    for a link (WO-cli-state).
   - So in a home folder synced by OneDrive, where files and folders can carry the attribute, cctao records nothing.
     `.local` and `.config` under the profile are outside the folders OneDrive moves by default.
   - **What is left** (ADR 0090). On unix, the handle opened after the look must also be the file looked at, with the
@@ -329,6 +354,12 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     folder on the way to it that is a link, is refused as every file cctao writes under the home folder is (WO-cli-5):
     exit 2, naming the entry refused. The file is written whole through a temporary file beside it. With no home
     folder: exit 2, `<HOME|USERPROFILE> is not set`.
+  - **Override: `config_through_link`** (ADR 0141, ADR 0144). Default: unset, so the refusal holds, and its why ends
+    `(override: config_through_link)` when the entry refused is a link. It is set only in the user's config, the
+    file it guards. When set, `cctao state off|on` follows a link at the config or at a folder on the way to it, and
+    writes the file the link reaches, whole, through a temporary file beside that file, so the link stays. What it
+    reaches must still be a regular file, or a folder on the way. A dotfile manager's linked config can then be
+    switched with the command.
   - Reading the config follows a link: `cctao check` and `cctao state` read a linked config, as a dotfile manager
     leaves it, and only `cctao state off|on` refuses to write through it. The docs say so.
   - Each prints one line, `recording off: cctao check writes nothing under <state folder>`, or `recording on`.
@@ -356,6 +387,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     - `state folder: <path>`;
     - `recording: on|off (turn off: cctao state off)` or `(turn on: cctao state on)`;
     - `config: <path>` with `(missing: defaults)` when it is;
+    - `overrides: <setting>, ...` naming the user's config's settings in force in name order, `overrides: none`
+      with none, or `overrides: not applied: <why>` when the config is not trusted (ADR 0144);
     - then one line per kind of file:
       - `savings log: <path>, <lines> lines, <size>[, older <size>], last <time>`, then `  each line: time,
         folder, verb, output and baseline tokens, session`;
@@ -374,8 +407,9 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - Sizes: bytes below 1024 (`512 B`), whole KB below 1 MiB (`312 KB`), then MiB to one place (`16.0 MiB`). Right
     after the path, a file or folder not there says `(none)`, and one refused (a link, or not a regular file) says
     `(not read: <why>)` in place of its size. The `each line:` lines always print.
-  - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "savings", "telemetry",
-    "sessions", "installed", "imports", "bound"}`. Each file is `{"path", "bytes", "lines", "last"}`; a log
+  - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "overrides", "savings",
+    "telemetry", "sessions", "installed", "imports", "bound"}`. `overrides` is `{"in_force": ["<setting>", ...],
+    "not_applied": "<why>"|null}`. Each file is `{"path", "bytes", "lines", "last"}`; a log
     adds `older_bytes`, the size of its `<name>.1`, which for `imports` is always null.
   - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0; in JSON
     `state_folder` is null and `recording` false.
@@ -487,6 +521,13 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     the first that holds of `is a reparse point` (Windows), `is a symbolic link` and `is not a folder`. The `next:`
     line is install's `Fix the cause above and run cctao install again; nothing was placed.` or uninstall's `Fix the
     cause above and run cctao uninstall again.`.
+  - **Override: `install_record_through_links`** (ADR 0141, ADR 0144). Default: unset, so the refusal holds, and a
+    why for a link or reparse point ends `(override: install_record_through_links)`. It is set only in the user's
+    config. When set, install and uninstall follow a symbolic link (on Windows a reparse point of any tag) at
+    `.local`, `.local/state` or `.local/state/cctao`, and at the install record (WO-cli-5). They keep the record in the
+    folder the links reach. Each look, and each look again at use (below), takes the identity of the folder or file
+    reached, so a link changed between two looks is still caught. Anything that is not a folder, or not a regular
+    file at the record, is still refused.
   - A folder not there is not refused: install makes it, and uninstall, finding no record, says there is nothing to
     remove and exits 0. A refused folder fails uninstall even when no record lies behind it, since cctao does not look
     through it to find out.
