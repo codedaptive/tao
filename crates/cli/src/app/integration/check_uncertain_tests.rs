@@ -38,6 +38,7 @@ fn run_check_renders_head_uncertainty_without_changing_exit() {
             .with_uncertain(vec![engines::Uncertain { rule: "swift".into(), engine: Engine::SwiftLint, path: RelPath::new("base/.swiftlint.yml"), why: "base only".into() }])])
     };
     for (name, json_output, base) in [("json", true, false), ("text", false, false), ("compared base", true, true)] {
+        at_base_calls.set(0);
         let args = CheckArgs { json: json_output, base: base.then(|| "main".into()), ..CheckArgs::default() };
         let head = |with_uncertain: bool| {
             let swift = RuleRun::new("swift".into(), Engine::SwiftLint, RuleOutcome::Findings(vec![Finding::new(
