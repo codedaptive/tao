@@ -1,11 +1,9 @@
 // codechi:test zut
-use crate::counted_repo::CountedRepo;
 use crate::fake_copy::fake_copy;
 use crate::fake_ports::fake_ports;
 use crate::fake_top::FAKE_TOP;
 use crate::EnginePorts;
-use ports_fakes::FakeFiles;
-use std::cell::Cell;
+use ports_fakes::{FakeFiles, RepoCall};
 use std::path::Path;
 use super::shell_files;
 
@@ -53,12 +51,12 @@ fn shell_files_reads_the_folder_listing_once() {
         ("top", top.to_path_buf(), &["run"][..]),
         ("below the top", top.join("sub"), &["sub/run", "outside"][..]),
     ] {
-        let repo = CountedRepo { inner: fake_copy(listed), listings: Cell::new(0), untracked: Cell::new(0) };
+        let repo = fake_copy(listed);
         let files = listed.iter().fold(FakeFiles::new(), |files, path| files.with_file(top.join(path), b"#!/bin/sh\n"));
         let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
         for call in ["first", "second"] {
             assert_eq!(shell_files(&folder, ports), Ok(vec![std::path::PathBuf::from("run")]), "{name}: {call} call");
         }
-        assert_eq!(repo.listings.get(), 1, "{name}");
+        assert_eq!(repo.calls(RepoCall::TrackedEntries), 1, "{name}");
     }
 }

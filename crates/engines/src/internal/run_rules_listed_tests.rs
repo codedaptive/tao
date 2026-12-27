@@ -43,16 +43,14 @@ fn run_rules_listed_lists_git_once_per_command() {
 [[rule]]\nid = 'a'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
 [[rule]]\nid = 'b'\nengine = 'ast-grep'\ncheck = 'names.yml'\nfix = 'f'\n\
 [[rule]]\nid = 'c'\nengine = 'ast-grep'\ncheck = 'other.yml'\nfix = 'f'\n";
-    let rows: [(&str, &[&str], usize); 2] = [
+    let rows: [(&str, &[&str], u64); 2] = [
         ("lone rule", &["c"], 1),
         ("shared group and a lone rule", &["a", "b", "c"], 1),
     ];
     let mut failed = Vec::new();
     for (label, ids, expected) in rows {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let repo = crate::counted_repo::CountedRepo {
-                inner: crate::fake_copy::fake_copy(&["src/a.js"]), listings: Cell::new(0), untracked: Cell::new(0),
-            };
+            let repo = crate::fake_copy::fake_copy(&["src/a.js"]);
             let files = ports_fakes::FakeFiles::new()
                 .with_file(folder.join("names.yml"), "id: names\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
                 .with_file(folder.join("other.yml"), "id: other\nlanguage: JavaScript\nrule:\n  pattern: foo()\n")
@@ -74,7 +72,7 @@ fn run_rules_listed_lists_git_once_per_command() {
             for run in got {
                 assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{label}");
             }
-            assert_eq!(repo.listings.get(), expected, "{label}");
+            assert_eq!(repo.calls(ports_fakes::RepoCall::TrackedEntries), expected, "{label}");
         }));
         if result.is_err() {
             failed.push(label);

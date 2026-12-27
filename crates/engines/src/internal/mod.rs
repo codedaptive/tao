@@ -193,10 +193,6 @@ pub(crate) mod availability_with_tests;
 #[cfg(test)]
 pub(crate) mod disk_ports;
 #[cfg(test)]
-pub(crate) mod counted_repo;
-#[cfg(test)]
-pub(crate) mod counted_repo_repo;
-#[cfg(test)]
 pub(crate) mod fake_ports;
 #[cfg(test)]
 pub(crate) mod base_checked_tests;
