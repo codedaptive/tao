@@ -18,13 +18,21 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   - Rule file: `--rules`, else `tao.toml` at the git top level (ccvcslib's `working_copy_root`, through
     `git_toplevel`). Not in a git repository, a top git cannot give (a path that is not UTF-8), or no rule
     file: usage error with the fix.
+  - **`--rules` takes a regular file** (ADR 0140), in every command that has it. It may lie outside the repository.
+    The file opened must be a regular file: a folder, a pipe, a socket or a device is a usage error, exit 2, before
+    anything is read from it, with the why `<path> is not a regular file; --rules takes a rule file`. A link to a
+    regular file is read as that file.
   - Rules: all, or `RuleFile::rules_of_kind` when `--kind` is given. `cctao check --kind security` with no `--base` is
     the security rules alone over the tree (mission 9).
   - `<path>...` limits the files checked; none means the whole tree. Since milestone tao 10 it limits the work too:
     each engine that can be given paths runs on them alone, and a rule with no file under them is not applicable
     (SPEC-engines WO-engines-narrow; ADR 0014). Each `<path>` is resolved against the current
     folder and made relative to the rule file's folder, with no `.` and no trailing `/`; the rule file's folder
-    itself means the whole tree; a path outside it is exit 2 with the fix.
+    itself means the whole tree; a path outside it is exit 2 with the fix. A `..` is resolved as text, before any
+    link is followed: `a/link/../b` is `a/b` (ADR 0140).
+- **Arguments** (ADR 0140), in every command. An argument that is not valid UTF-8 is a usage error, exit 2, naming
+  its place; no character in it is replaced. There is no `--` separator: a path that starts with `-` is written
+  `./-name`.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
   - **Skipped files** (ADR 0042, ADR 0048): `cctao check` lists each file an engine could not read under `skipped`
     (SPEC-report WO-report-1; `--json`: `skipped` and `counts.skipped`; text: `skipped: <path> (<rule>): <why>`),
@@ -156,7 +164,10 @@ author and signer. Any of it can hold a terminal control sequence.
   the string the engine gave.
 
 ## WO-cli-3: the agent surface (mission 7)
-- Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`;
+- Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`, or, when
+  the report lists any `uncertain` entry, `next: nothing to fix in what was checked; the uncertain entries above
+  were not checked clean` (under `--json`, `... the entries in uncertain were not checked clean`), so a run with an
+  uncertain entry never reads as passed (ADR 0140);
   1 `next: fix the findings above, or add an approved [[exception]] with its expires date to <rule file>` (Tao
   step 4.3); 2 the fix for the error;
   3 `next: install <engine> (or run without those rules)`, where a rule of the graph engine (Ting, `ting`,
@@ -457,6 +468,9 @@ As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no li
     stable std gives no folder identity, so a later look catches only a reparse point, a non-folder or a folder gone.
     Whoever can swap one of these folders can also put a record of their own in it, with no link at all. So the
     window gives nobody anything they could not already do. The looks keep out a link that a person or a tool made.
+    The state folder serves one user, running one install or uninstall at a time (ADR 0140): two run at once on the
+    same folder can leave installed files that the record does not name. Each still stops with exit 1 on a change it
+    detects. README and the help say so.
 - `cctao --version` prints `cctao <version> (<commit>)`.
 - Tests: install and uninstall into a temporary home folder, on every platform; a file at the binary path that
   install did not place is kept; a link at `.local/state` (on Windows a junction) fails install and uninstall with

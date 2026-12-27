@@ -317,7 +317,9 @@ a case where Tao cannot tell, so the `max_nesting` rule runs alone (SPEC-scripte
   so it cannot refuse it. And `--config`, the one switch that would turn the subfolder file off, drops every setting
   in it, as RuboCop's line below refuses to do (ADR 0125). So that the run is never read as clean there, each such
   subfolder file whose `disabled_rules` names any rule other than the check's identifier is listed under the report's
-  `uncertain` (SPEC-report WO-report-1; ADR 0137).
+  `uncertain` (SPEC-report WO-report-1; ADR 0137). A refused subfolder file fails the rule and gives no entry, and an
+  entry never reads as passed (SPEC-report; ADR 0140). Reading SwiftLint's own names at run time, which would close
+  the gap, is not built.
 - clippy: an `allow` for the check in `Cargo.toml`'s `[lints]` (1 or 2), and `#[allow]` or `#![allow]` for it in
   the code (1 or 3).
 - RuboCop: a `.rubocop.yml` in a subfolder that applies to a file the rule covers. Its todo file and its `Exclude`s

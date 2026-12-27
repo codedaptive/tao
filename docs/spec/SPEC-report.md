@@ -119,6 +119,15 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     <names>; cctao cannot tell whether one is another name SwiftLint accepts for <check>, so files under <folder>
     may not be checked for it`, the names in the config's order. engines reports the entries with the rule's run,
     as it reports skipped files.
+    - **A refusal outranks an entry** (ADR 0140). A subfolder config that names the check by its identifier, that
+      brings in a `child_config` or `parent_config`, or that cctao cannot read or parse is refused: the rule is
+      Failed before SwiftLint runs, listed under `failed` with that why (exit 5), and gives no `uncertain` entry, so
+      nothing about it reads as clean. Entries come only from a rule whose run finished. A rule with a `config` is
+      run with `--config`, which drops the subfolder configs, so it gives none.
+    - **An entry never reads as passed** (ADR 0140). The exit code stays the result of what was checked, as above.
+      The entry shows in the text and in `--json` alike, `counts.uncertain` counts it, and cli's next-step line at
+      exit 0 names the uncertain entries instead of `nothing to do` (SPEC-cli WO-cli-3). cctao reports no count of
+      passed rules, so none can include it.
   - **A changed file git gives no added lines** (ADR 0109; Added lines, below). Under `--base` in the added-lines
     mode, a file that `changes` lists as changed and not added since the base, that has no added range, and that
     holds a finding of the head's run gives one entry per rule with such a finding. Those findings are dropped as

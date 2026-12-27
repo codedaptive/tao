@@ -73,6 +73,14 @@ WO-procio-18 removes procio's git exports (`added_lines`, `blob_at`, `git_cmd`, 
   reaches it. Past the deadline: kill the group, stop waiting on the readers, return
   `TimedOut`; output read so far is dropped.
 - With no timeout, `run` waits as long as the pipes stay open.
+- **What procio does not bound or clean up** (ADR 0140), stated limits:
+  - With no timeout, a process that keeps a pipe open keeps `run` waiting. A caller that runs a repository's program
+    gives it a timeout where it needs a bound.
+  - Output is captured in full, with no size limit. A limit added later is a setting the caller can change, and
+    passing it is an error, never output cut short and read as a clean result.
+  - A timed run that ends before its deadline leaves whatever its child started running: procio kills the group or
+    job only past the deadline. A process that leaves the group (`setsid`) or breaks away from the job is not killed
+    even then. procio promises no clean-up of either.
 - **On Windows** (milestone tao 10, WO-procio-20; SPEC-platforms, ADR 0010) the tree is a job object, not a process
   group. A child with a timeout is spawned suspended, put in a new job object and only then resumed, so nothing it
   starts escapes the job. Past the deadline the job is terminated, which ends every process in it (each with exit

@@ -70,7 +70,11 @@ whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
   SPEC-savings, cargo-audit's advisory database in ENGINES.md), it means this folder. The rules for HOME hold for it
   unchanged:
   - unset or empty: `cctao check` reads and writes nothing there, and install and uninstall stop with exit 2;
-  - not absolute: install and uninstall stop with exit 2.
+  - not absolute: install and uninstall stop with exit 2. So do `cctao stats` and `cctao state` (`off` and `on`
+    included), with the why `HOME is not absolute (<value>)` and the fix to set it to an absolute folder (ADR 0140).
+    `cctao check` reads and writes nothing there, as when it is unset, and says so once on stderr, `cctao: HOME is
+    not absolute (<value>), so nothing is kept for this run`; its findings and exit code are unchanged (ADR 0140).
+    On Windows each message names USERPROFILE.
 - Messages name the variable read: on Windows, `USERPROFILE is not set`, with the fix to set USERPROFILE. With
   neither `CARGO_HOME` nor `USERPROFILE` set, cargo-audit's reason reads `no advisory database: neither CARGO_HOME nor
   USERPROFILE is set`.

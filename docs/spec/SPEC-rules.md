@@ -57,6 +57,19 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   `exclude` and a kit's `paths`, a character with no glob meaning (a trailing `$`, say) matches itself, never every
   path. A glob that does not compile (an unbalanced `[`) is a Problem naming the pattern and its rule, kit or override,
   never a rule silently dropped. Each of the four places has a failing case.
+- **Matching keeps case** (ADR 0140). The globs in those four places, and an exception's `path`, match a path with
+  its case as written, on every file system: `src/**` does not match `Src/main.rs`, even on a case-insensitive
+  volume. So a check gives the same answer on a Mac and in CI.
+- **A rule whose kits declare no paths is a Problem** (ADR 0140). A kit declares no paths when it has no `paths` or
+  `paths = []`. A rule whose `kits` names only such kits checks nothing, so it is a Problem at its `kits` key: what
+  "rule <id> is limited to kits that declare no paths, so it checks nothing", fix "Give one of its kits paths, or
+  remove `kits` from rule <id>." A kit that declares no paths and that no rule's `kits` names is not a Problem: it is
+  a placeholder. `outside_kits` naming such a kit is not a Problem either, since it narrows nothing.
+- **Limits** (ADR 0140). The rule file has two limits, both its libraries': globset's size limit on a kit's, a
+  rule's or an override's patterns together (a Problem, above) and toml's nesting depth (a TOML error, so one Problem). cctao adds no
+  limit of its own on the file's size, the number of rules, kits or exceptions, a string's length, or how far ahead
+  an exception's `expires` lies: a real date in any year holds. A ceiling added later is a setting the user can
+  change, and passing it is a Problem, never a file read in part.
 - Paths in the file are relative to its folder; the type exposes that folder.
 
 ## WO-rules-3: scope and exceptions
