@@ -25,9 +25,11 @@
 - **Processes.** procio keeps its defaults: no timeout unless the caller gives one, output captured in full, and the
   group or job killed only past a deadline. Each is now a stated limit. A process left running after a run that ends
   in time, or one that leaves the group or job, is not cleaned up.
-- **Arguments and the home folder.** `--rules` takes only a regular file, which may lie outside the repository.
-  `..` stays a text step. An argument that is not UTF-8 stays exit 2. A path starting with `-` is written `./-name`,
-  with no `--`. A HOME that is not absolute makes `cctao check` keep nothing, with one warning, and makes `cctao stats`
+- **Arguments and the home folder.** `--rules` takes only a regular file, which may lie outside the repository. The
+  code already refuses any other kind before reading it, as a rule file it cannot read (Director-Tao #17952), so the
+  spec now states that. `..` stays a text step. An argument that is not UTF-8 becomes a usage error, exit 2. Until
+  now cli put the replacement character in place of its bad bytes (`main.rs:4`, Orc-Tao #17949). A path starting
+  with `-` is written `./-name`, with no `--`. A HOME that is not absolute makes `cctao check` keep nothing, with one warning, and makes `cctao stats`
   and `cctao state` stop with exit 2, as install and uninstall already do.
 - **The state folder** keeps its stated limit (ADR 0020) and is now said plainly to serve one user, one install or
   uninstall at a time. Install and uninstall still stop with exit 1 on a change they detect.
@@ -45,7 +47,9 @@
   now would be arbitrary. One added later is a setting, and passing it is an error, never a cut that reads as clean.
 - **Killing on success, or chasing processes that left the tree,** would kill helpers an engine meant to leave, such
   as a build server, and would need mechanisms the platforms do not share.
-- **A pipe or a device given as `--rules` can block the read.** A rule file is a regular file.
+- **A pipe or a device given as `--rules` could block the read.** A rule file is a regular file.
+- **Nothing replaced in an argument.** A path with a replaced character names a different path, so a check could run
+  on files the user did not name.
 - **"Never counted as passed."** `nothing to do` was the one line that read a run as passed. With an uncertain
   entry, the run was not checked clean, and the line now says so. The exit code stays the result of what was checked
   (ADR 0137), so a caller that wants to stop on uncertainty reads `counts.uncertain`.
@@ -63,11 +67,11 @@
 
 ## Open
 - **"Keep new policy restrictions configurable per Bob."** Bob requires every refusal cctao imposes to have its own
-  override, with defaults unchanged (creator #15253, #17149). Three refusals here are new: the regular-file
-  `--rules`, `cctao stats` and `cctao state` on a HOME that is not absolute, and `cctao check` keeping nothing on such
-  a HOME. A Problem, the empty-kit rule among them, is an error in what the user wrote, not a refusal.
-- Where these settings are set is open point 1 of question tao-rule-overrides-5, and none of the three can be set in
-  the rule file. A repository's rule file must not turn off a guard on the user's home. `--rules` is the rule file
-  being chosen.
-- Until that is answered, the three are built with their defaults, and each gets its setting when Bob's override
+  override, with defaults unchanged (creator #15253, #17149). Two refusals here are new: `cctao stats` and `cctao
+  state` stopping on a HOME that is not absolute, and `cctao check` keeping nothing on such a HOME. The regular-file
+  `--rules` is not new. A Problem, the empty-kit rule among them, is an error in what the user wrote, not a refusal,
+  and so is an argument that is not UTF-8.
+- Where these settings are set is open point 1 of question tao-rule-overrides-5. Neither can be set in the rule file,
+  since a repository's rule file must not turn off a guard on the user's home.
+- Until that is answered, the two are built with their defaults, and each gets its setting when Bob's override
   section is saved.

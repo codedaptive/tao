@@ -18,10 +18,11 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   - Rule file: `--rules`, else `tao.toml` at the git top level (ccvcslib's `working_copy_root`, through
     `git_toplevel`). Not in a git repository, a top git cannot give (a path that is not UTF-8), or no rule
     file: usage error with the fix.
-  - **`--rules` takes a regular file** (ADR 0140), in every command that has it. It may lie outside the repository.
-    The file opened must be a regular file: a folder, a pipe, a socket or a device is a usage error, exit 2, before
-    anything is read from it, with the why `<path> is not a regular file; --rules takes a rule file`. A link to a
-    regular file is read as that file.
+  - **`--rules` takes a regular file** (ADR 0140). It may lie outside the repository. A path that is not a regular
+    file (a folder, a pipe, a socket, a device) is refused before anything is read from it, as a rule file cctao
+    cannot read: one Problem with no position, `cannot read <path>: <why>`, fix `Pass the path of a readable
+    tao.toml.`, exit 2 (cli parse_rule_file_at, through `Files::read_text`). A link to a regular file is read as that
+    file.
   - Rules: all, or `RuleFile::rules_of_kind` when `--kind` is given. `cctao check --kind security` with no `--base` is
     the security rules alone over the tree (mission 9).
   - `<path>...` limits the files checked; none means the whole tree. Since milestone tao 10 it limits the work too:
@@ -162,6 +163,40 @@ author and signer. Any of it can hold a terminal control sequence.
 - Tests: a finding `what`, an engine's stderr and a rule-file reason, each holding ESC, CR, BEL, DEL and U+009B, print
   escaped in text. In `--json` the same `what` holds no raw byte of ESC, CR, BEL, DEL or U+009B, and parses back to
   the string the engine gave.
+
+## Each refusal cctao imposes has its own override (ADR 0141)
+Bob, through creator #15253: "every Code Chi tool-imposed rule that blocks an action needs a configuration override
+specific to that rule, with defaults unchanged". A refusal is any rule cctao applies on its own account that blocks
+an action: it fails a rule or makes one not available before or after its engine runs, refuses a command, or leaves
+a file unwritten. A Problem in the rule file, a `check` or param the engine does not take, and an argument cctao
+cannot read are not refusals. They are errors in what the user wrote, and the fix is to correct it.
+- Each refusal has exactly one setting that turns it off, and no setting turns off more than one. There is no
+  blanket bypass.
+- With no setting set, cctao behaves exactly as it does without this section.
+- The refusal's spec line documents four things: its default (on), the setting's name, where the setting is set
+  (below), and its effect when set: what cctao does instead.
+- The refusal's why names its setting, as `(override: <setting>)`.
+- An override is not an exception. Every override in force is listed in the report on its own line, apart from the
+  exceptions in force. The rule file stays the only home for an exception, and the exceptions count stays the count
+  of exceptions.
+- **Where a setting is set** (creator #17976). A setting is a key under `[overrides]`, set to `true`.
+  - A refusal that guards a repository's own checks is set in that repository's rule file. This covers exceptions
+    kept outside the rule file, code a repository could load, links, the command-line limit, counts that cannot be
+    made, and engine set-up.
+  - A refusal that guards the user's home folder is set only in the user's own config, `~/.config/cctao/config.toml`
+    (the file that holds `state` and `savings_line`; WO-cli-state). A rule file that names such a setting under
+    `[overrides]` has a Problem at the key, since a repository must not turn off a guard on the user's home.
+  - The user's config counts only from a trusted place: the home folder's variable (HOME; USERPROFILE on Windows) is
+    set and absolute, and the config file, with links followed, lies outside the repository being checked. When
+    either fails, no setting in it applies and every default holds. If the file has an `[overrides]` table, cctao
+    says so once on stderr: `cctao: overrides in <file> not applied: <why>`.
+  - A home folder that is not absolute cannot authorize itself. The refusals SPEC-platforms gives such a home (in
+    `cctao check`, `cctao stats` and `cctao state`, and in install and uninstall) have no setting. The only place one
+    could be set is the user's config, which that home cannot reach.
+- Each refusal's own spec line gains its setting when the refusal is built or next changed.
+- Tests: each refusal is tested in both modes, with its setting unset (refused, the why naming the setting) and set
+  (the action goes ahead as documented). The user's config is tested from an absolute home, a home that is not
+  absolute, and a config inside the repository being checked.
 
 ## WO-cli-3: the agent surface (mission 7)
 - Text: the report's text, then a last line naming the next step, by exit code: 0 `next: nothing to do`, or, when
