@@ -1,6 +1,6 @@
 use crate::{
     ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable, NotAvailable,
-    RuleCount, RuleRecord, SettingsSilencer, Silenced, Skipped, Uncertain, Unverified,
+    OverrideInForce, RuleCount, RuleRecord, SettingsSilencer, Silenced, Skipped, Uncertain, Unverified,
 };
 use crate::Oid;
 use rules::Finding;
@@ -15,6 +15,7 @@ pub struct Report {
     pub failed: Vec<Failed>,
     pub skipped: Vec<Skipped>,
     pub uncertain: Vec<Uncertain>,
+    pub overrides_in_force: Vec<OverrideInForce>,
     #[serde(serialize_with = "oid_text", skip_serializing_if = "Option::is_none")]
     pub base: Option<Oid>,
     pub base_mode: Option<BaseMode>,

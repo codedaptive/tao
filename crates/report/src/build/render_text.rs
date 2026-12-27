@@ -1,4 +1,6 @@
-use crate::{CoversNothing, EngineVersion, Expired, Failed, NotAvailable, Report, Skipped, Uncertain, Unverified};
+use crate::{
+    CoversNothing, EngineVersion, Expired, Failed, NotAvailable, OverrideInForce, Report, Skipped, Uncertain, Unverified,
+};
 use rules::{Finding, Kind};
 
 pub fn render_text(report: &Report) -> String {
@@ -8,6 +10,7 @@ pub fn render_text(report: &Report) -> String {
     report.failed.iter().for_each(|rule| text.push_str(&failed_line(rule)));
     report.skipped.iter().for_each(|entry| text.push_str(&skipped_line(entry)));
     report.uncertain.iter().for_each(|entry| text.push_str(&uncertain_line(entry)));
+    report.overrides_in_force.iter().for_each(|entry| text.push_str(&override_line(entry)));
     report.covers_nothing.iter().for_each(|rule| text.push_str(&covers_nothing_line(rule)));
     report.expired.iter().for_each(|exception| text.push_str(&expired_line(exception)));
     report.unverified.iter().for_each(|exception| text.push_str(&unverified_line(exception)));
@@ -73,6 +76,10 @@ fn skipped_line(entry: &Skipped) -> String {
 
 fn uncertain_line(entry: &Uncertain) -> String {
     format!("uncertain: {} ({}): {}\n", entry.path.as_str(), entry.rule, entry.why)
+}
+
+fn override_line(entry: &OverrideInForce) -> String {
+    format!("override in force: {} ({})\n", entry.setting, entry.file)
 }
 
 fn covers_nothing_line(rule: &CoversNothing) -> String {

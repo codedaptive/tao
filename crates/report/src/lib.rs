@@ -20,6 +20,6 @@ pub use exceptions::utc_date;
 pub use oids::Oid;
 pub use types::{
     ApprovalCheck, ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable,
-    NotAvailable, RecordFinding, ReportPorts, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource,
-    Silenced, Skipped, Uncertain, Unverified,
+    NotAvailable, OverrideInForce, RecordFinding, ReportPorts, RuleCount, RuleRecord, RuleState, SettingsSilencer,
+    SettingsSource, Silenced, Skipped, Uncertain, Unverified,
 };

@@ -257,6 +257,30 @@ fn skipped_and_uncertain_lines_precede_coverage_and_uncertain_is_counted() {
     }
 }
 
+#[test]
+fn render_text_lists_overrides_after_uncertain_before_covers_nothing() {
+    let report = Report {
+        uncertain: vec![crate::Uncertain {
+            rule: "lint".into(), engine: Engine::Ruff, path: RelPath::new("a.py"), why: "no lines".into(),
+        }],
+        overrides_in_force: vec![
+            crate::OverrideInForce { setting: "lint.ignore".into(), file: "pyproject.toml".into() },
+            crate::OverrideInForce { setting: "lint.select".into(), file: "ruff.toml".into() },
+        ],
+        covers_nothing: vec![covers_nothing("r4", Engine::AstGrep)],
+        exceptions_in_force: 2,
+        counts: Counts { uncertain: 1, covers_nothing: 1, ..Counts::default() },
+        ..empty()
+    };
+    assert_eq!(
+        render_text(&report),
+        "uncertain: a.py (lint): no lines\noverride in force: lint.ignore (pyproject.toml)\n\
+         override in force: lint.select (ruff.toml)\ncovers nothing: r4 (ast-grep)\n\
+         0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
+         0 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified, 1 uncertain\n"
+    );
+}
+
 fn covers_nothing(rule: &str, engine: Engine) -> CoversNothing {
     CoversNothing { rule: rule.to_string(), engine }
 }

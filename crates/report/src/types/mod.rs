@@ -10,6 +10,7 @@ mod expired;
 mod failed;
 mod not_applicable;
 mod not_available;
+mod override_in_force;
 mod record_finding;
 mod report_ports;
 mod rule_count;
@@ -45,6 +46,8 @@ mod not_applicable_tests;
 #[cfg(test)]
 mod not_available_tests;
 #[cfg(test)]
+mod override_in_force_tests;
+#[cfg(test)]
 mod record_finding_tests;
 #[cfg(test)]
 mod rule_count_tests;
@@ -75,6 +78,7 @@ pub use expired::Expired;
 pub use failed::Failed;
 pub use not_applicable::NotApplicable;
 pub use not_available::NotAvailable;
+pub use override_in_force::OverrideInForce;
 pub use record_finding::RecordFinding;
 pub use report_ports::ReportPorts;
 pub use rule_count::RuleCount;

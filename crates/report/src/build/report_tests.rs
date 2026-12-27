@@ -14,7 +14,7 @@ fn skipped_serializes_in_given_order_with_its_count() {
     let a = crate::Skipped { rule: "a".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "unreadable".into() };
     let expected = format!("[{},{}]", to_json(&z), to_json(&a));
     let report = empty(None).with_skipped(vec![z, a]);
-    assert!(to_json(&report).contains(&format!(r#""failed":[],"skipped":{expected},"uncertain":[],"base_mode":null"#)));
+    assert!(to_json(&report).contains(&format!(r#""failed":[],"skipped":{expected},"uncertain":[],"overrides_in_force":[],"base_mode":null"#)));
     assert_eq!(report.counts.skipped, 2);
 }
 
@@ -29,6 +29,7 @@ fn empty(base: Option<Oid>) -> Report {
         failed: Vec::new(),
         skipped: Vec::new(),
         uncertain: Vec::new(),
+        overrides_in_force: Vec::new(),
         base,
         base_mode: None,
         covers_nothing: Vec::new(),
@@ -76,7 +77,7 @@ fn a_nonempty_record_does_not_change_report_json() {
 fn no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero() {
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
         ),
@@ -89,7 +90,7 @@ fn no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero() {
 fn a_base_serializes_as_its_hex_text() {
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base":"{HEX}","#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base":"{HEX}","#,
             r#""base_mode":"compare","covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"#,
             r#""approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"engines":[],"#,
             r#""settings_silenced":[],"counts":{COUNTS}}}"#,
@@ -119,7 +120,7 @@ fn the_date_and_silenced_by_rule_serialize_in_their_order_before_counts() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"2026-11-20","silenced_by_rule":[{{"rule":"b","count":2}},{{"rule":"a","#,
             r#""count":1}}],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
@@ -140,7 +141,7 @@ fn engines_serialize_in_the_order_given_with_a_missing_version_as_null() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
             r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[{{"engine":"ruff","#,
             r#""version":"0.6.0","tested":true}},{{"engine":"clippy","version":null,"tested":false}}],"#,
@@ -161,7 +162,7 @@ fn settings_silenced_serializes_between_engines_and_counts() {
         ..empty(None)
     };
     let expected = format!(concat!(
-        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+        r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
         r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[],"approvals":{{"by":null,"#,
         r#""checked":false}},"date":"","silenced_by_rule":[],"engines":[],"settings_silenced":[{{"source":"project","#,
         r#""file":"pyproject.toml","setting":"lint.ignore","entry":"S101","rule":"security","silenced":3}}],"counts":{COUNTS}}}"#,
@@ -182,7 +183,7 @@ fn not_applicable_serializes_after_base_and_before_the_date() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base":"{HEX}","#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base":"{HEX}","#,
             r#""base_mode":null,"covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","#,
             r#""why":"no reason given"}}],"expired":[],"unverified":[],"approvals":{{"by":null,"checked":false}},"#,
             r#""date":"2026-11-20","silenced_by_rule":[],"engines":[],"settings_silenced":[],"counts":{COUNTS}}}"#,
@@ -206,7 +207,7 @@ fn covers_nothing_serializes_after_base_and_before_not_applicable() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base":"{HEX}","#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base":"{HEX}","#,
             r#""base_mode":null,"covers_nothing":[{{"rule":"own-x","engine":"swiftlint"}}],"#,
             r#""not_applicable":[{{"rule":"tm-y","engine":"ruff","why":"no file its engine checks"}}],"expired":[],"#,
             r#""unverified":[],"approvals":{{"by":null,"checked":false}},"date":"","silenced_by_rule":[],"#,
@@ -239,7 +240,7 @@ fn expired_serializes_after_not_applicable_and_before_the_date() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[{{"rule":"swift-x","engine":"swiftlint","#,
             r#""why":"no reason given"}}],"expired":[{{"rule":"no-unwrap","path":"src/a.rs","what":null,"#,
             r#""expires":"2026-11-19","reason":"startup only","approved":"maintainer, 2026-11-17"}}],"unverified":[],"#,
@@ -264,7 +265,7 @@ fn unverified_and_approvals_serialize_after_expired() {
     };
     let expected = format!(
         concat!(
-            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"base_mode":null,"#,
+            r#"{{"findings":[],"silenced":[],"exceptions_in_force":0,"not_available":[],"failed":[],"skipped":[],"uncertain":[],"overrides_in_force":[],"base_mode":null,"#,
             r#""covers_nothing":[],"not_applicable":[],"expired":[],"unverified":[{{"rule":"r","path":"a.rs","#,
             r#""what":null,"expires":"2026-12-31","reason":"reason","approved":"maintainer","why":"not signed"}}],"#,
             r#""approvals":{{"by":"signature","checked":true}},"date":"","silenced_by_rule":[],"engines":[],"#,
