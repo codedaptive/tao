@@ -177,7 +177,10 @@ their contract suites alone, and each gets its section here when a change touche
     `Changed`. engines reads an ast-grep rule YAML through it when `ast_grep_rule_hard_linked` is set (SPEC-engines,
     ast-grep check path). Disk shares the open and the count check with `read_single_link`.
   - The fake gives each read on every platform. The contract suite has rows for a file with one link, a file with two
-    links, a file unlinked while open, and a link on the path, through each read that looks at the count.
+    links and a link on the path, through each read that looks at the count. A file unlinked while open is proven
+    for each implementation on its own (Orc-Tao #18445): the shared count check's unit test, Disk's test on real
+    files and the fake's unit test. The contract has no hook in the middle of a read, and adding one only for a test
+    would be the seam house rule 8 warns against.
 - **`Files::write_new_file(dir, name, bytes, mode)`** takes `mode: Option<u32>`. It still makes `name` in `dir`
   only when nothing is there (`Exists` otherwise; nothing already there, a link included, is followed or
   overwritten).
