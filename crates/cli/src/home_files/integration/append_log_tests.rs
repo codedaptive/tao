@@ -31,7 +31,7 @@ fn append_log_boundaries_and_blocked_rotation() {
         let rotated = folder.join("log.1");
         std::fs::write(&log, existing).unwrap();
         if blocked { std::fs::create_dir(&rotated).unwrap(); }
-        append_log(&host::Disk, Some(&home.0), &["logs"], "log", line, bound);
+        append_log(&host::Disk, Some(&home.0), &["logs"], "log", line, bound, &crate::refusal_overrides::RefusalOverrides::default());
         assert_eq!(std::fs::read_to_string(&log).unwrap(), expected, "{name}");
         if blocked {
             assert!(rotated.is_dir(), "{name}");
@@ -54,7 +54,7 @@ fn append_log_keeps_a_full_log_when_the_rename_fails() {
         .with_file(&log, "ab")
         .with_failing_call(ports_fakes::FilesOp::Rename, 1, ports::FileError::Other("rename refused".into()));
 
-    append_log(&fake, Some(&home.0), &["logs"], "log", "cd", 4);
+    append_log(&fake, Some(&home.0), &["logs"], "log", "cd", 4, &crate::refusal_overrides::RefusalOverrides::default());
 
     assert_eq!(ports::Files::read_bytes(&fake, &log).unwrap(), b"ab");
     assert!(matches!(ports::Files::read_link_info(&fake, &folder.join("log.1")), Err(ports::FileError::NotFound)));

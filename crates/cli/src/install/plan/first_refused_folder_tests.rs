@@ -1,18 +1,14 @@
 // codechi:test zut
-//! ZUT for first_refused_folder.rs: the folders `.local`, `.local/state`, `.local/state/cctao` under the home folder
-//! are looked at outermost first; the first refused one gives its why and nothing past it is looked at; a folder not
-//! there stops the walk with no refusal; any other error is returned.
-
 use std::io;
 use std::path::{Path, PathBuf};
 
 use super::first_refused_folder;
+use crate::look_why::LookWhy;
 
-/// What `look` answers for one folder, by its place in the walk.
 #[derive(Clone, Copy)]
 enum Answer {
     Fine,
-    Refused(&'static str),
+    Refused(LookWhy),
     Missing,
     Denied,
 }
@@ -24,37 +20,45 @@ fn first_refused_folder_walks_the_state_folders_outermost_first() {
     let local = home.join(".local");
     let state = local.join("state");
     let cctao = state.join("cctao");
-    // (case, answers by folder, expected Ok value or None for an Err of PermissionDenied, folders looked at)
     let rows: Vec<(&str, [Answer; 3], Option<Option<String>>, Vec<&PathBuf>)> = vec![
         ("all fine", [Fine, Fine, Fine], Some(None), vec![&local, &state, &cctao]),
         (
             ".local a link",
-            [Refused("is a symbolic link"), Fine, Fine],
+            [Refused(LookWhy::SymbolicLink), Fine, Fine],
             Some(Some(format!(
-                "{} is a symbolic link, not a folder cctao keeps its install record under",
+                "{} is a symbolic link, not a folder cctao keeps its install record under (override: install_record_through_links)",
                 local.display()
             ))),
             vec![&local],
         ),
         (
             ".local/state a link",
-            [Fine, Refused("is a symbolic link"), Fine],
+            [Fine, Refused(LookWhy::SymbolicLink), Fine],
             Some(Some(format!(
-                "{} is a symbolic link, not a folder cctao keeps its install record under",
+                "{} is a symbolic link, not a folder cctao keeps its install record under (override: install_record_through_links)",
+                state.display()
+            ))),
+            vec![&local, &state],
+        ),
+        (
+            ".local/state a reparse point",
+            [Fine, Refused(LookWhy::ReparsePoint), Fine],
+            Some(Some(format!(
+                "{} is a reparse point, not a folder cctao keeps its install record under (override: install_record_through_links)",
                 state.display()
             ))),
             vec![&local, &state],
         ),
         (
             ".local/state/cctao not a folder",
-            [Fine, Fine, Refused("is not a folder")],
+            [Fine, Fine, Refused(LookWhy::NotAFolder)],
             Some(Some(format!(
                 "{} is not a folder, not a folder cctao keeps its install record under",
                 cctao.display()
             ))),
             vec![&local, &state, &cctao],
         ),
-        ("state missing", [Fine, Missing, Refused("is not a folder")], Some(None), vec![&local, &state]),
+        ("state missing", [Fine, Missing, Refused(LookWhy::NotAFolder)], Some(None), vec![&local, &state]),
         ("state denied", [Fine, Denied, Fine], None, vec![&local, &state]),
     ];
     for (case, answers, expected, expected_looks) in rows {

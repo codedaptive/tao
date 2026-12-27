@@ -1,20 +1,8 @@
-//! `state_json`: what `cctao state --json` prints, as one JSON object.
-
 use super::{Entry, LogFacts, Seen, StateFacts};
 use super::telemetry_bytes::telemetry_bytes;
 use crate::home_files::utc_rfc3339;
 use serde_json::{json, Map, Value};
 
-/// `{"state_folder", "recording", "config", "savings", "telemetry", "sessions", "installed", "imports", "bound"}`.
-/// `state_folder` is the folder's path; `config` is `{"path", "missing", "ignored"}` (`ignored` is why a config that
-/// does not parse is ignored, else null). Each file is `{"path", "bytes", "lines", "last"}`, `last` being `{"time",
-/// "folder"}` from its last line or null; the logs add `older_bytes`, the size of `<name>.1`. `telemetry` is `{"path",
-/// "repositories", "bytes", "files"}` with one file per repository and `bytes` as `telemetry_bytes` sums them;
-/// `sessions` is `{"path", "files", "bytes", "oldest"}`, the oldest keys file's day as `YYYY-MM-DD`; `installed` is a
-/// file whose `lines` and `last` are null, since cctao does not read it; `imports`, the import record, is a log as
-/// `savings` is. A file or folder not there has its facts null; a refused one also has `not_read`, the why.
-/// `bound` is `{"log_bytes", "older_files", "keys_bytes", "keys_idle_secs"}`. With no home folder, `state_folder` and
-/// every file and folder are null and `recording` is false: cctao keeps nothing.
 pub(crate) fn state_json(facts: &StateFacts) -> Value {
     let bound = json!({
         "log_bytes": facts.bound.log_bytes,
@@ -24,7 +12,7 @@ pub(crate) fn state_json(facts: &StateFacts) -> Value {
     });
     let Some(kept) = &facts.kept else {
         return json!({
-            "state_folder": null, "recording": false, "config": null, "savings": null, "telemetry": null,
+            "state_folder": null, "recording": false, "config": null, "overrides": null, "savings": null, "telemetry": null,
             "sessions": null, "installed": null, "imports": null, "bound": bound,
         });
     };
@@ -39,6 +27,10 @@ pub(crate) fn state_json(facts: &StateFacts) -> Value {
             "path": kept.config.path.display().to_string(),
             "missing": kept.config.seen == Seen::Missing,
             "ignored": ignored,
+        },
+        "overrides": {
+            "in_force": kept.overrides.as_deref().unwrap_or_default(),
+            "not_applied": kept.overrides.as_ref().err(),
         },
         "savings": log_json(&kept.savings),
         "telemetry": entry_json(&kept.telemetry, &["repositories", "bytes", "files"], |files| {

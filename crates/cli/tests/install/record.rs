@@ -207,16 +207,64 @@ fn a_symlink_at_the_record_path_is_refused_and_its_target_untouched() {
 
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);
-    assert!(err.contains("symbolic link"), "{err}");
+    assert!(err.lines().any(|line| line == format!("cctao: cannot install: {} is a symbolic link, not the install record cctao install writes (override: install_record_through_links)", record.display())), "{err}");
     assert_eq!(fs::read(&victim).unwrap(), victim_contents.as_bytes());
     assert_eq!(fs::read(&victim2).unwrap(), b"keep");
     assert!(!binary(&f.host.home).exists());
     assert!(fs::symlink_metadata(&record).unwrap().file_type().is_symlink());
     assert_eq!(fs::read_link(&record).unwrap(), victim);
 
-    assert_eq!(f.uninstall().0, 1);
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 1);
+    assert!(err.lines().any(|line| line == format!("cctao: cannot uninstall: {} is a symbolic link, not the install record cctao install writes (override: install_record_through_links)", record.display())), "{err}");
     assert_eq!(fs::read(&victim2).unwrap(), b"keep");
     assert_eq!(fs::read(&victim).unwrap(), victim_contents.as_bytes());
+}
+
+#[cfg(unix)]
+#[test]
+fn override_record_file_link_installs_and_uninstalls_at_target() {
+    let f = Fixture::new();
+    let config = f.host.home.join(".config/cctao/config.toml");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(config, "[refusal_overrides]\ninstall_record_through_links = true\n").unwrap();
+    let record = f.host.home.join(".local/state/cctao/installed");
+    fs::create_dir_all(record.parent().unwrap()).unwrap();
+    let target = f.root.join("target-record");
+    fs::write(&target, "").unwrap();
+    std::os::unix::fs::symlink(&target, &record).unwrap();
+    let (status, _, err) = f.install(&InstallArgs::default());
+    assert_eq!(status, 0, "{err}");
+    assert!(fs::read_to_string(&target).unwrap().contains(binary(&f.host.home).to_str().unwrap()));
+    assert_eq!(fs::read_link(&record).unwrap(), target);
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 0, "{err}");
+    assert!(!target.exists());
+    assert!(!binary(&f.host.home).exists());
+    assert_eq!(fs::read_link(&record).unwrap(), target);
+}
+
+#[test]
+fn override_record_link_to_folder_is_refused() {
+    let f = Fixture::new();
+    let config = f.host.home.join(".config").join("cctao").join("config.toml");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(config, "[refusal_overrides]\ninstall_record_through_links = true\n").unwrap();
+    let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
+    fs::create_dir_all(record.parent().unwrap()).unwrap();
+    let target = f.root.join("target-folder");
+    fs::create_dir(&target).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&target, &record).unwrap();
+    #[cfg(windows)]
+    folder_link(&target, &record);
+    let (status, _, err) = f.install(&InstallArgs::default());
+    assert_eq!(status, 1, "{err}");
+    let why = format!("cctao: cannot install: {} is not a file, not the install record cctao install writes", record.display());
+    assert!(err.lines().any(|line| line == why), "{err}");
+    assert!(!binary(&f.host.home).exists());
+    assert!(fs::symlink_metadata(&record).unwrap().file_type().is_symlink());
+    assert_eq!(fs::canonicalize(&record).unwrap(), fs::canonicalize(&target).unwrap());
 }
 
 #[cfg(windows)]
@@ -229,7 +277,7 @@ fn reparse_record_junction_is_refused_by_install_and_uninstall() {
     let record = f.host.home.join(".local").join("state").join("cctao").join("installed");
     fs::create_dir_all(record.parent().unwrap()).unwrap();
     folder_link(&target, &record);
-    let why = format!("{} is a reparse point, not the install record cctao install writes", record.display());
+    let why = format!("{} is a reparse point, not the install record cctao install writes (override: install_record_through_links)", record.display());
 
     let (status, _, err) = f.install(&InstallArgs::default());
     assert_eq!(status, 1);

@@ -1,21 +1,13 @@
-//! `read_imports`: the open imports of `imports.jsonl`, for a restore and for uninstall.
-//! No sibling ZUT: it reads under the home folder on the disk (rule 11); `open_imports` has the parsing and its own
-//! ZUT, and the ZITs in integration/import_restore_tests.rs and uninstall_restore_tests.rs cover this.
-
-use super::imports_folders::IMPORTS_FOLDERS;
-use super::imports_path::imports_path;
+use super::imports_path::{imports_path, ImportsPlace};
 use crate::home_files::{open_imports, read_under_home, ImportRecord, IMPORTS_FILE};
 use std::fs;
-use std::path::Path;
 
-/// The imports no restore has closed, newest first (`open_imports`), read through `read_under_home`. Nothing at the
-/// record's path is no imports. Err naming the record when something is there that `read_under_home` will not read:
-/// a symbolic link, not a plain file, a folder on its way refused, or not UTF-8.
-pub(crate) fn read_imports(home: &Path) -> Result<Vec<ImportRecord>, String> {
-    if let Some(text) = read_under_home(Some(home), &IMPORTS_FOLDERS, IMPORTS_FILE) {
+pub(crate) fn read_imports<'a>(place: impl Into<ImportsPlace<'a>>) -> Result<Vec<ImportRecord>, String> {
+    let place = place.into();
+    if let Some(text) = read_under_home(Some(place.root), place.folders, IMPORTS_FILE) {
         return Ok(open_imports(&text));
     }
-    let path = imports_path(home);
+    let path = imports_path(place);
     match fs::symlink_metadata(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
         _ => Err(format!(

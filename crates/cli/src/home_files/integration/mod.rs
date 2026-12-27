@@ -4,9 +4,12 @@ mod append_session_keys_tests;
 mod append_telemetry_line_tests;
 mod ensure_folder_tests;
 mod folder_link;
+mod follow_file_tests;
+mod follow_folders_tests;
 mod open_looked_tests;
 mod read_under_home_tests;
 mod read_user_config_tests;
+mod records_through_links_tests;
 #[cfg(windows)]
 #[path = "../../../tests/support/real_clock.rs"]
 mod real_clock;

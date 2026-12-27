@@ -1,21 +1,23 @@
+use crate::look_why::LookWhy;
+
 pub(crate) fn look_refusal(
     want_folder: bool,
     is_symlink: bool,
     is_dir: bool,
     is_file: bool,
     attributes: u32,
-) -> Option<&'static str> {
+) -> Option<LookWhy> {
     if host::is_reparse_point(attributes) {
-        return Some("is a reparse point");
+        return Some(LookWhy::ReparsePoint);
     }
     if is_symlink {
-        return Some("is a symbolic link");
+        return Some(LookWhy::SymbolicLink);
     }
     if want_folder && !is_dir {
-        return Some("is not a folder");
+        return Some(LookWhy::NotAFolder);
     }
     if !want_folder && !is_file {
-        return Some("is not a file");
+        return Some(LookWhy::NotAFile);
     }
     None
 }

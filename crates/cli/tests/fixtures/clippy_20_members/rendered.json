@@ -13,6 +13,7 @@
   ],
   "skipped": [],
   "uncertain": [],
+  "overrides_in_force": [],
   "base_mode": null,
   "covers_nothing": [],
   "not_applicable": [],
@@ -45,9 +46,9 @@
     "counted": [{ "rule": "bool-comparison", "engine": "clippy", "chars": 123 }],
     "engine_runs": 1,
     "baseline_chars": 123,
-    "output_chars": 2653,
+    "output_chars": 2677,
     "baseline_tokens": 31,
-    "output_tokens": 663,
+    "output_tokens": 669,
     "tokens_saved": 0,
     "percent": 0
   }

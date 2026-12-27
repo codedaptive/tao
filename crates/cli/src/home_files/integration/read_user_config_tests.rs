@@ -4,9 +4,9 @@ use crate::home_files::{read_user_config, UserConfig};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-struct Home(PathBuf);
+pub(super) struct Home(pub(super) PathBuf);
 impl Home {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!("cctao-config-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&path).unwrap();
@@ -31,7 +31,7 @@ enum Expected {
 
 #[test]
 fn read_user_config_reads_the_file_under_home_and_never_changes_it() {
-    let config = |savings_line, state| Expected::Config(UserConfig { savings_line, state });
+    let config = |savings_line, state| Expected::Config(UserConfig { savings_line, state, ..UserConfig::default() });
     let cases: [(&str, Option<&[u8]>, bool, Expected); 7] = [
         ("missing file", None, false, config(None, true)),
         ("savings line off", Some(b"savings_line = false\n"), false, config(Some(false), true)),

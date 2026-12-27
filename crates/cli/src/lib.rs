@@ -8,8 +8,13 @@ mod home_files;
 mod home_from;
 mod install;
 mod look_refusal;
+mod look_why;
+mod look_why_display;
+mod look_why_with_setting;
 mod metadata_refusal;
 mod output;
+mod refusal_overrides;
+mod refusal_overrides_in_force;
 mod rfc3339_secs;
 mod ruff_import;
 mod utf8_args;
@@ -28,9 +33,15 @@ mod home_from_tests;
 #[cfg(test)]
 mod look_refusal_tests;
 #[cfg(test)]
+mod look_why_display_tests;
+#[cfg(test)]
+mod look_why_with_setting_tests;
+#[cfg(test)]
 mod native_absolute;
 #[cfg(test)]
 mod native_absolute_tests;
+#[cfg(test)]
+mod refusal_overrides_tests;
 #[cfg(test)]
 mod rfc3339_secs_tests;
 #[cfg(test)]
@@ -50,7 +61,7 @@ pub use args::{
     StatsArgs, UsageError, USAGE,
 };
 pub use home::Home;
-pub use home_files::{append_savings_log, savings_log_line, StateBound};
+pub use home_files::{savings_log_line, StateBound};
 pub use home_from::home_from;
 pub use install::{Harness, InstallHost, InstallPaths, InstallPlan, RecordEntry, PACKAGE_PREFIXES, SKILL_TEXT};
 pub use output::{

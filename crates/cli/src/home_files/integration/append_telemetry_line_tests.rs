@@ -22,7 +22,7 @@ fn append_telemetry_line_rotates_at_supplied_bound() {
     let folder = home.0.join(".local/state/cctao/telemetry");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("root.jsonl"), "old\n").unwrap();
-    append_telemetry_line(&host::Disk, Some(&home.0), "root", "new", 7);
+    append_telemetry_line(&host::Disk, Some(&home.0), "root", "new", 7, &crate::refusal_overrides::RefusalOverrides::default());
     assert_eq!(std::fs::read_to_string(folder.join("root.jsonl.1")).unwrap(), "old\n", "supplied_bound");
     assert_eq!(std::fs::read_to_string(folder.join("root.jsonl")).unwrap(), "new\n", "supplied_bound");
 }

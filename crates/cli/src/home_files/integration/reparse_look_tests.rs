@@ -37,7 +37,7 @@ fn reparse_folder_is_refused_at_the_look() {
 
     assert_eq!(
         crate::metadata_refusal::metadata_refusal(&fs::symlink_metadata(&junction).unwrap(), true),
-        Some("is a reparse point")
+        Some(crate::look_why::LookWhy::ReparsePoint)
     );
 
     fs::create_dir(target.join("cctao")).unwrap();

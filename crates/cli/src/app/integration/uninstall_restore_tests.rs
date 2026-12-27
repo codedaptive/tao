@@ -4,6 +4,36 @@ use crate::args::ImportMode;
 use crate::{run_uninstall, InstallHost};
 use std::fs;
 
+#[cfg(unix)]
+#[test]
+fn uninstall_restores_import_from_linked_state_folder() {
+    let f = Fixture::new();
+    f.write("ruff.toml", SETTINGS);
+    let (code, _, err) = f.call(ImportMode::Import, None);
+    assert_eq!(code, 0, "{err}");
+    let config = f.home.join(".config/cctao/config.toml");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(config, "[refusal_overrides]\ninstall_record_through_links = true\n").unwrap();
+    let state = f.home.join(".local/state");
+    let target = f.home.parent().unwrap().join("linked-state");
+    fs::rename(&state, &target).unwrap();
+    std::os::unix::fs::symlink(&target, &state).unwrap();
+    let host = InstallHost {
+        home: f.home.clone(), path_var: None, exe: f.home.join("not-placed"),
+        cwd: f.home.clone(), prefixes: vec![], interactive: false,
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run_uninstall(&host, &ports_fakes::FakeClock::new(1_700_000_001), &host::Disk, &mut out, &mut err);
+    assert_eq!(code, 0, "{}", String::from_utf8_lossy(&err));
+    assert_eq!(fs::read(f.project.join("ruff.toml")).unwrap(), SETTINGS.as_bytes());
+    assert!(!f.project.join("ruff.toml.old").exists());
+    let imports = fs::read_to_string(target.join("cctao/imports.jsonl")).unwrap();
+    assert_eq!(imports.lines().count(), 2);
+    let close: serde_json::Value = serde_json::from_str(imports.lines().last().unwrap()).unwrap();
+    assert_eq!(close["time"], "2023-11-14T22:13:21Z");
+    assert_eq!(fs::read_link(&state).unwrap(), target);
+}
+
 #[test]
 fn uninstall_restores_or_reports_each_import() {
     for case in ["restore", "restore with pyproject", "refused", "project gone"] {

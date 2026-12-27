@@ -9,7 +9,7 @@ fn refusal_names_the_obstruction() {
     fs::write(home.0.join("plain"), b"").unwrap();
     for (name, refused) in [("missing", false), ("plain", false), (".", true), #[cfg(unix)] ("plain/child", true)] {
         let path = home.0.join(name);
-        let why = regular_file_refusal(&path);
+        let why = regular_file_refusal(&host::Disk, &path);
         assert_eq!(why.is_some(), refused, "{name}");
         if let Some(why) = why {
             assert!(why.contains(&path.display().to_string()), "{name}: {why}");
@@ -32,5 +32,5 @@ fn refusal_names_a_directory_junction_as_a_reparse_point() {
         &host::SystemClock::new(),
     ).unwrap();
     assert_eq!(made.code, Some(0), "mklink /J: {}", String::from_utf8_lossy(&made.stderr));
-    assert_eq!(regular_file_refusal(&link), Some(format!("{} is a reparse point", link.display())));
+    assert_eq!(regular_file_refusal(&host::Disk, &link), Some(format!("{} is a reparse point", link.display())));
 }

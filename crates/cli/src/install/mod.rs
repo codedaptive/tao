@@ -1,5 +1,6 @@
-//! `cctao install` and `uninstall` (S-32): the harnesses, the machine as input (`InstallHost`), the install
-//! paths, the plan and its record, the skill text; the pure plan in plan/, the disk steps in disk/.
+use crate::look_why::LookWhy;
+use std::io;
+use std::path::Path;
 
 mod disk;
 mod harness;
@@ -48,9 +49,33 @@ pub use record_entry::RecordEntry;
 pub use skill_text::SKILL_TEXT;
 
 pub(crate) use disk::{
-    apply_install, apply_uninstall, check_state_folders, detect_harnesses, look_folder, make_dirs, open_record,
-    read_record_text, recheck_state_folders, remove_running_binary,
+    apply_install, apply_uninstall, detect_harnesses, look_folder, look_folder_through_links, make_dirs, open_record,
+    read_record_text, remove_running_binary,
 };
 pub(crate) use plan::{
     choose_targets, parse_record, pick_harnesses, plan_install, record_text, uninstall_order, unrecordable_path, FolderLook,
 };
+
+pub(crate) fn check_record<'a>(
+    home: &Path,
+    paths: &mut InstallPaths,
+    through_links: bool,
+    look: &'a dyn Fn(&Path) -> io::Result<FolderLook>,
+) -> io::Result<impl FnMut() -> io::Result<()> + 'a> {
+    let inspect = move |folder: &Path| match look(folder)? {
+        FolderLook::Refused(LookWhy::SymbolicLink | LookWhy::ReparsePoint) if through_links => {
+            look_folder_through_links(folder)
+        }
+        seen => Ok(seen),
+    };
+    let mut looked = disk::check_state_folders(home, &paths.state_dir, &inspect)?;
+    if through_links {
+        paths.record = crate::home_files::follow_file(&paths.record).map_err(|why| {
+            io::Error::new(
+                io::ErrorKind::Other,
+                format!("{} {why}, not the install record cctao install writes", paths.record.display()),
+            )
+        })?;
+    }
+    Ok(move || disk::recheck_state_folders(&mut looked, &inspect))
+}

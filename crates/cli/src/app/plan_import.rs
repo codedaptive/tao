@@ -1,3 +1,4 @@
+use super::file_error_why::file_error_why;
 use super::find_ruff_settings::find_ruff_settings;
 use super::import_plan::ImportPlan;
 use super::regular_file_refusal::regular_file_refusal;
@@ -7,14 +8,14 @@ use crate::ruff_import::pyproject::cut_ruff_tables;
 use crate::ruff_import::settings::{import_rule_text, plan_import_rules, rebase_kept_paths, split_ruff_settings};
 use crate::UsageError;
 use engines::ruff::SettingsVerdict;
+use ports::Files;
 use rules::RuleFile;
-use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The file the other settings go to, beside the rule file; the imported rules' `config` names it.
 const TAO_RUFF: &str = "tao-ruff.toml";
 
 pub(crate) fn plan_import(
+    files: &dyn Files,
     rules: &Path,
     rule_file: &RuleFile,
     top: &Path,
@@ -23,8 +24,8 @@ pub(crate) fn plan_import(
     let shown = rules.display();
     let folder = RuleFile::folder_of(rules);
     let again = |file: &Path| format!("Fix {}, then import again.", file.display());
-    plain(rules)?;
-    let found = match find_ruff_settings(folder, top, &settings_bytes_at)? {
+    plain(files, rules)?;
+    let found = match find_ruff_settings(folder, top, &|file| settings_bytes_at(files, file))? {
         Some(found) => found,
         None => {
             return Err(refusal(
@@ -36,7 +37,7 @@ pub(crate) fn plan_import(
         }
     };
     let settings = found.file.clone();
-    plain(&settings)?;
+    plain(files, &settings)?;
     let (settings_shown, naming) = (settings.display(), ruff_config_naming(rule_file, &settings));
     if !naming.is_empty() {
         return Err(refusal(
@@ -67,10 +68,12 @@ pub(crate) fn plan_import(
     };
     let planned = plan_import_rules(&parts, rule_file, tao_ruff.as_ref().map(|_| TAO_RUFF))
         .map_err(|e| refusal(e, again(rules)))?;
-    let original = fs::read_to_string(rules).map_err(|e| refusal(format!("cannot read {shown}: {e}"), again(rules)))?;
+    let original = files
+        .read_text(rules)
+        .map_err(|e| refusal(format!("cannot read {shown}: {}", file_error_why(&e)), again(rules)))?;
     let edit = import_rule_text(&original, &planned).map_err(|e| refusal(format!("{shown}: {e}"), again(rules)))?;
     if let Some((file, _)) = &tao_ruff {
-        taken(file)?;
+        taken(files, file)?;
     }
     let (old, cut) = if found.pyproject {
         let cut = cut_ruff_tables(&found.text)
@@ -80,32 +83,29 @@ pub(crate) fn plan_import(
     } else {
         (old_name(&settings), None)
     };
-    taken(&old)?;
+    taken(files, &old)?;
     let (rules, top) = (rules.to_path_buf(), top.to_path_buf());
     Ok(ImportPlan { rules, top, original, edit, planned, settings, tao_ruff, old, cut })
 }
 
-/// `file` with `.old` added to its name.
 fn old_name(file: &Path) -> PathBuf {
     let mut name = file.file_name().unwrap_or_default().to_os_string();
     name.push(".old");
     file.with_file_name(name)
 }
 
-/// Refused when anything is at `file`, a dangling symbolic link included.
-fn taken(file: &Path) -> Result<(), UsageError> {
-    match fs::symlink_metadata(file) {
-        Ok(_) => Err(refusal(
+fn taken(files: &dyn Files, file: &Path) -> Result<(), UsageError> {
+    if files.read_link_info(file).is_ok() {
+        return Err(refusal(
             format!("{} is already there", file.display()),
             format!("Move {} aside, then import again.", file.display()),
-        )),
-        Err(_) => Ok(()),
+        ));
     }
+    Ok(())
 }
 
-/// Refused when `file` is a symbolic link or not a regular file (`regular_file_refusal`).
-fn plain(file: &Path) -> Result<(), UsageError> {
-    match regular_file_refusal(file) {
+fn plain(files: &dyn Files, file: &Path) -> Result<(), UsageError> {
+    match regular_file_refusal(files, file) {
         Some(what) => Err(refusal(what, format!("replace {} with the file itself, then import again", file.display()))),
         None => Ok(()),
     }

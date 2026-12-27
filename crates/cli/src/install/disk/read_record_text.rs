@@ -16,7 +16,14 @@ pub(crate) fn read_record_text(
         Err(e) => return Err(e),
     };
     if let Some(what) = metadata_refusal(&looked, false) {
-        return Err(refusal(record, what));
+        let why = refusal(record, what);
+        return Err(match what {
+            crate::look_why::LookWhy::ReparsePoint | crate::look_why::LookWhy::SymbolicLink => io::Error::new(
+                io::ErrorKind::Other,
+                format!("{why} (override: {})", rules::HomeSetting::InstallRecordThroughLinks.name()),
+            ),
+            _ => why,
+        });
     }
     let mut file = open(record)?;
     if !opened_as_looked(&looked, &file.metadata()?) {
@@ -27,8 +34,7 @@ pub(crate) fn read_record_text(
     Ok(Some(text))
 }
 
-/// `<record> <what>, not the install record cctao install writes`.
-fn refusal(record: &Path, what: &str) -> io::Error {
+fn refusal(record: &Path, what: impl std::fmt::Display) -> io::Error {
     io::Error::new(
         io::ErrorKind::Other,
         format!("{} {what}, not the install record cctao install writes", record.display()),

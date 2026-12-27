@@ -4,8 +4,8 @@ use std::path::Path;
 use engines::HOME_VAR;
 
 use crate::install::{
-    apply_install, check_state_folders, choose_targets, detect_harnesses, look_folder, make_dirs, open_record,
-    parse_record, plan_install, read_record_text, recheck_state_folders, record_text, unrecordable_path, FolderLook,
+    apply_install, check_record, choose_targets, detect_harnesses, look_folder, make_dirs, open_record, parse_record,
+    plan_install, read_record_text, record_text, unrecordable_path, FolderLook,
 };
 use crate::write_through_temp::write_through_temp;
 use crate::{Harness, InstallArgs, InstallHost, InstallPaths, RecordEntry};
@@ -36,7 +36,9 @@ pub(crate) fn run_install_with(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let paths = InstallPaths::under(&host.home);
+    let overrides = super::read_overrides::read_overrides(files, Some(&host.home), &[], err).unwrap_or_default();
+    let through_links = overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
+    let mut paths = InstallPaths::under(&host.home);
     let detected = detect_harnesses(&host.home);
     let (targets, mut notes) = match choose_targets(args, &detected, host.interactive, pick) {
         Ok(selection) => selection,
@@ -61,24 +63,24 @@ pub(crate) fn run_install_with(
     for note in &notes {
         let _ = writeln!(out, "{note}");
     }
-    let mut looked = match check_state_folders(&host.home, &paths.state_dir, look) {
-        Ok(looked) => looked,
+    let mut recheck = match check_record(&host.home, &mut paths, through_links, look) {
+        Ok(recheck) => recheck,
         Err(e) => return cannot("install", &e.to_string(), UNREAD, err),
     };
     let mut placed = match read_record(&paths.record) {
         Ok(placed) => placed,
         Err(e) => return cannot("install", &e.to_string(), UNREAD, err),
     };
-    if let Err(e) = recheck_state_folders(&mut looked, look) {
+    if let Err(e) = recheck() {
         return cannot("install", &e.to_string(), UNREAD, err);
     }
     let earlier = placed.clone();
     let made = make_dirs(files, &paths.state_dir, &mut placed);
-    if let Err(e) = recheck_state_folders(&mut looked, look) {
+    if let Err(e) = recheck() {
         return cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
     let applied = made.and_then(|()| apply_install(files, &plan, &host.exe, &mut placed, out));
-    if let Err(e) = recheck_state_folders(&mut looked, look) {
+    if let Err(e) = recheck() {
         return cannot("install", &e.to_string(), &unrecorded_next(&earlier, &placed), err);
     }
     let written = write_through_temp(files, &paths.record, record_text(&placed).as_bytes(), Some(RECORD_MODE));

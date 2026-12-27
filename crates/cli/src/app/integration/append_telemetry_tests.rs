@@ -25,7 +25,7 @@ fn conditions_failed_ancestor() {
         now: &|| 0,
         ..CheckWorld::real(real_ports(), None, real_report_ports())
     };
-    append_telemetry(&run, &Report::default(), Some(&home.0), &world);
+    append_telemetry(&run, &Report::default(), Some(&home.0), &world, &Default::default());
     assert!(asked.get() && !home.0.join(".local").exists());
 }
 
@@ -35,7 +35,13 @@ fn unavailable_destination_or_repository() {
     let folder = home.0.join("missing");
     let run = TelemetryRun { folder: &folder, base: None, paths: &[], kind: None, exit: 0 };
     for (label, destination) in [("unset", None), ("empty", Some(Path::new("")))] {
-        append_telemetry(&run, &Report::default(), destination, &CheckWorld::real(real_ports(), None, real_report_ports()));
+        append_telemetry(
+            &run,
+            &Report::default(),
+            destination,
+            &CheckWorld::real(real_ports(), None, real_report_ports()),
+            &Default::default(),
+        );
         assert!(!home.0.join(".local").exists(), "{label}");
     }
 }
@@ -58,7 +64,7 @@ fn missing_repository_top_suppresses_logging() {
         now: &|| 0,
         ..CheckWorld::real(real_ports(), None, real_report_ports())
     };
-    append_telemetry(&run, &Report::default(), Some(&home.0), &world);
+    append_telemetry(&run, &Report::default(), Some(&home.0), &world, &Default::default());
     assert!(!asked.get());
     assert!(!home.0.join(".local").exists());
 }

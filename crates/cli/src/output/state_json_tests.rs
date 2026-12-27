@@ -13,6 +13,7 @@ fn all_there() -> Value {
         "state_folder": "/h/.local/state/cctao",
         "recording": true,
         "config": {"path": "/h/.config/cctao/config.toml", "missing": true, "ignored": null},
+        "overrides": {"in_force": [], "not_applied": null},
         "savings": {
             "path": "/h/.local/state/cctao/savings.jsonl", "bytes": 319_488, "lines": 1200,
             "last": {"time": "2026-11-26T08:00:00Z", "folder": "/work/tao"}, "older_bytes": 16_777_216,
@@ -46,6 +47,7 @@ fn none_read(why: Option<&str>) -> Value {
         "state_folder": "/h/.local/state/cctao",
         "recording": false,
         "config": {"path": "/h/.config/cctao/config.toml", "missing": false, "ignored": "unknown key `x`"},
+        "overrides": {"in_force": [], "not_applied": null},
         "savings": {
             "path": "/h/.local/state/cctao/savings.jsonl", "bytes": null, "lines": null, "last": null,
             "older_bytes": null,
@@ -128,10 +130,20 @@ fn state_json_given_sizes_and_lines() {
         "files":[{"path":"gone.jsonl", "bytes":null, "lines":null, "last":null, "older_bytes":null}]
     });
     let no_home_object = json!({
-        "state_folder": null, "recording": false, "config": null, "savings": null, "telemetry": null,
+        "state_folder": null, "recording": false, "config": null, "overrides": null, "savings": null, "telemetry": null,
         "sessions": null, "installed": null, "imports": null, "bound": bound(),
     });
+    let mut active = everything();
+    active.kept.as_mut().unwrap().overrides = Ok(vec!["config_through_link".into(), "records_through_links".into()]);
+    let mut active_json = all_there();
+    active_json["overrides"] = json!({"in_force": ["config_through_link", "records_through_links"], "not_applied": null});
+    let mut not_applied = everything();
+    not_applied.kept.as_mut().unwrap().overrides = Err("config is not trusted".into());
+    let mut not_applied_json = all_there();
+    not_applied_json["overrides"] = json!({"in_force": [], "not_applied": "config is not trusted"});
     for (name, facts, expected) in [
+        ("two settings", active, active_json),
+        ("not applied", not_applied, not_applied_json),
         ("sparse", super::state_text_tests::sparse(), sparse),
         ("everything there", everything(), all_there()),
         ("nothing there", under_folder(Seen::Missing), none_read(None)),
