@@ -104,8 +104,11 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   `base_mode` (`"compare"`, `"added_lines"`, or null without a base; WO-report-3), `counts` (findings by severity
   and by kind; silenced; not available; failed).
 - **`skipped`** (ADR 0042; built after the stop lifts): `[{"rule": "<id>", "engine": "<engine>", "path": "<path>",
-  "why": "<text>"}]`, always present, `[]` with none, each file an engine could not read through while the rule's
-  other files were checked (ShellCheck's unparsed scripts first; SPEC-engines-common). `counts` gains `skipped`, its
+  "why": "<text>"}]`, always present, `[]` with none. Each entry is a file of the rule that was not checked: one an
+  engine could not read through while the rule's other files were checked (ShellCheck's unparsed scripts first;
+  SPEC-engines-common), or, on a narrowed run, a tracked file under the paths that is not in the working tree, which
+  no engine was given (SPEC-engines, A tracked file under the paths that is not in the working tree; ADR 0150).
+  `counts` gains `skipped`, its
   length. Text: one line per entry after the failed lines, `skipped: <path> (<rule>): <why>`; the counts line is
   unchanged. A skipped file never sets an exit code: the rule's other files do.
   - **Interface** (as built, cli batch f8f8866b; ADR 0048): `report::Skipped { rule: String, engine: rules::Engine,

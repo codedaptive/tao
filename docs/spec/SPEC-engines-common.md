@@ -367,7 +367,10 @@ WO-baseline-sets) where note 17 names them.
     `#!/usr/bin/env python3`) is left out too (creator #7661, item 2; ShellCheck answers it only with SC1071).
     No such file in scope: SPEC-baseline's "no file the engine checks".
     A file git marks skip-worktree is not handed over, even on disk: the list is git's index (ccvcslib's tracked
-    entries kept only `CheckedOut`). ENGINES.md states it as a limit.
+    entries kept only `CheckedOut`). ENGINES.md states it as a limit. On a narrowed run, a skip-worktree or missing
+    file under the paths with a shell extension goes in `skipped` instead of going unmentioned (SPEC-engines, A
+    tracked file under the paths that is not in the working tree; ADR 0150); one with no extension cannot be judged
+    without its first line and gives no entry.
     **Untracked files count too:** the list adds the untracked files git does not ignore (ccvcslib's
     `untracked_entries`, asked at the repository top), so a new script is checked before it is committed, as ruff and
     SwiftLint see it. **No symlink is handed over:** a path that is a symlink, with an extension or without, is
@@ -384,7 +387,8 @@ WO-baseline-sets) where note 17 names them.
     other comments are dropped, since ShellCheck did not read it through. The rule keeps every other file's
     findings, and the file goes in the report's `skipped` list (SPEC-report) with its path and, as the why, the
     parser's code and message: `SC<code> <message>`, the code being what a reader looks up. The rule's outcome is what the other files make it; a rule whose every file is skipped is Failed,
-    since nothing was checked.
+    since nothing was checked. That holds for files ShellCheck was given; a narrowed rule whose only files under the
+    paths are not in the working tree never runs and is not applicable (SPEC-engines; ADR 0150).
 - Wave 2: WO-engines-vulture (its text lines), WO-engines-periphery (its JSON; it builds the project, so NotAvailable
   without a project it can build).
 - Wave 3: WO-engines-gitleaks (SARIF; `kind = "security"` rules; a finding's `what` never carries the secret

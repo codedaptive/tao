@@ -270,6 +270,28 @@ narrow check runs a narrow engine; say per engine which cannot."
   either, since nothing was checked (SPEC-baseline, Which rules apply). The rule's files are listed as the no-file
   check lists them: tracked, and untracked but not ignored. The report lists such a rule as not applicable, with
   this why, whether it is the repository's own or a baseline rule; never as covering nothing.
+- **A tracked file under the paths that is not in the working tree** (ADR 0150; creator's sparse observation,
+  Orc-Tao #18879). On a narrowed run, a file git tracks under `only` whose index entry is not checked out is still
+  never handed to an engine, but it is never left unmentioned either: it goes in the report's `skipped` list
+  (SPEC-report), so a named file that was not checked never reads as clean. The two states are ccvcslib's:
+  - left out (`WorkTreeState::LeftOut`: git's skip-worktree, a sparse checkout's cone), whether or not the file is
+    on disk: the why is `git marks it skip-worktree; no engine was given it`;
+  - missing (`WorkTreeState::Missing`: deleted, or outside a jj sparse folder, which sets no skip-worktree bit): the
+    why is `tracked but not in the working tree; no engine was given it`.
+
+  Each narrowed rule whose files would include the path gives one entry, with that rule and its engine. Whether they
+  would is judged from the path alone, by the same tests the rule's listing makes (its scope, its extensions or
+  names, ast-grep's dot-part exclusion). A rule whose listing needs the file's contents (ShellCheck's extensionless
+  scripts, judged by their first line) cannot judge a file that is not there, and gives no entry for it, as a file it
+  cannot read is left out (SPEC-engines-common). The entries come from the listing the run already has (the memo
+  keeps every tracked entry with its state), so they cost no git call. A rule with other files under the paths runs
+  on those, and its outcome is what they make it. A rule whose only files under the paths are such files is not run:
+  its outcome stays not applicable, with the why "no file of the rule under the paths given" (above), exit 0, never
+  Failed: the rule whose every file is skipped is Failed only when its engine ran (SPEC-engines-common), and this one
+  never ran. The entries say which files went unchecked. The entries never
+  change the exit code. A whole run, the rule file's folder named as the path included (SPEC-cli), is unchanged:
+  its listing keeps only checked-out files and adds no entry, since nobody named a path. Under `--base` the entries
+  come from the head's run only, as every skipped file does (SPEC-cli).
 - **A narrowed rule's files, per engine:** where the no-file check has no list of its own for an engine, a narrowed
   run takes the engine's default set (as above: the engine's own, never narrower) for both the no-file check and the
   paths it hands the engine. ShellCheck: its scripts list. SwiftLint and Periphery: `.swift`. golangci-lint: `.go`,

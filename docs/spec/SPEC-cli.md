@@ -35,7 +35,8 @@ shows where they live and what they hold, and `cctao state off` stops all three 
   its place; no character in it is replaced. There is no `--` separator: a path that starts with `-` is written
   `./-name`.
   - Runs `engines::run_rules`, then `report`, prints text or `--json`.
-  - **Skipped files** (ADR 0042, ADR 0048): `cctao check` lists each file an engine could not read under `skipped`
+  - **Skipped files** (ADR 0042, ADR 0048, ADR 0150): `cctao check` lists each file an engine could not read, and on
+    a narrowed run each tracked file under the paths that is not in the working tree (SPEC-engines), under `skipped`
     (SPEC-report WO-report-1; `--json`: `skipped` and `counts.skipped`; text: `skipped: <path> (<rule>): <why>`),
     from the head's runs only: under `--base` the base run adds none. A skipped file never changes the exit code.
   - **Uncertain coverage** (ADR 0137): `cctao check` lists under `uncertain` each place where a rule ran but cctao
@@ -496,11 +497,12 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     Tao's own time, since that is the time tao 5 cuts (Orc-Tao #18538).
   - Each wrapper takes time to start before it can read the clock. That start-up is the cost of the measuring
     harness, not Tao's own time and not the engine's, so the run takes it out. It times a control wrapper, the same
-    script around `/usr/bin/true`, and takes the median start-up per call in the same run. Tao's own time is then the
-    wall time, minus the union of the engine intervals, minus the number of wrapped calls times that median. The
-    record prints the start-up value and the call count beside the measures, so a reading can be checked. Without
+    script around `/usr/bin/true`, 11 times per fixture in the same run, and takes the median start-up per call.
+    Tao's own time is then the wall time, minus the union of the engine intervals, minus the number of wrapped calls
+    times that median. The record prints, beside the measures, the median start-up, the lowest and the highest of
+    the 11 control start-ups, and the call count, so a reading can be checked and a noisy start-up seen. Without
     the correction the measure would be biased against the binary that starts more engine runs (cli #18658,
-    Orc-Tao #18662).
+    Orc-Tao #18662, #18823).
   - Both binaries are release builds (`cargo build --release`), so the baseline and develop are compared like for
     like.
   - Every engine a measured run's rules use must be on PATH: ast-grep, ruff and SwiftLint for the fixture, and
