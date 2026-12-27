@@ -5,6 +5,9 @@
 pub(crate) mod absent_at_base;
 pub(crate) mod answered_chars;
 pub(crate) mod arg_units;
+pub(crate) mod asked_once;
+#[cfg(test)]
+mod asked_once_tests;
 pub(crate) mod availability_from;
 pub(crate) mod availability_in;
 pub(crate) mod availability_of;

@@ -1,7 +1,9 @@
 mod added_in_folder;
 mod ast_grep_entry;
 mod ast_grep_files;
-mod ast_grep_keeps;
+mod rule_extensions;
+mod rule_extensions_of;
+mod rule_extensions_keeps;
 mod ast_grep_listed;
 mod ast_grep_reads;
 mod ast_grep_source_files;
@@ -42,7 +44,9 @@ mod ast_grep_entry_tests;
 #[cfg(test)]
 mod ast_grep_files_tests;
 #[cfg(test)]
-mod ast_grep_keeps_tests;
+mod rule_extensions_of_tests;
+#[cfg(test)]
+mod rule_extensions_keeps_tests;
 #[cfg(test)]
 mod ast_grep_listed_tests;
 #[cfg(test)]
@@ -104,7 +108,7 @@ mod sgconfig_refusal_tests;
 pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
 pub(crate) use ast_grep_files::ast_grep_files;
-pub(crate) use ast_grep_keeps::ast_grep_keeps;
+pub(crate) use rule_extensions::RuleExtensions;
 pub(crate) use ast_grep_listed::ast_grep_listed;
 pub(crate) use ast_grep_reads::ast_grep_reads;
 pub(crate) use ast_grep_source_files::ast_grep_source_files;

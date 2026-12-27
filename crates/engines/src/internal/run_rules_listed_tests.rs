@@ -73,6 +73,7 @@ fn run_rules_listed_lists_git_once_per_command() {
                 assert_eq!(run.outcome, RuleOutcome::Findings(vec![]), "{label}");
             }
             assert_eq!(repo.calls(ports_fakes::RepoCall::TrackedEntries), expected, "{label}");
+            assert_eq!(repo.calls(ports_fakes::RepoCall::Top), 1, "{label}");
         }));
         if result.is_err() {
             failed.push(label);

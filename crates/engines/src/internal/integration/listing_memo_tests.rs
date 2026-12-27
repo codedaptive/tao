@@ -17,7 +17,11 @@ fn one_listing_per_command() {
 [[rule]]\nid = 'yaml'\nengine = 'yamllint'\ncheck = 'truthy'\nfix = 'f'\n\
 [[rule]]\nid = 'shell'\nengine = 'shellcheck'\ncheck = 'SC2086'\nfix = 'f'\n";
     let mut failed = Vec::new();
-    for (label, listing_fails, untracked) in [("multi-rule run", false, 1), ("failed listing", true, 0)] {
+    for (label, listing_fails, untracked, ast_only) in [
+        ("multi-rule run", false, 1, false),
+        ("failed listing", true, 0, false),
+        ("ast group only", false, 1, true),
+    ] {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let folder = Path::new(crate::fake_top::FAKE_TOP);
             let repo = crate::fake_copy::fake_copy(&["src/a.js", "src/a.yml", "bin/run.sh"]);
@@ -34,7 +38,10 @@ fn one_listing_per_command() {
                 .with_file(folder.join("src/a.js"), "foo();\n")
                 .with_file(folder.join("src/a.yml"), "key: value\n")
                 .with_file(folder.join("bin/run.sh"), "#!/bin/sh\necho $1\n");
-            let file = RuleFile::parse(text, folder).unwrap();
+            let mut file = RuleFile::parse(text, folder).unwrap();
+            if ast_only {
+                file.rules.retain(|rule| rule.engine == Engine::AstGrep);
+            }
             let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
             let host = Host {
                 ports, run: &|cmd| {
@@ -55,11 +62,11 @@ fn one_listing_per_command() {
             };
             assert!(crate::no_file_rules(&file, folder, ports).is_empty(), "{label}");
             let runs = crate::run_rules_counted_with::run_rules_counted_with(&file, folder, &[], &host, &[]);
-            assert_eq!(runs.len(), 5, "{label}");
+            assert_eq!(runs.len(), if ast_only { 3 } else { 5 }, "{label}");
             for (run, (id, engine)) in runs.iter().zip([
                 ("lone", Engine::AstGrep), ("shared-a", Engine::AstGrep),
                 ("shared-b", Engine::AstGrep), ("yaml", Engine::Yamllint), ("shell", Engine::ShellCheck),
-            ]) {
+            ].into_iter().filter(|(_, engine)| !ast_only || *engine == Engine::AstGrep)) {
                 let expected = if listing_fails {
                     RuleOutcome::Failed {
                         rule: id.into(), engine, code: Some(128), stderr: "bad index".into(), errors: vec![],
@@ -68,11 +75,15 @@ fn one_listing_per_command() {
                     RuleOutcome::Findings(vec![])
                 };
                 assert_eq!(run.rule, id, "{label}");
+                if ast_only {
+                    assert_eq!(run.engine, engine, "{label}: {id}");
+                }
                 assert_eq!(run.outcome, expected, "{label}: {id}");
                 assert!(run.no_files.is_none(), "{label}: {id}");
             }
             assert_eq!(repo.calls(RepoCall::TrackedEntries), 1, "{label}");
             assert_eq!(repo.calls(RepoCall::UntrackedEntries), untracked, "{label}");
+            assert_eq!(repo.calls(RepoCall::Top), 1, "{label}");
         }));
         if result.is_err() {
             eprintln!("{label}: FAILED");

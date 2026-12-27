@@ -1,14 +1,14 @@
 // codechi:test zut
-use super::ast_grep_keeps;
+use super::RuleExtensions;
 use std::path::Path;
 
 #[test]
-fn ast_grep_keeps_cases() {
+fn rule_extensions_keeps_cases() {
     for language in [
         "bash", "c", "c++", "cs", "css", "ex", "hs", "hcl", "html", "java", "json", "kt", "lua", "nix",
         "php", "rb", "scala", "sol", "swift", "yml", "go", "python", "typescript", "tsx", "rs",
     ] {
-        assert!(!ast_grep_keeps(&format!("language: {language}"), Path::new("a.txt")), "{language}");
+        assert!(!RuleExtensions::of(&format!("language: {language}")).keeps(Path::new("a.txt")), "{language}");
     }
     let pair = "language: rust\n---\nlanguage: python";
     let leading = "---\nlanguage: rust\n--- # second rule\nlanguage: python";
@@ -71,6 +71,6 @@ fn ast_grep_keeps_cases() {
         ("invalid yaml", "language: rust\nrule: [", "README.md", true),
         ("nested language", "rule:\n  language: rust", "README.md", true),
     ] {
-        assert_eq!(ast_grep_keeps(yaml, Path::new(path)), expected, "{label}");
+        assert_eq!(RuleExtensions::of(yaml).keeps(Path::new(path)), expected, "{label}");
     }
 }

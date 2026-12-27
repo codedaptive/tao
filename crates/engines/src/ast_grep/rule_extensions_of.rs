@@ -1,5 +1,5 @@
+use super::RuleExtensions;
 use crate::yaml::{yaml_entries, YamlValue};
-use std::path::Path;
 
 const LANGUAGES: &[(&[&str], &[&str])] = &[
     (&["bash"], &["bash", "bats", "cgi", "command", "env", "fcgi", "ksh", "sh", "tmux", "tool", "zsh"]),
@@ -30,21 +30,23 @@ const LANGUAGES: &[(&[&str], &[&str])] = &[
     (&["yaml", "yml"], &["yaml", "yml"]),
 ];
 
-pub(crate) fn ast_grep_keeps(yaml: &str, path: &Path) -> bool {
-    let extension = path.extension().and_then(|ext| ext.to_str());
-    let lines: Vec<_> = yaml.lines().collect();
-    let mut found_document = false;
-    for document in lines.split(|line| document_marker(line)) {
-        if document.iter().all(|line| line.trim().is_empty() || line.trim_start().starts_with('#')) {
-            continue;
+impl RuleExtensions {
+    pub(crate) fn of(yaml: &str) -> RuleExtensions {
+        let lines: Vec<_> = yaml.lines().collect();
+        let mut extensions = Vec::new();
+        for document in lines.split(|line| document_marker(line)) {
+            if document.iter().all(|line| line.trim().is_empty() || line.trim_start().starts_with('#')) {
+                continue;
+            }
+            let Some(list) = language_extensions(&document.join("\n")) else { return Self(None) };
+            for &extension in list {
+                if !extensions.contains(&extension) {
+                    extensions.push(extension);
+                }
+            }
         }
-        found_document = true;
-        let Some(extensions) = language_extensions(&document.join("\n")) else { return true };
-        if extension.is_some_and(|ext| extensions.contains(&ext)) {
-            return true;
-        }
+        Self((!extensions.is_empty()).then_some(extensions))
     }
-    !found_document
 }
 
 fn document_marker(line: &str) -> bool {

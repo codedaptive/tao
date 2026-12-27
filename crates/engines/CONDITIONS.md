@@ -31,17 +31,18 @@ Each function or method visible outside its own file, with one line per conditio
 - A folder outside git fails the rule, as the other engines given listed files do — `ast_grep_files_cases`.
 - A tracked submodule's path and an untracked nested repository's entry are not operands; git's listing names neither one's files — `ast_grep_files_cases`.
 
-## ast_grep_keeps
+## RuleExtensions
 
-- Known languages keep their own extensions and reject unrelated ones — `ast_grep_keeps_cases`.
-- Quoted names, mixed case and aliases select the same language — `ast_grep_keeps_cases`.
-- A missing or differently cased extension fails a known language — `ast_grep_keeps_cases`.
-- Any matching document keeps the path — `ast_grep_keeps_cases`.
-- Blank and comment-only documents do not widen a rule — `ast_grep_keeps_cases`.
-- A marker can carry a comment but not a key suffix — `ast_grep_keeps_cases`.
-- No rule documents keep every path — `ast_grep_keeps_cases`.
-- An unknown, missing, nested-only or non-scalar language keeps every path — `ast_grep_keeps_cases`.
-- An unreadable document keeps every path — `ast_grep_keeps_cases`.
+- Known languages keep their own extensions and reject unrelated ones — `rule_extensions_keeps_cases`.
+- Quoted names, mixed case and aliases select the same language — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- A missing or differently cased extension fails a known language — `rule_extensions_keeps_cases`.
+- Any matching document keeps the path: the set is the union of the documents' extensions, each once — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- Blank and comment-only documents do not widen a rule — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- A marker can carry a comment but not a key suffix — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- No rule documents keep every path — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- An unknown, missing, nested-only or non-scalar language keeps every path — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- An unreadable document keeps every path — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
+- The set is worked out once per call from the filled rule YAML, before any file is checked — `rule_extensions_of_cases`.
 
 ## ast_grep_listed
 
@@ -242,7 +243,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## ast_grep_source_files
 
-- Lists through the command's one folder listing and leaves out dot-named paths after the read; a second call on the same memo asks git nothing — `ast_grep_source_files_cases`.
+- Lists through the command's one folder listing and leaves out dot-named paths after the read; the walk is held on the command's memo by folder, so a second call on the same memo asks git nothing, the repo top included, and lstats no path again; a failed walk is remembered as the same failure — `ast_grep_source_files_cases`, `asked_once_asks_once_per_top`.
 
 ## resolve_ast_grep
 
@@ -883,6 +884,8 @@ Each function or method visible outside its own file, with one line per conditio
 - A failed tracked listing fails every rule alike with git asked once — `one_listing_per_command`.
 - A base run of a git test_ratio rule, a git change_adds rule, an ast-grep count rule and yamllint asks git's untracked listing once, and a base run of git rules alone asks no tracked listing — `one_untracked_listing_per_base_command`.
 - A failed untracked listing on a base run fails every rule alike with git asked once — `one_untracked_listing_per_base_command`.
+- The repo top is asked once per folder per memo; a failed top is remembered and replayed as the same Stop — `repo_top_asks_once_per_folder_per_memo`.
+- A multi-rule command asks the repo top once, the no-file pass and the run included — `one_listing_per_command`, `run_rules_listed_lists_git_once_per_command`.
 
 ## listed_in_folder
 
