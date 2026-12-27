@@ -1,10 +1,5 @@
+use super::engine_programs_of::engine_programs_of;
+
 pub fn engine_programs() -> Vec<String> {
-    let mut programs = Vec::new();
-    for engine in rules::Engine::ALL {
-        let program = engines::entry_of(engine).program;
-        if program != "git" && !programs.iter().any(|p| p == program) {
-            programs.push(program.to_owned());
-        }
-    }
-    programs
+    engine_programs_of(&rules::Engine::ALL)
 }

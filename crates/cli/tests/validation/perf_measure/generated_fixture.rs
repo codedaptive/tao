@@ -21,7 +21,7 @@ pub fn generated_fixture(parent: &Path) -> (Repo, PerfFixture) {
         name: "generated-1000",
         top: repo.path().to_path_buf(),
         args: vec!["check".into(), "--base".into(), base],
-        engines: &["ast-grep", "ruff", "swiftlint"],
+        engines: vec!["ast-grep".into(), "ruff".into(), "swiftlint".into()],
     };
     (repo, fixture)
 }

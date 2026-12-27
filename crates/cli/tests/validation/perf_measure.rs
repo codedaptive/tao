@@ -8,6 +8,8 @@ mod control_start_up;
 #[cfg(target_os = "macos")]
 mod engine_programs;
 #[cfg(target_os = "macos")]
+mod engine_programs_of;
+#[cfg(target_os = "macos")]
 #[cfg(test)]
 mod engine_programs_tests;
 #[cfg(target_os = "macos")]
@@ -53,10 +55,20 @@ mod perf_line_display;
 #[cfg(test)]
 mod perf_line_display_tests;
 #[cfg(target_os = "macos")]
+mod rule_file_programs;
+#[cfg(target_os = "macos")]
+#[cfg(test)]
+mod rule_file_programs_tests;
+#[cfg(target_os = "macos")]
 mod start_up_ms;
 #[cfg(target_os = "macos")]
 #[cfg(test)]
 mod start_up_ms_tests;
+#[cfg(target_os = "macos")]
+mod start_up_spread;
+#[cfg(target_os = "macos")]
+#[cfg(test)]
+mod start_up_spread_tests;
 #[cfg(target_os = "macos")]
 mod tao_clone;
 #[cfg(target_os = "macos")]

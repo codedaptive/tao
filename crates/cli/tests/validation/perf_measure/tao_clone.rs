@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use super::perf_fixture::PerfFixture;
+use super::rule_file_programs::rule_file_programs;
 use crate::clean_env::clean_env;
 use crate::run_clean::run_clean;
 
@@ -28,11 +29,15 @@ pub fn tao_clone(parent: &Path) -> PerfFixture {
     );
     git(&dest, &["remote", "remove", "origin"]);
     assert!(dest.join("tao.toml").is_file(), "cannot measure tao-v1.2.0: missing tao.toml");
+    let text = fs::read_to_string(dest.join("tao.toml")).expect("cannot measure tao-v1.2.0: read tao.toml");
+    let engines = rule_file_programs(&text, &dest).unwrap_or_else(|problems| {
+        panic!("cannot measure tao-v1.2.0: tao.toml does not parse: {problems:?}")
+    });
     PerfFixture {
         name: "tao-v1.2.0",
         top: dest,
         args: vec!["check".into()],
-        engines: &["ast-grep", "cargo", "ruff", "swiftlint"],
+        engines,
     }
 }
 

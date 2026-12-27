@@ -10,9 +10,10 @@ impl fmt::Display for PerfLine {
         write!(
             f,
             "cctao-perf fixture={} cctao_version={} commit={} runs={} wall_ms={:.0} own_ms={:.0} \
-             engines_ms={:.0} start_up_ms={:.1} calls={calls} engines={engines} exit={exits}",
+             engines_ms={:.0} start_up_ms={:.1} start_up_lowest_ms={:.1} start_up_highest_ms={:.1} \
+             calls={calls} engines={engines} exit={exits}",
             self.fixture, self.cctao_version, self.commit, self.runs, self.wall_ms, self.own_ms,
-            self.engines_ms, self.start_up_ms
+            self.engines_ms, self.start_up_ms, self.start_up_lowest_ms, self.start_up_highest_ms
         )
     }
 }

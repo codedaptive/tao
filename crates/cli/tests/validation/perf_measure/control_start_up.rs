@@ -7,10 +7,11 @@ use std::time::Instant;
 use super::engine_union::engine_union;
 use super::median::median;
 use super::start_up_ms::start_up_ms;
+use super::start_up_spread::start_up_spread;
 use super::wrapper_script::wrapper_script;
 use crate::cctao_path_folder::cctao_path_folder;
 
-pub fn control_start_up(dir: &Path, env: &[(String, String)]) -> f64 {
+pub fn control_start_up(dir: &Path, env: &[(String, String)]) -> (f64, (f64, f64)) {
     fs::create_dir(dir).expect("cannot measure: create control wrapper folder");
     let perl = cctao_path_folder("perl").expect("cannot measure: no perl for the control wrapper");
     let log = dir.join("control.log").display().to_string();
@@ -42,5 +43,5 @@ pub fn control_start_up(dir: &Path, env: &[(String, String)]) -> f64 {
         assert_eq!(count, 1, "cannot measure: expected one control wrapper call");
         *sample = start_up_ms(wall, interval).unwrap_or_else(|e| panic!("{e}"));
     }
-    median(&samples)
+    (median(&samples), start_up_spread(&samples))
 }

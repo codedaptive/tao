@@ -1,0 +1,309 @@
+use super::fixture_rules::fixture_rules;
+use super::rule_file_programs::rule_file_programs;
+use std::path::Path;
+
+#[test]
+fn rule_file_programs_reads_the_engines_a_rule_file_names() {
+    let folder = Path::new(".");
+    for (text, expected) in [
+        (fixture_rules(), vec!["ast-grep", "ruff", "swiftlint"]),
+        (TAO_V1_2_0.to_owned(), vec!["ast-grep", "cargo", "ruff", "swiftlint"]),
+    ] {
+        let mut programs = rule_file_programs(&text, folder).unwrap();
+        programs.sort();
+        assert_eq!(programs, expected);
+    }
+    assert!(rule_file_programs("version = 1\n[[rule]]\nid = \n", folder).is_err());
+}
+
+const TAO_V1_2_0: &str = r#"version = 1
+owner = "maintainers"
+baseline = ["standard@3", "house@2"]
+
+[kits.procio]
+paths = ["crates/procio/**"]
+owner = "procio"
+
+# The baseline sets' cases (crates/rules/baseline/<set>/<version>/cases) are example code that fails on purpose,
+# frozen as released. Each standard@1 rule that finds one of them leaves them out.
+
+[[override]]
+rule = "tm-rust-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-swift-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-javascript-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-typescript-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-go-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-c-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-cpp-suppression"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-swift-blanket-disable"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-blanket-noqa"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-unused-import"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-unused-variable"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-complexity"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-swift-complexity"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-print"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-bare-except"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-blind-except"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-python-commented-out-code"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-rust"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-swift"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-python"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-javascript"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-typescript"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-go"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-c"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-comment-cpp"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-doc-comment-rust"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-change-adds-doc-comment-swift"
+exclude = ["crates/rules/baseline/**"]
+
+# house@2 brings in the register-citation check alone (Tao step 4.4): its three citation rules leave the sets' cases out,
+# as the standard@1 rules do, and its other 36 rules are off (whether to take them is a separate question).
+
+[[override]]
+rule = "tm-house-no-register-citation-rust"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-house-no-register-citation-swift"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-house-no-register-citation-python"
+exclude = ["crates/rules/baseline/**"]
+
+[[override]]
+rule = "tm-house-no-unwrap-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-expect-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-unsafe-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-print-stdout-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-todo-python"
+off = true
+
+[[override]]
+rule = "tm-house-no-todo-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-todo-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-force-cast-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-force-try-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-force-unwrapping-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-as-conversions-rust"
+off = true
+
+[[override]]
+rule = "tm-house-no-assign-then-return-python"
+off = true
+
+[[override]]
+rule = "tm-house-no-let-and-return-rust"
+off = true
+
+[[override]]
+rule = "tm-house-arg-type-hints-python"
+off = true
+
+[[override]]
+rule = "tm-house-return-type-hints-python"
+off = true
+
+[[override]]
+rule = "tm-house-pathlib-python"
+off = true
+
+[[override]]
+rule = "tm-house-one-public-symbol-rust"
+off = true
+
+[[override]]
+rule = "tm-house-one-declaration-swift"
+off = true
+
+[[override]]
+rule = "tm-house-file-name-swift"
+off = true
+
+[[override]]
+rule = "tm-house-file-length-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-stored-bool-swift"
+off = true
+
+[[override]]
+rule = "tm-house-no-stored-bool-rust"
+off = true
+
+[[override]]
+rule = "tm-house-bitmap-int64-swift"
+off = true
+
+[[override]]
+rule = "tm-house-bitmap-int64-rust"
+off = true
+
+[[override]]
+rule = "tm-house-leading-trailing-swift"
+off = true
+
+[[override]]
+rule = "tm-house-display-text-literal-swift"
+off = true
+
+[[override]]
+rule = "tm-house-swift-testing-swift"
+off = true
+
+[[override]]
+rule = "tm-house-test-ratio"
+off = true
+
+[[override]]
+rule = "tm-house-test-asserts-sentence-rust"
+off = true
+
+[[override]]
+rule = "tm-house-test-asserts-sentence-python"
+off = true
+
+[[override]]
+rule = "tm-house-test-asserts-sentence-swift"
+off = true
+
+[[override]]
+rule = "tm-house-unit-test-fakes-own-kit-rust"
+off = true
+
+[[override]]
+rule = "tm-house-unit-test-fakes-own-kit-python"
+off = true
+
+[[override]]
+rule = "tm-house-test-setup-heavier-rust"
+off = true
+
+[[override]]
+rule = "tm-house-test-setup-heavier-python"
+off = true
+
+[[override]]
+rule = "tm-house-test-setup-heavier-swift"
+off = true
+
+[[rule]]
+id = "programs-run-only-in-procio"
+engine = "ast-grep"
+check = "rules/programs-run-only-in-procio.yml"
+paths = ["crates/**/*.rs"]
+outside_kits = ["procio"]
+severity = "error"
+fix = "Run other programs through procio (procio::run, procio::Cmd); only procio starts a process."
+"#;

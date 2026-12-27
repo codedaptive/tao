@@ -26,10 +26,12 @@ pub fn time_runs(
 ) -> PerfLine {
     const RUNS: usize = 5;
     fs::create_dir(home).expect("cannot measure: create fixture home");
-    let absent = absent_engines(fixture.engines, wrapped);
+    let expected: Vec<&str> = fixture.engines.iter().map(String::as_str).collect();
+    let absent = absent_engines(&expected, wrapped);
     assert!(absent.is_empty(), "cannot measure {}: not on PATH: {}", fixture.name, absent.join(", "));
     let env = cctao_env(Some(path), home);
-    let start_up = control_start_up(&home.with_file_name(format!("control-{}", fixture.name)), &env);
+    let (start_up, (start_up_lowest, start_up_highest)) =
+        control_start_up(&home.with_file_name(format!("control-{}", fixture.name)), &env);
     let args: Vec<_> = fixture.args.iter().map(String::as_str).collect();
     let mut wall = Vec::new();
     let mut own = Vec::new();
@@ -56,7 +58,7 @@ pub fn time_runs(
             Err(e) => panic!("cannot measure: read engine log: {e}"),
         };
         let (union, programs, count) = engine_union(&intervals);
-        let missing = unlogged_engines(fixture.engines, &programs);
+        let missing = unlogged_engines(&expected, &programs);
         assert!(
             missing.is_empty(),
             "cannot measure {}: its wrapper logged nothing in run {run}: {}",
@@ -83,6 +85,8 @@ pub fn time_runs(
         own_ms: median(&own),
         engines_ms: median(&engines),
         start_up_ms: start_up,
+        start_up_lowest_ms: start_up_lowest,
+        start_up_highest_ms: start_up_highest,
         calls: calls.into_iter().collect(),
         engines: names.into_iter().collect(),
         exits: exits.into_iter().collect(),
