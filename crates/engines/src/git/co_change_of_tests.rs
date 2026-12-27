@@ -69,3 +69,17 @@ fn co_change_first_addition_and_untracked_reads() {
         }
     }
 }
+
+#[test]
+fn co_change_names_an_unreadable_nested_untracked_file_raw() {
+    use crate::types::Stop;
+    use ports::FileError;
+    use ports_fakes::FilesOp;
+    let top = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a/b/c.txt"]);
+    let files = FakeFiles::new().with_file(top.join("a/b/c.txt"), "x\ny\n")
+        .with_failing_call(FilesOp::ReadNoFollow, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let expected = if cfg!(windows) { "cannot read C:/work\\a\\b\\c.txt: permission denied" } else { "cannot read /work/a/b/c.txt: permission denied" };
+    assert_eq!(co_change_of(top, "HEAD", &|_| true, ports), Err(Stop::Failed { code: None, stderr: expected.into() }));
+}

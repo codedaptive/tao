@@ -429,6 +429,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Untracked text covers every line including an unterminated last line — `the_change_under_the_folder_is_its_added_lines_and_its_whole_untracked_files`.
 - An exclusive end above u32 fails the check — `untracked_range_end_cases`.
 - Untracked paths come from the command's untracked half of the listing memo, so another change or listing on the same memo asks git nothing more — `one_untracked_listing_per_base_command`.
+- An unreadable untracked file in scope fails the change and names the file in full, with the platform's separators — `change_of_names_an_unreadable_nested_untracked_file_raw`.
 
 ## check_host
 
@@ -1887,6 +1888,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An untracked directory has no first line — `co_change_first_addition_and_untracked_reads`.
 - An unreadable untracked regular file in scope fails the listing and names the file — `co_change_first_addition_and_untracked_reads`.
 - Each listed path carries its change kind, none for untracked — `co_change_of_cases`, `co_change_first_addition_and_untracked_reads`.
+- An unreadable untracked regular file in scope fails the listing and names it in full, with the platform's separators — `co_change_names_an_unreadable_nested_untracked_file_raw`.
 
 ## change_adds_of
 
@@ -1897,6 +1899,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An unreadable file with added lines fails the listing and names the file — `change_adds_filters_and_empty_hunks`.
 - Added-line ranges start at 1 or later; a `+0,0` hunk adds nothing — `change_adds_of_cases`, `change_adds_filters_and_empty_hunks`.
 - A kept regular file that changes gives with every change kind but added and no added range (a rename or a mode change alone included) is also listed as having no added lines; added and untracked files never are, empty or not; a deleted file is not listed — `change_adds_identifies_changed_files_without_ranges`, `change_adds_filters_and_empty_hunks`.
+- An unreadable file with added lines fails the listing and names it in full, with the platform's separators — `change_adds_names_an_unreadable_nested_file_raw`.
 
 ## line_refs_of
 

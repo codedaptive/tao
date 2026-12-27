@@ -20,3 +20,16 @@ fn change_of_repo_errors() {
         assert_eq!(change_of(top, "HEAD", &|_| true, ports), Err(Stop::Failed { code: Some(128), stderr: "bad index".into() }), "{call:?}");
     }
 }
+
+#[test]
+fn change_of_names_an_unreadable_nested_untracked_file_raw() {
+    use ports::FileError;
+    use ports_fakes::FilesOp;
+    let top = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a/b/c.txt"]);
+    let files = FakeFiles::new().with_file(top.join("a/b/c.txt"), "x\ny\n")
+        .with_failing_call(FilesOp::ReadNoFollow, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let expected = if cfg!(windows) { "cannot read C:/work\\a\\b\\c.txt: permission denied" } else { "cannot read /work/a/b/c.txt: permission denied" };
+    assert_eq!(change_of(top, "HEAD", &|_| true, ports), Err(Stop::Failed { code: None, stderr: expected.into() }));
+}

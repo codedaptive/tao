@@ -94,3 +94,21 @@ fn change_adds_filters_and_empty_hunks() {
         }
     }
 }
+
+#[test]
+fn change_adds_names_an_unreadable_nested_file_raw() {
+    use crate::types::Stop;
+    use ports::{AddedLines, ChangeKind, ChangedPath, Changes, ChangesSince, FileError, LineRange, Oid};
+    use ports_fakes::FilesOp;
+    let top = Path::new(FAKE_TOP);
+    let base = Oid("abc".into());
+    let repo = fake_copy(&[]).with_changes(top, ChangesSince::Revision(base.clone()), Changes {
+        paths: vec![ChangedPath { path: "a/b/c.txt".into(), kind: ChangeKind::Changed }],
+        patch: Some("+++ b/a/b/c.txt\n@@ -1,0 +1 @@\n+x\n".into()),
+    }).with_added_lines(top, base, vec![AddedLines { path: "a/b/c.txt".into(), lines: vec![LineRange { start: 1, end: 2 }] }]);
+    let files = FakeFiles::new().with_file(top.join("a/b/c.txt"), "x\ny\n")
+        .with_failing_call(FilesOp::ReadNoFollow, 1, FileError::Other("permission denied".into()));
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let expected = if cfg!(windows) { "cannot read C:/work\\a\\b\\c.txt: permission denied" } else { "cannot read /work/a/b/c.txt: permission denied" };
+    assert_eq!(change_adds_of(top, "HEAD", &|_| true, ports), Err(Stop::Failed { code: None, stderr: expected.into() }));
+}
