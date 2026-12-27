@@ -481,6 +481,22 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     files.
 - The layer check (SPEC-layers): the ZUT `layer_judge` and the RIT `layer_dependencies`.
 - Validation: a test that runs the built `cctao`, with stubbed engines or real ones (rule 11).
+- **Validation, performance** (milestone tao 5; Orc-Tao sets the measures, #18457). Two runs of `cctao check`:
+  - on Tao's own repository at the tag `v1.2.0`, cloned from the local checkout (never the network) into a
+    throwaway folder the test removes. The clone is a repository the test made, so this meets the product rule that
+    nothing runs against a real team's repository (Orc-Tao #18459). The live checkout is only read, by `git clone`.
+    The run sets a temporary HOME, so nothing is written to the user's state folder. It is offline:
+    `CARGO_NET_OFFLINE=true`, with `CARGO_HOME` kept at the user's cargo home so clippy finds the locked
+    dependencies there. A dependency that is not already there fails the run; it is never fetched;
+  - on a fixture the test generates: 1,000 files in Rust, Python and Swift, with ast-grep, ruff and SwiftLint rules
+    and a house rule, checked with `--base` against a 100-file change.
+  - Each run records two measures: the wall time, and Tao's own time. Tao's own time is the wall time minus the union
+    of the engine processes' intervals, which PATH wrappers the test writes record. The product is not changed for
+    this.
+  - Each measure is the median of 5 runs after a warm-up, on macOS only, since the measure is not OS-specific (rule
+    18). The baseline is the installed `v1.2.0` binary, built from the tag's commit 5d935170.
+  - The run records its measures and fails on no threshold until Bob sets the target (milestone tao 5). A measure
+    lives in validation, never in a unit or zone test (rule 11).
 - Acceptance (Done 1-10, `make accept`) is validation: the orchestrator sets its measures and thresholds, and the
   lane that owns the code writes the tests (rule 11). Real engines,
   throwaway repos, no codeteam variable set.
