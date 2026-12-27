@@ -61,6 +61,14 @@ exit code: that is report's and cli's.
     listing;
   - a listing git cannot give is a failure, remembered as one, so every rule that needs it fails alike
     (SPEC-baseline, When git cannot list the folder).
+- **The repository top and the ast-grep walk are asked once per folder per memo** (ADR 0149). The run's `ProbeMemo`
+  also holds, by folder, the repository top `Repo::top` gives (`tops`) and the files ast-grep is handed there
+  (`walked`). Each is asked at most once per folder per memo, and every rule of the run reads the same answer. An
+  answer that fails is remembered as the same failure, so every rule that needs it fails alike. Each ast-grep rule's
+  YAML is read for its languages once per rule, not once per file.
+- **A memo never outlives a change to what it answered.** A memo that holds an answer for a folder is not used after
+  a `Repo::init` at that folder. Today the only `Repo::init` is cli's `make_folder`, which runs before the run's
+  memo is made. A command that writes into the folder between runs already makes a memo per run (above).
 - `newer_warning(engine: Engine, version: &str) -> Option<String>` (engines-newer-warns): the warning text of
   SPEC-engines-common, Newer than tested warns and runs, when `version` is newer than every tested line, else `None`.
   engines gives the text; cli prints it on stderr and sets the report's `tested` (SPEC-report, The engines entry).
@@ -77,8 +85,9 @@ exit code: that is report's and cli's.
 - `EnvVars(pub Vec<(OsString, OsString)>)`, `READ_NAMES` and `READ_PREFIXES` (crate root): the environment engines
   is given, as (name, value) pairs, and the names and name prefixes cli fills it from (SPEC-layers, The environment
   is data).
-- `ProbeMemo` (crate root): the run's memo of version probe answers and of the folder's listing. The program makes
-  it and passes it with the ports in `EnginePorts.memo` (the memo and listing bullets above).
+- `ProbeMemo` (crate root): the run's memo of version probe answers, the folder's listing, and by folder the
+  repository top and the ast-grep walk. The program makes it and passes it with the ports in `EnginePorts.memo`
+  (the memo, listing, top and walk bullets above).
 - An adapter may run its engine once for several rules of that engine (an optimisation, not a contract).
 
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
