@@ -206,8 +206,15 @@ Each public function, one line per condition, with the test that checks it.
 ## Report::with_uncertain(entries)
 - empty in gives an empty list and 0; entries sorted by path then rule; appends to entries already held; nothing else changes: build/report_with_uncertain_tests.rs::with_uncertain_appends_sorts_and_counts_without_changing_other_fields
 
+## Report::with_overrides(entries)
+- replaces overrides_in_force with entries, sorted by setting then file; counts, exceptions_in_force, the counts line and the exit code unchanged; empty in gives []: build/report_with_overrides_tests.rs::with_overrides_replaces_sorts_and_preserves_other_fields
+
 ## Uncertain (serde)
 - serialized as rule, engine, path, why: types/uncertain_tests.rs::serializes_uncertain_in_field_order
+
+## OverrideInForce (serde)
+- serialized as setting, file: types/override_in_force_tests.rs::override_in_force_serializes_in_field_order
+- Report always serializes overrides_in_force right after uncertain, [] with none: build/report_tests.rs::no_base_leaves_base_out_and_keeps_exceptions_in_force_at_zero
 
 ## EngineVersion::new / with_tested
 - both fields stored as given, tested true: types/engine_version_new_tests.rs::both_fields_are_stored_as_given_and_tested_is_true
