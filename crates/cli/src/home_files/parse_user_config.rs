@@ -1,25 +1,46 @@
-//! `parse_user_config`: the user's config read from the text of `~/.config/cctao/config.toml`.
-
 use super::UserConfig;
+use rules::HomeSetting;
 
-/// The keys `savings_line` and `state`, each a bool: `savings_line` None when absent, `state` true when absent.
-/// `Err(why)` when the text is not TOML (the first line of the parser's message), when any other key is present
-/// (``unknown key `<key>` ``, the first in sorted order, escaped as Rust's `escape_debug` does), or when
-/// `savings_line` or `state` is not a bool. `why` is always one line: it never holds a newline.
 pub(crate) fn parse_user_config(text: &str) -> Result<UserConfig, String> {
-    // The parser's message spans several lines (a source snippet); the caller prints `why` on one stderr line.
     let table = text
         .parse::<toml::Table>()
         .map_err(|error| error.to_string().lines().next().unwrap_or_default().to_string())?;
-    // `min` rather than the first key: the table's iteration order depends on toml's `preserve_order` feature.
-    if let Some(key) = table.keys().filter(|key| *key != "savings_line" && *key != "state").min() {
-        // A quoted TOML key may hold a newline (`"a\nb"`); escaping keeps `why` on one line.
+    let known = ["savings_line", "state", "refusal_overrides"];
+    if let Some(key) = table.keys().filter(|key| !known.contains(&key.as_str())).min() {
         return Err(format!("unknown key `{}`", key.escape_debug()));
     }
-    Ok(UserConfig { savings_line: switch(&table, "savings_line")?, state: switch(&table, "state")?.unwrap_or(true) })
+    let mut config = UserConfig {
+        savings_line: switch(&table, "savings_line")?,
+        state: switch(&table, "state")?.unwrap_or(true),
+        ..UserConfig::default()
+    };
+    if let Some(value) = table.get("refusal_overrides") {
+        config.overrides_table = true;
+        match value.as_table() {
+            Some(settings) => read_settings(settings, &mut config),
+            None => config.override_problems.push("[refusal_overrides]: must be a table".into()),
+        }
+    }
+    Ok(config)
 }
 
-/// The bool at `key`, None when absent; ``<key> must be true or false`` when it is not a bool.
+fn read_settings(table: &toml::Table, config: &mut UserConfig) {
+    let mut entries: Vec<_> = table.iter().collect();
+    entries.sort_unstable_by_key(|(key, _)| *key);
+    for (key, value) in entries {
+        let problem = match (HomeSetting::from_name(key), value.as_bool()) {
+            (Some(setting), Some(true)) => {
+                config.overrides.set(setting);
+                continue;
+            }
+            (Some(_), Some(false)) => continue,
+            (Some(_), None) => "must be true",
+            (None, _) => "not a setting of the user's config",
+        };
+        config.override_problems.push(format!("[refusal_overrides] {}: {problem}", key.escape_debug()));
+    }
+}
+
 fn switch(table: &toml::Table, key: &str) -> Result<Option<bool>, String> {
     match table.get(key) {
         None => Ok(None),

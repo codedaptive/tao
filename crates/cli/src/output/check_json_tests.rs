@@ -22,7 +22,7 @@ fn report(base: Option<report::Oid>) -> Report {
 
 fn assert_required_keys(value: &serde_json::Value) {
     let keys = [
-        "base_mode", "expired", "unverified", "approvals", "settings_silenced", "skipped",
+        "base_mode", "expired", "unverified", "approvals", "settings_silenced", "skipped", "uncertain", "overrides_in_force",
         "findings", "silenced", "exceptions_in_force", "not_available", "failed", "covers_nothing", "not_applicable",
         "date", "silenced_by_rule", "engines", "counts", "exit", "next",
     ];

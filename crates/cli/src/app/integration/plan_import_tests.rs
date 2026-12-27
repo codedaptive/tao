@@ -28,7 +28,7 @@ fn plan_boundaries() {
             "edit rules" => f.write("tao.toml", "["),
             _ => {}
         }
-        let plan = plan_import(&rules, &rf, &f.project, &|_| SettingsVerdict::Accepted);
+        let plan = plan_import(&host::Disk, &rules, &rf, &f.project, &|_| SettingsVerdict::Accepted);
         match token {
             Some(token) => assert!(plan.unwrap_err().what.contains(token), "{label}"),
             None => {
@@ -59,7 +59,7 @@ infinity = inf
     );
     let rules = f.project.join("tao.toml");
     let rf = RuleFile::new(f.project.clone());
-    let plan = plan_import(&rules, &rf, &f.project, &|_| SettingsVerdict::Accepted).unwrap();
+    let plan = plan_import(&host::Disk, &rules, &rf, &f.project, &|_| SettingsVerdict::Accepted).unwrap();
     assert!(plan.cut.is_none());
     let (_, text) = plan.tao_ruff.unwrap();
     let mut actual: toml::Table = text.parse().unwrap();

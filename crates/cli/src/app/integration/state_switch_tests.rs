@@ -126,27 +126,40 @@ fn state_switch_keeps_disk_change_when_stdout_fails() {
     assert_eq!(fs::read(path).unwrap(), b"  state = false   # keep\nsavings_line = false\n");
 }
 
-// Windows makes a symbolic link only in Developer Mode or with admin rights.
 #[cfg(unix)]
-#[test]
-fn state_switch_refuses_a_linked_config_without_writing_through_it() {
-    let home = Home::new();
-    let outside = Home::new();
-    let target = outside.0.join("config.toml");
-    let input = b"savings_line = false\n";
-    fs::write(&target, input).unwrap();
-    let path = home.config("");
-    fs::remove_file(&path).unwrap();
-    std::os::unix::fs::symlink(&target, &path).unwrap();
-
-    let (code, _, err) = set(&home.0, false);
-    assert_eq!(code, 2);
-    assert!(err.contains(&format!("fix or remove {}", path.display())), "{err}");
-    assert!(err.contains("symbolic link"), "{err}");
-    assert_eq!(fs::read(&target).unwrap(), input);
-    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
-    assert_eq!(fs::read_link(&path).unwrap(), target);
+macro_rules! run_state_link_cases {
+    ($(($name:ident, $input:literal, $code:literal, $after:literal)),+ $(,)?) => {$ (
+        #[test]
+        fn $name() {
+            let home = Home::new();
+            let outside = Home::new();
+            let target = outside.0.join("config.toml");
+            fs::write(&target, $input).unwrap();
+            let path = home.config("");
+            fs::remove_file(&path).unwrap();
+            std::os::unix::fs::symlink(&target, &path).unwrap();
+            let (code, out, err) = set(&home.0, false);
+            assert_eq!(code, $code);
+            if $code == 0 {
+                assert!(out.starts_with("recording off: "), "{out}");
+                assert_eq!(err, "");
+            } else {
+                assert_eq!(out, "");
+                assert!(err.contains("is a symbolic link (override: config_through_link)"), "{err}");
+                assert!(err.contains(&format!("fix or remove {}", path.display())), "{err}");
+            }
+            assert_eq!(fs::read_to_string(&target).unwrap(), $after);
+            assert!(fs::symlink_metadata(&path).unwrap().file_type().is_symlink());
+            assert_eq!(fs::read_link(&path).unwrap(), target);
+        }
+    )+};
 }
+
+#[cfg(unix)]
+run_state_link_cases!(
+    (run_state_link_without_override, "state = true # kept\nsavings_line = false\n", 2, "state = true # kept\nsavings_line = false\n"),
+    (run_state_link_with_override, "state = true # kept\nsavings_line = false\n[refusal_overrides]\nconfig_through_link = true\n", 0, "state = false # kept\nsavings_line = false\n[refusal_overrides]\nconfig_through_link = true\n"),
+);
 
 #[cfg(unix)]
 #[test]
@@ -163,6 +176,7 @@ fn state_switch_names_a_linked_folder_without_writing_through_it() {
         let (code, _, err) = set(&home.0, false);
         assert_eq!(code, 2, "{linked}");
         assert!(err.contains(&format!("fix or remove {}", path.display())), "{linked}: {err}");
+        assert!(err.contains("(override: config_through_link)"), "{linked}: {err}");
         assert!(!err.contains(&format!("fix or remove {}", joined_parts(&home.0, ".config/cctao/config.toml").display())), "{linked}: {err}");
         assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0, "{linked}");
     }

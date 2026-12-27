@@ -40,8 +40,9 @@ fn refused_folder(command: &str, folder: &str, record_below: Option<&str>, link:
     } else {
         "is a symbolic link"
     };
+    let ending = if link { " (override: install_record_through_links)" } else { "" };
     let why = format!(
-        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under",
+        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under{ending}",
         blocked.display()
     );
     let next = if command == "install" {
@@ -148,8 +149,9 @@ fn state_race(command: &str, link: bool, running: bool) {
     } else {
         "is a symbolic link"
     };
+    let ending = if link { " (override: install_record_through_links)" } else { "" };
     let why = format!(
-        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under",
+        "cctao: cannot {command}: {} {what}, not a folder cctao keeps its install record under{ending}",
         blocked.display()
     );
     assert!(err.lines().any(|line| line == why), "{err}");
@@ -206,6 +208,67 @@ fn state_folder_metadata_denied_stops_install_before_placement() {
     assert!(err.starts_with("cctao: cannot install: Permission denied"), "{err}");
     assert!(err.contains("next: Fix the cause above and run cctao install again; nothing was placed."), "{err}");
     assert_eq!(snapshot(&f.host.home), before);
+}
+
+fn install_record_override(f: &Fixture) {
+    let config = f.host.home.join(".config/cctao/config.toml");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(config, "[refusal_overrides]\ninstall_record_through_links = true\n").unwrap();
+}
+
+fn linked_state_round_trip(folder: &str, record_below: &str) {
+    let f = Fixture::new();
+    install_record_override(&f);
+    let link = joined_parts(&f.host.home, folder);
+    fs::create_dir_all(link.parent().unwrap()).unwrap();
+    let target = f.root.join("linked-state");
+    fs::create_dir(&target).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    #[cfg(windows)]
+    crate::support::folder_link(&target, &link);
+    let (status, _, err) = f.install(&InstallArgs::default());
+    assert_eq!(status, 0, "{folder}: {err}");
+    assert!(target.join(record_below).is_file(), "{folder}");
+    assert!(binary(&f.host.home).is_file(), "{folder}");
+    let (status, _, err) = f.uninstall();
+    assert_eq!(status, 0, "{folder}: {err}");
+    assert!(!target.join(record_below).exists(), "{folder}");
+    assert!(!binary(&f.host.home).exists(), "{folder}");
+    assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{folder}");
+    assert_eq!(fs::canonicalize(&link).unwrap(), fs::canonicalize(&target).unwrap(), "{folder}");
+}
+
+macro_rules! linked_state_cases {
+    ($($name:ident: ($folder:expr, $record:expr);)*) => {
+        $(#[test] fn $name() { linked_state_round_trip($folder, $record); })*
+    };
+}
+
+linked_state_cases! {
+    override_local_link_round_trip: (".local", "state/cctao/installed");
+    override_state_link_round_trip: (".local/state", "cctao/installed");
+    override_cctao_link_round_trip: (".local/state/cctao", "installed");
+}
+
+#[cfg(unix)]
+#[test]
+fn override_state_link_to_missing_or_file_is_refused() {
+    for (case, what) in [("missing", "is a link that reaches nothing"), ("file", "is not a folder")] {
+        let f = Fixture::new();
+        install_record_override(&f);
+        let link = f.host.home.join(".local").join("state");
+        fs::create_dir_all(link.parent().unwrap()).unwrap();
+        let target = f.root.join("target");
+        if case == "file" { fs::write(&target, b"keep").unwrap(); }
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let (status, _, err) = f.install(&InstallArgs::default());
+        assert_eq!(status, 1, "{case}: {err}");
+        let why = format!("cctao: cannot install: {} {what}, not a folder cctao keeps its install record under", link.display());
+        assert!(err.lines().any(|line| line == why), "{case}: {err}");
+        assert!(!binary(&f.host.home).exists(), "{case}");
+        assert_eq!(fs::read_link(&link).unwrap(), target, "{case}");
+    }
 }
 
 #[test]

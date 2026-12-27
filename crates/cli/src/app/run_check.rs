@@ -4,6 +4,7 @@ use super::check_report::check_report;
 use super::discover_rule_file::discover_rule_file;
 use super::not_read_line::not_read_line;
 use super::only_paths::only_paths;
+use super::read_overrides::read_overrides;
 use super::report_engines::report_engines;
 use super::resolve_base::resolve_base;
 use super::ruff_runs_failed::ruff_runs_failed;
@@ -16,8 +17,10 @@ use super::write_failure::write_failure;
 use super::write_newer_warnings::write_newer_warnings;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
-use crate::home_files::{append_session_keys, pick_session, read_user_config, savings_line_on, TelemetryRun};
-use crate::{append_savings_log, check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
+use crate::home_files::{
+    append_savings_log, append_session_keys, config_path, pick_session, read_user_config, savings_line_on, TelemetryRun,
+};
+use crate::{check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
 use rules::Engine;
 use std::collections::HashMap;
@@ -94,6 +97,19 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     if let Some(line) = not_read {
         let _ = writeln!(err, "{line}");
     }
+    if let Err(why) = &config {
+        let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
+    }
+    let repos = top.map_or_else(|_| vec![cwd.to_path_buf(), folder.clone()], |top| vec![top]);
+    let overrides = read_overrides(world.files, home.as_deref(), &repos, err);
+    if let (Ok(overrides), Some(home)) = (&overrides, home.as_deref()) {
+        let entries = overrides.in_force().into_iter().map(|setting| report::OverrideInForce {
+            setting: setting.to_string(),
+            file: config_path(home).display().to_string(),
+        });
+        report = report.with_overrides(entries.collect());
+    }
+    let overrides = overrides.unwrap_or_default();
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
     let next = next_step(
@@ -104,9 +120,6 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
         args.json,
         !report.uncertain.is_empty(),
     );
-    if let Err(why) = &config {
-        let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
-    }
     let savings = if args.json {
         write_check_json(check_json(&report, exit, &next), &counts, out)
     } else {
@@ -121,15 +134,15 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     if savings.engine_runs >= 1 {
         let now = (world.now)();
         let line = savings_log_line(now, &folder, savings.output_tokens, savings.baseline_tokens, session.as_deref());
-        append_savings_log(world.files, home.as_deref(), &line, world.bound.log_bytes);
+        append_savings_log(world.files, home.as_deref(), &line, world.bound.log_bytes, &overrides);
         if let Some(session) = &session {
-            append_session_keys(world.files, home.as_deref(), session, &keys, &world.bound, now);
+            append_session_keys(world.files, home.as_deref(), session, &keys, &world.bound, now, &overrides);
         }
     }
     if recording {
         let base = base.as_ref().map(|(_, oid)| oid.as_str());
         let run = TelemetryRun { folder: &folder, base, kind: args.kind, paths: &only, exit };
-        append_telemetry(&run, &report, home.as_deref(), world);
+        append_telemetry(&run, &report, home.as_deref(), world, &overrides);
     }
     exit
 }

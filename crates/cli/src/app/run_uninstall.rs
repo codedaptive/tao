@@ -2,8 +2,8 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use crate::install::{
-    apply_uninstall, check_state_folders, look_folder, open_record, parse_record, read_record_text,
-    recheck_state_folders, remove_running_binary, uninstall_order, FolderLook,
+    apply_uninstall, check_record, look_folder, open_record, parse_record, read_record_text, remove_running_binary,
+    uninstall_order, FolderLook,
 };
 use crate::{InstallHost, InstallPaths, RecordEntry};
 
@@ -34,12 +34,14 @@ pub(crate) fn run_uninstall_with(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let paths = InstallPaths::under(&host.home);
-    let mut looked = match check_state_folders(&host.home, &paths.state_dir, look) {
-        Ok(looked) => looked,
+    let overrides = super::read_overrides::read_overrides(files, Some(&host.home), &[], err).unwrap_or_default();
+    let through_links = overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
+    let mut paths = InstallPaths::under(&host.home);
+    let mut recheck = match check_record(&host.home, &mut paths, through_links, look) {
+        Ok(recheck) => recheck,
         Err(e) => return cannot("uninstall", &e.to_string(), AGAIN, err),
     };
-    if let Err(e) = restore_open_imports(files, &host.home, clock.wall_secs(), out) {
+    if let Err(e) = restore(files, &host.home, through_links, clock.wall_secs(), out) {
         return cannot("uninstall", &e, AGAIN, err);
     }
     let text = match read_record_text(&paths.record, open_record) {
@@ -50,7 +52,7 @@ pub(crate) fn run_uninstall_with(
         }
         Err(e) => return cannot("uninstall", &e.to_string(), AGAIN, err),
     };
-    if let Err(e) = recheck_state_folders(&mut looked, look) {
+    if let Err(e) = recheck() {
         return cannot("uninstall", &e.to_string(), AGAIN, err);
     }
     let (first, second) = uninstall_order(&parse_record(&text), &paths.record, &host.exe);
@@ -71,7 +73,7 @@ pub(crate) fn run_uninstall_with(
             return cannot("uninstall", &e.to_string(), &by_hand(&entries[at + 1..]), err);
         }
     }
-    if let Err(e) = recheck_state_folders(&mut looked, look).and_then(|()| apply_uninstall(record, out)) {
+    if let Err(e) = recheck().and_then(|()| apply_uninstall(record, out)) {
         let next = running.map_or_else(|| AGAIN.to_string(), |at| by_hand(&entries[at + 1..]));
         return cannot("uninstall", &e.to_string(), &next, err);
     }
@@ -84,5 +86,23 @@ pub(crate) fn run_uninstall_with(
     }
 }
 
-/// The `next:` line while the record is still there to uninstall again from.
+fn restore(
+    files: &dyn ports::Files,
+    home: &Path,
+    through_links: bool,
+    now: u64,
+    out: &mut dyn Write,
+) -> Result<(), String> {
+    if !through_links {
+        return restore_open_imports(files, home, now, out);
+    }
+    let Some(root) = crate::home_files::follow_folders(home, &super::imports_folders::IMPORTS_FOLDERS, false)
+        .map_err(|(path, why)| format!("{} {why}", path.display()))?
+    else {
+        return Ok(());
+    };
+    let place = super::imports_path::ImportsPlace { root: &root, folders: &[] };
+    restore_open_imports(files, place, now, out)
+}
+
 const AGAIN: &str = "Fix the cause above and run cctao uninstall again.";

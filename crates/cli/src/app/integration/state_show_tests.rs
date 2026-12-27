@@ -124,9 +124,10 @@ fn state_show_reads_home_without_writing() {
         assert!(!text.contains("outside-secret-must-not-appear"), "{case} json={json}");
         if json {
             let value: Value = serde_json::from_str(&text).unwrap();
-            let object = value.as_object().unwrap();
-            let keys: Vec<_> = object.keys().map(String::as_str).collect();
-            assert_eq!(keys, ["bound", "config", "imports", "installed", "recording", "savings", "sessions", "state_folder", "telemetry"]);
+            let keys = ["state_folder", "recording", "config", "overrides", "savings", "telemetry", "sessions", "installed", "imports", "bound"];
+            let positions = keys.map(|key| text.find(&format!("\"{key}\":")).unwrap());
+            assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{case}: {text}");
+            assert_eq!(value["overrides"], serde_json::json!({"in_force": [], "not_applied": null}));
             assert_eq!(value["state_folder"], state.to_str().unwrap());
             assert_eq!(value["recording"], case != "off");
             assert_eq!(value["config"]["path"], config.to_str().unwrap());
@@ -165,7 +166,7 @@ fn state_show_reads_home_without_writing() {
                     assert!(value["sessions"]["files"].is_null());
                     assert!(value["installed"]["bytes"].is_null());
                 }
-                "link" => assert!(value["savings"]["not_read"].is_string()),
+                "link" => assert_eq!(value["savings"]["not_read"], "is a symbolic link (override: records_through_links)"),
                 _ => {}
             }
             continue;
@@ -175,6 +176,7 @@ fn state_show_reads_home_without_writing() {
         assert!(text.lines().any(|line| line == recording), "{case}: {text}");
         assert!(text.lines().any(|line| line == "bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed"));
         has(line_with(&text, "state folder:"), &[state.to_str().unwrap()]);
+        assert_eq!(line_with(&text, "overrides:"), "overrides: none");
         let config_line = line_with(&text, "config:");
         has(config_line, &[config.to_str().unwrap()]);
         if case != "off" { has(config_line, &["(missing: defaults)"]); }
@@ -190,8 +192,27 @@ fn state_show_reads_home_without_writing() {
             "empty" => for (label, path) in [("savings log:", "savings.jsonl"), ("telemetry:", "telemetry"), ("session keys:", "sessions"), ("install record:", "installed")] {
                 has(line_with(&text, label), &[state.join(path).to_str().unwrap(), "(none)"]);
             },
-            "link" => has(line_with(&text, "savings log:"), &[state.join("savings.jsonl").to_str().unwrap(), "(not read:"]),
+            "link" => has(line_with(&text, "savings log:"), &[state.join("savings.jsonl").to_str().unwrap(), "(not read: is a symbolic link (override: records_through_links))"]),
             _ => {}
         }
+    }
+}
+
+#[test]
+fn state_show_override_settings() {
+    use program_path::joined_parts;
+    for (name, config, expected_line, expected_error) in [
+        ("unknown setting", "[refusal_overrides]\nnope = true\n", "overrides: none", Some("[refusal_overrides] nope: not a setting of the user's config")),
+        ("records setting", "[refusal_overrides]\nrecords_through_links = true\n", "overrides: records_through_links", None),
+    ] {
+        let home = Home::new();
+        home.write(".config/cctao/config.toml", config);
+        let config_path = joined_parts(&home.0, ".config/cctao/config.toml");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &host::Disk, &mut out, &mut err), 0, "{name}");
+        let text = String::from_utf8(out).unwrap();
+        assert_eq!(line_with(&text, "overrides:"), expected_line, "{name}");
+        let expected = expected_error.map_or(String::new(), |why| format!("cctao: {}: {why}\n", config_path.display()));
+        assert_eq!(String::from_utf8(err).unwrap(), expected, "{name}");
     }
 }

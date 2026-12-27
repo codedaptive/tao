@@ -26,7 +26,7 @@ pub(crate) fn import_ruff(
         Ok(rule_file) => rule_file,
         Err(problems) => return write_problems(rules, &problems, false, out),
     };
-    let plan = match plan_import(rules, &rule_file, top, settings_verdict) {
+    let plan = match plan_import(files, rules, &rule_file, top, settings_verdict) {
         Ok(plan) => plan,
         Err(e) => {
             write_usage_error(err, &e);

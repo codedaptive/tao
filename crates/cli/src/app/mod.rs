@@ -29,6 +29,7 @@ mod commit_step;
 mod check_report;
 mod check_world;
 mod check_world_real;
+mod config_trust;
 mod env_text;
 mod env_vars_of;
 mod cut_pyproject_facts;
@@ -65,11 +66,13 @@ mod import_world;
 mod import_world_real;
 mod imports_folders;
 mod imports_path;
+mod inspect_entry;
 mod json_controls;
 mod judge_case;
 mod left_folders;
 mod leftover_folders_next;
 mod look;
+mod look_folders;
 mod loosened_entries;
 mod make_folder;
 mod move_settings;
@@ -77,6 +80,7 @@ mod not_read_line;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
+mod overrides_of;
 mod parse_rule_file_at;
 mod pick_commit;
 mod pick_escaped;
@@ -87,6 +91,9 @@ mod put_tables_back;
 mod read_base_rule_file;
 mod read_history;
 mod read_imports;
+mod read_overrides;
+#[cfg(test)]
+mod read_overrides_tests;
 mod record_by_hand_next;
 mod regular_file_refusal;
 mod remove_case;
@@ -155,6 +162,10 @@ mod write_usage_error;
 
 #[cfg(test)]
 mod failing_out;
+#[cfg(test)]
+mod config_trust_tests;
+#[cfg(test)]
+mod overrides_of_tests;
 #[cfg(test)]
 mod absolute_home_tests;
 #[cfg(test)]
@@ -273,6 +284,8 @@ mod parse_rule_file_at_tests;
 mod pick_commit_tests;
 #[cfg(test)]
 mod pick_escaped_tests;
+#[cfg(test)]
+mod plan_import_tests;
 #[cfg(test)]
 mod ports_of_tests;
 #[cfg(test)]

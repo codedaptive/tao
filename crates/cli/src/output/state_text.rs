@@ -1,5 +1,3 @@
-//! `state_text`: what `cctao state` prints as text.
-
 use super::size_text::size_text;
 use super::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
 use super::telemetry_bytes::telemetry_bytes;
@@ -15,12 +13,6 @@ const IMPORTS_LINE: &str = "  each line: time, folder, the rule file, the ruff s
 const MIB: u64 = 1024 * 1024;
 const DAY_SECS: u64 = 24 * 60 * 60;
 
-/// The text, each line ending in a newline. With no home folder, the one line `state folder: none (no <home_var>
-/// set): cctao keeps nothing`. Else, in this order: the state folder, recording and how to switch it, the config, the
-/// savings log, the telemetry folder and one line per file, the session keys, the install record, the import record
-/// (its facts as the savings log's), and the bound. A
-/// file or folder not there says `(none)` after its path (a config, `(missing: defaults)`), a refused one `(not read:
-/// <why>)`, a config that does not parse `(ignored: <why>)`.
 pub(crate) fn state_text(facts: &StateFacts) -> String {
     let Some(kept) = &facts.kept else {
         return format!("state folder: none (no {} set): cctao keeps nothing\n", facts.home_var);
@@ -50,6 +42,11 @@ fn write_kept(text: &mut String, kept: &KeptFacts) -> std::fmt::Result {
         Seen::Read(()) => String::new(),
     };
     writeln!(text, "config: {}{config}", kept.config.path.display())?;
+    match &kept.overrides {
+        Ok(names) if names.is_empty() => writeln!(text, "overrides: none")?,
+        Ok(names) => writeln!(text, "overrides: {}", names.join(", "))?,
+        Err(why) => writeln!(text, "overrides: not applied: {why}")?,
+    }
     writeln!(text, "savings log: {}", head(&kept.savings, savings_facts))?;
     writeln!(text, "{SAVINGS_LINE}")?;
     writeln!(text, "telemetry: {}", head(&kept.telemetry, |files| telemetry_facts(files)))?;

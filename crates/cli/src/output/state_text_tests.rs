@@ -33,6 +33,7 @@ pub(super) fn everything() -> StateFacts {
         folder: entry("/h/.local/state/cctao", Seen::Read(())),
         recording: true,
         config: entry("/h/.config/cctao/config.toml", Seen::Missing),
+        overrides: Ok(vec![]),
         savings: entry(
             "/h/.local/state/cctao/savings.jsonl",
             Seen::Read(LogFacts {
@@ -64,6 +65,7 @@ pub(super) fn under_folder(folder: Seen<()>) -> StateFacts {
     home(KeptFacts {
         recording: false,
         config: entry("/h/.config/cctao/config.toml", Seen::NotRead("unknown key `x`".to_string())),
+        overrides: Ok(vec![]),
         savings: entry("/h/.local/state/cctao/savings.jsonl", below(&folder)),
         telemetry: entry("/h/.local/state/cctao/telemetry", below(&folder)),
         sessions: entry("/h/.local/state/cctao/sessions", below(&folder)),
@@ -114,6 +116,7 @@ fn state_text_given_sizes_and_lines() {
         "state folder: /h/.local/state/cctao\n",
         "recording: on (turn off: cctao state off)\n",
         "config: /h/.config/cctao/config.toml (missing: defaults)\n",
+        "overrides: none\n",
         "savings log: /h/.local/state/cctao/savings.jsonl, 1200 lines, 312 KB, older 16.0 MiB, last 2026-11-26T08:00:00Z\n",
         SAVINGS,
         "telemetry: /h/.local/state/cctao/telemetry, 3 repositories, 1.6 MiB in all\n",
@@ -132,6 +135,7 @@ fn state_text_given_sizes_and_lines() {
         "state folder: /h/.local/state/cctao\n",
         "recording: on (turn off: cctao state off)\n",
         "config: /h/.config/cctao/config.toml\n",
+        "overrides: none\n",
         "savings log: /h/.local/state/cctao/savings.jsonl, 0 lines, 0 B, older (not read: denied)\n",
         SAVINGS,
         "telemetry: /h/.local/state/cctao/telemetry, 1 repositories, 0 B in all\n",
@@ -148,6 +152,7 @@ fn state_text_given_sizes_and_lines() {
         "state folder: /h/.local/state/cctao (none)\n",
         "recording: off (turn on: cctao state on)\n",
         "config: /h/.config/cctao/config.toml (ignored: unknown key `x`)\n",
+        "overrides: none\n",
         "savings log: /h/.local/state/cctao/savings.jsonl (none)\n",
         SAVINGS,
         "telemetry: /h/.local/state/cctao/telemetry (none)\n",
@@ -164,6 +169,7 @@ fn state_text_given_sizes_and_lines() {
         "state folder: /h/.local/state/cctao (not read: /h/.local is a symbolic link)\n",
         "recording: off (turn on: cctao state on)\n",
         "config: /h/.config/cctao/config.toml (ignored: unknown key `x`)\n",
+        "overrides: none\n",
         "savings log: /h/.local/state/cctao/savings.jsonl (not read: /h/.local is a symbolic link)\n",
         SAVINGS,
         "telemetry: /h/.local/state/cctao/telemetry (not read: /h/.local is a symbolic link)\n",
@@ -180,7 +186,13 @@ fn state_text_given_sizes_and_lines() {
     let Seen::Read(files) = &mut full.kept.as_mut().unwrap().telemetry.seen else { panic!("missing telemetry") };
     let Seen::Read(cccc) = &mut files[2].seen else { panic!("missing cccc log") };
     cccc.older = Seen::Read(60_000);
+    let mut active = full.clone();
+    active.kept.as_mut().unwrap().overrides = Ok(vec!["config_through_link".into(), "records_through_links".into()]);
+    let mut not_applied = full.clone();
+    not_applied.kept.as_mut().unwrap().overrides = Err("config is not trusted".into());
     for (name, facts, expected) in [
+        ("two settings", active, all_there.concat().replace("overrides: none\n", "overrides: config_through_link, records_through_links\n")),
+        ("not applied", not_applied, all_there.concat().replace("overrides: none\n", "overrides: not applied: config is not trusted\n")),
         ("sparse", sparse(), sparse_lines.concat()),
         ("everything there", full, all_there.concat()),
         ("nothing there", under_folder(Seen::Missing), none_there.concat()),

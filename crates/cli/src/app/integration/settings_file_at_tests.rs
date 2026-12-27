@@ -39,10 +39,10 @@ fn settings_file_at_follows_links_and_distinguishes_errors() {
     #[cfg(unix)]
     rows.extend([("link", Some(true)), ("dangling", Some(false)), ("file/child", None)]);
     for (name, expected) in rows {
-        let result = settings_file_at(&root.0.join(name));
+        let result = settings_file_at(&host::Disk, &root.0.join(name));
         match expected {
             Some(value) => assert_eq!(result.unwrap(), value, "{name}"),
-            None => assert_ne!(result.unwrap_err().kind(), ErrorKind::NotFound, "{name}"),
+            None => assert_ne!(result.unwrap_err(), ports::FileError::NotFound, "{name}"),
         }
     }
 }

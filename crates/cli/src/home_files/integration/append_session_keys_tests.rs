@@ -31,7 +31,7 @@ fn append_session_keys_cases() {
         let path = folder.join(format!("{session}.keys"));
         if let Some(text) = existing { std::fs::write(&path, text).unwrap(); }
         let keys: Vec<String> = keys.into_iter().map(str::to_string).collect();
-        append_session_keys(&host::Disk, Some(&home.0), session, &keys, &StateBound { log_bytes: 20, keys_bytes: bound, keys_idle_secs: 1 }, u64::MAX);
+        append_session_keys(&host::Disk, Some(&home.0), session, &keys, &StateBound { log_bytes: 20, keys_bytes: bound, keys_idle_secs: 1 }, u64::MAX, &crate::refusal_overrides::RefusalOverrides::default());
         if let Some(text) = expected {
             assert_eq!(std::fs::read_to_string(&path).unwrap(), text, "{name}");
         } else {
@@ -55,7 +55,7 @@ fn append_session_keys_failed_removal_still_appends() {
         std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
         panic!("the folder's mode bits did not refuse a write (root?), so this case cannot run");
     }
-    append_session_keys(&host::Disk, Some(&home.0), "test", &["b".to_string()], &StateBound { log_bytes: 20, keys_bytes: 3, keys_idle_secs: 1 }, 0);
+    append_session_keys(&host::Disk, Some(&home.0), "test", &["b".to_string()], &StateBound { log_bytes: 20, keys_bytes: 3, keys_idle_secs: 1 }, 0, &crate::refusal_overrides::RefusalOverrides::default());
     std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(std::fs::read_to_string(path).unwrap(), "a\nb\n", "failed_removal");
 }

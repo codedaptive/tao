@@ -55,6 +55,7 @@ mod home_new_tests;
 mod read_history_tests;
 mod approval_check_at_tests;
 mod check_report_tests;
+mod check_overrides_tests;
 mod read_base_rule_file_tests;
 mod run_baseline_test_tests;
 mod run_case_tests;

@@ -28,12 +28,19 @@ fn state_body(
 ) -> u8 {
     let home = home.filter(|home| !home.as_os_str().is_empty());
     match *args {
-        StateArgs::Show { json: false } => {
-            let _ = out.write_all(state_text(&gather_state(home, files)).as_bytes());
-            0
-        }
-        StateArgs::Show { json: true } => {
-            let _ = writeln!(out, "{}", json_controls(&state_json(&gather_state(home, files)).to_string()));
+        StateArgs::Show { json } => {
+            let overrides = super::read_overrides::read_overrides(files, home, &[], err);
+            let facts = gather_state(home, files, &overrides);
+            if json {
+                let value = state_json(&facts);
+                let fields = [
+                    "state_folder", "recording", "config", "overrides", "savings", "telemetry", "sessions",
+                    "installed", "imports", "bound",
+                ].map(|key| format!("\"{key}\":{}", value[key]));
+                let _ = writeln!(out, "{{{}}}", json_controls(&fields.join(",")));
+            } else {
+                let _ = out.write_all(state_text(&facts).as_bytes());
+            }
             0
         }
         StateArgs::Set { on } => match home {
@@ -48,7 +55,8 @@ fn state_body(
 }
 
 fn set_recording(files: &dyn ports::Files, home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    if let Err((stopped_at, why)) = write_state_switch(files, home, on) {
+    let overrides = super::read_overrides::read_overrides(files, Some(home), &[], err).unwrap_or_default();
+    if let Err((stopped_at, why)) = write_state_switch(files, home, on, &overrides) {
         return usage_error(
             err,
             format!("cannot set state in {}: {why}", config_path(home).display()),

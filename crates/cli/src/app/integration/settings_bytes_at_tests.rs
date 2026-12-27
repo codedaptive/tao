@@ -52,7 +52,7 @@ fn settings_bytes_at_reads_files_and_distinguishes_errors() {
         ("unreadable path", "file/child", Err(())),
     ];
     for (name, path, expected) in rows {
-        let result = settings_bytes_at(&root.0.join(path));
+        let result = settings_bytes_at(&host::Disk, &root.0.join(path));
         match expected {
             Ok(value) => assert_eq!(result, Ok(value), "{name}"),
             Err(()) => assert!(result.is_err(), "{name}: got {result:?}"),

@@ -1,8 +1,11 @@
 use super::ruff_settings_names::RUFF_SETTINGS_NAMES;
-use std::io;
+use ports::FileError;
 use std::path::Path;
 
-pub(super) fn ruff_files_there(folder: Option<&Path>, is_settings: &dyn Fn(&Path) -> io::Result<bool>) -> Vec<String> {
+pub(super) fn ruff_files_there(
+    folder: Option<&Path>,
+    is_settings: &dyn Fn(&Path) -> Result<bool, FileError>,
+) -> Vec<String> {
     let Some(folder) = folder else { return Vec::new() };
     RUFF_SETTINGS_NAMES
         .iter()

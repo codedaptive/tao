@@ -1,7 +1,6 @@
 use super::check_restore::check_restore;
 use super::import_hash::import_hash;
-use super::imports_folders::IMPORTS_FOLDERS;
-use super::imports_path::imports_path;
+use super::imports_path::{imports_path, ImportsPlace};
 use super::put_tables_back::put_tables_back;
 use super::restore_facts_of::restore_facts_of;
 use super::restore_refusal::RestoreRefusal;
@@ -10,14 +9,14 @@ use ports::{FileError, FileKind};
 use std::io::Write;
 use std::path::Path;
 
-pub(crate) fn restore_import(
+pub(crate) fn restore_import<'a>(
     files: &dyn ports::Files,
     record: &ImportRecord,
-    home: &Path,
+    place: impl Into<ImportsPlace<'a>>,
     now: u64,
     out: &mut dyn Write,
 ) -> Result<(), RestoreRefusal> {
-    check_restore(record, &restore_facts_of(record))?;
+    check_restore(record, &restore_facts_of(files, record))?;
     let settings = Path::new(&record.settings);
     if let Some(old) = &record.renamed {
         files.rename(Path::new(old), settings).map_err(|e| failed(&format!("{old}: {e}")))?;
@@ -44,8 +43,9 @@ pub(crate) fn restore_import(
     }
     let _ = writeln!(out, "the rule file's rules are left as they are: {}", record.rules);
     let close = restore_record_line(&utc_rfc3339(now), &record.folder, &record.time);
-    try_append_under_home(files, home, &IMPORTS_FOLDERS, IMPORTS_FILE, &close).map_err(|e| {
-        let imports = imports_path(home);
+    let place = place.into();
+    try_append_under_home(files, place.root, place.folders, IMPORTS_FILE, &close).map_err(|e| {
+        let imports = imports_path(place);
         RestoreRefusal {
             what: format!("restored, but {} could not be closed: {e}", imports.display()),
             fix: format!("remove that import's line from {} by hand", imports.display()),
