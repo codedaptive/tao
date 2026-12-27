@@ -1,81 +1,11 @@
 // codechi:test zut
 use crate::{Oid, ReportError, ReportPorts};
 use ports::{
-    AddedLines, ChangeKind, ChangedPath, Changes, ChangesSince, CommitDetails, CommitSignature, FileError, NestedPin,
-    Person, Repo, RepoError, RevisionEntryKind, TrackedEntry,
+    ChangeKind, ChangedPath, Changes, ChangesSince, CommitDetails, FileError, Person, RepoError, RevisionEntryKind,
 };
 use ports_fakes::{FakeClock, FakeFiles, FakeRepo, FilesOp, RepoCall};
 use rules::{Engine, Finding, Kind, RelPath, Rule, RuleFile, Severity};
-use std::cell::RefCell;
-use std::path::{Path, PathBuf};
-
-struct ReadCountingRepo<'a> {
-    inner: &'a FakeRepo,
-    paths: RefCell<Vec<String>>,
-}
-
-impl Repo for ReadCountingRepo<'_> {
-    fn init(&self, folder: &Path) -> Result<(), RepoError> {
-        self.inner.init(folder)
-    }
-
-    fn top(&self, dir: &Path) -> Result<PathBuf, RepoError> {
-        self.inner.top(dir)
-    }
-
-    fn resolve_revision(&self, dir: &Path, name: &str) -> Result<Option<ports::Oid>, RepoError> {
-        self.inner.resolve_revision(dir, name)
-    }
-
-    fn commits_between(&self, dir: &Path, base: &ports::Oid, tip: &ports::Oid) -> Result<Vec<ports::Oid>, RepoError> {
-        self.inner.commits_between(dir, base, tip)
-    }
-
-    fn commit_details(&self, dir: &Path, commit: &ports::Oid) -> Result<CommitDetails, RepoError> {
-        self.inner.commit_details(dir, commit)
-    }
-
-    fn commit_signature(&self, dir: &Path, commit: &ports::Oid) -> Result<CommitSignature, RepoError> {
-        self.inner.commit_signature(dir, commit)
-    }
-
-    fn file_bytes_at_revision(&self, dir: &Path, revision: &ports::Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
-        self.inner.file_bytes_at_revision(dir, revision, path)
-    }
-
-    fn read_no_follow_at_revision(&self, dir: &Path, revision: &ports::Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
-        self.paths.borrow_mut().push(path.to_string());
-        self.inner.read_no_follow_at_revision(dir, revision, path)
-    }
-
-    fn changes(&self, dir: &Path, since: &ChangesSince) -> Result<Option<Changes>, RepoError> {
-        self.inner.changes(dir, since)
-    }
-
-    fn added_lines(&self, dir: &Path, base: &ports::Oid, paths: &[String]) -> Result<Vec<AddedLines>, RepoError> {
-        self.inner.added_lines(dir, base, paths)
-    }
-
-    fn tracked_entries(&self, dir: &Path) -> Result<Vec<TrackedEntry>, RepoError> {
-        self.inner.tracked_entries(dir)
-    }
-
-    fn untracked_entries(&self, dir: &Path) -> Result<Vec<PathBuf>, RepoError> {
-        self.inner.untracked_entries(dir)
-    }
-
-    fn ignored_folders(&self, dir: &Path) -> Result<Vec<String>, RepoError> {
-        self.inner.ignored_folders(dir)
-    }
-
-    fn nested_repository_pins(&self, dir: &Path) -> Result<Vec<NestedPin>, RepoError> {
-        self.inner.nested_repository_pins(dir)
-    }
-
-    fn make_working_copy_at(&self, dir: &Path, revision: &ports::Oid, into: &Path) -> Result<(), RepoError> {
-        self.inner.make_working_copy_at(dir, revision, into)
-    }
-}
+use std::path::Path;
 
 #[test]
 fn keep_caused_reads_only_base_files_a_head_finding_can_meet() {
@@ -100,31 +30,31 @@ fn keep_caused_reads_only_base_files_a_head_finding_can_meet() {
             "one read per needed file",
             vec![finding("r", Engine::Clippy, "a.rs", 1), finding("r", Engine::Clippy, "a.rs", 2)],
             vec![finding("r", Engine::Clippy, "a.rs", 1), finding("r", Engine::Clippy, "a.rs", 2)],
-            false, vec!["a.rs"], vec![],
+            false, 1, vec![],
         ),
         (
             "git change finding",
             vec![finding("r", Engine::Clippy, "a.rs", 1)],
             vec![finding("git", Engine::Git, "g.rs", 1), finding("r", Engine::Clippy, "a.rs", 1)],
-            false, vec!["a.rs"], vec![],
+            false, 1, vec![],
         ),
         (
             "change rule id",
             vec![finding("change", Engine::AstGrep, "c.rs", 1)],
             vec![finding("change", Engine::AstGrep, "c.rs", 1)],
-            false, vec![], vec!["c.rs"],
+            false, 0, vec!["c.rs"],
         ),
         (
             "unmatched pair",
             vec![finding("r", Engine::Clippy, "a.rs", 1)],
             vec![finding("r", Engine::Clippy, "b.rs", 1)],
-            false, vec![], vec!["a.rs"],
+            false, 0, vec!["a.rs"],
         ),
         (
             "renamed base path meets a head finding",
             vec![finding("r", Engine::Clippy, "new.rs", 1)],
             vec![finding("r", Engine::Clippy, "old.rs", 1)],
-            true, vec!["old.rs"], vec![],
+            true, 1, vec![],
         ),
     ];
     let mut failed = Vec::new();
@@ -142,16 +72,15 @@ fn keep_caused_reads_only_base_files_a_head_finding_can_meet() {
             } else {
                 repo
             };
-            let counting = ReadCountingRepo { inner: &repo, paths: RefCell::new(Vec::new()) };
             let files = FakeFiles::new()
                 .with_file(top.join("a.rs"), b"same\nsame\n")
                 .with_file(top.join("c.rs"), b"same\nsame\n")
                 .with_file(top.join("new.rs"), b"same\nsame\n");
             let kept = super::keep_caused(
                 head, &base, &rules, top, &base_commit, Path::new(""),
-                &ReportPorts { repo: &counting, files: &files, clock: &FakeClock::new(0) },
+                &ReportPorts { repo: &repo, files: &files, clock: &FakeClock::new(0) },
             ).unwrap_or_else(|error| panic!("{name}: {error:?}"));
-            assert_eq!(*counting.paths.borrow(), expected_reads, "{name}: reads");
+            assert_eq!(repo.calls(RepoCall::ReadNoFollowAtRevision), expected_reads, "{name}: reads");
             assert_eq!(kept.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), expected_kept, "{name}: kept");
         }));
         if outcome.is_err() {
@@ -179,6 +108,7 @@ fn keep_caused_skips_a_failed_base_read_no_head_finding_can_meet() {
         &ReportPorts { repo: &repo, files: &files, clock: &FakeClock::new(0) },
     ).unwrap();
     assert_eq!(kept.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), vec!["a.rs"]);
+    assert_eq!(repo.calls(RepoCall::ReadNoFollowAtRevision), 0);
 }
 
 #[test]
