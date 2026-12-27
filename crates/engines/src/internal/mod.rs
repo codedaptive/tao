@@ -69,6 +69,7 @@ pub(crate) mod is_file_not_followed;
 pub(crate) mod is_folder_at;
 pub(crate) mod is_folder_not_followed;
 pub(crate) mod is_regular_file;
+pub(crate) mod joined_unless_rooted;
 pub(crate) mod kept_by;
 pub(crate) mod line_count_of;
 pub(crate) mod link_beside_top;
@@ -293,6 +294,8 @@ pub(crate) mod is_folder_at_tests;
 pub(crate) mod is_folder_not_followed_tests;
 #[cfg(test)]
 pub(crate) mod is_regular_file_tests;
+#[cfg(test)]
+pub(crate) mod joined_unless_rooted_tests;
 #[cfg(test)]
 pub(crate) mod kept_by_tests;
 #[cfg(test)]

@@ -1,6 +1,7 @@
 use crate::config_there::config_there;
 use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
+use program_path::joined_parts;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -16,9 +17,7 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
     }
     if rule.params.is_empty() {
         let dirs: BTreeSet<_> = at.files.iter().filter_map(|file| {
-            let mut path = at.folder.to_path_buf();
-            path.extend(file.as_str().split('/'));
-            path.parent().map(PathBuf::from)
+            joined_parts(at.folder, file.as_str()).parent().map(PathBuf::from)
         }).collect();
         for dir in dirs {
             paths.extend(dir.ancestors().take_while(|dir| *dir != at.folder)

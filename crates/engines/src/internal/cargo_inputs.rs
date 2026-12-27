@@ -1,6 +1,7 @@
 use crate::config_there::config_there;
 use crate::held_or_why::held_or_why;
 use crate::held_reads::held_reads;
+use crate::joined_unless_rooted::joined_unless_rooted;
 use crate::reads_at::ReadsAt;
 use crate::var_names::CARGO_HOME;
 use crate::HOME_VAR;
@@ -28,7 +29,7 @@ fn workspace(at: &ReadsAt, manifest: &Path, text: &str) -> Result<Option<PathBuf
     }
     let Some(dir) = manifest.parent() else { return Ok(None) };
     if let Some(root) = table.get("package").and_then(|p| p.get("workspace")).and_then(toml::Value::as_str) {
-        let path = dir.join(root).join("Cargo.toml");
+        let path = joined_unless_rooted(dir, root).join("Cargo.toml");
         return Ok(held_or_why(&path, at.fs)?.map(|_| path));
     }
     for path in dir.ancestors().skip(1).map(|dir| dir.join("Cargo.toml")) {

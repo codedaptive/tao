@@ -1,6 +1,7 @@
 use crate::config_there::config_there;
 use crate::held_reads::held_reads;
 use crate::reads_at::ReadsAt;
+use program_path::joined_parts;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -22,7 +23,7 @@ pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
     }
     let mut dirs: BTreeSet<_> = at.folder.ancestors().take_while(|dir| dir.starts_with(at.top)).map(Path::to_path_buf).collect();
     for file in at.files {
-        let path = at.folder.join(file.as_str());
+        let path = joined_parts(at.folder, file.as_str());
         for dir in path.ancestors().skip(1).take_while(|dir| dir.starts_with(at.top)) {
             if !dirs.insert(dir.to_path_buf()) {
                 break;

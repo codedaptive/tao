@@ -2229,6 +2229,11 @@ Each function or method visible outside its own file, with one line per conditio
 - Otherwise adds the enclosing workspace manifest, if present, after the package manifest — `cargo_inputs_cases`, `cargo_metadata_reads_cases`.
 - Ancestor search skips non-workspace manifests and stops at the nearest workspace — `cargo_inputs_cases`.
 - An unreadable `.cargo` config fails the reads list — `cargo_inputs_cases`.
+- An unreadable workspace root named by a relative package.workspace names its Cargo.toml with one separator per OS; an absolute package.workspace is used as written — `cargo_inputs_workspace_root_separators`.
+
+## joined_unless_rooted
+
+- A '/' path is joined below the folder one part at a time; a rooted or drive-prefixed path is used as written — `joined_unless_rooted_keeps_rooted_text`.
 
 ## cargo_metadata_cmd
 
@@ -2241,6 +2246,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Without an enclosing workspace, lists the available config and package manifest alone — `cargo_metadata_reads_cases`.
 - An empty file list still includes applicable Cargo configs — `cargo_metadata_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list — `cargo_inputs_cases`.
+- A listed Cargo.toml two or more folders deep that cannot be read names the file in its why with one separator per OS — `cargo_metadata_reads_nested_unreadable_manifest_two_deep`.
 
 ## is_cargo_manifest
 
@@ -2369,6 +2375,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A directory threshold keeps the Cargo inputs but omits Clippy config — `clippy_reads_cases`.
 - A failed Cargo.toml look fails the reads list and never goes on to the parent — `clippy_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list — `clippy_reads_cases`.
+- A nested Cargo.toml two or more folders below the rule's folder that cannot be read names the file in its why with one separator per OS — `clippy_reads_nested_unreadable_cargo_two_deep`.
 
 ## clippy_records
 
@@ -4959,6 +4966,7 @@ Each function or method visible outside its own file, with one line per conditio
 - On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the top's `.config/sqlfluff` (sqlfluff_reads.rs:12) and the local fallback (:20); Windows only — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - No config gives an empty list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - A config the engine would read that is there but unreadable fails the reads list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
+- A nested .sqlfluff two or more folders below the checked folder that cannot be read names the file in its why with one separator per OS — `sqlfluff_reads_nested_unreadable_two_deep`.
 
 ## sqlfluff_refusal
 
@@ -5062,14 +5070,16 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An explicit config replaces all discovery — `stylelint_reads_lists_applicable_configs`.
 - An unreadable explicit config fails the reads list with no fallback — `stylelint_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `stylelint_reads_explicit_config_nested_unreadable`.
 - Each file contributes its nearest config, with shared paths listed once in sorted order — `stylelint_reads_lists_applicable_configs`.
 - A package.json with a stylelint key wins over a sibling rc file — `stylelint_reads_lists_applicable_configs`.
 - A package without that key and blank configs are skipped — `stylelint_reads_lists_applicable_configs`.
-- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the `.config` name (stylelint_reads.rs:64-65) and the global folder (:84-86); Windows only — `stylelint_reads_lists_applicable_configs`.
+- On Windows the listed config path renders with one separator per part (a name joined with '/' fails): the `.config` name (stylelint_reads.rs:66) and the global folder (:85-87); Windows only — `stylelint_reads_lists_applicable_configs`.
 - Search includes HOME but not its parents, falling back to the platform global config — `stylelint_reads_lists_applicable_configs`.
 - Without APPDATA on Windows or XDG_CONFIG_HOME on other non-macOS systems the global search uses the home directory when available — `stylelint_reads_lists_applicable_configs`.
 - No config gives no paths — `stylelint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `stylelint_reads_lists_applicable_configs`.
+- A nested .stylelintrc two or more folders below the checked folder that cannot be read names the file in its why with one separator per OS: '/' on macOS, '\' below the folder on Windows — `stylelint_reads_nested_unreadable_two_deep`.
 
 ## stylelint_refusal
 

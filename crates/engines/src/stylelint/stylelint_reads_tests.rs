@@ -107,10 +107,43 @@ fn stylelint_reads_lists_applicable_configs() {
     };
     if cfg!(windows) {
         check_text(
-            "Windows separators: .config name, stylelint_reads.rs:64-65",
+            "Windows separators: .config name, stylelint_reads.rs:66",
             "/h/r/.config/stylelintrc.yml",
             "rules: {}",
             Path::new("/h/r").join(".config").join("stylelintrc.yml"),
         );
     }
+}
+
+#[test]
+fn stylelint_reads_nested_unreadable_two_deep() {
+    let rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a/b/c.css")],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/.stylelintrc", b"\xff\xfe"),
+        env: &|key| (key == "HOME").then(|| "/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        "/h/r/app\\a\\b\\.stylelintrc: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/.stylelintrc: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(stylelint_reads(&rule, &at), Err(expected.to_string()));
+}
+
+#[test]
+fn stylelint_reads_explicit_config_nested_unreadable() {
+    let mut rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
+    rule.config = Some(String::from("a/b/own.yml"));
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a/b/c.css")],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/own.yml", b"\xff\xfe"),
+        env: &|key| (key == "HOME").then(|| "/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        "/h/r/app\\a\\b\\own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(stylelint_reads(&rule, &at), Err(expected.to_string()));
 }

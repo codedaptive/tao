@@ -91,3 +91,24 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
         );
     }
 }
+
+#[test]
+fn sqlfluff_reads_nested_unreadable_two_deep() {
+    let rule = Rule::new("r", Engine::Sqlfluff, "LT01");
+    let at = ReadsAt {
+        folder: Path::new("/w/r/a"), top: Path::new("/w/r"), files: &[rules::RelPath::new("sub/deep/a.sql")],
+        fs: &FakeFiles::new().with_file("/w/r/a/sub/deep/.sqlfluff", b"\xff\xfe"),
+        env: &|key| match key {
+            "HOME" => Some("/h".into()),
+            #[cfg(windows)]
+            "LOCALAPPDATA" => Some("C:/local".into()),
+            _ => None,
+        },
+    };
+    let expected = if cfg!(windows) {
+        "/w/r/a\\sub\\deep\\.sqlfluff: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/w/r/a/sub/deep/.sqlfluff: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(sqlfluff_reads(&rule, &at), Err(expected.to_string()));
+}

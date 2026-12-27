@@ -5,6 +5,29 @@ use ports_fakes::FakeFiles;
 use std::path::{Path, PathBuf};
 
 #[test]
+fn cargo_inputs_workspace_root_separators() {
+    let manifest = PathBuf::from("/repo/pkg/Cargo.toml");
+    let mut failed = Vec::new();
+    for (name, text, unreadable, windows_path) in [
+        ("relative", "[package]\nworkspace = 'sub/ws'", "/repo/pkg/sub/ws/Cargo.toml", "/repo/pkg\\sub\\ws\\Cargo.toml"),
+        ("absolute", "[package]\nworkspace = '/ws'", "/ws/Cargo.toml", "/ws\\Cargo.toml"),
+    ] {
+        let at = ReadsAt {
+            folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+            fs: &FakeFiles::new().with_file(&manifest, text).with_file(unreadable, b"\xff\xfe"),
+            env: &|_| None,
+        };
+        let path = if cfg!(windows) { windows_path } else { unreadable };
+        let expected = Err(format!("{path}: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"));
+        let got = cargo_inputs(&at, at.folder, std::slice::from_ref(&manifest));
+        if got != expected {
+            failed.push(format!("{name}: got {got:?}, expected {expected:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
 fn cargo_inputs_cases() {
     let rows = [
         ("/repo/pkg/Cargo.toml", "[workspace]", None),

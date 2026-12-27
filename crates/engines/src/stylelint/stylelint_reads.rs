@@ -1,7 +1,9 @@
 use crate::held_or_why::held_or_why;
 use crate::held_reads::held_reads;
+use crate::joined_unless_rooted::joined_unless_rooted;
 use crate::reads_at::ReadsAt;
 use crate::var_names::{APPDATA, HOME, XDG_CONFIG_HOME};
+use program_path::joined_parts;
 use rules::Rule;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -35,13 +37,13 @@ const GLOBAL: [&str; 8] = [
 
 pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     if let Some(config) = &rule.config {
-        return held_reads([at.folder.join(config)], at.fs);
+        return held_reads([joined_unless_rooted(at.folder, config)], at.fs);
     }
     let home = (at.env)(HOME).map(PathBuf::from);
     let mut visited = HashSet::new();
     let mut reads = BTreeSet::new();
     for file in at.files {
-        for dir in at.folder.join(file.as_str()).ancestors().skip(1) {
+        for dir in joined_parts(at.folder, file.as_str()).ancestors().skip(1) {
             if !visited.insert(dir.to_path_buf()) {
                 break;
             }
@@ -61,8 +63,7 @@ pub(crate) fn stylelint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
 
 fn config_in(at: &ReadsAt, dir: &Path, names: &[&str]) -> Result<Option<PathBuf>, String> {
     for name in names {
-        let mut path = dir.to_path_buf();
-        path.extend(name.split('/'));
+        let path = joined_parts(dir, name);
         let Some(text) = held_or_why(&path, at.fs)? else { continue };
         let applies = if *name == "package.json" {
             serde_json::from_str::<serde_json::Value>(&text).is_ok_and(|json| json.get("stylelint").is_some())

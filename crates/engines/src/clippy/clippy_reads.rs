@@ -6,6 +6,7 @@ use crate::reads_at::ReadsAt;
 use crate::sets_dir_threshold::sets_dir_threshold;
 use crate::stop_text::stop_text;
 use crate::var_names::CLIPPY_CONF_DIR;
+use program_path::joined_parts;
 use rules::Rule;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,8 @@ pub(crate) fn clippy_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, St
     let Some(root) = root_for(at.folder)? else { return Ok(Vec::new()) };
     let mut roots = BTreeSet::from([root.clone()]);
     for file in at.files {
-        if let Some(dir) = at.folder.join(file.as_str()).parent() {
+        let path = joined_parts(at.folder, file.as_str());
+        if let Some(dir) = path.parent() {
             roots.extend(root_for(dir)?);
         }
     }

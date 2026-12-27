@@ -11,6 +11,26 @@ const NOT_TEXT: &str = "not text";
 type Row<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)], Option<u64>, Result<&'a [&'a str], &'a str>);
 
 #[test]
+fn clippy_reads_nested_unreadable_cargo_two_deep() {
+    let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"clippy\"\ncheck = \"clippy::excessive_nesting\"\nfix = \"f\"\n";
+    let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"),
+        top: Path::new("/repo"),
+        files: &[RelPath::new("a/b/lib.rs")],
+        fs: &FakeFiles::new().with_file("/repo/pkg/Cargo.toml", "")
+            .with_file("/repo/pkg/a/b/Cargo.toml", b"\xff\xfe"),
+        env: &|key| (key == crate::HOME_VAR).then(|| "/home".into()),
+    };
+    let expected = if cfg!(windows) {
+        "/repo/pkg\\a\\b\\Cargo.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/a/b/Cargo.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(clippy_reads(rule, &at), Err(expected.to_string()));
+}
+
+#[test]
 fn clippy_reads_cases() {
     let rows: &[Row] = &[
         ("", "", &[("/repo/pkg/z/Cargo.toml", ""), ("/repo/pkg/clippy.toml", "")], None, Ok(&[])),
