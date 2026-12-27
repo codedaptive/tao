@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 
 impl Repo for GitRepo {
     fn init(&self, folder: &Path) -> Result<(), RepoError> {
-        self.0.make_repository(folder).map_err(repo_error)
+        let result = self.0.make_repository(folder);
+        self.1.forget_tops();
+        result.map_err(repo_error)
     }
 
     fn top(&self, dir: &Path) -> Result<PathBuf, RepoError> {
@@ -40,7 +42,12 @@ impl Repo for GitRepo {
     }
 
     fn read_no_follow_at_revision(&self, dir: &Path, id: &Oid, path: &str) -> Result<Option<Vec<u8>>, RepoError> {
-        self.0.file_bytes_at_revision(dir, &revision(id), ".").map_err(repo_error)?;
+        self.1.probe_once(
+            dir,
+            &id.0,
+            || self.0.working_copy_root(dir),
+            || self.0.file_bytes_at_revision(dir, &revision(id), ".").map(|_| ()),
+        ).map_err(repo_error)?;
         let tree = if ccvcslib_text::is_full_revision_id(&id.0) {
             revision(id)
         } else {

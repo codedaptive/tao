@@ -1,5 +1,6 @@
 mod fake_repo;
 mod fake_repo_call;
+mod fake_repo_calls;
 mod fake_repo_commit;
 mod fake_repo_commit_of;
 mod fake_repo_copy;
@@ -37,6 +38,8 @@ pub use repo_scenario::RepoScenario;
 
 #[cfg(test)]
 mod repo_contract_tests;
+#[cfg(test)]
+mod fake_repo_calls_tests;
 #[cfg(test)]
 mod fake_repo_full_hex_tests;
 #[cfg(test)]

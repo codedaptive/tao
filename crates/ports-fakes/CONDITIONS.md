@@ -669,6 +669,13 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 
 - With no failure set, every method answers successfully. (test: `repo::fake_repo_with_failure_tests::with_failure`)
 - A matching call returns its injected error. (test: `repo::fake_repo_with_failure_tests::with_failure`)
+- Every call is counted under its `RepoCall` before the failure lookup, so a call that answers its injected error still counts. (test: `repo::fake_repo_calls_tests::calls`)
+
+## FakeRepo::calls
+
+- A `RepoCall` never called reads 0. (test: `repo::fake_repo_calls_tests::calls`)
+- One call of each of the 15 Repo methods reads 1 for its own `RepoCall` and leaves every other at 0. (test: `repo::fake_repo_calls_tests::calls`)
+- Two calls of one method read 2. (test: `repo::fake_repo_calls_tests::calls`)
 
 ## FakeRepo::top_of
 

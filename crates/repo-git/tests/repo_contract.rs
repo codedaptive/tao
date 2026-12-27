@@ -29,7 +29,7 @@ fn git_repo_contract() {
     check_short_ids(&r, &repo, &kinds);
     check_unknown_commit(&r, &root, &repo, &tip);
     check_outside(&r, &root);
-    check_replace_and_graft(&r, &root, &repo, &base, &tip, &person);
+    check_replace_and_graft(&root, &repo, &base, &tip, &person);
     check_gitlink(&r, &root, &repo, &tip, &person);
 }
 
@@ -131,9 +131,10 @@ fn check_outside(r: &GitRepo, root: &Path) {
     }
 }
 
-fn check_replace_and_graft(r: &GitRepo, root: &Path, repo: &Path, base: &Oid, tip: &Oid, person: &Person) {
+fn check_replace_and_graft(root: &Path, repo: &Path, base: &Oid, tip: &Oid, person: &Person) {
     let graft = repo.join(git(root, repo, person, &["rev-parse", "--git-path", "info/grafts"]));
     for mode in ["replace", "graft"] {
+        let r = GitRepo::default();
         if mode == "replace" {
             git(root, repo, person, &["replace", &tip.0, &base.0]);
         } else {

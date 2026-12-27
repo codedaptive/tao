@@ -12,6 +12,9 @@ mod line_range;
 mod nested_pin;
 mod oid;
 mod person;
+mod probe_memo;
+mod probe_memo_forget_tops;
+mod probe_memo_probe_once;
 mod read_no_follow_at_revision;
 mod repo_error;
 mod revision;
@@ -39,6 +42,8 @@ mod commit_signature_tests;
 #[cfg(test)]
 mod git_repo_default_tests;
 #[cfg(test)]
+mod integration;
+#[cfg(test)]
 mod line_range_tests;
 #[cfg(test)]
 mod nested_pin_tests;
@@ -46,6 +51,10 @@ mod nested_pin_tests;
 mod oid_tests;
 #[cfg(test)]
 mod person_tests;
+#[cfg(test)]
+mod probe_memo_forget_tops_tests;
+#[cfg(test)]
+mod probe_memo_probe_once_tests;
 #[cfg(test)]
 mod read_no_follow_at_revision_tests;
 #[cfg(test)]

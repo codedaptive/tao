@@ -7,6 +7,7 @@
 ## GitRepo::init
 - It runs ccvcslib v1.3.1's `Vcs::make_repository`: an existing repository keeps its top and HEAD, a plain folder becomes a repository top, and a subfolder of a repository becomes a nested top. (`git_repo_contract`)
 - Errors go through repo_error: a missing folder or a file becomes NotAWorkingCopy, decided by ccvcslib before git starts (`git_repo_contract`); a git failure becomes Failed (`git_repo_contract`, the unknown commit rows); ccvcslib's Unavailable, which it gives when no git is found, becomes Unavailable (`maps_repo_error`).
+- `init` forgets every working-copy top the `GitRepo` kept, whether it succeeds or fails. (`forget_tops_makes_the_next_call_find_the_top_again`, `init_forgets_the_kept_tops`)
 
 ## GitRepo::top
 - Returns git's working-copy root unchanged for the source and the copy. (`git_repo_contract`)
@@ -47,6 +48,8 @@
 - An empty or `/`-ending path gives None. (`git_repo_contract`, the empty path, /-ending path and /-ending file rows)
 - When `tree_entry` fails, the answer is `file_bytes_at_revision(dir, revision, path)`'s error, or None when it gives none; a path holding a NUL byte is the real-git row. (`read_no_follow_at_revision_reads_only_file_blobs`, `git_repo_contract`)
 - The real-git rows build the kinds commit with plumbing on branch `kinds`, with no link on disk, so they run on every OS. (`git_repo_contract`)
+- For one `GitRepo`, the `file_bytes_at_revision(dir, revision, ".")` probe runs once per working-copy top and full revision id. Only an Ok is kept, so after an error the next call probes again. A short id probes on every call. (`probe_once_runs_the_probe_once_per_top_and_full_id`, `read_no_follow_at_revision_probes_once_per_top_and_full_id`)
+- Each `GitRepo` finds a directory's top once and keeps it only when found. `init` through the same `GitRepo` forgets every kept top, so a read through a subfolder after a nested init answers from the nested top. (`forget_tops_makes_the_next_call_find_the_top_again`, `init_forgets_the_kept_tops`)
 
 ## GitRepo::changes
 - Both comparisons return changed paths and an available patch. (`git_repo_contract`)
