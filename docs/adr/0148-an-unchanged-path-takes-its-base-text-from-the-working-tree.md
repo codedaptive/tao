@@ -13,6 +13,9 @@
 - `changes` names a path when it lists the path or a folder above it. A folder swapped for a link is listed as
   the folder alone, and its files must still be read at the base, or their findings would stop being new
   (Coord-report #18674, Orc-Tao #18675).
+- `changes` also names a rename's old path (Renamed from). A renamed file's base findings sit at the old path, and
+  the base read there gives the text their keys need, or the renamed file's findings would come out new (Kong
+  #18705, Orc-Tao #18712).
 - When the working-tree read of an unchanged path gives no bytes (it fails, or the path lies outside the top), the
   head's text is empty too, so the base text is empty and the keys meet. A base read there would set real text
   against the empty head text and make every head finding in the file new. Report's lead had proposed that base
