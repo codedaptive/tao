@@ -1,6 +1,6 @@
 //! `RuleFile`: a rule file, read and checked or built empty by `RuleFile::new`.
 
-use crate::{Approvals, Exception, Kit, Rule, SettingsWin};
+use crate::{Approvals, Exception, Kit, Rule, RuleSetting, SettingsWin};
 use std::path::PathBuf;
 
 /// The rule file's kits, rules, exceptions, `[approvals]` table, baseline sets and `settings_win`; every path in it is relative to `folder`, the rule file's folder.
@@ -26,5 +26,5 @@ pub struct RuleFile {
     pub not_applicable_rules: Vec<Rule>,
     /// The top-level `settings_win`; Project when absent.
     pub settings_win: SettingsWin,
-    pub refusal_overrides: Vec<String>,
+    pub refusal_overrides: Vec<RuleSetting>,
 }

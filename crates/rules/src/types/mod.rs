@@ -27,6 +27,10 @@ mod rel_path_from_path;
 mod rel_path_new;
 mod rule_cases;
 mod rule_outcome;
+mod rule_setting;
+mod rule_setting_all;
+mod rule_setting_from_name;
+mod rule_setting_name;
 mod settings_win;
 mod setup_vs_tests;
 mod severity;
@@ -70,6 +74,12 @@ mod rel_path_new_tests;
 #[cfg(test)]
 mod rel_path_tests;
 #[cfg(test)]
+mod rule_setting_all_tests;
+#[cfg(test)]
+mod rule_setting_from_name_tests;
+#[cfg(test)]
+mod rule_setting_name_tests;
+#[cfg(test)]
 mod setup_vs_tests_tests;
 #[cfg(test)]
 mod severity_from_name_tests;
@@ -94,6 +104,7 @@ pub use problem::Problem;
 pub use rel_path::RelPath;
 pub use rule_cases::RuleCases;
 pub use rule_outcome::RuleOutcome;
+pub use rule_setting::RuleSetting;
 pub use settings_win::SettingsWin;
 pub use setup_vs_tests::SETUP_VS_TESTS;
 pub use severity::Severity;

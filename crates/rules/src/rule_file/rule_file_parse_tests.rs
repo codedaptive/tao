@@ -360,12 +360,18 @@ fn valid(text: &str) -> RuleFile {
 #[test]
 fn parse_refusal_overrides_cases() {
     let cases = [
-        ("no table", "version = 1\n", None),
-        ("empty table", "version = 1\n[refusal_overrides]\n", None),
+        ("no table", "version = 1\n", Ok(vec![])),
+        ("empty table", "version = 1\n[refusal_overrides]\n", Ok(vec![])),
+        (
+            "three settings in name order",
+            "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\n\
+             ast_grep_rule_hard_linked = true\nast_grep_rule_outside_folder = true\n",
+            Ok(strings(&["ast_grep_rule_hard_linked", "ast_grep_rule_outside_folder", "ast_grep_rule_through_links"])),
+        ),
         (
             "user setting",
             "version = 1\n[refusal_overrides]\nrecords_through_links = true\n",
-            Some(vec![Problem {
+            Err(vec![Problem {
                 line: 3,
                 col: 1,
                 what: "`records_through_links` guards the user's home folder, so a rule file cannot set it".into(),
@@ -374,10 +380,7 @@ fn parse_refusal_overrides_cases() {
         ),
     ];
     for (name, text, expected) in cases {
-        match expected {
-            None => assert_eq!(valid(text).refusal_overrides(), Vec::<String>::new(), "{name}"),
-            Some(problems) => assert_eq!(parse(text).expect_err(name), problems, "{name}"),
-        }
+        assert_eq!(parse(text).map(|file| file.refusal_overrides()), expected, "{name}");
     }
 }
 

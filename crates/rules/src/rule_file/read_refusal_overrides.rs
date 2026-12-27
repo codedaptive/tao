@@ -1,20 +1,26 @@
 use super::bool_value::bool_value;
 use super::problem_at::problem_at;
 use super::wrong_type::wrong_type;
-use crate::HomeSetting;
-use crate::Problem;
+use crate::{HomeSetting, Problem, RuleSetting};
 use toml::de::DeTable;
 
-pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<Problem>) {
+pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<Problem>) -> Vec<RuleSetting> {
+    let mut settings = Vec::new();
     let Some(value) = root.get("refusal_overrides") else {
-        return;
+        return settings;
     };
     let Some(table) = value.get_ref().as_table() else {
         out.push(wrong_type(text, "refusal_overrides", value, "a table of refusal settings"));
-        return;
+        return settings;
     };
     for (key, _) in table.iter() {
         let name: &str = key.get_ref();
+        if let Some(setting) = RuleSetting::from_name(name) {
+            if let Some((true, _)) = bool_value(text, table, name, out) {
+                settings.push(setting);
+            }
+            continue;
+        }
         if HomeSetting::from_name(name).is_some() {
             out.push(problem_at(
                 text,
@@ -32,4 +38,6 @@ pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<P
         }
         bool_value(text, table, name, out);
     }
+    settings.sort();
+    settings
 }

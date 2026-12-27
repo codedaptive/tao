@@ -2,8 +2,6 @@ use super::RuleFile;
 
 impl RuleFile {
     pub fn refusal_overrides(&self) -> Vec<String> {
-        let mut settings = self.refusal_overrides.clone();
-        settings.sort();
-        settings
+        self.refusal_overrides.iter().map(|s| s.name().to_string()).collect()
     }
 }

@@ -547,6 +547,12 @@
 
 ## read_refusal_overrides
 
+- Accept and carry ast_grep_rule_hard_linked set to true: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Accept and carry ast_grep_rule_outside_folder set to true: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Accept and carry ast_grep_rule_through_links set to true: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Carry all three enabled rule settings in name order: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Accept ast_grep_rule_hard_linked set to false without carrying it: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Report one problem at the value of a non-boolean rule setting: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
 - Reject records_through_links at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
 - Reject install_record_through_links at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
 - Reject config_through_link at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
@@ -1046,6 +1052,24 @@
 - Reject the unknown name `nope`: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`nope`)
 - Reject the wrongly cased `Config_Through_Link`: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`Config_Through_Link`)
 
+## RuleSetting::ALL
+
+- List the three rule settings in name order, their names sorted: `src/types/rule_setting_all_tests.rs::rule_setting_all_is_in_name_order`
+
+## RuleSetting::name
+
+- AstGrepRuleHardLinked is written `ast_grep_rule_hard_linked`: `src/types/rule_setting_name_tests.rs::rule_setting_name_gives_each_spelling` (`AstGrepRuleHardLinked`)
+- AstGrepRuleOutsideFolder is written `ast_grep_rule_outside_folder`: `src/types/rule_setting_name_tests.rs::rule_setting_name_gives_each_spelling` (`AstGrepRuleOutsideFolder`)
+- AstGrepRuleThroughLinks is written `ast_grep_rule_through_links`: `src/types/rule_setting_name_tests.rs::rule_setting_name_gives_each_spelling` (`AstGrepRuleThroughLinks`)
+
+## RuleSetting::from_name
+
+- `ast_grep_rule_hard_linked` selects AstGrepRuleHardLinked: `src/types/rule_setting_from_name_tests.rs::rule_setting_from_name_reads_only_listed_names` (`ast_grep_rule_hard_linked`)
+- `ast_grep_rule_outside_folder` selects AstGrepRuleOutsideFolder: `src/types/rule_setting_from_name_tests.rs::rule_setting_from_name_reads_only_listed_names` (`ast_grep_rule_outside_folder`)
+- `ast_grep_rule_through_links` selects AstGrepRuleThroughLinks: `src/types/rule_setting_from_name_tests.rs::rule_setting_from_name_reads_only_listed_names` (`ast_grep_rule_through_links`)
+- Reject the unknown name `nope`: `src/types/rule_setting_from_name_tests.rs::rule_setting_from_name_reads_only_listed_names` (`nope`)
+- Reject the wrongly cased `Ast_Grep_Rule_Hard_Linked`: `src/types/rule_setting_from_name_tests.rs::rule_setting_from_name_reads_only_listed_names` (`Ast_Grep_Rule_Hard_Linked`)
+
 ## Kind (serialized form)
 
 - Serialize quality as `kind = "quality"`: `src/types/kind_tests.rs::quality_serializes_as_quality`
@@ -1444,7 +1468,7 @@
 ## RuleFile::refusal_overrides
 
 - A new rule file has no refusal overrides: `src/rule_file/rule_file_refusal_overrides_tests.rs::rule_file_refusal_overrides_cases`
-- Return stored refusal overrides in name order: `src/rule_file/rule_file_refusal_overrides_tests.rs::rule_file_refusal_overrides_cases`
+- Return the names of the stored settings, which the field holds in name order: `src/rule_file/rule_file_refusal_overrides_tests.rs::rule_file_refusal_overrides_cases`
 
 ## RuleFile::folder_of
 
@@ -1466,6 +1490,7 @@
 ## RuleFile::parse
 
 - Accept an empty refusal overrides table: `src/rule_file/rule_file_parse_tests.rs::parse_refusal_overrides_cases`
+- Three rule settings set to true give their names in name order: `src/rule_file/rule_file_parse_tests.rs::parse_refusal_overrides_cases`
 - Refuse a user-config refusal override with its key problem: `src/rule_file/rule_file_parse_tests.rs::parse_refusal_overrides_cases`
 - Keep the supplied folder for resolving rule checks: `src/rule_file/rule_file_tests.rs::folder_is_kept_and_resolves_a_rules_check_file`
 - Without paths a rule applies to every file: `src/rule_file/rule_file_parse_tests.rs::rule_without_paths_applies_to_every_file`

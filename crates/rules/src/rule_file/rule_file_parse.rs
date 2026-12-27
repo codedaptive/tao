@@ -51,7 +51,6 @@ impl RuleFile {
     }
 }
 
-/// `RuleFile::parse` with `sets` as the baseline sets a `baseline` entry may take.
 pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -> Result<RuleFile, Vec<Problem>> {
     let doc = DeTable::parse(text).map_err(|e| vec![syntax_problem(text, &e)])?;
     let root = doc.get_ref();
@@ -59,14 +58,13 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
     check_keys(text, root, &TOP_KEYS, "the top level", &mut out);
     check_version(text, root, &mut out);
     let settings_win = settings_win_value(text, root, &mut out);
-    // A blank owner counts as none: an owner is never blank.
     let owner = string_value(text, root, "owner", &mut out)
         .map(|(owner, _)| owner)
         .filter(|owner| !owner.trim().is_empty());
     let kits = read_kits(text, root, &mut out);
     let taken = read_baseline(text, root, sets, &mut out);
     let overrides = read_overrides(text, root, &mut out);
-    read_refusal_overrides(text, root, &mut out);
+    let refusal_overrides = read_refusal_overrides(text, root, &mut out);
     check_override_params(text, root, &taken, &mut out);
     let (own_rules, mut rule_ids) = read_rules(text, root, &kits, false, &mut out);
     let resolved = resolve_baseline(text, &taken, &overrides, &mut out);
@@ -75,7 +73,6 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
     let approvals = read_approvals(text, root, &mut out);
     let exceptions = read_exceptions(text, root, &rule_ids, root.get("approvals").is_some(), &mut out);
     if out.is_empty() {
-        // The file's own rules come after every set rule, the not-applicable ones included.
         let base = resolved.rules.len() + resolved.not_applicable.len();
         let mut rules = resolved.rules;
         rules.extend(own_rules.into_iter().enumerate().map(|(i, rule)| Rule { position: base + i, ..rule }));
@@ -90,7 +87,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
             retired: resolved.retired,
             not_applicable_rules: resolved.not_applicable,
             settings_win,
-            refusal_overrides: Vec::new(),
+            refusal_overrides,
         });
     }
     out.sort_by_key(|p| (p.line, p.col));
