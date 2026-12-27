@@ -155,9 +155,17 @@ their contract suites alone, and each gets its section here when a change touche
   `FILE_ATTRIBUTE_REPARSE_POINT` (host's `is_reparse_point`), whatever the tag: a symbolic link, a junction, a
   cloud-file placeholder or any other. `read_info` gives the target's, `read_link_info` the entry's own. Off Windows
   it is false. `kind` stays as std's file type gives it, so a caller that refuses every reparse point (SPEC-cli,
-  A link on Windows is any reparse point) reads this field, not `kind`. The fake keeps the value each entry was given
-  and defaults to false. It gives the field on every platform, so a caller's Windows refusal can be tested on any
-  machine. The contract suite has rows for an entry with and without it, through both reads.
+  A link on Windows is any reparse point) reads this field, not `kind`.
+  - The fake marks an entry with `FakeFiles::with_reparse_point(path)`, and an unmarked entry gives false. It gives
+    the field on every platform, so a caller's Windows refusal can be tested on any machine.
+  - The mark belongs to the entry. It moves with the entry on a rename, and it is cleared when the entry is removed
+    or replaced. A mark set before its entry exists is dropped when the entry is made, so a test marks an entry
+    after making it.
+  - The contract suite is `files_contract(reparse_real, make)`. `reparse_real` is true for the fake and
+    `cfg!(windows)` for `Disk`. Its rows, through both reads, are a link, a dangling link, a folder link and a
+    junction, which `read_link_info` gives as `reparse_real` and `read_info` as false (`NotFound` for the dangling
+    link), and a file and a folder, which both reads give as false. A file reached through the folder link is false
+    through `read_link_info`.
 - **`Files::write_new_file(dir, name, bytes, mode)`** takes `mode: Option<u32>`. It still makes `name` in `dir`
   only when nothing is there (`Exists` otherwise; nothing already there, a link included, is followed or
   overwritten).
