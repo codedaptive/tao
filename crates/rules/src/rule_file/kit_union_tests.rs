@@ -55,7 +55,7 @@ fn an_undefined_kit_fix_names_the_key_it_came_from() {
 }
 
 #[test]
-fn a_named_kit_without_paths_gives_an_empty_union() {
+fn a_named_kit_without_paths_gives_some_empty_union_not_none() {
     let mut out = Vec::new();
     let names = [("empty".into(), 0)];
     assert_eq!(kit_union("empty", &names, &[kit("empty", &[])], "kits", &mut out), Some(vec![]));

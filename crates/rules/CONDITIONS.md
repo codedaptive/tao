@@ -12,6 +12,7 @@
 - Match the rule and path without a message filter: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`match`)
 - Reject a different rule: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other rule`)
 - Reject a different path: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other path`)
+- Reject a path with different case: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`other case path`)
 - Accept a message containing the filter: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`what contained`)
 - Reject a message missing the filter: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`what not contained`)
 - An empty message filter matches every message: `src/scope/exception_covers_finding_tests.rs::an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_own` (`empty what`)
@@ -298,7 +299,19 @@
 - Combine paths from named kits: `src/rule_file/kit_union_tests.rs::named_kits_give_the_union_of_their_paths`
 - Locate an undefined kit at its name: `src/rule_file/kit_union_tests.rs::an_undefined_kit_is_a_problem_at_its_string`
 - Name the originating key in the fix: `src/rule_file/kit_union_tests.rs::an_undefined_kit_fix_names_the_key_it_came_from`
-- Distinguish a named kit with no paths from no kits: `src/rule_file/kit_union_tests.rs::a_named_kit_without_paths_gives_an_empty_union`
+- Give Some(empty), not None, for a named kit without paths: `src/rule_file/kit_union_tests.rs::a_named_kit_without_paths_gives_some_empty_union_not_none`
+
+## check_kits_declare_paths
+
+- Reject a named kit without a paths key: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`no paths key`)
+- Reject a named kit with an empty paths array: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`empty paths`)
+- Accept a named kit with paths alongside an empty kit: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`one kit has paths`)
+- Accept an unnamed placeholder kit: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`unnamed placeholder`)
+- Accept an empty kit named only in outside_kits: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`outside kits`)
+- Treat a refused glob as a declared path: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`refused glob`)
+- Leave an undefined kit to its own problem: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`undefined kit`)
+- Name a rule without a string id by its header: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`no string id`)
+- Leave a non-table kit to its own problem: `src/rule_file/check_kits_declare_paths_tests.rs::named_kits_must_declare_paths` (`non-table kit`)
 
 ## check_security_owner
 
@@ -469,6 +482,7 @@
 - Read rules and their parameters in file order: `src/rule_file/read_rules_tests.rs::rules_are_read_in_file_order_with_their_params`
 - Report and omit a repeated id at the second value: `src/rule_file/read_rules_tests.rs::a_repeated_id_is_a_problem_at_its_second_value_and_that_rule_is_left_out`
 - Keep the ids of invalid rules: `src/rule_file/read_rules_tests.rs::ids_include_rules_that_have_problems`
+- Omit a rule limited to empty kits while keeping its id and reporting its problem: `src/rule_file/read_rules_tests.rs::rule_limited_to_empty_kits_is_left_out_but_its_id_is_kept`
 - Apply baseline id checks to every set rule: `src/rule_file/read_rules_tests.rs::a_set_is_read_as_a_set_each_rule_checked_for_its_tm_id`
 - Apply local id checks to a local file: `src/rule_file/read_rules_tests.rs::an_own_file_is_read_as_an_own_file`
 - Return no rules when the section is missing: `src/rule_file/rule_file_parse_tests.rs::a_file_with_only_the_version_is_valid_and_empty`
@@ -1228,6 +1242,7 @@
 - Without paths or kits include every file: `src/scope/scope_matches_tests.rs::empty_paths_cover_every_file`
 - Apply exclusions even without paths: `src/scope/scope_matches_tests.rs::exclude_applies_when_paths_are_empty`
 - Ignore a leading `./`: `src/scope/scope_matches_tests.rs::leading_dot_slash_in_the_file_is_ignored`
+- Match paths with their case as written: `src/scope/scope_matches_tests.rs::matching_keeps_case`
 - A supplied empty kit list matches nothing: `src/scope/scope_matches_tests.rs::kits_alone_are_the_scope_when_paths_are_empty` (`empty kits`)
 - Exclusions and kits limit the paths together: `src/scope/scope_matches_tests.rs::exclude_and_kits_limit_the_paths_together`
 

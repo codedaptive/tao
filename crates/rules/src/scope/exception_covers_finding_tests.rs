@@ -26,6 +26,7 @@ fn an_exception_covers_a_finding_of_its_rule_and_path_whose_what_contains_its_ow
         ("empty what", Some(""), "no-unwrap", "src/a.rs", "anything", true),
         ("other rule", None, "no-expect", "src/a.rs", "anything", false),
         ("other path", None, "no-unwrap", "src/b.rs", "anything", false),
+        ("other case path", None, "no-unwrap", "Src/a.rs", "anything", false),
         ("what contained", Some("unwrap"), "no-unwrap", "src/a.rs", "used `unwrap()` on a Result", true),
         ("what not contained", Some("expect"), "no-unwrap", "src/a.rs", "used `unwrap()` on a Result", false),
     ];

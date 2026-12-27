@@ -48,6 +48,19 @@ fn ids_include_rules_that_have_problems() {
 }
 
 #[test]
+fn rule_limited_to_empty_kits_is_left_out_but_its_id_is_kept() {
+    let text = "[[rule]]\nid = 'r'\nengine = 'clippy'\ncheck = 'c'\nfix = 'f'\nkits = ['none']\n[kits.none]\n";
+    let doc = DeTable::parse(text).unwrap();
+    let mut out = Vec::new();
+    let kits = super::read_kits::read_kits(text, doc.get_ref(), &mut out);
+    let (rules, ids) = read_rules(text, doc.get_ref(), &kits, false, &mut out);
+    assert!(rules.is_empty());
+    assert_eq!(ids, BTreeSet::from(["r".to_string()]));
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_eq!(out[0].what, "rule \"r\" is limited to kits that declare no paths, so it checks nothing");
+}
+
+#[test]
 fn a_set_is_read_as_a_set_each_rule_checked_for_its_tm_id() {
     let text = "[[rule]]\nid = \"tm-a\"\nengine = \"clippy\"\ncheck = \"c\"\nfix = \"f\"\nrequired_params = [\"e\"]\n\
                 [[rule]]\nid = \"b\"\nengine = \"ruff\"\ncheck = \"E1\"\nfix = \"g\"\n";

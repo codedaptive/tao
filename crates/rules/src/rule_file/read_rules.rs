@@ -1,5 +1,6 @@
 //! `read_rules`: the `[[rule]]` tables of the rule file.
 
+use super::check_kits_declare_paths::check_kits_declare_paths;
 use super::problem_at::problem_at;
 use super::read_rule::read_rule;
 use super::wrong_type::wrong_type;
@@ -7,10 +8,6 @@ use crate::{Kit, Problem, Rule};
 use std::collections::BTreeSet;
 use toml::de::DeTable;
 
-/// The rules of the `[[rule]]` tables without problems, and the id of every `[[rule]]`, so an exception for a rule
-/// that has problems is not also reported as naming no rule. A repeated id is a Problem at its second and later
-/// occurrences. `from_set` is true when `text` is an embedded baseline set and false for a repository's own file;
-/// each rule is read with it (read_rule says what it changes).
 pub(crate) fn read_rules(
     text: &str,
     root: &DeTable,
@@ -27,8 +24,6 @@ pub(crate) fn read_rules(
         out.push(wrong_type(text, "rule", value, "[[rule]] tables"));
         return (rules, ids);
     };
-    // One plain parse of the whole text gives every rule's `params` as a toml::Table directly, which is simpler than
-    // deserializing each spanned table.
     let doc: toml::Table = toml::from_str(text).unwrap_or_default();
     for (i, item) in tables.iter().enumerate() {
         let Some(table) = item.get_ref().as_table() else {
@@ -37,7 +32,8 @@ pub(crate) fn read_rules(
         };
         let duplicate = is_duplicate(text, table, &mut ids, out);
         let rule = read_rule(text, item.span().start, table, kits, params(&doc, i), from_set, out);
-        rules.extend(rule.filter(|_| !duplicate));
+        let empty = check_kits_declare_paths(text, root, table, out);
+        rules.extend(rule.filter(|_| !duplicate && !empty));
     }
     (rules, ids)
 }

@@ -76,6 +76,13 @@ fn exclude_applies_when_paths_are_empty() {
 }
 
 #[test]
+fn matching_keeps_case() {
+    let s = scope(&["src/**"], &[], None);
+    assert!(matches(&s, "src/main.rs"));
+    assert!(!matches(&s, "Src/main.rs"));
+}
+
+#[test]
 fn leading_dot_slash_in_the_file_is_ignored() {
     let s = scope(&["src/*.rs"], &[], None);
     assert!(matches(&s, "./src/a.rs"));

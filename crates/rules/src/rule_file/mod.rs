@@ -21,6 +21,7 @@ mod check_failing_line;
 mod check_failing_path;
 mod check_globs;
 mod check_keys;
+mod check_kits_declare_paths;
 mod check_not_option;
 mod check_override_params;
 mod check_param_types;
@@ -137,6 +138,8 @@ mod check_failing_path_tests;
 mod check_globs_tests;
 #[cfg(test)]
 mod check_keys_tests;
+#[cfg(test)]
+mod check_kits_declare_paths_tests;
 #[cfg(test)]
 mod check_not_option_tests;
 #[cfg(test)]
